@@ -33,6 +33,10 @@
 						 'maintenance.updateDB' => false,
 						 // display local login on front login page
 						 'login.local.showLoginText' => false,
+						 // does local login module convert users
+						 'login.local.convertUsersToExternalLogin' => true,
+						 // old website name used by local login module
+						 'login.local.oldWebsiteName' => 'gu.bzleague.com',
 						 // ability to turn off ip-address check on bzbb login
 						 // can be useful for testing behind NAT
 						 // production environments: always use false
@@ -86,6 +90,8 @@
 																										 // TODO permissions
 																										 'allow_view_todo' => true,
 																										 'allow_edit_todo' => true,
+																										 // pageSystem permissions
+																										 'allow_admin_pageSystem' => true,
 																										 // aux permissions
 																										 'is_admin' => true))),
 						 // subject of welcome message
@@ -95,6 +101,8 @@
 													 . 'In the FAQ you can find the most important informations'
 													 . ' about organising and playing matches.' . "\n\n"
 													 . 'See you on the battlefield.'),
+						 // welcome summary, displayed at first login
+						 'login.welcome.summary' => 'Welcome and thanks for registering on this website.',
 						 // allow authors to change timestamp of original message
 						 'newsSystem.permissions.allowChangeTimestampOnEdit' => false,
 						 // regenerate session id after x seconds, default 15 minutes (60*15)

@@ -86,11 +86,10 @@
 		{
 			global $db;
 			
+			// $db won't be set if called from old code
 			if (isset($db))
 			{
-				$db->SQL('UNLOCK TABLES');
-				$db->SQL('COMMIT');
-				$db->SQL('SET AUTOCOMMIT = 1');
+				$db->unlockTables();
 			}
 		}
 		
@@ -98,9 +97,7 @@
 		{
 			global $db;
 			
-			
-			$db->SQL('LOCK TABLES `' . $tableName . '` ' . ($write ? 'WRITE' : 'READ'));
-			$db->SQL('SET AUTOCOMMIT = 0');
+			$db->lockTable($tableName, $write);
 		}
 		
 		

@@ -26,10 +26,10 @@ No menu found.
 <div class="static_page_box">
 {if isset($modules)}
 	{foreach item=module from=$modules}
-	{$module}
+	<p>{$module}</p>
 	{/foreach}
 {else}
-No login module found. Login is impossible.
+No login module found. Login is impossible. This is a website configuration problem.
 {/if}
 
 </div>

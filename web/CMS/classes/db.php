@@ -38,6 +38,13 @@
 			$this->createConnection();
 		}
 		
+		public function __destruct()
+		{
+			// unlock tables, just in case a lock was not removed earlier
+			// the latter can be caused by bad code or server problems
+			$this->unlockTables();
+		}
+		
 		function getConnection()
 		{
 			return $this->connection;
@@ -107,6 +114,21 @@
 				die('ERROR: DB connection not available and problem with logfile encountered.');
 			}
 		}
+		
+		
+		public function lockTable($tableName, $writeLock=true)
+		{
+			$this->SQL('LOCK TABLES `' . $tableName . '` ' . ($writeLock ? 'WRITE' : 'READ'));
+			$this->SQL('SET AUTOCOMMIT = 0');
+		}
+		
+		public function unlockTables()
+		{
+			$this->SQL('UNLOCK TABLES');
+			$this->SQL('COMMIT');
+			$this->SQL('SET AUTOCOMMIT = 1');
+		}
+		
 		
 		// deprecated function
 		// use config->getValue('debugSQL') instead

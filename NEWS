@@ -2,6 +2,12 @@
 bz-owl release notes
 ====================
 
+1.3 (2011-07-22)
+--
+* Replaced login add-on with a entirely new loginSystem that provides a better framework
+* fixed a bug that did not reset a user's teamid upon deletion of a team
+* New pageSystem add-on to control which page is shown without directly editing db
+
 1.2.1 (2011-06-23)
 --
 * Minor theme changes
