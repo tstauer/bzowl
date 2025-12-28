@@ -18,16 +18,16 @@
 			{
 				$theme = $_GET['theme'];
 				
-				// clean theme name
-				if (!preg_match('/^[0-9A-Za-z]+$/', $theme))
+				// clean theme name: numbers, a-Z and space are allowed
+				if (!preg_match('/^[0-9A-Za-z ]+$/', $theme))
 				{
 					$theme = '';
 				}
 				
 				// check if theme stylesheet file does exist
 				if (!file_exists(dirname(dirname(dirname(dirname(__FILE__)))) .'/themes/'
-								 . str_replace(' ', '%20', htmlspecialchars($theme) . '/')
-								 . str_replace(' ', '%20', htmlspecialchars($theme) . '.css')))
+								 . htmlspecialchars($theme) . '/'
+								 . htmlspecialchars($theme) . '.css'))
 				{
 					$theme = '';
 				}
@@ -113,39 +113,6 @@
 			// so just pass the result from business logic
 			$tmpl->assign('themes', $themes);
 			
-			
-			// find out installed repository version
-			// return false on failure
-			function repositoryVersion()
-			{
-				$svn_rev = false;
-				
-				if (file_exists('../.svn/entries'))
-				{
-					$handle = fopen('../.svn/entries', 'rb');
-					$counter = 1;
-					while ($rev = fscanf($handle, "%[a-zA-Z0-9,. ]%[dir]\n%[a-zA-Z0-9,.]"))
-					{
-						$counter++;
-						
-						if ($counter > 4)
-						{
-							// listing some of them
-							list($svn_rev) = $rev;
-							break;
-						}
-					}
-					fclose($handle);
-					unset($counter);
-				}
-				
-				return $svn_rev;
-			}
-			
-			if ($rev = repositoryVersion())
-			{
-				$tmpl->assign('repositoryVersion', $rev);
-			}
 			
 			$tmpl->display();
 		}

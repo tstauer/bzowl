@@ -10,11 +10,11 @@
 			
 			
 			// abort process if user already logged in
-			if ($user->getID() > 0)
+			if (user::getCurrentUserId() > 0)
 			{
 				$this->moduleOutput[] = ('You are already logged in. '
-									  . 'If you want to login with a different account '
-									  . 'you must first logout.');
+										 . 'If you want to login with a different account '
+										 . 'you must first logout.');
 				return;
 			}
 			
@@ -42,8 +42,8 @@
 			}
 			
 			// activate module code based on user requested action
-			include_once(dirname(__FILE__) . '/modules/' . $module . '/index.php');
-			$moduleInstance = new $module;
+			include_once(dirname(__FILE__) . '/modules/' . $module . '/' . $module . '.php');
+			$moduleInstance = new $module();
 			
 			switch($_GET['action'])
 			{
@@ -72,7 +72,7 @@
 			
 			$tmpl->assign('modules', $this->moduleOutput);
 			$tmpl->display('loginSystem');
-		}		
+		}
 		
 		
 		public static function getModules()
@@ -90,17 +90,24 @@
 					continue;
 				}
 				
+				// remove module if DEACTIVATED file is found in its root folder
+				if (file_exists(dirname(__FILE__) . '/modules/' . $curFile . '/DEACTIVATED'))
+				{
+					unset($modules[$i]);
+					continue;
+				}
+				
 				// filter reserved directory names
 				switch ($curFile)
 				{
 					case (strcasecmp('.', $curFile) === 0):
 						unset($modules[$i]);
 						break;
-						
+					
 					case (strcasecmp('..', $curFile) === 0):
 						unset($modules[$i]);
 						break;
-						
+					
 					case (strcasecmp('.svn', $curFile) === 0):
 						unset($modules[$i]);
 						break;
@@ -120,16 +127,16 @@
 			{
 				if ($module = array_shift($modules))
 				{
-					include_once(dirname(__FILE__) . '/modules/' . $module . '/index.php');
+					include_once(dirname(__FILE__) . '/modules/' . $module . '/' . $module . '.php');
 					$class = new $module();
-
+					
 					if ($firstLoginModuleText === false)
 					{
 						$this->moduleOutput[] = '<p><strong>or</strong></p>';
 					}
 					
 					$this->moduleOutput[] = $class->showLoginText();
-
+					
 					$firstLoginModuleText = false;
 				}
 			}
@@ -144,14 +151,13 @@
 			return (isset($moduleName)
 					&& preg_match('/^[0-9A-Za-z]+$/', $moduleName)
 					&& file_exists(dirname(__FILE__) . '/modules/' . $moduleName))
-					? $moduleName : false;
+			? $moduleName : false;
 		}
 		
 		
 		private function doLogin($moduleInstance, $moduleName)
 		{
 			global $config;
-			global $user;
 			
 			
 			// if used login module is not local, then an external login has been used
@@ -167,7 +173,7 @@
 			if ($externalLogin)
 			{
 				// lookup internal id using external id
-				$uid = $userOperations->findIDByExternalLogin($moduleInstance->getID());
+				$uid = \user::getIdByExternalId($moduleInstance->getID());
 			} else
 			{
 				// local login id is equal to internal login id by definition
@@ -180,8 +186,51 @@
 			// or user already registered using local login
 			if ($uid === 0)
 			{
-				// try to recover uid by username based db lookup
-				$uid = $userOperations->findIDByName($moduleInstance->getName());
+				if ($externalLogin)
+				{
+					// try to recover uid by username based db lookup
+					$uid_list = \user::getIdByName($moduleInstance->getName());
+					
+					// iterate through the list, trying to update old callsigns
+					// and hoping to find the proper user account for this login attempt
+					foreach ($uid_list as $one_uid)
+					{
+						// check external login id for match with external login module id
+						// $moduleInstance->getID() must have a valid value if login got approved
+						// by the external login module used
+						$user = new \user($one_uid);
+						$servicematch = false;
+						foreach ($user->getExternalIds AS $eservice)
+						{
+							// only act on matching service type
+							if ($eservice->service === $moduleInstance->getType)
+							{
+								$servicematch = true;
+								
+								if ($eservice->euid !== $moduleInstance->getID())
+								{
+									// try to resolve the name conflict by updating a username that might be forgotten
+									$userOperations->updateUserName($one_uid, $eservice->euid,
+																	$moduleInstance->getName());
+								} else
+								{
+									$uid = $one_uid;
+									break;
+								}
+							}
+						}
+						
+						if (!$servicematch)
+						{
+							$uid = $one_uid;
+						}
+					}
+					unset($servicematch);
+					unset($eservice);
+					unset($uid_list);
+					unset($one_uid);
+				}
+				
 				
 				// init newUser to false (do not send welcome message by default)
 				$newUser = false;
@@ -196,9 +245,6 @@
 					if ($config->getValue('login.welcome.summary'))
 					{
 						$this->moduleOutput[] = strval($config->getValue('login.welcome.summary'));
-						echo 'debug:' . $config->getValue('login.welcome.summary');
-						echo ' ; ';
-						print_r($this->moduleOutput);
 					} else
 					{
 						$this->moduleOutput[] = 'Welcome and thanks for registering on this website.';
@@ -208,7 +254,7 @@
 					if ($uid = $userOperations->registerAccount($moduleInstance, $externalLogin))
 					{
 						// send welcome message if registering was successful
-						$userOperations->sendWelcomeMessage($uid);
+						\pm::sendWelcomeMessage($uid);
 					}
 				} else
 				{
@@ -236,40 +282,48 @@
 				}
 			}
 			
+			$user = new \user($uid);
 			
 			// re-activate deleted accounts
 			// stop processing disabled/banned or broken accounts
 			// call logout as bandaid for erroneous login modules
-			$status = $userOperations->getAccountStatus($uid);
+			$status = $user->getStatus();
 			switch ($status)
 			{
-				case 'active' : break;
-				case 'deleted':	$userOperations->activateAccount($uid); break;
-				case 'login disabled' :
+				case 'active': break;
+				case 'deleted':	$user->setStatus('active'); break;
+				case 'login disabled':
 					$this->moduleOutput[] = 'Your account is disabled: No login possible.';
 					$user->logout();
 					return false;
 					break;
-				// TODO: implement site wide ban list
-				case 'banned' :
+					// TODO: implement site wide ban list
+				case 'banned':
 					$this->moduleOutput[] = 'You have been banned from this website.';
 					$user->logout();
 					return false;
 					break;
 				default:
 					$this->moduleOutput[] = ('The impossible happened: Account status is'
-											. htmlent($status) . '.');
+											 . htmlent($status) . '.');
 					$user->logout();
 					return false;
 			}
 			
 			if ($uid > 0)
 			{
-				$user->setID($uid);
+				// update username first because online user list uses the name directly instead of an id
+				//hmm, uid := $moduleInstance->getID()
+				$userOperations->updateUserName($uid,
+												($externalLogin ? $moduleInstance->getID() : 0),
+												$moduleInstance->getName());
+				user::setCurrentUserID($uid);
 				$moduleInstance->givePermissions();
 				$userOperations->addToVisitsLog($uid);
-				$userOperations->updateLastLogin($uid);
+				$user->setLastLogin();
+				$user->update();
 				$userOperations->addToOnlineUserList($moduleInstance->getName(), $uid);
+				invitation::deleteOldInvitations();
 				
 				$this->moduleOutput[] = 'Login was successful!';
 				return true;
@@ -279,6 +333,34 @@
 			}
 			
 			return false;
+		}
+		
+		public function logFailedLoginAttempt($name, $service, $reason='unknown')
+		{
+			global $db;
+			
+			
+			// a module called this function to log a failed login attempt
+			// name is the name passed by user (not reliable information)
+			// service is the module/service that failed
+			// reason is the reported reason of an enum
+			// check db structure about what reason to report as the reason is only passed through
+			
+			// do nothing as long the queries are not fully implemented
+			return;
+			$query = $db->prepare('INSERT INTO `users_rejected_logins` (`name`,`ip-address`,`forwarded_for`,`host`,`timestamp`,`reason`)'
+								  . ' VALUES (:name, :ip, :forwarded, :host, :timestamp, :reason)');
+			
+			if (!$db->execute($query, array(':name'			=> $name,
+											':ip'			=> $_SERVER['REMOTE_ADDR'],
+											':forwarded'	=> getenv('HTTP_X_FORWARDED_FOR'),
+											':host'			=> gethostbyaddr($_SERVER['REMOTE_ADDR']),
+											':timestamp'	=> date('Y-m-d H:i:s'),
+											':reason'		=> $reason)))
+			{
+				$output = ('Could not register invalid login of '. htmlent($name) .' in database. Please report this to an admin.');
+				return;
+			}
 		}
 	}
 ?>

@@ -45,6 +45,18 @@
 			$this->unlockTables();
 		}
 		
+		// create a transaction
+		public function beginTransaction()
+		{
+			$this->pdo->beginTransaction();
+		}
+		
+		// commit a transaction
+		public function commit()
+		{
+			$this->pdo->commit();
+		}
+		
 		function getConnection()
 		{
 			return $this->connection;
@@ -91,9 +103,9 @@
 			{
 				// use PDO directly to avoid an infinite error reporting loop
 				// in case logError contains invalid SQL
-				if ($query = $this->pdo->prepare('INSERT INTO `ERROR_LOG` (`msg`) VALUES (?)'))
+				if ($query = $this->pdo->prepare('INSERT INTO `ERROR_LOG` (`msg`, `timestamp`) VALUES (?, ?)'))
 				{
-					if ($query->execute(array($error)))
+					if ($query->execute(array($error, strval(date('Y-m-d H:i:s T')))))
 					{
 						return;
 					}
@@ -105,13 +117,14 @@
 			if (strlen($logfile) > 0 && file_exists($logfile) && is_writable($logfile))
 			{
 				$handle = @fopen($logfile, 'a');
-				if (!@fwrite($handle, $error))
+				// try to write timestamp with error into file
+				if (!@fwrite($handle, (strval(date('Y-m-d H:i:s T') . ': ' . $error))))
 				{
 					die('ERROR: Writing into log failed');
 				}
 			} else
 			{
-				die('ERROR: DB connection not available and problem with logfile encountered.');
+				die('ERROR: DB connection not available and permission problem with logfile encountered.');
 			}
 		}
 		
@@ -145,7 +158,7 @@
 			}
 		}
 		
-		/* deprecated function: use prepared instead */
+		/* deprecated function: use prepare instead */
 		function quote($string)
 		{
 			return $this->pdo->quote($string);
@@ -164,7 +177,7 @@
 			return true;
 		}
 		
-		function SQL($query, $file=false, $errorUserMSG='')
+		public function SQL($query, $file=false, $errorUserMSG='')
 		{
 			global $tmpl;
 			
@@ -214,32 +227,44 @@
 		}
 		
 		
-		function execute(database_result &$dbResult, $inputParameters)
+		public function execute(database_result &$dbResult)
 		{
 			$handle = $dbResult->getHandle();
 			
-			if (!is_array($inputParameters))
+			// check if $inputParameters is passed to function ($numArgs >= 2, else 1)
+			$numArgs = func_num_args();
+			if ($numArgs > 1)
 			{
-				$inputParameters = array($inputParameters);
-			} else
-			{
-				foreach ($inputParameters as $param => $value)
+				// get second argument
+				$inputParameters = func_get_arg(1);
+				
+				if (!is_array($inputParameters))
 				{
-					// example: $inputParameters[':limit'] = array(1, PDO::PARAM_INT);
-					// mixing '?' and named parameters in the same SQL statement probably does not work
-					if (is_array($value) and preg_match('/^:[a-z]\w*$/i', $param))
+					$inputParameters = array($inputParameters);
+				} else
+				{
+					foreach ($inputParameters as $param => $value)
 					{
-						$handle->bindValue($param, $value[0], $value[1]);
-						unset($inputParameters[$param]);	// works correctly with foreach
+						// example: $inputParameters[':limit'] = array(1, PDO::PARAM_INT);
+						// mixing '?' and named parameters in the same SQL statement probably does not work
+						if (is_array($value) and preg_match('/^:[a-z]\w*$/i', $param))
+						{
+							$handle->bindValue($param, $value[0], $value[1]);
+							// remove processed input parameters from array
+							// works correctly with foreach
+							unset($inputParameters[$param]);
+						}
 					}
-				}
-				if (empty($inputParameters))
-				{
-					$inputParameters = NULL;
+					// if all inputParameters have been processed do not bind them in the execute call
+					if (empty($inputParameters))
+					{
+						//$inputParameters = NULL;
+						$numArgs = 1;
+					}
 				}
 			}
 			
-			$result = $handle->execute($inputParameters);
+			$result = ($numArgs > 1) ? $handle->execute($inputParameters) : $handle->execute();
 			
 			if ($result === false)
 			{
@@ -258,7 +283,7 @@
 			return $result;
 		}
 		
-		function prepare($query)
+		public function prepare($query)
 		{
 			$result = $this->pdo->prepare($query);
 			// this error catching will only work if PDO::ATTR_EMULATE_PREPARES is false
@@ -278,14 +303,20 @@
 			return (new database_result($result, $query));
 		}
 		
-		function fetchRow(database_result $dbResult)
+		public function fetchRow(database_result $dbResult)
 		{
 			return $dbResult->getHandle()->fetch();
 		}
 		
-		function fetchAll(database_result $dbResult)
+		public function fetchAll(database_result $dbResult)
 		{
 			return $dbResult->getHandle()->fetchAll();
+		}
+		
+		// rolls back a transaction
+		public function rollBack()
+		{
+			$this->pdo->rollBack();
 		}
 		
 		// do not use on SELECT statements as result may vary there,

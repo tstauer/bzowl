@@ -1,5 +1,5 @@
 <?php
-	include(dirname(__FILE__) . '/smarty/Smarty.class.php');
+	include(dirname(__FILE__) . '/smarty/libs/Smarty.class.php');
 	
 	class tmpl extends Smarty
 	{
@@ -19,6 +19,7 @@
 			parent::__construct();
 			parent::assign('faviconURL', $config->getValue('favicon'));
 			parent::assign('baseURL', $config->getValue('baseaddress'));
+			parent::assign('userid', \user::getCurrentUserId());
 		}
 		
 		
@@ -111,9 +112,9 @@
 			}
 			
 			// user is logged in -> show logout option
-			if ($user->loggedIn())
+			if (user::getCurrentUserLoggedIn())
 			{
-				/* 				parent::assign('LOGOUT'); */
+				/* parent::assign('LOGOUT'); */
 				parent::assign('logoutURL', ($config->getValue('baseaddress') . 'Logout/'));
 			}
 		}
@@ -130,7 +131,7 @@
 			}
 			
 			// clean theme name
-			if (!preg_match('/^[0-9A-Za-z]+$/', $theme))
+			if (!preg_match('/^[0-9A-Za-z ]+$/', $theme))
 			{
 				$theme = '';
 			}
@@ -259,7 +260,7 @@
 			// add userid to prevent cached output being served to other users
 			if ($cache_id === null)
 			{
-				$cache_id = $user->getID();
+				$cache_id = user::getCurrentUserId();
 			}
 			
 			if ($compile_id === null)
@@ -285,7 +286,7 @@
 			}
 */
 			
-			parent::display($this->templateFile, $user->getID(), $compile_id, $parent);
+			parent::display($this->templateFile, user::getCurrentUserId(), $compile_id, $parent);
 			
 			return true;
 		}

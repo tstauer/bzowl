@@ -6,21 +6,26 @@
 //			require_once dirname(dirname(dirname(__FILE__))) . '/classes/' . $class_name . '.php';
 //		}
 		
-		function __construct()
+		public function __construct()
 		{
+			global $site;
+			
+			// load team class source code
+			require_once($site->installationPath() . '/CMS/classes/team.php');
+			
 			if ($this->isMaintenanceNeeded())
 			{
-				$this->doMaintaince();
+				$this->performMaintenance();
 			}
 		}
 		
-		function __destruct()
+		public function __destruct()
 		{
 			$this->unlockTables();
 		}
 		
 		
-		function isMaintenanceNeeded()
+		private function isMaintenanceNeeded()
 		{
 			global $config;
 			global $db;
@@ -73,27 +78,29 @@
 		}
 		
 		
-		function doMaintaince()
+		public function performMaintenance()
 		{
-			$this->maintainPlayers();
+			$this->maintainUsers();
+/* 			$this->maintainPMs(); */
 			$this->maintainTeams();
 			$this->updateCountries();
 			$this->updateTeamActivity();
 			echo '<p>Performed maintenance.</p>';
 		}
 		
-		function unlockTables()
+		private function unlockTables()
 		{
 			global $db;
 			
 			// $db won't be set if called from old code
+			// TODO: remove check after old code has been removed
 			if (isset($db))
 			{
 				$db->unlockTables();
 			}
 		}
 		
-		function lockTable($tableName, $write=true)
+		private function lockTable($tableName, $write=true)
 		{
 			global $db;
 			
@@ -101,19 +108,186 @@
 		}
 		
 		
-		function maintainPlayers()
+		function maintainUsers()
 		{
+			$three_months_in_past = strtotime('-3 months');
+			$three_months_in_past = strftime('%Y-%m-%d %H:%M:%S', $three_months_in_past);
 			
+			// get ids of all users in system
+			$uids = user::getAllUserIds();
+			
+			// look at each user closely
+			foreach ($uids AS $uid)
+			{
+				$user = new user($uid);
+				// did user log in within last 3 months?
+				if ($user->getLastLoginTimestampStr() < $three_months_in_past)
+				{
+					// is user member of a team?
+					$teamIds = $user->getTeamIds();
+					if ($teamIds !== false)
+					{
+						// check if teams of user are not deleted
+						// assume all teams are deleted by default then check status of each team
+						// this will work better with a very high number of teams because it avoids
+						// to load a huge list of deleted team ids into memory first
+						$teamsDeleted = count($teamIds) > 0 ? true : false;
+						foreach ($teamIds AS $teamid)
+						{
+							$team = new team($teamid);
+							// if getting status of team failed or status is not deleted then do not delete user
+							if ($team->getStatus() !== 'deleted')
+							{
+								$teamsDeleted = false;
+							}
+						}
+						if ($teamsDeleted)
+						{
+							$this->maintainPMs($uid);
+							$user->delete();
+						}
+					}
+				}
+			}
 		}
 		
-		
-		function maintainTeams()
+		private function maintainTeams()
 		{
-			
+			$this->maintainNewTeams();
+			$this->maintainActiveTeams();
+			$this->maintainReactivatedTeams();
+			$this->maintainInactiveTeams();
 		}
 		
+		protected function maintainActiveTeams()
+		{
+			// mark any team that has not matched during last 45 days as inactive
+			// set teams other than deleted to active if matched during that timeframe
+			
+			$forty_five_days_in_past = strtotime('-45 days');
+			$forty_five_days_in_past = strftime('%Y-%m-%d %H:%M:%S', $forty_five_days_in_past);
+			
+			// apply new status to any new, active, reactivated or inactive team
+			$teamIds = team::getNewTeamIds();
+			$teamIds = array_merge($teamIds, team::getActiveTeamIds());
+			$teamIds = array_merge($teamIds, team::getReactivatedTeamIds());
+			$teamIds = array_merge($teamIds, team::getInactiveTeamIds());
+			foreach ($teamIds AS $teamid)
+			{
+				$team = new team($teamid);
+				$lastMatch = $team->getNewestMatchTimestamp();
+				// non deleted team did not match last 45 days -> inactive
+				if ($team->getStatus() !== 'inactive' && $lastMatch && $lastMatch < $forty_five_days_in_past)
+				{
+					$team->setStatus('inactive');
+				} else
+				{
+					// non deleted team did match last 45 days -> active
+					if ($team->getStatus() !== 'active' && $lastMatch && $lastMatch > $forty_five_days_in_past)
+					{
+						$team->setStatus('active');
+					}
+				}
+				$team->update();
+			}
+		}
 		
-		function maintainPMs($userid)
+		protected function maintainInactiveTeams()
+		{
+			// 6 months long inactive teams will be marked as deleted during maintenance
+			// inactive is defined as the team did not match and no member logged in during last 6 months
+			$six_months_in_past = strtotime('-6 months');
+			$six_months_in_past = strftime('%Y-%m-%d %H:%M:%S', $six_months_in_past);
+			
+			$teamIds = team::getInactiveTeamIds();
+			foreach ($teamIds AS $teamid)
+			{
+				// check if team matched during last 6 months
+				$team = new team($teamid);
+				if (($lastMatch = $team->getNewestMatchTimestamp()) && $lastMatch < $six_months_in_past)
+				{
+					$uids = $team->getUserIds();
+					// check if user logged in during last 6 months
+					$memberLoggedInRecently = false;
+					foreach($uids AS $userid)
+					{
+						$user = new user($userid);
+						if (($lastLogin = $user->getLastLoginTimestampStr()) && $lastLogin > $six_months_in_past)
+						{
+							$memberLoggedInRecently = true;
+						}
+					}
+					
+					// team did not match and none of its users logged in during last 6 months
+					if (!$memberLoggedInRecently)
+					{
+						foreach($uids AS $userid)
+						{
+							$user = new user($userid);
+							$user->removeTeamMembership($teamid);
+							$user->update();
+						}
+						$team->setStatus('deleted');
+						$team->update();
+					}
+				}
+			}
+		}
+		
+		protected function maintainNewTeams()
+		{
+			// permanently delete new teams which did not match in last 3 months
+			$three_months_in_past = strtotime('-3 months');
+			$three_months_in_past = strftime('%Y-%m-%d %H:%M:%S', $three_months_in_past);
+			
+			$teamIds = team::getNewTeamIds();
+			foreach ($teamIds AS $teamid)
+			{
+				$team = new team($teamid);
+				// delete team if team has never played a match including last 3 months
+				if (0 === $team->getMatchCount()
+					&& false !== $team->getCreationTimestampStr()
+					&& strtotime($team->getCreationTimestampStr()) < $three_months_in_past)
+				{
+					// remove users from team
+					$uids = $team->getUserIds();
+					foreach($uids AS $userid)
+					{
+						$user = new user($userid);
+						$user->removeTeamMembership($teamid);
+						$user->update();
+					}
+					// delete team
+					$team->delete();
+				}
+			}
+		}
+		
+		protected function maintainReactivatedTeams()
+		{
+			// permanently delete new teams which did not match in last 2 months
+			$two_months_in_past = strtotime('-2 months');
+			$two_months_in_past = strftime('%Y-%m-%d %H:%M:%S', $two_months_in_past);
+			
+			$teamIds = team::getNewTeamIds();
+			foreach ($teamIds AS $teamid)
+			{
+				$team = new team($teamid);
+				if (($lastMatch = $team->getNewestMatchTimestamp()) && $lastMatch < $two_months_in_past)
+				{
+					$uids = $team->getUserIds();
+					foreach($uids AS $userid)
+					{
+						$user = new user($userid);
+						$user->removeTeamMembership($teamid);
+						$user->update();
+					}
+					$team->delete();
+				}
+			}
+		}
+		
+		private function maintainPMs($userid)
 		{
 			global $db;
 			
@@ -163,106 +337,7 @@
 			}
 		}
 		
-		
-		function updateTeamActivity($teamid=false)
-		{
-			global $db;
-			
-			
-			// update team activity
-			if ($teamid === false)
-			{
-				$num_active_teams = 0;
-				// find out the number of active teams
-				$query = $db->SQL('SELECT COUNT(*) AS `num_teams` FROM `teams_overview` WHERE `deleted`<>2');
-				while ($row = $db->fetchRow($query))
-				{
-					$num_active_teams = (int) $row['num_teams'] -1;
-				}
-				$db->free($query);
-				
-				$query = $db->SQL('SELECT `teamid` FROM `teams_overview` WHERE `deleted`<>2');
-				$teamid = array();
-				while ($row = $db->fetchRow($query))
-				{
-					$teamid[] = (int) $row['teamid'];
-				}
-				$db->free($query);
-			} else
-			{
-				$num_active_teams = count($teamid) -1;
-				
-				// wrap $teamid into an array if it is no array already
-				if (!is_array($teamid))
-				{
-					$teamid = array($teamid);
-				}
-			}
-			
-			// TODO: merge the two activity calculations into a single loop
-			$team_activity45 = array();
-			$timestamp = strtotime('-45 days');
-			$timestamp = strftime('%Y-%m-%d %H:%M:%S', $timestamp);
-			
-			// find out how many matches each team did play
-			$matchCountQuery = $db->prepare('SELECT COUNT(*) as `num_matches` FROM `matches` WHERE `timestamp`>?'
-								  . ' AND (`team1_teamid`=? OR `team2_teamid`=?)');
-			
-			// find out how many matches each team did play
-			for ($i = 0; $i <= $num_active_teams; $i++)
-			{
-				$db->execute($matchCountQuery, array($timestamp, $teamid[$i], $teamid[$i]));
-				while ($row = $db->fetchRow($matchCountQuery))
-				{
-					$team_activity45[$i] = intval($row['num_matches']);
-				}
-				$db->free($matchCountQuery);
-				
-				$team_activity45[$i] = ($team_activity45[$i] / 45);
-				// number_format may round but it is not documented (behaviour may change), force doing it
-				$team_activity45[$i] = number_format(round($team_activity45[$i], 2), 2, '.', '');
-			}
-			
-			$team_activity90 = array();
-			$timestamp = strtotime('-90 days');
-			$timestamp = strftime('%Y-%m-%d %H:%M:%S', $timestamp);
-			for ($i = 0; $i <= $num_active_teams; $i++)
-			{
-				$db->execute($matchCountQuery, array($timestamp, $teamid[$i], $teamid[$i]));
-				while ($row = $db->fetchRow($matchCountQuery))
-				{
-					$team_activity90[$i] = intval($row['num_matches']);
-				}
-				$db->free($matchCountQuery);
-				
-				$team_activity90[$i] = ($team_activity90[$i] / 90);
-				// number_format may round but it is not documented (behaviour may change), force doing it
-				$team_activity90[$i] = number_format(round($team_activity90[$i], 2), 2, '.', '');
-			}
-			
-			
-			// set newer activity value
-			$query = $db->prepare('UPDATE `teams_overview` SET `activityNew`=? WHERE `teamid`=?');
-			for ($i = 0; $i <= $num_active_teams; $i++)
-			{
-				$db->execute($query, array($team_activity45[$i], $teamid[$i]));
-			}
-			
-			// set older activity value
-			$query = $db->prepare('UPDATE `teams_overview` SET `activityOld`=? WHERE `teamid`=?');
-			for ($i = 0; $i <= $num_active_teams; $i++)
-			{
-				$db->execute($query, array($team_activity90[$i], $teamid[$i]));
-			}
-			
-			
-			unset($teamid);
-			unset($team_activity45);
-			unset($team_activity90);
-		}
-		
-		
-		function updateCountries()
+		private function updateCountries()
 		{
 			global $db;
 			
@@ -331,6 +406,103 @@
 					}
 				}
 			}
+		}
+		
+		private function updateTeamActivity($teamid=false)
+		{
+			global $db;
+			
+			
+			// update team activity
+			if ($teamid === false)
+			{
+				$num_active_teams = 0;
+				// find out the number of active teams
+				$query = $db->SQL('SELECT COUNT(*) AS `num_teams` FROM `teams_overview` WHERE `deleted`<>2');
+				while ($row = $db->fetchRow($query))
+				{
+					$num_active_teams = (int) $row['num_teams'] -1;
+				}
+				$db->free($query);
+				
+				$query = $db->SQL('SELECT `teamid` FROM `teams_overview` WHERE `deleted`<>2');
+				$teamid = array();
+				while ($row = $db->fetchRow($query))
+				{
+					$teamid[] = (int) $row['teamid'];
+				}
+				$db->free($query);
+			} else
+			{
+				$num_active_teams = count($teamid) -1;
+				
+				// wrap $teamid into an array if it is no array already
+				if (!is_array($teamid))
+				{
+					$teamid = array($teamid);
+				}
+			}
+			
+			// TODO: merge the two activity calculations into a single loop
+			$team_activity45 = array();
+			$timestamp = strtotime('-45 days');
+			$timestamp = strftime('%Y-%m-%d %H:%M:%S', $timestamp);
+			
+			// find out how many matches each team did play
+			$matchCountQuery = $db->prepare('SELECT COUNT(*) as `num_matches` FROM `matches` WHERE `timestamp`>?'
+								  . ' AND (`team1_id`=? OR `team2_id`=?)');
+			
+			// find out how many matches each team did play
+			for ($i = 0; $i <= $num_active_teams; $i++)
+			{
+				$db->execute($matchCountQuery, array($timestamp, $teamid[$i], $teamid[$i]));
+				while ($row = $db->fetchRow($matchCountQuery))
+				{
+					$team_activity45[$i] = intval($row['num_matches']);
+				}
+				$db->free($matchCountQuery);
+				
+				$team_activity45[$i] = ($team_activity45[$i] / 45);
+				// number_format may round but it is not documented (behaviour may change), force doing it
+				$team_activity45[$i] = number_format(round($team_activity45[$i], 2), 2, '.', '');
+			}
+			
+			$team_activity90 = array();
+			$timestamp = strtotime('-90 days');
+			$timestamp = strftime('%Y-%m-%d %H:%M:%S', $timestamp);
+			for ($i = 0; $i <= $num_active_teams; $i++)
+			{
+				$db->execute($matchCountQuery, array($timestamp, $teamid[$i], $teamid[$i]));
+				while ($row = $db->fetchRow($matchCountQuery))
+				{
+					$team_activity90[$i] = intval($row['num_matches']);
+				}
+				$db->free($matchCountQuery);
+				
+				$team_activity90[$i] = ($team_activity90[$i] / 90);
+				// number_format may round but it is not documented (behaviour may change), force doing it
+				$team_activity90[$i] = number_format(round($team_activity90[$i], 2), 2, '.', '');
+			}
+			
+			
+			// set newer activity value
+			$query = $db->prepare('UPDATE `teams_overview` SET `activityNew`=? WHERE `teamid`=?');
+			for ($i = 0; $i <= $num_active_teams; $i++)
+			{
+				$db->execute($query, array($team_activity45[$i], $teamid[$i]));
+			}
+			
+			// set older activity value
+			$query = $db->prepare('UPDATE `teams_overview` SET `activityOld`=? WHERE `teamid`=?');
+			for ($i = 0; $i <= $num_active_teams; $i++)
+			{
+				$db->execute($query, array($team_activity90[$i], $teamid[$i]));
+			}
+			
+			
+			unset($teamid);
+			unset($team_activity45);
+			unset($team_activity90);
 		}
 	}
 ?>

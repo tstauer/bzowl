@@ -1,9 +1,15 @@
 <?php
 	class teamList
 	{
-		function __construct()
+		public function __construct($teamid = 0)
 		{
-		
+			if ($teamid === 0)
+			{
+				$this->showTeams();
+				return;
+			}
+			
+			$this->showTeam($teamid);
 		}
 		
 		
@@ -53,26 +59,33 @@
 		}
 		
 		
-		private function addToTeamList(&$row)
+		private function addToTeamList(team $team)
 		{
+				global $tmpl;
+				
+				
 				// rename db result fields and assemble some additional informations
 				
 				$prepared = array();
-				$prepared['profileLink'] = './?profile=' . $row['teamid'];
-				$prepared['name'] = $row['name'];
-				$prepared['score'] = $row['score'];
-				$prepared['scoreClass'] = $this->rankScore($row['score']);
-				$prepared['matchSearchLink'] = ('../Matches/?search_string=' . $row['name']
+				$prepared['id'] = $team->getID();
+				$prepared['profileLink'] = './?profile=' . $team->getID();
+				$prepared['name'] = $team->getName();
+				$prepared['score'] = $team->getScore();
+				$prepared['scoreClass'] = $this->rankScore($prepared['score']);
+				$prepared['matchSearchLink'] = ('../Matches/?search_string=' . $team->getName()
 												. '&amp;search_type=team+name'
 												. '&amp;search_result_amount=200'
 												. '&amp;search=Search');
-				$prepared['matchCount'] = $row['num_matches_played'];
-				$prepared['memberCount'] = $row['member_count'];
-				$prepared['leaderLink'] = '../Players/?profile=' . $row['leader_userid'];
-				$prepared['leaderName'] = $row['leader_name'];
-				$prepared['activityNew'] = $row['activityNew'];
-				$prepared['activityOld'] = $row['activityOld'];
-				$prepared['created'] = $row['created'];
+				$prepared['matchCount'] = $team->getMatchCount('all');
+				$prepared['memberCount'] = $team->getMemberCount();
+				$prepared['leaderLink'] = '../Players/?profile=' . $team->getLeaderId();
+				$prepared['leaderName'] = (new user($team->getLeaderId()))->getName();
+				$prepared['activityNew'] = $team->getActivityNew();
+				$prepared['activityOld'] = $team->getActivityOld();
+				$prepared['created'] = $team->getCreationTimestampStr();
+				$prepared['canJoin'] = (new user(user::getCurrentUserId()))->getIsTeamless() && (new user(user::getCurrentUserId()))->getAllowedToJoinTeam($team->getID());
+				
+				$tmpl->assign('showTeamActionOptions', $prepared['canJoin']);
 				
 				// return result data
 				return $prepared;
@@ -86,6 +99,18 @@
 			global $db;
 			
 			
+			
+			// can user create a new team?
+			$tmpl->assign('canCreateTeams', \user::getCurrentUserLoggedIn() &&
+											\user::getCurrentUser()->getPermission('allow_create_teams') &&
+											\user::getCurrentUser()->getIsTeamless());
+			
+			// tell template if user can reactivate maintained/deleted teams and there are teams that could be reactivated
+			if ($user->getPermission('allow_reactivate_teams'))
+			{
+				$tmpl->assign('canReactivateTeams', count(\team::getDeletedTeamIds()) > 0);
+			}
+			
 			if (!$tmpl->setTemplate('teamSystemList'))
 			{
 				$tmpl->noTemplateFound();
@@ -93,60 +118,43 @@
 			}
 			$tmpl->assign('title', 'Team overview');
 			
-			// get list of active, inactive and new teams (no deleted teams)
-			// TODO: move creation date in db from teams_profile to teams_overview
-			$query = $db->prepare('SELECT *'
-								  . ', (SELECT `name` FROM `players`'
-								  . ' WHERE `players`.`id`=`teams`.`leader_userid` LIMIT 1)'
-								  . ' AS `leader_name`'
-								  . ' FROM `teams`, `teams_overview`, `teams_profile`'
-								  . ' WHERE `teams`.`id`=`teams_overview`.`teamid`'
-								  . ' AND `teams`.`id`=`teams_profile`.`teamid`'
-								  . ' AND `teams_overview`.`deleted`<>?'
-								  . ' AND `teams_overview`.`activityNew`<>0'
-								  . ' ORDER BY `teams_overview`.`score` DESC'
-								  . ', `teams_overview`.`activityNew` DESC');
-			// value 2 in deleted column means team has been deleted
-			// see if query was successful
-			if ($db->execute($query, '2') == false)
-			{
-				// fatal error -> die
-				$db->logError('FATAL ERROR: Query in teamList.php (teamSystem add-on) by user '
-							  . $user->getID() . ' failed, request URI: ' . $_SERVER['REQUEST_URI']);
-				$tmpl->setTemplate('NoPerm');
-				$tmpl->display();
-				die();
-			}
+			// get list of new, active, inactive and reactivated teams (no deleted and inactive teams)
+			$teams = team::getNewTeamIds();
+			$teams = array_merge($teams, team::getActiveTeamIds());
+			$teams = array_merge($teams, team::getReactivatedTeamIds());
 			
+			
+			$teams = team::getTeamsFromIds($teams);
+			
+			// sort teams by score, highest score first
+			function scoreSort(team $a, team $b)
+			{
+				if ($a->getScore() === $b->getScore())
+				{
+					return 0;
+				}
+				
+				return ($a->getScore() > $b->getScore()) ? -1 : 1;
+			}
+			usort($teams, 'scoreSort');
+			
+			// display all teams that are not deleted or inactive as active
 			$activeTeams = array();
-			while ($row = $db->fetchRow($query))
+			foreach($teams AS $team)
 			{
-				// use a temporary array for better readable (but slower) code
-				// append team data
-				$activeTeams[] = $this->addToTeamList($row);
+				$activeTeams[] = $this->addToTeamList($team);
 			}
-			$db->free($query);
 			
-			$query = $db->prepare('SELECT *'
-								  . ', (SELECT `name` FROM `players`'
-								  . ' WHERE `players`.`id`=`teams`.`leader_userid` LIMIT 1)'
-								  . ' AS `leader_name`'
-								  . ' FROM `teams`, `teams_overview`, `teams_profile`'
-								  . ' WHERE `teams`.`id`=`teams_overview`.`teamid`'
-								  . ' AND `teams`.`id`=`teams_profile`.`teamid`'
-								  . ' AND `teams_overview`.`deleted`<>?'
-								  . ' AND `teams_overview`.`activityNew`=0'
-								  . ' ORDER BY `teams_overview`.`score` DESC'
-								  . ', `teams_overview`.`activityNew` DESC');
-			$db->execute($query, '2');
+			$teams = team::getTeamsFromIds(team::getInactiveTeamIds());
+			usort($teams, 'scoreSort');
+			
 			$inactiveTeams = array();
-			while ($row = $db->fetchRow($query))
+			foreach($teams AS $team)
 			{
 				// use a temporary array for better readable (but slower) code
 				// append team data
-				$inactiveTeams[] = $this->addToTeamList($row);
+				$inactiveTeams[] = $this->addToTeamList($team);
 			}
-			$db->free($query);
 			
 			$tmpl->assign('activeTeams', $activeTeams);
 			$tmpl->assign('inactiveTeams', $inactiveTeams);
@@ -156,146 +164,130 @@
 		public function showTeam($teamid)
 		{
 			global $tmpl;
-			global $user;
 			global $db;
 			
+			
+			$team = new team($teamid);
+			if (!$team->exists())
+			{
+				$tmpl->setTemplate('NoPerm');
+				return;
+			}
 			
 			if (!$tmpl->setTemplate('teamSystemProfile'))
 			{
 				$tmpl->noTemplateFound();
 				die();
 			}
-			$tmpl->assign('title', 'Team overview');
+			
 			// FIXME: implement something to avoid hardcoded paths
 			$tmpl->assign('pmLink', '../PM/?add&teamid=' . $teamid);
 			
+			$tmpl->assign('status', $team->getStatus());
+			$tmpl->assign('title', 'Team ' . htmlent($team->getName()));
+			
 			// the team's leader
-			$teamLeader = 0;
+			$teamLeader = $team->getLeaderId();
 			
-			$query = $db->prepare('SELECT *'
-								  . ', (SELECT `name` FROM `players`'
-								  . ' WHERE `players`.`id`=`teams`.`leader_userid` LIMIT 1)'
-								  . ' AS `leader_name`'
-								  . ' FROM `teams`, `teams_overview`, `teams_profile`'
-								  . ' WHERE `teams`.`id`=`teams_overview`.`teamid`'
-								  . ' AND `teams`.`id`=`teams_profile`.`teamid`'
-								  . ' AND `teams`.`id`=:teamid'
-								  . ' LIMIT 1');
-			// see if query was successful
-			if ($db->execute($query, array(':teamid' => array(intval($teamid), PDO::PARAM_INT))) == false)
-			{
-				// fatal error -> die
-				$db->logError('FATAL ERROR: Query in teamList.php (teamSystem add-on) by user '
-							  . $user->getID() . ' failed, request URI: ' . $_SERVER['REQUEST_URI']);
-				$tmpl->setTemplate('NoPerm');
-				$tmpl->display();
-				die();
-			}
+			$teamData = array();
 			
-			$team = array();
-			while ($row = $db->fetchRow($query))
-			{
-				$teamLeader = intval($row['leader_userid']);
-				
-				
-				$team['profileLink'] = './?profile=' . $row['id'];
-				$team['name'] = $row['name'];
-				$team['score'] = $row['score'];
-				$team['scoreClass'] = $this->rankScore($row['score']);
-				$team['matchSearchLink'] = ('../Matches/?search_string=' . $row['name']
-												. '&amp;search_type=team+name'
-												. '&amp;search_result_amount=200'
-												. '&amp;search=Search');
-				$team['matchCount'] = $row['num_matches_played'];
-				$team['memberCount'] = $row['member_count'];
-				$team['leaderLink'] = '../Players/?profile=' . $row['leader_userid'];
-				$team['leaderName'] = $row['leader_name'];
-				$team['activityNew'] = $row['activityNew'];
-				$team['activityOld'] = $row['activityOld'];
-				$team['created'] = $row['created'];
-				
-				$team['wins'] = intval($row['num_matches_won']);
-				$team['draws'] = intval($row['num_matches_draw']);
-				$team['losses'] = intval($row['num_matches_lost']);
-				$team['total'] = $team['wins'] + $team['draws'] + $team['losses'];
-				
-				$tmpl->assign('teamDescription', $row['description']);
-			}
-			$db->free($query);
-			$tmpl->assign('team', $team);
-
+			$teamData['profileLink'] = './?profile=' . $team->getID();
+			$teamData['name'] = $team->getName();
+			$teamData['score'] = $team->getScore();
+			$teamData['scoreClass'] = $this->rankScore($teamData['score']);
+			$teamData['matchSearchLink'] = ('../Matches/?search_string=' . $teamData['name']
+											. '&amp;search_type=team+name'
+											. '&amp;search_result_amount=200'
+											. '&amp;search=Search');
+			$teamData['matchCount'] = $team->getMatchCount();
+			$teamData['memberCount'] = $team->getMemberCount();
+			$teamData['leaderLink'] = '../Players/?profile=' . $team->getLeaderId();
+			$teamData['leaderName'] = (new \user($team->getLeaderId()))->getName();
+			$teamData['activityNew'] = $team->getActivityNew();
+			$teamData['activityOld'] = $team->getActivityOld();
+			$teamData['created'] = $team->getCreationTimestampStr();
+			
+			$teamData['wins'] = $team->getMatchCount('won');
+			$teamData['draws'] = $team->getMatchCount('draw');
+			$teamData['losses'] = $team->getMatchCount('lost');
+			
+			$teamData['logo'] = $team->getAvatarURI();
+			
+			$tmpl->assign('teamDescription', $team->getDescription());
+			
+			$tmpl->assign('team', $teamData);
+			
 			$tmpl->assign('teamid', $teamid);
-			$tmpl->assign('showPMButton', $user->getID() > 0 ? true : false);
+			$tmpl->assign('canPMTeam', \user::getCurrentUserLoggedIn() && \user::getCurrentUserId() > 0 ? true : false);
 			
+			// tell template if user can edit this team
+			$tmpl->assign('canEditTeam', (\user::getCurrentUserLoggedIn() && \user::getCurrentUserId() === $teamLeader)
+										  || \user::getCurrentUser()->getPermission('allow_edit_any_team_profile'));
+			
+			// tell template if user can delete this team
+			// either user has deletion permission for team
+			// or user is leader of team and there are one or less members in team
+			$tmpl->assign('canDeleteTeam', $team->getStatus() !== 'deleted'
+						  && (\user::getCurrentUser()->getPermission('team.allowDelete ' . $team->getID())
+						  || \user::getCurrentUser()->getPermission('allow_delete_any_team')
+						  || (\user::getCurrentUserId() === $team->getLeaderId())));
 			
 			$showMemberActionOptions = false;
-			if ($user->getID() === $teamLeader
-				|| $user->getPermission('allow_kick_any_team_members'))
+			if (\user::getCurrentUserId() === $teamLeader
+				|| \user::getCurrentUser()->getPermission('allow_kick_any_team_members'))
 			{
 				$showMemberActionOptions = true;
 			}
 			$members = array();
-			$query = $db->prepare('SELECT `players`.`name` AS `player_name`'
-								  . ', `players`.`id` AS `userid`'
-								  . ', (SELECT `name` FROM `countries`'
-								  . ' WHERE `countries`.`id`=`players_profile`.`location`'
-								  . ' AND `players_profile`.`playerid`=`players`.`id` LIMIT 1)'
-								  . ' AS `country_name`'
-								  . ', (SELECT `flagfile` FROM `countries`'
-								  . ' WHERE `countries`.`id`=`players_profile`.`location`'
-								  . ' AND `players_profile`.`playerid`=`players`.`id` LIMIT 1)'
-								  . ' AS `flagfile`'
-								  . ', `players_profile`.`joined`'
-								  . ', `players_profile`.`last_login`'
-								  . ' FROM `players`,`players_profile`'
-								  . 'WHERE `players`.`id`=`players_profile`.`playerid`'
-								  . ' AND `teamid`=?');
-			$db->execute($query, $teamid);
-			while ($row = $db->fetchRow($query))
+			$memberids = $team->getUserIds();
+			foreach($memberids AS $memberid)
 			{
+				$user = new \user($memberid);
+				$member = array();
 				// rename db result fields and assemble some additional informations
 				// use a temporary array for better readable (but slower) code
-				$prepared = array();
-				if (!$showMemberActionOptions && $user->getID() === intval($row['userid']))
+				if (!$showMemberActionOptions && \user::getCurrentUserId() === $memberid)
 				{
 					$showMemberActionOptions = true;
 				}
-				$prepared['profileLink'] = '../Players/?profile=' . $row['userid'];
-				$prepared['userName'] = $row['player_name'];
-				$prepared['permissions'] = $teamLeader === intval($row['userid']) ? 'Leader' : 'Standard';
-				$prepared['countryName'] = $row['country_name'];
-				if (strlen($row['flagfile']) > 0)
+				$member['profileLink'] = '../Players/?profile=' . $user->getID();
+				$member['userName'] = $user->getName();
+				$member['permissions'] = $teamLeader === $memberid ? 'Leader' : 'Standard';
+				if (($country = $user->getCountry()))
 				{
-					$prepared['countryFlag'] = '../Flags/' . $row['flagfile'];
+					$member['countryName'] = $country->getName();
+					if (strlen($country->getFlag()) > 0)
+					{
+						$member['countryFlag'] = $country->getFlag();
+					}
 				}
-				$prepared['joined'] = $row['joined'];
-				$prepared['last_login'] = $row['last_login'];
+				
+				$member['joined'] = $user->getJoinTimestampStr();
+				$member['last_login'] = $user->getLastLoginTimestampStr();
 				
 				// show leave/kick links if permission is given
-				// a team leader can not leave or be kicked
-				// you must first give someone else leadership
-				if (($user->getID() === $teamLeader
-					|| $user->getID() === intval($row['userid'])
-					|| $user->getPermission('allow_kick_any_team_members'))
+				// a team leader can neither leave or be kicked
+				// a leader must first give someone else leadership to leave
+				if ((\user::getCurrentUserId() === $teamLeader
+					|| \user::getCurrentUser()->getPermission('allow_kick_any_team_members')
+					|| \user::getCurrentUserId() === $user->getID())
 					&& $user->getID() !== $teamLeader)
 				{
-					$prepared['removeLink'] = './?remove=' . intval($row['userid']);
-					
-					if ($user->getID() === intval($row['userid']))
+					$member['removeLink'] = './?remove=' . $user->getID() . '&amp;team=' . $teamid;
+					if (\user::getCurrentUserId() === $user->getID())
 					{
-						$prepared['removeDescription'] = 'Leave team';
+						$member['removeDescription'] = 'Leave team';
 					} else
 					{
-						$prepared['removeDescription'] = 'Kick member from team';
+						$member['removeDescription'] = 'Kick member from team';
 					}
 				}
 				
 				// append current member data
-				$members[] = $prepared;
+				$members[] = $member;
+				unset($user);
 			}
-			$db->free($query);
-			unset($prepared);
-/* 			echo('<pre>'); print_r($members); echo('</pre>'); */
+			
 			$tmpl->assign('members', $members);
 			$tmpl->assign('showMemberActionOptions', $showMemberActionOptions);
 			
@@ -304,24 +296,24 @@
 			$matches = array();
 			
 			// show available options if any available
-			$allowEdit = $user->getPermission('allow_edit_match');
-			$allowDelete = $user->getPermission('allow_delete_match');
+			$allowEdit = \user::getCurrentUser()->getPermission('allow_edit_match');
+			$allowDelete = \user::getCurrentUser()->getPermission('allow_delete_match');
 			$tmpl->assign('showMatchActionOptions', $allowEdit || $allowDelete);
 			$tmpl->assign('allowEdit', $allowEdit);
 			$tmpl->assign('allowDelete', $allowDelete);
 			
 			// get match data
-			// sort the data by id to find out if abusers entered data a loong time in the past
-			$query = $db->prepare('SELECT `timestamp`,`team1_teamid`,`team2_teamid`,'
-								  . '(SELECT `name` FROM `teams` WHERE `id`=`team1_teamid`) AS `team1_name`'
-								  . ',(SELECT `name` FROM `teams` WHERE `id`=`team2_teamid`) AS `team2_name`'
-								  . ',`team1_points`,`team2_points`,`playerid`'
-								  . ',(SELECT `players`.`name` FROM `players`'
-								  . ' WHERE `players`.`id`=`matches`.`playerid`)'
-								  . ' AS `playername`'
+			// sort the data by id to find out if abusers entered a match at a long time in the past
+			$query = $db->prepare('SELECT `timestamp`,`team1_id`,`team2_id`,'
+								  . '(SELECT `name` FROM `teams` WHERE `id`=`team1_id`) AS `team1_name`'
+								  . ',(SELECT `name` FROM `teams` WHERE `id`=`team2_id`) AS `team2_name`'
+								  . ',`team1_points`,`team2_points`,`userid`'
+								  . ',(SELECT `users`.`name` FROM `users`'
+								  . ' WHERE `users`.`id`=`matches`.`userid`)'
+								  . ' AS `username`'
 								  . ',`matches`.`id`'
-								  . ' FROM `matches` WHERE `matches`.`team1_teamid`=?'
-								  . ' OR `matches`.`team2_teamid`=?'
+								  . ' FROM `matches` WHERE `matches`.`team1_id`=?'
+								  . ' OR `matches`.`team2_id`=?'
 								  . ' ORDER BY `id` DESC LIMIT 0,10');
 			$db->execute($query, array($teamid, $teamid));
 			while ($row = $db->fetchRow($query))
@@ -330,14 +322,16 @@
 				// use a temporary array for better readable (but slower) code
 				$prepared = array();
  				$prepared['time'] = $row['timestamp'];
-				$prepared['team1Link'] = '../Teams/?profile=' . $row['team1_teamid'];
-				$prepared['team2Link'] = '../Teams/?profile=' . $row['team2_teamid'];
-				$prepared['teamName1'] = $row['team1_name'];
-				$prepared['teamName2'] = $row['team2_name'];
+				$prepared['team1Link'] = '../Teams/?profile=' . $row['team1_id'];
+				$prepared['team2Link'] = '../Teams/?profile=' . $row['team2_id'];
+				$prepared['team1Name'] = $row['team1_name'];
+				$prepared['team2Name'] = $row['team2_name'];
 				$prepared['score1'] = $row['team1_points'];
 				$prepared['score2'] = $row['team2_points'];
-				$prepared['lastModBy'] = $row['playername'];
+				$prepared['lastModById'] = $row['userid'];
+				$prepared['lastModByName'] = $row['username'];
 				
+				$prepared['lastModByLink'] = '../Players/?profile=' . $prepared['lastModById'];
 				if ($allowEdit)
 				{
 					$prepared['editLink'] = '../Matches/?edit=' . $row['id'];
@@ -350,6 +344,24 @@
 				$matches[] = $prepared;
 			}
 			$tmpl->assign('matches', $matches);
+			
+			// invitation data visible
+			// for team members
+			// for users who can issue any invitation
+			if (\user::getCurrentUser()->getMemberOfTeam($teamid) ||
+				\user::getCurrentUser()->getPermission('allow_invite_in_any_team'))
+			{
+				$invitationData = array();
+				$invitations = invitation::getInvitationsForTeam($teamid);
+				foreach($invitations AS $invitation)
+				{
+					$invitationUser = $invitation->getUsers()[0];
+					$invitationData[] = array('userName' => $invitationUser->getName(),
+											  'profileLink' => '../Players/?profile=' . $invitationUser->getID(),
+											  'expiration' => $invitation->getExpiration());
+				}
+				$tmpl->assign('invitations', $invitationData);
+			}
 		}
 	}
 ?>

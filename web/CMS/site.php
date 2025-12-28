@@ -6,19 +6,24 @@
 		{
 			global $tmplHelper;
 			global $config;
-			global $db;
-			global $user;
 			global $tmpl;
+			global $user;
+			global $db;
 			
-			// setup session
-			ini_set ('session.use_trans_sid', 0);
-			ini_set ('session.name', 'SID');
-			ini_set('session.gc_maxlifetime', '7200');
-			session_start();
 			
 			// site config information
 			include dirname(__FILE__) . '/classes/config.php';
 			$config = new config();
+			
+			// setup session if no session exists and sessions are enabled
+			if (session_status() === PHP_SESSION_NONE)
+			{
+				ini_set('session.use_trans_sid', 0);
+				ini_set('session.name', 'SID');
+				ini_set('session.gc_maxlifetime', '7200');
+				ini_set('session.cookie_path', $config->getValue('basepath'));
+				session_start();
+			}
 			
 			// set the date and time
 			// suppress warning on invalid value to keep output well-formed
@@ -29,15 +34,24 @@
 			}
 			
 			// database connectivity
-			include dirname(__FILE__) . '/classes/db.php';
+			include(dirname(__FILE__) . '/classes/db.php');
 			$db = new database();
 			
 			// user information
-			require dirname(__FILE__) . '/classes/user.php';
-			$user = new user();
+			require(dirname(__FILE__) . '/classes/user.php');
+			$user = new user(user::getCurrentUserId());
+			
+			// countries
+			require(dirname(__FILE__) . '/classes/country.php');
+			
+			// user invitations
+			require(dirname(__FILE__) . '/classes/invitation.php');
+			
+			// private messages
+			require(dirname(__FILE__) . '/classes/pm.php');
 			
 			// template builder
-			require dirname(__FILE__) . '/classes/tmpl.php';
+			require(dirname(__FILE__) . '/classes/tmpl.php');
 			$tmpl = new tmpl();
 			
 			
@@ -92,6 +106,11 @@
 			return $name;
 		}
 		
+		public function installationPath()
+		{
+			return realpath(dirname(dirname(__FILE__)));
+		}
+		
 		function setKey($randomkey_name)
 		{
 			// this should be good enough as all we need is something that can not be guessed without many tries
@@ -107,8 +126,8 @@
 				// invalidate key & value to prevent allowing sending stuff more than once
 				if (!(strcmp($value, '') === 0))
 				{
-					unset ($_SESSION[$key]);
-					unset ($_SESSION[$value]);
+					unset($_SESSION[$key]);
+					unset($_SESSION[$value]);
 				} else
 				{
 					// never return true on empty key & value combination
@@ -126,13 +145,19 @@
 	// only add very frequently used functions
 	
 	// shortcut for utf-8 aware htmlentities
-	function htmlent($string)
+	if (!function_exists('htmlent'))
 	{
-		return htmlentities($string, ENT_COMPAT, 'UTF-8');
+		function htmlent($string)
+		{
+			return htmlentities($string, ENT_COMPAT, 'UTF-8');
+		}
 	}
 	
-	function htmlent_decode($string)
+	if (!function_exists('htmlent_decode'))
 	{
-		return html_entity_decode($string, ENT_COMPAT, 'UTF-8');
+		function htmlent_decode($string)
+		{
+			return html_entity_decode($string, ENT_COMPAT, 'UTF-8');
+		}
 	}
 ?>

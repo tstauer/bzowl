@@ -498,6 +498,11 @@ margin-bottom:1em;
 padding:1em;
 }
 
+.team_status_deleted
+{
+color: red;
+}
+
 div.team_header {
 -moz-border-radius:5px;
 -webkit-border-radius:5px;
@@ -582,8 +587,12 @@ padding:5px;
 label.team_change {
 width: 9em; text-align: right; float: left; padding: 1mm 2mm 0 0;
 }
- * + div.team_change {
+* + div.team_change {
 margin-top: 0.2em; margin-left: -8em;
+}
+
+.team_create_bbcodebuttons,.team_edit_bbcodebuttons {
+margin-left: 9.5em;
 }
 
 span.edit_and_delete_links {

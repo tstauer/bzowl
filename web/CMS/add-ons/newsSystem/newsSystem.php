@@ -3,29 +3,29 @@
 	{
 		private $editor;
 		private $edit_id;
+		private $entry_add_permission;
+		private $entry_edit_permission;
+		private $entry_delete_permission;
 		private $page_path;
 		public $randomKeyName = 'newsSystem';
 		
-		function __construct($title, $path)
+		public function __construct($title, $path)
 		{
-			global $entry_add_permission;
-			global $entry_edit_permission;
-			global $entry_delete_permission;
 			global $site;
 			global $tmpl;
 			global $user;
 			
-			if (isset($path) && (strcmp($path, 'News/') === 0
-							  || strcmp($path, 'Bans/') === 0))
+			
+			// require both title and path to be set
+			if (!isset($title) || !isset($path))
 			{
-				$this->page_path = $path;
-			} else
-			{
-				$tmpl->setTemplate('404');
-				$tmpl->assign('errorMsg', "No support for $path as a newsSystem page.");
-				$tmpl->display();
+				$tmpl->setTemplate('NoPerm');
 				die();
 			}
+			
+			$tmpl->assign('previousBtnText', strtolower($title));
+			$tmpl->assign('nextBtnText', 'Next ' . strtolower($title));
+			$this->page_path = $path;
 			
 			$templateToUse = 'News';
 			if (!$tmpl->setTemplate($templateToUse))
@@ -37,15 +37,23 @@
 			$tmpl->assign('title', $title);
 			
 			// FIXME: fallback to default permission name until add-on system is completly implemented
-			$entry_add_permission = 'allow_add_news';
-			$entry_edit_permission = 'allow_edit_news';
-			$entry_delete_permission = 'allow_delete_news';
+			if ($path === 'Bans/')
+			{
+				$this->entry_add_permission = 'allow_add_bans';
+				$this->entry_edit_permission = 'allow_edit_banss';
+				$this->entry_delete_permission = 'allow_delete_bans';
+			} else
+			{
+				$this->entry_add_permission = 'allow_add_news';
+				$this->entry_edit_permission = 'allow_edit_news';
+				$this->entry_delete_permission = 'allow_delete_news';
+			}
 			
 			require_once (dirname(dirname(dirname(__FILE__))) . '/classes/editor.php');
 			
 			// otherwise we'd need a custom name per setup
 			// as top level dir could be named different
-			if ($user->getPermission($entry_edit_permission) && isset($_GET['edit']))
+			if ($user->getPermission($this->entry_edit_permission) && isset($_GET['edit']))
 			{
 				// remove the slashes if magic quotes are sadly on
 				if ($site->magic_quotes_on())
@@ -67,7 +75,7 @@
 			}
 			
 			
-			if ($user->getPermission($entry_add_permission) && isset($_GET['add']))
+			if ($user->getPermission($this->entry_add_permission) && isset($_GET['add']))
 			{
 				// user has permission to add news to the page and requests it
 				if (!$tmpl->setTemplate($templateToUse . '.edit'))
@@ -84,7 +92,7 @@
 			}
 			
 			
-			if ($user->getPermission($entry_delete_permission) && isset($_GET['delete']))
+			if ($user->getPermission($this->entry_delete_permission) && isset($_GET['delete']))
 			{
 				// user has permission to delete news from the page and requests it
 				if (!$tmpl->setTemplate($templateToUse . '.delete'))
@@ -107,7 +115,7 @@
 			}
 			
 			// user looks at page in read mode
-			if ($user->getPermission($entry_add_permission))
+			if ($user->getPermission($this->entry_add_permission))
 			{
 				$tmpl->assign('showAddButton', true);
 			}
@@ -140,7 +148,7 @@
 		}
 		
 		
-		function delete()
+		public function delete()
 		{
 			global $site;
 			global $tmpl;
@@ -195,17 +203,14 @@
 		
 		public function sanityCheck(&$confirmed)
 		{
-			global $entry_add_permission;
-			global $entry_edit_permission;
-			global $entry_delete_permission;
 			global $user;
 			global $tmpl;
 			global $db;
 			
 			
-			if ((!$user->getPermission($entry_add_permission) && isset($_GET['add']))
-				|| (!$user->getPermission($entry_edit_permission) && isset($_GET['edit']))
-				|| (!$user->getPermission($entry_delete_permission) && isset($_GET['delete'])))
+			if ((!$user->getPermission($this->entry_add_permission) && isset($_GET['add']))
+				|| (!$user->getPermission($this->entry_edit_permission) && isset($_GET['edit']))
+				|| (!$user->getPermission($this->entry_delete_permission) && isset($_GET['delete'])))
 			{			
 				// editing cancelled due to missing user permission
 				$confirmed = 0;
@@ -267,8 +272,8 @@
 				$content = array();
 				$content['raw_msg'] = $_POST['staticContent'];
 				
-				$query = $db->prepare('SELECT `name` FROM `players` WHERE `id`=? LIMIT 1');
-				$db->execute($query, $user->getID());
+				$query = $db->prepare('SELECT `name` FROM `users` WHERE `id`=? LIMIT 1');
+				$db->execute($query, user::getCurrentUserId());
 				$content['author'] = $db->fetchRow($query);
 				$db->free($query);
 				
@@ -308,7 +313,7 @@
 			}
 			
 			// let authors change timestamp, if allowed in config
-			if ($config->getValue('newsSystem.permissions.allowChangeTimestampOnEdit'))
+			if ($config->getValue('cms.addon.newsSystem.permissions.allowChangeTimestampOnEdit'))
 			{
 				if ($readonly || isset($_POST['confirmationStep']) && isset($_POST['time']))
 				{
@@ -346,7 +351,7 @@
 		}
 		
 		
-		function randomKeyMatch(&$confirmed)
+		public function randomKeyMatch(&$confirmed)
 		{
 			global $site;
 			
@@ -366,10 +371,9 @@
 			return $randomkeysmatch = $site->validateKey($randomKeyName, $randomKeyValue);
 		}
 		
-		function readContent($path, &$author, &$last_modified, $edit=false)
+		private function readContent($path, &$author, &$last_modified, $edit=false)
 		{
-			global $entry_edit_permission;
-			global $entry_delete_permission;
+			global $config;
 			global $tmpl;
 			global $user;
 			global $db;
@@ -430,11 +434,11 @@
 			{
 				$showButtons = false;
 				if (!$edit
-					&& $user->getPermission($entry_edit_permission)
-					|| $user->getPermission($entry_delete_permission))
+					&& $user->getPermission($this->entry_edit_permission)
+					|| $user->getPermission($this->entry_delete_permission))
 				{
-					$tmpl->assign('showEditButton', $user->getPermission($entry_edit_permission));
-					$tmpl->assign('showDeleteButton', $user->getPermission($entry_delete_permission));
+					$tmpl->assign('showEditButton', $user->getPermission($this->entry_edit_permission));
+					$tmpl->assign('showDeleteButton', $user->getPermission($this->entry_delete_permission));
 				}
 				
 				if (isset($buttons))
@@ -453,13 +457,25 @@
 					$tmpl->assign('offsetNext', $offset+$max_per_page);
 				}
 				
+				// overwrite genuine author if requested in config
+				// can be handy for bans to avoid a single person to be critised for posting a majority decision
+				$anonAuthor = $config->getValue('cms.addon.newsSystem.hideIdentity');
+				$anonAuthor = ($anonAuthor['path'] == $path && !$user->getPermission('allow_see_anon_author')) ? $anonAuthor['anonUser'] : false;
+				
+				
 				// article box
 				for($i = 0; $i < $n; $i++)
 				{
 					$content[$i]['id'] = $rows[$i]['id'];
 					$content[$i]['title'] = (strcmp($rows[$i]['title'], '') === 0)?
 									   'News' : $rows[$i]['title'];
-					$content[$i]['author'] = $rows[$i]['author'];
+					if ($anonAuthor)
+					{
+						$content[$i]['author'] = $anonAuthor;
+					} else
+					{
+						$content[$i]['author'] = $rows[$i]['author'];
+					}
 					$content[$i]['time'] = $rows[$i]['timestamp'];
 					$content[$i]['content'] = $rows[$i][$edit ? 'raw_msg' : 'msg'];
 					
@@ -473,7 +489,6 @@
 		function writeContent(&$content)
 		{
 			global $config;
-			global $user;
 			global $tmpl;
 			global $db;
 			
@@ -505,7 +520,7 @@
 				default:
 					if (isset($_POST['time']))
 					{
-						if ($config->getValue('newsSystem.permissions.allowChangeTimestampOnEdit'))
+						if ($config->getValue('cms.addon.newsSystem.permissions.allowChangeTimestampOnEdit'))
 						{
 							if (strtotime($_POST['time']) === false)
 							{
@@ -529,8 +544,8 @@
 					}
 			}
 			
-			$query = $db->prepare('SELECT `name` FROM `players` WHERE `id`=? LIMIT 1');
-			$db->execute($query, $user->getID());
+			$query = $db->prepare('SELECT `name` FROM `users` WHERE `id`=? LIMIT 1');
+			$db->execute($query, user::getCurrentUserId());
 			$author = $db->fetchRow($query);
 			$db->free($query);
 			

@@ -37,7 +37,7 @@
 			}
 			
 			// no need to do anything
-			if ($user->loggedIn())
+			if (user::getCurrentUserLoggedIn())
 			{
 				$this->helper->done('Login was already successful.');
 			}
@@ -54,7 +54,7 @@
 				if ($this->loginSuccessful())
 				{
 					$this->helper->addMsg('<p class="first_p">Login was successful!</p>'
-								  . '<p>Your profile page can be found <a href="../Players/?profile=' . $user->getID() . '">here</a>.</p>');
+								  . '<p>Your profile page can be found <a href="../Players/?profile=' . user::getCurrentUserId() . '">here</a>.</p>');
 				} else
 				{
 					// module itself should create an error message in case of failure
@@ -125,7 +125,7 @@
 			
 			$auth_performed = false;
 			
-			if ($user->loggedIn())
+			if ($user->getLoggedIn())
 			{
 				$auth_performed = true;
 				
@@ -136,7 +136,7 @@
 				
 				
 				// if account can not be identified, it willl logout the user
-				if ($user->getID() === 0)
+				if (user::getCurrentUserId() === 0)
 				{
 					$user->logout();
 				}
@@ -144,7 +144,7 @@
 			
 			
 			
-			if ($auth_performed && $user->loggedIn())
+			if ($auth_performed && $user->getLoggedIn())
 			{
 				return true;
 			}
@@ -203,7 +203,7 @@
 			$msg = '';
 			
 			// only perform the operation if user logs in and not on reload
-			if ($user->loggedIn())
+			if ($user->getLoggedIn())
 			{
 				// delete expired invitations
 				$query = $db->prepare('DELETE LOW_PRIORITY FROM `invitations` WHERE `expiration`<=?');
@@ -255,7 +255,7 @@
 						$suspended_mode = $row['status'];
 						if (strcmp(($row['external_id']), '') === 0)
 						{
-							$convert_to_external_login = $config->getValue('convertUsersToExternalLogin');
+							$convert_to_external_login = $config->getValue('login.modules.local.convertUsersToExternalLogin');
 						}
 					}
 				} elseif (isset($_SESSION['external_id']) && $_SESSION['external_id'])
@@ -287,8 +287,8 @@
 				// this can happen in case the user got imported from another database
 				if ($convert_to_external_login)
 				{
-					$query = $db->prepare('SELECT `password` FROM `players_passwords`'
-										  . ' WHERE `players_passwords`.`playerid`=? LIMIT 1');
+					$query = $db->prepare('SELECT `password` FROM `users_passwords`'
+										  . ' WHERE `users_passwords`.`playerid`=? LIMIT 1');
 					if (!$db->execute($query, $_SESSION['viewerid']))
 					{
 						$msg = ('Could not find out if password is set for local account with id '
@@ -325,7 +325,7 @@
 					$account_needs_to_be_converted = true;
 					$msg .= '<form action="' . $config->getValue('baseaddress') . 'Login/'. '" method="post">' . "\n";
 					$msg .= '<p class="first_p">' . "\n";
-					if ($config->getValue('forceExternalLoginOnly'))
+					if ($config->getValue('login.modules.forceExternalLoginOnly'))
 					{
 						$msg .= $tmpl->return_self_closing_tag('input type="submit" name="local_wanted" value="Update old account from '
 															   . htmlent($config->getValue('oldWebsiteName')) . '"');
@@ -350,7 +350,7 @@
 				// dealing only with the current player from this point on
 				
 				// cache this variable to speed up further access to the value
-				$user_id = $user->getID();
+				$user_id = user::getCurrentUserId();
 				
 				
 				// suspended mode: active; deleted; login disable; banned
@@ -399,24 +399,23 @@
 									$_SESSION['viewerid'] = (int) $row['id'];
 								}
 								$db->free($query);
-								$user_id = $user->getID();
+								$user_id = user::getCurrentUserId();
 								if ($rows === 1)
 								{
 									// user inserted without problems
 									$msg .= '<p>You have been added to the list of players at this site. Thanks for visiting our site.</p>';
 									
 									// send the welcome message
-									include(dirname(dirname(__FILE__)) . '/pmSystem/classes/PMComposer.php');
-									$pmComposer = new pmComposer();
-									$pmComposer->setSubject('Welcome');
-									$pmComposer->setContent('Welcome and thanks for registering at this website!' . "\n"
-														   . 'In the FAQ you can find the most important informations'
-														   . ' about organising and playing matches.' . "\n\n"
-														   . 'See you on the battlefield.');
-									$pmComposer->setTimestamp(date('Y-m-d H:i:s'));
-									$pmComposer->addUserID($_SESSION['viewerid']);
+									$pm = new pm();
+									$pm->setSubject('Welcome');
+									$pm->setContent('Welcome and thanks for registering at this website!' . "\n"
+													'In the FAQ you can find the most important informations'
+													' about organising and playing matches.' . "\n\n"
+													'See you on the battlefield.');
+									$pm->setTimestamp(date('Y-m-d H:i:s'));
+									$pm->addUserID($_SESSION['viewerid']);
 									
-									$pmComposer->send();
+									$pm->send();
 								} else
 								{
 									$msg .= ('Unfortunately there seems to be a database problem and thus a unique id can not be retrieved for your account. '
@@ -437,7 +436,7 @@
 						}
 						
 						// adding player profile entry
-						$query = $db->prepare('INSERT INTO `players_profile` (`playerid`, `joined`, `location`)'
+						$query = $db->prepare('INSERT INTO `users_profile` (`playerid`, `joined`, `location`)'
 											  . ' VALUES (?, ?, ?)');
 						if (!$db->execute($query, array($_SESSION['viewerid'], date('Y-m-d H:i:s'), 1)))
 						{
@@ -474,7 +473,7 @@
 						if ($local_name_collisions && isset($_SESSION['external_login']) && $_SESSION['external_login'])
 						{
 							// see if error can be recovered (empty password set)
-							$query = $db->prepare('SELECT `password` FROM `players_passwords` WHERE `playerid`=? LIMIT 1');
+							$query = $db->prepare('SELECT `password` FROM `users_passwords` WHERE `playerid`=? LIMIT 1');
 							$db->execute($query, $collisionID);
 							if ($collisionID > 0 && $row = $db->fetchRow($query))
 							{
@@ -484,7 +483,7 @@
 								$db->free($updateAccountQuery);
 								
 								// fix the problem so next login will not run into the same error recovery code
-								$deleteEmptyPWQuery = $db->prepare('DELETE FROM `players_passwords` WHERE `playerid`=? LIMIT 1');
+								$deleteEmptyPWQuery = $db->prepare('DELETE FROM `users_passwords` WHERE `playerid`=? LIMIT 1');
 								$db->execute($deleteEmptyPWQuery, $collisionID);
 								$db->free($deleteEmptyPWQuery);
 								
@@ -609,7 +608,7 @@
 						}
 						
 						$this->helper->addMsg($msg);
-						if ($config->getValue('forceExternalLoginOnly'))
+						if ($config->getValue('login.modules.forceExternalLoginOnly'))
 						{
 							$this->logoutAndAbort('');
 						}
@@ -695,7 +694,7 @@
 			if (isset($_SESSION['user_logged_in']) && ($_SESSION['user_logged_in']))
 			{
 				// update last login entry
-				$query = $db->prepare('UPDATE `players_profile` SET `last_login`=? WHERE `playerid`=? LIMIT 1');
+				$query = $db->prepare('UPDATE `users_profile` SET `last_login`=? WHERE `playerid`=? LIMIT 1');
 				
 				if (isset($_SESSION['external_login']) && ($_SESSION['external_login']))
 				{

@@ -1,13 +1,13 @@
-﻿# ************************************************************
+# ************************************************************
 # Sequel Pro SQL dump
-# Version 3348
+# Version 4096
 #
 # http://www.sequelpro.com/
 # http://code.google.com/p/sequel-pro/
 #
-# Host: localhost (MySQL 5.1.57)
-# Database: bz-owl
-# Generation Time: 2011-07-13 16:40:27 +0200
+# Host: localhost (MySQL 5.1.72)
+# Datenbank: bz-owl
+# Erstellungsdauer: 2014-03-27 10:01:31 +0000
 # ************************************************************
 
 
@@ -20,24 +20,38 @@
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 
-# Dump of table CMS
+# Export von Tabelle cms_bans
 # ------------------------------------------------------------
 
-DROP TABLE IF EXISTS `CMS`;
+DROP TABLE IF EXISTS `cms_bans`;
 
-CREATE TABLE `CMS` (
+CREATE TABLE `cms_bans` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `ip-address` varchar(100) NOT NULL DEFAULT '0.0.0.0.0',
+  `expiration_timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00' COMMENT '0000-00-00 00:00:00 means a ban won''t expire',
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+
+
+
+# Export von Tabelle cms_paths
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `cms_paths`;
+
+CREATE TABLE `cms_paths` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `requestPath` varchar(1000) NOT NULL DEFAULT '/',
+  `request_path` varchar(1000) NOT NULL DEFAULT '/',
   `title` varchar(256) NOT NULL DEFAULT 'Untitled',
   `addon` varchar(256) NOT NULL DEFAULT 'staticPageEditor',
   PRIMARY KEY (`id`),
-  KEY `requestPath` (`requestPath`(255))
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8;
+  KEY `requestPath` (`request_path`(255))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-LOCK TABLES `CMS` WRITE;
-/*!40000 ALTER TABLE `CMS` DISABLE KEYS */;
+LOCK TABLES `cms_paths` WRITE;
+/*!40000 ALTER TABLE `cms_paths` DISABLE KEYS */;
 
-INSERT INTO `CMS` (`id`, `requestPath`, `title`, `addon`)
+INSERT INTO `cms_paths` (`id`, `request_path`, `title`, `addon`)
 VALUES
 	(1,'/','Home','staticPageEditor'),
 	(2,'PM/','Mail overview','pmSystem'),
@@ -49,13 +63,16 @@ VALUES
 	(8,'Bans/','Bans','newsSystem'),
 	(9,'Config/','Config','configSystem'),
 	(10,'Teams/','Teams','teamSystem'),
-	(11,'Pages/','Page assignments','pageSystem');
+	(11,'Pages/','Page assignments','pageSystem'),
+	(12,'Logout/','Logout','logoutSystem'),
+	(13,'Online/','Online users','onlineUserSystem'),
+	(14,'Matches/','Matches','matchServices');
 
-/*!40000 ALTER TABLE `CMS` ENABLE KEYS */;
+/*!40000 ALTER TABLE `cms_paths` ENABLE KEYS */;
 UNLOCK TABLES;
 
 
-# Dump of table countries
+# Export von Tabelle countries
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `countries`;
@@ -70,7 +87,7 @@ CREATE TABLE `countries` (
 
 
 
-# Dump of table ERROR_LOG
+# Export von Tabelle ERROR_LOG
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `ERROR_LOG`;
@@ -78,76 +95,80 @@ DROP TABLE IF EXISTS `ERROR_LOG`;
 CREATE TABLE `ERROR_LOG` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `msg` varchar(2000) DEFAULT 'Something went wrong. You should see an actual error message instead.',
+  `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 
 
-# Dump of table invitations
+# Export von Tabelle invitations
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `invitations`;
 
 CREATE TABLE `invitations` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `invited_playerid` int(11) unsigned NOT NULL DEFAULT '0',
+  `userid` int(11) unsigned NOT NULL DEFAULT '0',
   `teamid` int(11) unsigned NOT NULL DEFAULT '0',
-  `expiration` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `expiration` varchar(20) NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY (`id`),
-  KEY `invited_playerid` (`invited_playerid`),
+  KEY `invited_playerid` (`userid`),
   KEY `teamid` (`teamid`),
-  CONSTRAINT `invitations_ibfk_1` FOREIGN KEY (`invited_playerid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `invitations_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `invitations_ibfk_2` FOREIGN KEY (`teamid`) REFERENCES `teams` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 
 
-# Dump of table matches
+# Export von Tabelle matches
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `matches`;
 
 CREATE TABLE `matches` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `playerid` int(11) unsigned NOT NULL,
+  `userid` int(11) unsigned NOT NULL,
   `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `team1_teamid` int(11) unsigned NOT NULL DEFAULT '0',
-  `team2_teamid` int(11) unsigned NOT NULL DEFAULT '0',
+  `team1_id` int(11) unsigned NOT NULL DEFAULT '0',
+  `team2_id` int(11) unsigned NOT NULL DEFAULT '0',
   `team1_points` int(11) NOT NULL DEFAULT '0',
   `team2_points` int(11) NOT NULL DEFAULT '0',
   `team1_new_score` int(11) NOT NULL DEFAULT '1200',
   `team2_new_score` int(11) NOT NULL DEFAULT '1200',
+  `duration` int(11) unsigned NOT NULL DEFAULT '30',
   PRIMARY KEY (`id`),
   KEY `timestamp` (`timestamp`),
-  KEY `playerid` (`playerid`),
-  CONSTRAINT `matches_ibfk_1` FOREIGN KEY (`playerid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `playerid` (`userid`),
+  CONSTRAINT `matches_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='The played matches in the league';
 
 
 
-# Dump of table matches_edit_stats
+# Export von Tabelle matches_edit_stats
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `matches_edit_stats`;
 
 CREATE TABLE `matches_edit_stats` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `match_id` int(11) unsigned NOT NULL,
-  `playerid` int(11) unsigned NOT NULL,
+  `userid` int(11) unsigned NOT NULL,
   `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `team1_teamid` int(11) unsigned NOT NULL DEFAULT '0',
-  `team2_teamid` int(11) unsigned NOT NULL DEFAULT '0',
+  `team1_id` int(11) unsigned NOT NULL DEFAULT '0',
+  `team2_id` int(11) unsigned NOT NULL DEFAULT '0',
   `team1_points` int(11) NOT NULL DEFAULT '0',
   `team2_points` int(11) NOT NULL DEFAULT '0',
+  `duration` int(11) unsigned NOT NULL DEFAULT '30',
   PRIMARY KEY (`id`),
   KEY `match_id` (`match_id`),
-  KEY `playerid` (`playerid`),
-  KEY `timestamp` (`timestamp`)
+  KEY `playerid` (`userid`),
+  KEY `timestamp` (`timestamp`),
+  CONSTRAINT `matches_edit_stats_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='The match editing history';
 
 
 
-# Dump of table misc_data
+# Export von Tabelle misc_data
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `misc_data`;
@@ -155,12 +176,12 @@ DROP TABLE IF EXISTS `misc_data`;
 CREATE TABLE `misc_data` (
   `last_maintenance` varchar(10) DEFAULT '0000-00-00',
   `last_servertracker_query` int(11) unsigned NOT NULL DEFAULT '0',
-  `db.version` int(11) unsigned NOT NULL DEFAULT '0'
+  `db.version` int(11) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 
 
-# Dump of table newssystem
+# Export von Tabelle newssystem
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `newssystem`;
@@ -172,13 +193,13 @@ CREATE TABLE `newssystem` (
   `author` varchar(255) DEFAULT NULL,
   `msg` text,
   `raw_msg` text,
-  `page` varchar(1000) NOT NULL DEFAULT 'News/',
+  `page` varchar(1000) NOT NULL DEFAULT 'news',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 
 
-# Dump of table online_users
+# Export von Tabelle online_users
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `online_users`;
@@ -189,73 +210,14 @@ CREATE TABLE `online_users` (
   `username` varchar(50) NOT NULL,
   `last_activity` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY (`id`),
+  KEY `playerid` (`userid`),
   KEY `userid` (`userid`),
-  CONSTRAINT `online_users_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `online_users_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='list of online users';
 
 
 
-# Dump of table players
-# ------------------------------------------------------------
-
-DROP TABLE IF EXISTS `players`;
-
-CREATE TABLE `players` (
-  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `external_id` varchar(50) NOT NULL,
-  `teamid` int(11) unsigned NOT NULL DEFAULT '0',
-  `name` varchar(50) NOT NULL,
-  `last_teamid` int(11) unsigned NOT NULL DEFAULT '0',
-  `status` set('active','deleted','login disabled','banned') NOT NULL DEFAULT 'active',
-  PRIMARY KEY (`id`),
-  KEY `teamid` (`teamid`),
-  KEY `name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='The players'' main data';
-
-
-
-# Dump of table players_passwords
-# ------------------------------------------------------------
-
-DROP TABLE IF EXISTS `players_passwords`;
-
-CREATE TABLE `players_passwords` (
-  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `playerid` int(11) unsigned NOT NULL DEFAULT '0',
-  `password` varchar(32) NOT NULL DEFAULT '',
-  `password_encoding` set('md5') NOT NULL DEFAULT 'md5',
-  PRIMARY KEY (`id`),
-  KEY `playerid` (`playerid`),
-  CONSTRAINT `players_passwords_ibfk_1` FOREIGN KEY (`playerid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
-
-
-
-# Dump of table players_profile
-# ------------------------------------------------------------
-
-DROP TABLE IF EXISTS `players_profile`;
-
-CREATE TABLE `players_profile` (
-  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `playerid` int(11) unsigned NOT NULL DEFAULT '0',
-  `location` int(11) NOT NULL DEFAULT '1',
-  `UTC` tinyint(2) NOT NULL DEFAULT '0',
-  `user_comment` varchar(1500) NOT NULL DEFAULT '',
-  `raw_user_comment` varchar(1500) NOT NULL DEFAULT '',
-  `admin_comments` mediumtext NOT NULL,
-  `raw_admin_comments` mediumtext NOT NULL,
-  `joined` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `last_login` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `logo_url` varchar(200) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `playerid` (`playerid`),
-  CONSTRAINT `players_profile_ibfk_1` FOREIGN KEY (`playerid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='the players profile data';
-
-
-
-# Dump of table pmsystem_msg_recipients_teams
+# Export von Tabelle pmsystem_msg_recipients_teams
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `pmsystem_msg_recipients_teams`;
@@ -269,7 +231,7 @@ CREATE TABLE `pmsystem_msg_recipients_teams` (
 
 
 
-# Dump of table pmsystem_msg_recipients_users
+# Export von Tabelle pmsystem_msg_recipients_users
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `pmsystem_msg_recipients_users`;
@@ -283,7 +245,7 @@ CREATE TABLE `pmsystem_msg_recipients_users` (
 
 
 
-# Dump of table pmsystem_msg_storage
+# Export von Tabelle pmsystem_msg_storage
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `pmsystem_msg_storage`;
@@ -300,7 +262,7 @@ CREATE TABLE `pmsystem_msg_storage` (
 
 
 
-# Dump of table pmsystem_msg_users
+# Export von Tabelle pmsystem_msg_users
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `pmsystem_msg_users`;
@@ -311,17 +273,16 @@ CREATE TABLE `pmsystem_msg_users` (
   `folder` set('inbox','outbox') NOT NULL DEFAULT 'inbox',
   `msg_status` set('new','read') NOT NULL DEFAULT 'new',
   `msg_replied_to_msgid` int(11) unsigned DEFAULT NULL,
-  PRIMARY KEY (`msgid`),
   KEY `msgid` (`msgid`),
   KEY `userid` (`userid`),
   KEY `msg_status` (`msg_status`),
-  CONSTRAINT `pmsystem_msg_users_ibfk_1` FOREIGN KEY (`msgid`) REFERENCES `pmsystem_msg_storage` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `pmsystem_msg_users_ibfk_2` FOREIGN KEY (`userid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `pmsystem_msg_users_ibfk_4` FOREIGN KEY (`msgid`) REFERENCES `pmsystem_msg_storage` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `pmsystem_msg_users_ibfk_5` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Connects messages to users';
 
 
 
-# Dump of table servertracker
+# Export von Tabelle servertracker
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `servertracker`;
@@ -337,7 +298,7 @@ CREATE TABLE `servertracker` (
 
 
 
-# Dump of table static_pages
+# Export von Tabelle static_pages
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `static_pages`;
@@ -348,13 +309,13 @@ CREATE TABLE `static_pages` (
   `page` varchar(1000) NOT NULL,
   `content` mediumtext NOT NULL,
   `raw_content` mediumtext NOT NULL,
-  `last_modified` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `last_modified` varchar(20) NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 
 
-# Dump of table teams
+# Export von Tabelle teams
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `teams`;
@@ -368,7 +329,7 @@ CREATE TABLE `teams` (
 
 
 
-# Dump of table teams_overview
+# Export von Tabelle teams_overview
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `teams_overview`;
@@ -376,20 +337,19 @@ DROP TABLE IF EXISTS `teams_overview`;
 CREATE TABLE `teams_overview` (
   `teamid` int(11) unsigned NOT NULL DEFAULT '0',
   `score` int(11) NOT NULL DEFAULT '1200',
-  `num_matches_played` int(11) unsigned NOT NULL DEFAULT '0',
   `activityNew` float NOT NULL DEFAULT '0',
   `activityOld` float NOT NULL DEFAULT '0',
-  `member_count` int(11) unsigned NOT NULL DEFAULT '1',
+  `member_count` int(11) unsigned NOT NULL DEFAULT '0',
   `any_teamless_player_can_join` tinyint(1) NOT NULL DEFAULT '1',
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`teamid`),
   KEY `teamid` (`teamid`),
   CONSTRAINT `teams_overview_ibfk_1` FOREIGN KEY (`teamid`) REFERENCES `teams` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='deleted: 0 new; 1 active; 2 deleted; 3 re-activated';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='deleted: 0 new; 1 active; 2 deleted; 3 re-activated; 4 inact';
 
 
 
-# Dump of table teams_permissions
+# Export von Tabelle teams_permissions
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `teams_permissions`;
@@ -404,13 +364,14 @@ CREATE TABLE `teams_permissions` (
 
 
 
-# Dump of table teams_profile
+# Export von Tabelle teams_profile
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `teams_profile`;
 
 CREATE TABLE `teams_profile` (
   `teamid` int(11) unsigned NOT NULL DEFAULT '0',
+  `num_matches_total` int(11) NOT NULL DEFAULT '0',
   `num_matches_won` int(11) NOT NULL DEFAULT '0',
   `num_matches_draw` int(11) NOT NULL DEFAULT '0',
   `num_matches_lost` int(11) NOT NULL DEFAULT '0',
@@ -425,23 +386,117 @@ CREATE TABLE `teams_profile` (
 
 
 
-# Dump of table visits
+# Export von Tabelle users
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `users`;
+
+CREATE TABLE `users` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `external_id` varchar(50) NOT NULL,
+  `teamid` int(11) unsigned NOT NULL DEFAULT '0',
+  `name` varchar(50) NOT NULL,
+  `last_teamid` int(11) unsigned NOT NULL DEFAULT '0',
+  `status` set('active','deleted','login disabled','banned') NOT NULL DEFAULT 'active',
+  PRIMARY KEY (`id`),
+  KEY `teamid` (`teamid`),
+  KEY `name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='The players'' main data';
+
+
+
+# Export von Tabelle users_passwords
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `users_passwords`;
+
+CREATE TABLE `users_passwords` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `userid` int(11) unsigned NOT NULL DEFAULT '0',
+  `password` varchar(255) NOT NULL DEFAULT '',
+  `cipher` set('md5','blowfish') NOT NULL DEFAULT 'blowfish',
+  PRIMARY KEY (`id`),
+  KEY `playerid` (`userid`),
+  CONSTRAINT `users_passwords_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+
+
+# Export von Tabelle users_permissions
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `users_permissions`;
+
+CREATE TABLE `users_permissions` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `userid` int(11) unsigned NOT NULL,
+  `permissions` varchar(1023) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `userid` (`userid`),
+  CONSTRAINT `users_permissions_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Applies to local login only at the moment';
+
+
+
+# Export von Tabelle users_profile
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `users_profile`;
+
+CREATE TABLE `users_profile` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `userid` int(11) unsigned NOT NULL DEFAULT '0',
+  `location` int(11) NOT NULL DEFAULT '1',
+  `utc` tinyint(2) NOT NULL DEFAULT '0',
+  `user_comment` varchar(1500) NOT NULL DEFAULT '',
+  `raw_user_comment` varchar(1500) NOT NULL DEFAULT '',
+  `admin_comments` mediumtext NOT NULL,
+  `raw_admin_comments` mediumtext NOT NULL,
+  `joined` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `last_login` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `logo_url` varchar(200) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `playerid` (`userid`),
+  CONSTRAINT `users_profile_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='the players profile data';
+
+
+
+# Export von Tabelle users_rejected_logins
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `users_rejected_logins`;
+
+CREATE TABLE `users_rejected_logins` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) NOT NULL DEFAULT '',
+  `ip-address` varchar(100) NOT NULL DEFAULT '0.0.0.0.0',
+  `forwarded_for` varchar(200) DEFAULT NULL,
+  `host` varchar(100) DEFAULT NULL,
+  `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `reason` enum('unknown','fieldMissing','emptyUserName','emptyPassword','tooLongPassword','tooLongUserName','passwordMismatch','missconfiguration') DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='Log failed logins with their reason';
+
+
+
+# Export von Tabelle visits
 # ------------------------------------------------------------
 
 DROP TABLE IF EXISTS `visits`;
 
 CREATE TABLE `visits` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `playerid` int(11) unsigned NOT NULL DEFAULT '0',
+  `userid` int(11) unsigned NOT NULL DEFAULT '0',
   `ip-address` varchar(100) NOT NULL DEFAULT '0.0.0.0.0',
   `host` varchar(100) DEFAULT NULL,
   `forwarded_for` varchar(200) DEFAULT NULL,
-  `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `timestamp` varchar(20) NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY (`id`),
-  KEY `playerid` (`playerid`),
+  KEY `playerid` (`userid`),
   KEY `ip-address` (`ip-address`),
   KEY `host` (`host`),
-  CONSTRAINT `visits_ibfk_1` FOREIGN KEY (`playerid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `visits_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 

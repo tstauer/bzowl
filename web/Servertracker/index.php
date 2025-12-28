@@ -30,6 +30,10 @@
 		formatbzfquery_last($server, $connection);
 	} else
 	{
+		formatbzfquery("bzbattleground.com:5157", $connection);
+
+		formatbzfquery("bzbattleground.com:5158", $connection);
+
 		formatbzfquery("bzf.guleague.org:5154", $connection);
 		
 		formatbzfquery("bzf.guleague.org:5155", $connection);
@@ -44,19 +48,23 @@
 		
 		formatbzfquery("bzf.guleague.org:5158", $connection);
 		
+		formatbzfquery("brad.guleague.org:5157", $connection);
+		
 		formatbzfquery("brad.guleague.org:5158", $connection);
 		
 //		formatbzfquery("longdon.guleague.org:5158", $connection);
 //      
-		formatbzfquery("destroyer.guleague.org:5157", $connection);
-		
-        formatbzfquery("destroyer.guleague.org:5158", $connection);
-		
-		formatbzfquery("dub.guleague.org:59997", $connection);
+//		formatbzfquery("destroyer.guleague.org:5157", $connection);
+//		
+//		formatbzfquery("destroyer.guleague.org:5158", $connection);
+//		
+//		formatbzfquery("dub.guleague.org:59997", $connection);
 		
 //		formatbzfquery("trb.guleague.org:5158", $connection);
 		
 		formatbzfquery("brl.arpa.net:5158", $connection);
+		
+//		formatbzfquery("brl.arpa.net:5160", $connection);
 //		
 //		formatbzfquery("fairserve.bzflag.net:5157", $connection);
 //		
@@ -130,7 +138,7 @@
 			print mysql_error();
 			die("<br>\nQuery $query is not valid SQL.");
 		}
-		$query = 'TRUNCATE players';
+		$query = 'TRUNCATE users';
 		$result = mysql_query($query, $connection);
 		if (!$result)
 		{

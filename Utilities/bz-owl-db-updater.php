@@ -1,10 +1,10 @@
 <?php
 	// this file does update old bz-owl databases
 	// to the version that this file ships with
-	// NOTE: This does not update tables by add-ons!
+	// NOTE: This does not update tables created by 3rd party add-ons!
 	
 	// current db version
-	define('MAX_DB_VERSION', 3);
+	define('MAX_DB_VERSION', 5);
 	
 	
 	
@@ -17,23 +17,24 @@
 	// use the simple site.php as it's quite convenient to use
 	
 	// default to path within repository
-	$path = dirname(dirname(__FILE__)) . '/web/';
+	global $installationPath;
+	$installationPath = dirname(dirname(__FILE__)) . '/web/';
 	
 	// use custom installation path info if available
 	$installationPathFile = dirname(__FILE__) . '/installationPath.txt';
 	if (file_exists($installationPathFile) && is_readable($installationPathFile))
 	{
 		// remove newlines from end of file, if there is one
-		$path = rtrim(file_get_contents($installationPathFile), "\n");
+		$installationPath = rtrim(file_get_contents($installationPathFile), "\n");
 		
 		// if relative path -> if path does not begin with /
-		if (strcasecmp(substr($path, 0, 1), '/') !== 0)
+		if (strcasecmp(substr($installationPath, 0, 1), '/') !== 0)
 		{
-			$path = dirname(__FILE__) . '/' . $path;
+			$installationPath = dirname(__FILE__) . '/' . $installationPath;
 		}
 	}
 	// load site.php
-	require_once $path . 'CMS/site.php';
+	require_once $installationPath . 'CMS/site.php';
 	$site = new site();
 	
 	// do not run if website is in production mode
@@ -112,7 +113,10 @@
 	
 	function updateDB(&$version)
 	{
-		echo('DB at version ' . $version . "\n");
+		global $config;
+		
+		
+		echo('Database (' . $config->getValue('dbName') . ') is at version ' . $version . "\n");
 		
 		if ($version < MAX_DB_VERSION)
 		{
@@ -327,6 +331,7 @@
 		status('Adding DB version column (db.version) to misc_data');
 		$db->SQL("ALTER TABLE `misc_data` ADD `db.version` int(11) NOT NULL DEFAULT '0'  AFTER `last_servertracker_query`");
 		
+		
 		return true;
 	}
 	
@@ -363,6 +368,7 @@
 		$db->SQL("ALTER TABLE `teams_overview` ADD `activityOld` float NOT NULL DEFAULT '0'  AFTER `activityNew`");
 		$db->SQL("ALTER TABLE `teams` CHANGE `leader_playerid` `leader_userid` int(11) NOT NULL DEFAULT '0'");
 		
+		
 		return true;
 	}
 	
@@ -390,6 +396,282 @@
 				return false;
 			}
 		}
+		
+		
+		return true;
+	}
+	
+	function updateVersion3()
+	{
+		global $db;
+		
+		// rename playerid to userid in matches table
+		$query = $db->SQL('ALTER TABLE `matches` DROP FOREIGN KEY `matches_ibfk_1`');
+		if (!$query)
+		{
+			status('Could not change drop foreign key matches_ibfk_1 in matches table.');
+			$db->logError('bz-owl-db-updater: Could not drop foreign key matches_ibfk_1 in matches table.');
+			return false;
+		}
+		$query = $db->SQL('ALTER TABLE `matches` CHANGE `playerid` `userid` INT(11)  UNSIGNED  NOT NULL');
+		if (!$query)
+		{
+			status('Could not change field playerid in matches table to userid.');
+			$db->logError('bz-owl-db-updater: Could not change field playerid in matches table to userid.');
+			return false;
+		}
+		$query = $db->SQL('ALTER TABLE `matches` ADD FOREIGN KEY (`userid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE');
+		if (!$query)
+		{
+			status('Could not re-add foreign key matches_ibfk_1 in matches table.');
+			$db->logError('bz-owl-db-updater: Could not re-add foreign key matches_ibfk_1 in matches table.');
+			return false;
+		}
+		
+		$query = $db->SQL('ALTER TABLE `matches_edit_stats` DROP FOREIGN KEY `matches_edit_stats_ibfk_1`');
+		if (!$query)
+		{
+			status('Could not change drop foreign key matches_edit_stats_ibfk_1 in matches_edit_stats table.');
+			$db->logError('bz-owl-db-updater: Could not drop foreign key matches_edit_stats_ibfk_1 in matches_edit_stats table.');
+			return false;
+		}
+		$query = $db->SQL('ALTER TABLE `matches_edit_stats` CHANGE `playerid` `userid` INT(11)  UNSIGNED  NOT NULL');
+		if (!$query)
+		{
+			status('Could not change field playerid in matches_edit_stats table to userid.');
+			$db->logError('bz-owl-db-updater: Could not change field matches_edit_stats in matches table to userid.');
+			return false;
+		}
+		$query = $db->SQL('ALTER TABLE `matches_edit_stats` ADD FOREIGN KEY (`userid`) REFERENCES `players` (`id`) ON DELETE CASCADE ON UPDATE CASCADE');
+		if (!$query)
+		{
+			status('Could not re-add foreign key matches_ibfk_1 in matches table.');
+			$db->logError('bz-owl-db-updater: Could not re-add foreign key matches_ibfk_1 in matches table.');
+			return false;
+		}
+		
+		// rename team1_teamid to team1ID and team2_teamid to team2ID in matches table
+		$query = $db->SQL("ALTER TABLE `matches` CHANGE `team1_teamid` `team1ID` INT(11)  UNSIGNED  NOT NULL  DEFAULT '0'");
+		if (!$query)
+		{
+			status('Could not change team1_teamid to team1ID in matches table.');
+			$db->logError('bz-owl-db-updater: Could not change team1_teamid to team1ID in matches table.');
+			return false;
+		}
+		$query = $db->SQL("ALTER TABLE `matches` CHANGE `team2_teamid` `team2ID` INT(11)  UNSIGNED  NOT NULL  DEFAULT '0'");
+		if (!$query)
+		{
+			status('Could not change team2_teamid to team2ID in matches table.');
+			$db->logError('bz-owl-db-updater: Could not change team2_teamid to team2ID in matches table.');
+			return false;
+		}
+		
+		$query = $db->SQL("ALTER TABLE `matches_edit_stats` CHANGE `team1_teamid` `team1ID` INT(11)  UNSIGNED  NOT NULL  DEFAULT '0'");
+		if (!$query)
+		{
+			status('Could not change team1_teamid to team1ID in matches_edit_stats table.');
+			$db->logError('bz-owl-db-updater: Could not change team1_teamid to team1ID in matches_edit_stats table.');
+			return false;
+		}
+		$query = $db->SQL("ALTER TABLE `matches_edit_stats` CHANGE `team2_teamid` `team2ID` INT(11)  UNSIGNED  NOT NULL  DEFAULT '0'");
+		if (!$query)
+		{
+			status('Could not change team2_teamid to team2ID in matches_edit_stats table.');
+			$db->logError('bz-owl-db-updater: Could not change team2_teamid to team2ID in matches_edit_stats table.');
+			return false;
+		}
+		
+		// add duration column to matches
+		$query = $db->SQL("ALTER TABLE `matches` ADD `duration` int(11) unsigned NOT NULL DEFAULT '30'");
+		if (!$query)
+		{
+			status('Could not add duration to matches table.');
+			$db->logError('bz-owl-db-updater: Could not add duration to matches table.');
+			return false;
+		}
+		$query = $db->SQL("ALTER TABLE `matches_edit_stats` ADD `duration` int(11) unsigned NOT NULL DEFAULT '30'");
+		if (!$query)
+		{
+			status('Could not add duration to matches_edit_stats table.');
+			$db->logError('bz-owl-db-updater: Could not add duration to matches_edit_stats table.');
+			return false;
+		}
+		
+		// set all old durations to 30 minutes
+		$db->SQL('UPDATE `matches` SET `duration`=30');
+		$db->SQL('UPDATE `matches_edit_stats` SET `duration`=30');
+		
+		
+		// add timestamp to ERROR_LOG table
+		$query = $db->SQL("ALTER TABLE `ERROR_LOG` ADD `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00'  AFTER `msg`");
+		if (!$query)
+		{
+			status('Could not add timestamp column to ERROR_LOG table.');
+			$db->logError('bz-owl-db-updater: Could not add timestamp column to ERROR_LOG table.');
+			return false;
+		}
+		
+		
+		return true;
+	}
+	
+	function updateVersion4()
+	{
+		global $db;
+				
+		
+		status('Replace player in table names with user ');
+		$db->SQL('RENAME TABLE `players` TO `users`');
+		$db->SQL('RENAME TABLE `players_passwords` TO `users_passwords`');
+		$db->SQL('RENAME TABLE `players_profile` TO `users_profile`');
+		
+		
+		status('Renaming several table fields to lower case');
+		$db->SQL('ALTER TABLE `CMS` CHANGE `requestPath` `request_path` VARCHAR(1000)  NOT NULL  DEFAULT \'/\'');
+		$db->SQL('ALTER TABLE `matches` CHANGE `team1ID` `team1_id` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `matches` CHANGE `team2ID` `team2_id` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `matches_edit_stats` CHANGE `team1ID` `team1_id` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `matches_edit_stats` CHANGE `team2ID` `team2_id` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `users_profile` CHANGE `UTC` `utc` TINYINT(2)  NOT NULL  DEFAULT \'0\'');
+		
+		status('Creating new cms_bans table');
+		$db->SQL('CREATE TABLE `cms_bans` (
+				 `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+				 `ip-address` varchar(100) NOT NULL DEFAULT \'0.0.0.0.0\',
+				 `expiration_timestamp` varchar(19) NOT NULL DEFAULT \'0000-00-00 00:00:00\' COMMENT \'0000-00-00 00:00:00 means a ban won\'\'t expire\',
+				 PRIMARY KEY (`id`)
+				 ) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8');
+		
+		status('Creating new users_rejected_logins table');
+		$db->SQL('CREATE TABLE `users_rejected_logins` (
+				 `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+				 `name` varchar(50) NOT NULL DEFAULT \'\',
+				 `ip-address` varchar(100) NOT NULL DEFAULT \'0.0.0.0.0\',
+				 `forwarded_for` varchar(200) DEFAULT NULL,
+				 `host` varchar(100) DEFAULT NULL,
+				 `timestamp` varchar(19) NOT NULL DEFAULT \'0000-00-00 00:00:00\',
+				 `reason` enum(\'unknown\',\'fieldMissing\',\'emptyUserName\',\'emptyPassword\',\'tooLongPassword\',\'tooLongUserName\',\'passwordMismatch\',\'missconfiguration\') DEFAULT NULL,
+				 PRIMARY KEY (`id`)
+				 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT=\'Log failed logins with their reason\'');
+		
+		status('Creating new users_permissions table');
+		$db->SQL('CREATE TABLE `users_permissions` (
+				 `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+				 `userid` int(11) unsigned NOT NULL,
+				 `permissions` varchar(1023) NOT NULL DEFAULT \'\',
+				 PRIMARY KEY (`id`),
+				 KEY `userid` (`userid`),
+				 CONSTRAINT `users_permissions_ibfk_1` FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+				 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT=\'Applies to local login only at the moment\'');
+		
+		status('Adjusting foreign keys in users_profile table');
+		$db->SQL('ALTER TABLE `users_profile` DROP FOREIGN KEY `users_profile_ibfk_1`');
+		$db->SQL('ALTER TABLE `users_profile` CHANGE `playerid` `userid` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `users_profile` ADD FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE');
+		status('Adjusting foreign keys in users_passwords table');
+		$db->SQL('ALTER TABLE `users_passwords` DROP FOREIGN KEY `users_passwords_ibfk_1`');
+		$db->SQL('ALTER TABLE `users_passwords` CHANGE `playerid` `userid` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `users_passwords` ADD FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE');
+		status('Adjusting foreign keys in visits table');
+		$db->SQL('ALTER TABLE `visits` DROP FOREIGN KEY `visits_ibfk_1`');
+		$db->SQL('ALTER TABLE `visits` CHANGE `playerid` `userid` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `visits` ADD FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE');
+		
+		status('');
+		status('+----------------------------------------------------------------------------------------------------------------------+');
+		status('| If you hardcoded logout path into webserver config you must remove that path now. That path is now set in CMS table. |');
+		status('+----------------------------------------------------------------------------------------------------------------------+');
+		status('');
+		$db->SQL('INSERT INTO `CMS` (`request_path`, `title`, `addon`) VALUES (\'Logout/\', \'Logout\', \'logoutSystem\')');
+		
+		
+		status('');
+		status('+---------------------------------------------------------------------------------------------------------------------------+');
+		status('| If you hardcoded Online User path into webserver config you must remove that path now. That path is now set in CMS table. |');
+		status('+---------------------------------------------------------------------------------------------------------------------------+');
+		status('');
+		$db->SQL('INSERT INTO `CMS` (`request_path`, `title`, `addon`) VALUES (\'Online/\', \'Online users\', \'onlineUserSystem\')');
+		
+		
+/*
+		status('');
+		status('+-----------------------------------------------------------------------------------------------------------------------+');
+		status('| If you hardcoded Matches path into webserver config you must remove that path now. That path is now set in CMS table. |');
+		status('+-----------------------------------------------------------------------------------------------------------------------+');
+		status('');
+		$db->SQL('INSERT INTO `CMS` (`request_path`, `title`, `addon`) VALUES (\'Matches/\', \'Matches\', \'matchServices\')');
+*/
+		
+		status('Renaming CMS table to cms_paths');
+		$db->SQL('RENAME TABLE `CMS` TO `cms_paths`');
+		
+		
+		// delete maintenance log file, new version uses database instead
+		global $installationPath;
+		if (file_exists($installationPath . 'CMS/maintenance/maintenance.txt'))
+		{
+			status('Resetting maintenance date');
+			$db->SQL('Update `misc_data` SET `last_maintenance`=\'0000-00-00\'');
+			
+			if (!unlink($installationPath . 'CMS/maintenance/maintenance.txt'))
+			{
+				status('Could not delete file ' . $installationPath . 'CMS/maintenance/maintenance.txt');
+				return false;
+			}
+			$maintDir = scandir($installationPath . 'CMS/maintenance/');
+			if ($maintDir !== false && count(scandir($maintDir)) === 0 && rmdir($maintDir))
+			{
+				status('Deleted empty maintenance folder');
+			} else
+			{
+				status('Could not delete maintenance folder');
+				return false;
+			}
+		}
+		
+		status('Renaming any_teamless_player_can_join to team_open');
+		$db->SQL('ALTER TABLE `teams_overview` CHANGE `any_teamless_player_can_join` `open` TINYINT(1)  NOT NULL  DEFAULT \'1\'');
+		
+		status('Removing leading and trailing whitespace from team names, unescape team names in db');
+		$query = $db->SQL('SELECT `id`,`name` FROM `teams`');
+		$updateQuery = $db->prepare('UPDATE `teams` SET name=:name WHERE id=:id');
+		while($row = $db->fetchRow($query))
+		{
+			if (!$db->execute($updateQuery, array(':id' => array((int) $row['id'], PDO::PARAM_INT),
+										   ':name' => array(htmlent_decode(trim($row['name'])), PDO::PARAM_STR))))
+			{
+				status('Unable to execute update query on team name: ' . $row['name']);
+				return false;
+			}
+		}
+		$db->free($query);
+		unset($updateQuery);
+		
+		status('Updating invitations table: rename column invited_playerid to userid');
+		$db->SQL('ALTER TABLE `invitations` DROP FOREIGN KEY `invitations_ibfk_1`');
+		$db->SQL('ALTER TABLE `invitations` DROP FOREIGN KEY `invitations_ibfk_2`');
+		$db->SQL('ALTER TABLE `invitations` CHANGE `invited_playerid` `userid` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+		$db->SQL('ALTER TABLE `invitations` ADD FOREIGN KEY (`userid`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE');
+		$db->SQL('ALTER TABLE `invitations` ADD FOREIGN KEY (`teamid`) REFERENCES `teams` (`id`) ON DELETE CASCADE ON UPDATE CASCADE');
+		
+		status('Updating teams profile: Add cached value for total matches played');
+		$db->SQL('ALTER TABLE `teams_profile` ADD `num_matches_total` INT(11)  NOT NULL  DEFAULT \'0\'  AFTER `teamid`');
+		$query = $db->SQL('SELECT * FROM `teams_profile`');
+		while($row = $db->fetchRow($query))
+		{
+			$total = (int) $row['num_matches_won'] + (int) $row['num_matches_draw'] + (int) $row['num_matches_lost'];
+			$db->SQL('UPDATE `teams_profile` SET `num_matches_total`=' . $total . ' WHERE `teamid`=' . $row['teamid']);
+			unset($total);
+			unset($teamid);
+		}
+		$db->free($query);
+		
+		status('Updating teams_overview: Dropping old num_matches_played column');
+		$db->SQL('ALTER TABLE `teams_overview` DROP `num_matches_played`');
+		
+		status('Updating teams_overview: Column member_count is now 0 by default');
+		$db->SQL('ALTER TABLE `teams_overview` CHANGE `member_count` `member_count` INT(11)  UNSIGNED  NOT NULL  DEFAULT \'0\'');
+
 		
 		return true;
 	}
