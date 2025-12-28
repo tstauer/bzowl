@@ -306,49 +306,24 @@
 			}
 			mysql_free_result($result);
 			
-			// lock messages_storage because of mysql_insert_id() usage
-			$query = 'LOCK TABLES `messages_storage` WRITE';
-			if (!($result = @$site->execute_query('messages_storage', $query, $connection)))
-			{
-				// query was bad, error message was already given in $site->execute_query(...)
-				$site->dieAndEndPage('');
-			}
-			
-			
-			// create invitation message in database
-			$query = 'INSERT INTO `messages_storage` (`author_id`, `subject`, `timestamp`, `message`, `from_team`, `recipients`) VALUES ';
-			$query .= '(' . sqlSafeStringQuotes ('0');
-			$query .= ', ' . sqlSafeStringQuotes(('Invitation to team ' . $team_name)) . ', ' . sqlSafeStringQuotes(date('Y-m-d H:i:s'));
-			$query .= ', ' . sqlSafeStringQuotes(('Congratulations, you were invited by ' . $player_name . ' to the team ' . htmlent_decode($team_name) . '!' . "\n\n" . 
-			"[URL=\"".basepath()."Teams/?join=$invited_to_team\"]Click here to accept the invitation.[/URL]\n\nYou must leave your current team before accepting an invitation to a new team.\n\nThe invitation will expire in 7 days."));
-			$query .= ', ' . sqlSafeStringQuotes('0') . ', ' . sqlSafeStringQuotes($profile) . ')';
-			if (!($result = @$site->execute_query('messages_storage', $query, $connection)))
-			{
-				// query was bad, error message was already given in $site->execute_query(...)
-				$site->dieAndEndPage('');
-			}
-			
-			// get the msgid generated from database
-			$msgid = mysql_insert_id($connection);
-			
-			// unlock messages_storage because mysql_insert_id() was used and is no longer needed
-			$query = 'UNLOCK TABLES';
-			if (!($result = @$site->execute_query('messages_storage', $query, $connection)))
-			{
-				// query was bad, error message was already given in $site->execute_query(...)
-				$site->dieAndEndPage('');
-			}
-			
-			// send the invitation message to user
-			$query = 'INSERT INTO `messages_users_connection` (`msgid`, `playerid`, `in_inbox`, `in_outbox`) VALUES ';
-			$query .= '(' . sqlSafeStringQuotes($msgid) . ', ' . sqlSafeStringQuotes($profile);
-			$query .= ', ' . sqlSafeStringQuotes('1');
-			$query .= ', ' . sqlSafeStringQuotes('0') . ')';
-			if (!($result = @$site->execute_query('messages_users_connection', $query, $connection)))
-			{
-				// query was bad, error message was already given in $site->execute_query(...)
-				$site->dieAndEndPage('');
-			}
+			// PMComposer needs some classes to be already set up.
+			// It will be easier when this file is replaced with an add-on.
+			require(dirname(dirname(__FILE__)) . '/CMS/classes/config.php');
+			global $config;
+			$config = new config();
+			require(dirname(dirname(__FILE__)) . '/CMS/classes/db.php');
+			global $db;
+			$db = new database();
+			require(dirname(dirname(__FILE__)) . '/CMS/add-ons/pmSystem/classes/PMComposer.php');
+			$pmComposer = new pmComposer();
+			$pmComposer->setSubject("Invitation to team $team_name");
+			// TODO: do not assume that BBCode is enabled
+			$pmComposer->setContent("Congratulations, you were invited by $player_name to join team "
+				. htmlent_decode($team_name) . "!\n\n[URL=\"" . basepath()
+				. "Teams/?join=$invited_to_team\"]Click here to accept the invitation.[/URL]\n\nYou must leave your current team before accepting an invitation to a new team.\n\nThe invitation will expire in 7 days.");
+			$pmComposer->setTimestamp(date('Y-m-d H:i:s'));
+			$pmComposer->addUserID($profile);
+			$pmComposer->send();
 			
 			echo '<div class="static_page_box">' . "\n";
 			echo '<p>The player was invited successfully.</p>' . "\n";
@@ -644,7 +619,7 @@
 		echo '<div class="p"></div>' . "\n";
 		
 		// the data we want
-		$query = 'SELECT `players`.`external_playerid`, `players`.`name`,`countries`.`name` AS `country_name`,`countries`.`flagfile`, `players_profile`.`UTC`';
+		$query = 'SELECT `players`.`external_id`, `players`.`name`,`countries`.`name` AS `country_name`,`countries`.`flagfile`, `players_profile`.`UTC`';
 		$query .= ', `players_profile`.`last_login`,`players_profile`.`joined`, `players_profile`.`user_comment`';
 		// optimise query by finding out whether the admin comments are needed at all (no permission to view = unnecessary)
 		if ((isset($_SESSION['allow_view_user_visits'])) && ($_SESSION['allow_view_user_visits'] === true))
@@ -670,7 +645,7 @@
 		{
 			echo 'It seems like the flag specified by this user does not exist.';
 			// the data we want
-			$query = 'SELECT `players`.`external_playerid`, `players`.`name`,' . sqlSafeStringQuotes('') . ' AS `country_name`,' . sqlSafeStringQuotes('') . ' AS `flagfile`';
+			$query = 'SELECT `players`.`external_id`, `players`.`name`,' . sqlSafeStringQuotes('') . ' AS `country_name`,' . sqlSafeStringQuotes('') . ' AS `flagfile`';
 			$query .= ', `players_profile`.`UTC`, `players_profile`.`last_login`, `players_profile`.`joined`, `players_profile`.`user_comment`';
 			// optimise query by finding out whether the admin comments are needed at all (no permission to view = unnecessary)
 			if ((isset($_SESSION['allow_view_user_visits'])) && ($_SESSION['allow_view_user_visits'] === true))
@@ -725,12 +700,12 @@
 			}
 			if ((strcmp($suspended_status, 'login disabled') === 0) || (strcmp($suspended_status, 'banned') === 0))
 			{
-				echo '<span class="user_description_banned">(banned)</span>' . "\n";
+				echo "<span class=\"user_description_banned\">($suspended_status)</span>\n";
 			}
 			if ((int) $row['teamid'] !== 0)
 			{
 				echo '<div class="user_profile_team_name">';
-				echo 'Team: <a href="../Teams?profile=' . $row['teamid'] . '">' . $row['team_name'] . '</a>';
+				echo 'Team: <a href="../Teams/?profile=' . $row['teamid'] . '">' . $row['team_name'] . '</a>';
 				echo '</div>' . "\n";
 			}
 			
@@ -749,14 +724,14 @@
 			}
 			echo '		<div class="user_profile_location_timezone_row"><span class="user_profile_location_timezone_description">timezone: </span> <span class="user_profile_location_timezone">' . htmlent('UTC ' . $time_format) . '</span></div>' . "\n";
 			unset($time_format);
-			require_once dirname(dirname(__FILE__)) . '/CMS/Login/login_module_list.php';
+			require_once dirname(dirname(__FILE__)) . '/CMS/add-ons/login/modules/login_module_list.php';
 			$module = active_login_modules();
-			if (isset($module['bzbb']) && ($module['bzbb']) && (!(strcmp($row['external_playerid'], '') === 0)))
+			if (isset($module['bzbb']) && ($module['bzbb']) && (!(strcmp($row['external_id'], '') === 0)))
 			{
 				echo ('		<div class="user_profile_bzbb_description_row"><span class="user_profile_bzbb_description">BZBB id:</span>'
 					  . ' <span class="user_profile_bzbb">'
-					  . '<a href="http://my.bzflag.org/bb/memberlist.php?mode=viewprofile&amp;u=' . htmlent($row['external_playerid']) . '">'
-					  . htmlent($row['external_playerid'])
+					  . '<a href="http://my.bzflag.org/bb/memberlist.php?mode=viewprofile&amp;u=' . htmlent($row['external_id']) . '">'
+					  . htmlent($row['external_id'])
 					  . '</a>'
 					  . '</span></div>' . "\n");
 			}
@@ -810,7 +785,7 @@
 			{
 				echo '<br>' . "\n";
 			}
-			echo '<a class="button" href="../Messages/?add&amp;playerid=' . htmlspecialchars(urlencode($player_name)) . '">Write bzmail to player</a>' . "\n";
+			echo '<a class="button" href="../PM/?add&amp;userid=' . intval($profile) . '">Send private message to player</a>' . "\n";
 			
 			$allow_invite_in_any_team = false;
 			if (isset($_SESSION['allow_invite_in_any_team']))
@@ -1059,7 +1034,7 @@
 			}
 		} elseif ($search_bzid_sort)
 		{
-			$query .= ' AND `players`.`external_playerid` LIKE ' . sqlSafeStringQuotes($search_expression);
+			$query .= ' AND `players`.`external_id` LIKE ' . sqlSafeStringQuotes($search_expression);
 		} else // $search_joined_sort 
 		{
 			$query .= ' AND `players_profile`.`joined` LIKE ' . sqlSafeStringQuotes($search_expression);
@@ -1073,7 +1048,7 @@
 		$query .= ' ORDER BY `players`.`name`, `team_name`';
 	} elseif ($search_bzid_sort)
 	{
-		$query .= ' ORDER BY `players`.`external_playerid`, `players`.`name`, `team_name`';
+		$query .= ' ORDER BY `players`.`external_id`, `players`.`name`, `team_name`';
 	} elseif ($search_joined_sort)
 	{
 		$query .= ' ORDER BY `players_profile`.`joined`, `team_name`, `players`.`name`';

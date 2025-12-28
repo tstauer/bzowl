@@ -1,9 +1,42 @@
 <?php
 	// handle database related data and functions
+	class database_result
+	{
+		private $query;
+		private $handle;
+		
+		function __construct(PDOStatement $handle, $query)
+		{
+			$this->handle = $handle;
+			$this->query = $query;
+		}
+		
+		function getHandle()
+		{
+			return $this->handle;
+		}
+		
+		function getQuery()
+		{
+			return $this->query;
+		}
+		
+		function setHandle(PDOStatement $handle)
+		{
+			$this->handle = $handle;
+		}
+	}
+	
+	
 	class database
 	{
 		private $connection;
 		private $pdo;
+		
+		function __construct()
+		{
+			$this->createConnection();
+		}
 		
 		function getConnection()
 		{
@@ -44,9 +77,39 @@
 		
 		function logError($error)
 		{
-			// TODO: implement it
+			global $config;
+			
+			// is database connection available?
+			if (isset($this->pdo))
+			{
+				// use PDO directly to avoid an infinite error reporting loop
+				// in case logError contains invalid SQL
+				if ($query = $this->pdo->prepare('INSERT INTO `ERROR_LOG` (`msg`) VALUES (?)'))
+				{
+					if ($query->execute(array($error)))
+					{
+						return;
+					}
+				}
+			}
+			
+			
+			$logfile = strval($config->value('errorLogFile'));
+			if (strlen($logfile) > 0 && file_exists($logfile) && is_writable($logfile))
+			{
+				$handle = @fopen($logfile, 'a');
+				if (!@fwrite($handle, $error))
+				{
+					die('ERROR: Writing into log failed');
+				}
+			} else
+			{
+				die('ERROR: DB connection not available and problem with logfile encountered.');
+			}
 		}
 		
+		// deprecated function
+		// use config->value('debugSQL') instead
 		function getDebugSQL()
 		{
 			global $config;
@@ -60,31 +123,22 @@
 			}
 		}
 		
+		/* deprecated function: use prepared instead */
 		function quote($string)
 		{
 			return $this->pdo->quote($string);
 		}
 		
-		function free(PDOStatement $queryResult)
+		function free(database_result $dbResult)
 		{
 			// might be needed to execute next statement
 			// depending on database driver
-			$queryResult->closeCursor();
+			$dbResult->getHandle()->closeCursor();
 		}
 		
 		function selectDB($db, $connection=false)
 		{
-			if (isset($this->pdo))
-			{
-				$this->SQL('USE `' . $db . '`');
-			} else
-			{
-				// choose database
-				if (!(mysql_select_db($db, $this->connection)))
-				{
-					die('<p>Could not select database!<p>');
-				}
-			}
+			$this->SQL('USE `' . $db . '`');
 			return true;
 		}
 		
@@ -92,10 +146,12 @@
 		{
 			global $tmpl;
 			
+/*
 			if ($this->getDebugSQL() && isset($tmpl))
 			{
-				$tmpl->addMSG('executing query: '. $query . $tmpl->return_self_closing_tag('br'));
+				$tmpl->assign('MSG', 'executing query: '. $query . $tmpl->return_self_closing_tag('br'));
 			}
+*/
 			
 			$result = $this->pdo->query($query);
 			
@@ -105,60 +161,116 @@
 				if ($this->getDebugSQL())
 				{
 					echo'<p>Query ' . htmlent($query) . ' is probably not valid SQL.</p>' . "\n";
-					echo mysql_error();
 				}
 				
 				// log the error
 				if ($file !== false)
 				{
-					$this->logError($file, $query . $this->quote(mysql_error()));
+					$this->logError($file, $query);
 				} else
 				{
-					$this->logError($query . $this->quote(mysql_error()));
+					$this->logError($query);
 				}
 				
 				if (strlen($errorUserMSG) > 0)
 				{
-					$tmpl->done($errorUserMSG);
+					$tmpl->assign('errorMsg', $errorUserMSG);
+					$tmpl->display('NoPerm');
 				}
 				
-				$tmpl->done('Error: Could not process query.');
+				$tmpl->assign('errorMsg', 'Error: Could not process query.');
+				$tmpl->display('NoPerm');
+				
+				// $result was a weak typed false
+				// set return value to a strong typed false
+				// in any case, it would not be of type PDOStatement
+				// which is required for database_result's construct function
+				return false;
 			}
 			
-			return $result;
+			return new database_result($result, $query);
 		}
 		
 		
-		function execute(PDOStatement &$query, $inputParameters)
+		function execute(database_result &$dbResult, $inputParameters)
 		{
+			$handle = $dbResult->getHandle();
+			
 			if (!is_array($inputParameters))
 			{
 				$inputParameters = array($inputParameters);
+			} else
+			{
+				foreach ($inputParameters as $param => $value)
+				{
+					// example: $inputParameters[':limit'] = array(1, PDO::PARAM_INT);
+					// mixing '?' and named parameters in the same SQL statement probably does not work
+					if (is_array($value) and preg_match('/^:[a-z]\w*$/i', $param))
+					{
+						$handle->bindValue($param, $value[0], $value[1]);
+						unset($inputParameters[$param]);	// works correctly with foreach
+					}
+				}
+				if (empty($inputParameters))
+				{
+					$inputParameters = NULL;
+				}
 			}
 			
-			$result = $query->execute($inputParameters);
+			$result = $handle->execute($inputParameters);
+			
+			if ($result === false)
+			{
+				$error = $handle->errorInfo();
+	 			$this->logError('SQLSTATE error code: ' . $error[0]
+ 								. ', driver error code: ' . $error[1]
+ 								. "\n" . 'driver error message: ' . $error[2]
+ 								. "\n\n" . 'executing prepared statement failed,  query was:'
+ 								. "\n" . $dbResult->getQuery());
+				
+			}
+			
+			// write PDOStatement Object to $queryArguments so other functions will work on it
+			$dbResult->setHandle($handle);
+			
 			return $result;
 		}
 		
 		function prepare($query)
 		{
-			return $this->pdo->prepare($query);;
+			$result = $this->pdo->prepare($query);
+			// this error catching will only work if PDO::ATTR_EMULATE_PREPARES is false
+			// leave it in just in case
+			if ($result === false)
+			{
+				$error = $this->pdo->errorInfo();
+	 			$this->logError('SQLSTATE error code: ' . $error[0]
+ 								. ', driver error code: ' . $error[1]
+ 								. "\n" . 'driver error message: ' . $error[2]
+ 								. "\n\n" . 'preparing query failed, query was:'
+ 								. "\n" . $query);
+			}
+			
+			// keep the original query string to show more accurate error messages
+			// on prepared query execution fail
+			return (new database_result($result, $query));
 		}
 		
-		function fetchRow(PDOStatement $queryResult)
+		function fetchRow(database_result $dbResult)
 		{
-			$queryResult->errorInfo();
-			return $queryResult->fetch();
+			return $dbResult->getHandle()->fetch();
 		}
 		
-		function fetchAll(PDOStatement $queryResult)
+		function fetchAll(database_result $dbResult)
 		{
-			return $queryResult->fetchAll();
+			return $dbResult->getHandle()->fetchAll();
 		}
 		
-		function rowCount(PDOStatement $queryResult)
+		// do not use on SELECT statements as result may vary there,
+		// depending on db engine
+		function rowCount(database_result $dbResult)
 		{
-			return $queryResult->rowCount();
+			return $dbResult->getHandle()->rowCount();
 		}
 		
 		function exec($query)
@@ -168,11 +280,7 @@
 			return $this->pdo->exec($query);
 		}
 		
-		function errorInfo(PDOStatement $queryResult)
-		{
-			return $queryResult->errorInfo();
-		}
-		
+		/* deprecated function, do only use as last resort */
 		function lastInsertId($name=NULL)
 		{
 			if ($name === NULL)

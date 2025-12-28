@@ -1,8 +1,8 @@
 
-Information for the League Website Developer
+Information for bz-owl developers
 ====================================
 
-BZFlag source code lives in the following directories:
+bz-owl source code lives in the following directories:
 
 often re-used code
 ------------
@@ -56,7 +56,10 @@ source code serves for examples of the following rules.
 		{
 			if (expr)
 			{
+				// comment
+				code
 				
+				more code
 			}
 		}
 	}
@@ -89,8 +92,8 @@ source code serves for examples of the following rules.
       patches with "// Added by foo on xx" comments.  This is what
       version control software is for.
 
- 10)  Do not code very long lines.  Try to stay within 130 columns if
-      possible, but don't go over 155 if you should raise that limit
+ 10)  Do not code very long lines.  Try to stay within 90 columns if
+      possible, but don't go over 130 if you should raise that limit
       for some reason.
 
 Violations of these rules in the existing code are not excuses to
@@ -124,9 +127,9 @@ Making Patches
 
 If you do not have source code commit access and would like to propose
 a change for inclusion, you should create a patch.  Patches should be
-submitted to the maintainer at BZBB:
+submitted to the current maintainer:
 
-http://my.bzflag.org/bb/
+http://code.google.com/p/bz-owl/
 
 You can create a patch for submission from a source
 checkout using the following command:

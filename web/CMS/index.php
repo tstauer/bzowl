@@ -1,3 +1,3 @@
 <?php
-	require('Login/index.php');
+	include(dirname(dirname(__FILE__)) . '/index.php');
 ?>

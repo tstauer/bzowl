@@ -10,7 +10,7 @@
 	date_default_timezone_set($site->used_timezone());
 	
 	// find out if maintenance is needed (compare old date in plain text file)
-	$today = date('d.m.Y');
+	$today = date('Y-m-d');
 	$file = (dirname(__FILE__)) . '/maintenance.txt';
 	
 	if (!(isset($connection)))
@@ -19,73 +19,23 @@
 		$connection = $site->connect_to_db();
 	}
 	
-	function unlock_tables_maint()
-	{
-		global $site;
-		global $connection;
-		
-		$query = 'UNLOCK TABLES';
-		if (!($site->execute_query('all!', $query, $connection)))
-		{
-			$site->dieAndEndPage('Unfortunately unlocking tables failed. This likely leads to an access problem to database!');
-		}
-		$query = 'COMMIT';
-		if (!($site->execute_query('all!', $query, $connection)))
-		{
-			$site->dieAndEndPage('Unfortunately committing changes failed!');
-		}
-		$query = 'SET AUTOCOMMIT = 1';
-		if (!($result = @$site->execute_query('all!', $query, $connection)))
-		{
-			$site->dieAndEndPage('Trying to activate autocommit failed.');
-		}
-	}
-	
-	$query = 'LOCK TABLES `misc_data` WRITE, `teams` WRITE, `teams_overview` WRITE, `teams_permissions` WRITE, `teams_profile` WRITE';
-	$query .= ', `players` WRITE, `players_profile` WRITE, `visits` WRITE, `messages_users_connection` WRITE, `messages_storage` WRITE';
-	$query .= ', `countries` WRITE, `matches` WRITE';
-	if (!($result = @$site->execute_query('all!', $query, $connection)))
-	{
-		unlock_tables_maint();
-		$site->dieAndEndPage('Unfortunately locking the matches table failed and thus entering the match was cancelled.');
-	}
-	$query = 'SET AUTOCOMMIT = 0';
-	if (!($result = @$site->execute_query('all!', $query, $connection)))
-	{
-		unlock_tables_maint();
-		$site->dieAndEndPage('Trying to deactivate autocommit failed.');
-	}
+	$maintenanceNeeded = true;
 	
 	// find out when last maintenance happened
-	$last_maintenance = '00.00.0000';
+	$last_maintenance = '0000-00-00';
 	$query = 'SELECT `last_maintenance` FROM `misc_data` LIMIT 1';
 	// execute query
-	if (!($result = @$site->execute_query('teams_overview', $query, $connection)))
+	if (!($result = @$site->execute_query('misc_data', $query, $connection)))
 	{
-		unlock_tables_maint();
 		$site->dieAndEndPage('MAINTENANCE ERROR: Can not get last maintenance data from database.');
 	}
 	
-	if ((int) mysql_num_rows($result) === 0)
+	// read out the date of last maintenance
+	while ($row = mysql_fetch_array($result))
 	{
-		mysql_free_result($result);
-		// first maintenance run in history
-		$query = 'INSERT INTO `misc_data` (`last_maintenance`) VALUES (' . sqlSafeStringQuotes($today) . ')';
-		// execute query
-		if (!($result = $site->execute_query('misc_data', $query, $connection)))
-		{
-			unlock_tables_maint();
-			$site->dieAndEndPage('MAINTENANCE ERROR: Can not get last maintenance data from database.');
-		}
-	} else
-	{
-		// read out the date of last maintenance
-		while ($row = mysql_fetch_array($result))
-		{
-			$last_maintenance = $row['last_maintenance'];
-		}
-		mysql_free_result($result);
+		$last_maintenance = $row['last_maintenance'];
 	}
+	mysql_free_result($result);
 	
 	// was maintenance done today?
 	if (strcasecmp($last_maintenance, $today) == 0)
@@ -101,123 +51,39 @@
 		
 		// nothing else to do
 		// stop silently
-		unlock_tables_maint();
-		die();
+		$maintenanceNeeded = false;
 	}
 	
-	// do the maintenance
-	$maint = new maintenance();
-	$maint->do_maintenance($site, $connection);
-	update_activity();
+	if ($maintenanceNeeded)
+	{
+		// do the maintenance
+		$maint = new maintenance_old();
+		$maint->do_maintenance($site, $connection);
+		// call the new maintenance add-on directly to do the job
+		require_once(dirname(dirname(__FILE__)) . '/add-ons/maintenance/maintenance.php');
+		$maintenance = new maintenance();
+		// done
+	}
 	
 	function update_activity($teamid=false)
 	{
-		global $site;
-		global $connection;
+		global $maintenance;
 		
-		// update team activity
-		if ($teamid === false)
+		
+		if (!isset($maintenance))
 		{
-			$num_active_teams = 0;
-			// find out the number of active teams
-			$query = 'SELECT COUNT(*) AS `num_teams` FROM `teams_overview` WHERE `deleted`<>' . sqlSafeStringQuotes('2');
-			if (!($result = @$site->execute_query('teams', $query, $connection)))
-			{
-				unlock_tables_maint();
-				$site->dieAndEndPage('MAINTENANCE ERROR: could not find out number of active teams.');
-			}
-			while ($row = mysql_fetch_array($result))
-			{
-				$num_active_teams = (int) $row['num_teams'] -1;
-			}
-			
-			$query = 'SELECT `teamid` FROM `teams_overview` WHERE `deleted`<>' . sqlSafeStringQuotes('2');
-			if (!($result = @$site->execute_query('teams', $query, $connection)))
-			{
-				unlock_tables_maint();
-				$site->dieAndEndPage('MAINTENANCE ERROR: could not find out id list of active teams.');
-			}
-			$teamid = array();
-			while ($row = mysql_fetch_array($result))
-			{
-				$teamid[] = (int) $row['teamid'];
-			}
-			mysql_free_result($result);
-		} else
-		{
-			$num_active_teams = count($teamid) -1;
+			require_once(dirname(dirname(__FILE__)) . '/add-ons/maintenance/maintenance.php');
+			$maintenance = new maintenance();
 		}
 		
-		$team_activity45 = array();
-		$timestamp = strtotime('-45 days');
-		$timestamp = strftime('%Y-%m-%d %H:%M:%S', $timestamp);
-		// find out how many matches each team did play
-		for ($i = 0; $i <= $num_active_teams; $i++)
-		{
-			$query = 'SELECT COUNT(*) as `num_matches` FROM `matches` WHERE `timestamp`>' . sqlSafeStringQuotes($timestamp);
-			$query .= ' AND (`team1_teamid`=' . sqlSafeStringQuotes($teamid[$i]) . ' OR `team2_teamid`=' . sqlSafeStringQuotes($teamid[$i]) . ')';
-			// execute query
-			if (!($result = @$site->execute_query('teams', $query, $connection)))
-			{
-				unlock_tables_maint();
-				$site->dieAndEndPage('MAINTENANCE ERROR: could not find out how many matches team with id '
-									 . $teamid[$i]
-									 . ' played in the last 45 days');
-			}
-			while ($row = mysql_fetch_array($result))
-			{
-				$team_activity45[$i] = intval($row['num_matches']);
-			}
-			
-			$team_activity45[$i] = ($team_activity45[$i] / 45);
-			// number_format may round but it is not documented (behaviour may change), force doing it
-			$team_activity45[$i] = number_format(round($team_activity45[$i], 2), 2, '.', '');
-		}
-		
-		$team_activity90 = array();
-		$timestamp = strtotime('-90 days');
-		$timestamp = strftime('%Y-%m-%d %H:%M:%S', $timestamp);
-		// find out how many matches each team did play
-		for ($i = 0; $i <= $num_active_teams; $i++)
-		{
-			$query = 'SELECT COUNT(*) as `num_matches` FROM `matches` WHERE `timestamp`>' . sqlSafeStringQuotes($timestamp);
-			$query .= ' AND (`team1_teamid`=' . sqlSafeStringQuotes($teamid[$i]) . ' OR `team2_teamid`=' . sqlSafeStringQuotes($teamid[$i]) . ')';
-			// execute query
-			if (!($result = @$site->execute_query('teams', $query, $connection)))
-			{
-				unlock_tables_maint();
-				$site->dieAndEndPage('MAINTENANCE ERROR: could not find out how many matches team with id '
-									 . $teamid[$i]
-									 . ' played in the last 90 days');
-			}
-			while ($row = mysql_fetch_array($result))
-			{
-				$team_activity90[$i] = intval($row['num_matches']);
-			}
-			
-			$team_activity90[$i] = ($team_activity90[$i] / 90);
-			// number_format may round but it is not documented (behaviour may change), force doing it
-			$team_activity90[$i] = number_format(round($team_activity90[$i], 2), 2, '.', '');
-		}
-		
-		for ($i = 0; $i <= $num_active_teams; $i++)
-		{
-			$team_activity45[$i] .= ' (' . $team_activity90[$i] . ')';
-			
-			// update activity entry
-			$query = 'Update `teams_overview` SET `activity`=' . sqlSafeStringQuotes($team_activity45[$i]);
-			$query .= ' WHERE `teamid`=' . sqlSafeStringQuotes($teamid[$i]);
-			// execute query, ignore result
-			@$site->execute_query('teams_overview', $query, $connection);
-		}
-		unset($teamid);
-		unset($team_activity45);
-		unset($team_activity90);
+		// old code does call this function directly with a teamid
+		// just pass the call to the new add-on
+		$maintenance->updateTeamActivity();
 	}
 	
 	// set up a class to have a unique namespace
-	class maintenance
-	{		
+	class maintenance_old
+	{
 		function cleanup_teams($two_months_in_past)
 		{
 			global $settings;
@@ -239,7 +105,6 @@
 			// execute query
 			if (!($result = @$site->execute_query('teams_overview', $query, $connection)))
 			{
-				unlock_tables_maint();
 				$site->dieAndEndPage('MAINTENANCE ERROR: getting list of teams with deleted not equal 2 (2 means deleted team) failed.');
 			}
 			
@@ -274,7 +139,6 @@
 				// execute query
 				if (!($result_matches = @$site->execute_query('matches', $query, $connection)))
 				{
-					unlock_tables_maint();
 					$site->dieAndEndPage('MAINTENANCE ERROR: getting list of recent matches from teams failed.');
 				}
 				
@@ -300,7 +164,6 @@
 					// execute query
 					if (!($result_active_players = @$site->execute_query('matches', $query, $connection)))
 					{
-						unlock_tables_maint();
 						$site->dieAndEndPage('MAINTENANCE ERROR: getting list of recent logged in player from team'
 											 . sqlSafeStringQuotes($curTeam)
 											 . ' failed.');
@@ -367,7 +230,6 @@
 					$query .= ' WHERE `teamid`=' . sqlSafeStringQuotes($curTeam);
 					if (!($result_update = @$site->execute_query('players', $query, $connection)))
 					{
-						unlock_tables_maint();
 						$site->dieAndEndPage();
 					}
 				}
@@ -381,104 +243,6 @@
 			echo '<p>Performing maintenance...</p>';
 			
 			$settings = new maintenance_settings();
-			
-			// flag stuff
-			$query = 'SELECT `id` FROM `countries` WHERE `id`=' . sqlSafeStringQuotes('1');
-			if (!($result = @$site->execute_query('countries', $query, $connection)))
-			{
-				unlock_tables_maint();
-				$site->dieAndEndPageNoBox('Could not find out if country with id 1 does exist in database');
-			}
-			$insert_entry = false;
-			if (!(mysql_num_rows($result) > 0))
-			{
-				$insert_entry = true;
-			}
-			mysql_free_result($result);
-			
-			if ($insert_entry)
-			{
-				$query = 'INSERT INTO `countries` (`id`,`name`, `flagfile`) VALUES (';
-				$query .= sqlSafeStringQuotes('1') . ',';
-				$query .= sqlSafeStringQuotes('here be dragons') . ',';
-				$query .= sqlSafeStringQuotes('') . ')';
-				if (!($result = @$site->execute_query('countries', $query, $connection)))
-				{
-					unlock_tables_maint();
-					$site->dieAndEndPageNoBox('Could not insert reserved country with name '
-											  . sqlSafeStringQuotes('here be dragons')
-											  . ' into database');
-				}
-			}
-			
-			$dir = dirname(dirname(dirname(__FILE__))) . '/Flags';
-			$countries = array();
-			if ($handle = opendir($dir))
-			{
-				while (false !== ($file = readdir($handle)))
-				{
-					if ($file != '.' && $file != '..' && $file != '.svn' && $file != '.DS_Store')
-					{
-						$countries[] = $file;
-					}
-				}
-				closedir($handle);
-			}
-			foreach($countries as &$one_country)
-			{
-				$flag_name_stripped = str_replace('Flag_of_', '', $one_country);
-				$flag_name_stripped = str_replace('.png', '', $flag_name_stripped);
-				$flag_name_stripped = str_replace('_', ' ', $flag_name_stripped);
-				$query = 'SELECT `flagfile` FROM `countries` WHERE `name`=' . sqlSafeStringQuotes($flag_name_stripped);
-				if (!($result = @$site->execute_query('countries', $query, $connection)))
-				{
-					unlock_tables_maint();
-					$site->dieAndEndPageNoBox('Could not check if flag '
-											  . sqlSafeStringQuotes($one_country)
-											  . ' does exist in database');
-				}
-				$update_country = false;
-				$insert_entry = false;
-				if (!(mysql_num_rows($result) > 0))
-				{
-					$update_country = true;
-					$insert_entry = true;
-				}
-				if (!$update_country)
-				{
-					while ($row = mysql_fetch_array($result))
-					{
-						if (!(strcmp($row['flagfile'], $one_country) === 0))
-						{
-							$update_country = true;
-						}
-					}
-				}
-				mysql_free_result($result);
-				
-				if ($update_country)
-				{
-					if ($insert_entry)
-					{
-						$query = 'INSERT INTO `countries` (`name`, `flagfile`) VALUES (';
-						$query .= sqlSafeStringQuotes($flag_name_stripped) . ',';
-						$query .= sqlSafeStringQuotes($one_country) . ')';
-					} else
-					{
-						$query = 'UPDATE `countries` SET `flagfile`=' . sqlSafeStringQuotes($one_country);
-						$query .= 'WHERE `name`=' . sqlSafeStringQuotes($flag_name_stripped);
-					}
-					
-					// do the changes
-					if (!($result = @$site->execute_query('countries', $query, $connection)))
-					{
-						unlock_tables_maint();
-						$site->dieAndEndPageNoBox('Could update or insert country entry for '
-												  . sqlSafeStringQuotes($one_country)
-												  . ' in database.');
-					}
-				}
-			}
 			
 			
 			// date of 2 months in past will help during maintenance
@@ -502,7 +266,6 @@
 			// execute query
 			if (!($result = @$site->execute_query('players, players_profile', $query, $connection)))
 			{
-				unlock_tables_maint();
 				$site->dieAndEndPage('MAINTENANCE ERROR: getting list of 3 months long inactive players failed.');
 			}
 			
@@ -532,52 +295,6 @@
 				$query = 'DELETE FROM `visits` WHERE `playerid`=' . sqlSafeStringQuotes($one_inactive_player);
 				@$site->execute_query('visits', $query, $connection);
 				
-				// private messages connection
-				
-				// get msgid first!
-				$query = 'SELECT `msgid` FROM `messages_users_connection` WHERE `playerid`=' . sqlSafeStringQuotes($one_inactive_player);
-				// execute query
-				if (!($result = @$site->execute_query('players, players_profile', $query, $connection)))
-				{
-					unlock_tables_maint();
-					$site->dieAndEndPage('MAINTENANCE ERROR: getting private msgid list of inactive players failed.');
-				}
-				
-				$msg_list = Array();
-				while($row = mysql_fetch_array($result))
-				{
-					$msg_list[] = $row['msgid'];
-				}
-				mysql_free_result($result);				
-				
-				// now delete the connection to mailbox
-				$query = 'DELETE FROM `messages_users_connection` WHERE `playerid`=' . sqlSafeStringQuotes($one_inactive_player);
-				@$site->execute_query('messages_users_connection', $query, $connection);				
-				
-				// delete private messages itself, in case no one else has the message in mailbox
-				foreach ($msg_list as $msgid)
-				{
-					$query = 'SELECT `msgid` FROM `messages_users_connection` WHERE `msgid`=' . sqlSafeStringQuotes($msgid);
-					$query .= ' AND `playerid`<>' . sqlSafeStringQuotes($one_inactive_player);
-					// we only need to know whether there is more than zero rows the result of query
-					$query .= ' LIMIT 1';
-					if (!($result = @$site->execute_query('messages_users_connection', $query, $connection)))
-					{
-						unlock_tables_maint();
-						$site->dieAndEndPage('MAINTENANCE ERROR: finding out whether actual private messages can be deleted failed.');
-					}
-					$rows = (int) mysql_num_rows($result);
-					mysql_free_result($result);
-					
-					if ($rows < ((int) 1))
-					{
-						// delete actual message
-						$query = 'DELETE FROM `messages_storage` WHERE `id`=' . sqlSafeStringQuotes($msgid);
-						@$site->execute_query('messages_storage', $query, $connection);								
-					}
-				}
-				unset($msgid);
-				
 				// mark account as deleted
 				$query = 'UPDATE `players` SET `status`=' . sqlSafeStringQuotes('deleted');
 				$query .= ' WHERE `id`=' . sqlSafeStringQuotes($one_inactive_player);
@@ -592,7 +309,6 @@
 				// execute query
 				if (!($result = @$site->execute_query('teams', $query, $connection)))
 				{
-					unlock_tables_maint();
 					$site->dieAndEndPage('MAINTENANCE ERROR: finding out if inactive player was leader of a team failed.');
 				}
 				
@@ -626,19 +342,8 @@
 					$this->cleanup_teams($site, $connection, $two_months_in_past);
 				}
 			}
-			
-			echo '<p>Maintenance performed successfully.</p>';
-			
-			// update maintenance date
-			$query = 'UPDATE `misc_data` SET `last_maintenance`=' . sqlSafeStringQuotes($today);
-			// execute query
-			if (!($result = @$site->execute_query('teams_overview', $query, $connection)))
-			{
-				unlock_tables_maint();
-				$site->dieAndEndPage('MAINTENANCE ERROR: Can not get last maintenance data from database.');
-			}
-			unlock_tables_maint();
-			// do not die in maintenance, let the caller do the job
+						
+			// do not update maintenance date, assume the new maintenance add-on does the job
 		}
 	}
 ?>
