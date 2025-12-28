@@ -630,7 +630,7 @@
 			if (((int) mysql_num_rows($result_teams) < 1) || ((int) mysql_num_rows($result_teams) > 1))
 			{
 				// not deleted team yet
-				echo '<p class="first_p">There must be exactly one deleted team spefified to revive a team</p>' . "\n";
+				echo '<p class="first_p">There must be exactly one deleted team specified to revive a team</p>' . "\n";
 				$site->dieAndEndPage('');
 			}
 			
@@ -647,7 +647,7 @@
 			if (((int) mysql_num_rows($result_players) < 1) || ((int) mysql_num_rows($result_players) > 1))
 			{
 				// not deleted team yet
-				echo '<p class="first_p">There must be exactly one teamless player spefified to revive a team</p>' . "\n";
+				echo '<p class="first_p">There must be exactly one teamless player specified to revive a team</p>' . "\n";
 				$site->dieAndEndPage('');
 			}
 			// initalise variable with error, will be overwritten if a name was found
@@ -1077,7 +1077,6 @@
 					{
 						$site->dieAndEndPage('Could not mark deleted team #' . sqlSafeStringQuotes($teamid) . ' as active.');
 					}
-					
 				}
 				
 				if ((int) $row['deleted'] === 0)
