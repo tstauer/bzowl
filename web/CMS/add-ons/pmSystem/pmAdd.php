@@ -75,7 +75,7 @@
 			{
 				case true:
 					$tmpl->assign('authorName',  htmlent($author['name']));
-					if ($config->value('bbcodeLibAvailable'))
+					if ($config->getValue('bbcodeLibAvailable'))
 					{
 						$tmpl->assign('content',  $tmpl->encodeBBCode($this->PMComposer->getContent()));
 					} else
@@ -88,6 +88,7 @@
 					break;
 				
 				default:
+					$tmpl->assign('showSendForm', true);
 					// display the formatting buttons addded by addFormatButtons
 					$this->editor->showFormatButtons();
 					break;
@@ -117,6 +118,7 @@
 		
 		function sanityCheck(&$confirmed)
 		{
+			global $config;
 			global $user;
 			global $tmpl;
 			global $db;
@@ -147,7 +149,7 @@
 				// add all original recipients and author or only original author to default recipients
 				
 				// find out if original message was readable for user
-				$query = $db->prepare('SELECT COUNT(*) FROM `pmsystem.msg.users` WHERE `msgid`=? AND `userid`=?');
+				$query = $db->prepare('SELECT COUNT(*) FROM `pmsystem_msg_users` WHERE `msgid`=? AND `userid`=?');
 				$db->execute($query, array($_GET['id'], $user->getID()));
 				$rows = $db->fetchRow($query);
 				$db->free($query);
@@ -157,7 +159,7 @@
 				// TODO: output error
 				if (count($rows) > 0 && $rows['COUNT(*)'] > 0)
 				{
-					$query = $db->prepare('SELECT `subject`, `message` FROM `pmsystem.msg.storage`'
+					$query = $db->prepare('SELECT `subject`, `message` FROM `pmsystem_msg_storage`'
 										  . ' WHERE `id`=? LIMIT 1');
 					$db->execute($query, $_GET['id']);
 					$row = $db->fetchRow($query);
@@ -174,12 +176,12 @@
 					{
 						// prepare recipients queries
 						$usersQuery = $db->prepare('SELECT `name`'
-												   . ' FROM `pmsystem.msg.recipients.users` LEFT JOIN `players`'
-												   . ' ON `pmsystem.msg.recipients.users`.`userid`=`players`.`id`'
+												   . ' FROM `pmsystem_msg_recipients_users` LEFT JOIN `players`'
+												   . ' ON `pmsystem_msg_recipients_users`.`userid`=`players`.`id`'
 												   . ' WHERE `msgid`=?');
 						$teamsQuery = $db->prepare('SELECT `name`'
-												   . ' FROM `pmsystem.msg.recipients.teams` LEFT JOIN `teams`'
-												   . ' ON `pmsystem.msg.recipients.teams`.`teamid`=`teams`.`id`'
+												   . ' FROM `pmsystem_msg_recipients_teams` LEFT JOIN `teams`'
+												   . ' ON `pmsystem_msg_recipients_teams`.`teamid`=`teams`.`id`'
 												   . ' WHERE `msgid`=?');
 						
 						// add users to recipients
@@ -201,7 +203,7 @@
 					{
 						// only 1 author, thus no loop
 						$query = $db->prepare('SELECT `name` FROM `players`'
-											  . ' WHERE `id`=(SELECT `author_id` FROM `pmsystem.msg.storage`'
+											  . ' WHERE `id`=(SELECT `author_id` FROM `pmsystem_msg_storage`'
 											  . ' WHERE `id`=? LIMIT 1) LIMIT 1');
 						$db->execute($query, intval($_GET['id']));
 						$row = $db->fetchRow($query);
@@ -309,6 +311,38 @@
 				$confirmed = 0;
 			}
 			
+			
+			// check for too long or too short message
+			// first ask config on database 
+			$dbCharset = $config->getValue('db.userInputFieldCharset');
+			if ($dbCharset === true)
+			{
+				$tmpl->assign('MSG', 'FATAL ERROR: Config value db.userInputFieldCharset returned true.');
+				$db->logError('FATAL ERROR: Config value db.userInputFieldCharset returned true. '
+							  . 'Check if it is set in settings file. '
+							  . 'It must return a string containing DB field charset for user input.');
+				$confirmed = 0;
+			}
+			// fallback to UTF-8 if not set
+			if ($dbCharset === false)
+			{
+				$dbCharset = 'UTF-8';
+			}
+			
+			// do the actual message length check
+			$len = mb_strlen($this->PMComposer->getContent(), $dbCharset);
+			if ($len < 1)
+			{
+				$tmpl->assign('MSG', 'A message must not be empty.');
+				$confirmed = 0;
+			}
+			if ($len > 4000)
+			{
+				$tmpl->assign('MSG', 'A message must not be longer than 4000 characters.');
+				$confirmed = 0;
+			}
+			
+			
 			return true;
 		}
 		
@@ -317,7 +351,8 @@
 		{
 			global $tmpl;
 			
-			$tmpl->assign('MSG', 'Message sent successfully.' . $tmpl->linebreaks("\n\n"));
+			$tmpl->assign('showMsgSentSuccessfully', true);
+			$tmpl->clearAssign('showSendForm');
 		}
 		
 		

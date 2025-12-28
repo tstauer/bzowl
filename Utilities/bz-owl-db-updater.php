@@ -3,7 +3,10 @@
 	// to the version that this file ships with
 	// NOTE: This does not update tables by add-ons!
 	
-	define('MAX_DB_VERSION', 1);
+	// current db version
+	define('MAX_DB_VERSION', 2);
+	
+	
 	
 	if (!(php_sapi_name() == 'cli' && empty($_SERVER['REMOTE_ADDR'])))
 	{
@@ -34,7 +37,7 @@
 	$site = new site();
 	
 	// do not run if website is in production mode
-	if (!$config->value('debugSQL') && (!$config->value('maintenance.now') || !$config->value('maintenance.updateDB')))
+	if (!$config->getValue('debugSQL') && (!$config->getValue('maintenance.now') || !$config->getValue('maintenance.updateDB')))
 	{
 		exit('Can only update DB if live website is down for maintenance.' . "\n");
 	}
@@ -76,7 +79,7 @@
 	{
 		updateDB($dbVersion, $error);
 	}
-	echo ($error === false) ? ('The used database (' . $config->value('dbName')
+	echo ($error === false) ? ('The used database (' . $config->getValue('dbName')
 							   . ') is up to date (version ' . $dbVersion . ').' . "\n") : $error;
 	exit();
 	
@@ -299,5 +302,39 @@
 		status('Adding DB version column (db.version) to misc_data');
 		$db->SQL("ALTER TABLE `misc_data` ADD `db.version` int(11) NOT NULL DEFAULT '0'  AFTER `last_servertracker_query`");
 		tagDBVersion(1);
+	}
+	
+	function updateVersion1()
+	{
+		global $db;
+		
+		status('Renaming pmSystem tables: Changing . to _ in table names and cleaning its table contents.');
+		$db->SQL('RENAME TABLE `pmsystem.msg.storage` TO `pmsystem_msg_storage`');
+		$db->SQL('RENAME TABLE `pmsystem.msg.recipients.teams` TO `pmsystem_msg_recipients_teams`');
+		$db->SQL('RENAME TABLE `pmsystem.msg.recipients.users` TO `pmsystem_msg_recipients_users`');
+		$db->SQL('RENAME TABLE `pmsystem.msg.users` TO `pmsystem_msg_users`');
+		$db->SQL("ALTER TABLE `pmsystem_msg_storage` CHANGE `message` `message` varchar(4000) NULL DEFAULT ''");
+		
+		status('Changing timestamps from varchar(20) to varchar(19) at least');
+		$db->SQL("ALTER TABLE `pmsystem_msg_storage` CHANGE `timestamp` `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00'");
+		$db->SQL("ALTER TABLE `matches` CHANGE `timestamp` `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00'");
+		$db->SQL("ALTER TABLE `matches_edit_stats` CHANGE `timestamp` `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00'");
+		$db->SQL("ALTER TABLE `newssystem` CHANGE `timestamp` `timestamp` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00'");
+		$db->SQL("ALTER TABLE `players_profile` CHANGE `joined` `joined` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00'");
+		$db->SQL("ALTER TABLE `players_profile` CHANGE `last_login` `last_login` varchar(19) NOT NULL DEFAULT '0000-00-00 00:00:00'");
+		
+		status('Registering new teamSystem add-on');
+		$db->SQL("INSERT INTO `CMS` (`id`,`requestPath`,`title`,`addon`) VALUES (NULL,'Teams/','Teams','teamSystem')");
+		
+		status('Changing team tables to be used with new teamSystem add-on');
+		$db->SQL('ALTER TABLE `teams_overview` DROP `id`');
+		$db->SQL('ALTER TABLE `teams_overview` ADD PRIMARY KEY  (`teamid`)');
+		$db->SQL('ALTER TABLE `teams_permissions` DROP `id`');
+		$db->SQL('ALTER TABLE `teams_permissions` ADD PRIMARY KEY  (`teamid`)');
+		$db->SQL('ALTER TABLE `teams_profile` DROP `id`');
+		$db->SQL('ALTER TABLE `teams_profile` ADD PRIMARY KEY  (`teamid`)');
+		$db->SQL("ALTER TABLE `teams_overview` CHANGE `activity` `activityNew` float NOT NULL DEFAULT '0'");
+		$db->SQL("ALTER TABLE `teams_overview` ADD `activityOld` float NOT NULL DEFAULT '0'  AFTER `activityNew`");
+		$db->SQL("ALTER TABLE `teams` CHANGE `leader_playerid` `leader_userid` int(11) NOT NULL DEFAULT '0'");
 	}
 ?>

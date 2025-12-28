@@ -11,7 +11,7 @@
 			$output_buffer = '';
 			ob_start();
 			
-			@setcookie('cookies', 'allowed', 0, $config->value('basepath') . 'Config/', $config->value('domain'), 0);
+			@setcookie('cookies', 'allowed', 0, $config->getValue('basepath') . 'Config/', $config->getValue('domain'), 0);
 			
 			$theme = '';
 			if (isset($_GET['theme']))
@@ -85,8 +85,10 @@
 					unset($themes[$i]);
 				}
 				
-				// filter unfinished themes if debugSQL is turned off
-				if (isset($themes[$i]) && !$config->value('debugSQL')
+				// filter unfinished themes if it has been turned off in config (default)
+				// or if it is not the currently chosen theme
+				if (isset($themes[$i]) && !$config->getValue('config.themes.showUnfinished')
+					&& !(strcasecmp($curFile, $theme) === 0)
 					&& file_exists(dirname(dirname(dirname(__FILE__))) . '/themes/' . $curFile . '/unfinished'))
 				{
 					unset($themes[$i]);

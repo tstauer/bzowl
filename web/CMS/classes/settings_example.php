@@ -8,6 +8,10 @@
 						 'dbUser' => 'insert database user here',
 						 'dbPw' => 'insert database password here',
 						 'dbName' => 'bz-owl',
+						 // charset of non-ASCII user input stored in DB
+						 'db.userInputFieldCharset' => 'UTF-8',
+						 // show unfinished (and thus likely not properly working) themes in config chooser, too
+						 'config.themes.showUnfinished' => false,
 						 // nl2br needs php newer or equal to 4.0.5 to support xhtml
 						 // if php version is higher or equal to 4.0.5 but lower than 5.3
 						 // then xhtml will be always on
@@ -29,8 +33,12 @@
 						 'maintenance.updateDB' => false,
 						 // display local login on front login page
 						 'login.local.showLoginText' => false,
+						 // ability to turn off ip-address check on bzbb login
+						 // can be useful for testing behind NAT
+						 // production environments: always use false
+						 'login.modules.bzbb.disableCheckIP' => false,
 						 // accepted bzbb login groups
-						 'login.bzbb.groups' => array('VERIFIED' => array('name' => 'VERIFIED',
+						 'login.modules.bzbb.groups' => array('VERIFIED' => array('name' => 'VERIFIED',
 																		  'permissions' => array('allow_add_messages' => true,
 																								 'allow_delete_messages' => true,
 																								 'allow_watch_servertracker' => true)),

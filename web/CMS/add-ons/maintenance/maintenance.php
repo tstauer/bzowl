@@ -109,6 +109,7 @@
 			
 		}
 		
+		
 		function maintainTeams()
 		{
 			
@@ -121,11 +122,11 @@
 			
 			
 			// delete no more used PMs
-			$queryInMailboxOfUserid = $db->prepare('SELECT `msgid` FROM `pmsystem.msg.users` WHERE `userid`=?');
-			$queryInMailboxOfOthers = $db->prepare('SELECT `msgid` FROM `pmsystem.msg.users` WHERE `msgid`<>? LIMIT 1');
-			$queryDeletePMNoOwner = $db->prepare('DELETE FROM `pmsystem.msg.storage` WHERE `id`=? LIMIT 1');
-			$queryDeletePMTeamRecipients = $db->prepare('DELETE FROM `pmsystem.msg.recipients.teams` WHERE `msgid`=? LIMIT 1');
-			$queryDeletePMUserRecipients = $db->prepare('DELETE FROM `pmsystem.msg.recipients.users` WHERE `msgid`=? LIMIT 1');
+			$queryInMailboxOfUserid = $db->prepare('SELECT `msgid` FROM `pmsystem_msg_users` WHERE `userid`=?');
+			$queryInMailboxOfOthers = $db->prepare('SELECT `msgid` FROM `pmsystem_msg_users` WHERE `msgid`<>? LIMIT 1');
+			$queryDeletePMNoOwner = $db->prepare('DELETE FROM `pmsystem_msg_storage` WHERE `id`=? LIMIT 1');
+			$queryDeletePMTeamRecipients = $db->prepare('DELETE FROM `pmsystem_msg_recipients_teams` WHERE `msgid`=? LIMIT 1');
+			$queryDeletePMUserRecipients = $db->prepare('DELETE FROM `pmsystem_msg_recipients_users` WHERE `msgid`=? LIMIT 1');
 			
 			$db->execute($queryInMailboxOfUserid, $userid);
 			
@@ -155,7 +156,7 @@
 			$db->free($queryInMailboxOfUserid);
 			
 			// delete any PM in mailbox of $userid
-			$queryDeletePMInMailbox = $db->prepare('DELETE FROM `pmsystem.msg.users` WHERE `userid`=?');
+			$queryDeletePMInMailbox = $db->prepare('DELETE FROM `pmsystem_msg_users` WHERE `userid`=?');
 			$db->execute($queryDeletePMInMailbox, $userid);
 			$db->free($queryDeletePMInMailbox);
 			
@@ -243,14 +244,20 @@
 			}
 			
 			
-			$query = $db->prepare('UPDATE `teams_overview` SET `activity`=? WHERE `teamid`=?');
+			// set newer activity value
+			$query = $db->prepare('UPDATE `teams_overview` SET `activityNew`=? WHERE `teamid`=?');
 			for ($i = 0; $i <= $num_active_teams; $i++)
 			{
-				$team_activity45[$i] .= ' (' . $team_activity90[$i] . ')';
-				
-				// update activity entry
 				$db->execute($query, array($team_activity45[$i], $teamid[$i]));
 			}
+			
+			// set older activity value
+			$query = $db->prepare('UPDATE `teams_overview` SET `activityOld`=? WHERE `teamid`=?');
+			for ($i = 0; $i <= $num_active_teams; $i++)
+			{
+				$db->execute($query, array($team_activity90[$i], $teamid[$i]));
+			}
+			
 			
 			unset($teamid);
 			unset($team_activity45);

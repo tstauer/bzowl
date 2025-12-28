@@ -23,10 +23,10 @@
 				{
 					$link .= 'class="unread" ';
 				}
-				$link .= 'href="' . ($config->value('baseaddress') . $folder) . '">';
+				$link .= 'href="' . ($config->getValue('baseaddress') . $folder) . '">';
 			} elseif ($showCurNavLink)
 			{
-				$link .= '<a class="current_nav_entry" href="' . ($config->value('baseaddress') . $folder) . '">';
+				$link .= '<a class="current_nav_entry" href="' . ($config->getValue('baseaddress') . $folder) . '">';
 			}
 			$link .= $title;
 			if (!$current || $showCurNavLink)
@@ -62,7 +62,7 @@
 				$db->execute($query, array(date('Y-m-d H:i:s'), $user->getID()));
 				
 				// are there unread messages?
-				$query = $db->prepare('SELECT `msgid` FROM `pmsystem.msg.users` WHERE `msg_status`=?'
+				$query = $db->prepare('SELECT `msgid` FROM `pmsystem_msg_users` WHERE `msg_status`=?'
 									  . ' AND `userid`=?'
 									  . ' LIMIT 1');
 				
@@ -92,7 +92,7 @@
 				$menu[] = $this->writeLink('', 'Home' , !isset($_GET['path']));
 			} else
 			{
-				$menu[] = '<li><a href="' . $config->value('baseaddress') . '">Home</a></li>' . "\n";
+				$menu[] = '<li><a href="' . $config->getValue('baseaddress') . '">Home</a></li>' . "\n";
 			}
 			
 			if ($user->getPermission('user_logged_in'))

@@ -2,6 +2,13 @@
 bz-owl release notes
 ====================
 
+1.2.1 (2011-06-23)
+--
+* Minor theme changes
+* show unfinished themes by config option
+* updated db structure to avoid periods in table names
+* Partial reimplementation of Teams page by a new teamSystem add-on
+
 1.2 (2011-05-13)
 ---
 * overall code re-organisation, concentrating on readability
