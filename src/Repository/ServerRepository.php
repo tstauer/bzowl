@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Repository;
+
+use App\Entity\ServerEntity;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * @method ServerEntity[] findAll()
+ */
+class ServerRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, ServerEntity::class);
+    }
+}

@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Error{% endblock %}
+
+{% block content %}
+    <h1>An error occurred</h1>
+
+    <div class="alert alert-danger">
+        <p>Oopsy daisy, we crashed. If you have steps to reproduce, please report it to an admin.</p>
+    </div>
+
+    <p>
+        <a href="{{ path('app_home') }}">Return to Home</a>
+    </p>
+{% endblock %}

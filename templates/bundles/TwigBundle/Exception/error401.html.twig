@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Access denied{% endblock %}
+
+{% block content %}
+    <h1>Access denied</h1>
+
+    <div class="alert alert-danger">
+        <p>You must be logged in to access this content.</p>
+    </div>
+
+    <p>
+        <a href="{{ path('app_home') }}">Return to Home</a>
+    </p>
+{% endblock %}

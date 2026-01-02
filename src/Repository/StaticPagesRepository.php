@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Repository;
+
+use App\Entity\StaticPagesEntity;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+class StaticPagesRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, StaticPagesEntity::class);
+    }
+}

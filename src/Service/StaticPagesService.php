@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Service;
+
+use App\Repository\StaticPagesRepository;
+
+final class StaticPagesService
+{
+    public function __construct(private StaticPagesRepository $repository)
+    {
+    }
+
+    public function getContent(string $path): string
+    {
+        $staticPage = $this->repository->findOneBy(['page' => $path]);
+        if (!$staticPage) {
+            return '';
+        }
+
+        return $staticPage->getContent();
+    }
+}

@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Delete server{% endblock %}
+
+{% block content %}
+    <h1>Delete Server from the list</h1>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Owner</th>
+            <th>Server</th>
+            <th>Players</th>
+            <th>Last Update</th>
+        </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ server.name }}</td>
+                <td>{{ server.owner }}</td>
+                <td>{{ server.host }}:{{ server.port }}</td>
+                <td>{{ server.currentPlayers }}</td>
+                <td>{{ server.lastPlayerUpdate ?? 'Never' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {{ form(form) }}
+{% endblock %}

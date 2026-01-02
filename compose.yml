@@ -1,0 +1,59 @@
+services:
+  ###> symfony/mailer ###
+  mailer:
+    image: axllent/mailpit
+    ports:
+      - "1025"
+      - "8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+  ###< symfony/mailer ###
+
+  ###> doctrine/doctrine-bundle ###
+  mysql:
+    image: mysql/mysql-server:8.0
+    env_file:
+      - .env.docker
+    volumes:
+      - ./docker/data/mysql:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - bzowl-net
+  ###< doctrine/doctrine-bundle ###
+
+  # --- PHP-FPM ---
+  php:
+    build:
+      context: .
+      dockerfile: ./docker/php/Dockerfile
+    env_file:
+      - .env.docker
+    container_name: bzowl-php
+    volumes:
+      - .:/var/www/html
+      - ./docker/php/config/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+    depends_on:
+      mysql:
+        condition: service_started
+    networks:
+      - bzowl-net
+
+  # --- Nginx ---
+  nginx:
+    image: nginx:alpine
+    container_name: bzowl-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+    networks:
+      - bzowl-net
+
+networks:
+  bzowl-net:
+    driver: bridge

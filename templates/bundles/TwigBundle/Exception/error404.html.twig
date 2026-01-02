@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Not found{% endblock %}
+
+{% block content %}
+    <h1>Not found</h1>
+
+    <div class="alert alert-info">
+        <p>The content you are searching is not available.</p>
+    </div>
+
+    <p>
+        <a href="{{ path('app_home') }}">Return to Home</a>
+    </p>
+{% endblock %}

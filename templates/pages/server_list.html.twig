@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+    <h1>Server list</h1>
+
+    {% if stats|length < 1 %}
+        <strong>No servers found.</strong>
+    {% else %}
+        {% set canEdit = is_granted(enum('App\\Enum\\PermissionEnum').EDIT_SERVER_TRACKER.value) %}
+        {% set canDelete = is_granted(enum('App\\Enum\\PermissionEnum').DELETE_SERVER_TRACKER.value) %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Owner</th>
+                    <th>Server</th>
+                    <th>Players</th>
+                    <th>Last Update</th>
+                    {% if canEdit or canDelete %}
+                        <th>Actions</th>
+                    {% endif %}
+        </tr>
+            </thead>
+            <tbody>
+                {% for server in stats %}
+                <tr>
+                    <td>{{ server.name }}</td>
+                    <td>{{ server.owner }}</td>
+                    <td>{{ server.host }}:{{ server.port }}</td>
+                    <td>{{ server.currentPlayers }}</td>
+                    <td>{{ server.lastPlayerUpdate ?? 'Never' }}</td>
+                    {% if canEdit or canDelete %}
+                        <td>
+                            {% if canEdit %}
+                                <a href="{{ path('app_server_list_edit', {'id': server.id}) }}">Edit</a>
+                            {% endif %}
+                            {% if canDelete %}
+                                <a href="{{ path('app_server_list_delete', {'id': server.id}) }}">Delete</a>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% set canAdd = is_granted(enum('App\\Enum\\PermissionEnum').ADD_SERVER_TRACKER.value) %}
+    {% if canAdd %}
+        <a href="{{ path('app_server_list_add') }}">Add server</a>
+    {% endif %}
+{% endblock %}
