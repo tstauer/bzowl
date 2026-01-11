@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: StaticPagesRepository::class)]
 #[ORM\Table(name: 'bzowl_static_pages')]
 #[ORM\Index(name: 'idx_page', columns: ['page'])]
-final class StaticPagesEntity
+class StaticPagesEntity
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

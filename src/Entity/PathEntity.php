@@ -8,7 +8,7 @@ use App\Repository\PathRepository;
 #[ORM\Entity(repositoryClass: PathRepository::class)]
 #[ORM\Table(name: 'bzowl_cms_paths')]
 #[ORM\Index(name: 'idx_request_path', columns: ['request_path'])]
-final class PathEntity
+class PathEntity
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

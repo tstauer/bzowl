@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Teams{% endblock %}
+
+{% block content %}
+    {% if canCreateTeam %}
+        <a href="{{ path('app_team_create') }}">Create Team</a>
+    {% endif %}
+
+    {% if activeTeams %}
+        {% set showActions = activeTeams|filter(t => t.canEdit or t.canDelete)|length > 0 %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Score</th>
+                    <th>Activity</th>
+                    <th>Members</th>
+                    {% if showActions %}
+                        <th>Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for team in activeTeams %}
+                <tr>
+                    <td><a href="{{ path('app_team_show', {'id': team.id}) }}">{{ team.name }}</a></td>
+                    <td>{{ team.score }}</td>
+                    <td>{{ team.activity }}</td>
+                    <td>{{ team.memberCount }}</td>
+                    {% if showActions %}
+                        <td>
+                            {% if team.canEdit %}
+                                <a href="{{ path('app_team_edit', {'id': team.id}) }}">Edit</a>
+                            {% endif %}
+                            {% if team.canDelete %}
+                                <a href="{{ path('app_team_delete', {'id': team.id}) }}">Delete</a>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No teams found. Be the first to create a team!</p>
+    {% endif %}
+{% endblock %}
+
+

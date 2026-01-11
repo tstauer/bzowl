@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\TeamRepository;
+use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: TeamRepository::class)]
+#[ORM\Table(name: 'bzowl_team')]
+class TeamEntity
+{
+    private const int DEFAULT_SCORE = 1200;
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    public ?int $id = null;
+
+    #[ORM\Column(type: Types::STRING, length: 30, unique: true)]
+    public string $name = 'think of a good name';
+
+    #[ORM\OneToOne(targetEntity: UserEntity::class, inversedBy: 'team')]
+    #[ORM\JoinColumn(name: 'owner_id', referencedColumnName: 'id')]
+    public ?UserEntity $owner = null;
+
+    #[ORM\OneToMany(targetEntity: UserEntity::class, mappedBy: 'team')]
+    public Collection $members;
+
+    #[ORM\Column()]
+    public int $score = self::DEFAULT_SCORE;
+
+    #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'team')]
+    public Collection $matchHistory;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    public ?string $logoUrl = null;
+
+    #[ORM\Column()]
+    public string $description = '';
+
+    #[ORM\Column(length: 5000)]
+    public string $rawDescription = '';
+
+    #[ORM\Column()]
+    public bool $isPubliclyJoinable = true;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    public ?DateTimeImmutable $created = null;
+
+    #[ORM\Column()]
+    public bool $isDeleted = false;
+
+    public function __construct()
+    {
+        $this->members = new ArrayCollection();
+        $this->matchHistory = new ArrayCollection();
+        $this->created = new DateTimeImmutable();
+    }
+}

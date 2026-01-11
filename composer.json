@@ -14,6 +14,8 @@
     "doctrine/doctrine-bundle": "^2.18",
     "doctrine/doctrine-migrations-bundle": "^3.7",
     "doctrine/orm": "^3.6",
+    "erusev/parsedown": "^1.7",
+    "nelmio/security-bundle": "^3.7",
     "phpdocumentor/reflection-docblock": "^5.6",
     "phpstan/phpdoc-parser": "^2.3",
     "symfony/asset": "7.3.*",
@@ -45,6 +47,7 @@
     "symfony/validator": "7.3.*",
     "symfony/web-link": "7.3.*",
     "symfony/yaml": "7.3.*",
+    "symfonycasts/sass-bundle": "^0.9.0",
     "twig/extra-bundle": "^2.12|^3.0",
     "twig/twig": "^2.12|^3.0"
   },
@@ -75,13 +78,15 @@
     "symfony/polyfill-php74": "*",
     "symfony/polyfill-php80": "*",
     "symfony/polyfill-php81": "*",
-    "symfony/polyfill-php82": "*"
+    "symfony/polyfill-php82": "*",
+    "symfony/polyfill-php83": "*"
   },
   "scripts": {
     "auto-scripts": {
       "cache:clear": "symfony-cmd",
       "assets:install %PUBLIC_DIR%": "symfony-cmd",
-      "importmap:install": "symfony-cmd"
+      "importmap:install": "symfony-cmd",
+      "asset-map:compile": "symfony-cmd"
     },
     "post-install-cmd": [
       "@auto-scripts"

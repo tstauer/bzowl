@@ -1,0 +1,61 @@
+/* assets/styles/pages/_team.scss */
+.team-profile-layout {
+    display: grid;
+    gap: 2rem;
+
+    // Switch to 2 columns on tablet+
+    @media (min-width: 768px) {
+        grid-template-columns: 300px 1fr;
+    }
+}
+
+.team-sidebar {
+    .team-card {
+        text-align: center;
+        border: 1px solid #ddd;
+        padding: 1.5rem;
+        border-radius: 8px;
+    }
+
+    .logo-placeholder {
+        background: #eee;
+        height: 150px;
+        width: 150px;
+        margin: 0 auto 1rem;
+        border-radius: 50%;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+.team-stats {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin: 1rem 0;
+
+    .stat {
+        text-align: center;
+        dt { font-size: 0.8em; text-transform: uppercase; color: #666; }
+        dd { font-size: 1.5em; font-weight: bold; margin: 0; }
+    }
+}
+
+.team-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    a {
+        padding: 0.5rem 1rem;
+        text-decoration: none;
+        border-radius: 4px;
+        text-align: center;
+
+        &.action-edit { background: #eef; color: #33d; }
+        &.action-delete { background: #fee; color: #d33; }
+    }
+}

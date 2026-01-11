@@ -9,13 +9,13 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'bzowl_users')]
-final class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
+#[ORM\Table(name: 'bzowl_user')]
+class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    private ?int $id = null;
+    public ?int $id = null;
 
     #[ORM\Column(name: 'external_id', type: Types::STRING, length: 50, nullable: true)]
     private ?string $bzbbId = null;
@@ -30,15 +30,21 @@ final class UserEntity implements UserInterface, PasswordAuthenticatedUserInterf
     private ?string $password = null;
 
     /**
-     * This is where we store the permissions we got from BZBB.
-     * We store them as JSON so we can keep a simple list like
+     * This is where we store the permissions we got from our Authenticator.
+     * We store them as JSON, so we can keep a simple list like
      * ['allow_edit_static_pages', 'allow_add_news']
      */
-    #[ORM\Column(type: 'json')]
+    #[ORM\Column(type: Types::JSON)]
     private array $permissions = [];
 
-    #[ORM\Column(type: 'string', enumType: UserStatusEnum::class)]
-    private UserStatusEnum $status = UserStatusEnum::ACTIVE;
+    #[ORM\Column(type: Types::JSON)]
+    private array $roles = [];
+
+    #[ORM\Column(type: Types::STRING, enumType: UserStatusEnum::class)]
+    public UserStatusEnum $status = UserStatusEnum::ACTIVE;
+
+    #[ORM\ManyToOne(targetEntity: TeamEntity::class, inversedBy: 'members')]
+    public ?TeamEntity $team = null;
 
     public function getId(): ?int
     {
@@ -78,21 +84,24 @@ final class UserEntity implements UserInterface, PasswordAuthenticatedUserInterf
         return (string)$this->username;
     }
 
+    public function hasRole(string $role): bool
+    {
+        return in_array($role, $this->roles, true);
+    }
+
     /**
      * @see UserInterface
      */
     public function getRoles(): array
     {
-        // Symfony requires at least one role.
-        $roles = ['ROLE_USER'];
+        return $this->roles;
+    }
 
-        // OPTIONAL: If you want to map a specific permission to a Symfony Role
-        // (This helps if you use standard Symfony checks like IsGranted('ROLE_ADMIN'))
-        if ($this->hasPermission('is_admin')) {
-            $roles[] = 'ROLE_ADMIN';
-        }
+    public function setRoles(array $roles): self
+    {
+        $this->roles = $roles;
 
-        return array_unique($roles);
+        return $this;
     }
 
     /**
@@ -141,13 +150,4 @@ final class UserEntity implements UserInterface, PasswordAuthenticatedUserInterf
         // If you store any temporary, sensitive data on the user, clear it here
     }
 
-    public function getStatus(): UserStatusEnum
-    {
-        return $this->status;
-    }
-
-    public function setStatus(UserStatusEnum $status): void
-    {
-        $this->status = $status;
-    }
 }

@@ -1,0 +1,97 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Team: {{ team.name }}{% endblock %}
+
+{% block content %}
+    {# Sidebar: Identity & Meta #}
+    <aside class="team-sidebar">
+        <div class="team-card">
+            <figure class="team-logo">
+                {% if team.logoUrl %}
+                    <img src="{{ team.logoUrl }}" alt="Logo of {{ team.name }}">
+                {% else %}
+                    {# Semantic placeholder, could be an SVG #}
+                    <div class="logo-placeholder" aria-label="No logo uploaded"></div>
+                {% endif %}
+            </figure>
+
+            <header>
+                <h1>{{ team.name }}</h1>
+                {% if team.ownerName %}
+                    <p class="team-captain">Captain: <strong>{{ team.ownerName }}</strong></p>
+                {% endif %}
+            </header>
+
+            <dl class="team-stats">
+                <div class="stat">
+                    <dt>Score</dt>
+                    <dd>{{ team.score }}</dd>
+                </div>
+                <div class="stat">
+                    <dt>Members</dt>
+                    <dd>{{ team.memberCount }}</dd>
+                </div>
+            </dl>
+
+            {% if team.canEdit or team.canDelete %}
+                <nav class="team-actions" aria-label="Team administration">
+                    {% if team.canEdit %}
+                        <a href="{{ path('app_team_edit', {id: team.id}) }}" class="action-edit">Edit Team</a>
+                    {% endif %}
+                    {% if team.canDelete %}
+                        <a href="{{ path('app_team_delete', {id: team.id}) }}" class="action-delete">Delete Team</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </div>
+
+        <div class="team-details">
+            <ul>
+                <li>
+                    <strong>Joining:</strong>
+                    {% if team.isPubliclyJoinable %}
+                        <span class="status-public">Public</span>
+                    {% else %}
+                        <span class="status-private">Invite Only</span>
+                    {% endif %}
+                </li>
+            </ul>
+        </div>
+    </aside>
+
+    {# Main Content #}
+    <div class="team-content">
+        <section class="team-about">
+            <header>
+                <h2>About Us</h2>
+            </header>
+            <article>
+                {% if team.description %}
+                    {# The 'markdown-body' class is a common convention for scoped markdown styling #}
+                    <div class="markdown-body">
+                        {{ team.description|raw }}
+                    </div>
+                {% else %}
+                    <p><em>This team has not written a description yet.</em></p>
+                {% endif %}
+            </article>
+        </section>
+
+        <section class="team-roster">
+            <header>
+                <h2>Roster</h2>
+            </header>
+            <ul class="roster-list">
+                {% set sortedMembers = team.members|sort((a, b) => b.isCaptain <=> a.isCaptain) %}
+                {% for member in sortedMembers %}
+                    <li class="member-item {% if member.isOwner %}is-captain{% endif %}">
+                        <span class="member-name">{{ member.username }}</span>
+                        {% if member.isOwner %}
+                            <span class="badge-captain" title="Team Captain">Captain</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+{% endblock %}

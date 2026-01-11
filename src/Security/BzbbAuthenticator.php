@@ -3,6 +3,7 @@
 namespace App\Security;
 
 use App\Entity\UserEntity;
+use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use App\Service\BzbbApiService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,7 +27,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
         private readonly UrlGeneratorInterface $router,
-        private readonly array $groupPermissions,
+        private readonly array $groupConfiguration,
     ) {
     }
 
@@ -51,7 +52,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator
             $serverIp = $request->server->get('X-Forwarded-For');
         }
 
-        $groups = array_keys($this->groupPermissions);
+        $groups = array_keys($this->groupConfiguration);
 
         // 1. Verify token via the Service (best practice)
         $userData = $this->bzbbApi->validateToken($token, $username, $serverIp, $groups);
@@ -82,17 +83,33 @@ final class BzbbAuthenticator extends AbstractAuthenticator
                 $user->setPassword(null);
             }
 
+            if ($user->status === UserStatusEnum::LOGIN_DISABLED) {
+                $this->logger->info(
+                    'User "%username%" tried to login but got rejected due to login disabled for user',
+                    [
+                        'username' => $user->getUsername(),
+                    ]
+                );
+                throw new CustomUserMessageAuthenticationException('Login is disabled.');
+            }
+
             // Sync user data
             $user->setUsername($userData['username'] ?? 'user_'.$userIdentifier);
 
-            $user->setPermissions([]);
-            if ($user->getStatus() === UserStatusEnum::ACTIVE) {
-                foreach ($this->groupPermissions as $groupName => $groupPermissions) {
-                    if (in_array($groupName, $userData['groups'], true)) {
-                        $user->setPermissions($groupPermissions);
+            $allPermissions = [];
+            $allRoles = [PermissionEnum::ROLE_USER->value];
+            foreach ($this->groupConfiguration as $groupName => $groupConfig) {
+                if (in_array($groupName, $userData['groups'], true)) {
+                    if (isset($groupConfig['permissions'])) {
+                        array_push($allPermissions, ...$groupConfig['permissions']);
+                    }
+                    if (isset($groupConfig['roles'])) {
+                        array_push($allRoles, ...$groupConfig['roles']);
                     }
                 }
             }
+            $user->setPermissions(array_values(array_unique($allPermissions)));
+            $user->setRoles(array_values(array_unique($allRoles)));
 
             $this->entityManager->persist($user);
             $this->entityManager->flush();

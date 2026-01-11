@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\UniqueConstraint(columns: ['host', 'port'])]
 #[UniqueEntity(fields: ['name'])]
 #[UniqueEntity(fields: ['host', 'port'])]
-final class ServerEntity
+class ServerEntity
 {
     private const int BZFLAG_STANDARD_PORT = 5154;
 

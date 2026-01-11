@@ -28,6 +28,28 @@ final class ServerController extends AbstractController
         ]);
     }
 
+    #[Route('/servers/add', name: 'app_server_list_add', methods: ['GET', 'POST'])]
+    public function add(
+        EntityManagerInterface $entityManager,
+        Request $request
+    ): Response {
+        $this->denyAccessUnlessGranted(PermissionEnum::ADD_SERVER_TRACKER->value);
+
+        $server = new ServerEntity();
+        $form = $this->createForm(ServerEditType::class, $server);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->persist($server);
+            $entityManager->flush();
+
+            return $this->redirectToRoute('app_server_list_view');
+        }
+
+        return $this->render('pages/server_add.html.twig', [
+            'form' => $form,
+        ]);
+    }
+
     #[Route('/servers/{id}/edit', name: 'app_server_list_edit', methods: ['GET', 'POST'])]
     public function edit(
         EntityManagerInterface $entityManager,
@@ -56,28 +78,6 @@ final class ServerController extends AbstractController
         ]);
 
         return $response;
-    }
-
-    #[Route('/servers/add', name: 'app_server_list_add', methods: ['GET', 'POST'])]
-    public function add(
-        EntityManagerInterface $entityManager,
-        Request $request
-    ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::ADD_SERVER_TRACKER->value);
-
-        $server = new ServerEntity();
-        $form = $this->createForm(ServerEditType::class, $server);
-        $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($server);
-            $entityManager->flush();
-
-            return $this->redirectToRoute('app_server_list_view');
-        }
-
-        return $this->render('pages/server_add.html.twig', [
-            'form' => $form,
-        ]);
     }
 
     #[Route('/servers/{id}/delete', name: 'app_server_list_delete', methods: ['GET', 'POST'])]
