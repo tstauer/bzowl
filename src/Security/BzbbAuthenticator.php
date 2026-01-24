@@ -6,6 +6,7 @@ use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use App\Service\BzbbApiService;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -72,6 +73,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator
         // 2. Define how to load/create the user
         $userBadge = new UserBadge($bzbbId, function (string $userIdentifier) use ($userData) {
             $userRepo = $this->entityManager->getRepository(UserEntity::class);
+            $now = new DateTimeImmutable();
 
             // Try to find the user by their external BZBB ID
             $user = $userRepo->findOneBy(['bzbbId' => $userIdentifier]);
@@ -79,22 +81,24 @@ final class BzbbAuthenticator extends AbstractAuthenticator
             // If the user doesn't exist, create him
             if (!$user) {
                 $user = new UserEntity();
-                $user->setBzbbId($userIdentifier);
+                $user->bzbbId = $userIdentifier;
                 $user->setPassword(null);
+                $user->createdAt = $now;
             }
 
             if ($user->status === UserStatusEnum::LOGIN_DISABLED) {
                 $this->logger->info(
                     'User "%username%" tried to login but got rejected due to login disabled for user',
                     [
-                        'username' => $user->getUsername(),
+                        'username' => $user->username,
                     ]
                 );
                 throw new CustomUserMessageAuthenticationException('Login is disabled.');
             }
 
             // Sync user data
-            $user->setUsername($userData['username'] ?? 'user_'.$userIdentifier);
+            $user->lastLoginAt = $now;
+            $user->username = $userData['username'] ?? 'user_'.$userIdentifier;
 
             $allPermissions = [];
             $allRoles = [PermissionEnum::ROLE_USER->value];

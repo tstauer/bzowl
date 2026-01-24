@@ -1,0 +1,27 @@
+{% set isRead = message.status is same as enum('App\\Enum\\MessageStatusEnum').UNREAD %}
+
+<article class="message-list-item {% if isRead %}message-list-item--unread{% endif %}">
+    <a href="{{ path('app_message_show', {id: message.id}) }}"
+       class="message-list-item__link"
+       data-turbo-frame="_top"
+    >
+
+        <div class="message-list-item__header">
+            <h3 class="message-list-item__subject">
+                {{ message.subject }}
+            </h3>
+            {% if not isRead %}
+                <span class="badge badge--primary">New</span>
+            {% endif %}
+        </div>
+
+        <div class="message-list-item__meta">
+            <p class="message-list-item__sender">
+                <strong>From:</strong> {{ message.sender.username }}
+            </p>
+            <time class="message-list-item__date" datetime="{{ message.sentAt|date('c') }}">
+                {{ message.sentAt|date('M d, Y') }}
+            </time>
+        </div>
+    </a>
+</article>

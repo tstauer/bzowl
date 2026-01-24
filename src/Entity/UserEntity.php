@@ -3,12 +3,14 @@
 namespace App\Entity;
 
 use App\Enum\UserStatusEnum;
+use App\Repository\UserRepository;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: 'bzowl_user')]
 class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -18,11 +20,17 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
     public ?int $id = null;
 
     #[ORM\Column(name: 'external_id', type: Types::STRING, length: 50, nullable: true)]
-    private ?string $bzbbId = null;
+    public ?string $bzbbId = null;
 
     // this is a "call sign" of a player
     #[ORM\Column(name: 'username', type: Types::STRING, length: 180, unique: true)]
-    private ?string $username = null;
+    public ?string $username = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    public ?DateTimeImmutable $createdAt = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public ?DateTimeImmutable $lastLoginAt = null;
 
     // We don't necessarily need a password if BZBB handles it,
     // but the interface requires the method.
@@ -46,33 +54,10 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(targetEntity: TeamEntity::class, inversedBy: 'members')]
     public ?TeamEntity $team = null;
 
-    public function getId(): ?int
+    public function __construct()
     {
-        return $this->id;
-    }
-
-    public function getBzbbId(): ?string
-    {
-        return $this->bzbbId;
-    }
-
-    public function setBzbbId(?string $bzbbId): self
-    {
-        $this->bzbbId = $bzbbId;
-
-        return $this;
-    }
-
-    public function getUsername(): ?string
-    {
-        return $this->username;
-    }
-
-    public function setUsername(string $username): self
-    {
-        $this->username = $username;
-
-        return $this;
+        $now = new DateTimeImmutable();
+        $this->createdAt = $now;
     }
 
     /**
@@ -112,9 +97,6 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
         return in_array($permission, $this->permissions, true);
     }
 
-    /**
-     * Set the permissions (called during Login)
-     */
     public function setPermissions(array $permissions): self
     {
         $this->permissions = $permissions;

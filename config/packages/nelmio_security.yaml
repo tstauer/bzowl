@@ -30,7 +30,17 @@ nelmio_security:
                 - 'self'
             style-src:
                 - 'self'
+                - "'sha256-WAyOw4V+FqDc35lQPyRADLBWbuNK8ahvYEaQIYF1+Ps='" # Allow Turbo progress bar styles
             img-src:
                 - 'self'
                 - 'data:'
+
+when@dev:
+    nelmio_security:
+        csp:
+            enforce:
+                script-src:
+                    - 'strict-dynamic'
+                style-src:
+                    - 'strict-dynamic'
 

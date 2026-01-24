@@ -1,0 +1,12 @@
+<?php
+
+namespace App\Dto;
+
+final readonly class MessageTeamViewData
+{
+    public function __construct(
+        public int $id,
+        public string $name,
+    ) {
+    }
+}

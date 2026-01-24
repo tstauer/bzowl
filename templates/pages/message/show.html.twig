@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}View message{% endblock %}
+
+{% block content %}
+
+    <nav aria-label="Message controls" class="mb-4">
+        <a href="{{ path('app_message_list') }}" class="btn btn--secondary">
+            &larr; Back to Inbox
+        </a>
+    </nav>
+
+    <article class="message-view card" aria-labelledby="message-subject">
+        <header class="message-view__header card-header p-4 bg-white border-bottom">
+
+            <h1 id="message-subject" class="h2 mb-3">{{ message.subject }}</h1>
+
+            <dl class="message-meta d-flex flex-wrap gap-4 text-muted mb-0">
+
+                <div class="message-meta__item">
+                    <dt class="visually-hidden">From</dt>
+                    <dd class="d-inline mb-0">
+                        <address class="d-inline fst-normal author">
+                            <strong>{{ message.sender.username }}</strong>
+                            {% if message.sender.teamName %}
+                                <span class="badge badge--info ms-1">{{ message.sender.teamName }}</span>
+                            {% endif %}
+                        </address>
+                    </dd>
+                </div>
+
+                <div class="message-recipients">
+                    <div class="d-inline mb-0">To:</div>
+                    <div>
+                        {% for user in message.addressedUsers %}
+                            <div class="d-inline"><a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a></div>
+                        {% endfor %}
+                        {% for team in message.addressedTeams %}
+                            <div class="d-inline"><a href="{{ path('app_team_show', {id: team.id}) }}">{{ team.name }}</a></div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="message-meta__item">
+                    <dt class="visually-hidden">Date</dt>
+                    <dd class="d-inline mb-0">
+                        <time datetime="{{ message.sentAt|date('c') }}" title="{{ message.sentAt|date('Y-m-d H:i') }}">
+                            {{ message.sentAt|date('F j, Y, g:i a') }}
+                        </time>
+                    </dd>
+                </div>
+            </dl>
+        </header>
+
+        <section class="message-view__body card-body p-4 text-break">
+            {{ message.content|nl2br }}
+        </section>
+
+        <footer class="message-view__footer card-footer p-4 bg-light d-flex gap-2">
+            <button type="button" class="btn btn--primary">Reply</button>
+            <button type="button" class="btn btn--danger">Delete</button>
+        </footer>
+
+    </article>
+{% endblock %}
+
+

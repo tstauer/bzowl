@@ -23,7 +23,7 @@ final class ServerController extends AbstractController
 
         $stats = $serverListService->getStats();
 
-        return $this->render('pages/server_list.html.twig', [
+        return $this->render('pages/server/list.html.twig', [
             'stats' => $stats,
         ]);
     }
@@ -45,7 +45,7 @@ final class ServerController extends AbstractController
             return $this->redirectToRoute('app_server_list_view');
         }
 
-        return $this->render('pages/server_add.html.twig', [
+        return $this->render('pages/server/add.html.twig', [
             'form' => $form,
         ]);
     }
@@ -73,7 +73,7 @@ final class ServerController extends AbstractController
             return $this->redirectToRoute('app_server_list_view');
         }
 
-        $response = $this->render('pages/server_edit.html.twig', [
+        $response = $this->render('pages/server/edit.html.twig', [
             'form' => $form,
         ]);
 
@@ -103,7 +103,7 @@ final class ServerController extends AbstractController
             return $this->redirectToRoute('app_server_list_view');
         }
 
-        return $this->render('pages/server_delete.html.twig', [
+        return $this->render('pages/server/delete.html.twig', [
             'form' => $form,
             'server' => $server->toArray(),
         ]);

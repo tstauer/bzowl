@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Players{% endblock %}
+
+{% block content %}
+
+    <table>
+        <caption>Active players</caption>
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Team</th>
+            <th>Joined</th>
+            <th>Last Login</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% if not activeUsers %}
+            <tr>
+                <td colspan="2">No active players</td>
+            </tr>
+        {% endif %}
+        {% for user in activeUsers %}
+            <tr>
+                <td><a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a></td>
+                <td>
+                    {% if user.teamId %}
+                        <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
+                    {% else %}
+                        {{ user.teamName|default('(teamless)') }}
+                    {% endif %}
+                </td>
+                <td>{{ user.createdAt|date }}</td>
+                <td>{{ user.lastLoginAt ? user.lastLoginAt|date : '(never)' }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

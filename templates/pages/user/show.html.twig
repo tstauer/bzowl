@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Show user{% endblock %}
+
+{% block content %}
+    <article class="user-view">
+        <header class="user-view-header">
+            <div class="user-view-avatar">
+                {# todo user avatar #}
+            </div>
+            <div class="user-view-name">
+                {{ user.username }}
+            </div>
+
+            <div class="user-view-team">
+                {% if user.teamId %}
+                    <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
+                {% else %}
+                    {{ user.teamName|default('(teamless)') }}
+                {% endif %}
+            </div>
+        </header>
+        <div class="user-view-description">
+            <div class="user-view-location">
+                {# todo user location #}
+            </div>
+            <div class="user-view-timezone">
+                {# todo user timezone and their current time #}
+            </div>
+        </div>
+        <div class="user-view-content">
+            {# todo: user description #}
+        </div>
+    </article>
+{% endblock %}
+

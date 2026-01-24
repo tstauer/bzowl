@@ -20,8 +20,20 @@ enum PermissionEnum: string
     case EDIT_SERVER_TRACKER = 'allow_edit_servertracker';
     case VIEW_SERVER_TRACKER = 'allow_view_servertracker';
 
+    // team permissions
     case TEAM_VIEW = 'allow_team_view';
     case TEAM_CREATE = 'allow_team_create';
     case TEAM_EDIT = 'allow_team_edit';
     case TEAM_DELETE = 'allow_team_delete';
+
+    // user permissions
+    case USER_VIEW = 'allow_user_view';
+    case USER_EDIT = 'allow_user_edit';
+    case USER_DELETE = 'allow_user_delete';
+    case USER_DISABLE = 'allow_user_disable';
+
+    // message permissions
+    case MESSAGE_VIEW = 'allow_message_view';
+    case MESSAGE_CREATE = 'allow_message_create';
+    case MESSAGE_DELETE = 'allow_message_delete';
 }

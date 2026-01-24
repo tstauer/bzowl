@@ -57,8 +57,8 @@ final class MigrateV2Command
 
             $io->text('Migrating user ' . $username);
             $user = new UserEntity();
-            $user->setUsername($username);
-            $user->setBzbbId($row['external_id']);
+            $user->username = $username;
+            $user->bzbbId = $row['external_id'];
             $user->status = UserStatusEnum::from($row['status']);
             $user->setPassword(null);
 

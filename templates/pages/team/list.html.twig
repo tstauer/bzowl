@@ -10,6 +10,7 @@
     {% if activeTeams %}
         {% set showActions = activeTeams|filter(t => t.canEdit or t.canDelete)|length > 0 %}
         <table>
+            <caption>Active teams</caption>
             <thead>
                 <tr>
                     <th>Name</th>

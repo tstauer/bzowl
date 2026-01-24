@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Dto;
+
+use DateTimeImmutable;
+
+final readonly class UserViewData
+{
+    public function __construct(
+        public int $id,
+        public string $username,
+        public ?string $teamName,
+        public ?int $teamId,
+        public DateTimeImmutable $createdAt,
+        public ?DateTimeImmutable $lastLoginAt,
+    ) {
+    }
+}

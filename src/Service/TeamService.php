@@ -38,18 +38,36 @@ final readonly class TeamService
 
         $this->entityManager->persist($teamEntity);
         $this->entityManager->flush();
-        $this->logger->info('Team created: '.$teamEntity->name, [
-            'userName' => $user?->getUserIdentifier(),
-            'userId' => $user instanceof UserEntity ? $user->getId() : null,
+        $this->logger->info('Team created: {teamName}', [
+            'teamName' => $teamEntity->name,
+            'userName' => $user->getUserIdentifier(),
+            'userId' => $user instanceof UserEntity ? $user->id : null,
         ]);
     }
 
-    public function deleteTeam(TeamEntity $teamEntity): void
+
+    public function updateTeam(UserInterface $user, TeamEntity $teamEntity): void
+    {
+        $this->entityManager->persist($teamEntity);
+        $this->entityManager->flush();
+
+        $this->logger->info('Team {teamName} updated', [
+            'teamName' => $teamEntity->name,
+            'userId' => $user instanceof UserEntity ? $user->id : null,
+        ]);
+    }
+
+    public function deleteTeam(UserInterface $user, TeamEntity $teamEntity): void
     {
         // remove all users from the team
         foreach ($teamEntity->members as $member) {
             $member->team = null;
         }
+
+        $this->logger->info('Team {teamName} deleted', [
+            'teamName' => $teamEntity->name,
+            'userId' => $user instanceof UserEntity ? $user->id : null,
+        ]);
 
         $this->entityManager->remove($teamEntity);
         $this->entityManager->flush();
@@ -88,7 +106,7 @@ final readonly class TeamService
         return $activityPoints;
     }
 
-    public function getTeamViewDto(TeamEntity $teamEntity, bool $includeRoster): TeamViewData
+    public function getViewData(TeamEntity $teamEntity, bool $includeRoster): TeamViewData
     {
         $members = null;
         if ($includeRoster) {
@@ -96,15 +114,11 @@ final readonly class TeamService
             foreach ($teamEntity->members as $member) {
                 $members[] = new TeamMemberViewData(
                     $member->id,
-                    $member->getUsername(),
-                    $member == $teamEntity->owner,
+                    $member->username,
+                    $member === $teamEntity->owner,
                 );
             }
         }
-
-        $activity = $teamEntity->matchHistory->filter(
-            fn(MatchResultEntity $result) => $result->match->timestamp
-        );
 
         return new TeamViewData(
             $teamEntity->id,
@@ -112,7 +126,7 @@ final readonly class TeamService
             $this->computeActivity($teamEntity),
             $teamEntity->score,
             $teamEntity->members->count(),
-            $teamEntity->owner?->getUsername(),
+            $teamEntity->owner?->username,
             $teamEntity->logoUrl,
             $teamEntity->description,
             $members,
@@ -122,13 +136,14 @@ final readonly class TeamService
         );
     }
 
-    public function getTeamListData(): array
+    public function getListViewData(): array
     {
         $teams = $this->repository->findAllActive();
 
         return array_map(
-            fn(TeamEntity $team) => $this->getTeamViewDto($team, false),
+            fn(TeamEntity $team) => $this->getViewData($team, false),
             $teams
         );
     }
+
 }

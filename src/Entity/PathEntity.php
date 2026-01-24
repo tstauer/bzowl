@@ -15,7 +15,7 @@ class PathEntity
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 1000)]
+    #[ORM\Column(length: 256)]
     private string $requestPath = '/';
 
     #[ORM\Column(length: 256)]

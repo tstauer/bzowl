@@ -14,6 +14,7 @@ services:
             # permissions for not logged-in users (roles are not supported)
             $anonPermissions:
                 - 'allow_team_view'
+                - 'allow_user_view'
             # permissions and roles by BZFlag PhpBB groups
             $groupConfiguration:
                 # === GU LEAGUE ===
@@ -27,21 +28,40 @@ services:
                         - 'allow_delete_servertracker'
                         - 'allow_edit_servertracker'
                         - 'allow_view_servertracker'
+                        - 'allow_message_view'
+                        - 'allow_message_create'
+                        - 'allow_message_delete'
                         - 'allow_team_view'
                         - 'allow_team_create'
+                        - 'allow_user_view'
+                        - 'allow_user_edit'
+                        - 'allow_user_delete'
+                        - 'allow_user_disable'
                     'GU-LEAGUE.REFEREES':
                         roles: [ 'ROLE_USER','ROLE_REFEREE' ]
                         permissions:
+                            - 'allow_view_servertracker'
                             - 'allow_edit_match'
+                            - 'allow_message_view'
+                            - 'allow_message_create'
+                            - 'allow_message_delete'
                             - 'allow_team_view'
                             - 'allow_team_create'
-                            - 'allow_view_servertracker'
+                            - 'allow_user_view'
+                            - 'allow_user_edit'
+                            - 'allow_user_delete'
                     'VERIFIED':
                         roles: [ 'ROLE_USER','ROLE_VERIFIED' ]
                         permissions:
+                            - 'allow_view_servertracker'
+                            - 'allow_message_view'
+                            - 'allow_message_create'
+                            - 'allow_message_delete'
                             - 'allow_team_view'
                             - 'allow_team_create'
-                            - 'allow_view_servertracker'
+                            - 'allow_user_view'
+                            - 'allow_user_edit'
+                            - 'allow_user_delete'
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name

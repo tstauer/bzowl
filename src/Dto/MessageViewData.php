@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Dto;
+
+use App\Enum\MessageStatusEnum;
+use DateTimeImmutable;
+
+final readonly class MessageViewData
+{
+    public function __construct(
+        public int $id,
+        public UserViewData $sender,
+        public string $subject,
+        public string $content,
+        public MessageStatusEnum $status,
+        public DateTimeImmutable $sentAt,
+        /** UserViewData[] */
+        public array $addressedUsers,
+        /** MessageTeamRecipientViewData[] */
+        public array $addressedTeams = [],
+    ) {
+    }
+}

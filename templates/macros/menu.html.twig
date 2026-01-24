@@ -1,0 +1,13 @@
+{% macro menu_item(label, route_name, permission = null) %}
+    {# Check if we should show this item #}
+    {% if permission is null or is_granted(permission) %}
+        {# Check if this is the current page #}
+        {% set is_active = app.request.attributes.get('_route') == route_name %}
+
+        <li class="{{ is_active ? 'active' : '' }}">
+            <a href="{{ path(route_name) }}" {{ is_active ? 'aria-current="page"' : '' }}>
+                {{ label }}
+            </a>
+        </li>
+    {% endif %}
+{% endmacro %}

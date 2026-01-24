@@ -15,21 +15,15 @@
 <body>
 {% block body %}
     {% block navigation %}
+        {% import 'macros/menu.html.twig' as nav %}
+
         <nav aria-label="Main navigation">
             <ul>
-                <li>
-                    <a href="{{ path('app_home') }}">Home</a>
-                </li>
-                {% if is_granted(enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value) %}
-                    <li>
-                        <a href="{{ path('app_team_list') }}">Teams</a>
-                    </li>
-                {% endif %}
-                {% if is_granted(enum('App\\Enum\\PermissionEnum').VIEW_SERVER_TRACKER.value) %}
-                    <li>
-                        <a href="{{ path('app_server_list_view') }}">Server Tracker</a>
-                    </li>
-                {% endif %}
+                {{ nav.menu_item('Home', 'app_home') }}
+                {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value) }}
+                {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value) }}
+                {{ nav.menu_item('Players', 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value) }}
+                {{ nav.menu_item('Server Tracker', 'app_server_list_view', enum('App\\Enum\\PermissionEnum').VIEW_SERVER_TRACKER.value) }}
                 {% block login %}
                     <li>
                         {% if app.user %}

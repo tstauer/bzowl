@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\MessageRepository;
+use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: MessageRepository::class)]
+#[ORM\Table(name: 'bzowl_message')]
+class MessageEntity
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    public ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: UserEntity::class)]
+    #[ORM\JoinColumn(nullable: true)]
+    public ?UserEntity $sender = null;
+
+    #[ORM\Column(length: 255)]
+    public string $subject = '';
+
+    #[ORM\Column(type: Types::TEXT, length: 65535)]
+    public string $content = '';
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    public DateTimeImmutable $sentAt;
+
+    /**
+     * @var Collection<int, MessageRecipientEntity>
+     */
+    #[ORM\OneToMany(targetEntity: MessageRecipientEntity::class, mappedBy: 'message', cascade: ['persist', 'remove'])]
+    public Collection $recipients;
+
+    /**
+     * @var Collection<int, TeamEntity>
+     * The "Header" List (Teams).
+     * Corresponds to table: pmsystem_msg_recipients_teams
+     */
+    #[ORM\ManyToMany(targetEntity: TeamEntity::class)]
+    #[ORM\JoinTable(name: 'bzowl_message_addressed_teams')]
+    public Collection $addressedTeams;
+
+    /**
+     * @var Collection<int, UserEntity>
+     * The "Header" List (Users).
+     */
+    #[ORM\ManyToMany(targetEntity: UserEntity::class)]
+    #[ORM\JoinTable(name: 'bzowl_message_addressed_users')]
+    public Collection $addressedUsers;
+
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(nullable: true)]
+    public ?self $parent = null;
+
+    public function __construct()
+    {
+        $this->recipients = new ArrayCollection();
+        $this->addressedTeams = new ArrayCollection();
+        $this->addressedUsers = new ArrayCollection();
+        $this->sentAt = new DateTimeImmutable();
+    }
+
+    public function addRecipient(MessageRecipientEntity $recipient): self
+    {
+        if (!$this->recipients->contains($recipient)) {
+            $this->recipients->add($recipient);
+            $recipient->message = $this;
+        }
+
+        return $this;
+    }
+}

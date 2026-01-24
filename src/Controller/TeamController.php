@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\TeamEntity;
@@ -8,7 +10,6 @@ use App\Enum\PermissionEnum;
 use App\Form\Type\TeamDeleteType;
 use App\Form\Type\TeamEditType;
 use App\Service\TeamService;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,9 +23,9 @@ final class TeamController extends AbstractController
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_VIEW->value);
 
         $canCreateTeam = $this->isGranted(PermissionEnum::TEAM_CREATE->value);
-        $activeTeams = $teamService->getTeamListData();
+        $activeTeams = $teamService->getListViewData();
 
-        return $this->render('pages/team_list.html.twig', [
+        return $this->render('pages/team/list.html.twig', [
             'activeTeams' => $activeTeams,
             'canCreateTeam' => $canCreateTeam,
         ]);
@@ -36,9 +37,9 @@ final class TeamController extends AbstractController
         TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_VIEW->value, $teamEntity);
-        $team = $teamService->getTeamViewDto($teamEntity, true);
+        $team = $teamService->getViewData($teamEntity, true);
 
-        return $this->render('pages/team_show.html.twig', [
+        return $this->render('pages/team/show.html.twig', [
             'team' => $team,
         ]);
     }
@@ -48,71 +49,72 @@ final class TeamController extends AbstractController
         TeamService $teamService,
         Request $request
     ): Response {
-        $team = new TeamEntity();
-        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_CREATE->value, $team);
-
-        // this case is already covered by TeamVoter, the check here is just for type safety
+        $teamEntity = new TeamEntity();
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_CREATE->value, $teamEntity);
         if (!$this->getUser() instanceof UserEntity) {
             throw $this->createAccessDeniedException('You must be logged in to create a team.');
         }
 
-        $form = $this->createForm(TeamEditType::class, $team);
+        $form = $this->createForm(TeamEditType::class, $teamEntity);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->createTeam($this->getUser(), $team);
+            $teamService->createTeam($this->getUser(), $teamEntity);
 
-            return $this->redirectToRoute('app_team_show', ['id' => $team->id]);
+            return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
         }
 
-        return $this->render('pages/team_create.html.twig', [
+        return $this->render('pages/team/create.html.twig', [
             'form' => $form,
         ]);
     }
 
     #[Route('/teams/{id}/edit', name: 'app_team_edit')]
     public function edit(
-        EntityManagerInterface $entityManager,
         Request $request,
-        TeamEntity $team,
+        TeamEntity $teamEntity,
+        TeamService $teamService,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_EDIT->value, $team);
-        $canCreateTeam = $this->isGranted(PermissionEnum::TEAM_CREATE->value, new TeamEntity());
-
-        $form = $this->createForm(TeamEditType::class, $team);
-        $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
-
-            return $this->redirectToRoute('app_team_show', ['id' => $team->id]);
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_EDIT->value, $teamEntity);
+        if (!$this->getUser() instanceof UserEntity) {
+            throw $this->createAccessDeniedException('You must be logged in to edit a team.');
         }
 
-        return $this->render('pages/team_edit.html.twig', [
-            'canCreateTeam' => $canCreateTeam,
+        $form = $this->createForm(TeamEditType::class, $teamEntity);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $teamService->updateTeam($this->getUser(), $form->getData());
+
+            return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
+        }
+
+        return $this->render('pages/team/edit.html.twig', [
             'form' => $form,
         ]);
     }
 
     #[Route('/teams/{id}/delete', name: 'app_team_delete')]
     public function delete(
-        EntityManagerInterface $entityManager,
         Request $request,
         TeamEntity $teamEntity,
         TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_DELETE->value, $teamEntity);
+        if (!$this->getUser() instanceof UserEntity) {
+            throw $this->createAccessDeniedException('You must be logged in to delete a team.');
+        }
 
         $form = $this->createForm(TeamDeleteType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->deleteTeam($teamEntity);
+            $teamService->deleteTeam($this->getUser(), $teamEntity);
 
             return $this->redirectToRoute('app_team_list');
         }
 
-        return $this->render('pages/team_delete.html.twig', [
+        return $this->render('pages/team/delete.html.twig', [
             'form' => $form,
-            'team' => $teamService->getTeamViewDto($teamEntity, false),
+            'team' => $teamService->getViewData($teamEntity, false),
         ]);
     }
 }
