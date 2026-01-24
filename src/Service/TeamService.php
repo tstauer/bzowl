@@ -4,7 +4,6 @@ namespace App\Service;
 
 use App\Dto\TeamMemberViewData;
 use App\Dto\TeamViewData;
-use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
@@ -57,20 +56,92 @@ final readonly class TeamService
         ]);
     }
 
-    public function deleteTeam(UserInterface $user, TeamEntity $teamEntity): void
+    public function deactivateTeam(UserInterface $user, TeamEntity $teamEntity): void
     {
-        // remove all users from the team
-        foreach ($teamEntity->members as $member) {
-            $member->team = null;
-        }
+        $this->clearMembership($teamEntity);
+        $teamEntity->isDeactivated = true;
+        $this->entityManager->flush();
 
-        $this->logger->info('Team {teamName} deleted', [
+        $this->logger->notice('Team {teamName} deactivated', [
             'teamName' => $teamEntity->name,
             'userId' => $user instanceof UserEntity ? $user->id : null,
         ]);
+    }
 
+    public function deleteTeam(UserInterface $user, TeamEntity $teamEntity): void
+    {
+        if ($this->hasMatches($teamEntity)) {
+            throw new \LogicException('Teams with match history must be deactivated.');
+        }
+
+        $this->clearMembership($teamEntity);
         $this->entityManager->remove($teamEntity);
         $this->entityManager->flush();
+
+        $this->logger->notice('Team {teamName} deleted', [
+            'teamName' => $teamEntity->name,
+            'userId' => $user instanceof UserEntity ? $user->id : null,
+        ]);
+    }
+
+    public function joinTeam(UserEntity $user, TeamEntity $teamEntity): void
+    {
+        $user->team = $teamEntity;
+        if (!$teamEntity->members->contains($user)) {
+            $teamEntity->members->add($user);
+        }
+
+        $this->entityManager->flush();
+        $this->logger->info('User {userName} joined team {teamName}', [
+            'userName' => $user->getUserIdentifier(),
+            'userId' => $user->id,
+            'teamName' => $teamEntity->name,
+            'teamId' => $teamEntity->id,
+        ]);
+    }
+
+    public function leaveTeam(UserEntity $user, TeamEntity $teamEntity): void
+    {
+        $user->team = null;
+        $teamEntity->members->removeElement($user);
+
+        $this->entityManager->flush();
+        $this->logger->info('User {userName} left team {teamName}', [
+            'userName' => $user->getUserIdentifier(),
+            'userId' => $user->id,
+            'teamName' => $teamEntity->name,
+            'teamId' => $teamEntity->id,
+        ]);
+    }
+
+    public function reactivateTeam(UserEntity $actor, TeamEntity $teamEntity, UserEntity $newOwner): void
+    {
+        $teamEntity->isDeactivated = false;
+        $teamEntity->owner = $newOwner;
+        $newOwner->team = $teamEntity;
+        if (!$teamEntity->members->contains($newOwner)) {
+            $teamEntity->members->add($newOwner);
+        }
+
+        $this->entityManager->flush();
+        $this->logger->notice('Team {teamName} reactivated', [
+            'teamName' => $teamEntity->name,
+            'teamId' => $teamEntity->id,
+            'userName' => $actor->getUserIdentifier(),
+            'userId' => $actor->id,
+            'ownerName' => $newOwner->getUserIdentifier(),
+            'ownerId' => $newOwner->id,
+        ]);
+    }
+
+    private function clearMembership(TeamEntity $teamEntity): void
+    {
+        foreach ($teamEntity->members->toArray() as $member) {
+            $member->team = null;
+            $teamEntity->members->removeElement($member);
+        }
+
+        $teamEntity->owner = null;
     }
 
     /**
@@ -131,7 +202,9 @@ final readonly class TeamService
             $teamEntity->description,
             $members,
             $teamEntity->isPubliclyJoinable,
+            $this->hasMatches($teamEntity),
             $this->security->isGranted(PermissionEnum::TEAM_EDIT->value, $teamEntity),
+            $this->security->isGranted(PermissionEnum::TEAM_DEACTIVATE->value, $teamEntity),
             $this->security->isGranted(PermissionEnum::TEAM_DELETE->value, $teamEntity),
         );
     }
@@ -144,6 +217,20 @@ final readonly class TeamService
             fn(TeamEntity $team) => $this->getViewData($team, false),
             $teams
         );
+    }
+
+    public function hasDeactivatedTeams(): bool
+    {
+        return $this->repository->hasDeactivatedTeams();
+    }
+
+    public function hasMatches(TeamEntity $teamEntity): bool
+    {
+        if (!$teamEntity->id) {
+            return false;
+        }
+
+        return $this->matchResultRepository->hasTeamMatches($teamEntity->id);
     }
 
 }

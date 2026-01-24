@@ -16,7 +16,9 @@ final readonly class TeamViewData
         /** @var ?array<int, TeamMemberViewData> */
         public ?array $members,
         public bool $isPubliclyJoinable,
+        public bool $hasMatches,
         public bool $canEdit,
+        public bool $canDeactivate,
         public bool $canDelete,
     ) {
     }

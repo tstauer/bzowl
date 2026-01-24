@@ -37,4 +37,16 @@ class MatchResultRepository extends ServiceEntityRepository
 
         return $qb->getQuery()->getResult();
     }
+
+    public function hasTeamMatches(int $teamId): bool
+    {
+        $count = $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.team = :team')
+            ->setParameter('team', $teamId)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count > 0;
+    }
 }

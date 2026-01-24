@@ -52,7 +52,8 @@ class TeamEntity
     public ?DateTimeImmutable $created = null;
 
     #[ORM\Column()]
-    public bool $isDeleted = false;
+    // Teams with match history are deactivated (not hard-deleted).
+    public bool $isDeactivated = false;
 
     public function __construct()
     {

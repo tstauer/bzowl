@@ -41,14 +41,13 @@ final class TeamVoter extends Voter
             return false;
         }
 
-        // the team owner can edit or delete a team
-        if ($user !== $team->owner &&
-            in_array($attribute, [
-                PermissionEnum::TEAM_EDIT->value,
-                PermissionEnum::TEAM_DELETE->value,
-            ], true)) {
-
-            return false;
+        // team owners can delete or deactivate their team by default
+        if ($user === $team->owner && in_array($attribute, [
+            PermissionEnum::TEAM_EDIT->value,
+            PermissionEnum::TEAM_DELETE->value,
+            PermissionEnum::TEAM_DEACTIVATE->value,
+        ], true)) {
+            return true;
         }
 
         return $user->hasPermission($attribute);

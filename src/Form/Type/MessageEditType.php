@@ -38,8 +38,8 @@ final class MessageEditType extends AbstractType
                 'label' => 'Recipients (Teams)',
                 'query_builder' => function (TeamRepository $er) {
                     return $er->createQueryBuilder('t')
-                        ->where('t.isDeleted = :isDeleted')
-                        ->setParameter('isDeleted', false)
+                        ->where('t.isDeactivated = :isDeactivated')
+                        ->setParameter('isDeactivated', false)
                         ->orderBy('t.name', 'ASC');
                 },
             ])

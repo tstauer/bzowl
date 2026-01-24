@@ -26,7 +26,7 @@ class MessageRepository extends ServiceEntityRepository
         // OR there are NO recipient entries at all (zombies)
 
         // Subquery: Count active (not deleted) recipients for a message
-        $subQuery = $this->_em->createQueryBuilder()
+        $subQuery = $this->createQueryBuilder('mr')
             ->select('COUNT(mr.id)')
             ->from(\App\Entity\MessageRecipientEntity::class, 'mr')
             ->where('mr.message = m.id')

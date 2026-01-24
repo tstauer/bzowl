@@ -6,9 +6,12 @@
     {% if canCreateTeam %}
         <a href="{{ path('app_team_create') }}">Create Team</a>
     {% endif %}
+    {% if canReactivateTeams and hasDeactivatedTeams %}
+        <a href="{{ path('app_team_reactivate') }}">Reactivate Deactivated Team</a>
+    {% endif %}
 
     {% if activeTeams %}
-        {% set showActions = activeTeams|filter(t => t.canEdit or t.canDelete)|length > 0 %}
+        {% set showActions = activeTeams|filter(t => t.canEdit or t.canDelete or t.canDeactivate or (isTeamless and t.isPubliclyJoinable))|length > 0 %}
         <table>
             <caption>Active teams</caption>
             <thead>
@@ -31,11 +34,20 @@
                     <td>{{ team.memberCount }}</td>
                     {% if showActions %}
                         <td>
+                            {% if isTeamless and team.isPubliclyJoinable %}
+                                <a href="{{ path('app_team_join', {'id': team.id}) }}">Join</a>
+                            {% endif %}
                             {% if team.canEdit %}
                                 <a href="{{ path('app_team_edit', {'id': team.id}) }}">Edit</a>
                             {% endif %}
-                            {% if team.canDelete %}
-                                <a href="{{ path('app_team_delete', {'id': team.id}) }}">Delete</a>
+                            {% if team.hasMatches %}
+                                {% if team.canDeactivate %}
+                                    <a href="{{ path('app_team_deactivate', {'id': team.id}) }}">Deactivate</a>
+                                {% endif %}
+                            {% else %}
+                                {% if team.canDelete %}
+                                    <a href="{{ path('app_team_delete', {'id': team.id}) }}">Delete</a>
+                                {% endif %}
                             {% endif %}
                         </td>
                     {% endif %}
@@ -47,5 +59,3 @@
         <p>No teams found. Be the first to create a team!</p>
     {% endif %}
 {% endblock %}
-
-

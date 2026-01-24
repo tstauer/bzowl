@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Join team{% endblock %}
+
+{% block content %}
+    <h1>Join {{ team.name }}</h1>
+
+    <p>Are you sure you want to join this team?</p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Score</th>
+            <th>Members</th>
+        </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ team.name }}</td>
+                <td>{{ team.score }}</td>
+                <td>{{ team.memberCount }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {{ form(form) }}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Leave team{% endblock %}
+
+{% block content %}
+    <h1>Leave {{ team.name }}</h1>
+
+    <p>Are you sure you want to leave this team?</p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Score</th>
+            <th>Members</th>
+        </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ team.name }}</td>
+                <td>{{ team.score }}</td>
+                <td>{{ team.memberCount }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {{ form(form) }}
+{% endblock %}

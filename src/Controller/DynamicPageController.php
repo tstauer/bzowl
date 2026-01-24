@@ -62,7 +62,6 @@ class DynamicPageController extends AbstractController
                 'content' => $this->staticPagesService->getContent($cmsPath->getRequestPath()),
             ]),
             'newsSystem' => $this->forward('App\Controller\NewsController::index'),
-            'teamSystem' => $this->forward('App\Controller\TeamsController::index'),
             'pmSystem' => $this->render('pm/index.html.twig', ['title' => $title]),
             'onlineUserSystem' => $this->render('users/online.html.twig', ['title' => $title]),
             'logoutSystem' => $this->redirectToRoute('app_logout'),

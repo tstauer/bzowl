@@ -31,8 +31,11 @@ services:
                         - 'allow_message_view'
                         - 'allow_message_create'
                         - 'allow_message_delete'
-                        - 'allow_team_view'
-                        - 'allow_team_create'
+                        - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_REACTIVATE->value
                         - 'allow_user_view'
                         - 'allow_user_edit'
                         - 'allow_user_delete'
@@ -45,8 +48,10 @@ services:
                             - 'allow_message_view'
                             - 'allow_message_create'
                             - 'allow_message_delete'
-                            - 'allow_team_view'
-                            - 'allow_team_create'
+                            - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
+                            - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
+                            - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
                             - 'allow_user_view'
                             - 'allow_user_edit'
                             - 'allow_user_delete'
@@ -57,8 +62,10 @@ services:
                             - 'allow_message_view'
                             - 'allow_message_create'
                             - 'allow_message_delete'
-                            - 'allow_team_view'
-                            - 'allow_team_create'
+                            - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
+                            - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
+                            - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
                             - 'allow_user_view'
                             - 'allow_user_edit'
                             - 'allow_user_delete'

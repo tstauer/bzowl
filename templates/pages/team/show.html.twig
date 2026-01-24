@@ -33,13 +33,29 @@
                 </div>
             </dl>
 
-            {% if team.canEdit or team.canDelete %}
+            {% if team.canEdit or team.canDelete or team.canDeactivate or canJoin or canLeave %}
                 <nav class="team-actions" aria-label="Team administration">
+                    {% if canJoin %}
+                        <a href="{{ path('app_team_join', {id: team.id}) }}" class="action-join">Join Team</a>
+                    {% endif %}
+                    {% if canLeave %}
+                        <a href="{{ path('app_team_leave', {id: team.id}) }}" class="action-leave">Leave Team</a>
+                    {% endif %}
                     {% if team.canEdit %}
                         <a href="{{ path('app_team_edit', {id: team.id}) }}" class="action-edit">Edit Team</a>
                     {% endif %}
-                    {% if team.canDelete %}
-                        <a href="{{ path('app_team_delete', {id: team.id}) }}" class="action-delete">Delete Team</a>
+                    {% if team.hasMatches %}
+                        {% if team.canDeactivate %}
+                            <a href="{{ path('app_team_deactivate', {id: team.id}) }}" class="action-delete">
+                                Deactivate Team
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        {% if team.canDelete %}
+                            <a href="{{ path('app_team_delete', {id: team.id}) }}" class="action-delete">
+                                Delete Team
+                            </a>
+                        {% endif %}
                     {% endif %}
                 </nav>
             {% endif %}
@@ -82,7 +98,7 @@
                 <h2>Roster</h2>
             </header>
             <ul class="roster-list">
-                {% set sortedMembers = team.members|sort((a, b) => b.isCaptain <=> a.isCaptain) %}
+                {% set sortedMembers = team.members|sort((a, b) => b.isOwner <=> a.isOwner) %}
                 {% for member in sortedMembers %}
                     <li class="member-item {% if member.isOwner %}is-captain{% endif %}">
                         <span class="member-name">{{ member.username }}</span>
