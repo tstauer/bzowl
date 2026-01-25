@@ -4,12 +4,12 @@ namespace App\Security;
 
 use App\Entity\MessageEntity;
 use App\Entity\UserEntity;
-use App\Enum\PermissionEnum;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
-class MessageVoter extends Voter
+final class MessageVoter extends Voter
 {
+    use AdminVoterTrait;
 
     protected function supports(string $attribute, mixed $subject): bool
     {
@@ -25,8 +25,7 @@ class MessageVoter extends Voter
             return false;
         }
 
-        // admins can do anything
-        if ($user->hasRole(PermissionEnum::ROLE_ADMIN->value)) {
+        if ($this->isAdmin($user)) {
             return true;
         }
 

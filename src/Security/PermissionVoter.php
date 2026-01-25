@@ -9,29 +9,31 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class PermissionVoter extends Voter
 {
-    public function __construct(public array $anonPermissions)
+    use AdminVoterTrait;
+    use AnonVoterTrait;
+
+    public function __construct(protected array $anonPermissions)
     {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        $permissions = [];
-        foreach (PermissionEnum::cases() as $permissionCase) {
-            $permissions[] = $permissionCase->value;
+        // we have specialized voters for each subject
+        if ($subject !== null) {
+            return false;
         }
 
-        return in_array($attribute, $permissions, true);
+        return PermissionEnum::tryFrom($attribute) !== null;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
     {
         $user = $token->getUser();
 
-        // only apply anon permissions to not logged-in users
-        if (!$user instanceof UserEntity) {
-            return in_array($attribute, $this->anonPermissions, true);
+        if ($this->isAdmin($user)) {
+            return true;
         }
 
-        return $user->hasPermission($attribute);
+        return $this->hasPermission($user, $attribute);
     }
 }

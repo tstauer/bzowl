@@ -10,43 +10,67 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class TeamVoter extends Voter
 {
+    use AnonVoterTrait;
+    use AdminVoterTrait;
+
+    public function __construct(protected array $anonPermissions)
+    {
+    }
+
     protected function supports(string $attribute, mixed $subject): bool
     {
-        // We don't check for the team permissions in PermissionEnum as the PermissionVoter will take care of that.
         return $subject instanceof TeamEntity;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
     {
         $user = $token->getUser();
-        $team = $subject;
 
-        // this voter only votes for team permissions
-        if (!$team instanceof TeamEntity) {
-            return false;
+        if ($attribute === PermissionEnum::TEAM_VIEW->value) {
+            return $this->hasPermission($user, $attribute);
         }
 
-        // team operations are only allowed for logged-in users
+        // team changes require a logged-in user
         if (!$user instanceof UserEntity) {
             return false;
         }
 
-        // admins can do anything
-        if ($user->hasRole(PermissionEnum::ROLE_ADMIN->value)) {
+        if ($this->isAdmin($user)) {
             return true;
         }
 
-        // cannot create a team while being in a team
-        if ($user->team && $attribute === PermissionEnum::TEAM_CREATE->value) {
+        return match ($attribute) {
+            PermissionEnum::TEAM_CREATE->value => $this->canCreate($user, $attribute),
+            PermissionEnum::TEAM_EDIT->value,
+            PermissionEnum::TEAM_DELETE->value,
+            PermissionEnum::TEAM_DEACTIVATE->value => $this->canManage($user, $subject, $attribute),
+            default => $user->hasPermission($attribute),
+        };
+    }
+
+    private function isTeamOwner(UserEntity $user, TeamEntity $team): bool
+    {
+        if (!$team->owner) {
             return false;
         }
 
+        return $user->id === $team->owner->id;
+    }
+
+    private function canCreate(UserEntity $user, string $attribute): bool
+    {
+        // cannot create a team while being in a team
+        if ($user->team) {
+            return false;
+        }
+
+        return $user->hasPermission($attribute);
+    }
+
+    private function canManage(UserEntity $user, TeamEntity $team, string $attribute): bool
+    {
         // team owners can delete or deactivate their team by default
-        if ($user === $team->owner && in_array($attribute, [
-            PermissionEnum::TEAM_EDIT->value,
-            PermissionEnum::TEAM_DELETE->value,
-            PermissionEnum::TEAM_DEACTIVATE->value,
-        ], true)) {
+        if ($this->isTeamOwner($user, $team)) {
             return true;
         }
 

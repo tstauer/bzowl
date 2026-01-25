@@ -9,6 +9,13 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class UserVoter extends Voter
 {
+    use AnonVoterTrait;
+    use AdminVoterTrait;
+
+    public function __construct(protected array $anonPermissions)
+    {
+    }
+
     protected function supports(string $attribute, mixed $subject): bool
     {
         return $subject instanceof UserEntity;
@@ -19,23 +26,26 @@ final class UserVoter extends Voter
         $currentUser = $token->getUser();
         $targetUser = $subject;
 
-        // this voter only votes for team permissions
+        if ($attribute === PermissionEnum::USER_VIEW->value) {
+            return $this->hasPermission($currentUser, $attribute);
+        }
+
+        // no-op, the check is there so the ID recognizes the type
         if (!$targetUser instanceof UserEntity) {
             return false;
         }
 
-        // user operations are only allowed for logged-in users
+        // user changes require a logged-in user
         if (!$currentUser instanceof UserEntity) {
             return false;
         }
 
-        // admins can do anything
-        if ($currentUser->hasRole(PermissionEnum::ROLE_ADMIN->value)) {
+        if ($this->isAdmin($currentUser)) {
             return true;
         }
 
         // the user can edit and delete their own account
-        if ($currentUser !== $targetUser &&
+        if ($currentUser->id !== $targetUser->id &&
             in_array($attribute, [
                 PermissionEnum::USER_EDIT->value,
                 PermissionEnum::USER_DELETE->value,
