@@ -13,8 +13,8 @@ services:
         bind:
             # permissions for not logged-in users (roles are not supported)
             $anonPermissions:
-                - 'allow_team_view'
-                - 'allow_user_view'
+                - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
+                - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
             # permissions and roles by BZFlag PhpBB groups
             $groupConfiguration:
                 # === GU LEAGUE ===
@@ -23,52 +23,51 @@ services:
                     permissions:
                         - 'allow_edit_match'
                         - 'allow_add_news'
-                        - 'allow_ban_any_user'
-                        - 'allow_add_servertracker'
-                        - 'allow_delete_servertracker'
-                        - 'allow_edit_servertracker'
-                        - 'allow_view_servertracker'
-                        - 'allow_message_view'
-                        - 'allow_message_create'
-                        - 'allow_message_delete'
+                        - !php/enum App\Enum\PermissionEnum::SERVER_ADD->value
+                        - !php/enum App\Enum\PermissionEnum::SERVER_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::SERVER_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_REACTIVATE->value
-                        - 'allow_user_view'
-                        - 'allow_user_edit'
-                        - 'allow_user_delete'
-                        - 'allow_user_disable'
+                        - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::USER_DISABLE->value
                     'GU-LEAGUE.REFEREES':
                         roles: [ 'ROLE_USER','ROLE_REFEREE' ]
                         permissions:
-                            - 'allow_view_servertracker'
+                            - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
                             - 'allow_edit_match'
-                            - 'allow_message_view'
-                            - 'allow_message_create'
-                            - 'allow_message_delete'
+                            - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
+                            - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
-                            - 'allow_user_view'
-                            - 'allow_user_edit'
-                            - 'allow_user_delete'
+                            - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
+                            - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
                     'VERIFIED':
                         roles: [ 'ROLE_USER','ROLE_VERIFIED' ]
                         permissions:
-                            - 'allow_view_servertracker'
-                            - 'allow_message_view'
-                            - 'allow_message_create'
-                            - 'allow_message_delete'
+                            - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
+                            - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
                             - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
-                            - 'allow_user_view'
-                            - 'allow_user_edit'
-                            - 'allow_user_delete'
+                            - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
+                            - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name

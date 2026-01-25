@@ -23,7 +23,7 @@
                 {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value) }}
                 {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value) }}
                 {{ nav.menu_item('Players', 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value) }}
-                {{ nav.menu_item('Server Tracker', 'app_server_list_view', enum('App\\Enum\\PermissionEnum').VIEW_SERVER_TRACKER.value) }}
+                {{ nav.menu_item('Server Tracker', 'app_server_list', enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value) }}
                 {% block login %}
                     <li>
                         {% if app.user %}

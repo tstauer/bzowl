@@ -15,10 +15,10 @@ enum PermissionEnum: string
     case EDIT_STATIC_PAGES = 'allow_edit_static_pages';
 
     // server tracker
-    case ADD_SERVER_TRACKER = 'allow_add_servertracker';
-    case DELETE_SERVER_TRACKER = 'allow_delete_servertracker';
-    case EDIT_SERVER_TRACKER = 'allow_edit_servertracker';
-    case VIEW_SERVER_TRACKER = 'allow_view_servertracker';
+    case SERVER_ADD = 'allow_server_add';
+    case SERVER_DELETE = 'allow_server_delete';
+    case SERVER_EDIT = 'allow_server_edit';
+    case SERVER_VIEW = 'allow_server_view';
 
     // team permissions
     case TEAM_VIEW = 'allow_team_view';

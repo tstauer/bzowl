@@ -16,10 +16,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class ServerController extends AbstractController
 {
-    #[Route('/servers', name: 'app_server_list_view', methods: ['GET'])]
+    #[Route('/servers', name: 'app_server_list', methods: ['GET'])]
     public function list(ServerListService $serverListService): Response
     {
-        $this->denyAccessUnlessGranted(PermissionEnum::VIEW_SERVER_TRACKER->value);
+        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_VIEW->value);
 
         $stats = $serverListService->getStats();
 
@@ -33,7 +33,7 @@ final class ServerController extends AbstractController
         EntityManagerInterface $entityManager,
         Request $request
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::ADD_SERVER_TRACKER->value);
+        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_ADD->value);
 
         $server = new ServerEntity();
         $form = $this->createForm(ServerEditType::class, $server);
@@ -42,7 +42,7 @@ final class ServerController extends AbstractController
             $entityManager->persist($server);
             $entityManager->flush();
 
-            return $this->redirectToRoute('app_server_list_view');
+            return $this->redirectToRoute('app_server_list');
         }
 
         return $this->render('pages/server/add.html.twig', [
@@ -57,7 +57,7 @@ final class ServerController extends AbstractController
         ServerRepository $serverRepository,
         int $id
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::EDIT_SERVER_TRACKER->value);
+        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_EDIT->value);
 
         $server = $serverRepository->find($id);
         if (!$server) {
@@ -70,7 +70,7 @@ final class ServerController extends AbstractController
             $server->lastPlayerUpdate = null;
             $entityManager->flush();
 
-            return $this->redirectToRoute('app_server_list_view');
+            return $this->redirectToRoute('app_server_list');
         }
 
         $response = $this->render('pages/server/edit.html.twig', [
@@ -87,7 +87,7 @@ final class ServerController extends AbstractController
         ServerRepository $serverRepository,
         int $id
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::DELETE_SERVER_TRACKER->value);
+        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_DELETE->value);
 
         $server = $serverRepository->find($id);
         if (!$server) {
@@ -100,7 +100,7 @@ final class ServerController extends AbstractController
             $entityManager->remove($server);
             $entityManager->flush();
 
-            return $this->redirectToRoute('app_server_list_view');
+            return $this->redirectToRoute('app_server_list');
         }
 
         return $this->render('pages/server/delete.html.twig', [
