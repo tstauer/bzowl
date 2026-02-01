@@ -103,14 +103,15 @@ final class TeamController extends AbstractController
         if ($teamEntity->isDeactivated) {
             throw $this->createNotFoundException('Team not found.');
         }
-        if (!$this->getUser() instanceof UserEntity) {
+        $userEntity = $this->getUser();
+        if (!$userEntity instanceof UserEntity) {
             throw $this->createAccessDeniedException('You must be logged in to edit a team.');
         }
 
         $form = $this->createForm(TeamEditType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->updateTeam($this->getUser(), $form->getData());
+            $teamService->updateTeam($userEntity, $form->getData());
 
             return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
         }

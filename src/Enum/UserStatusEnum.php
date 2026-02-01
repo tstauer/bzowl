@@ -6,8 +6,14 @@ enum UserStatusEnum: string
 {
     case ACTIVE = 'active';
     case DELETED = 'deleted';
+    case LOGIN_DISABLED = 'disabled';
 
-    case LOGIN_DISABLED = 'login disabled';
-
-    case BANNED = 'banned';
+    public function requiredPermission(): PermissionEnum
+    {
+        return match ($this) {
+            self::ACTIVE => PermissionEnum::USER_ENABLE,
+            self::LOGIN_DISABLED => PermissionEnum::USER_DISABLE,
+            self::DELETED => PermissionEnum::USER_DELETE,
+        };
+    }
 }

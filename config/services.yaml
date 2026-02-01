@@ -39,6 +39,8 @@ services:
                         - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
                         - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::USER_DISABLE->value
+                        - !php/enum App\Enum\PermissionEnum::USER_ENABLE->value
+                        - !php/enum App\Enum\PermissionEnum::USER_ADMIN_COMMENTS->value
                     'GU-LEAGUE.REFEREES':
                         roles: [ 'ROLE_USER','ROLE_REFEREE' ]
                         permissions:
@@ -70,7 +72,7 @@ services:
                             - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
 
     # makes classes in src/ available to be used as services
-    # this creates a service per class whose id is the fully-qualified class name
+    # this creates a service per class whose id is the fully qualified class name
     App\:
         resource: '../src/'
 

@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Form\Type;
+
+use App\Entity\UserEntity;
+use App\Enum\PermissionEnum;
+use App\Enum\UserStatusEnum;
+use LogicException;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+final class UserEditType extends AbstractType
+{
+    public function __construct(
+        private readonly Security $security
+    ) {
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'data_class' => UserEntity::class,
+        ]);
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $editedUser = $options['data'] instanceof UserEntity ? $options['data'] : null;
+        if ($editedUser === null) {
+            throw new LogicException('Edited user must be set.');
+        }
+
+        if ($this->security->isGranted(PermissionEnum::USER_EDIT->value, $editedUser)) {
+            $builder->add('username', TextType::class, [
+                'label' => 'Username',
+                'help' => 'Changing this will desync it from BZBB if locked.',
+            ]);
+        }
+
+        $allowedStatuses = $this->getAllowedStatuses($editedUser);
+        if ($allowedStatuses !== []) {
+            $builder->add('status', EnumType::class, [
+                'class' => UserStatusEnum::class,
+                'label' => 'Account Status',
+                'choices' => $allowedStatuses,
+            ]);
+        }
+
+        if ($this->security->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value, $editedUser)) {
+            $builder->add('adminComments', TextareaType::class, [
+                'label' => 'Hidden Admin Comments',
+                'help' => 'Only visible to admins. Use for moderation notes.',
+                'required' => false,
+                'attr' => ['rows' => 5],
+                'empty_data' => '',
+            ]);
+        }
+
+        $builder->add('save', SubmitType::class, ['label' => 'Update User']);
+    }
+
+    private function getAllowedStatuses(UserEntity $editedUser): array
+    {
+        $allowedStatuses = [];
+        foreach (UserStatusEnum::cases() as $status) {
+            $perm = $status->requiredPermission();
+            if ($this->security->isGranted($perm->value, $editedUser)) {
+                $allowedStatuses[] = $status;
+            }
+        }
+
+        return $allowedStatuses;
+    }
+}

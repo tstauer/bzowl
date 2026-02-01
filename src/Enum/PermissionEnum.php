@@ -31,8 +31,10 @@ enum PermissionEnum: string
     // user permissions
     case USER_VIEW = 'allow_user_view';
     case USER_EDIT = 'allow_user_edit';
+    case USER_ADMIN_COMMENTS = 'allow_user_admin_comments';
     case USER_DELETE = 'allow_user_delete';
     case USER_DISABLE = 'allow_user_disable';
+    case USER_ENABLE = 'allow_user_enable';
 
     // message permissions
     case MESSAGE_VIEW = 'allow_message_view';

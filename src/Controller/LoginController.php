@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Service\BzbbApiService;
+use LogicException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,13 +22,13 @@ final class LoginController extends AbstractController
     {
         // This code is never executed because the Authenticator intercepts this route.
         // However, the route definition must exist.
-        throw new \LogicException('This method should not be reached.');
+        throw new LogicException('This method should not be reached.');
     }
 
     #[Route('/logout', name: 'app_logout')]
     public function logout(): void
     {
         // Controller can be blank: it will be intercepted by the logout key on your firewall
-        throw new \LogicException('This method can be blank - it will be intercepted by the logout key on your firewall');
+        throw new LogicException('This method can be blank - it will be intercepted by the logout key on your firewall');
     }
 }

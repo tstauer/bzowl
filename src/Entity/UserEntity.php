@@ -54,6 +54,9 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(targetEntity: TeamEntity::class, inversedBy: 'members')]
     public ?TeamEntity $team = null;
 
+    #[ORM\Column(type: Types::TEXT, nullable: false, options: ['default' => ''])]
+    public string $adminComments = '';
+
     public function __construct()
     {
         $now = new DateTimeImmutable();
