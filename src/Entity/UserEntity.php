@@ -54,6 +54,15 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(targetEntity: TeamEntity::class, inversedBy: 'members')]
     public ?TeamEntity $team = null;
 
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    public ?string $location = null;
+
+    #[ORM\Column(type: Types::STRING, length: 50, nullable: true)]
+    public ?string $timezone = null;
+
+    #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
+    public string $description = '';
+
     #[ORM\Column(type: Types::TEXT, nullable: false, options: ['default' => ''])]
     public string $adminComments = '';
 

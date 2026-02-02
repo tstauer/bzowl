@@ -13,6 +13,9 @@ final readonly class UserViewData
         public ?int $teamId,
         public DateTimeImmutable $createdAt,
         public ?DateTimeImmutable $lastLoginAt,
+        public ?string $location,
+        public ?string $timezone,
+        public string $description,
     ) {
     }
 }

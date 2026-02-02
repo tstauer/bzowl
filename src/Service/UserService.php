@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Dto\UserViewData;
+use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,7 +27,10 @@ final readonly class UserService
             $userEntity->team?->name,
             $userEntity->team?->id,
             $userEntity->createdAt,
-            $userEntity->lastLoginAt
+            $userEntity->lastLoginAt,
+            $userEntity->location,
+            $userEntity->timezone,
+            $userEntity->description,
         );
     }
 
@@ -47,6 +51,23 @@ final readonly class UserService
 
         $this->logger->notice('User {username} edited by {editorUsername}', [
             'username' => $editedUser->username,
+            'editorUsername' => $editorUser->username,
+        ]);
+    }
+
+    public function deleteUser(UserEntity $editorUser, UserEntity $userEntity)
+    {
+        $team = $userEntity->team;
+        if ($team instanceof TeamEntity) {
+            $userEntity->team->members->removeElement($userEntity);
+        }
+        $userEntity->team = null;
+
+        $this->entityManager->remove($userEntity);
+        $this->entityManager->flush();
+
+        $this->logger->notice('User {username} deleted by {editorUsername}', [
+            'username' => $userEntity->username,
             'editorUsername' => $editorUser->username,
         ]);
     }

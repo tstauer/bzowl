@@ -12,6 +12,7 @@ use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -51,6 +52,20 @@ final class UserEditType extends AbstractType
                 'choices' => $allowedStatuses,
             ]);
         }
+
+        $builder->add('location', TextType::class, [
+            'required' => false,
+            'label' => 'Location',
+        ]);
+        $builder->add('timezone', TimezoneType::class, [
+            'required' => false,
+            'label' => 'Timezone',
+        ]);
+        $builder->add('description', TextareaType::class, [
+            'required' => false,
+            'label' => 'Bio / Description',
+            'attr' => ['rows' => 5],
+        ]);
 
         if ($this->security->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value, $editedUser)) {
             $builder->add('adminComments', TextareaType::class, [

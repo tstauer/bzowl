@@ -1,5 +1,8 @@
 .PHONY: up install help
 
+build: ## Build the images
+	docker compose build
+
 up: ## Start the project
 	docker compose up -d
 

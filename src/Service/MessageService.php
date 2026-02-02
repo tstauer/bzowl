@@ -113,6 +113,9 @@ final readonly class MessageService
             $sender->team?->id,
             $sender->createdAt,
             $sender->lastLoginAt,
+            $sender->location,
+            $sender->timezone,
+            $sender->description,
         );
 
         $addressedUsers = array_map(
@@ -123,6 +126,9 @@ final readonly class MessageService
                 $user->team?->id,
                 $user->createdAt,
                 $user->lastLoginAt,
+                $user->location,
+                $user->timezone,
+                $user->description,
             ),
             $messageEntity->addressedUsers->toArray()
         );
