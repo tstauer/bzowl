@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en">
+{% set userTheme=theme_current() %}
+<html lang="en" data-theme="{{ userTheme|escape('html_attr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,6 +15,18 @@
 </head>
 <body>
 {% block body %}
+    {% block theme %}
+        <label for="theme-switcher">Theme</label>
+        <select id="theme-switcher" data-controller="theme" data-action="change->theme#switch">
+            {% for theme in theme_choices() %}
+                <option value="{{ theme|escape('html_attr') }}"
+                        {% if userTheme is same as theme %}selected="selected"{% endif %}
+                >
+                    {{ theme }}
+                </option>
+            {% endfor %}
+        </select>
+    {% endblock %}
     {% block navigation %}
         {% import 'macros/menu.html.twig' as nav %}
 
@@ -27,7 +40,8 @@
                 {% block login %}
                     <li>
                         {% if app.user %}
-                            <span>Hello {{ app.user.userIdentifier }}! (<a href="{{ path('app_logout') }}">Logout</a>)</span>
+                            <span>Hello {{ app.user.userIdentifier }}! (<a
+                                    href="{{ path('app_logout') }}">Logout</a>)</span>
                         {% else %}
                             <a href="{{ path('app_login') }}">Login</a>
                         {% endif %}

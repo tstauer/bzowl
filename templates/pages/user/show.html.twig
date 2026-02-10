@@ -4,6 +4,19 @@
 
 {% block content %}
     <article class="user-view">
+        {% if canEdit or canDelete %}
+        <nav class="user-actions" aria-label="Player administration">
+            {% if canEdit %}
+                <a class="btn action-create" role="button" href="{{ path('app_user_edit', {id: user.id}) }}">Edit</a>
+            {% endif %}
+            {% if canDelete %}
+            <a class="btn action-delete" role="button" href="{{ path('app_user_delete', {id: user.id}) }}">
+                Delete player
+            </a>
+            {% endif %}
+        </nav>
+        {% endif %}
+
         <header class="user-view-header">
             <div class="user-view-avatar">
                 {# todo user avatar #}

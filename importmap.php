@@ -25,4 +25,7 @@ return [
     '@hotwired/turbo' => [
         'version' => '7.3.0',
     ],
+    'js-cookie' => [
+        'version' => '3.0.5',
+    ],
 ];
