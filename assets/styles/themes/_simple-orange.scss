@@ -1,18 +1,75 @@
 :root[data-theme="simple-orange"] {
-    --font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
-    // Cozy Orange Palette
-    --body-bg-color: #fffaf5;       // Very pale warm cream (safer than pure white)
-    --text-color: #4a3b32;          // Dark brown-grey (softer than black)
-
-    // Optional Accent Colors for usage in components
-    --color-primary: #e79920;       // The original orange from the old theme
-    --color-primary-hover: #d68a1d; // Slightly darker for hover states
-    --color-secondary: #fbe6d4;     // Soft apricot for backgrounds/panels
-    --border-color: #ebdccb;        // Warm beige for borders
-
-    // Reset background properties to defaults
+    // Background & text
+    --body-bg-color: #fffaf5;
     --body-bg-image: none;
     --body-bg-repeat: repeat;
     --body-bg-attachment: scroll;
+    --text-color: #4a3b32;
+    --heading-color: #3a2b22;
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    // Primary colors
+    --primary-color: #e79920;
+    --primary-hover-color: #d68a1d;
+    --focus-color: #e79920;
+
+    // Borders
+    --border-color: #ebdccb;
+    --border-hover-color: #d9c7b0;
+
+    // Links
+    --link-color: #d68a1d;
+    --link-hover-color: #c47a1a;
+
+    // Cards
+    --card-bg: #ffffff;
+    --card-border-color: #ebdccb;
+    --card-shadow: 0 1px 3px 0 rgb(74 59 50 / 0.1);
+    --card-hover-shadow: 0 4px 6px -1px rgb(74 59 50 / 0.1);
+    --card-header-bg: #fef8f0;
+    --card-footer-bg: #fef8f0;
+
+    // Tables
+    --table-bg: #ffffff;
+    --table-border-color: #ebdccb;
+    --table-header-bg: #fbe6d4;
+    --table-header-color: #3a2b22;
+    --table-row-hover-bg: #fef8f0;
+    --table-stripe-bg: #fffcf7;
+    --table-caption-bg: #ffffff;
+
+    // Buttons
+    --btn-primary-bg: #e79920;
+    --btn-primary-text: white;
+    --btn-primary-border: #e79920;
+    --btn-primary-hover-bg: #d68a1d;
+    --btn-primary-hover-border: #d68a1d;
+    --btn-secondary-bg: transparent;
+    --btn-secondary-text: #4a3b32;
+    --btn-secondary-border: #ebdccb;
+    --btn-secondary-hover-bg: #fbe6d4;
+    --btn-secondary-hover-border: #d9c7b0;
+
+    // Forms
+    --input-bg: #ffffff;
+    --input-text-color: #4a3b32;
+    --input-border-color: #ebdccb;
+    --input-focus-border-color: #e79920;
+    --input-focus-ring-color: rgba(231, 153, 32, 0.1);
+    --input-disabled-bg: #fbe6d4;
+    --input-placeholder-color: #a89586;
+    --label-color: #3a2b22;
+    --help-text-color: #7a6b62;
+    --error-text-color: #dc2626;
+
+    // Navigation
+    --nav-border-color: #ebdccb;
+    --nav-link-color: #4a3b32;
+    --nav-link-hover-bg: #fbe6d4;
+    --nav-link-hover-color: #e79920;
+    --nav-link-active-bg: #e79920;
+    --nav-link-active-color: white;
+
+    // Code
+    --code-bg: rgba(231, 153, 32, 0.08);
 }

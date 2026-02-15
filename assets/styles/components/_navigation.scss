@@ -1,0 +1,101 @@
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-4) 0;
+    margin-block-end: var(--space-6);
+    border-bottom: 1px solid var(--nav-border-color, var(--border-color, #e5e7eb));
+
+    ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        align-items: center;
+        width: 100%;
+    }
+
+    li {
+        display: block;
+    }
+
+    // Generic nav item (for both links and non-link items)
+    .nav--item {
+        display: block;
+        padding: var(--space-3) var(--space-4);
+        font-size: var(--text-base);
+        font-weight: var(--font-medium);
+        color: var(--nav-link-color, var(--text-color));
+        text-decoration: none;
+        border-radius: var(--radius-md);
+        transition: all var(--transition-fast);
+
+        &:hover {
+            background-color: var(--nav-link-hover-bg, rgba(0, 0, 0, 0.05));
+            color: var(--nav-link-hover-color, var(--primary-color, #3b82f6));
+        }
+
+        &.is-active,
+        &[aria-current="page"] {
+            background-color: var(--nav-link-active-bg, var(--primary-color, #3b82f6));
+            color: var(--nav-link-active-color, white);
+        }
+    }
+
+    // User section (visually separated)
+    .nav__user {
+        margin-inline-start: auto;
+        padding: var(--space-3) var(--space-4);
+        font-size: var(--text-base);
+        color: var(--nav-link-color, var(--text-color));
+        border-inline-start: 1px solid var(--nav-border-color, var(--border-color, #e5e7eb));
+
+        a {
+            padding: 0;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+
+            &:hover {
+                background-color: transparent;
+            }
+        }
+    }
+
+    // Mobile menu toggle
+    @media (max-width: 768px) {
+        &.nav--mobile-collapse {
+            ul {
+                display: none;
+                width: 100%;
+                flex-direction: column;
+
+                &.is-open {
+                    display: flex;
+                }
+            }
+
+            .nav__toggle {
+                display: block;
+                margin-inline-start: auto;
+            }
+        }
+    }
+
+    @media (min-width: 769px) {
+        .nav__toggle {
+            display: none;
+        }
+    }
+}
+
+.nav__toggle {
+    padding: var(--space-2);
+    background: none;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+
+    &:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+}

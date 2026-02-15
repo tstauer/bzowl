@@ -4,8 +4,8 @@
         {# Check if this is the current page #}
         {% set is_active = app.request.attributes.get('_route') == route_name %}
 
-        <li class="{{ is_active ? 'active' : '' }}">
-            <a href="{{ path(route_name) }}" {{ is_active ? 'aria-current="page"' : '' }}>
+        <li>
+            <a class="nav--item" href="{{ path(route_name) }}" {{ is_active ? 'aria-current="page"' : '' }}>
                 {{ label }}
             </a>
         </li>

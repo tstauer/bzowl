@@ -1,11 +1,28 @@
+// Base styles
+@use "base/_variables.scss";
+@use "base/_reset.scss";
+@use "base/_typography.scss";
+
+// Components
+@use "components/_buttons.scss";
+@use "components/_tables.scss";
+@use "components/_forms.scss";
+@use "components/_navigation.scss";
+@use "components/_cards.scss";
+
+// Utilities
+@use "utilities/_layout.scss";
+
+// Themes (must come after base and components)
 @use "themes/_all.scss";
+
+// Page-specific styles
 @use "pages/team.scss";
 
+// Body styling
 body {
     background-color: var(--body-bg-color, white);
     background-image: var(--body-bg-image, none);
     background-repeat: var(--body-bg-repeat, repeat);
     background-attachment: var(--body-bg-attachment, scroll);
-    color: var(--text-color, black);
-    font-family: var(--font-family, "Helvetica Neue", Arial, Helvetica, Geneva), sans-serif;
 }

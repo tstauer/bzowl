@@ -1,7 +1,74 @@
 :root[data-theme="dark"] {
-    --body-bg-color: rgb(30, 30, 30);
+    // Background & text
+    --body-bg-color: #1e1e1e;
     --body-bg-image: url('../images/bg-dark-tile.png');
     --body-bg-repeat: repeat;
-    --text-color: white;
+    --text-color: #e2e8f0;
+    --heading-color: #f1f5f9;
     --font-family: "Verdana", sans-serif;
+
+    // Primary colors
+    --primary-color: #38bdf8;
+    --primary-hover-color: #0ea5e9;
+    --focus-color: #38bdf8;
+
+    // Borders
+    --border-color: #374151;
+    --border-hover-color: #4b5563;
+
+    // Links
+    --link-color: #38bdf8;
+    --link-hover-color: #7dd3fc;
+
+    // Cards
+    --card-bg: #2d2d2d;
+    --card-border-color: #374151;
+    --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3);
+    --card-hover-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.4);
+    --card-header-bg: #252525;
+    --card-footer-bg: #252525;
+
+    // Tables
+    --table-bg: #2d2d2d;
+    --table-border-color: #374151;
+    --table-header-bg: #252525;
+    --table-header-color: #f1f5f9;
+    --table-row-hover-bg: #333333;
+    --table-stripe-bg: #282828;
+    --table-caption-bg: #2d2d2d;
+
+    // Buttons
+    --btn-primary-bg: #38bdf8;
+    --btn-primary-text: #0f172a;
+    --btn-primary-border: #38bdf8;
+    --btn-primary-hover-bg: #0ea5e9;
+    --btn-primary-hover-border: #0ea5e9;
+    --btn-secondary-bg: transparent;
+    --btn-secondary-text: #e2e8f0;
+    --btn-secondary-border: #374151;
+    --btn-secondary-hover-bg: #333333;
+    --btn-secondary-hover-border: #4b5563;
+
+    // Forms
+    --input-bg: #2d2d2d;
+    --input-text-color: #e2e8f0;
+    --input-border-color: #374151;
+    --input-focus-border-color: #38bdf8;
+    --input-focus-ring-color: rgba(56, 189, 248, 0.2);
+    --input-disabled-bg: #252525;
+    --input-placeholder-color: #6b7280;
+    --label-color: #f1f5f9;
+    --help-text-color: #9ca3af;
+    --error-text-color: #f87171;
+
+    // Navigation
+    --nav-border-color: #374151;
+    --nav-link-color: #e2e8f0;
+    --nav-link-hover-bg: #333333;
+    --nav-link-hover-color: #38bdf8;
+    --nav-link-active-bg: #38bdf8;
+    --nav-link-active-color: #0f172a;
+
+    // Code
+    --code-bg: rgba(255, 255, 255, 0.1);
 }

@@ -3,37 +3,38 @@
 {% block title %}Players{% endblock %}
 
 {% block content %}
-
-    <table>
-        <caption>Active players</caption>
-        <thead>
-        <tr>
-            <th>Name</th>
-            <th>Team</th>
-            <th>Joined</th>
-            <th>Last Login</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% if not activeUsers %}
+    <div class="table-wrapper">
+        <table class="table table--responsive">
+            <caption>Active players</caption>
+            <thead>
             <tr>
-                <td colspan="2">No active players</td>
+                <th>Name</th>
+                <th>Team</th>
+                <th>Joined</th>
+                <th>Last Login</th>
             </tr>
-        {% endif %}
-        {% for user in activeUsers %}
-            <tr>
-                <td><a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a></td>
-                <td>
-                    {% if user.teamId %}
-                        <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
-                    {% else %}
-                        {{ user.teamName|default('(teamless)') }}
-                    {% endif %}
-                </td>
-                <td>{{ user.createdAt|date }}</td>
-                <td>{{ user.lastLoginAt ? user.lastLoginAt|date : '(never)' }}</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+            {% if not activeUsers %}
+                <tr>
+                    <td colspan="4">No active players</td>
+                </tr>
+            {% endif %}
+            {% for user in activeUsers %}
+                <tr>
+                    <td data-label="Name"><a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a></td>
+                    <td data-label="Team">
+                        {% if user.teamId %}
+                            <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
+                        {% else %}
+                            {{ user.teamName|default('(teamless)') }}
+                        {% endif %}
+                    </td>
+                    <td data-label="Joined">{{ user.createdAt|date }}</td>
+                    <td data-label="Last Login">{{ user.lastLoginAt ? user.lastLoginAt|date : '(never)' }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

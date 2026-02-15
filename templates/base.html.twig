@@ -15,44 +15,49 @@
 </head>
 <body>
 {% block body %}
-    {% block theme %}
-        <label for="theme-switcher">Theme</label>
-        <select id="theme-switcher" data-controller="theme" data-action="change->theme#switch">
-            {% for theme in theme_choices() %}
-                <option value="{{ theme|escape('html_attr') }}"
-                        {% if userTheme is same as theme %}selected="selected"{% endif %}
-                >
-                    {{ theme }}
-                </option>
-            {% endfor %}
-        </select>
-    {% endblock %}
-    {% block navigation %}
-        {% import 'macros/menu.html.twig' as nav %}
+    <div class="container">
+        {% block theme %}
+            <div class="flex items-center gap-3 py-4">
+                <label for="theme-switcher" class="form-label m-0">Theme</label>
+                <select id="theme-switcher" class="form-select" style="width: auto;" data-controller="theme" data-action="change->theme#switch">
+                    {% for theme in theme_choices() %}
+                        <option value="{{ theme|escape('html_attr') }}"
+                                {% if userTheme is same as theme %}selected="selected"{% endif %}
+                        >
+                            {{ theme }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endblock %}
 
-        <nav aria-label="Main navigation">
-            <ul>
-                {{ nav.menu_item('Home', 'app_home') }}
-                {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value) }}
-                {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value) }}
-                {{ nav.menu_item('Players', 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value) }}
-                {{ nav.menu_item('Server Tracker', 'app_server_list', enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value) }}
-                {% block login %}
-                    <li>
-                        {% if app.user %}
-                            <span>Hello {{ app.user.userIdentifier }}! (<a
-                                    href="{{ path('app_logout') }}">Logout</a>)</span>
-                        {% else %}
-                            <a href="{{ path('app_login') }}">Login</a>
-                        {% endif %}
-                    </li>
-                {% endblock %}
-            </ul>
-        </nav>
-    {% endblock %}
-    <main>
-        {% block content %}{% endblock %}
-    </main>
+        {% block navigation %}
+            {% import 'macros/menu.html.twig' as nav %}
+
+            <nav class="nav" aria-label="Main navigation">
+                <ul>
+                    {{ nav.menu_item('Home', 'app_home') }}
+                    {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value) }}
+                    {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value) }}
+                    {{ nav.menu_item('Players', 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value) }}
+                    {{ nav.menu_item('Server Tracker', 'app_server_list', enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value) }}
+                    {% block login %}
+                        <li class="nav__user">
+                            {% if app.user %}
+                                Hello {{ app.user.userIdentifier }}! (<a href="{{ path('app_logout') }}">Logout</a>)
+                            {% else %}
+                                <a href="{{ path('app_login') }}">Login</a>
+                            {% endif %}
+                        </li>
+                    {% endblock %}
+                </ul>
+            </nav>
+        {% endblock %}
+
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
 {% endblock %}
 </body>
 </html>

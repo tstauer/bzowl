@@ -21,10 +21,16 @@ final class ServerController extends AbstractController
     {
         $this->denyAccessUnlessGranted(PermissionEnum::SERVER_VIEW->value);
 
+        $canAdd = $this->isGranted(PermissionEnum::SERVER_ADD->value);
+        $canEdit = $this->isGranted(PermissionEnum::SERVER_EDIT->value);
+        $canDelete = $this->isGranted(PermissionEnum::SERVER_DELETE->value);
         $stats = $serverListService->getStats();
 
         return $this->render('pages/server/list.html.twig', [
             'stats' => $stats,
+            'canAdd' => $canAdd,
+            'canEdit' => $canEdit,
+            'canDelete' => $canDelete,
         ]);
     }
 

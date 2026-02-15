@@ -3,58 +3,64 @@
 {% block title %}Teams{% endblock %}
 
 {% block content %}
-    {% if canCreateTeam %}
-        <a href="{{ path('app_team_create') }}">Create Team</a>
-    {% endif %}
-    {% if canReactivateTeams and hasDeactivatedTeams %}
-        <a href="{{ path('app_team_reactivate') }}">Reactivate Deactivated Team</a>
-    {% endif %}
+    <div class="flex gap-3 mb-6">
+        {% if canCreateTeam %}
+            <a href="{{ path('app_team_create') }}" class="btn btn--primary">Create Team</a>
+        {% endif %}
+        {% if canReactivateTeams and hasDeactivatedTeams %}
+            <a href="{{ path('app_team_reactivate') }}" class="btn btn--secondary">Reactivate Deactivated Team</a>
+        {% endif %}
+    </div>
 
     {% if activeTeams %}
         {% set showActions = activeTeams|filter(t => t.canEdit or t.canDelete or t.canDeactivate or (isTeamless and t.isPubliclyJoinable))|length > 0 %}
-        <table>
-            <caption>Active teams</caption>
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Score</th>
-                    <th>Activity</th>
-                    <th>Members</th>
-                    {% if showActions %}
-                        <th>Actions</th>
-                    {% endif %}
-                </tr>
-            </thead>
-            <tbody>
-            {% for team in activeTeams %}
-                <tr>
-                    <td><a href="{{ path('app_team_show', {'id': team.id}) }}">{{ team.name }}</a></td>
-                    <td>{{ team.score }}</td>
-                    <td>{{ team.activity }}</td>
-                    <td>{{ team.memberCount }}</td>
-                    {% if showActions %}
-                        <td>
-                            {% if isTeamless and team.isPubliclyJoinable %}
-                                <a href="{{ path('app_team_join', {'id': team.id}) }}">Join</a>
-                            {% endif %}
-                            {% if team.canEdit %}
-                                <a href="{{ path('app_team_edit', {'id': team.id}) }}">Edit</a>
-                            {% endif %}
-                            {% if team.hasMatches %}
-                                {% if team.canDeactivate %}
-                                    <a href="{{ path('app_team_deactivate', {'id': team.id}) }}">Deactivate</a>
-                                {% endif %}
-                            {% else %}
-                                {% if team.canDelete %}
-                                    <a href="{{ path('app_team_delete', {'id': team.id}) }}">Delete</a>
-                                {% endif %}
-                            {% endif %}
-                        </td>
-                    {% endif %}
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-wrapper">
+            <table class="table table--responsive">
+                <caption>Active teams</caption>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Score</th>
+                        <th>Activity</th>
+                        <th>Members</th>
+                        {% if showActions %}
+                            <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for team in activeTeams %}
+                    <tr>
+                        <td data-label="Name"><a href="{{ path('app_team_show', {'id': team.id}) }}">{{ team.name }}</a></td>
+                        <td data-label="Score">{{ team.score }}</td>
+                        <td data-label="Activity">{{ team.activity }}</td>
+                        <td data-label="Members">{{ team.memberCount }}</td>
+                        {% if showActions %}
+                            <td data-label="Actions">
+                                <div class="table__actions">
+                                    {% if isTeamless and team.isPubliclyJoinable %}
+                                        <a href="{{ path('app_team_join', {'id': team.id}) }}" class="btn btn--sm btn--success">Join</a>
+                                    {% endif %}
+                                    {% if team.canEdit %}
+                                        <a href="{{ path('app_team_edit', {'id': team.id}) }}" class="btn btn--sm btn--secondary">Edit</a>
+                                    {% endif %}
+                                    {% if team.hasMatches %}
+                                        {% if team.canDeactivate %}
+                                            <a href="{{ path('app_team_deactivate', {'id': team.id}) }}" class="btn btn--sm btn--secondary">Deactivate</a>
+                                        {% endif %}
+                                    {% else %}
+                                        {% if team.canDelete %}
+                                            <a href="{{ path('app_team_delete', {'id': team.id}) }}" class="btn btn--sm btn--danger">Delete</a>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% else %}
         <p>No teams found. Be the first to create a team!</p>
     {% endif %}

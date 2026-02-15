@@ -1,0 +1,79 @@
+body {
+    font-family: var(--font-family);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--text-color);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: var(--font-bold);
+    line-height: var(--leading-tight);
+    margin-block-end: var(--space-4);
+    color: var(--heading-color, var(--text-color));
+}
+
+h1 {
+    font-size: var(--text-4xl);
+}
+
+h2 {
+    font-size: var(--text-3xl);
+}
+
+h3 {
+    font-size: var(--text-2xl);
+}
+
+h4 {
+    font-size: var(--text-xl);
+}
+
+h5 {
+    font-size: var(--text-lg);
+}
+
+h6 {
+    font-size: var(--text-base);
+}
+
+p {
+    margin-block-end: var(--space-4);
+}
+
+a {
+    color: var(--link-color, var(--primary-color, #3b82f6));
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    transition: color var(--transition-fast);
+
+    &:hover {
+        color: var(--link-hover-color, var(--primary-hover-color, #2563eb));
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--focus-color, var(--primary-color, #3b82f6));
+        outline-offset: 2px;
+        border-radius: var(--radius-sm);
+    }
+}
+
+strong, b {
+    font-weight: var(--font-bold);
+}
+
+em, i {
+    font-style: italic;
+}
+
+small {
+    font-size: var(--text-sm);
+}
+
+code {
+    font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+    font-size: 0.9em;
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--code-bg, rgba(0, 0, 0, 0.05));
+    border-radius: var(--radius-sm);
+}

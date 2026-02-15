@@ -1,0 +1,119 @@
+.table-wrapper {
+    overflow-x: auto;
+    margin-block-end: var(--space-6);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-base);
+    background-color: var(--table-bg, var(--card-bg, white));
+
+    caption {
+        padding: var(--space-4);
+        font-size: var(--text-lg);
+        font-weight: var(--font-semibold);
+        text-align: start;
+        color: var(--heading-color, var(--text-color));
+        background-color: var(--table-caption-bg, var(--card-bg, white));
+        border-bottom: 2px solid var(--table-border-color, var(--border-color, #e5e7eb));
+    }
+
+    thead {
+        background-color: var(--table-header-bg, rgba(0, 0, 0, 0.02));
+        border-bottom: 2px solid var(--table-border-color, var(--border-color, #e5e7eb));
+    }
+
+    th {
+        padding: var(--space-3) var(--space-4);
+        font-weight: var(--font-semibold);
+        text-align: start;
+        color: var(--table-header-color, var(--text-color));
+        white-space: nowrap;
+    }
+
+    td {
+        padding: var(--space-3) var(--space-4);
+        border-top: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+    }
+
+    tbody tr {
+        transition: background-color var(--transition-fast);
+
+        &:hover {
+            background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+        }
+    }
+
+    // Zebra striping
+    &.table--striped tbody tr:nth-child(odd) {
+        background-color: var(--table-stripe-bg, rgba(0, 0, 0, 0.01));
+    }
+
+    // Compact variant
+    &.table--compact {
+        th, td {
+            padding: var(--space-2) var(--space-3);
+            font-size: var(--text-sm);
+        }
+    }
+
+    // Bordered variant
+    &.table--bordered {
+        td, th {
+            border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+        }
+    }
+
+    // Responsive stacking (mobile)
+    @media (max-width: 640px) {
+        &.table--responsive {
+            thead {
+                display: none;
+            }
+
+            tbody, tr, td {
+                display: block;
+            }
+
+            tr {
+                margin-block-end: var(--space-4);
+                border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+                border-radius: var(--radius-md);
+            }
+
+            td {
+                display: flex;
+                justify-content: space-between;
+                padding: var(--space-3);
+                text-align: end;
+                border-top: none;
+                border-bottom: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+
+                &:last-child {
+                    border-bottom: none;
+                }
+
+                &::before {
+                    content: attr(data-label);
+                    font-weight: var(--font-semibold);
+                    text-align: start;
+                }
+            }
+        }
+    }
+}
+
+.table__actions {
+    display: flex;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.table__actions a,
+.table__actions button {
+    font-size: var(--text-sm);
+    padding: var(--space-1) var(--space-2);
+}
