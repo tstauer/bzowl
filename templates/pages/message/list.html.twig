@@ -7,48 +7,49 @@
         <h1>Private Messages</h1>
     </header>
 
-    {% if canCreateMessage %}
-        <a href="{{ path('app_message_create') }}">Create a new <abbr title="private message">PM</abbr></a>
-    {% endif %}
-
+    <div class="flex gap-3 mb-6">
+        {% if canCreateMessage %}
+            <a href="{{ path('app_message_create') }}" class="btn btn--primary">Create a new <abbr title="private message">PM</abbr></a>
+        {% endif %}
+    </div>
 
     <!-- Folder Navigation -->
     <nav class="message-folders" aria-label="Message folders">
-    <ul class="folder-list">
-        <li>
-            <a href="{{ path('app_message_folder', {folder: 'inbox'}) }}"
-               class="folder-link {% if currentFolder == 'inbox' %}folder-link--active{% endif %}"
-               aria-current="{% if currentFolder == 'inbox' %}page{% endif %}"
-               data-turbo-frame="message-list"
-            >
-                {{ ux_icon('lucide:mail', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
-                <span>Inbox</span>
-                {% if unreadInboxCount > 0 %}
-                    <span class="badge badge--primary">{{ unreadInboxCount }}</span>
-                {% endif %}
-            </a>
-        </li>
-        <li>
-            <a href="{{ path('app_message_folder', {folder: 'outbox'}) }}"
-               class="folder-link {% if currentFolder == 'outbox' %}folder-link--active{% endif %}"
-               aria-current="{% if currentFolder == 'outbox' %}page{% endif %}"
-               data-turbo-frame="message-list"
-            >
-                {{ ux_icon('lucide:send-horizontal', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
-                <span>Sent</span>
-            </a>
-        </li>
-    </ul>
+        <ul class="folder-list">
+            <li>
+                <a href="{{ path('app_message_folder', {folder: 'inbox'}) }}"
+                   class="folder-link {% if currentFolder == 'inbox' %}folder-link--active{% endif %}"
+                   aria-current="{% if currentFolder == 'inbox' %}page{% endif %}"
+                   data-turbo-frame="message-list"
+                >
+                    {{ ux_icon('lucide:mail', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
+                    <span>Inbox</span>
+                    {% if unreadInboxCount > 0 %}
+                        <span class="badge badge--primary">{{ unreadInboxCount }}</span>
+                    {% endif %}
+                </a>
+            </li>
+            <li>
+                <a href="{{ path('app_message_folder', {folder: 'outbox'}) }}"
+                   class="folder-link {% if currentFolder == 'outbox' %}folder-link--active{% endif %}"
+                   aria-current="{% if currentFolder == 'outbox' %}page{% endif %}"
+                   data-turbo-frame="message-list"
+                >
+                    {{ ux_icon('lucide:send-horizontal', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
+                    <span>Sent</span>
+                </a>
+            </li>
+        </ul>
     </nav>
 
     <turbo-frame id="message-list" class="message-list-frame"">
-        {% if messages is not empty %}
-            {% include 'pages/message/_list_items.html.twig' with {messages: messages} %}
-        {% else %}
-            <div class="empty-state">
-                <p>No messages to display</p>
-            </div>
-        {% endif %}
+    {% if messages is not empty %}
+        {% include 'pages/message/_list_items.html.twig' with {messages: messages} %}
+    {% else %}
+        <div class="empty-state">
+            <p>No messages to display</p>
+        </div>
+    {% endif %}
     </turbo-frame>
 {% endblock %}
 

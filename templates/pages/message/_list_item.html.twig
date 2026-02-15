@@ -1,6 +1,6 @@
-{% set isRead = message.status is same as enum('App\\Enum\\MessageStatusEnum').UNREAD %}
+{% set isUnread = message.status is same as enum('App\\Enum\\MessageStatusEnum').UNREAD %}
 
-<article class="message-list-item {% if isRead %}message-list-item--unread{% endif %}">
+<article class="message-list-item {% if isUnread %}message-list-item--unread{% endif %}">
     <a href="{{ path('app_message_show', {id: message.id}) }}"
        class="message-list-item__link"
        data-turbo-frame="_top"
@@ -10,7 +10,7 @@
             <h3 class="message-list-item__subject">
                 {{ message.subject }}
             </h3>
-            {% if not isRead %}
+            {% if isUnread %}
                 <span class="badge badge--primary">New</span>
             {% endif %}
         </div>
