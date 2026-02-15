@@ -1,5 +1,18 @@
 :root[data-theme="dark"] {
-    // Background & text
+    // Semantic color system
+    --color-background: #1e1e1e;
+    --color-on-background: #e2e8f0;
+    --color-surface: #2d2d2d;
+    --color-on-surface: #e2e8f0;
+    --color-surface-variant: #252525;
+    --color-on-surface-variant: #cbd5e1;
+    --color-primary: #38bdf8;
+    --color-on-primary: #0f172a;
+    --color-primary-hover: #0ea5e9;
+    --color-border: #374151;
+    --color-outline: #38bdf8;
+
+    // Legacy variables (kept for backwards compatibility)
     --body-bg-color: #1e1e1e;
     --body-bg-image: url('../images/bg-dark-tile.png');
     --body-bg-repeat: repeat;

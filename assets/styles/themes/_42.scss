@@ -1,9 +1,24 @@
 :root[data-theme="42"] {
+    // Semantic color system (mixed theme: dark body, light components)
+    --color-background: #323333;        // Dark body background
+    --color-on-background: white;       // Light text on dark body
+    --color-surface: #ffffff;           // Light component backgrounds (tables/cards/forms)
+    --color-on-surface: #333;           // Dark text on light components ✅ FIXES READABILITY
+    --color-surface-variant: #f5f5f5;   // Slightly gray surfaces
+    --color-on-surface-variant: #555;   // Dark text on variant surfaces
+    --color-primary: #c84015;
+    --color-on-primary: white;
+    --color-primary-hover: #a33311;
+    --color-border: #c84015;
+    --color-outline: #c84015;
+
+    // Legacy variables (kept for backwards compatibility)
     --body-bg-color: #323333;
     --body-bg-image: url('../images/bg-dark.png');
     --body-bg-repeat: repeat;
     --body-bg-attachment: fixed;
     --text-color: white;
+    --font-family: Verdana, "Lucida Grande", Lucida, sans-serif;
 
     // Navigation
     --nav-bg-color: #ddd;

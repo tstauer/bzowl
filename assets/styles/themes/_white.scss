@@ -1,4 +1,11 @@
 :root[data-theme="white"] {
+    // Semantic color system
+    --color-background: #fafafa;
+    --color-on-background: black;
+    --color-surface: white;
+    --color-on-surface: black;
+
+    // Legacy variables
     --body-bg-color: #fafafa;
     --text-color: black;
 }

@@ -1,3 +1,26 @@
+// Semantic Color System (Material Design 3 inspired)
+// Themes override these to create their visual identity
+:root {
+    // Surface hierarchy
+    --color-background: white;           // Page/body background
+    --color-surface: white;              // Cards, tables, forms, dialogs
+    --color-surface-variant: #f8f9fa;    // Headers, footers, striped rows
+
+    // Text on surfaces (ensures proper contrast)
+    --color-on-background: #1e293b;      // Text on page background
+    --color-on-surface: #1e293b;         // Text on cards/tables/forms
+    --color-on-surface-variant: #475569; // Subdued text on variant surfaces
+
+    // Interaction colors
+    --color-primary: #3b82f6;            // Brand/accent color
+    --color-on-primary: white;           // Text on primary buttons/elements
+    --color-primary-hover: #2563eb;      // Primary hover state
+
+    // Borders and outlines
+    --color-border: #e5e7eb;             // Dividers and borders
+    --color-outline: #3b82f6;            // Focus outlines and highlights
+}
+
 // Spacing scale (8px base)
 :root {
     --space-1: 0.25rem;  // 4px

@@ -7,7 +7,7 @@
     margin-block-end: var(--space-2);
     font-size: var(--text-sm);
     font-weight: var(--font-medium);
-    color: var(--label-color, var(--text-color));
+    color: var(--label-color, var(--color-on-surface, var(--text-color)));
 }
 
 .form-input,
@@ -18,9 +18,9 @@
     padding: var(--space-3) var(--space-4);
     font-size: var(--text-base);
     line-height: var(--leading-normal);
-    color: var(--input-text-color, var(--text-color));
-    background-color: var(--input-bg, white);
-    border: 1px solid var(--input-border-color, var(--border-color, #d1d5db));
+    color: var(--input-text-color, var(--color-on-surface, var(--text-color)));
+    background-color: var(--input-bg, var(--color-surface, white));
+    border: 1px solid var(--input-border-color, var(--color-border, #d1d5db));
     border-radius: var(--radius-md);
     transition: all var(--transition-fast);
 

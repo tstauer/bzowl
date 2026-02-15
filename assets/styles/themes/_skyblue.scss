@@ -1,5 +1,18 @@
 :root, :root[data-theme="skyblue"] {
-    // Background & text
+    // Semantic color system
+    --color-background: rgb(135, 206, 235);
+    --color-on-background: #1e293b;
+    --color-surface: #ffffff;
+    --color-on-surface: #1e293b;
+    --color-surface-variant: #f8fafc;
+    --color-on-surface-variant: #475569;
+    --color-primary: #0284c7;
+    --color-on-primary: white;
+    --color-primary-hover: #0369a1;
+    --color-border: #cbd5e1;
+    --color-outline: #0284c7;
+
+    // Legacy variables (kept for backwards compatibility)
     --body-bg-color: rgb(135, 206, 235);
     --text-color: #1e293b;
     --heading-color: #0f172a;

@@ -9,34 +9,35 @@
     width: 100%;
     border-collapse: collapse;
     font-size: var(--text-base);
-    background-color: var(--table-bg, var(--card-bg, white));
+    background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
+    color: var(--color-on-surface, var(--text-color));
 
     caption {
         padding: var(--space-4);
         font-size: var(--text-lg);
         font-weight: var(--font-semibold);
         text-align: start;
-        color: var(--heading-color, var(--text-color));
-        background-color: var(--table-caption-bg, var(--card-bg, white));
-        border-bottom: 2px solid var(--table-border-color, var(--border-color, #e5e7eb));
+        color: var(--heading-color, var(--color-on-surface, var(--text-color)));
+        background-color: var(--table-caption-bg, var(--card-bg, var(--color-surface, white)));
+        border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
     }
 
     thead {
-        background-color: var(--table-header-bg, rgba(0, 0, 0, 0.02));
-        border-bottom: 2px solid var(--table-border-color, var(--border-color, #e5e7eb));
+        background-color: var(--table-header-bg, var(--color-surface-variant, rgba(0, 0, 0, 0.02)));
+        border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
     }
 
     th {
         padding: var(--space-3) var(--space-4);
         font-weight: var(--font-semibold);
         text-align: start;
-        color: var(--table-header-color, var(--text-color));
+        color: var(--table-header-color, var(--color-on-surface, var(--text-color)));
         white-space: nowrap;
     }
 
     td {
         padding: var(--space-3) var(--space-4);
-        border-top: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+        border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
     }
 
     tbody tr {

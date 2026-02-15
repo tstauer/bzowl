@@ -1,4 +1,18 @@
 :root[data-theme="6x7"] {
+    // Semantic color system (mixed theme: dark body, light components)
+    --color-background: #323333;        // Dark body background
+    --color-on-background: white;       // Light text on dark body
+    --color-surface: #ffffff;           // Light component backgrounds (tables/cards/forms)
+    --color-on-surface: #333;           // Dark text on light components ✅ FIXES READABILITY
+    --color-surface-variant: #f5f5f5;   // Slightly gray surfaces
+    --color-on-surface-variant: #555;   // Dark text on variant surfaces
+    --color-primary: #4a9eff;
+    --color-on-primary: white;
+    --color-primary-hover: #2b7fd9;
+    --color-border: #ddd;
+    --color-outline: #4a9eff;
+
+    // Legacy variables (kept for backwards compatibility)
     --body-bg-color: #323333;
     --body-bg-image: url('../images/bg-dark.png');
     --body-bg-repeat: repeat;

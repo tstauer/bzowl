@@ -1,5 +1,18 @@
 :root[data-theme="simple-orange"] {
-    // Background & text
+    // Semantic color system
+    --color-background: #fffaf5;
+    --color-on-background: #4a3b32;
+    --color-surface: #ffffff;
+    --color-on-surface: #4a3b32;
+    --color-surface-variant: #fef8f0;
+    --color-on-surface-variant: #5a4b42;
+    --color-primary: #e79920;
+    --color-on-primary: white;
+    --color-primary-hover: #d68a1d;
+    --color-border: #ebdccb;
+    --color-outline: #e79920;
+
+    // Legacy variables (kept for backwards compatibility)
     --body-bg-color: #fffaf5;
     --body-bg-image: none;
     --body-bg-repeat: repeat;
