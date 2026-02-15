@@ -1,24 +1,11 @@
-@use "pages/team";
-
-// see ThemeEnum in PHP for allowed themes (skyblue is default)
-:root, :root[data-theme="skyblue"] {
-    --body-bg-color: skyblue;
-}
-:root[data-theme="snow"] {
-    --body-bg-color: #fafafa;
-    --body-bg-image: url('../images/bg-snow.png');
-}
-:root[data-theme="dark"] {
-    --body-bg-color: rgb(30, 30, 30);
-    --body-bg-image: url('../images/bg-dark.png');
-    --text-color: white;
-}
+@use "themes/_all.scss";
+@use "pages/team.scss";
 
 body {
     background-color: var(--body-bg-color, white);
     background-image: var(--body-bg-image, none);
-    //background-repeat: var(--body-bg-repeat, repeat);
-    //background-attachment: var(--body-bg-attachment, scroll);
+    background-repeat: var(--body-bg-repeat, repeat);
+    background-attachment: var(--body-bg-attachment, scroll);
     color: var(--text-color, black);
+    font-family: var(--font-family, "Helvetica Neue", Arial, Helvetica, Geneva), sans-serif;
 }
-

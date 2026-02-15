@@ -1,0 +1,18 @@
+:root[data-theme="simple-orange"] {
+    --font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    // Cozy Orange Palette
+    --body-bg-color: #fffaf5;       // Very pale warm cream (safer than pure white)
+    --text-color: #4a3b32;          // Dark brown-grey (softer than black)
+
+    // Optional Accent Colors for usage in components
+    --color-primary: #e79920;       // The original orange from the old theme
+    --color-primary-hover: #d68a1d; // Slightly darker for hover states
+    --color-secondary: #fbe6d4;     // Soft apricot for backgrounds/panels
+    --border-color: #ebdccb;        // Warm beige for borders
+
+    // Reset background properties to defaults
+    --body-bg-image: none;
+    --body-bg-repeat: repeat;
+    --body-bg-attachment: scroll;
+}

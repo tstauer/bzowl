@@ -5,8 +5,13 @@ namespace App\Enum;
 enum ThemeEnum: string
 {
     case DARK = 'dark';
-    case LIGHT_BLUE = 'skyblue';
+    case SIX_TIMES_SEVEN = '6x7';
+    case FORTY_TWO = '42';
     case SNOW = 'snow';
+    case WHITE = 'white';
+    case LIGHT_BLUE = 'skyblue';
+    case EGG_SHELL = 'eggshell';
+    case SIMPLE_ORANGE = 'simple-orange';
 
     public static function getDefault(): self
     {
