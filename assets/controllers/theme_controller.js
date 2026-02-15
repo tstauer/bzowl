@@ -21,7 +21,9 @@ export default class extends Controller {
         Cookies.set('theme', theme, {
             expires: 365,
             path: '/',
-            sameSite: 'strict'
+            // BZBB redirects after a successful login.
+            // Value "strict" means the cookie would be missing on the redirect.
+            sameSite: 'Lax'
         });
     }
 }

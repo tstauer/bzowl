@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-{% set userTheme=theme_current() %}
-<html lang="en" data-theme="{{ userTheme|escape('html_attr') }}">
+<html lang="en" data-theme="{{ theme_current()|escape('html_attr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,7 +34,10 @@
                             {% if app.user %}
                                 Hello {{ app.user.userIdentifier }}! (<a href="{{ path('app_logout') }}">Logout</a>)
                             {% else %}
-                                <a href="{{ path('app_login') }}">Login</a>
+                                <a href="{{ path('app_login') }}" class="nav__user--login">
+                                    {{ ux_icon('lucide:log-in', {ariaHidden: 'true', height: '20', width: '20'}) }}
+                                    <span>Login</span>
+                                </a>
                             {% endif %}
                         </li>
                     {% endblock %}

@@ -137,9 +137,116 @@
     line-height: 1;
     border-radius: var(--radius-full);
     white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
 
     &--primary {
         background-color: var(--color-primary);
         color: var(--color-on-primary);
+
+        &:hover {
+            background-color: var(--color-primary-hover);
+            color: var(--color-on-primary);
+        }
+    }
+
+    &--info {
+        background-color: var(--color-surface-variant);
+        color: var(--color-on-surface-variant);
+
+        &:hover {
+            background-color: var(--color-border);
+            color: var(--color-on-surface);
+        }
+    }
+}
+
+// Message View (Individual Message Display)
+.message-view {
+    &__header {
+        padding: var(--space-6);
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    &__subject {
+        margin: 0 0 var(--space-4) 0;
+        font-size: var(--text-2xl);
+        font-weight: var(--font-bold);
+        color: var(--color-on-surface);
+    }
+
+    &__meta {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        font-size: var(--text-sm);
+    }
+
+    &__sender,
+    &__recipients {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+    }
+
+    &__label {
+        font-weight: var(--font-semibold);
+        color: var(--color-on-surface-variant);
+        min-width: 3rem;
+    }
+
+    &__author {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-style: normal;
+        color: var(--color-on-surface);
+
+        strong {
+            font-weight: var(--font-semibold);
+        }
+    }
+
+    &__recipient-list {
+        display: inline;
+        color: var(--color-on-surface);
+    }
+
+    &__recipient {
+        color: var(--color-primary);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    &__date {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        color: var(--color-on-surface-variant);
+        font-size: var(--text-sm);
+
+        time {
+            color: inherit;
+        }
+    }
+
+    &__body {
+        padding: var(--space-6);
+        color: var(--color-on-surface);
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+
+    &__footer {
+        padding: var(--space-4) var(--space-6);
+        border-top: 1px solid var(--color-border);
+        background-color: var(--color-surface-variant);
+        display: flex;
+        gap: var(--space-3);
     }
 }

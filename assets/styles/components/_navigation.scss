@@ -50,7 +50,6 @@
         font-size: var(--nav-link-font-size, var(--text-base));
         font-weight: var(--nav-link-font-weight, var(--font-medium));
         color: var(--nav-link-color, var(--text-color));
-        //border-inline-start: 1px solid var(--nav-border-color, var(--border-color, #e5e7eb));
 
         a {
             padding: 0;
@@ -60,6 +59,16 @@
 
             &:hover {
                 background-color: transparent;
+            }
+        }
+
+        &--login {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-2);
+
+            svg {
+                flex-shrink: 0;
             }
         }
     }

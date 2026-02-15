@@ -42,7 +42,7 @@
         </ul>
     </nav>
 
-    <turbo-frame id="message-list" class="message-list-frame"">
+    <turbo-frame id="message-list" class="message-list-frame">
     {% if messages is not empty %}
         {% include 'pages/message/_list_items.html.twig' with {messages: messages} %}
     {% else %}
