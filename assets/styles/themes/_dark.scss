@@ -12,22 +12,13 @@
     --color-border: #374151;
     --color-outline: #38bdf8;
 
-    // Legacy variables (kept for backwards compatibility)
-    --body-bg-color: #1e1e1e;
-    --body-bg-image: url('../images/bg-dark-tile.png');
-    --body-bg-repeat: repeat;
-    --text-color: #e2e8f0;
-    --heading-color: #f1f5f9;
+    // Background properties (theme-specific)
+    --background-image: url('../images/bg-dark-tile.png');
+    --background-repeat: repeat;
+
+    // Typography
     --font-family: "Verdana", sans-serif;
-
-    // Primary colors
-    --primary-color: #38bdf8;
-    --primary-hover-color: #0ea5e9;
-    --focus-color: #38bdf8;
-
-    // Borders
-    --border-color: #374151;
-    --border-hover-color: #4b5563;
+    --heading-color: #f1f5f9;
 
     // Links
     --link-color: #38bdf8;

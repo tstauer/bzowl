@@ -19,9 +19,9 @@
             <h1 class="card__title">{{ user.username }}</h1>
         </div>
         <div class="card__body">
-            <dl style="display: grid; grid-template-columns: auto 1fr; gap: var(--space-3) var(--space-6); align-items: baseline;">
-                <dt style="font-weight: var(--font-semibold);">Team:</dt>
-                <dd style="margin: 0;">
+            <dl class="dl-grid">
+                <dt>Team:</dt>
+                <dd>
                     {% if user.teamId %}
                         <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
                     {% else %}
@@ -30,23 +30,23 @@
                 </dd>
 
                 {% if user.location %}
-                    <dt style="font-weight: var(--font-semibold);">Location:</dt>
-                    <dd style="margin: 0;">{{ user.location }}</dd>
+                    <dt>Location:</dt>
+                    <dd>{{ user.location }}</dd>
                 {% endif %}
 
                 {% if user.timezone %}
-                    <dt style="font-weight: var(--font-semibold);">Timezone:</dt>
-                    <dd style="margin: 0;">{{ user.timezone }}</dd>
+                    <dt>Timezone:</dt>
+                    <dd>{{ user.timezone }}</dd>
                 {% endif %}
 
                 {% if user.description %}
-                    <dt style="font-weight: var(--font-semibold);">Description:</dt>
-                    <dd style="margin: 0; white-space: pre-wrap;">{{ user.description }}</dd>
+                    <dt>Description:</dt>
+                    <dd class="pre-wrap">{{ user.description }}</dd>
                 {% endif %}
 
                 {% if user.adminComments %}
-                    <dt style="font-weight: var(--font-semibold);">Admin Comments:</dt>
-                    <dd style="margin: 0; white-space: pre-wrap;">{{ user.adminComments }}</dd>
+                    <dt>Admin Comments:</dt>
+                    <dd class="pre-wrap">{{ user.adminComments }}</dd>
                 {% endif %}
             </dl>
         </div>

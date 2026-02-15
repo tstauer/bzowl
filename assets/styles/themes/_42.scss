@@ -3,7 +3,7 @@
     --color-background: #323333;        // Dark body background
     --color-on-background: white;       // Light text on dark body
     --color-surface: #ffffff;           // Light component backgrounds (tables/cards/forms)
-    --color-on-surface: #333;           // Dark text on light components ✅ FIXES READABILITY
+    --color-on-surface: #333;           // Dark text on light components
     --color-surface-variant: #f5f5f5;   // Slightly gray surfaces
     --color-on-surface-variant: #555;   // Dark text on variant surfaces
     --color-primary: #c84015;
@@ -12,20 +12,28 @@
     --color-border: #c84015;
     --color-outline: #c84015;
 
-    // Legacy variables (kept for backwards compatibility)
-    --body-bg-color: #323333;
-    --body-bg-image: url('../images/bg-dark.png');
-    --body-bg-repeat: repeat;
-    --body-bg-attachment: fixed;
-    --text-color: white;
+    // Background properties (theme-specific)
+    --background-image: url('../images/bg-dark.png');
+    --background-repeat: repeat;
+    --background-attachment: fixed;
+
+    // Typography
     --font-family: Verdana, "Lucida Grande", Lucida, sans-serif;
+
+    // Buttons
+    --btn-secondary-bg: #f5f5f5;
+    --btn-secondary-text: #333;
+    --btn-secondary-border: #ddd;
+    --btn-secondary-hover-bg: #e5e5e5;
+    --btn-secondary-hover-border: #ccc;
+    --btn-secondary-hover-text: #333;
 
     // Navigation
     --nav-bg-color: #ddd;
     --nav-border-radius: 1em;
     --nav-border-color: #c84015;
-    --nav-padding: 0.5em 1em;
-    --nav-margin: 0;
+    --nav-padding: 0 1em;
+    --nav-margin: 0 0 1em 0;
     --nav-link-font-size: 1.2em;
     --nav-link-font-weight: var(--font-bold);
     --nav-link-color: #838499;

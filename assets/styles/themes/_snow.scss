@@ -5,11 +5,9 @@
     --color-surface: white;
     --color-on-surface: black;
 
-    // Legacy variables
-    --body-bg-color: #fafafa;
+    // Background properties (theme-specific)
     /* noinspection CssUnknownTarget */
-    --body-bg-image: url('../images/bg-snow.png');
-    --body-bg-repeat: repeat;
-    --body-bg-attachment: scroll;
-    --text-color: black;
+    --background-image: url('../images/bg-snow.png');
+    --background-repeat: repeat;
+    --background-attachment: scroll;
 }

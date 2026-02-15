@@ -12,11 +12,25 @@
     --color-border: #ddd;
     --color-outline: #4a9eff;
 
-    // Legacy variables (kept for backwards compatibility)
-    --body-bg-color: #323333;
-    --body-bg-image: url('../images/bg-dark.png');
-    --body-bg-repeat: repeat;
-    --body-bg-attachment: fixed;
-    --text-color: white;
+    // Background properties (theme-specific)
+    --background-image: url('../images/bg-dark.png');
+    --background-repeat: repeat;
+    --background-attachment: fixed;
+
+    // Typography
     --font-family: "Helvetica Neue", Arial, Helvetica, Geneva, sans-serif;
+
+    // Buttons
+    --btn-secondary-text: #e2e8f0;
+    --btn-secondary-border: #ddd;
+    --btn-secondary-hover-bg: #333333;
+    --btn-secondary-hover-border: #4b5563;
+
+    // Navigation
+    --nav-border-color: #ddd;
+    --nav-link-color: #e2e8f0;
+    --nav-link-hover-bg: #333333;
+    --nav-link-hover-color: #38bdf8;
+    --nav-link-active-bg: #38bdf8;
+    --nav-link-active-color: #0f172a;
 }

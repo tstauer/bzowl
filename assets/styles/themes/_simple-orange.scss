@@ -12,23 +12,14 @@
     --color-border: #ebdccb;
     --color-outline: #e79920;
 
-    // Legacy variables (kept for backwards compatibility)
-    --body-bg-color: #fffaf5;
-    --body-bg-image: none;
-    --body-bg-repeat: repeat;
-    --body-bg-attachment: scroll;
-    --text-color: #4a3b32;
-    --heading-color: #3a2b22;
+    // Background properties (theme-specific)
+    --background-image: none;
+    --background-repeat: repeat;
+    --background-attachment: scroll;
+
+    // Typography
     --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
-    // Primary colors
-    --primary-color: #e79920;
-    --primary-hover-color: #d68a1d;
-    --focus-color: #e79920;
-
-    // Borders
-    --border-color: #ebdccb;
-    --border-hover-color: #d9c7b0;
+    --heading-color: #3a2b22;
 
     // Links
     --link-color: #d68a1d;
