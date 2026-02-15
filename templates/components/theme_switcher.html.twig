@@ -1,0 +1,13 @@
+<div class="flex items-center gap-3 py-4">
+    <label for="theme-switcher" class="form-label m-0">Theme</label>
+    <select id="theme-switcher" class="form-select" style="width: auto;" data-controller="theme" data-action="change->theme#switch">
+        {% set userTheme = theme_current() %}
+        {% for theme in theme_choices() %}
+            <option value="{{ theme|escape('html_attr') }}"
+                    {% if userTheme is same as theme %}selected="selected"{% endif %}
+            >
+                {{ theme }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
