@@ -38,7 +38,8 @@ final class UserController extends AbstractController
         $this->denyAccessUnlessGranted(PermissionEnum::USER_VIEW->value, $userEntity);
         $canEdit = $this->isGranted(PermissionEnum::USER_EDIT->value, $userEntity);
         $canDelete = $this->isGranted(PermissionEnum::USER_DELETE->value, $userEntity);
-        $user = $this->userService->getViewData($userEntity);
+        $canViewAdminComments = $this->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value);
+        $user = $this->userService->getViewData($userEntity, $canViewAdminComments);
 
         return $this->render('pages/user/show.html.twig', [
             'user' => $user,

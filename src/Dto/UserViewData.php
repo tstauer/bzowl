@@ -16,6 +16,7 @@ final readonly class UserViewData
         public ?string $location,
         public ?string $timezone,
         public string $description,
+        public ?string $adminComments,
     ) {
     }
 }

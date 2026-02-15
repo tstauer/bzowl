@@ -3,47 +3,53 @@
 {% block title %}Show user{% endblock %}
 
 {% block content %}
-    <article class="user-view">
-        {% if canEdit or canDelete %}
-        <nav class="user-actions" aria-label="Player administration">
+    {% if canEdit or canDelete %}
+        <div class="flex gap-3 mb-6">
             {% if canEdit %}
-                <a class="btn action-create" role="button" href="{{ path('app_user_edit', {id: user.id}) }}">Edit</a>
+                <a class="btn btn--secondary" href="{{ path('app_user_edit', {id: user.id}) }}">Edit</a>
             {% endif %}
             {% if canDelete %}
-            <a class="btn action-delete" role="button" href="{{ path('app_user_delete', {id: user.id}) }}">
-                Delete player
-            </a>
+                <a class="btn btn--danger" href="{{ path('app_user_delete', {id: user.id}) }}">Delete</a>
             {% endif %}
-        </nav>
-        {% endif %}
+        </div>
+    {% endif %}
 
-        <header class="user-view-header">
-            <div class="user-view-avatar">
-                {# todo user avatar #}
-            </div>
-            <div class="user-view-name">
-                {{ user.username }}
-            </div>
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">{{ user.username }}</h1>
+        </div>
+        <div class="card__body">
+            <dl style="display: grid; grid-template-columns: auto 1fr; gap: var(--space-3) var(--space-6); align-items: baseline;">
+                <dt style="font-weight: var(--font-semibold);">Team:</dt>
+                <dd style="margin: 0;">
+                    {% if user.teamId %}
+                        <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
+                    {% else %}
+                        {{ user.teamName|default('(teamless)') }}
+                    {% endif %}
+                </dd>
 
-            <div class="user-view-team">
-                {% if user.teamId %}
-                    <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
-                {% else %}
-                    {{ user.teamName|default('(teamless)') }}
+                {% if user.location %}
+                    <dt style="font-weight: var(--font-semibold);">Location:</dt>
+                    <dd style="margin: 0;">{{ user.location }}</dd>
                 {% endif %}
-            </div>
-        </header>
-        <div class="user-view-description">
-            <div class="user-view-location">
-                {# todo user location #}
-            </div>
-            <div class="user-view-timezone">
-                {# todo user timezone and their current time #}
-            </div>
+
+                {% if user.timezone %}
+                    <dt style="font-weight: var(--font-semibold);">Timezone:</dt>
+                    <dd style="margin: 0;">{{ user.timezone }}</dd>
+                {% endif %}
+
+                {% if user.description %}
+                    <dt style="font-weight: var(--font-semibold);">Description:</dt>
+                    <dd style="margin: 0; white-space: pre-wrap;">{{ user.description }}</dd>
+                {% endif %}
+
+                {% if user.adminComments %}
+                    <dt style="font-weight: var(--font-semibold);">Admin Comments:</dt>
+                    <dd style="margin: 0; white-space: pre-wrap;">{{ user.adminComments }}</dd>
+                {% endif %}
+            </dl>
         </div>
-        <div class="user-view-content">
-            {# todo: user description #}
-        </div>
-    </article>
+    </div>
 {% endblock %}
 

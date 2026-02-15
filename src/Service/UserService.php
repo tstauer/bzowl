@@ -19,8 +19,10 @@ final readonly class UserService
 
     }
 
-    public function getViewData(UserEntity $userEntity): UserViewData
-    {
+    public function getViewData(
+        UserEntity $userEntity,
+        bool $includeAdminComments,
+    ): UserViewData {
         return new UserViewData(
             $userEntity->id,
             $userEntity->username,
@@ -31,6 +33,7 @@ final readonly class UserService
             $userEntity->location,
             $userEntity->timezone,
             $userEntity->description,
+            $includeAdminComments ? $userEntity->adminComments: null,
         );
     }
 
@@ -39,7 +42,7 @@ final readonly class UserService
         $users = $this->repository->findAllActive();
 
         return array_map(
-            fn(UserEntity $user) => $this->getViewData($user),
+            fn(UserEntity $user) => $this->getViewData($user, false),
             $users
         );
     }
