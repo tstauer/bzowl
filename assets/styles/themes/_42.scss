@@ -3,5 +3,15 @@
     --body-bg-image: url('../images/bg-dark.png');
     --body-bg-repeat: repeat;
     --body-bg-attachment: fixed;
-    --text-color: white;
+    --text-color: black;
+
+    // Navigation
+    --nav-bg-color: #ddd;
+    --nav-border-radius: 1em;
+    --nav-border-color: #c84015;
+    --nav-padding: 0.5em 1em;
+    --nav-margin: 0;
+    --nav-link-font-size: 1.2em;
+    --nav-link-font-weight: var(--font-bold);
+    --nav-link-color: #838499;
 }

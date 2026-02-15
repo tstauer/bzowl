@@ -9,7 +9,6 @@ use LogicException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
@@ -76,8 +75,6 @@ final class UserEditType extends AbstractType
                 'empty_data' => '',
             ]);
         }
-
-        $builder->add('save', SubmitType::class, ['label' => 'Update User']);
     }
 
     private function getAllowedStatuses(UserEntity $editedUser): array

@@ -2,9 +2,11 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    padding: var(--space-4) 0;
-    margin-block-end: var(--space-6);
+    padding: var(--nav-padding, var(--space-4) 0);
+    margin: var(--nav-margin, 0 0 var(--space-6) 0);
     border-bottom: 1px solid var(--nav-border-color, var(--border-color, #e5e7eb));
+    background-color: var(--nav-bg-color, transparent);
+    border-radius: var(--nav-border-radius, 0);
 
     ul {
         display: flex;
@@ -22,8 +24,8 @@
     .nav--item {
         display: block;
         padding: var(--space-3) var(--space-4);
-        font-size: var(--text-base);
-        font-weight: var(--font-medium);
+        font-size: var(--nav-link-font-size, var(--text-base));
+        font-weight: var(--nav-link-font-weight, var(--font-medium));
         color: var(--nav-link-color, var(--text-color));
         text-decoration: none;
         border-radius: var(--radius-md);
@@ -45,9 +47,10 @@
     .nav__user {
         margin-inline-start: auto;
         padding: var(--space-3) var(--space-4);
-        font-size: var(--text-base);
+        font-size: var(--nav-link-font-size, var(--text-base));
+        font-weight: var(--nav-link-font-weight, var(--font-medium));
         color: var(--nav-link-color, var(--text-color));
-        border-inline-start: 1px solid var(--nav-border-color, var(--border-color, #e5e7eb));
+        //border-inline-start: 1px solid var(--nav-border-color, var(--border-color, #e5e7eb));
 
         a {
             padding: 0;

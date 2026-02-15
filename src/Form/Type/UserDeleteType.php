@@ -4,7 +4,6 @@ namespace App\Form\Type;
 
 use App\Entity\UserEntity;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -19,7 +18,6 @@ final class UserDeleteType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder
-            ->add('confirm', SubmitType::class, ['label' => 'Confirm deletion']);
+        // No fields needed - just a confirmation form
     }
 }

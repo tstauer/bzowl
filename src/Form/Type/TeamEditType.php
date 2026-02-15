@@ -7,7 +7,6 @@ use App\Entity\UserEntity;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
@@ -30,7 +29,6 @@ final class TeamEditType extends AbstractType
             ->add('owner', EntityType::class, ['class' => UserEntity::class, 'choice_label' => 'username'])
             ->add('logoUrl', UrlType::class, ['default_protocol' => 'https', 'required' => false])
             ->add('isPubliclyJoinable', CheckboxType::class)
-            ->add('rawDescription', TextareaType::class, ['attr' => ['maxlength' => 5000]])
-            ->add('save', SubmitType::class);
+            ->add('rawDescription', TextareaType::class, ['attr' => ['maxlength' => 5000]]);
     }
 }

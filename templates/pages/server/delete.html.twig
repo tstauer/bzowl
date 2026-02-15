@@ -3,28 +3,43 @@
 {% block title %}Delete server{% endblock %}
 
 {% block content %}
-    <h1>Delete server from the list</h1>
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">Delete server from the list</h1>
+        </div>
+        <div class="card__body">
+            <p class="mb-6">Are you sure you want to delete this server? This action cannot be undone.</p>
 
-    <table>
-        <thead>
-        <tr>
-            <th>Name</th>
-            <th>Owner</th>
-            <th>Server</th>
-            <th>Players</th>
-            <th>Last Update</th>
-        </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{{ server.name }}</td>
-                <td>{{ server.owner }}</td>
-                <td>{{ server.host }}:{{ server.port }}</td>
-                <td>{{ server.currentPlayers }}</td>
-                <td>{{ server.lastPlayerUpdate ?? 'Never' }}</td>
-            </tr>
-        </tbody>
-    </table>
+            <div class="table-wrapper mb-6">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Owner</th>
+                        <th>Server</th>
+                        <th>Players</th>
+                        <th>Last Update</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>{{ server.name }}</td>
+                            <td>{{ server.owner }}</td>
+                            <td>{{ server.host }}:{{ server.port }}</td>
+                            <td>{{ server.currentPlayers }}</td>
+                            <td>{{ server.lastPlayerUpdate ?? 'Never' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-    {{ form(form) }}
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--danger">Delete Server</button>
+                    <a href="{{ path('app_server_list') }}" class="btn btn--secondary">Cancel</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
 {% endblock %}

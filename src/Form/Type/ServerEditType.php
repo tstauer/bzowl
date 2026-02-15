@@ -5,7 +5,6 @@ namespace App\Form\Type;
 use App\Entity\ServerEntity;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -25,7 +24,6 @@ final class ServerEditType extends AbstractType
             ->add('name', TextType::class, ['attr' => ['maxlength' => 100]])
             ->add('owner', TextType::class, ['attr' => ['maxlength' => 180]])
             ->add('host', TextType::class, ['attr' => ['maxlength' => 255]])
-            ->add('port', IntegerType::class)
-            ->add('save', SubmitType::class);
+            ->add('port', IntegerType::class);
     }
 }
