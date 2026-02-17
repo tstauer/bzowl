@@ -20,7 +20,6 @@
                 <a href="{{ path('app_message_folder', {folder: 'inbox'}) }}"
                    class="folder-link {% if currentFolder == 'inbox' %}folder-link--active{% endif %}"
                    aria-current="{% if currentFolder == 'inbox' %}page{% endif %}"
-                   data-turbo-frame="message-list"
                 >
                     {{ ux_icon('lucide:mail', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
                     <span>Inbox</span>
@@ -33,7 +32,6 @@
                 <a href="{{ path('app_message_folder', {folder: 'outbox'}) }}"
                    class="folder-link {% if currentFolder == 'outbox' %}folder-link--active{% endif %}"
                    aria-current="{% if currentFolder == 'outbox' %}page{% endif %}"
-                   data-turbo-frame="message-list"
                 >
                     {{ ux_icon('lucide:send-horizontal', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
                     <span>Sent</span>

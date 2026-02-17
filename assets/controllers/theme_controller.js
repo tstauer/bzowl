@@ -22,7 +22,7 @@ export default class extends Controller {
             expires: 365,
             path: '/',
             // BZBB redirects after a successful login.
-            // Value "strict" means the cookie would be missing on the redirect.
+            // Using "strict" as the value would mean the cookie would be missing on the redirect.
             sameSite: 'Lax'
         });
     }

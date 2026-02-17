@@ -13,6 +13,7 @@ services:
         bind:
             # permissions for not logged-in users (roles are not supported)
             $anonPermissions:
+                - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
                 - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
                 - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
             # permissions and roles by BZFlag PhpBB groups
@@ -21,12 +22,15 @@ services:
                 'GU-LEAGUE.ADMINS':
                     roles: [ 'ROLE_USER', 'ROLE_ADMIN' ]
                     permissions:
-                        - 'allow_edit_match'
                         - 'allow_add_news'
                         - !php/enum App\Enum\PermissionEnum::SERVER_ADD->value
                         - !php/enum App\Enum\PermissionEnum::SERVER_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::SERVER_EDIT->value
                         - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
                         - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
@@ -46,6 +50,9 @@ services:
                         permissions:
                             - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
                             - 'allow_edit_match'
+                            - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::MATCH_CREATE->value
+                            - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
                             - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
                             - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
                             - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
@@ -60,6 +67,7 @@ services:
                         roles: [ 'ROLE_USER','ROLE_VERIFIED' ]
                         permissions:
                             - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
+                            - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
                             - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
                             - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
                             - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value

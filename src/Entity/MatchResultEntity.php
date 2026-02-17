@@ -16,7 +16,7 @@ class MatchResultEntity
 
     #[ORM\ManyToOne(inversedBy: 'results')]
     #[ORM\JoinColumn(nullable: false)]
-    public ?MatchesEntity $match = null;
+    public ?MatchEntity $match = null;
 
     #[ORM\ManyToOne(inversedBy: 'matchHistory')]
     #[ORM\JoinColumn(nullable: false)]

@@ -3,7 +3,20 @@
 {% block title %}Create team{% endblock %}
 
 {% block content %}
-    {{ form(form) }}
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">Create team</h1>
+        </div>
+        <div class="card__body">
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">Create Team</button>
+                    <a href="{{ path('app_team_list') }}" class="btn btn--secondary">Cancel</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
 {% endblock %}
 
 

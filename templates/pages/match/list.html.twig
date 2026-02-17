@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Matches{% endblock %}
+
+{% block content %}
+    <div class="flex gap-3 mb-6">
+        {% if canCreateMatch %}
+            <a href="{{ path('app_match_create') }}" class="btn btn--primary">Create Match</a>
+        {% endif %}
+    </div>
+
+    {% if matches %}
+        <div class="table-wrapper">
+            <table class="table table--responsive">
+                <caption>Recent matches</caption>
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Teams</th>
+                    <th>Score</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for match in matches %}
+                    <tr>
+                        <td data-label="Date">{{ match.timestamp|date('Y-m-d H:i') }}</td>
+                        <td data-label="Teams">
+                            {% for result in match.matchResults %}
+                                <a href="{{ path('app_team_show', {'id': result.teamId}) }}">
+                                    {{ result.teamName }}
+                                </a>
+                                {% if not loop.last %} <span>vs</span> {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td data-label="Score">
+                            {% for result in match.matchResults %}
+                                {{ result.score }}
+                                {% if not loop.last %} - {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>
+                            <a href="{{ path('app_match_show', {'id': match.id}) }}" class="btn btn--sm btn--secondary">View</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>No matches were found. Be the first to play a match!</p>
+    {% endif %}
+
+{% endblock %}

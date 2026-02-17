@@ -1,11 +1,13 @@
-{% macro menu_item(label, route_name, permission = null) %}
+{% macro menu_item(label, route_name, permission = null, active_routes = []) %}
     {# Check if we should show this item #}
     {% if permission is null or is_granted(permission) %}
-        {# Check if this is the current page #}
-        {% set is_active = app.request.attributes.get('_route') == route_name %}
+        {# Check if this is the current page or a related page #}
+        {% set current_route = app.request.attributes.get('_route') %}
+        {% set is_exact_match = current_route == route_name %}
+        {% set is_active = is_exact_match or current_route in active_routes %}
 
         <li>
-            <a class="nav--item" href="{{ path(route_name) }}" {{ is_active ? 'aria-current="page"' : '' }}>
+            <a class="nav--item {{ is_active ? 'is-active' : '' }}" href="{{ path(route_name) }}" {{ is_exact_match ? 'aria-current="page"' : '' }}>
                 {{ label }}
             </a>
         </li>

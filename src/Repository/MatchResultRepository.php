@@ -3,7 +3,6 @@
 namespace App\Repository;
 
 use App\Entity\MatchResultEntity;
-use App\Entity\TeamEntity;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;

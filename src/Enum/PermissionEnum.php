@@ -36,6 +36,12 @@ enum PermissionEnum: string
     case USER_DISABLE = 'allow_user_disable';
     case USER_ENABLE = 'allow_user_enable';
 
+    // match permissions
+    case MATCH_VIEW = 'allow_match_view';
+    case MATCH_CREATE = 'allow_match_create';
+    case MATCH_EDIT = 'allow_match_edit';
+    case MATCH_DELETE = 'allow_match_delete';
+
     // message permissions
     case MESSAGE_VIEW = 'allow_message_view';
     case MESSAGE_CREATE = 'allow_message_create';
