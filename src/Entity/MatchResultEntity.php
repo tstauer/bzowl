@@ -27,4 +27,10 @@ class MatchResultEntity
 
     #[ORM\Column(length: 20, nullable: true)]
     public ?string $teamColor = null;
+
+    #[ORM\Column]
+    public int $oldRating = 0;
+
+    #[ORM\Column]
+    public int $newRating = 0;
 }

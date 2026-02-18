@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Match{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">Edit Match</h1>
+        </div>
+        <div class="card__body">
+            {{ form_start(form) }}
+                {{ form_row(form.timestamp) }}
+                {{ form_row(form.duration) }}
+
+                <div class="form-group match-results-collection"
+                     data-controller="collection"
+                     data-collection-prototype-value="{{ form_widget(form.results.vars.prototype)|e('html_attr') }}"
+                     data-collection-min-value="{{ form.results.vars.attr['data-collection-min-value'] }}"
+                     data-collection-max-value="{{ form.results.vars.attr['data-collection-max-value'] }}">
+                    {{ form_label(form.results) }}
+                    <div data-collection-target="list">
+                        {% for result in form.results %}
+                            <div class="match-result-item">
+                                {{ form_widget(result) }}
+                                <button type="button" class="btn btn--secondary btn--small" data-action="collection#removeItem">Remove Team</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn--secondary" data-action="collection#addItem">Add Team</button>
+                    {{ form_errors(form.results) }}
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">Save Changes</button>
+                    <a href="{{ path('app_match_show', {id: match.id}) }}" class="btn btn--secondary">Cancel</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

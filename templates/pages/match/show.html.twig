@@ -5,71 +5,15 @@
 {% block content %}
     <div class="flex gap-3 mb-6">
         <a href="{{ path('app_match_list') }}" class="btn btn--secondary">← Back to Matches</a>
+        {% if canEdit %}
+            <a class="btn btn--secondary" href="{{ path('app_match_edit', {id: match.id}) }}">Edit</a>
+        {% endif %}
+        {% if canDelete %}
+            <a class="btn btn--danger" href="{{ path('app_match_delete', {id: match.id}) }}">Delete</a>
+        {% endif %}
     </div>
 
-    <div class="card">
-        <div class="card__header">
-            <h2 class="card__title">Match Information</h2>
-        </div>
-        <div class="card__body">
-            <dl class="dl-grid">
-                <dt>Date & Time:</dt>
-                <dd>{{ match.timestamp|date('Y-m-d H:i:s T') }}</dd>
-
-                <dt>Duration:</dt>
-                <dd>
-                    {% set totalMinutes = (match.duration.h * 60) + match.duration.i %}
-                    {% if match.duration.h > 0 %}
-                        {{ match.duration.h }}h {{ match.duration.i }}m
-                    {% else %}
-                        {{ totalMinutes }} minutes
-                    {% endif %}
-                </dd>
-            </dl>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="card__header">
-            <h2 class="card__title">Results</h2>
-        </div>
-        <div class="card__body">
-            {% if match.matchResults is not empty %}
-                <table class="table table--responsive">
-                    <thead>
-                        <tr>
-                            <th>Team</th>
-                            <th>Score</th>
-                            <th>Color</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for result in match.matchResults|sort((a, b) => b.score <=> a.score) %}
-                            <tr>
-                                <td data-label="Team">
-                                    <a href="{{ path('app_team_show', {id: result.teamId}) }}">
-                                        {{ result.teamName }}
-                                    </a>
-                                </td>
-                                <td data-label="Score"><strong>{{ result.score }}</strong></td>
-                                <td data-label="Color">
-                                    {% if result.teamColor %}
-                                        <span class="badge" style="background-color: {{ result.teamColor }}; color: white;">
-                                            {{ result.teamColor }}
-                                        </span>
-                                    {% else %}
-                                        <em>—</em>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% else %}
-                <p><em>No results recorded for this match.</em></p>
-            {% endif %}
-        </div>
-    </div>
+    {% include 'pages/match/_match.html.twig' with {match: match} %}
 {% endblock %}
 
 

@@ -3,9 +3,7 @@
 namespace App\Form\Type;
 
 use App\Entity\MatchEntity;
-use DateInterval;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\DateIntervalType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -14,9 +12,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
-final class MatchCreateType extends AbstractType
+final class MatchEditType extends AbstractType
 {
-    private const MIN_TEAMS = 2;
+    public const MIN_TEAMS = 2;
     private const MAX_TEAMS = 2;
 
     public function configureOptions(OptionsResolver $resolver): void
