@@ -58,7 +58,7 @@ final readonly class UserService
         ]);
     }
 
-    public function deleteUser(UserEntity $editorUser, UserEntity $userEntity)
+    public function deleteUser(UserEntity $editorUser, UserEntity $userEntity): void
     {
         $team = $userEntity->team;
         if ($team instanceof TeamEntity) {
