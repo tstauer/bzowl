@@ -12,6 +12,7 @@ use App\Repository\TeamRepository;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -71,16 +72,17 @@ final readonly class TeamService
     public function deleteTeam(UserInterface $user, TeamEntity $teamEntity): void
     {
         if ($this->hasMatches($teamEntity)) {
-            throw new \LogicException('Teams with match history must be deactivated.');
+            throw new LogicException('Teams with match history must be deactivated instead of deleted.');
         }
 
         $this->clearMembership($teamEntity);
         $this->entityManager->remove($teamEntity);
         $this->entityManager->flush();
 
-        $this->logger->notice('Team {teamName} deleted', [
+        $this->logger->notice('Team {teamName} deleted by {userName}', [
             'teamName' => $teamEntity->name,
             'userId' => $user instanceof UserEntity ? $user->id : null,
+            'userName' => $user->getUserIdentifier(),
         ]);
     }
 
@@ -116,6 +118,13 @@ final readonly class TeamService
 
     public function reactivateTeam(UserEntity $actor, TeamEntity $teamEntity, UserEntity $newOwner): void
     {
+        if (!$teamEntity->isDeactivated) {
+            throw new LogicException('Only deactivated teams can be reactivated.');
+        }
+        if ($newOwner->team) {
+            throw new LogicException('Selected owner must be teamless.');
+        }
+
         $teamEntity->isDeactivated = false;
         $teamEntity->owner = $newOwner;
         $newOwner->team = $teamEntity;

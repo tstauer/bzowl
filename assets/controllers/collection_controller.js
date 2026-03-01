@@ -84,5 +84,10 @@ export default class extends Controller {
                 button.removeAttribute('aria-disabled');
             }
         });
+
+        if (this.minValue === this.maxValue) {
+            addButtons.forEach(button => button.setAttribute('hidden', ''));
+            removeButtons.forEach(button => button.setAttribute('hidden', ''));
+        }
     }
 }

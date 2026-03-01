@@ -46,7 +46,7 @@
                                     {% endif %}
                                     {% if team.hasMatches %}
                                         {% if team.canDeactivate %}
-                                            <a href="{{ path('app_team_deactivate', {'id': team.id}) }}" class="btn btn--sm btn--secondary">Deactivate</a>
+                                            <a href="{{ path('app_team_deactivate', {'id': team.id}) }}" class="btn btn--sm btn--danger">Deactivate</a>
                                         {% endif %}
                                     {% else %}
                                         {% if team.canDelete %}

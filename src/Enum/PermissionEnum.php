@@ -24,9 +24,13 @@ enum PermissionEnum: string
     case TEAM_VIEW = 'allow_team_view';
     case TEAM_CREATE = 'allow_team_create';
     case TEAM_EDIT = 'allow_team_edit';
+    case TEAM_JOIN = 'allow_team_join';
     case TEAM_DEACTIVATE = 'allow_team_deactivate';
     case TEAM_DELETE = 'allow_team_delete';
     case TEAM_REACTIVATE = 'allow_team_reactivate';
+    case TEAM_INVITE_CREATE = 'allow_team_invite_create';
+    case TEAM_INVITATION_VIEW = 'allow_team_invitation_view';
+    case TEAM_INVITATION_REVOKE = 'allow_team_invitation_revoke';
 
     // user permissions
     case USER_VIEW = 'allow_user_view';

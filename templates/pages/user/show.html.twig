@@ -3,8 +3,14 @@
 {% block title %}Show user{% endblock %}
 
 {% block content %}
-    {% if canEdit or canDelete %}
+    {% if canEdit or canDelete or canInvite %}
         <div class="flex gap-3 mb-6">
+            {% if canInvite %}
+                <form method="post" action="{{ path('app_user_invite', {id: user.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('invite' ~ user.id) }}">
+                    <button type="submit" class="btn btn--primary">Invite to Team</button>
+                </form>
+            {% endif %}
             {% if canEdit %}
                 <a class="btn btn--secondary" href="{{ path('app_user_edit', {id: user.id}) }}">Edit</a>
             {% endif %}

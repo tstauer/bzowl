@@ -3,111 +3,134 @@
 {% block title %}Team: {{ team.name }}{% endblock %}
 
 {% block content %}
-    {# Sidebar: Identity & Meta #}
-    <aside class="team-sidebar">
-        <div class="team-card">
-            <figure class="team-logo">
-                {% if team.logoUrl %}
-                    <img src="{{ team.logoUrl }}" alt="Logo of {{ team.name }}">
-                {% else %}
-                    {# Semantic placeholder, could be an SVG #}
-                    <div class="logo-placeholder" aria-label="No logo uploaded"></div>
+    {% if team.canEdit or team.canDelete or team.canDeactivate or canJoin or canLeave %}
+        <div class="flex gap-3 mb-6">
+            {% if canJoin %}
+                <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">Join Team</a>
+            {% endif %}
+            {% if canLeave %}
+                <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">Leave Team</a>
+            {% endif %}
+            {% if team.canEdit %}
+                <a class="btn btn--secondary" href="{{ path('app_team_edit', {id: team.id}) }}">Edit</a>
+            {% endif %}
+            {% if team.hasMatches %}
+                {% if team.canDeactivate %}
+                    <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">Deactivate</a>
                 {% endif %}
-            </figure>
-
-            <header>
-                <h1>{{ team.name }}</h1>
-                {% if team.ownerName %}
-                    <p class="team-captain">Captain: <strong>{{ team.ownerName }}</strong></p>
+            {% else %}
+                {% if team.canDelete %}
+                    <a class="btn btn--danger" href="{{ path('app_team_delete', {id: team.id}) }}">Delete</a>
                 {% endif %}
-            </header>
-
-            <dl class="team-stats">
-                <div class="stat">
-                    <dt>Score</dt>
-                    <dd>{{ team.score }}</dd>
-                </div>
-                <div class="stat">
-                    <dt>Members</dt>
-                    <dd>{{ team.memberCount }}</dd>
-                </div>
-            </dl>
-
-            {% if team.canEdit or team.canDelete or team.canDeactivate or canJoin or canLeave %}
-                <nav class="team-actions" aria-label="Team administration">
-                    {% if canJoin %}
-                        <a href="{{ path('app_team_join', {id: team.id}) }}" class="action-join">Join Team</a>
-                    {% endif %}
-                    {% if canLeave %}
-                        <a href="{{ path('app_team_leave', {id: team.id}) }}" class="action-leave">Leave Team</a>
-                    {% endif %}
-                    {% if team.canEdit %}
-                        <a href="{{ path('app_team_edit', {id: team.id}) }}" class="action-edit">Edit Team</a>
-                    {% endif %}
-                    {% if team.hasMatches %}
-                        {% if team.canDeactivate %}
-                            <a href="{{ path('app_team_deactivate', {id: team.id}) }}" class="action-delete">
-                                Deactivate Team
-                            </a>
-                        {% endif %}
-                    {% else %}
-                        {% if team.canDelete %}
-                            <a href="{{ path('app_team_delete', {id: team.id}) }}" class="action-delete">
-                                Delete Team
-                            </a>
-                        {% endif %}
-                    {% endif %}
-                </nav>
             {% endif %}
         </div>
+    {% endif %}
 
-        <div class="team-details">
-            <ul>
-                <li>
-                    <strong>Joining:</strong>
-                    {% if team.isPubliclyJoinable %}
-                        <span class="status-public">Public</span>
-                    {% else %}
-                        <span class="status-private">Invite Only</span>
-                    {% endif %}
-                </li>
-            </ul>
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">{{ team.name }}</h1>
         </div>
-    </aside>
+        <div class="card__body">
+            <dl class="dl-grid">
+                <dt>Captain:</dt>
+                <dd>
+                    {% if team.ownerName %}
+                        {{ team.ownerName }}
+                    {% else %}
+                        <em>(no captain)</em>
+                    {% endif %}
+                </dd>
 
-    {# Main Content #}
-    <div class="team-content">
-        <section class="team-about">
-            <header>
-                <h2>About Us</h2>
-            </header>
-            <article>
+                <dt>Score:</dt>
+                <dd>{{ team.score }}</dd>
+
+                <dt>Members:</dt>
+                <dd>{{ team.memberCount }}</dd>
+
+                <dt>Joining:</dt>
+                <dd>
+                    {% if team.isPubliclyJoinable %}
+                        Public
+                    {% else %}
+                        Invite Only
+                    {% endif %}
+                </dd>
+
                 {% if team.description %}
-                    {# The 'markdown-body' class is a common convention for scoped markdown styling #}
-                    <div class="markdown-body">
-                        {{ team.description|raw }}
-                    </div>
-                {% else %}
-                    <p><em>This team has not written a description yet.</em></p>
+                    <dt>Description:</dt>
+                    <dd class="pre-wrap">{{ team.description }}</dd>
                 {% endif %}
-            </article>
-        </section>
-
-        <section class="team-roster">
-            <header>
-                <h2>Roster</h2>
-            </header>
-            <ul class="roster-list">
-                {% set sortedMembers = team.members|sort((a, b) => b.isOwner <=> a.isOwner) %}
-                {% for member in sortedMembers %}
-                    <li class="member-item {% if member.isOwner %}is-captain{% endif %}">
-                        <span class="member-name">{{ member.username }}</span>
-                        {% if member.isOwner %}
-                            <span class="badge-captain" title="Team Captain">Captain</span>
-                        {% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
+            </dl>
+        </div>
     </div>
+
+    {% if team.members is not empty %}
+        <div class="card mt-6">
+            <div class="card__header">
+                <h2 class="card__title">Roster ({{ team.memberCount }})</h2>
+            </div>
+            <div class="card__body">
+                <ul class="list-disc pl-5">
+                    {% set sortedMembers = team.members|sort((a, b) => b.isOwner <=> a.isOwner) %}
+                    {% for member in sortedMembers %}
+                        <li>
+                            <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
+                            {% if member.isOwner %}
+                                <span class="badge badge--primary ml-2">Captain</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if pendingInvitations is not empty %}
+        <div class="card mt-6">
+            <div class="card__header">
+                <h2 class="card__title">Pending Invitations ({{ pendingInvitations|length }})</h2>
+            </div>
+            <div class="card__body">
+                <table class="table table table--responsive">
+                    <thead>
+                        <tr>
+                            <th>Invited User</th>
+                            <th>Invited By</th>
+                            <th>Date Sent</th>
+                            <th>Expires</th>
+                            {% if canInvite %}
+                                <th>Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invitation in pendingInvitations %}
+                            <tr>
+                                <td data-label="Invited User">
+                                    <a href="{{ path('app_user_show', {id: invitation.invitedUser.id}) }}">
+                                        {{ invitation.invitedUser.username }}
+                                    </a>
+                                </td>
+                                <td data-label="Invited By">
+                                    <a href="{{ path('app_user_show', {id: invitation.inviter.id}) }}">
+                                        {{ invitation.inviter.username }}
+                                    </a>
+                                </td>
+                                <td data-label="Date Sent">{{ invitation.createdAt|date('Y-m-d H:i') }}</td>
+                                <td data-label="Expires">{{ invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                                {% if canInvite %}
+                                    <td data-label="Actions">
+                                        <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}" class="inline">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('revoke' ~ invitation.id) }}">
+                                            <button type="submit" class="btn btn--danger btn--small">Revoke</button>
+                                        </form>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
 {% endblock %}

@@ -5,6 +5,7 @@ namespace App\Tests\Security;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Repository\TeamInvitationRepository;
 use App\Security\TeamVoter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +21,14 @@ class TeamVoterTest extends TestCase
         $token->method('getUser')->willReturn($user);
 
         return $token;
+    }
+
+    private function makeInvitationRepository(bool $hasInvitation = false): TeamInvitationRepository
+    {
+        $repository = $this->createStub(TeamInvitationRepository::class);
+        $repository->method('hasPendingInvitation')->willReturn($hasInvitation);
+
+        return $repository;
     }
 
     public static function provideViewDecisions(): array
@@ -84,6 +93,12 @@ class TeamVoterTest extends TestCase
         $otherOwner->id = 20;
         $otherTeam = new TeamEntity();
         $otherTeam->owner = $otherOwner;
+        $otherOwner->team = $otherTeam;
+
+        $member = new UserEntity();
+        $member->id = 30;
+        $member->team = $otherTeam;
+        $otherTeam->members->add($member);
 
         $userWithPermission = new UserEntity()->setPermissions([PermissionEnum::TEAM_EDIT->value]);
 
@@ -112,18 +127,231 @@ class TeamVoterTest extends TestCase
                 PermissionEnum::TEAM_EDIT->value,
                 VoterInterface::ACCESS_GRANTED,
             ],
+            'team member can view invitations' => [
+                $member,
+                $otherTeam,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'non-member cannot view invitations' => [
+                new UserEntity(),
+                $otherTeam,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'owner can view invitations' => [
+                $otherOwner,
+                $otherTeam,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
         ];
     }
 
     public static function provideUnhandledAttributeDecisions(): array
     {
         return [
-            'permission granted' => [
+            'permission explicitly denied' => [
                 new UserEntity()->setPermissions([PermissionEnum::TEAM_REACTIVATE->value]),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'permission denied by default' => [
+                new UserEntity(),
+                VoterInterface::ACCESS_DENIED,
+            ],
+        ];
+    }
+
+    public static function provideJoinDecisions(): array
+    {
+        $userWithTeam = new UserEntity();
+        $userWithTeam->id = 10;
+        $userWithTeam->team = new TeamEntity();
+
+        $userNoTeam = new UserEntity();
+        $userNoTeam->id = 15;
+
+        $publicTeam = new TeamEntity();
+        $publicTeam->isPubliclyJoinable = true;
+
+        $privateTeam = new TeamEntity();
+        $privateTeam->isPubliclyJoinable = false;
+
+        $deactivatedTeam = new TeamEntity();
+        $deactivatedTeam->isDeactivated = true;
+        $deactivatedTeam->isPubliclyJoinable = true;
+
+        $member = new UserEntity();
+        $member->id = 20;
+        $teamWithMember = new TeamEntity();
+        $teamWithMember->isPubliclyJoinable = true;
+        $teamWithMember->members->add($member);
+
+        return [
+            'anonymous denied' => [
+                null,
+                $publicTeam,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'user with team denied' => [
+                $userWithTeam,
+                $publicTeam,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'member of team denied' => [
+                $member,
+                $teamWithMember,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'public team without permission denied' => [
+                $userNoTeam,
+                $publicTeam,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'public team with permission allowed' => [
+                (clone $userNoTeam)->setPermissions([PermissionEnum::TEAM_JOIN->value]),
+                $publicTeam,
+                false,
                 VoterInterface::ACCESS_GRANTED,
             ],
-            'permission denied' => [
-                new UserEntity(),
+            'deactivated team without permission denied' => [
+                $userNoTeam,
+                $deactivatedTeam,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'deactivated team with permission denied' => [
+                (clone $userNoTeam)->setPermissions([PermissionEnum::TEAM_JOIN->value]),
+                $deactivatedTeam,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'private team without invitation and without permission denied' => [
+                $userNoTeam,
+                $privateTeam,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'private team without invitation but with permission denied' => [
+                (clone $userNoTeam)->setPermissions([PermissionEnum::TEAM_JOIN->value]),
+                $privateTeam,
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'private team with invitation but without permission denied' => [
+                $userNoTeam,
+                $privateTeam,
+                true,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'private team with invitation and permission allowed' => [
+                (clone $userNoTeam)->setPermissions([PermissionEnum::TEAM_JOIN->value]),
+                $privateTeam,
+                true,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
+    public static function provideInviteDecisions(): array
+    {
+        $owner = new UserEntity();
+        $owner->id = 10;
+        $ownedTeam = new TeamEntity();
+        $ownedTeam->owner = $owner;
+
+        $member = new UserEntity();
+        $member->id = 20;
+        $teamWithMember = new TeamEntity();
+        $teamWithMember->owner = $owner;
+        $teamWithMember->members->add($member);
+
+        $memberWithCreatePermission = new UserEntity();
+        $memberWithCreatePermission->id = 30;
+        $memberWithCreatePermission->setPermissions([PermissionEnum::TEAM_INVITE_CREATE->value]);
+        $teamWithCreatePermission = new TeamEntity();
+        $teamWithCreatePermission->owner = $owner;
+        $teamWithCreatePermission->members->add($memberWithCreatePermission);
+
+        $memberWithRevokePermission = new UserEntity();
+        $memberWithRevokePermission->id = 40;
+        $memberWithRevokePermission->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);
+        $teamWithRevokePermission = new TeamEntity();
+        $teamWithRevokePermission->owner = $owner;
+        $teamWithRevokePermission->members->add($memberWithRevokePermission);
+
+        $nonMember = new UserEntity();
+        $nonMember->id = 50;
+
+        return [
+            'owner can create invitations' => [
+                $owner,
+                $ownedTeam,
+                PermissionEnum::TEAM_INVITE_CREATE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'owner can view invitations' => [
+                $owner,
+                $ownedTeam,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'owner can revoke invitations' => [
+                $owner,
+                $ownedTeam,
+                PermissionEnum::TEAM_INVITATION_REVOKE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'member can view invitations' => [
+                $member,
+                $teamWithMember,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'member without permission cannot create invitations' => [
+                $member,
+                $teamWithMember,
+                PermissionEnum::TEAM_INVITE_CREATE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'member without permission cannot revoke invitations' => [
+                $member,
+                $teamWithMember,
+                PermissionEnum::TEAM_INVITATION_REVOKE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'member with create permission can create invitations' => [
+                $memberWithCreatePermission,
+                $teamWithCreatePermission,
+                PermissionEnum::TEAM_INVITE_CREATE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'member with revoke permission can revoke invitations' => [
+                $memberWithRevokePermission,
+                $teamWithRevokePermission,
+                PermissionEnum::TEAM_INVITATION_REVOKE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'non-member cannot view invitations' => [
+                $nonMember,
+                $teamWithMember,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'non-member cannot create invitations' => [
+                $nonMember,
+                $teamWithMember,
+                PermissionEnum::TEAM_INVITE_CREATE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'non-member cannot revoke invitations' => [
+                $nonMember,
+                $teamWithMember,
+                PermissionEnum::TEAM_INVITATION_REVOKE->value,
                 VoterInterface::ACCESS_DENIED,
             ],
         ];
@@ -131,7 +359,7 @@ class TeamVoterTest extends TestCase
 
     public function testVoteAbstainsWhenSubjectIsNotTeam(): void
     {
-        $voter = new TeamVoter([PermissionEnum::TEAM_VIEW->value]);
+        $voter = new TeamVoter([PermissionEnum::TEAM_VIEW->value], $this->makeInvitationRepository());
         $token = $this->makeToken(new UserEntity());
 
         $result = $voter->vote($token, new stdClass(), [PermissionEnum::TEAM_VIEW->value]);
@@ -142,7 +370,7 @@ class TeamVoterTest extends TestCase
     #[DataProvider('provideViewDecisions')]
     public function testViewDecisions(?UserEntity $user, array $anonPermissions, int $expected): void
     {
-        $voter = new TeamVoter($anonPermissions);
+        $voter = new TeamVoter($anonPermissions, $this->makeInvitationRepository());
         $token = $this->makeToken($user);
         $team = new TeamEntity();
 
@@ -154,7 +382,7 @@ class TeamVoterTest extends TestCase
     #[DataProvider('provideCreateDecisions')]
     public function testCreateDecisions(?UserEntity $user, int $expected): void
     {
-        $voter = new TeamVoter([]);
+        $voter = new TeamVoter([], $this->makeInvitationRepository());
         $token = $this->makeToken($user);
         $team = new TeamEntity();
 
@@ -166,7 +394,7 @@ class TeamVoterTest extends TestCase
     #[DataProvider('provideManageDecisions')]
     public function testManageDecisions(UserEntity $user, TeamEntity $team, string $attribute, int $expected): void
     {
-        $voter = new TeamVoter([]);
+        $voter = new TeamVoter([], $this->makeInvitationRepository());
         $token = $this->makeToken($user);
 
         $result = $voter->vote($token, $team, [$attribute]);
@@ -177,11 +405,33 @@ class TeamVoterTest extends TestCase
     #[DataProvider('provideUnhandledAttributeDecisions')]
     public function testUnhandledAttributeDecisions(UserEntity $user, int $expected): void
     {
-        $voter = new TeamVoter([]);
+        $voter = new TeamVoter([], $this->makeInvitationRepository());
         $token = $this->makeToken($user);
         $team = new TeamEntity();
 
         $result = $voter->vote($token, $team, [PermissionEnum::TEAM_REACTIVATE->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    #[DataProvider('provideJoinDecisions')]
+    public function testJoinDecisions(?UserEntity $user, TeamEntity $team, bool $hasInvitation, int $expected): void
+    {
+        $voter = new TeamVoter([], $this->makeInvitationRepository($hasInvitation));
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, $team, [PermissionEnum::TEAM_JOIN->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    #[DataProvider('provideInviteDecisions')]
+    public function testInviteDecisions(UserEntity $user, TeamEntity $team, string $attribute, int $expected): void
+    {
+        $voter = new TeamVoter([], $this->makeInvitationRepository());
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, $team, [$attribute]);
 
         $this->assertSame($expected, $result);
     }

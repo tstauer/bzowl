@@ -144,4 +144,17 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
         // If you store any temporary, sensitive data on the user, clear it here
     }
 
+    public function isTeamOwner(TeamEntity $team): bool
+    {
+        if (!$team->owner) {
+            return false;
+        }
+
+        return $this->id === $team->owner->id;
+    }
+
+    public function isMember(TeamEntity $team): bool
+    {
+        return $team->members->contains($this);
+    }
 }

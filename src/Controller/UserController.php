@@ -8,10 +8,13 @@ use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Form\Type\UserDeleteType;
 use App\Form\Type\UserEditType;
+use App\Message\InviteUserToTeamMessage;
+use App\Repository\TeamInvitationRepository;
 use App\Service\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class UserController extends AbstractController
@@ -34,6 +37,7 @@ final class UserController extends AbstractController
     #[Route('/users/{id}/show', name: 'app_user_show')]
     public function show(
         UserEntity $userEntity,
+        TeamInvitationRepository $invitationRepository,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::USER_VIEW->value, $userEntity);
         $canEdit = $this->isGranted(PermissionEnum::USER_EDIT->value, $userEntity);
@@ -41,10 +45,24 @@ final class UserController extends AbstractController
         $canViewAdminComments = $this->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value);
         $user = $this->userService->getViewData($userEntity, $canViewAdminComments);
 
+        // Check if the current user can invite this user to their team
+        $currentUser = $this->getUser();
+        $canInvite = false;
+        if ($currentUser instanceof UserEntity
+            && $currentUser->team
+            && $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $currentUser->team)
+            && !$userEntity->team
+            && $currentUser->id !== $userEntity->id
+        ) {
+            // Check if no pending invitation exists
+            $canInvite = !$invitationRepository->hasPendingInvitation($currentUser->team, $userEntity);
+        }
+
         return $this->render('pages/user/show.html.twig', [
             'user' => $user,
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,
+            'canInvite' => $canInvite,
         ]);
     }
 
@@ -95,5 +113,31 @@ final class UserController extends AbstractController
         return $this->render('pages/user/delete.html.twig', [
             'form' => $form,
         ]);
+    }
+
+    #[Route('/users/{id}/invite', name: 'app_user_invite', methods: ['POST'])]
+    public function invite(
+        UserEntity $invitedUser,
+        MessageBusInterface $messageBus,
+    ): Response {
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof UserEntity) {
+            throw $this->createAccessDeniedException('You must be logged in to invite users.');
+        }
+
+        if (!$currentUser->team) {
+            throw $this->createAccessDeniedException('You must be in a team to invite users.');
+        }
+
+        // Dispatch message to bus (async processing)
+        $messageBus->dispatch(new InviteUserToTeamMessage(
+            teamId: $currentUser->team->id,
+            invitedUserId: $invitedUser->id,
+            inviterId: $currentUser->id,
+        ));
+
+        $this->addFlash('success', 'Invitation is being sent...');
+
+        return $this->redirectToRoute('app_user_show', ['id' => $invitedUser->id]);
     }
 }

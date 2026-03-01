@@ -5,6 +5,7 @@ namespace App\Security;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Repository\TeamInvitationRepository;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -13,13 +14,31 @@ final class TeamVoter extends Voter
     use AnonVoterTrait;
     use AdminVoterTrait;
 
-    public function __construct(protected array $anonPermissions)
-    {
+    public function __construct(
+        protected array $anonPermissions,
+        private readonly TeamInvitationRepository $teamInvitationRepository
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return $subject instanceof TeamEntity;
+        if (!$subject instanceof TeamEntity) {
+            return false;
+        }
+
+        return match ($attribute) {
+            PermissionEnum::TEAM_VIEW->value,
+            PermissionEnum::TEAM_CREATE->value,
+            PermissionEnum::TEAM_EDIT->value,
+            PermissionEnum::TEAM_JOIN->value,
+            PermissionEnum::TEAM_DEACTIVATE->value,
+            PermissionEnum::TEAM_DELETE->value,
+            PermissionEnum::TEAM_REACTIVATE->value,
+            PermissionEnum::TEAM_INVITE_CREATE->value,
+            PermissionEnum::TEAM_INVITATION_VIEW->value,
+            PermissionEnum::TEAM_INVITATION_REVOKE->value => true,
+            default => false,
+        };
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
@@ -41,20 +60,16 @@ final class TeamVoter extends Voter
 
         return match ($attribute) {
             PermissionEnum::TEAM_CREATE->value => $this->canCreate($user, $attribute),
+            PermissionEnum::TEAM_JOIN->value => $this->canJoin($user, $subject),
             PermissionEnum::TEAM_EDIT->value,
             PermissionEnum::TEAM_DELETE->value,
             PermissionEnum::TEAM_DEACTIVATE->value => $this->canManage($user, $subject, $attribute),
-            default => $user->hasPermission($attribute),
+            PermissionEnum::TEAM_INVITE_CREATE->value,
+            PermissionEnum::TEAM_INVITATION_VIEW->value,
+            PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canInvite($user, $subject, $attribute),
+            PermissionEnum::TEAM_REACTIVATE->value => false, # only admins can reactivate teams
+            default => false,
         };
-    }
-
-    private function isTeamOwner(UserEntity $user, TeamEntity $team): bool
-    {
-        if (!$team->owner) {
-            return false;
-        }
-
-        return $user->id === $team->owner->id;
     }
 
     private function canCreate(UserEntity $user, string $attribute): bool
@@ -67,10 +82,54 @@ final class TeamVoter extends Voter
         return $user->hasPermission($attribute);
     }
 
+    private function canJoin(UserEntity $user, TeamEntity $team): bool
+    {
+        if ($user->isMember($team)) {
+            return false;
+        }
+
+        if ($team->isDeactivated) {
+            return false;
+        }
+
+        if ($user->team) {
+            return false;
+        }
+
+        if ($team->isPubliclyJoinable) {
+            return $this->hasPermission($user, PermissionEnum::TEAM_JOIN->value);
+        }
+
+        if ($this->teamInvitationRepository->hasPendingInvitation($team, $user)) {
+            return $this->hasPermission($user, PermissionEnum::TEAM_JOIN->value);
+        }
+
+        return false;
+    }
+
+    private function canInvite(UserEntity $user, TeamEntity $team, string $attribute): bool
+    {
+        if ($user->isTeamOwner($team)) {
+            return true;
+        }
+
+        if (!$user->isMember($team)) {
+            return false;
+        }
+
+        // team members can view invitations by default
+        if ($attribute === PermissionEnum::TEAM_INVITATION_VIEW->value) {
+            return true;
+        }
+
+        return $user->hasPermission($attribute);
+    }
+
+
     private function canManage(UserEntity $user, TeamEntity $team, string $attribute): bool
     {
         // team owners can delete or deactivate their team by default
-        if ($this->isTeamOwner($user, $team)) {
+        if ($user->isTeamOwner($team)) {
             return true;
         }
 

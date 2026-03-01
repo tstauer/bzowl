@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\TeamEntity;
+use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Form\Type\TeamDeleteType;
@@ -12,25 +13,37 @@ use App\Form\Type\TeamEditType;
 use App\Form\Type\TeamJoinType;
 use App\Form\Type\TeamLeaveType;
 use App\Form\Type\TeamReactivateType;
+use App\Message\AcceptTeamInvitationMessage;
+use App\Message\DeclineTeamInvitationMessage;
+use App\Message\RevokeTeamInvitationMessage;
+use App\Repository\TeamInvitationRepository;
 use App\Service\TeamService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class TeamController extends AbstractController
 {
+    public function __construct(
+        private readonly MessageBusInterface $messageBus,
+        private readonly TeamService $teamService,
+        private readonly TeamInvitationRepository $teamInvitationRepository,
+    ) {
+    }
+
     #[Route('/teams', name: 'app_team_list')]
-    public function list(TeamService $teamService): Response
+    public function list(): Response
     {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_VIEW->value);
 
         $canCreateTeam = $this->isGranted(PermissionEnum::TEAM_CREATE->value);
         $canReactivateTeams = $this->isGranted(PermissionEnum::TEAM_REACTIVATE->value);
-        $hasDeactivatedTeams = $canReactivateTeams && $teamService->hasDeactivatedTeams();
+        $hasDeactivatedTeams = $canReactivateTeams && $this->teamService->hasDeactivatedTeams();
         $currentUser = $this->getUser();
         $isTeamless = $currentUser instanceof UserEntity && !$currentUser->team;
-        $activeTeams = $teamService->getListViewData();
+        $activeTeams = $this->teamService->getListViewData();
 
         return $this->render('pages/team/list.html.twig', [
             'activeTeams' => $activeTeams,
@@ -44,7 +57,6 @@ final class TeamController extends AbstractController
     #[Route('/teams/{id}/show', name: 'app_team_show')]
     public function show(
         TeamEntity $teamEntity,
-        TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_VIEW->value, $teamEntity);
         if ($teamEntity->isDeactivated) {
@@ -52,26 +64,30 @@ final class TeamController extends AbstractController
         }
 
         $currentUser = $this->getUser();
-        $isMember = $currentUser instanceof UserEntity
-            && $currentUser->team?->id === $teamEntity->id;
-        $canJoin = $currentUser instanceof UserEntity
-            && !$currentUser->team
-            && $teamEntity->isPubliclyJoinable;
-        $canLeave = $isMember
-            && $teamEntity->owner?->id !== $currentUser->id;
-        $team = $teamService->getViewData($teamEntity, true);
+        $isMember = $currentUser instanceof UserEntity && $currentUser->isMember($teamEntity);
+        $canInvite = $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $teamEntity);
+        $canJoin = $this->isGranted(PermissionEnum::TEAM_JOIN->value, $teamEntity);
+        $canLeave = $isMember && $currentUser->isTeamOwner($teamEntity);
+        $team = $this->teamService->getViewData($teamEntity, true);
+
+        // Show pending invitations to team members, owners, and admins
+        $pendingInvitations = [];
+        if ($this->isGranted(PermissionEnum::TEAM_INVITATION_VIEW->value, $teamEntity)) {
+            $pendingInvitations = $this->teamInvitationRepository->findPendingInvitationsForTeam($teamEntity);
+        }
 
         return $this->render('pages/team/show.html.twig', [
             'team' => $team,
             'canJoin' => $canJoin,
             'canLeave' => $canLeave,
+            'canInvite' => $canInvite,
+            'pendingInvitations' => $pendingInvitations,
         ]);
     }
 
     #[Route('/teams/create', name: 'app_team_create')]
     public function create(
-        TeamService $teamService,
-        Request $request
+        Request $request,
     ): Response {
         $teamEntity = new TeamEntity();
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_CREATE->value, $teamEntity);
@@ -83,7 +99,7 @@ final class TeamController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->createTeam($this->getUser(), $teamEntity);
+            $this->teamService->createTeam($this->getUser(), $teamEntity);
 
             return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
         }
@@ -97,7 +113,6 @@ final class TeamController extends AbstractController
     public function edit(
         Request $request,
         TeamEntity $teamEntity,
-        TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_EDIT->value, $teamEntity);
         if ($teamEntity->isDeactivated) {
@@ -111,7 +126,7 @@ final class TeamController extends AbstractController
         $form = $this->createForm(TeamEditType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->updateTeam($userEntity, $form->getData());
+            $this->teamService->updateTeam($userEntity, $form->getData());
 
             return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
         }
@@ -125,7 +140,6 @@ final class TeamController extends AbstractController
     public function deactivate(
         Request $request,
         TeamEntity $teamEntity,
-        TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_DEACTIVATE->value, $teamEntity);
         if ($teamEntity->isDeactivated) {
@@ -135,7 +149,7 @@ final class TeamController extends AbstractController
             throw $this->createAccessDeniedException('You must be logged in to deactivate a team.');
         }
 
-        $teamView = $teamService->getViewData($teamEntity, false);
+        $teamView = $this->teamService->getViewData($teamEntity, false);
         if (!$teamView->hasMatches) {
             return $this->redirectToRoute('app_team_delete', ['id' => $teamEntity->id]);
         }
@@ -143,7 +157,7 @@ final class TeamController extends AbstractController
         $form = $this->createForm(TeamDeleteType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->deactivateTeam($this->getUser(), $teamEntity);
+            $this->teamService->deactivateTeam($this->getUser(), $teamEntity);
 
             return $this->redirectToRoute('app_team_list');
         }
@@ -158,7 +172,6 @@ final class TeamController extends AbstractController
     public function delete(
         Request $request,
         TeamEntity $teamEntity,
-        TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_DELETE->value, $teamEntity);
         if ($teamEntity->isDeactivated) {
@@ -168,7 +181,7 @@ final class TeamController extends AbstractController
             throw $this->createAccessDeniedException('You must be logged in to delete a team.');
         }
 
-        $teamView = $teamService->getViewData($teamEntity, false);
+        $teamView = $this->teamService->getViewData($teamEntity, false);
         if ($teamView->hasMatches) {
             return $this->redirectToRoute('app_team_deactivate', ['id' => $teamEntity->id]);
         }
@@ -176,7 +189,7 @@ final class TeamController extends AbstractController
         $form = $this->createForm(TeamDeleteType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->deleteTeam($this->getUser(), $teamEntity);
+            $this->teamService->deleteTeam($this->getUser(), $teamEntity);
 
             return $this->redirectToRoute('app_team_list');
         }
@@ -194,7 +207,6 @@ final class TeamController extends AbstractController
     public function join(
         Request $request,
         TeamEntity $teamEntity,
-        TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_VIEW->value, $teamEntity);
         if ($teamEntity->isDeactivated) {
@@ -215,14 +227,14 @@ final class TeamController extends AbstractController
         $form = $this->createForm(TeamJoinType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->joinTeam($user, $teamEntity);
+            $this->teamService->joinTeam($user, $teamEntity);
 
             return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
         }
 
         return $this->render('pages/team/join.html.twig', [
             'form' => $form,
-            'team' => $teamService->getViewData($teamEntity, false),
+            'team' => $this->teamService->getViewData($teamEntity, false),
         ]);
     }
 
@@ -230,7 +242,6 @@ final class TeamController extends AbstractController
     public function leave(
         Request $request,
         TeamEntity $teamEntity,
-        TeamService $teamService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_VIEW->value, $teamEntity);
         if ($teamEntity->isDeactivated) {
@@ -251,23 +262,23 @@ final class TeamController extends AbstractController
         $form = $this->createForm(TeamLeaveType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $teamService->leaveTeam($user, $teamEntity);
+            $this->teamService->leaveTeam($user, $teamEntity);
 
             return $this->redirectToRoute('app_team_list');
         }
 
         return $this->render('pages/team/leave.html.twig', [
             'form' => $form,
-            'team' => $teamService->getViewData($teamEntity, false),
+            'team' => $this->teamService->getViewData($teamEntity, false),
         ]);
     }
 
-    #[Route('/teams/reactivate', name: 'app_team_reactivate', methods: ['GET', 'POST'])]
+    #[Route('/teams/{id}/reactivate', name: 'app_team_reactivate', methods: ['GET', 'POST'])]
     public function reactivate(
         Request $request,
-        TeamService $teamService,
+        TeamEntity $teamEntity,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_REACTIVATE->value);
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_REACTIVATE->value, $teamEntity);
 
         $user = $this->getUser();
         if (!$user instanceof UserEntity) {
@@ -282,14 +293,8 @@ final class TeamController extends AbstractController
             if (!$team instanceof TeamEntity || !$owner instanceof UserEntity) {
                 throw $this->createNotFoundException('Invalid team or owner selection.');
             }
-            if (!$team->isDeactivated) {
-                throw $this->createNotFoundException('Only deactivated teams can be reactivated.');
-            }
-            if ($owner->team) {
-                throw $this->createAccessDeniedException('Selected owner must be teamless.');
-            }
 
-            $teamService->reactivateTeam($user, $team, $owner);
+            $this->teamService->reactivateTeam($user, $team, $owner);
 
             return $this->redirectToRoute('app_team_show', ['id' => $team->id]);
         }
@@ -297,5 +302,88 @@ final class TeamController extends AbstractController
         return $this->render('pages/team/reactivate.html.twig', [
             'form' => $form,
         ]);
+    }
+
+    #[Route('/teams/invitations', name: 'app_team_invitation_list')]
+    public function invitationList(): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof UserEntity) {
+            throw $this->createAccessDeniedException('You must be logged in.');
+        }
+
+        $receivedInvitations = $this->teamInvitationRepository->findPendingInvitationsForUser($user);
+        $sentInvitations = [];
+
+        // If a user owns a team, show sent invitations
+        if ($user->team && $user->team->owner?->id === $user->id) {
+            $sentInvitations = $this->teamInvitationRepository->findPendingInvitationsForTeam($user->team);
+        }
+
+        return $this->render('pages/team/invitation/list.html.twig', [
+            'receivedInvitations' => $receivedInvitations,
+            'sentInvitations' => $sentInvitations,
+        ]);
+    }
+
+    #[Route('/teams/invitations/{id}/accept', name: 'app_team_invitation_accept', methods: ['POST'])]
+    public function acceptInvitation(
+        TeamInvitationEntity $invitation,
+    ): Response {
+        $user = $this->getUser();
+        if (!$user instanceof UserEntity) {
+            throw $this->createAccessDeniedException('You must be logged in.');
+        }
+
+        $this->messageBus->dispatch(
+            new AcceptTeamInvitationMessage(
+                invitationId: $invitation->id,
+                userId: $user->id,
+            )
+        );
+
+        $this->addFlash('success', 'Processing your request...');
+
+        return $this->redirectToRoute('app_team_invitation_list');
+    }
+
+    #[Route('/teams/invitations/{id}/decline', name: 'app_team_invitation_decline', methods: ['POST'])]
+    public function declineInvitation(
+        TeamInvitationEntity $invitation,
+    ): Response {
+        $user = $this->getUser();
+        if (!$user instanceof UserEntity) {
+            throw $this->createAccessDeniedException('You must be logged in.');
+        }
+
+        $this->messageBus->dispatch(
+            new DeclineTeamInvitationMessage(
+                invitationId: $invitation->id,
+                userId: $user->id,
+            )
+        );
+
+        $this->addFlash('success', 'Processing your request...');
+
+        return $this->redirectToRoute('app_team_invitation_list');
+    }
+
+    #[Route('/teams/invitations/{id}/revoke', name: 'app_team_invitation_revoke', methods: ['POST'])]
+    public function revokeInvitation(
+        TeamInvitationEntity $invitation,
+    ): Response {
+        $user = $this->getUser();
+        if (!$user instanceof UserEntity) {
+            throw $this->createAccessDeniedException('You must be logged in.');
+        }
+
+        $this->messageBus->dispatch(
+            new RevokeTeamInvitationMessage(
+                invitationId: $invitation->id,
+                revokerId: $user->id,
+            )
+        );
+
+        return $this->redirectToRoute('app_team_invitation_list');
     }
 }
