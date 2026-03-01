@@ -29,6 +29,9 @@ final class TeamEditType extends AbstractType
             ->add('owner', EntityType::class, ['class' => UserEntity::class, 'choice_label' => 'username'])
             ->add('logoUrl', UrlType::class, ['default_protocol' => 'https', 'required' => false])
             ->add('isPubliclyJoinable', CheckboxType::class)
-            ->add('rawDescription', TextareaType::class, ['attr' => ['maxlength' => 5000]]);
+            ->add('rawDescription', TextareaType::class, [
+                'attr' => ['maxlength' => 5000],
+                'help' => 'Markdown formatting is supported: **bold**, *italic*, `code`, lists, headings, blockquotes, and images.',
+            ]);
     }
 }

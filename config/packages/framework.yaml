@@ -8,6 +8,24 @@ framework:
     #esi: true
     #fragments: true
 
+    html_sanitizer:
+        sanitizers:
+            app.team_description:
+                allow_safe_elements: true
+                allow_elements:
+                    # Only define elements here if you need to allow specific attributes
+                    # that aren't allowed by default.
+                    # 'br' and 'hr' are allowed by default by allow_safe_elements.
+                    img: [ 'src', 'alt', 'title', 'width', 'height' ]
+
+                # If you need to allow links (a tags), you should define them:
+                # a: ['href', 'title', 'target']
+
+                force_https_urls: true
+                allowed_link_schemes: [ 'http', 'https' ]
+                allowed_media_schemes: [ 'http', 'https', 'data' ]
+                allow_relative_links: false
+
 when@test:
     framework:
         test: true
