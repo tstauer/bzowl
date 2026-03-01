@@ -58,7 +58,8 @@
 
                 {% if team.description %}
                     <dt>Description:</dt>
-                    <dd class="pre-wrap">{{ team.description }}</dd>
+                    {# Markdown interpreted by the Parsedown package #}
+                    <dd class="pre-wrap">{{ team.description|raw }}</dd>
                 {% endif %}
             </dl>
         </div>
