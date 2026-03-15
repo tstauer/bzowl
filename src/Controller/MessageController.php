@@ -12,14 +12,18 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+#[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
 final class MessageController extends AbstractController
 {
     #[Route('/messages', name: 'app_message_list')]
     public function list(
         MessageService $messageService,
-        UserInterface $user,
+        #[CurrentUser] UserInterface $user,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value);
         $messages = $messageService->getList();
@@ -41,14 +45,11 @@ final class MessageController extends AbstractController
 
     #[Route('/messages/{id}/show', name: 'app_message_show')]
     public function show(
-        UserInterface $user,
+        #[CurrentUser] UserEntity $user,
         MessageEntity $messageEntity,
         MessageService $messageService,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value, $messageEntity);
-        if (!$user instanceof UserEntity) {
-            throw $this->createAccessDeniedException('You must be logged in to view a message.');
-        }
         $message = $messageService->getViewDataByUser($user, $messageEntity);
         if (!$message) {
             throw $this->createNotFoundException('Message not found.');
@@ -64,13 +65,10 @@ final class MessageController extends AbstractController
     public function create(
         Request $request,
         MessageService $messageService,
+        #[CurrentUser] UserEntity $user,
     ): Response {
         $messageEntity = new MessageEntity();
         $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_CREATE->value, $messageEntity);
-        $user = $this->getUser();
-        if (!$user instanceof UserEntity) {
-            throw $this->createAccessDeniedException('You must be logged in to create a message.');
-        }
 
         $form = $this->createForm(MessageEditType::class, $messageEntity);
         $form->handleRequest($request);
@@ -90,16 +88,12 @@ final class MessageController extends AbstractController
     public function folder(
         MessageService $messageService,
         MessageFolderEnum $folder,
-        UserInterface $user,
+        #[CurrentUser] UserEntity $user,
     ): Response {
         $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value);
-        if (!$user instanceof UserEntity) {
-            throw $this->createAccessDeniedException('You must be logged in to view messages.');
-        }
 
         $messages = $messageService->getListViewData($user, $folder);
 
         return $this->renderList($user, $messages, $folder);
     }
-
 }
