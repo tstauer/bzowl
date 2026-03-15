@@ -79,7 +79,7 @@ final class MessageController extends AbstractController
             return $this->redirectToRoute('app_message_show', ['id' => $messageEntity->id]);
         }
 
-        return $this->render('pages/team/create.html.twig', [
+        return $this->render('pages/message/create.html.twig', [
             'form' => $form,
         ]);
     }
@@ -95,5 +95,46 @@ final class MessageController extends AbstractController
         $messages = $messageService->getListViewData($user, $folder);
 
         return $this->renderList($user, $messages, $folder);
+    }
+
+    #[Route('/messages/{id}/reply', name: 'app_message_reply')]
+    public function reply(
+        Request $request,
+        MessageEntity $originalMessage,
+        MessageService $messageService,
+        #[CurrentUser] UserEntity $user,
+    ): Response {
+        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value, $originalMessage);
+
+        $replyMessage = new MessageEntity();
+        $replyMessage->parent = $originalMessage;
+        $replyMessage->subject = str_starts_with($originalMessage->subject, 'Re: ')
+            ? $originalMessage->subject
+            : 'Re: ' . $originalMessage->subject;
+
+        foreach ($originalMessage->addressedUsers as $addressedUser) {
+            $replyMessage->addressedUsers->add($addressedUser);
+        }
+        $replyMessage->addressedUsers->add($originalMessage->sender);
+
+        foreach ($originalMessage->addressedTeams as $team) {
+            $replyMessage->addressedTeams->add($team);
+        }
+
+        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_CREATE->value, $replyMessage);
+
+        $form = $this->createForm(MessageEditType::class, $replyMessage);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $messageService->createMessage($user, $replyMessage);
+
+            return $this->redirectToRoute('app_message_show', ['id' => $replyMessage->id]);
+        }
+
+        return $this->render('pages/message/create.html.twig', [
+            'form' => $form,
+            'originalMessage' => $originalMessage,
+        ]);
     }
 }
