@@ -20,8 +20,9 @@ use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
+use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface;
 
-final class BzbbAuthenticator extends AbstractAuthenticator
+final class BzbbAuthenticator extends AbstractAuthenticator implements AuthenticationEntryPointInterface
 {
     public function __construct(
         private readonly BzbbApiService $bzbbApi,
@@ -138,5 +139,12 @@ final class BzbbAuthenticator extends AbstractAuthenticator
     {
         // For debugging, or redirect to an error page
         return new Response('Authentication Failed: '.$exception->getMessage(), 403);
+    }
+
+    public function start(Request $request, ?AuthenticationException $authException = null): Response
+    {
+        $loginUrl = $this->router->generate('app_login');
+
+        return new RedirectResponse($loginUrl);
     }
 }
