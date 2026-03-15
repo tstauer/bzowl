@@ -1,5 +1,5 @@
 body {
-    font-family: var(--font-family);
+    font-family: var(--font-family), sans-serif;
     font-size: var(--text-base);
     line-height: var(--leading-normal);
     color: var(--color-on-background, var(--text-color));
@@ -76,4 +76,19 @@ code {
     padding: var(--space-1) var(--space-2);
     background-color: var(--code-bg, rgba(0, 0, 0, 0.05));
     border-radius: var(--radius-sm);
+}
+
+.user-content {
+    line-height: var(--leading-snug);
+    ul, ol {
+        margin-left: 1rem;
+    }
+
+    ul {
+        list-style-type: disc;
+    }
+
+    ol {
+        list-style-type: decimal;
+    }
 }
