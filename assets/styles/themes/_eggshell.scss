@@ -1,12 +1,68 @@
 :root[data-theme="eggshell"] {
     // Semantic color system
-    --color-background: #fafafa;
-    --color-on-background: black;
-    --color-surface: white;
-    --color-on-surface: black;
+    --color-background: #fdfbf7;
+    --color-on-background: #1c1917;
+    --color-surface: #ffffff;
+    --color-on-surface: #1c1917;
+    --color-surface-variant: #f5f5f4;
+    --color-on-surface-variant: #44403c;
+    --color-primary: #5f6f52;
+    --color-on-primary: #ffffff;
+    --color-primary-hover: #4a5a3e;
+    --color-border: #d6d3d1;
+    --color-outline: #5f6f52;
 
     // Background properties (theme-specific)
     --background-image: url('../images/bg-eggshell.png');
     --background-repeat: repeat;
     --background-attachment: scroll;
+
+    // Typography
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --heading-color: #1c1917;
+
+    // Links
+    --link-color: #5f6f52;
+    --link-hover-color: #4a5a3e;
+
+    // Cards
+    --card-bg: #ffffff;
+    --card-border-color: #e7e5e4;
+    --card-header-bg: #f5f5f4;
+    --card-footer-bg: #f5f5f4;
+
+    // Tables
+    --table-bg: #ffffff;
+    --table-border-color: #e7e5e4;
+    --table-header-bg: #f5f5f4;
+    --table-header-color: #1c1917;
+    --table-row-hover-bg: #fafaf9;
+    --table-stripe-bg: #fafaf9;
+    --table-caption-bg: #f5f5f4;
+
+    // Buttons
+    --btn-primary-bg: #5f6f52;
+    --btn-primary-text: #ffffff;
+    --btn-primary-border: #5f6f52;
+    --btn-primary-hover-bg: #4a5a3e;
+    --btn-primary-hover-border: #4a5a3e;
+
+    // Forms
+    --input-bg: #ffffff;
+    --input-text-color: #1c1917;
+    --input-border-color: #a8a29e;
+    --input-focus-border-color: #5f6f52;
+    --label-color: #44403c;
+    --error-text-color: #b91c1c;
+
+    // Navigation
+    --nav-bg-color: #ffffff;
+    --nav-border-color: #e7e5e4;
+    --nav-border-radius: 0.5rem;
+    --nav-link-color: #44403c;
+    --nav-link-font-weight: 600;
+    --nav-link-hover-bg: #f5f5f4;
+    --nav-link-hover-color: #5f6f52;
+    --nav-link-active-bg: #eef2eb;
+    --nav-link-active-color: #4a5a3e;
 }
