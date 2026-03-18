@@ -28,7 +28,7 @@
         font-weight: var(--nav-link-font-weight, var(--font-medium));
         color: var(--nav-link-color, var(--text-color));
         text-decoration: none;
-        border-radius: var(--radius-md);
+        border-radius: var(--nav-link-border-radius, var(--radius-md));
         transition: all var(--transition-fast);
 
         &:hover {
