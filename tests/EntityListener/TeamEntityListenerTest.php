@@ -58,6 +58,11 @@ class TeamEntityListenerTest extends TestCase
         $team = new TeamEntity();
         $team->rawDescription = '';
 
+        // Parsedown should not be called for empty input
+        $this->parsedown
+            ->expects($this->never())
+            ->method('text');
+
         // Sanitizer should not be called for empty input
         $this->sanitizer
             ->expects($this->never())

@@ -25,7 +25,7 @@ When writing or modifying code in the modern implementation, adhere to the follo
 When generating, refactoring, or reviewing code for this project, please adhere to the following principles:
 
 ### 1. Symfony Best Practices
-- Utilize modern Symfony 7 attributes for routing, dependency injection, and security (e.g., `#[Route]`, `#[Autoconfigure]`, `#[CurrentUser]`, `#[IsGranted]`).
+- Use modern Symfony 7 attributes for routing, dependency injection, and security (e.g., `#[Route]`, `#[Autoconfigure]`, `#[CurrentUser]`, `#[IsGranted]`).
 - Keep controllers thin. Delegate business logic to appropriately scoped Services.
 - Use Form Types for request validation and data mapping where appropriate.
 - Prefer constructor property promotion and readonly properties/classes where applicable.
