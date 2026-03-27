@@ -107,12 +107,14 @@
     }
   },
   "require-dev": {
+    "doctrine/doctrine-fixtures-bundle": "^4.3",
     "phpunit/phpunit": "^12.5 | ^13.0.5",
     "symfony/browser-kit": "7.4.*",
     "symfony/css-selector": "7.4.*",
     "symfony/debug-bundle": "7.4.*",
     "symfony/maker-bundle": "^1.66",
     "symfony/stopwatch": "7.4.*",
-    "symfony/web-profiler-bundle": "7.4.*"
+    "symfony/web-profiler-bundle": "7.4.*",
+    "zenstruck/foundry": "^2.9"
   }
 }

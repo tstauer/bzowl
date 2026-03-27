@@ -50,7 +50,7 @@ final readonly class MatchService
 
     /**
      * Apply ELO ratings to match results
-     * Calculates ratings based on match outcome and applies them to the teams
+     * Calculates ratings based on the match outcome and applies them to the teams
      */
     public function applyRatings(MatchEntity $match): void
     {
