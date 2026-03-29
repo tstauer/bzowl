@@ -24,9 +24,9 @@ final class MessageController extends AbstractController
     #[IsGranted(PermissionEnum::MESSAGE_VIEW->value)]
     public function list(
         MessageService $messageService,
-        #[CurrentUser] UserInterface $user,
+        #[CurrentUser] UserEntity $user,
     ): Response {
-        $messages = $messageService->getList();
+        $messages = $messageService->getListViewData($user, MessageFolderEnum::INBOX);
 
         return $this->renderList($user, $messages, MessageFolderEnum::INBOX);
     }

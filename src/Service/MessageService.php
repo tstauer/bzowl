@@ -24,11 +24,6 @@ final readonly class MessageService
     ) {
     }
 
-    public function getList(): array
-    {
-        return [];
-    }
-
     public function createMessage(
         UserEntity $user,
         MessageEntity $messageEntity
