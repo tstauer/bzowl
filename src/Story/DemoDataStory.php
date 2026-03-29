@@ -9,8 +9,10 @@ use App\Factory\MessageEntityFactory;
 use App\Factory\TeamEntityFactory;
 use App\Factory\UserEntityFactory;
 use App\Service\MatchService;
+use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
+use RuntimeException;
 use Zenstruck\Foundry\Story;
 
 final class DemoDataStory extends Story
@@ -28,12 +30,12 @@ final class DemoDataStory extends Story
 
         $testUser = UserEntityFactory::repository()->findOneBy(['username' => 'testuser']);
         if (!$testUser) {
-            throw new \RuntimeException('testuser not found.');
+            throw new RuntimeException('testuser not found.');
         }
 
         $tsUser = UserEntityFactory::repository()->findOneBy(['username' => 'ts']);
         if (!$tsUser) {
-            throw new \RuntimeException('ts test user not found.');
+            throw new RuntimeException('ts test user not found.');
         }
 
         // 1. Create 10 random Teams
@@ -48,7 +50,7 @@ final class DemoDataStory extends Story
         for ($i = 0; $i < 20; $i++) {
             $teams = TeamEntityFactory::randomSet(2);
             $matchEntity = MatchEntityFactory::createOne();
-            $matchEntity->timestamp = new \DateTimeImmutable('-' . (20 - $i) . ' days');
+            $matchEntity->timestamp = new DateTimeImmutable('-' . (20 - $i) . ' days');
 
             $result1 = MatchResultEntityFactory::createOne([
                 'match' => $matchEntity,
