@@ -63,11 +63,9 @@ final class TeamController extends AbstractController
             throw $this->createNotFoundException('Team not found.');
         }
 
-        $currentUser = $this->getUser();
-        $isMember = $currentUser instanceof UserEntity && $currentUser->isMember($teamEntity);
         $canInvite = $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $teamEntity);
         $canJoin = $this->isGranted(PermissionEnum::TEAM_JOIN->value, $teamEntity);
-        $canLeave = $isMember && $currentUser->isTeamOwner($teamEntity);
+        $canLeave = $this->isGranted(PermissionEnum::TEAM_LEAVE->value, $teamEntity);
         $team = $this->teamService->getViewData($teamEntity, true);
 
         // Show pending invitations to team members, owners, and admins
@@ -243,7 +241,7 @@ final class TeamController extends AbstractController
         Request $request,
         TeamEntity $teamEntity,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_VIEW->value, $teamEntity);
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_LEAVE->value, $teamEntity);
         if ($teamEntity->isDeactivated) {
             throw $this->createNotFoundException('Team not found.');
         }
@@ -251,12 +249,6 @@ final class TeamController extends AbstractController
         $user = $this->getUser();
         if (!$user instanceof UserEntity) {
             throw $this->createAccessDeniedException('You must be logged in to leave a team.');
-        }
-        if ($user->team?->id !== $teamEntity->id) {
-            throw $this->createAccessDeniedException('You are not a member of this team.');
-        }
-        if ($teamEntity->owner?->id === $user->id) {
-            throw $this->createAccessDeniedException('Team owners must transfer ownership before leaving.');
         }
 
         $form = $this->createForm(TeamLeaveType::class, $teamEntity);

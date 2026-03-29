@@ -31,6 +31,7 @@ final class TeamVoter extends Voter
             PermissionEnum::TEAM_CREATE->value,
             PermissionEnum::TEAM_EDIT->value,
             PermissionEnum::TEAM_JOIN->value,
+            PermissionEnum::TEAM_LEAVE->value,
             PermissionEnum::TEAM_DEACTIVATE->value,
             PermissionEnum::TEAM_DELETE->value,
             PermissionEnum::TEAM_REACTIVATE->value,
@@ -52,6 +53,11 @@ final class TeamVoter extends Voter
         // team changes require a logged-in user
         if (!$user instanceof UserEntity) {
             return false;
+        }
+
+        // team leaving requires a user not to be captain
+        if ($attribute === PermissionEnum::TEAM_LEAVE->value) {
+            return $this->canLeave($user, $subject);
         }
 
         if ($this->isAdmin($user)) {
@@ -105,6 +111,23 @@ final class TeamVoter extends Voter
         }
 
         return false;
+    }
+
+    private function canLeave(UserEntity $user, TeamEntity $team): bool
+    {
+        if ($team->isDeactivated) {
+            return false;
+        }
+
+        if (!$user->isMember($team)) {
+            return false;
+        }
+
+        if ($user->isTeamOwner($team)) {
+            return false;
+        }
+
+        return true;
     }
 
     private function canInvite(UserEntity $user, TeamEntity $team, string $attribute): bool

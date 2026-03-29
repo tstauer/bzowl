@@ -257,6 +257,83 @@ class TeamVoterTest extends TestCase
         ];
     }
 
+    public static function provideLeaveDecisions(): array
+    {
+        $owner = new UserEntity();
+        $owner->id = 10;
+        $ownedTeam = new TeamEntity();
+        $ownedTeam->owner = $owner;
+        $ownedTeam->members->add($owner);
+
+        $member = new UserEntity();
+        $member->id = 20;
+        $teamWithMember = new TeamEntity();
+        $teamWithMember->members->add($member);
+
+        $nonMember = new UserEntity();
+        $nonMember->id = 30;
+
+        $deactivatedTeam = new TeamEntity();
+        $deactivatedTeam->isDeactivated = true;
+        $deactivatedTeam->members->add($member);
+
+        $adminOwner = new UserEntity();
+        $adminOwner->id = 40;
+        $adminOwner->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+        $adminOwnedTeam = new TeamEntity();
+        $adminOwnedTeam->owner = $adminOwner;
+        $adminOwnedTeam->members->add($adminOwner);
+
+        $adminMember = new UserEntity();
+        $adminMember->id = 50;
+        $adminMember->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+        $teamWithAdminMember = new TeamEntity();
+        $teamWithAdminMember->members->add($adminMember);
+
+        return [
+            'anonymous denied' => [
+                null,
+                $teamWithMember,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'owner denied' => [
+                $owner,
+                $ownedTeam,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'non-member denied' => [
+                $nonMember,
+                $teamWithMember,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'deactivated team denied' => [
+                $member,
+                $deactivatedTeam,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'member allowed' => [
+                $member,
+                $teamWithMember,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'admin owner denied' => [
+                $adminOwner,
+                $adminOwnedTeam,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin non-member denied' => [
+                $adminMember,
+                $teamWithMember,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin member allowed' => [
+                $adminMember,
+                $teamWithAdminMember,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
     public static function provideInviteDecisions(): array
     {
         $owner = new UserEntity();
@@ -421,6 +498,17 @@ class TeamVoterTest extends TestCase
         $token = $this->makeToken($user);
 
         $result = $voter->vote($token, $team, [PermissionEnum::TEAM_JOIN->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    #[DataProvider('provideLeaveDecisions')]
+    public function testLeaveDecisions(?UserEntity $user, TeamEntity $team, int $expected): void
+    {
+        $voter = new TeamVoter([], $this->makeInvitationRepository());
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, $team, [PermissionEnum::TEAM_LEAVE->value]);
 
         $this->assertSame($expected, $result);
     }

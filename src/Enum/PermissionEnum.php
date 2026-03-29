@@ -25,6 +25,7 @@ enum PermissionEnum: string
     case TEAM_CREATE = 'allow_team_create';
     case TEAM_EDIT = 'allow_team_edit';
     case TEAM_JOIN = 'allow_team_join';
+    case TEAM_LEAVE = 'allow_team_leave';
     case TEAM_DEACTIVATE = 'allow_team_deactivate';
     case TEAM_DELETE = 'allow_team_delete';
     case TEAM_REACTIVATE = 'allow_team_reactivate';
