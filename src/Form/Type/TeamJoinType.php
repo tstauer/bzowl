@@ -19,7 +19,6 @@ final class TeamJoinType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder
-            ->add('confirm', SubmitType::class, ['label' => 'Confirm join']);
+        // No fields needed - just a confirmation form
     }
 }
