@@ -4,6 +4,7 @@ namespace App\Form\Type;
 
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -24,9 +25,26 @@ final class TeamEditType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $builder->add('name', TextType::class, [
+            'attr' => ['maxlength' => 100],
+        ]);
+
+        /** @var TeamEntity|null $team */
+        $team = $options['data'] ?? null;
+        if ($team !== null && $team->id !== null) {
+            $builder->add('owner', EntityType::class, [
+                'class' => UserEntity::class,
+                'choice_label' => 'username',
+                'query_builder' => function (EntityRepository $er) use ($team) {
+                    return $er->createQueryBuilder('u')
+                        ->where('u.team = :team')
+                        ->setParameter('team', $team)
+                        ->orderBy('u.username', 'ASC');
+                },
+            ]);
+        }
+
         $builder
-            ->add('name', TextType::class, ['attr' => ['maxlength' => 100]])
-            ->add('owner', EntityType::class, ['class' => UserEntity::class, 'choice_label' => 'username'])
             ->add('logoUrl', UrlType::class, ['default_protocol' => 'https', 'required' => false])
             ->add('isPubliclyJoinable', CheckboxType::class)
             ->add('rawDescription', TextareaType::class, [
