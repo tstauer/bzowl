@@ -6,11 +6,11 @@
     --color-on-surface: #4a3b32;
     --color-surface-variant: #fef8f0;
     --color-on-surface-variant: #5a4b42;
-    --color-primary: #e79920;
-    --color-on-primary: white;
-    --color-primary-hover: #d68a1d;
+    --color-primary: #f5ad42;
+    --color-on-primary: #3a2b22;
+    --color-primary-hover: #e6a035;
     --color-border: #ebdccb;
-    --color-outline: #e79920;
+    --color-outline: #f5ad42;
 
     // Background properties (theme-specific)
     --background-image: none;
@@ -43,11 +43,11 @@
     --table-caption-bg: #ffffff;
 
     // Buttons
-    --btn-primary-bg: #e79920;
-    --btn-primary-text: white;
-    --btn-primary-border: #e79920;
-    --btn-primary-hover-bg: #d68a1d;
-    --btn-primary-hover-border: #d68a1d;
+    --btn-primary-bg: #f5ad42;
+    --btn-primary-text: #3a2b22;
+    --btn-primary-border: #f5ad42;
+    --btn-primary-hover-bg: #e6a035;
+    --btn-primary-hover-border: #e6a035;
     --btn-secondary-bg: transparent;
     --btn-secondary-text: #4a3b32;
     --btn-secondary-border: #ebdccb;
@@ -58,8 +58,8 @@
     --input-bg: #ffffff;
     --input-text-color: #4a3b32;
     --input-border-color: #ebdccb;
-    --input-focus-border-color: #e79920;
-    --input-focus-ring-color: rgba(231, 153, 32, 0.1);
+    --input-focus-border-color: #f5ad42;
+    --input-focus-ring-color: rgba(245, 173, 66, 0.1);
     --input-disabled-bg: #fbe6d4;
     --input-placeholder-color: #a89586;
     --label-color: #3a2b22;
@@ -70,10 +70,10 @@
     --nav-border-color: #ebdccb;
     --nav-link-color: #4a3b32;
     --nav-link-hover-bg: #fbe6d4;
-    --nav-link-hover-color: #e79920;
-    --nav-link-active-bg: #e79920;
-    --nav-link-active-color: white;
+    --nav-link-hover-color: #f5ad42;
+    --nav-link-active-bg: #f5ad42;
+    --nav-link-active-color: #3a2b22;
 
     // Code
-    --code-bg: rgba(231, 153, 32, 0.08);
+    --code-bg: rgba(245, 173, 66, 0.08);
 }
