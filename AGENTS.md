@@ -27,8 +27,9 @@ When generating, refactoring, or reviewing code for this project, please adhere 
 ### 1. Symfony Best Practices
 - Use modern Symfony 7 attributes for routing, dependency injection, and security (e.g., `#[Route]`, `#[Autoconfigure]`, `#[CurrentUser]`, `#[IsGranted]`).
 - Keep controllers thin. Delegate business logic to appropriately scoped Services.
-- Use Form Types for request validation and data mapping where appropriate.
+- Use Form Types for the request validation and data mapping where appropriate.
 - Prefer constructor property promotion and readonly properties/classes where applicable.
+- **Error Handling:** Use custom domain exceptions when possible. Inject `Psr\Log\LoggerInterface` to log critical failures or state changes rather than failing silently.
 
 ### 2. PHP 8.4 Features
 - Take advantage of modern PHP features such as typed properties, union/intersection types, match expressions, enum classes, and nullsafe operators.
@@ -57,3 +58,8 @@ When generating, refactoring, or reviewing code for this project, please adhere 
 2. **Match the Style:** If style rules aren't explicitly provided, strictly follow the code style of the existing codebase (indentation, naming, import order, file layout).
 3. **Be Minimal & Precise:** Do not modify files unnecessarily. Keep your changes focused strictly on the user's request.
 4. **Ask for Clarification:** If you encounter an edge case or if the user's instructions regarding the `web/` directory versus the modern Symfony implementation are ambiguous, pause and ask for clarification before proceeding.
+5. **Propose Options for Architectural Decisions:** When faced with a task that requires a new architectural pattern, a structural decision, or a significant deviation from existing code, **DO NOT** implement the first solution that comes to mind. Instead, you MUST:
+   - Come up with several approaches for solving the problem.
+   - Rate each approach according to Symfony and industry best practices.
+   - Always include the "Industry Standard" approach, if one exists.
+   - Present these options to the user and wait for them to choose the approach they like best before writing any code.
