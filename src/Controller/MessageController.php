@@ -21,11 +21,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MessageController extends AbstractController
 {
     #[Route('/messages', name: 'app_message_list')]
+    #[IsGranted(PermissionEnum::MESSAGE_VIEW->value)]
     public function list(
         MessageService $messageService,
         #[CurrentUser] UserInterface $user,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value);
         $messages = $messageService->getList();
 
         return $this->renderList($user, $messages, MessageFolderEnum::INBOX);
@@ -44,12 +44,12 @@ final class MessageController extends AbstractController
     }
 
     #[Route('/messages/{id}/show', name: 'app_message_show')]
+    #[IsGranted(PermissionEnum::MESSAGE_VIEW->value, subject: 'messageEntity')]
     public function show(
         #[CurrentUser] UserEntity $user,
         MessageEntity $messageEntity,
         MessageService $messageService,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value, $messageEntity);
         $message = $messageService->getViewDataByUser($user, $messageEntity);
         if (!$message) {
             throw $this->createNotFoundException('Message not found.');
@@ -85,27 +85,25 @@ final class MessageController extends AbstractController
     }
 
     #[Route('/messages/folder/{folder}', name: 'app_message_folder')]
+    #[IsGranted(PermissionEnum::MESSAGE_VIEW->value)]
     public function folder(
         MessageService $messageService,
         MessageFolderEnum $folder,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value);
-
         $messages = $messageService->getListViewData($user, $folder);
 
         return $this->renderList($user, $messages, $folder);
     }
 
     #[Route('/messages/{id}/reply', name: 'app_message_reply')]
+    #[IsGranted(PermissionEnum::MESSAGE_VIEW->value, subject: 'originalMessage')]
     public function reply(
         Request $request,
         MessageEntity $originalMessage,
         MessageService $messageService,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_VIEW->value, $originalMessage);
-
         $replyMessage = new MessageEntity();
         $replyMessage->parent = $originalMessage;
         $replyMessage->subject = str_starts_with($originalMessage->subject, 'Re: ')
