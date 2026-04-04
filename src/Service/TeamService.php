@@ -32,8 +32,8 @@ final readonly class TeamService
 
     public function createTeam(UserInterface $user, TeamEntity $teamEntity): void
     {
-        if ($teamEntity->owner === $user) {
-            $user->team = $teamEntity;
+        if ($teamEntity->owner instanceof UserEntity) {
+            $teamEntity->owner->team = $teamEntity;
         }
 
         $this->entityManager->persist($teamEntity);

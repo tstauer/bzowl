@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class MatchController extends AbstractController
 {
@@ -23,9 +24,9 @@ final class MatchController extends AbstractController
     }
 
     #[Route("matches")]
+    #[IsGranted(PermissionEnum::MATCH_VIEW->value)]
     public function list(): Response
     {
-        $this->denyAccessUnlessGranted(PermissionEnum::MATCH_VIEW->value);
         $matches = $this->matchService->getListViewData();
         $canCreateMatch = $this->isGranted(PermissionEnum::MATCH_CREATE->value);
 
@@ -36,10 +37,10 @@ final class MatchController extends AbstractController
     }
 
     #[Route("/matches/{id}/show", name: "app_match_show")]
+    #[IsGranted(PermissionEnum::MATCH_VIEW->value, subject: 'matchEntity')]
     public function show(
         MatchEntity $matchEntity,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MATCH_VIEW->value, $matchEntity);
         $match = $this->matchService->getViewData($matchEntity);
 
         $canEdit = $this->isGranted(PermissionEnum::MATCH_EDIT->value, $matchEntity);
@@ -53,12 +54,11 @@ final class MatchController extends AbstractController
     }
 
     #[Route("/matches/create", name: "app_match_create", methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::MATCH_CREATE->value)]
     public function create(
         EntityManagerInterface $entityManager,
         Request $request,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MATCH_CREATE->value);
-
         $match = new MatchEntity();
 
         // Pre-populate with 2 empty match results
@@ -85,13 +85,12 @@ final class MatchController extends AbstractController
     }
 
     #[Route('/matches/{id}/edit', name: 'app_match_edit', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::MATCH_EDIT->value, subject: 'matchEntity')]
     public function edit(
         EntityManagerInterface $entityManager,
         Request $request,
         MatchEntity $matchEntity,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MATCH_EDIT->value, $matchEntity);
-
         $form = $this->createForm(MatchEditType::class, $matchEntity);
         $form->handleRequest($request);
 
@@ -109,13 +108,12 @@ final class MatchController extends AbstractController
     }
 
     #[Route('/matches/{id}/delete', name: 'app_match_delete', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::MATCH_DELETE->value, subject: 'matchEntity')]
     public function delete(
         EntityManagerInterface $entityManager,
         Request $request,
         MatchEntity $matchEntity,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::MATCH_DELETE->value, $matchEntity);
-
         $form = $this->createForm(MatchDeleteType::class, $matchEntity);
         $form->handleRequest($request);
 

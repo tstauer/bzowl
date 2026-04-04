@@ -29,20 +29,19 @@ final class TeamEditType extends AbstractType
             'attr' => ['maxlength' => 100],
         ]);
 
-        /** @var TeamEntity|null $team */
-        $team = $options['data'] ?? null;
-        if ($team !== null && $team->id !== null) {
-            $builder->add('owner', EntityType::class, [
-                'class' => UserEntity::class,
-                'choice_label' => 'username',
-                'query_builder' => function (EntityRepository $er) use ($team) {
-                    return $er->createQueryBuilder('u')
-                        ->where('u.team = :team')
-                        ->setParameter('team', $team)
-                        ->orderBy('u.username', 'ASC');
-                },
-            ]);
-        }
+        /** @var TeamEntity $team */
+        $team = $options['data'];
+        $builder->add('owner', EntityType::class, [
+            'class' => UserEntity::class,
+            'choice_label' => 'username',
+            'placeholder' => 'Select a captain',
+            'query_builder' => function (EntityRepository $er) use ($team) {
+                return $er->createQueryBuilder('u')
+                    ->where('u.team = :team')
+                    ->setParameter('team', $team)
+                    ->orderBy('u.username', 'ASC');
+            },
+        ]);
 
         $builder
             ->add('logoUrl', UrlType::class, ['default_protocol' => 'https', 'required' => false])

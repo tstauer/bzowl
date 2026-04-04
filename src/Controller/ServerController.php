@@ -13,14 +13,14 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class ServerController extends AbstractController
 {
     #[Route('/servers', name: 'app_server_list', methods: ['GET'])]
+    #[IsGranted(PermissionEnum::SERVER_VIEW->value)]
     public function list(ServerListService $serverListService): Response
     {
-        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_VIEW->value);
-
         $canAdd = $this->isGranted(PermissionEnum::SERVER_ADD->value);
         $canEdit = $this->isGranted(PermissionEnum::SERVER_EDIT->value);
         $canDelete = $this->isGranted(PermissionEnum::SERVER_DELETE->value);
@@ -35,12 +35,11 @@ final class ServerController extends AbstractController
     }
 
     #[Route('/servers/add', name: 'app_server_list_add', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::SERVER_ADD->value)]
     public function add(
         EntityManagerInterface $entityManager,
         Request $request
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_ADD->value);
-
         $server = new ServerEntity();
         $form = $this->createForm(ServerEditType::class, $server);
         $form->handleRequest($request);
@@ -57,14 +56,13 @@ final class ServerController extends AbstractController
     }
 
     #[Route('/servers/{id}/edit', name: 'app_server_list_edit', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::SERVER_EDIT->value)]
     public function edit(
         EntityManagerInterface $entityManager,
         Request $request,
         ServerRepository $serverRepository,
         int $id
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_EDIT->value);
-
         $server = $serverRepository->find($id);
         if (!$server) {
             throw $this->createNotFoundException('Server not found.');
@@ -79,22 +77,19 @@ final class ServerController extends AbstractController
             return $this->redirectToRoute('app_server_list');
         }
 
-        $response = $this->render('pages/server/edit.html.twig', [
+        return $this->render('pages/server/edit.html.twig', [
             'form' => $form,
         ]);
-
-        return $response;
     }
 
     #[Route('/servers/{id}/delete', name: 'app_server_list_delete', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::SERVER_DELETE->value)]
     public function delete(
         EntityManagerInterface $entityManager,
         Request $request,
         ServerRepository $serverRepository,
         int $id
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::SERVER_DELETE->value);
-
         $server = $serverRepository->find($id);
         if (!$server) {
             throw $this->createNotFoundException('Server not found.');

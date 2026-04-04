@@ -60,13 +60,16 @@ final class TeamVoter extends Voter
             return $this->canLeave($user, $subject);
         }
 
+        if ($attribute === PermissionEnum::TEAM_JOIN->value) {
+            return $this->canJoin($user, $subject);
+        }
+
         if ($this->isAdmin($user)) {
             return true;
         }
 
         return match ($attribute) {
             PermissionEnum::TEAM_CREATE->value => $this->canCreate($user, $attribute),
-            PermissionEnum::TEAM_JOIN->value => $this->canJoin($user, $subject),
             PermissionEnum::TEAM_EDIT->value,
             PermissionEnum::TEAM_DELETE->value,
             PermissionEnum::TEAM_DEACTIVATE->value => $this->canManage($user, $subject, $attribute),

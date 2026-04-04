@@ -16,6 +16,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class UserController extends AbstractController
 {
@@ -24,9 +27,9 @@ final class UserController extends AbstractController
     ) {}
 
     #[Route('/users', name: 'app_user_list')]
+    #[IsGranted(PermissionEnum::USER_VIEW->value)]
     public function list(
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::USER_VIEW->value);
         $activeUsers = $this->userService->getListViewData();
 
         return $this->render('pages/user/list.html.twig', [
@@ -35,11 +38,11 @@ final class UserController extends AbstractController
     }
 
     #[Route('/users/{id}/show', name: 'app_user_show')]
+    #[IsGranted(PermissionEnum::USER_VIEW->value, subject: 'userEntity')]
     public function show(
         UserEntity $userEntity,
         TeamInvitationRepository $invitationRepository,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::USER_VIEW->value, $userEntity);
         $canEdit = $this->isGranted(PermissionEnum::USER_EDIT->value, $userEntity);
         $canDelete = $this->isGranted(PermissionEnum::USER_DELETE->value, $userEntity);
         $canViewAdminComments = $this->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value);
@@ -67,16 +70,12 @@ final class UserController extends AbstractController
     }
 
     #[Route('/users/{id}/edit', name: 'app_user_edit')]
+    #[IsGranted(PermissionEnum::USER_EDIT->value, subject: 'editedUser')]
     public function edit(
         Request $request,
         UserEntity $editedUser,
+        #[CurrentUser] UserEntity $editorUser,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::USER_EDIT->value, $editedUser);
-        $editorUser = $this->getUser();
-        if (!$editorUser instanceof UserEntity) {
-            throw $this->createAccessDeniedException('You must be logged in to edit a user.');
-        }
-
         $form = $this->createForm(UserEditType::class, $editedUser);
 
         $form->handleRequest($request);
@@ -92,16 +91,12 @@ final class UserController extends AbstractController
     }
 
     #[Route('/users/{id}/delete', name: 'app_user_delete')]
+    #[IsGranted(PermissionEnum::USER_DELETE->value, subject: 'userEntity')]
     public function delete(
         Request $request,
         UserEntity $userEntity,
+        #[CurrentUser] UserEntity $editorUser,
     ): Response {
-        $this->denyAccessUnlessGranted(PermissionEnum::USER_DELETE->value, $userEntity);
-        $editorUser = $this->getUser();
-        if (!$editorUser instanceof UserEntity) {
-            throw $this->createAccessDeniedException('You must be logged in to delete a user.');
-        }
-
         $form = $this->createForm(UserDeleteType::class, $userEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
@@ -116,15 +111,12 @@ final class UserController extends AbstractController
     }
 
     #[Route('/users/{id}/invite', name: 'app_user_invite', methods: ['POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
     public function invite(
         UserEntity $invitedUser,
         MessageBusInterface $messageBus,
+        #[CurrentUser] UserEntity $currentUser,
     ): Response {
-        $currentUser = $this->getUser();
-        if (!$currentUser instanceof UserEntity) {
-            throw $this->createAccessDeniedException('You must be logged in to invite users.');
-        }
-
         if (!$currentUser->team) {
             throw $this->createAccessDeniedException('You must be in a team to invite users.');
         }

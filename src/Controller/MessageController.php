@@ -62,13 +62,13 @@ final class MessageController extends AbstractController
 
 
     #[Route('/messages/create', name: 'app_message_create')]
+    #[IsGranted(PermissionEnum::MESSAGE_CREATE->value)]
     public function create(
         Request $request,
         MessageService $messageService,
         #[CurrentUser] UserEntity $user,
     ): Response {
         $messageEntity = new MessageEntity();
-        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_CREATE->value, $messageEntity);
 
         $form = $this->createForm(MessageEditType::class, $messageEntity);
         $form->handleRequest($request);
@@ -98,6 +98,7 @@ final class MessageController extends AbstractController
 
     #[Route('/messages/{id}/reply', name: 'app_message_reply')]
     #[IsGranted(PermissionEnum::MESSAGE_VIEW->value, subject: 'originalMessage')]
+    #[IsGranted(PermissionEnum::MESSAGE_CREATE->value)]
     public function reply(
         Request $request,
         MessageEntity $originalMessage,
@@ -118,8 +119,6 @@ final class MessageController extends AbstractController
         foreach ($originalMessage->addressedTeams as $team) {
             $replyMessage->addressedTeams->add($team);
         }
-
-        $this->denyAccessUnlessGranted(PermissionEnum::MESSAGE_CREATE->value, $replyMessage);
 
         $form = $this->createForm(MessageEditType::class, $replyMessage);
         $form->handleRequest($request);
