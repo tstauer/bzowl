@@ -200,13 +200,19 @@ final readonly class TeamService
             }
         }
 
+        if (!$teamEntity->owner) {
+            $this->logger->error('Team {teamId} has no owner', [
+                'teamId' => $teamEntity->id,
+            ]);
+        }
+
         return new TeamViewData(
             $teamEntity->id,
             $teamEntity->name,
             $this->computeActivity($teamEntity),
             $teamEntity->score,
             $teamEntity->members->count(),
-            $teamEntity->owner?->username,
+            $teamEntity->owner?->username ?? 'team with no owner',
             $teamEntity->logoUrl,
             $teamEntity->description,
             $members,

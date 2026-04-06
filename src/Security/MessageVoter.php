@@ -4,12 +4,17 @@ namespace App\Security;
 
 use App\Entity\MessageEntity;
 use App\Entity\UserEntity;
+use App\Enum\PermissionEnum;
+use App\Repository\MessageRecipientRepository;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class MessageVoter extends Voter
 {
-    use AdminVoterTrait;
+    public function __construct(
+        private readonly MessageRecipientRepository $recipientRepository,
+    ) {
+    }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
@@ -25,10 +30,18 @@ final class MessageVoter extends Voter
             return false;
         }
 
-        if ($this->isAdmin($user)) {
-            return true;
+        // admins can *not* access other messages due to privacy concerns
+        if (!$user->hasPermission($attribute)) {
+            return false;
         }
 
-        return $user->hasPermission($attribute);
+        // For viewing or deleting a specific message, verify the user is a recipient
+        return match ($attribute) {
+            PermissionEnum::MESSAGE_VIEW->value, PermissionEnum::MESSAGE_DELETE->value => $this->recipientRepository->findOneBy([
+                'user' => $user,
+                'message' => $subject,
+            ]) !== null,
+            default => true,
+        };
     }
 }

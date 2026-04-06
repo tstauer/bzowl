@@ -4,6 +4,7 @@ namespace App\Factory;
 
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
+use DateTimeImmutable;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -32,7 +33,7 @@ final class UserEntityFactory extends PersistentObjectFactory
         return [
             'username' => self::faker()->unique()->userName(),
             'password' => 'password',
-            'createdAt' => \DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
+            'createdAt' => DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
             'description' => self::faker()->sentence(),
             'adminComments' => '',
             'permissions' => [],

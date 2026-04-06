@@ -33,7 +33,7 @@
                     <tr>
                         <td data-label="Name"><a href="{{ path('app_team_show', {'id': team.id}) }}">{{ team.name }}</a></td>
                         <td data-label="Score">{{ team.score }}</td>
-                        <td data-label="Activity">{{ team.activity }}</td>
+                        <td data-label="Activity">{{ team.activity|format_number({decimal_always_shown:true, max_fraction_digit:2, min_fraction_digit: 2}) }}</td>
                         <td data-label="Members">{{ team.memberCount }}</td>
                         {% if showActions %}
                             <td data-label="Actions">

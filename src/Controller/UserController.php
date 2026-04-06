@@ -121,6 +121,8 @@ final class UserController extends AbstractController
             throw $this->createAccessDeniedException('You must be in a team to invite users.');
         }
 
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $currentUser->team);
+
         // Dispatch message to bus (async processing)
         $messageBus->dispatch(new InviteUserToTeamMessage(
             teamId: $currentUser->team->id,

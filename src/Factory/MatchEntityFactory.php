@@ -3,6 +3,8 @@
 namespace App\Factory;
 
 use App\Entity\MatchEntity;
+use DateInterval;
+use DateTimeImmutable;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -20,8 +22,8 @@ final class MatchEntityFactory extends PersistentObjectFactory
     protected function defaults(): array|callable
     {
         return [
-            'duration' => new \DateInterval('PT'.self::faker()->numberBetween(10, 60).'M'),
-            'timestamp' => \DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisYear()),
+            'duration' => new DateInterval('PT'.self::faker()->numberBetween(10, 60).'M'),
+            'timestamp' => DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisYear()),
         ];
     }
 

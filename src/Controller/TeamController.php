@@ -91,7 +91,7 @@ final class TeamController extends AbstractController
         Request $request,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $teamEntity = new TeamEntity();
+        $teamEntity = new TeamEntity($user);
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_CREATE->value, $teamEntity);
 
         $form = $this->createForm(TeamCreateType::class, $teamEntity);
@@ -282,7 +282,7 @@ final class TeamController extends AbstractController
     }
 
     #[Route('/teams/invitations/{id}/accept', name: 'app_team_invitation_accept', methods: ['POST'])]
-    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, subject: 'invitation')]
     public function acceptInvitation(
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
@@ -300,7 +300,7 @@ final class TeamController extends AbstractController
     }
 
     #[Route('/teams/invitations/{id}/decline', name: 'app_team_invitation_decline', methods: ['POST'])]
-    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_INVITATION_DECLINE->value, subject: 'invitation')]
     public function declineInvitation(
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
@@ -318,7 +318,7 @@ final class TeamController extends AbstractController
     }
 
     #[Route('/teams/invitations/{id}/revoke', name: 'app_team_invitation_revoke', methods: ['POST'])]
-    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_INVITATION_REVOKE->value, subject: 'invitation')]
     public function revokeInvitation(
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,

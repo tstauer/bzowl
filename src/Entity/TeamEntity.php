@@ -24,7 +24,7 @@ class TeamEntity
     public string $name = 'think of a good name';
 
     #[ORM\OneToOne(targetEntity: UserEntity::class, inversedBy: 'team')]
-    #[ORM\JoinColumn(name: 'owner_id', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'owner_id', referencedColumnName: 'id', nullable: true)]
     public ?UserEntity $owner = null;
 
     #[ORM\OneToMany(targetEntity: UserEntity::class, mappedBy: 'team')]
@@ -55,8 +55,9 @@ class TeamEntity
     // Teams with match history are deactivated (not hard-deleted).
     public bool $isDeactivated = false;
 
-    public function __construct()
+    public function __construct(?UserEntity $owner = null)
     {
+        $this->owner = $owner;
         $this->members = new ArrayCollection();
         $this->matchHistory = new ArrayCollection();
         $this->created = new DateTimeImmutable();

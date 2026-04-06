@@ -3,6 +3,10 @@
 namespace App\Factory;
 
 use App\Entity\MessageEntity;
+use App\Entity\MessageRecipientEntity;
+use App\Enum\MessageFolderEnum;
+use App\Enum\MessageStatusEnum;
+use DateTimeImmutable;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -22,7 +26,7 @@ final class MessageEntityFactory extends PersistentObjectFactory
         return [
             'sender' => UserEntityFactory::new(),
             'content' => self::faker()->paragraphs(3, true),
-            'sentAt' => \DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisYear()),
+            'sentAt' => DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisYear()),
             'subject' => self::faker()->sentence(4),
         ];
     }
@@ -41,10 +45,10 @@ final class MessageEntityFactory extends PersistentObjectFactory
                         ) > 0 || $message->addressedTeams->count() > 0)) {
 
                     // Outbox for sender
-                    $authorRecipient = new \App\Entity\MessageRecipientEntity();
+                    $authorRecipient = new MessageRecipientEntity();
                     $authorRecipient->user = $message->sender;
-                    $authorRecipient->folder = \App\Enum\MessageFolderEnum::OUTBOX;
-                    $authorRecipient->status = \App\Enum\MessageStatusEnum::READ;
+                    $authorRecipient->folder = MessageFolderEnum::OUTBOX;
+                    $authorRecipient->status = MessageStatusEnum::READ;
                     $authorRecipient->message = $message;
                     $message->addRecipient($authorRecipient);
 
@@ -62,13 +66,13 @@ final class MessageEntityFactory extends PersistentObjectFactory
                         if ($targetUser === $message->sender) {
                             continue;
                         }
-                        $recipient = new \App\Entity\MessageRecipientEntity();
+                        $recipient = new MessageRecipientEntity();
                         $recipient->user = $targetUser;
-                        $recipient->folder = \App\Enum\MessageFolderEnum::INBOX;
+                        $recipient->folder = MessageFolderEnum::INBOX;
                         // Randomly make some messages unread, some read
                         $recipient->status = self::faker()->boolean(
                             30
-                        ) ? \App\Enum\MessageStatusEnum::UNREAD : \App\Enum\MessageStatusEnum::READ;
+                        ) ? MessageStatusEnum::UNREAD : MessageStatusEnum::READ;
                         $recipient->message = $message;
                         $message->addRecipient($recipient);
                     }

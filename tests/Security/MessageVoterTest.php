@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Security;
+
+use App\Entity\MessageEntity;
+use App\Entity\MessageRecipientEntity;
+use App\Entity\UserEntity;
+use App\Enum\PermissionEnum;
+use App\Repository\MessageRecipientRepository;
+use App\Security\MessageVoter;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use stdClass;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
+
+class MessageVoterTest extends TestCase
+{
+    private function makeToken(?UserEntity $user): TokenInterface
+    {
+        $token = $this->createStub(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+
+        return $token;
+    }
+
+    private function makeRecipientRepository(bool $isRecipient = false): MessageRecipientRepository
+    {
+        $repository = $this->createStub(MessageRecipientRepository::class);
+        $repository->method('findOneBy')->willReturn(
+            $isRecipient ? new MessageRecipientEntity() : null
+        );
+
+        return $repository;
+    }
+
+    public function testVoteAbstainsWhenSubjectIsNotMessage(): void
+    {
+        $voter = new MessageVoter($this->makeRecipientRepository());
+        $token = $this->makeToken(new UserEntity());
+
+        $result = $voter->vote($token, new stdClass(), [PermissionEnum::MESSAGE_VIEW->value]);
+
+        $this->assertSame(VoterInterface::ACCESS_ABSTAIN, $result);
+    }
+
+    public static function provideAnonymousDecisions(): array
+    {
+        return [
+            'anonymous denied for view' => [PermissionEnum::MESSAGE_VIEW->value],
+            'anonymous denied for create' => [PermissionEnum::MESSAGE_CREATE->value],
+            'anonymous denied for delete' => [PermissionEnum::MESSAGE_DELETE->value],
+        ];
+    }
+
+    #[DataProvider('provideAnonymousDecisions')]
+    public function testAnonymousDenied(string $attribute): void
+    {
+        $voter = new MessageVoter($this->makeRecipientRepository());
+        $token = $this->makeToken(null);
+
+        $result = $voter->vote($token, new MessageEntity(), [$attribute]);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+    }
+
+    public static function provideViewDecisions(): array
+    {
+        return [
+            'user without permission denied' => [
+                new UserEntity(),
+                true,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'user with permission but not recipient denied' => [
+                (new UserEntity())->setPermissions([PermissionEnum::MESSAGE_VIEW->value]),
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'user with permission and recipient granted' => [
+                (new UserEntity())->setPermissions([PermissionEnum::MESSAGE_VIEW->value]),
+                true,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'admin without permission denied' => [
+                (new UserEntity())->setRoles([PermissionEnum::ROLE_ADMIN->value]),
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin with permission but not recipient denied' => [
+                (new UserEntity())->setRoles([PermissionEnum::ROLE_ADMIN->value])
+                    ->setPermissions([PermissionEnum::MESSAGE_VIEW->value]),
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin with permission and recipient granted' => [
+                (new UserEntity())->setRoles([PermissionEnum::ROLE_ADMIN->value])
+                    ->setPermissions([PermissionEnum::MESSAGE_VIEW->value]),
+                true,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
+    #[DataProvider('provideViewDecisions')]
+    public function testViewDecisions(UserEntity $user, bool $isRecipient, int $expected): void
+    {
+        $voter = new MessageVoter($this->makeRecipientRepository($isRecipient));
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, new MessageEntity(), [PermissionEnum::MESSAGE_VIEW->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    public static function provideDeleteDecisions(): array
+    {
+        return [
+            'user without permission denied' => [
+                new UserEntity(),
+                true,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'user with permission but not recipient denied' => [
+                (new UserEntity())->setPermissions([PermissionEnum::MESSAGE_DELETE->value]),
+                false,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'user with permission and recipient granted' => [
+                (new UserEntity())->setPermissions([PermissionEnum::MESSAGE_DELETE->value]),
+                true,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
+    #[DataProvider('provideDeleteDecisions')]
+    public function testDeleteDecisions(UserEntity $user, bool $isRecipient, int $expected): void
+    {
+        $voter = new MessageVoter($this->makeRecipientRepository($isRecipient));
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, new MessageEntity(), [PermissionEnum::MESSAGE_DELETE->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    public static function provideCreateDecisions(): array
+    {
+        return [
+            'user without permission denied' => [
+                new UserEntity(),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'user with permission granted' => [
+                (new UserEntity())->setPermissions([PermissionEnum::MESSAGE_CREATE->value]),
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
+    #[DataProvider('provideCreateDecisions')]
+    public function testCreateDecisions(UserEntity $user, int $expected): void
+    {
+        $voter = new MessageVoter($this->makeRecipientRepository());
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, new MessageEntity(), [PermissionEnum::MESSAGE_CREATE->value]);
+
+        $this->assertSame($expected, $result);
+    }
+}

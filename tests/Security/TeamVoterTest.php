@@ -60,7 +60,7 @@ class TeamVoterTest extends TestCase
     public static function provideCreateDecisions(): array
     {
         $userWithTeam = new UserEntity();
-        $userWithTeam->team = new TeamEntity();
+        $userWithTeam->team = new TeamEntity($userWithTeam);
 
         return [
             'anonymous denied' => [
@@ -86,13 +86,11 @@ class TeamVoterTest extends TestCase
     {
         $owner = new UserEntity();
         $owner->id = 10;
-        $ownedTeam = new TeamEntity();
-        $ownedTeam->owner = $owner;
+        $ownedTeam = new TeamEntity($owner);
 
         $otherOwner = new UserEntity();
         $otherOwner->id = 20;
-        $otherTeam = new TeamEntity();
-        $otherTeam->owner = $otherOwner;
+        $otherTeam = new TeamEntity($otherOwner);
         $otherOwner->team = $otherTeam;
 
         $member = new UserEntity();
@@ -105,7 +103,7 @@ class TeamVoterTest extends TestCase
         return [
             'admin can delete' => [
                 new UserEntity()->setRoles([PermissionEnum::ROLE_ADMIN->value]),
-                new TeamEntity(),
+                new TeamEntity(new UserEntity()),
                 PermissionEnum::TEAM_DELETE->value,
                 VoterInterface::ACCESS_GRANTED,
             ],
@@ -166,24 +164,24 @@ class TeamVoterTest extends TestCase
     {
         $userWithTeam = new UserEntity();
         $userWithTeam->id = 10;
-        $userWithTeam->team = new TeamEntity();
+        $userWithTeam->team = new TeamEntity($userWithTeam);
 
         $userNoTeam = new UserEntity();
         $userNoTeam->id = 15;
 
-        $publicTeam = new TeamEntity();
+        $publicTeam = new TeamEntity(new UserEntity());
         $publicTeam->isPubliclyJoinable = true;
 
-        $privateTeam = new TeamEntity();
+        $privateTeam = new TeamEntity(new UserEntity());
         $privateTeam->isPubliclyJoinable = false;
 
-        $deactivatedTeam = new TeamEntity();
+        $deactivatedTeam = new TeamEntity(new UserEntity());
         $deactivatedTeam->isDeactivated = true;
         $deactivatedTeam->isPubliclyJoinable = true;
 
         $member = new UserEntity();
         $member->id = 20;
-        $teamWithMember = new TeamEntity();
+        $teamWithMember = new TeamEntity(new UserEntity());
         $teamWithMember->isPubliclyJoinable = true;
         $teamWithMember->members->add($member);
 
@@ -261,33 +259,31 @@ class TeamVoterTest extends TestCase
     {
         $owner = new UserEntity();
         $owner->id = 10;
-        $ownedTeam = new TeamEntity();
-        $ownedTeam->owner = $owner;
+        $ownedTeam = new TeamEntity($owner);
         $ownedTeam->members->add($owner);
 
         $member = new UserEntity();
         $member->id = 20;
-        $teamWithMember = new TeamEntity();
+        $teamWithMember = new TeamEntity(new UserEntity());
         $teamWithMember->members->add($member);
 
         $nonMember = new UserEntity();
         $nonMember->id = 30;
 
-        $deactivatedTeam = new TeamEntity();
+        $deactivatedTeam = new TeamEntity(new UserEntity());
         $deactivatedTeam->isDeactivated = true;
         $deactivatedTeam->members->add($member);
 
         $adminOwner = new UserEntity();
         $adminOwner->id = 40;
         $adminOwner->setRoles([PermissionEnum::ROLE_ADMIN->value]);
-        $adminOwnedTeam = new TeamEntity();
-        $adminOwnedTeam->owner = $adminOwner;
+        $adminOwnedTeam = new TeamEntity($adminOwner);
         $adminOwnedTeam->members->add($adminOwner);
 
         $adminMember = new UserEntity();
         $adminMember->id = 50;
         $adminMember->setRoles([PermissionEnum::ROLE_ADMIN->value]);
-        $teamWithAdminMember = new TeamEntity();
+        $teamWithAdminMember = new TeamEntity(new UserEntity());
         $teamWithAdminMember->members->add($adminMember);
 
         return [
@@ -338,27 +334,23 @@ class TeamVoterTest extends TestCase
     {
         $owner = new UserEntity();
         $owner->id = 10;
-        $ownedTeam = new TeamEntity();
-        $ownedTeam->owner = $owner;
+        $ownedTeam = new TeamEntity($owner);
 
         $member = new UserEntity();
         $member->id = 20;
-        $teamWithMember = new TeamEntity();
-        $teamWithMember->owner = $owner;
+        $teamWithMember = new TeamEntity($owner);
         $teamWithMember->members->add($member);
 
         $memberWithCreatePermission = new UserEntity();
         $memberWithCreatePermission->id = 30;
         $memberWithCreatePermission->setPermissions([PermissionEnum::TEAM_INVITE_CREATE->value]);
-        $teamWithCreatePermission = new TeamEntity();
-        $teamWithCreatePermission->owner = $owner;
+        $teamWithCreatePermission = new TeamEntity($owner);
         $teamWithCreatePermission->members->add($memberWithCreatePermission);
 
         $memberWithRevokePermission = new UserEntity();
         $memberWithRevokePermission->id = 40;
         $memberWithRevokePermission->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);
-        $teamWithRevokePermission = new TeamEntity();
-        $teamWithRevokePermission->owner = $owner;
+        $teamWithRevokePermission = new TeamEntity($owner);
         $teamWithRevokePermission->members->add($memberWithRevokePermission);
 
         $nonMember = new UserEntity();
@@ -449,7 +441,7 @@ class TeamVoterTest extends TestCase
     {
         $voter = new TeamVoter($anonPermissions, $this->makeInvitationRepository());
         $token = $this->makeToken($user);
-        $team = new TeamEntity();
+        $team = new TeamEntity(new UserEntity());
 
         $result = $voter->vote($token, $team, [PermissionEnum::TEAM_VIEW->value]);
 
@@ -461,7 +453,7 @@ class TeamVoterTest extends TestCase
     {
         $voter = new TeamVoter([], $this->makeInvitationRepository());
         $token = $this->makeToken($user);
-        $team = new TeamEntity();
+        $team = new TeamEntity(new UserEntity());
 
         $result = $voter->vote($token, $team, [PermissionEnum::TEAM_CREATE->value]);
 
@@ -484,7 +476,7 @@ class TeamVoterTest extends TestCase
     {
         $voter = new TeamVoter([], $this->makeInvitationRepository());
         $token = $this->makeToken($user);
-        $team = new TeamEntity();
+        $team = new TeamEntity(new UserEntity());
 
         $result = $voter->vote($token, $team, [PermissionEnum::TEAM_REACTIVATE->value]);
 

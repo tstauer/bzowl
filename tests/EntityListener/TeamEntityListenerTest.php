@@ -3,6 +3,7 @@
 namespace App\Tests\EntityListener;
 
 use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
 use App\EntityListener\TeamEntityListener;
 use Parsedown;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +29,7 @@ class TeamEntityListenerTest extends TestCase
     public function testPrePersistSanitizesDescription(): void
     {
         // Setup
-        $team = new TeamEntity();
+        $team = new TeamEntity(new UserEntity());
         $team->rawDescription = "**bold** and [link](http://example.com)";
 
         // 1. Expect Parsedown to be called with the raw Markdown
@@ -55,7 +56,7 @@ class TeamEntityListenerTest extends TestCase
     public function testEmptyDescriptionHandled(): void
     {
         // Setup
-        $team = new TeamEntity();
+        $team = new TeamEntity(new UserEntity());
         $team->rawDescription = '';
 
         // Parsedown should not be called for empty input

@@ -3,6 +3,7 @@
 namespace App\Factory;
 
 use App\Entity\TeamEntity;
+use DateTimeImmutable;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -25,7 +26,7 @@ final class TeamEntityFactory extends PersistentObjectFactory
             'rawDescription' => self::faker()->paragraph(),
             'score' => 1200,
             'isPubliclyJoinable' => true,
-            'created' => \DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
+            'created' => DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
             'isDeactivated' => false,
             'owner' => UserEntityFactory::new(),
         ];

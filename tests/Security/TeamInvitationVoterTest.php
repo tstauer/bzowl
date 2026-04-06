@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Security;
+
+use App\Entity\TeamEntity;
+use App\Entity\TeamInvitationEntity;
+use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
+use App\Enum\PermissionEnum;
+use App\Security\TeamInvitationVoter;
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use stdClass;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
+
+class TeamInvitationVoterTest extends TestCase
+{
+    private function makeToken(?UserEntity $user): TokenInterface
+    {
+        $token = $this->createStub(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+
+        return $token;
+    }
+
+    private static function makePendingInvitation(UserEntity $invitedUser, TeamEntity $team): TeamInvitationEntity
+    {
+        $invitation = new TeamInvitationEntity();
+        $invitation->invitedUser = $invitedUser;
+        $invitation->team = $team;
+        $invitation->inviter = $team->owner ?? new UserEntity();
+
+        return $invitation;
+    }
+
+    private static function makeExpiredInvitation(UserEntity $invitedUser, TeamEntity $team): TeamInvitationEntity
+    {
+        $invitation = new TeamInvitationEntity();
+        $invitation->invitedUser = $invitedUser;
+        $invitation->team = $team;
+        $invitation->inviter = $team->owner ?? new UserEntity();
+        $invitation->expiresAt = new DateTimeImmutable('-1 day');
+
+        return $invitation;
+    }
+
+    private static function makeRespondedInvitation(UserEntity $invitedUser, TeamEntity $team): TeamInvitationEntity
+    {
+        $invitation = new TeamInvitationEntity();
+        $invitation->invitedUser = $invitedUser;
+        $invitation->team = $team;
+        $invitation->inviter = $team->owner ?? new UserEntity();
+        $invitation->status = InvitationStatusEnum::ACCEPTED;
+
+        return $invitation;
+    }
+
+    public function testVoteAbstainsWhenSubjectIsNotInvitation(): void
+    {
+        $voter = new TeamInvitationVoter();
+        $token = $this->makeToken(new UserEntity());
+
+        $result = $voter->vote($token, new stdClass(), [PermissionEnum::TEAM_INVITATION_ACCEPT->value]);
+
+        $this->assertSame(VoterInterface::ACCESS_ABSTAIN, $result);
+    }
+
+    public function testVoteAbstainsForUnsupportedAttribute(): void
+    {
+        $voter = new TeamInvitationVoter();
+        $token = $this->makeToken(new UserEntity());
+        $invitation = self::makePendingInvitation(new UserEntity(), new TeamEntity(new UserEntity()));
+
+        $result = $voter->vote($token, $invitation, [PermissionEnum::TEAM_VIEW->value]);
+
+        $this->assertSame(VoterInterface::ACCESS_ABSTAIN, $result);
+    }
+
+    public static function provideAcceptDeclineDecisions(): array
+    {
+        $invitedUser = new UserEntity();
+        $invitedUser->id = 10;
+
+        $otherUser = new UserEntity();
+        $otherUser->id = 20;
+
+        $admin = new UserEntity();
+        $admin->id = 30;
+        $admin->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+
+        $team = new TeamEntity(new UserEntity());
+
+        return [
+            'anonymous denied' => [
+                null,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'invited user can accept pending invitation' => [
+                $invitedUser,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'other user denied' => [
+                $otherUser,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'invited user denied for expired invitation' => [
+                $invitedUser,
+                self::makeExpiredInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'invited user denied for responded invitation' => [
+                $invitedUser,
+                self::makeRespondedInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin can accept any invitation' => [
+                $admin,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
+    #[DataProvider('provideAcceptDeclineDecisions')]
+    public function testAcceptDecisions(?UserEntity $user, TeamInvitationEntity $invitation, int $expected): void
+    {
+        $voter = new TeamInvitationVoter();
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, $invitation, [PermissionEnum::TEAM_INVITATION_ACCEPT->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    #[DataProvider('provideAcceptDeclineDecisions')]
+    public function testDeclineDecisions(?UserEntity $user, TeamInvitationEntity $invitation, int $expected): void
+    {
+        $voter = new TeamInvitationVoter();
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, $invitation, [PermissionEnum::TEAM_INVITATION_DECLINE->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    public static function provideRevokeDecisions(): array
+    {
+        $invitedUser = new UserEntity();
+        $invitedUser->id = 10;
+
+        $owner = new UserEntity();
+        $owner->id = 20;
+        $team = new TeamEntity($owner);
+        $team->members->add($owner);
+
+        $member = new UserEntity();
+        $member->id = 30;
+        $team->members->add($member);
+
+        $memberWithPermission = new UserEntity();
+        $memberWithPermission->id = 40;
+        $memberWithPermission->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);
+        $team->members->add($memberWithPermission);
+
+        $nonMember = new UserEntity();
+        $nonMember->id = 50;
+
+        $admin = new UserEntity();
+        $admin->id = 60;
+        $admin->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+
+        return [
+            'anonymous denied' => [
+                null,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'team owner can revoke' => [
+                $owner,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'team member without permission denied' => [
+                $member,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'team member with permission can revoke' => [
+                $memberWithPermission,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'non-member denied' => [
+                $nonMember,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'owner denied for expired invitation' => [
+                $owner,
+                self::makeExpiredInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'owner denied for responded invitation' => [
+                $owner,
+                self::makeRespondedInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin can revoke any invitation' => [
+                $admin,
+                self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
+    #[DataProvider('provideRevokeDecisions')]
+    public function testRevokeDecisions(?UserEntity $user, TeamInvitationEntity $invitation, int $expected): void
+    {
+        $voter = new TeamInvitationVoter();
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, $invitation, [PermissionEnum::TEAM_INVITATION_REVOKE->value]);
+
+        $this->assertSame($expected, $result);
+    }
+}

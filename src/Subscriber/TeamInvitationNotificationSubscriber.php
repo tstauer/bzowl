@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Subscriber;
+
+use App\Entity\TeamInvitationEntity;
+use App\Event\TeamInvitationAcceptedEvent;
+use App\Event\TeamInvitationCreatedEvent;
+use App\Event\TeamInvitationDeclinedEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Email;
+
+final readonly class TeamInvitationNotificationSubscriber
+{
+    public function __construct(
+        private MailerInterface $mailer,
+    ) {
+    }
+
+    #[AsEventListener]
+    public function onInvitationCreated(TeamInvitationCreatedEvent $event): void
+    {
+        $this->sendInvitationEmail($event->invitation);
+    }
+
+    #[AsEventListener]
+    public function onInvitationAccepted(TeamInvitationAcceptedEvent $event): void
+    {
+        // TODO: Notify team owner that invitation was accepted
+    }
+
+    #[AsEventListener]
+    public function onInvitationDeclined(TeamInvitationDeclinedEvent $event): void
+    {
+        // TODO: Notify team owner that invitation was declined
+    }
+
+    private function sendInvitationEmail(TeamInvitationEntity $invitation): void
+    {
+        // TODO: Customize email template and content
+        $email = (new Email())
+            ->to($invitation->invitedUser->username.'@example.com') // Replace with actual email field
+            ->subject('Team Invitation: '.$invitation->team->name)
+            ->text(
+                sprintf(
+                    "Hello %s,\n\n%s has invited you to join their team '%s'.\n\nExpires: %s\n\nAccept or decline the invitation in your dashboard.",
+                    $invitation->invitedUser->username,
+                    $invitation->inviter->username,
+                    $invitation->team->name,
+                    $invitation->expiresAt->format('Y-m-d H:i')
+                )
+            );
+
+        $this->mailer->send($email);
+    }
+}
