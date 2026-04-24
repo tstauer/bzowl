@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
-use App\BZFlag\Bzfutils;
+use App\Integration\BZFlag\Bzfutils;
 use App\Entity\ServerEntity;
 use App\Repository\ServerRepository;
 use DateInterval;

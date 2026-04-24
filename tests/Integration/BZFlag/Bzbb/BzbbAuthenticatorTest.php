@@ -1,11 +1,13 @@
 <?php
 
-namespace App\Tests\Security;
+declare(strict_types=1);
+
+namespace App\Tests\Integration\BZFlag\Bzbb;
 
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
-use App\Security\BzbbAuthenticator;
-use App\Service\BzbbApiService;
+use App\Integration\BZFlag\Bzbb\BzbbAuthenticator;
+use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;

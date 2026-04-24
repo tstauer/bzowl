@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Story;
 
 use App\Factory\UserEntityFactory;

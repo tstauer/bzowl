@@ -1,11 +1,13 @@
 <?php
 
-namespace App\Security;
+declare(strict_types=1);
+
+namespace App\Integration\BZFlag\Bzbb;
 
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
-use App\Service\BzbbApiService;
+use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;

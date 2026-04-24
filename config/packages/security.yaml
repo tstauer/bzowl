@@ -17,7 +17,7 @@ security:
         main:
             lazy: true
             provider: app_user_provider
-            custom_authenticator: App\Security\BzbbAuthenticator
+            custom_authenticator: App\Integration\BZFlag\Bzbb\BzbbAuthenticator
             logout:
                 path: app_logout
                 # where to redirect after logout

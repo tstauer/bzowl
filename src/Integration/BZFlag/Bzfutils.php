@@ -1,6 +1,8 @@
 <?php
 
-namespace App\BZFlag;
+declare(strict_types=1);
+
+namespace App\Integration\BZFlag;
 
 // Bzfutils.php
 // based on bzfquery.php
@@ -76,7 +78,7 @@ class Bzfutils
         }
 
         if (is_null($server['port'])) {
-            $server['port'] = 5154;
+            $server['port'] = self::BZFLAG_STANDARD_PORT;
         } elseif (!ctype_digit($server['port'])) {
             $server['port'] = getservbyname($server['port'], $protocol);
         }

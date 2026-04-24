@@ -17,9 +17,6 @@ siteoptions_path.php
 web/CMS/classes/smarty
 vendor
 
-# Misc
-web/test.php
-
 ###> symfony/framework-bundle ###
 /.env.local
 /.env.local.php
