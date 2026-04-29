@@ -216,6 +216,7 @@ final readonly class TeamService
             $teamEntity->members->count(),
             $teamEntity->owner?->username ?? 'team with no owner',
             $teamEntity->logoUrl,
+            $teamEntity->avatarFilename,
             $teamEntity->description,
             $members,
             $teamEntity->isPubliclyJoinable,

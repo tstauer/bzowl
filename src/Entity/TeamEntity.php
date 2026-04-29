@@ -41,6 +41,9 @@ class TeamEntity
     #[ORM\Column(length: 255, nullable: true)]
     public ?string $logoUrl = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    public ?string $avatarFilename = null;
+
     #[ORM\Column()]
     public string $description = '';
 

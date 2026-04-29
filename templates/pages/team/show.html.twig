@@ -31,6 +31,12 @@
             <h1 class="card__title">{{ team.name }}</h1>
         </div>
         <div class="card__body">
+            {% set avatar = avatar_url(team) %}
+            {% if avatar %}
+                <div class="mb-6">
+                    <img src="{{ avatar }}" alt="{{ team.name }} avatar" class="avatar-img">
+                </div>
+            {% endif %}
             <dl class="dl-grid">
                 <dt>{{ 'team.label.captain'|trans }}</dt>
                 <dd>

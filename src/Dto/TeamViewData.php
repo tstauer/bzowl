@@ -14,6 +14,7 @@ final readonly class TeamViewData
         public int $memberCount,
         public string $ownerName,
         public ?string $logoUrl,
+        public ?string $avatarFilename,
         public string $description,
         /** @var ?array<int, TeamMemberViewData> */
         public ?array $members,

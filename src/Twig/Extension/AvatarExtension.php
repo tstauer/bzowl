@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Twig\Extension;
 
+use App\Dto\TeamViewData;
 use App\Dto\UserViewData;
+use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -18,9 +20,9 @@ final class AvatarExtension extends AbstractExtension
         ];
     }
 
-    public function getAvatarUrl(UserEntity|UserViewData $user): ?string
+    public function getAvatarUrl(UserEntity|UserViewData|TeamEntity|TeamViewData $entity): ?string
     {
-        $filename = $user->avatarFilename;
+        $filename = $entity->avatarFilename;
         if ($filename !== null && $filename !== '') {
             return '/uploads/avatars/' . $filename;
         }

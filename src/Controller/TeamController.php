@@ -19,6 +19,7 @@ use App\Message\DeclineTeamInvitationMessage;
 use App\Message\RevokeTeamInvitationMessage;
 use App\Repository\TeamInvitationRepository;
 use App\Service\TeamService;
+use App\Service\AvatarManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -90,6 +91,7 @@ final class TeamController extends AbstractController
     public function create(
         Request $request,
         #[CurrentUser] UserEntity $user,
+        AvatarManager $avatarManager,
     ): Response {
         $teamEntity = new TeamEntity($user);
         $this->denyAccessUnlessGranted(PermissionEnum::TEAM_CREATE->value, $teamEntity);
@@ -98,6 +100,11 @@ final class TeamController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $avatarFile = $form->get('avatar')->getData();
+            if ($avatarFile) {
+                $avatarManager->uploadAvatar($avatarFile, $teamEntity);
+            }
+
             $this->teamService->createTeam($user, $teamEntity);
 
             return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
@@ -114,6 +121,7 @@ final class TeamController extends AbstractController
         Request $request,
         TeamEntity $teamEntity,
         #[CurrentUser] UserEntity $user,
+        AvatarManager $avatarManager,
     ): Response {
         if ($teamEntity->isDeactivated) {
             throw $this->createNotFoundException('Team not found.');
@@ -122,6 +130,15 @@ final class TeamController extends AbstractController
         $form = $this->createForm(TeamEditType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($form->get('removeAvatar')->getData() === true) {
+                $avatarManager->removeAvatar($teamEntity);
+            }
+
+            $avatarFile = $form->get('avatar')->getData();
+            if ($avatarFile) {
+                $avatarManager->uploadAvatar($avatarFile, $teamEntity);
+            }
+
             $this->teamService->updateTeam($user, $form->getData());
 
             return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
