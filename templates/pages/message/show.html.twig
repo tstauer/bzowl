@@ -1,12 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}View message{% endblock %}
+{% block title %}{{ 'message.action.view'|trans }}{% endblock %}
 
 {% block content %}
 
     <nav aria-label="Message controls" class="mb-4">
         <a href="{{ path('app_message_list') }}" class="btn btn--secondary">
-            &larr; Back to Inbox
+            &larr; {{ 'message.action.back_to_inbox'|trans }}
         </a>
     </nav>
 
@@ -16,7 +16,7 @@
 
             <div class="message-view__meta">
                 <div class="message-view__sender">
-                    <span class="message-view__label">From:</span>
+                    <span class="message-view__label">{{ 'common.label.from'|trans }}</span>
                     <address class="message-view__author">
                         <strong>{{ message.sender.username }}</strong>
                         {% if message.sender.teamName %}
@@ -28,7 +28,7 @@
                 </div>
 
                 <div class="message-view__recipients">
-                    <span class="message-view__label">To:</span>
+                    <span class="message-view__label">{{ 'common.label.to'|trans }}</span>
                     <div class="message-view__recipient-list">
                         {% for user in message.addressedUsers %}
                             <a href="{{ path('app_user_show', {id: user.id}) }}" class="message-view__recipient">{{ user.username }}</a>{% if not loop.last %}, {% endif %}
@@ -55,8 +55,8 @@
         </section>
 
         <footer class="message-view__footer">
-            <a href="{{ path('app_message_reply', {id: message.id}) }}" class="btn btn--primary">Reply</a>
-            <button type="button" class="btn btn--danger">Delete</button>
+            <a href="{{ path('app_message_reply', {id: message.id}) }}" class="btn btn--primary">{{ 'message.action.reply'|trans }}</a>
+            <button type="button" class="btn btn--danger">{{ 'common.action.delete'|trans }}</button>
         </footer>
 
     </article>

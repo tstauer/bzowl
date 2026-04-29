@@ -1,18 +1,18 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Create a message{% endblock %}
+{% block title %}{{ 'message.action.create'|trans }}{% endblock %}
 
 {% block content %}
     <div class="card">
         <div class="card__header">
-            <h1 class="card__title">Create a message</h1>
+            <h1 class="card__title">{{ 'message.action.create'|trans }}</h1>
         </div>
         <div class="card__body">
             {{ form_start(form) }}
                 {{ form_widget(form) }}
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--primary">Create a message</button>
-                    <a href="{{ path('app_team_list') }}" class="btn btn--secondary">Cancel</a>
+                    <button type="submit" class="btn btn--primary">{{ 'message.action.create'|trans }}</button>
+                    <a href="{{ path('app_team_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>

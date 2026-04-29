@@ -114,6 +114,7 @@ final readonly class MessageService
             $sender->timezone,
             $sender->description,
             null,
+            $sender->avatarFilename,
         );
 
         $addressedUsers = array_map(
@@ -128,6 +129,7 @@ final readonly class MessageService
                 $user->timezone,
                 $user->description,
                 null,
+                $user->avatarFilename,
             ),
             $messageEntity->addressedUsers->toArray()
         );

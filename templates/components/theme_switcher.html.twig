@@ -1,6 +1,6 @@
 {#<div class="theme-switcher flex items-center gap-3 py-4">#}
 <div class="theme-switcher">
-    <label for="theme-switcher">Theme</label>
+    <label for="theme-switcher">{{ 'common.label.theme'|trans }}</label>
     <select id="theme-switcher" data-controller="theme" data-action="change->theme#switch">
         {% set userTheme = theme_current() %}
         {% for theme in theme_choices() %}

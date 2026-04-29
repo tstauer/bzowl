@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Create a new Match{% endblock %}
+{% block title %}{{ 'match.action.create_new'|trans }}{% endblock %}
 
 {% block content %}
     <div class="card">
         <div class="card__header">
-            <h1 class="card__title">Create a new Match</h1>
+            <h1 class="card__title">{{ 'match.action.create_new'|trans }}</h1>
         </div>
         <div class="card__body">
             {{ form_start(form) }}
@@ -22,17 +22,17 @@
                         {% for result in form.results %}
                             <div class="match-result-item">
                                 {{ form_widget(result) }}
-                                <button type="button" class="btn btn--secondary btn--small" data-action="collection#removeItem">Remove Team</button>
+                                <button type="button" class="btn btn--secondary btn--small" data-action="collection#removeItem">{{ 'team.action.remove'|trans }}</button>
                             </div>
                         {% endfor %}
                     </div>
-                    <button type="button" class="btn btn--secondary" data-action="collection#addItem">Add Team</button>
+                    <button type="button" class="btn btn--secondary" data-action="collection#addItem">{{ 'team.action.add'|trans }}</button>
                     {{ form_errors(form.results) }}
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--primary">Create Match</button>
-                    <a href="{{ path('app_match_list') }}" class="btn btn--secondary">Cancel</a>
+                    <button type="submit" class="btn btn--primary">{{ 'match.action.create'|trans }}</button>
+                    <a href="{{ path('app_match_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>

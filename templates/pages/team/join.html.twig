@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Join team{% endblock %}
+{% block title %}{{ 'team.action.join'|trans }}{% endblock %}
 
 {% block content %}
     <div class="card">
@@ -8,15 +8,15 @@
             <h1 class="card__title">Join {{ team.name }}</h1>
         </div>
         <div class="card__body">
-            <p class="mb-6">Are you sure you want to join this team?</p>
+            <p class="mb-6">{{ 'team.message.join_confirm'|trans }}</p>
 
             <div class="table-wrapper mb-6">
                 <table class="table">
                     <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Score</th>
-                        <th>Members</th>
+                        <th>{{ 'common.label.name'|trans }}</th>
+                        <th>{{ 'match.label.score'|trans }}</th>
+                        <th>{{ 'team.label.members'|trans }}</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -32,8 +32,8 @@
             {{ form_start(form) }}
                 {{ form_widget(form) }}
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--success">Confirm join</button>
-                    <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--secondary">Cancel</a>
+                    <button type="submit" class="btn btn--success">{{ 'team.action.confirm_join'|trans }}</button>
+                    <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>

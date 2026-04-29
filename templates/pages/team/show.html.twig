@@ -6,21 +6,21 @@
     {% if team.canEdit or team.canDelete or team.canDeactivate or canJoin or canLeave %}
         <div class="flex gap-3 mb-6">
             {% if canJoin %}
-                <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">Join Team</a>
+                <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">{{ 'team.action.join'|trans }}</a>
             {% endif %}
             {% if canLeave %}
-                <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">Leave Team</a>
+                <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">{{ 'team.action.leave'|trans }}</a>
             {% endif %}
             {% if team.canEdit %}
-                <a class="btn btn--secondary" href="{{ path('app_team_edit', {id: team.id}) }}">Edit</a>
+                <a class="btn btn--secondary" href="{{ path('app_team_edit', {id: team.id}) }}">{{ 'common.action.edit'|trans }}</a>
             {% endif %}
             {% if team.hasMatches %}
                 {% if team.canDeactivate %}
-                    <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">Deactivate</a>
+                    <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>
                 {% endif %}
             {% else %}
                 {% if team.canDelete %}
-                    <a class="btn btn--danger" href="{{ path('app_team_delete', {id: team.id}) }}">Delete</a>
+                    <a class="btn btn--danger" href="{{ path('app_team_delete', {id: team.id}) }}">{{ 'common.action.delete'|trans }}</a>
                 {% endif %}
             {% endif %}
         </div>
@@ -32,22 +32,22 @@
         </div>
         <div class="card__body">
             <dl class="dl-grid">
-                <dt>Captain:</dt>
+                <dt>{{ 'team.label.captain'|trans }}</dt>
                 <dd>
                     {% if team.ownerName %}
                         {{ team.ownerName }}
                     {% else %}
-                        <em>(no captain)</em>
+                        <em>{{ 'team.label.no_captain'|trans }}</em>
                     {% endif %}
                 </dd>
 
-                <dt>Score:</dt>
+                <dt>{{ 'match.label.score'|trans }}</dt>
                 <dd>{{ team.score }}</dd>
 
-                <dt>Members:</dt>
+                <dt>{{ 'team.label.members'|trans }}</dt>
                 <dd>{{ team.memberCount }}</dd>
 
-                <dt>Joining:</dt>
+                <dt>{{ 'team.label.joining'|trans }}</dt>
                 <dd>
                     {% if team.isPubliclyJoinable %}
                         Public
@@ -57,7 +57,7 @@
                 </dd>
 
                 {% if team.description %}
-                    <dt>Description:</dt>
+                    <dt>{{ 'common.label.description'|trans }}</dt>
                     {# Markdown interpreted by the Parsedown package #}
                     <dd class="pre-wrap user-content">{{ team.description|raw }}</dd>
                 {% endif %}
@@ -77,7 +77,7 @@
                         <li>
                             <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
                             {% if member.isOwner %}
-                                <span class="badge badge--primary ml-2">Captain</span>
+                                <span class="badge badge--primary ml-2">{{ 'team.label.captain'|trans }}</span>
                             {% endif %}
                         </li>
                     {% endfor %}
@@ -95,12 +95,12 @@
                 <table class="table table table--responsive">
                     <thead>
                         <tr>
-                            <th>Invited User</th>
-                            <th>Invited By</th>
-                            <th>Date Sent</th>
-                            <th>Expires</th>
+                            <th>{{ 'team.label.invited_user'|trans }}</th>
+                            <th>{{ 'team.label.invited_by'|trans }}</th>
+                            <th>{{ 'common.label.date_sent'|trans }}</th>
+                            <th>{{ 'common.label.expires'|trans }}</th>
                             {% if canInvite %}
-                                <th>Actions</th>
+                                <th>{{ 'common.label.actions'|trans }}</th>
                             {% endif %}
                         </tr>
                     </thead>
@@ -123,7 +123,7 @@
                                     <td data-label="Actions">
                                         <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}" class="inline">
                                             <input type="hidden" name="_token" value="{{ csrf_token('revoke' ~ invitation.id) }}">
-                                            <button type="submit" class="btn btn--danger btn--small">Revoke</button>
+                                            <button type="submit" class="btn btn--danger btn--small">{{ 'common.action.revoke'|trans }}</button>
                                         </form>
                                     </td>
                                 {% endif %}

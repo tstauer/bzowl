@@ -14,6 +14,7 @@ RUN apt-get update \
         pdo_mysql \
         opcache \
         zip \
+        jq \
     && docker-php-ext-configure intl \
     && docker-php-ext-install intl
 

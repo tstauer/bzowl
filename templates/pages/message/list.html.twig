@@ -1,15 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Private Messages{% endblock %}
+{% block title %}{{ 'message.title.private'|trans }}{% endblock %}
 
 {% block content %}
     <header class="page-header">
-        <h1>Private Messages</h1>
+        <h1>{{ 'message.title.private'|trans }}</h1>
     </header>
 
     <div class="flex gap-3 mb-6">
         {% if canCreateMessage %}
-            <a href="{{ path('app_message_create') }}" class="btn btn--primary">Create a new <abbr title="private message">PM</abbr></a>
+            <a href="{{ path('app_message_create') }}" class="btn btn--primary">{{ 'common.action.create_new'|trans }}<abbr title="private message">{{ 'message.label.pm'|trans }}</abbr></a>
         {% endif %}
     </div>
 
@@ -22,7 +22,7 @@
                    aria-current="{% if currentFolder == 'inbox' %}page{% endif %}"
                 >
                     {{ ux_icon('lucide:mail', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
-                    <span>Inbox</span>
+                    <span>{{ 'message.title.inbox'|trans }}</span>
                     {% if unreadInboxCount > 0 %}
                         <span class="badge badge--primary">{{ unreadInboxCount }}</span>
                     {% endif %}
@@ -34,7 +34,7 @@
                    aria-current="{% if currentFolder == 'outbox' %}page{% endif %}"
                 >
                     {{ ux_icon('lucide:send-horizontal', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
-                    <span>Sent</span>
+                    <span>{{ 'common.label.sent'|trans }}</span>
                 </a>
             </li>
         </ul>
@@ -45,7 +45,7 @@
         {% include 'pages/message/_list_items.html.twig' with {messages: messages} %}
     {% else %}
         <div class="empty-state">
-            <p>No messages to display</p>
+            <p>{{ 'message.message.empty'|trans }}</p>
         </div>
     {% endif %}
     </turbo-frame>

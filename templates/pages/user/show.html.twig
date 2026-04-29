@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Show user{% endblock %}
+{% block title %}{{ 'user.action.show'|trans }}{% endblock %}
 
 {% block content %}
     {% if canEdit or canDelete or canInvite %}
@@ -8,25 +8,37 @@
             {% if canInvite %}
                 <form method="post" action="{{ path('app_user_invite', {id: user.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('invite' ~ user.id) }}">
-                    <button type="submit" class="btn btn--primary">Invite to Team</button>
+                    <button type="submit" class="btn btn--primary">{{ 'team.action.invite'|trans }}</button>
                 </form>
             {% endif %}
             {% if canEdit %}
-                <a class="btn btn--secondary" href="{{ path('app_user_edit', {id: user.id}) }}">Edit</a>
+                <a class="btn btn--secondary" href="{{ path('app_user_edit', {id: user.id}) }}">{{ 'common.action.edit'|trans }}</a>
             {% endif %}
             {% if canDelete %}
-                <a class="btn btn--danger" href="{{ path('app_user_delete', {id: user.id}) }}">Delete</a>
+                <a class="btn btn--danger" href="{{ path('app_user_delete', {id: user.id}) }}">{{ 'common.action.delete'|trans }}</a>
             {% endif %}
         </div>
     {% endif %}
 
     <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ user.username }}</h1>
+        <div class="card__header flex items-center gap-6">
+            <h1 class="card__title m-0 flex items-center gap-3">
+                {{ user.username }}
+                {% set flagUrl = country_flag_url(user.location) %}
+                {% if flagUrl %}
+                    <img src="{{ flagUrl }}" alt="{{ user.location }} flag" title="{{ user.location }}" class="country-flag">
+                {% endif %}
+            </h1>
         </div>
         <div class="card__body">
+            {% set avatar = avatar_url(user) %}
+            {% if avatar %}
+                <div class="mb-6">
+                    <img src="{{ avatar }}" alt="{{ user.username }} avatar" class="avatar-img">
+                </div>
+            {% endif %}
             <dl class="dl-grid">
-                <dt>Team:</dt>
+                <dt>{{ 'team.label.team'|trans }}</dt>
                 <dd>
                     {% if user.teamId %}
                         <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
@@ -36,22 +48,22 @@
                 </dd>
 
                 {% if user.location %}
-                    <dt>Location:</dt>
+                    <dt>{{ 'common.label.location'|trans }}</dt>
                     <dd>{{ user.location }}</dd>
                 {% endif %}
 
                 {% if user.timezone %}
-                    <dt>Timezone:</dt>
+                    <dt>{{ 'common.label.timezone'|trans }}</dt>
                     <dd>{{ user.timezone }}</dd>
                 {% endif %}
 
                 {% if user.description %}
-                    <dt>Description:</dt>
+                    <dt>{{ 'common.label.description'|trans }}</dt>
                     <dd class="pre-wrap">{{ user.description }}</dd>
                 {% endif %}
 
                 {% if user.adminComments %}
-                    <dt>Admin Comments:</dt>
+                    <dt>{{ 'common.label.admin_comments'|trans }}</dt>
                     <dd class="pre-wrap">{{ user.adminComments }}</dd>
                 {% endif %}
             </dl>

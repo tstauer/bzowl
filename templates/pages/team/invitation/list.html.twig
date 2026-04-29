@@ -1,24 +1,24 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Team Invitations{% endblock %}
+{% block title %}{{ 'team.title.invitations'|trans }}{% endblock %}
 
 {% block content %}
-    <h1 class="text-3xl font-bold mb-6">Team Invitations</h1>
+    <h1 class="text-3xl font-bold mb-6">{{ 'team.title.invitations'|trans }}</h1>
 
     {% if receivedInvitations is not empty %}
         <div class="card mb-6">
             <div class="card__header">
-                <h2 class="card__title">Received Invitations</h2>
+                <h2 class="card__title">{{ 'team.title.received_invitations'|trans }}</h2>
             </div>
             <div class="card__body">
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Team</th>
-                            <th>Invited By</th>
-                            <th>Date</th>
-                            <th>Expires</th>
-                            <th>Actions</th>
+                            <th>{{ 'team.label.team'|trans }}</th>
+                            <th>{{ 'team.label.invited_by'|trans }}</th>
+                            <th>{{ 'common.label.date'|trans }}</th>
+                            <th>{{ 'common.label.expires'|trans }}</th>
+                            <th>{{ 'common.label.actions'|trans }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -40,11 +40,11 @@
                                     <div class="flex gap-2">
                                         <form method="post" action="{{ path('app_team_invitation_accept', {id: invitation.id}) }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token('accept' ~ invitation.id) }}">
-                                            <button type="submit" class="btn btn--primary btn--small">Accept</button>
+                                            <button type="submit" class="btn btn--primary btn--small">{{ 'common.action.accept'|trans }}</button>
                                         </form>
                                         <form method="post" action="{{ path('app_team_invitation_decline', {id: invitation.id}) }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token('decline' ~ invitation.id) }}">
-                                            <button type="submit" class="btn btn--secondary btn--small">Decline</button>
+                                            <button type="submit" class="btn btn--secondary btn--small">{{ 'common.action.decline'|trans }}</button>
                                         </form>
                                     </div>
                                 </td>
@@ -57,7 +57,7 @@
     {% else %}
         <div class="card mb-6">
             <div class="card__body">
-                <p>You have no pending team invitations.</p>
+                <p>{{ 'team.message.no_pending_invitations'|trans }}</p>
             </div>
         </div>
     {% endif %}
@@ -65,16 +65,16 @@
     {% if sentInvitations is not empty %}
         <div class="card">
             <div class="card__header">
-                <h2 class="card__title">Sent Invitations (Your Team)</h2>
+                <h2 class="card__title">{{ 'team.title.sent_invitations'|trans }}</h2>
             </div>
             <div class="card__body">
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Invited User</th>
-                            <th>Date Sent</th>
-                            <th>Expires</th>
-                            <th>Actions</th>
+                            <th>{{ 'team.label.invited_user'|trans }}</th>
+                            <th>{{ 'common.label.date_sent'|trans }}</th>
+                            <th>{{ 'common.label.expires'|trans }}</th>
+                            <th>{{ 'common.label.actions'|trans }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -90,7 +90,7 @@
                                 <td>
                                     <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('revoke' ~ invitation.id) }}">
-                                        <button type="submit" class="btn btn--danger btn--small">Revoke</button>
+                                        <button type="submit" class="btn btn--danger btn--small">{{ 'common.action.revoke'|trans }}</button>
                                     </form>
                                 </td>
                             </tr>

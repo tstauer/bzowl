@@ -54,6 +54,19 @@ services:
     networks:
       - bzowl-net
 
+  # --- Playwright (E2E Testing) ---
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.59.1-jammy
+    container_name: bzowl-playwright
+    volumes:
+      - .:/var/www/html
+    working_dir: /var/www/html
+    command: sleep infinity
+    depends_on:
+      - nginx
+    networks:
+      - bzowl-net
+
 networks:
   bzowl-net:
     driver: bridge

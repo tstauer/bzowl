@@ -1,15 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Error{% endblock %}
+{% block title %}{{ 'common.label.error'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>An error occurred</h1>
+    <h1>{{ 'error.title.occurred'|trans }}</h1>
 
     <div class="alert alert-danger">
-        <p>Oopsy daisy, we crashed. If you have steps to reproduce, please report it to an admin.</p>
+        <p>{{ 'error.message.crashed'|trans }}</p>
     </div>
 
     <p>
-        <a href="{{ path('app_home') }}">Return to Home</a>
+        <a href="{{ path('app_home') }}">{{ 'common.action.return_to_home'|trans }}</a>
     </p>
 {% endblock %}

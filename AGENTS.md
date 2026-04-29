@@ -13,7 +13,8 @@ To prevent context pollution and token waste, do **not** scan the entire reposit
 ### 🏛️ Architecture & Guidelines
 *   [Architecture & Tech Stack (`docs/architecture/principles.md`)](docs/architecture/principles.md): Framework versions, DDD, Hexagonal Architecture (Ports and Adapters), and folder isolation rules.
 *   [Security & Auth (`docs/architecture/security.md`)](docs/architecture/security.md): User roles, voters, permissions.
-*   [Workflow & Development (`docs/workflow/development.md`)](docs/workflow/development.md): Testing rules (`make run-tests`), Docker commands, Frontend constraints, and **Agentic Autonomy Rules**.
+*   [Workflow & Development (`docs/workflow/development.md`)](docs/workflow/development.md): Testing rules (`make run-tests`), Docker commands, and Frontend constraints.
+*   [Agentic Guardrails (`docs/workflow/agent-guardrails.md`)](docs/workflow/agent-guardrails.md): ⚠️ CRITICAL: Strict safety, scope, and operational boundaries for AI agents.
 
 ### 🧩 Domain Contexts
 *   [Users & Teams (`docs/domain/users_and_teams.md`)](docs/domain/users_and_teams.md)

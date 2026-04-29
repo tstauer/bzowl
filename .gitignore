@@ -41,3 +41,11 @@ vendor
 ###> symfonycasts/sass-bundle ###
 /public/assets/
 ###< symfonycasts/sass-bundle ###
+
+# User uploads
+/public/uploads/
+
+# Playwright
+/node_modules/
+/playwright-report/
+/test-results/

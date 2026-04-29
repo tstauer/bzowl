@@ -10,6 +10,7 @@ use App\Form\Type\UserDeleteType;
 use App\Form\Type\UserEditType;
 use App\Message\InviteUserToTeamMessage;
 use App\Repository\TeamInvitationRepository;
+use App\Service\AvatarManager;
 use App\Service\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -75,11 +76,21 @@ final class UserController extends AbstractController
         Request $request,
         UserEntity $editedUser,
         #[CurrentUser] UserEntity $editorUser,
+        AvatarManager $avatarManager,
     ): Response {
         $form = $this->createForm(UserEditType::class, $editedUser);
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($form->get('removeAvatar')->getData() === true) {
+                $avatarManager->removeAvatar($editedUser);
+            } else {
+                $avatarFile = $form->get('avatar')->getData();
+                if ($avatarFile) {
+                    $avatarManager->uploadAvatar($avatarFile, $editedUser);
+                }
+            }
+
             $this->userService->updateUser($editorUser, $form->getData());
 
             return $this->redirectToRoute('app_user_show', ['id' => $editedUser->id]);

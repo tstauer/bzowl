@@ -1,0 +1,12 @@
+.country-flag {
+    width: 28px;
+    height: auto;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+
+.avatar-img {
+    max-width: 200px;
+    height: auto;
+    border-radius: var(--radius-lg, 8px);
+}

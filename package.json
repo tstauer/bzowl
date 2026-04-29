@@ -1,0 +1,12 @@
+{
+  "name": "bzowl-e2e",
+  "version": "1.0.0",
+  "description": "Playwright E2E tests for BZOWL",
+  "devDependencies": {
+    "@playwright/test": "^1.43.0",
+    "@types/node": "^20.0.0"
+  },
+  "scripts": {
+    "test:e2e": "playwright test"
+  }
+}

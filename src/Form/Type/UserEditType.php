@@ -10,12 +10,15 @@ use App\Enum\UserStatusEnum;
 use LogicException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\File;
 
 final class UserEditType extends AbstractType
 {
@@ -66,6 +69,29 @@ final class UserEditType extends AbstractType
             'required' => false,
             'label' => 'Bio / Description',
             'attr' => ['rows' => 5],
+        ]);
+
+        $builder->add('avatar', FileType::class, [
+            'label' => 'Avatar Image',
+            'mapped' => false,
+            'required' => false,
+            'constraints' => [
+                new File([
+                    'maxSize' => '2M',
+                    'mimeTypes' => [
+                        'image/jpeg',
+                        'image/png',
+                        'image/webp',
+                    ],
+                    'mimeTypesMessage' => 'Please upload a valid image (JPEG, PNG, WEBP)',
+                ])
+            ],
+        ]);
+
+        $builder->add('removeAvatar', CheckboxType::class, [
+            'label' => 'Remove current avatar',
+            'mapped' => false,
+            'required' => false,
         ]);
 
         if ($this->security->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value, $editedUser)) {

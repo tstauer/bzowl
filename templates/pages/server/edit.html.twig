@@ -1,18 +1,18 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit server{% endblock %}
+{% block title %}{{ 'server.action.edit'|trans }}{% endblock %}
 
 {% block content %}
     <div class="card">
         <div class="card__header">
-            <h1 class="card__title">Edit server</h1>
+            <h1 class="card__title">{{ 'server.action.edit'|trans }}</h1>
         </div>
         <div class="card__body">
             {{ form_start(form) }}
                 {{ form_widget(form) }}
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--primary">Save Changes</button>
-                    <a href="{{ path('app_server_list') }}" class="btn btn--secondary">Cancel</a>
+                    <button type="submit" class="btn btn--primary">{{ 'common.action.save_changes'|trans }}</button>
+                    <a href="{{ path('app_server_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>

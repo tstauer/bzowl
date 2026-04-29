@@ -1,28 +1,36 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Players{% endblock %}
+{% block title %}{{ 'player.label.players'|trans }}{% endblock %}
 
 {% block content %}
     <div class="table-wrapper">
         <table class="table table--responsive">
-            <caption>Active players</caption>
+            <caption>{{ 'player.title.active'|trans }}</caption>
             <thead>
             <tr>
-                <th>Name</th>
-                <th>Team</th>
-                <th>Joined</th>
-                <th>Last Login</th>
+                <th>{{ 'common.label.name'|trans }}</th>
+                <th>{{ 'team.label.team'|trans }}</th>
+                <th>{{ 'common.label.joined'|trans }}</th>
+                <th>{{ 'auth.label.last_login'|trans }}</th>
             </tr>
             </thead>
             <tbody>
             {% if not activeUsers %}
                 <tr>
-                    <td colspan="4">No active players</td>
+                    <td colspan="4">{{ 'player.message.not_found'|trans }}</td>
                 </tr>
             {% endif %}
             {% for user in activeUsers %}
                 <tr>
-                    <td data-label="Name"><a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a></td>
+                    <td data-label="Name">
+                        <div class="inline-flex items-center gap-2">
+                            <a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
+                            {% set flagUrl = country_flag_url(user.location) %}
+                            {% if flagUrl %}
+                                <img src="{{ flagUrl }}" alt="{{ user.location }} flag" title="{{ user.location }}" class="country-flag">
+                            {% endif %}
+                        </div>
+                    </td>
                     <td data-label="Team">
                         {% if user.teamId %}
                             <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>

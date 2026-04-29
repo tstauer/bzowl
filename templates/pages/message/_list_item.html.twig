@@ -11,13 +11,13 @@
                 {{ message.subject }}
             </h3>
             {% if isUnread %}
-                <span class="badge badge--primary">New</span>
+                <span class="badge badge--primary">{{ 'common.label.new'|trans }}</span>
             {% endif %}
         </div>
 
         <div class="message-list-item__meta">
             <p class="message-list-item__sender">
-                <strong>From:</strong> {{ message.sender.username }}
+                <strong>{{ 'common.label.from'|trans }}</strong> {{ message.sender.username }}
             </p>
             <time class="message-list-item__date" datetime="{{ message.sentAt|date('c') }}">
                 {{ message.sentAt|date('M d, Y') }}

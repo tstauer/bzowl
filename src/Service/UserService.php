@@ -36,6 +36,7 @@ final readonly class UserService
             $userEntity->timezone,
             $userEntity->description,
             $includeAdminComments ? $userEntity->adminComments: null,
+            $userEntity->avatarFilename,
         );
     }
 

@@ -1,20 +1,20 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Delete player{% endblock %}
+{% block title %}{{ 'player.action.delete'|trans }}{% endblock %}
 
 {% block content %}
     <div class="card">
         <div class="card__header">
-            <h1 class="card__title">Delete player</h1>
+            <h1 class="card__title">{{ 'player.action.delete'|trans }}</h1>
         </div>
         <div class="card__body">
-            <p class="mb-6">Are you sure you want to delete this player? This action cannot be undone.</p>
+            <p class="mb-6">{{ 'player.message.delete_confirm'|trans }}</p>
 
             {{ form_start(form) }}
                 {{ form_widget(form) }}
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--danger">Delete Player</button>
-                    <a href="{{ path('app_user_list') }}" class="btn btn--secondary">Cancel</a>
+                    <button type="submit" class="btn btn--danger">{{ 'player.action.delete'|trans }}</button>
+                    <a href="{{ path('app_user_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>

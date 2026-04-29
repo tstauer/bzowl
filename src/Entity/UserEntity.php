@@ -68,6 +68,9 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::TEXT, nullable: false, options: ['default' => ''])]
     public string $adminComments = '';
 
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    public ?string $avatarFilename = null;
+
     public function __construct()
     {
         $now = new DateTimeImmutable();

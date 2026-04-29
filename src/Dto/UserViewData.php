@@ -19,6 +19,7 @@ final readonly class UserViewData
         public ?string $timezone,
         public string $description,
         public ?string $adminComments,
+        public ?string $avatarFilename,
     ) {
     }
 }

@@ -1,15 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Access denied{% endblock %}
+{% block title %}{{ 'error.title.access_denied'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>Access denied</h1>
+    <h1>{{ 'error.title.access_denied'|trans }}</h1>
 
     <div class="alert alert-danger">
-        <p>You must be logged in to access this content.</p>
+        <p>{{ 'error.message.must_be_logged_in'|trans }}</p>
     </div>
 
     <p>
-        <a href="{{ path('app_home') }}">Return to Home</a>
+        <a href="{{ path('app_home') }}">{{ 'common.action.return_to_home'|trans }}</a>
     </p>
 {% endblock %}

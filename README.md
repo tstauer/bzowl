@@ -26,4 +26,4 @@ To run this project locally, ensure you have Docker and Docker Compose installed
 
 *   `make down`: Stop the project containers.
 *   `make php-shell`: Open a bash shell in the PHP container (useful for running Symfony commands).
-*   `make run-tests`: Run the PHPUnit test suite.
+*   `make run-tests`: Run both the PHPUnit and Playwright E2E test suites.

@@ -1,13 +1,13 @@
 <div class="card">
     <div class="card__header">
-        <h2 class="card__title">Match Information</h2>
+        <h2 class="card__title">{{ 'match.title.information'|trans }}</h2>
     </div>
     <div class="card__body">
         <dl class="dl-grid">
-            <dt>Date & Time:</dt>
+            <dt>{{ 'common.label.date_time'|trans }}</dt>
             <dd>{{ match.timestamp|date('Y-m-d H:i:s T') }}</dd>
 
-            <dt>Duration:</dt>
+            <dt>{{ 'common.label.duration'|trans }}</dt>
             <dd>
                 {% set totalMinutes = (match.duration.h * 60) + match.duration.i %}
                 {% if match.duration.h > 0 %}
@@ -22,16 +22,16 @@
 
 <div class="card">
     <div class="card__header">
-        <h2 class="card__title">Results</h2>
+        <h2 class="card__title">{{ 'match.label.results'|trans }}</h2>
     </div>
     <div class="card__body">
         {% if match.matchResults is not empty %}
             <table class="table table--responsive">
                 <thead>
                     <tr>
-                        <th>Team</th>
-                        <th>Score</th>
-                        <th>Color</th>
+                        <th>{{ 'team.label.team'|trans }}</th>
+                        <th>{{ 'match.label.score'|trans }}</th>
+                        <th>{{ 'common.label.color'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -57,7 +57,7 @@
                 </tbody>
             </table>
         {% else %}
-            <p><em>No results recorded for this match.</em></p>
+            <p><em>{{ 'match.message.no_results'|trans }}</em></p>
         {% endif %}
     </div>
 </div>

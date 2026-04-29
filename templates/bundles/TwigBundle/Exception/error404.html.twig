@@ -1,15 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Not found{% endblock %}
+{% block title %}{{ 'error.title.not_found'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>Not found</h1>
+    <h1>{{ 'error.title.not_found'|trans }}</h1>
 
     <div class="alert alert-info">
-        <p>The content you are searching is not available.</p>
+        <p>{{ 'error.message.content_not_available'|trans }}</p>
     </div>
 
     <p>
-        <a href="{{ path('app_home') }}">Return to Home</a>
+        <a href="{{ path('app_home') }}">{{ 'common.action.return_to_home'|trans }}</a>
     </p>
 {% endblock %}

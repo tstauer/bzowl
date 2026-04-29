@@ -23,3 +23,7 @@ The application uses role- and permission-based access control configured in `co
 *   Use Symfony Security Voters (e.g., `TeamVoter`, `MatchVoter`) to enforce entity-level access (e.g., editing specific teams or matches).
 *   Use PHP 8/Symfony 7 attributes for routing and security (`#[CurrentUser]`, `#[IsGranted]`).
 *   **Privacy Rules:** The messaging system explicitly restricts Admin read access to private messages between other users.
+
+## 4. Content Security Policy (CSP)
+*   The application enforces a strict Content Security Policy.
+*   Inline CSS (`style="..."`) attributes and inline `<script>` blocks are strictly prohibited and will be blocked by the browser. All styling must be done using SCSS classes.

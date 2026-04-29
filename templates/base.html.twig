@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Welcome!{% endblock %}</title>
+    <title>{% block title %}{{ 'common.label.welcome'|trans }}{% endblock %}</title>
     <link rel="icon" href="{{ asset('favicon.png') }}">
     {% block stylesheets %}
     {% endblock %}
@@ -33,11 +33,11 @@
                     {% block login %}
                         <li class="nav__user">
                             {% if app.user %}
-                                Hello {{ app.user.userIdentifier }}! (<a href="{{ path('app_logout') }}">Logout</a>)
+                                Hello {{ app.user.userIdentifier }}! (<a href="{{ path('app_logout') }}">{{ 'auth.action.logout'|trans }}</a>)
                             {% else %}
                                 <a href="{{ path('app_login') }}" class="nav__user--login">
                                     {{ ux_icon('lucide:log-in', {ariaHidden: 'true', height: '20', width: '20'}) }}
-                                    <span>Login</span>
+                                    <span>{{ 'auth.action.login'|trans }}</span>
                                 </a>
                             {% endif %}
                         </li>
