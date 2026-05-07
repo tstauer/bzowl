@@ -1,0 +1,168 @@
+# Async Messaging
+
+Symfony Messenger configuration, message/handler patterns, and domain events
+in BZOWL.
+
+## Transport Configuration
+
+Configured in `config/packages/messenger.yaml`:
+
+```yaml
+framework:
+    messenger:
+        failure_transport: failed
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    multiplier: 2
+            failed: 'doctrine://default?queue_name=failed'
+        routing:
+            App\Message\InviteUserToTeamMessage: async
+            App\Message\AcceptTeamInvitationMessage: async
+            App\Message\DeclineTeamInvitationMessage: async
+            App\Message\RevokeTeamInvitationMessage: async
+```
+
+- **Transport DSN:** Typically `doctrine://default?auto_setup=0` (the
+  `messenger_messages` table must already exist)
+- **Failed transport:** Separate Doctrine queue (`queue_name=failed`) for
+  messages that exhaust all retries
+- **Retry strategy:** Up to 3 retries with a 2x delay multiplier
+- **Default bus:** `messenger.bus.default` (single bus architecture)
+
+Symfony's built-in mailer and notifier messages are also routed to the async
+transport.
+
+## Message Classes
+
+All messages live in `src/Message/` and follow a strict pattern:
+
+- `final readonly class` with scalar constructor-promoted properties
+- Properties are entity **IDs** (integers), never entity objects
+- No behavior or methods beyond the constructor
+
+### Current Messages
+
+| Class                            | Properties                                    |
+|----------------------------------|-----------------------------------------------|
+| `InviteUserToTeamMessage`        | `int $teamId`, `int $invitedUserId`, `int $inviterId` |
+| `AcceptTeamInvitationMessage`    | `int $invitationId`, `int $userId`            |
+| `DeclineTeamInvitationMessage`   | `int $invitationId`, `int $userId`            |
+| `RevokeTeamInvitationMessage`    | `int $invitationId`, `int $revokerId`         |
+
+### Why Scalar IDs Only
+
+Messages are serialized to the database transport. Passing entity objects would:
+
+1. Serialize stale state that may not match the DB when the handler runs
+2. Create serialization issues with Doctrine proxy objects and lazy-loaded
+   collections
+3. Prevent the handler from seeing changes made between dispatch and handling
+
+## Message Handlers
+
+All handlers live in `src/MessageHandler/` and follow this pattern:
+
+```php
+#[AsMessageHandler]
+final readonly class AcceptTeamInvitationMessageHandler
+{
+    public function __invoke(AcceptTeamInvitationMessage $message): void
+    {
+        // 1. Fetch entities from DB using IDs from the message
+        // 2. Validate business rules
+        // 3. Perform the operation
+        // 4. Dispatch a domain event
+    }
+}
+```
+
+### Current Handlers
+
+| Handler                                    | Handles                          |
+|--------------------------------------------|----------------------------------|
+| `InviteUserToTeamMessageHandler`           | `InviteUserToTeamMessage`        |
+| `AcceptTeamInvitationMessageHandler`       | `AcceptTeamInvitationMessage`    |
+| `DeclineTeamInvitationMessageHandler`      | `DeclineTeamInvitationMessage`   |
+| `RevokeTeamInvitationMessageHandler`       | `RevokeTeamInvitationMessage`    |
+
+### Handler Responsibilities
+
+1. **Fetch fresh entities** from the database using the IDs in the message
+2. **Validate business rules** (e.g., invitation still pending, user still eligible)
+3. **Perform the state change** (e.g., add user to team, mark invitation accepted)
+4. **Dispatch a domain event** via the event dispatcher for side effects
+
+## Domain Events
+
+Events live in `src/Event/` and represent completed domain actions:
+
+| Event                              | Dispatched When                        |
+|------------------------------------|----------------------------------------|
+| `TeamInvitationCreatedEvent`       | A new invitation is created            |
+| `TeamInvitationAcceptedEvent`      | A user accepts a team invitation       |
+| `TeamInvitationDeclinedEvent`      | A user declines a team invitation      |
+| `TeamInvitationRevokedEvent`       | A team owner/member revokes invitation |
+
+## Event Subscribers
+
+`TeamInvitationNotificationSubscriber` at
+`src/Subscriber/TeamInvitationNotificationSubscriber.php` listens for all
+invitation events and sends in-app notifications to relevant users
+(e.g., notifying the team owner when an invitation is accepted).
+
+## When to Use Async vs. Sync
+
+| Use async messaging when...                  | Use direct service calls when...         |
+|----------------------------------------------|------------------------------------------|
+| The operation triggers notifications         | The response depends on the result       |
+| The operation could be slow (email, API)     | The user needs immediate feedback        |
+| Failure should not break the user's request  | The operation is simple CRUD             |
+| Side effects can be eventually consistent    | Strong consistency is required           |
+
+### Dispatch Example
+
+In `TeamController`, invitations are dispatched to the message bus:
+
+```php
+$this->messageBus->dispatch(
+    new AcceptTeamInvitationMessage($invitation->id, $user->id)
+);
+```
+
+The controller can return a response immediately. The handler processes the
+invitation asynchronously, and any notifications are sent as a side effect
+of the domain event.
+
+## Running the Worker
+
+To process async messages in development:
+
+```bash
+bin/console messenger:consume async --limit=10
+```
+
+To inspect failed messages:
+
+```bash
+bin/console messenger:failed:show
+bin/console messenger:failed:retry
+```
+
+## Key Files
+
+| Purpose              | Path                                                     |
+|----------------------|----------------------------------------------------------|
+| Messenger config     | `config/packages/messenger.yaml`                         |
+| Messages             | `src/Message/*.php`                                      |
+| Handlers             | `src/MessageHandler/*.php`                               |
+| Domain events        | `src/Event/TeamInvitation*Event.php`                     |
+| Notification sub.    | `src/Subscriber/TeamInvitationNotificationSubscriber.php` |
+
+## See Also
+
+- [Security Model](security-model.md) -- How permissions apply to invitation operations
+- [Database and Migrations](database-and-migrations.md) -- Doctrine transport table
+- [Request Lifecycle](request-lifecycle.md) -- How controllers dispatch messages

@@ -1,0 +1,101 @@
+# Add an SCSS Theme
+
+## When to use
+
+Use this pattern when adding a new visual theme to the application. The project supports
+multiple themes selectable by users via a theme switcher. Each theme is a set of SCSS
+variable overrides applied through a `[data-theme]` attribute on the root element.
+
+## Files to create/modify
+
+- `src/Enum/ThemeEnum.php` -- add new enum case
+- `assets/styles/themes/_xxx.scss` -- new theme SCSS partial
+- `assets/styles/themes/_all.scss` -- import the new partial
+- `templates/components/theme_switcher.html.twig` -- update if custom label needed
+
+## Step-by-step
+
+### 1. Add a case to `ThemeEnum`
+
+Edit `src/Enum/ThemeEnum.php` and add a new case:
+
+```php
+enum ThemeEnum: string
+{
+    case DARK = 'dark';
+    case SNOW = 'snow';
+    // ... existing cases
+    case MY_THEME = 'my-theme';  // <-- add here
+
+    public static function getDefault(): self
+    {
+        return self::LIGHT_BLUE;
+    }
+}
+```
+
+The string value becomes the `data-theme` attribute value and the cookie value.
+
+### 2. Create the SCSS theme file
+
+Create `assets/styles/themes/_my-theme.scss`. Follow the pattern of existing theme files:
+
+```scss
+[data-theme="my-theme"] {
+    --color-bg: #ffffff;
+    --color-text: #333333;
+    --color-primary: #0066cc;
+    --color-secondary: #444444;
+    --color-accent: #ff6600;
+    // Override all CSS custom properties used in base/ and components/
+}
+```
+
+### 3. Import the theme in `_all.scss`
+
+Edit `assets/styles/themes/_all.scss` to include the new partial:
+
+```scss
+@use 'dark';
+@use 'snow';
+// ... existing imports
+@use 'my-theme';
+```
+
+### 4. Verify the theme switcher picks it up
+
+The theme switcher at `templates/components/theme_switcher.html.twig` uses
+`theme_choices()` from `ThemeExtension`, which calls `ThemeEnum::cases()`. Adding a new
+enum case automatically includes it in the switcher -- no template change needed unless
+a custom display label is required.
+
+The `theme_controller.js` Stimulus controller handles:
+- Setting the `data-theme` attribute on `<html>` for instant visual switch.
+- Persisting the choice in a cookie (read by Varnish/CDN via `X-Theme` header).
+
+### SCSS directory structure reference
+
+```
+assets/styles/
+  app.scss              -- main entry, imports all partials
+  base/                 -- typography, variables, reset
+  components/           -- buttons, cards, forms, tables, messages, navigation
+  pages/                -- page-specific styles
+  themes/               -- theme overrides (one partial per theme)
+  utilities/            -- layout helpers
+```
+
+## Checklist
+
+- [ ] New case added to `ThemeEnum` with a kebab-case string value
+- [ ] SCSS file created in `assets/styles/themes/` with `_` prefix
+- [ ] New partial imported in `assets/styles/themes/_all.scss`
+- [ ] Theme overrides all CSS custom properties used across the app
+- [ ] Theme appears in the theme switcher dropdown
+- [ ] Verified the theme renders correctly on key pages (home, team, match)
+
+## See also
+
+- [docs/patterns/add-stimulus-controller.md](add-stimulus-controller.md)
+- [docs/architecture/tech-stack.md](../architecture/tech-stack.md)
+- [docs/patterns/add-twig-template.md](add-twig-template.md)

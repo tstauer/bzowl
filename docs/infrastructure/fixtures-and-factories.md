@@ -1,0 +1,109 @@
+# Fixtures and Factories
+
+BZOWL uses Foundry (by zenstruck) on top of Doctrine Fixtures to generate seed data for
+development and testing.
+
+## Factories
+
+Located in `src/Factory/`. Each factory extends `PersistentObjectFactory`.
+
+| Factory                          | Entity                |
+|----------------------------------|-----------------------|
+| `UserEntityFactory`              | `UserEntity`          |
+| `TeamEntityFactory`              | `TeamEntity`          |
+| `MatchEntityFactory`             | `MatchEntity`         |
+| `MatchResultEntityFactory`       | `MatchResultEntity`   |
+| `ServerEntityFactory`            | `ServerEntity`        |
+| `MessageEntityFactory`           | `MessageEntity`       |
+| `MessageRecipientEntityFactory`  | `MessageRecipientEntity` |
+
+Every factory implements two required methods:
+
+- `class()` -- returns the fully qualified class name of the entity
+- `defaults()` -- returns an array of default attribute values, typically using Faker
+
+## Stories
+
+Located in `src/Story/`. Stories compose multiple factory calls into reusable scenarios.
+
+| Story              | Purpose                                |
+|--------------------|----------------------------------------|
+| `DefaultUsersStory`| Creates a standard set of test users   |
+| `DemoDataStory`    | Generates a full demo dataset for dev  |
+
+## Fixtures Entry Point
+
+`src/DataFixtures/AppFixtures.php` is the single entry point. It loads stories, which
+in turn call factories.
+
+### Loading Fixtures
+
+`doctrine:fixtures:load` purges existing data by default. It is safe to run only in
+the test environment. Stop and ask the user before loading fixtures in dev or prod.
+Use `--append` only when the task explicitly requires preserving existing data.
+
+```bash
+bin/console doctrine:fixtures:load
+```
+
+Inside Docker:
+
+```bash
+docker compose exec php bin/console doctrine:fixtures:load
+```
+
+This drops and recreates all data unless `--append` is used.
+
+## Adding a New Factory
+
+1. Create `src/Factory/XxxEntityFactory.php`:
+
+```php
+namespace App\Factory;
+
+use App\Entity\XxxEntity;
+use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+
+/**
+ * @extends PersistentObjectFactory<XxxEntity>
+ */
+final class XxxEntityFactory extends PersistentObjectFactory
+{
+    #[\Override]
+    public static function class(): string
+    {
+        return XxxEntity::class;
+    }
+
+    #[\Override]
+    protected function defaults(): array|callable
+    {
+        return [
+            'name' => self::faker()->word(),
+        ];
+    }
+}
+```
+
+2. Use it in tests or stories:
+
+```php
+XxxEntityFactory::createOne(['name' => 'Custom']);
+XxxEntityFactory::createMany(5);
+```
+
+## Using Factories in Tests
+
+Factories are the preferred way to set up test state. They handle persistence
+automatically when used inside a test that extends `KernelTestCase` with the Foundry
+trait.
+
+```php
+$user = UserEntityFactory::createOne(['username' => 'TestPlayer']);
+$team = TeamEntityFactory::createOne(['owner' => $user]);
+```
+
+## See also
+
+- [Testing Guide](testing-guide.md) -- using factories inside PHPUnit tests
+- [Docker and Environment](docker-and-environment.md) -- running console commands in Docker

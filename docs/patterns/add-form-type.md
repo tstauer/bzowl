@@ -1,0 +1,140 @@
+# How to Add a Form Type
+
+## When to use
+
+Add a form type when you need to collect or validate user input for an entity.
+Each form operation (create, edit, delete) gets its own type class.
+Form types live in `src/Form/Type/` and follow the `XxxActionType` naming convention.
+
+## Files to create/modify
+
+- `src/Form/Type/XxxEditType.php` -- the form type class
+- `src/Controller/XxxController.php` -- controller action that handles the form
+- `templates/pages/xxx/edit.html.twig` -- template that renders the form
+
+## Step-by-step
+
+### 1. Create the form type class
+
+All form types are `final class` extending `AbstractType`.
+Set `data_class` in `configureOptions` to bind the form to an entity.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Form\Type;
+
+use App\Entity\XxxEntity;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+final class XxxEditType extends AbstractType
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'data_class' => XxxEntity::class,
+        ]);
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder
+            ->add('name', TextType::class, [
+                'attr' => ['maxlength' => 100],
+            ])
+            ->add('description', TextareaType::class, [
+                'attr' => ['maxlength' => 5000],
+                'help' => 'Markdown formatting is supported.',
+            ]);
+    }
+}
+```
+
+### 2. Add a file upload field (if needed)
+
+File uploads use `mapped => false` because the file is handled separately from the entity.
+Use the `File` constraint to limit size and allowed MIME types.
+
+```php
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Validator\Constraints\File;
+
+$builder->add('avatar', FileType::class, [
+    'label' => 'Avatar Image',
+    'mapped' => false,
+    'required' => false,
+    'constraints' => [
+        new File([
+            'maxSize' => '2M',
+            'mimeTypes' => [
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+            ],
+            'mimeTypesMessage' => 'Please upload a valid image (JPEG, PNG, WEBP)',
+        ]),
+    ],
+]);
+```
+
+### 3. Add an entity selection field (if needed)
+
+Use `EntityType` with a `query_builder` to filter the available options.
+
+```php
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Doctrine\ORM\EntityRepository;
+
+$builder->add('owner', EntityType::class, [
+    'class' => UserEntity::class,
+    'choice_label' => 'username',
+    'placeholder' => 'Select a user',
+    'query_builder' => function (EntityRepository $er) {
+        return $er->createQueryBuilder('u')
+            ->where('u.team IS NULL')
+            ->orderBy('u.username', 'ASC');
+    },
+]);
+```
+
+### 4. Handle the form in the controller
+
+```php
+$form = $this->createForm(XxxEditType::class, $xxxEntity);
+$form->handleRequest($request);
+
+if ($form->isSubmitted() && $form->isValid()) {
+    // Handle unmapped fields (e.g. file uploads)
+    $avatarFile = $form->get('avatar')->getData();
+    if ($avatarFile) {
+        $avatarManager->uploadAvatar($avatarFile, $xxxEntity);
+    }
+
+    $this->xxxService->updateXxx($user, $form->getData());
+
+    return $this->redirectToRoute('app_xxx_show', ['id' => $xxxEntity->id]);
+}
+
+return $this->render('pages/xxx/edit.html.twig', ['form' => $form]);
+```
+
+## Checklist
+
+- [ ] Form type is `final class` in `src/Form/Type/`
+- [ ] `data_class` is set in `configureOptions`
+- [ ] File upload fields use `mapped => false` with a `File` constraint
+- [ ] Controller follows `handleRequest` / `isSubmitted` / `isValid` pattern
+- [ ] Each operation (create, edit, delete) has its own form type
+- [ ] Form redirects on success (POST-redirect-GET)
+
+## See also
+
+- [docs/patterns/add-controller-action.md](add-controller-action.md)
+- [docs/patterns/add-entity.md](add-entity.md)
+- [docs/architecture/request-lifecycle.md](../architecture/request-lifecycle.md)

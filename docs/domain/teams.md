@@ -1,0 +1,159 @@
+# Teams Domain
+
+## Overview
+
+Teams are the core competitive unit in BZOWL. Players form teams, compete in matches that
+affect ELO ratings, and manage membership through invitations. This is the richest domain
+context, spanning team lifecycle, invitation workflow, and async message processing.
+
+## Key entities
+
+### TeamEntity (`src/Entity/TeamEntity.php`, table: `bzowl_team`)
+
+| Field              | Type / Mapping                           | Notes                                    |
+|--------------------|------------------------------------------|------------------------------------------|
+| id                 | int, auto-generated                      | Primary key                              |
+| name               | string(30), unique                       | Default: 'think of a good name'         |
+| owner              | OneToOne -> UserEntity                   | Team captain, nullable                   |
+| members            | OneToMany -> UserEntity (mappedBy: team) | All current members                      |
+| score              | int, default 1200                        | ELO rating                               |
+| matchHistory       | OneToMany -> MatchResultEntity           | Past match results                       |
+| logoUrl            | string(255), nullable                    | External logo URL                        |
+| avatarFilename     | string(255), nullable                    | Uploaded team avatar                     |
+| description        | string, default ''                       | Rendered HTML                            |
+| rawDescription     | string(5000), default ''                 | Source markup                            |
+| isPubliclyJoinable | bool, default true                       | Whether anyone can join without invite   |
+| created            | DateTimeImmutable                        | Set in constructor                       |
+| isDeactivated      | bool, default false                      | Soft-delete flag for teams with matches  |
+
+### TeamInvitationEntity (`src/Entity/TeamInvitationEntity.php`, table: `bzowl_team_invitation`)
+
+| Field        | Type / Mapping                    | Notes                                         |
+|--------------|-----------------------------------|-----------------------------------------------|
+| id           | int, auto-generated               | Primary key                                   |
+| team         | ManyToOne -> TeamEntity           | CASCADE delete                                |
+| invitedUser  | ManyToOne -> UserEntity           | CASCADE delete                                |
+| inviter      | ManyToOne -> UserEntity           | CASCADE delete                                |
+| token        | string(64), unique                | Generated via `bin2hex(random_bytes(32))`     |
+| status       | InvitationStatusEnum              | PENDING, ACCEPTED, DECLINED, REVOKED          |
+| createdAt    | DateTimeImmutable                 | Set in constructor                            |
+| expiresAt    | DateTimeImmutable                 | +7 days from creation                         |
+| respondedAt  | DateTimeImmutable, nullable       |                                               |
+
+UniqueConstraint on `(team_id, invited_user_id, status)`.
+
+Key methods: `isExpired()`, `isPending()` (pending AND not expired).
+
+### InvitationStatusEnum (`src/Enum/InvitationStatusEnum.php`)
+
+PENDING, ACCEPTED, DECLINED, REVOKED.
+
+## Business rules
+
+- A user can only belong to ONE active team at a time.
+- A user cannot create a new team while already on a team.
+- Team owners (captains) cannot leave their own team.
+- Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
+- Teams WITHOUT match history are permanently hard-deleted.
+- Only admins can reactivate deactivated teams.
+- Invitations expire after 7 days.
+- Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
+- Public teams can be joined freely by any teamless user.
+- Deactivated teams cannot be joined, left, or edited.
+
+## Service layer
+
+### TeamService (`src/Service/TeamService.php`)
+
+- `getListViewData()` -- active teams for list display
+- `getViewData(TeamEntity, bool)` -- team detail view data
+- `createTeam(UserEntity $owner, TeamEntity)` -- creates team, assigns owner and membership
+- `updateTeam(UserEntity $editor, TeamEntity)` -- persists team edits
+- `deactivateTeam(UserEntity $editor, TeamEntity)` -- soft-deletes team (has match history)
+- `deleteTeam(UserEntity $editor, TeamEntity)` -- hard-deletes team (no match history)
+- `joinTeam(UserEntity, TeamEntity)` -- adds user to team
+- `leaveTeam(UserEntity, TeamEntity)` -- removes user from team
+- `reactivateTeam(UserEntity $admin, TeamEntity, UserEntity $newOwner)` -- admin-only reactivation
+- `hasDeactivatedTeams()` -- checks if any deactivated teams exist
+
+### Async Messenger messages
+
+All invitation actions are dispatched to Symfony Messenger for async processing:
+
+- `InviteUserToTeamMessage` (`src/Message/InviteUserToTeamMessage.php`)
+- `AcceptTeamInvitationMessage` (`src/Message/AcceptTeamInvitationMessage.php`)
+- `DeclineTeamInvitationMessage` (`src/Message/DeclineTeamInvitationMessage.php`)
+- `RevokeTeamInvitationMessage` (`src/Message/RevokeTeamInvitationMessage.php`)
+
+## Controller routes
+
+### TeamController (`src/Controller/TeamController.php`)
+
+| Route name                      | Method   | Path                               | Permission                     |
+|---------------------------------|----------|------------------------------------|---------------------------------|
+| app_team_list                   | GET      | /teams                             | TEAM_VIEW                      |
+| app_team_show                   | GET      | /teams/{id}/show                   | TEAM_VIEW (subject)            |
+| app_team_create                 | GET/POST | /teams/create                      | TEAM_CREATE (subject)          |
+| app_team_edit                   | GET/POST | /teams/{id}/edit                   | TEAM_EDIT (subject)            |
+| app_team_deactivate             | GET/POST | /teams/{id}/deactivate             | TEAM_DEACTIVATE (subject)      |
+| app_team_delete                 | GET/POST | /teams/{id}/delete                 | TEAM_DELETE (subject)          |
+| app_team_join                   | GET/POST | /teams/{id}/join                   | TEAM_JOIN (subject)            |
+| app_team_leave                  | GET/POST | /teams/{id}/leave                  | TEAM_LEAVE (subject)           |
+| app_team_reactivate             | GET/POST | /teams/reactivate                  | TEAM_REACTIVATE                |
+| app_team_invitation_list        | GET      | /teams/invitations                 | IS_AUTHENTICATED               |
+| app_team_invitation_accept      | POST     | /teams/invitations/{id}/accept     | TEAM_INVITATION_ACCEPT (subject)|
+| app_team_invitation_decline     | POST     | /teams/invitations/{id}/decline    | TEAM_INVITATION_DECLINE (subject)|
+| app_team_invitation_revoke      | POST     | /teams/invitations/{id}/revoke     | TEAM_INVITATION_REVOKE (subject)|
+
+The deactivate route redirects to delete when the team has no matches, and vice versa.
+
+## Voter rules
+
+### TeamVoter (`src/Security/TeamVoter.php`)
+
+Uses `AnonVoterTrait` and `AdminVoterTrait`.
+
+- **TEAM_VIEW**: granted via permission check (supports anonymous).
+- **TEAM_CREATE**: denied if user is already on a team; otherwise checks permission.
+- **TEAM_JOIN**: denied if already a member, team is deactivated, or user is on another team. Public teams check permission; non-public teams require a pending invitation.
+- **TEAM_LEAVE**: denied if user is the owner or not a member. Deactivated teams block leaving.
+- **TEAM_EDIT / TEAM_DELETE / TEAM_DEACTIVATE**: owner always granted; otherwise checks permission.
+- **TEAM_INVITE_CREATE / TEAM_INVITATION_VIEW / TEAM_INVITATION_REVOKE**: owner always granted; team members can view invitations; other actions check permission.
+- **TEAM_REACTIVATE**: admin-only (always denied for non-admins).
+- **Admins**: full bypass for all operations except join/leave (which have their own logic).
+
+### TeamInvitationVoter (`src/Security/TeamInvitationVoter.php`)
+
+- **TEAM_INVITATION_ACCEPT / DECLINE**: only the invited user can respond, and invitation must be pending.
+- **TEAM_INVITATION_REVOKE**: team owner can always revoke; team members need TEAM_INVITATION_REVOKE permission. Invitation must be pending.
+- **Admins**: full bypass.
+
+## Related files
+
+- `src/Entity/TeamEntity.php`
+- `src/Entity/TeamInvitationEntity.php`
+- `src/Enum/InvitationStatusEnum.php`
+- `src/Enum/PermissionEnum.php` (TEAM_* permissions)
+- `src/Service/TeamService.php`
+- `src/Service/AvatarManager.php`
+- `src/Controller/TeamController.php`
+- `src/Security/TeamVoter.php`
+- `src/Security/TeamInvitationVoter.php`
+- `src/Repository/TeamRepository.php`
+- `src/Repository/TeamInvitationRepository.php`
+- `src/Form/Type/TeamCreateType.php`
+- `src/Form/Type/TeamEditType.php`
+- `src/Form/Type/TeamDeleteType.php`
+- `src/Form/Type/TeamJoinType.php`
+- `src/Form/Type/TeamLeaveType.php`
+- `src/Form/Type/TeamReactivateType.php`
+- `src/Message/InviteUserToTeamMessage.php`
+- `src/Message/AcceptTeamInvitationMessage.php`
+- `src/Message/DeclineTeamInvitationMessage.php`
+- `src/Message/RevokeTeamInvitationMessage.php`
+
+## See also
+
+- [docs/domain/users.md](users.md) -- user accounts and team membership field
+- [docs/domain/matches.md](matches.md) -- match results that determine team ELO and deletion behavior
+- [docs/patterns/](../patterns/) -- async Messenger patterns used by invitations

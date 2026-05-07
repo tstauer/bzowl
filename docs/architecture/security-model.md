@@ -1,0 +1,154 @@
+# Security Model
+
+Authentication, authorization, roles, permissions, and voters in BZOWL.
+
+## Authentication
+
+BZOWL uses a custom authenticator that validates users against the BZFlag
+community's external PhpBB forum.
+
+### BzbbAuthenticator
+
+- **Class:** `App\Integration\BZFlag\Bzbb\BzbbAuthenticator`
+- **Extends:** `AbstractAuthenticator` (implements `AuthenticationEntryPointInterface`)
+- **API service:** `BzbbApiService` makes HTTP calls to `https://my.bzflag.org/db/`
+- **Passport:** `SelfValidatingPassport` with a `UserBadge` (no local password)
+
+### User Provider
+
+Entity-based provider configured in `config/packages/security.yaml`:
+
+```yaml
+providers:
+    app_user_provider:
+        entity:
+            class: App\Entity\UserEntity
+            property: username
+```
+
+### Firewall
+
+The `main` firewall uses lazy session-based authentication. The `dev` firewall
+excludes profiler, web debug toolbar, and static assets from security.
+
+```yaml
+firewalls:
+    main:
+        lazy: true
+        provider: app_user_provider
+        custom_authenticator: App\Integration\BZFlag\Bzbb\BzbbAuthenticator
+```
+
+## Roles
+
+Roles are mapped from BZFlag PhpBB groups via `$groupConfiguration` in
+`config/services.yaml`. When a user authenticates, their PhpBB group
+memberships determine which roles they receive.
+
+| Role              | PhpBB Group          | Access Level                                    |
+|-------------------|----------------------|-------------------------------------------------|
+| `ROLE_ADMIN`      | GU-LEAGUE.ADMINS     | Full access to everything                       |
+| `ROLE_REFEREE`    | GU-LEAGUE.REFEREES   | Create/edit matches; inherits USER permissions   |
+| `ROLE_USER`       | (base authenticated)  | Standard authenticated user                     |
+| `ROLE_VERIFIED`   | VERIFIED             | Verified league player                          |
+| Anonymous         | (none)               | Read-only: MATCH_VIEW, TEAM_VIEW, USER_VIEW     |
+
+## Permission System
+
+### PermissionEnum
+
+All permissions are defined in `src/Enum/PermissionEnum.php` as a backed string
+enum. Categories:
+
+| Category           | Permissions                                                            |
+|--------------------|------------------------------------------------------------------------|
+| **Server**         | `SERVER_ADD`, `SERVER_DELETE`, `SERVER_EDIT`, `SERVER_VIEW`             |
+| **Team**           | `TEAM_VIEW`, `TEAM_CREATE`, `TEAM_EDIT`, `TEAM_JOIN`, `TEAM_LEAVE`,   |
+|                    | `TEAM_DEACTIVATE`, `TEAM_DELETE`, `TEAM_REACTIVATE`                    |
+| **Team Invitation**| `TEAM_INVITE_CREATE`, `TEAM_INVITATION_VIEW`,                          |
+|                    | `TEAM_INVITATION_ACCEPT`, `TEAM_INVITATION_DECLINE`,                   |
+|                    | `TEAM_INVITATION_REVOKE`                                               |
+| **User**           | `USER_VIEW`, `USER_EDIT`, `USER_ADMIN_COMMENTS`, `USER_DELETE`,        |
+|                    | `USER_DISABLE`, `USER_ENABLE`                                          |
+| **Match**          | `MATCH_VIEW`, `MATCH_CREATE`, `MATCH_EDIT`, `MATCH_DELETE`             |
+| **Message**        | `MESSAGE_VIEW`, `MESSAGE_CREATE`, `MESSAGE_DELETE`                     |
+| **CMS**            | `EDIT_STATIC_PAGES`                                                    |
+
+### Storage
+
+Permissions are stored as a JSON array on `UserEntity.permissions`. The
+`UserEntity::hasPermission()` method checks membership in this array.
+
+### Anonymous Permissions
+
+Anonymous (unauthenticated) users receive a fixed set of permissions injected
+via `$anonPermissions` in `config/services.yaml`:
+
+```yaml
+$anonPermissions:
+    - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
+    - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
+    - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
+```
+
+## Voters
+
+All voters live in `src/Security/`. Each extends Symfony's `Voter` base class
+and implements `supports()` + `voteOnAttribute()`.
+
+### Entity Voters (require a subject)
+
+| Voter                    | Subject              | Key Behavior                                        |
+|--------------------------|----------------------|-----------------------------------------------------|
+| `TeamVoter`              | `TeamEntity`         | Ownership checks, join/leave logic, invitation perms |
+| `UserVoter`              | `UserEntity`         | Profile edit/view, disable/enable                    |
+| `MatchVoter`             | `MatchEntity`        | Match CRUD access                                    |
+| `MessageVoter`           | `MessageEntity`      | Sender/recipient checks; admins cannot read others'  |
+|                          |                      | private messages                                     |
+| `TeamInvitationVoter`    | `TeamInvitationEntity` | Accept, decline, revoke invitation access          |
+
+### General Voter (no subject)
+
+| Voter              | Purpose                                                          |
+|--------------------|------------------------------------------------------------------|
+| `PermissionVoter`  | Checks permissions that are not tied to a specific entity        |
+
+### Shared Traits
+
+- **`AdminVoterTrait`** -- Provides `isAdmin()` which checks if the user holds
+  `ROLE_ADMIN`. Used by entity voters to grant automatic access to admins.
+- **`AnonVoterTrait`** -- Provides `hasPermission()` which checks the
+  `$anonPermissions` array for anonymous users and delegates to
+  `UserEntity::hasPermission()` for authenticated users.
+
+### MessageVoter: Privacy Boundary
+
+The `MessageVoter` deliberately does **not** use `AdminVoterTrait`. Admins
+cannot read other users' private messages. Access is restricted to the message
+sender and recipients only.
+
+## Content Security Policy
+
+Nelmio Security Bundle enforces a strict CSP. Key constraints:
+
+- No inline CSS (`style` attributes or `<style>` blocks)
+- No inline JavaScript (`onclick`, `<script>` blocks without nonce)
+- All scripts and styles must come from approved sources
+
+This is configured in `config/packages/nelmio_security.yaml`.
+
+## Key Files
+
+| Purpose                | Path                                                              |
+|------------------------|-------------------------------------------------------------------|
+| Authenticator          | `src/Integration/BZFlag/Bzbb/BzbbAuthenticator.php`              |
+| API service            | `src/Integration/BZFlag/Bzbb/BzbbApiService.php`                 |
+| Permission enum        | `src/Enum/PermissionEnum.php`                                     |
+| Security config        | `config/packages/security.yaml`                                   |
+| Group/perm bindings    | `config/services.yaml` (`$groupConfiguration`, `$anonPermissions`)|
+| All voters             | `src/Security/*.php`                                              |
+
+## See Also
+
+- [Request Lifecycle](request-lifecycle.md) -- How voters are invoked during a request
+- [Async Messaging](async-messaging.md) -- Authorization in the context of message handlers

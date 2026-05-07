@@ -1,0 +1,112 @@
+# Messaging Domain
+
+## Overview
+
+The messaging system provides private communication between users and teams. Messages support
+threading via self-referencing parents, can be addressed to both individual users and entire
+teams, and use per-recipient read/delete tracking. Privacy is strictly enforced -- admins
+cannot read other users' messages.
+
+## Key entities
+
+### MessageEntity (`src/Entity/MessageEntity.php`, table: `bzowl_message`)
+
+| Field          | Type / Mapping                                | Notes                                       |
+|----------------|-----------------------------------------------|---------------------------------------------|
+| id             | int, auto-generated                           | Primary key                                 |
+| sender         | ManyToOne -> UserEntity, nullable             | Message author                              |
+| subject        | string(255)                                   | Message subject line                        |
+| content        | text(65535)                                   | Message body                                |
+| sentAt         | DateTimeImmutable                             | Set in constructor                          |
+| recipients     | OneToMany -> MessageRecipientEntity           | Cascade persist + remove                    |
+| addressedTeams | ManyToMany -> TeamEntity                      | Join table: `bzowl_message_addressed_teams` |
+| addressedUsers | ManyToMany -> UserEntity                      | Join table: `bzowl_message_addressed_users` |
+| parent         | ManyToOne -> self, nullable                   | Thread parent for replies                   |
+
+Method: `addRecipient(MessageRecipientEntity)`.
+
+### MessageRecipientEntity (`src/Entity/MessageRecipientEntity.php`, table: `bzowl_message_recipient`)
+
+| Field     | Type / Mapping                 | Notes                                 |
+|-----------|--------------------------------|---------------------------------------|
+| id        | int, auto-generated            | Primary key                           |
+| message   | ManyToOne -> MessageEntity     | Not nullable                          |
+| user      | ManyToOne -> UserEntity        | Not nullable                          |
+| folder    | MessageFolderEnum              | INBOX or SENT                         |
+| status    | MessageStatusEnum              | READ or UNREAD                        |
+| isDeleted | bool, default false            | Soft-delete per recipient             |
+
+### MessageFolderEnum (`src/Enum/MessageFolderEnum.php`)
+
+INBOX, SENT.
+
+### MessageStatusEnum (`src/Enum/MessageStatusEnum.php`)
+
+READ, UNREAD.
+
+## Business rules
+
+- Recipients can be individual users AND/OR teams.
+- When a team is addressed, each team member gets an individual `MessageRecipientEntity` record.
+- De-duplication is required when a user is both a direct recipient and a member of an addressed team.
+- **Admins CANNOT read other users' private messages.** Privacy is enforced in the voter -- there is no admin bypass.
+- Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
+- Threading is achieved via the `parent` self-reference. Replies auto-prepend "Re: " to the subject (avoiding duplication).
+- Reply pre-populates addressedUsers from the original message and adds the original sender.
+- Messages are organized into folders (INBOX, SENT) per recipient.
+- Folder-based browsing is supported via `/messages/folder/{folder}`.
+
+## Service layer
+
+### MessageService (`src/Service/MessageService.php`)
+
+- `getListViewData(UserEntity, MessageFolderEnum)` -- messages for a user in a given folder
+- `getViewDataByUser(UserEntity, MessageEntity)` -- single message detail, scoped to user; returns null if user is not a recipient
+- `createMessage(UserEntity $sender, MessageEntity)` -- creates the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication
+
+## Controller routes
+
+### MessageController (`src/Controller/MessageController.php`)
+
+Entire controller requires `IS_AUTHENTICATED`.
+
+| Route name           | Method   | Path                        | Permission                  |
+|----------------------|----------|-----------------------------|-----------------------------|
+| app_message_list     | GET      | /messages                   | MESSAGE_VIEW                |
+| app_message_show     | GET      | /messages/{id}/show         | MESSAGE_VIEW (subject)      |
+| app_message_create   | GET/POST | /messages/create            | MESSAGE_CREATE              |
+| app_message_folder   | GET      | /messages/folder/{folder}   | MESSAGE_VIEW                |
+| app_message_reply    | GET/POST | /messages/{id}/reply        | MESSAGE_VIEW + MESSAGE_CREATE|
+
+## Voter rules
+
+### MessageVoter (`src/Security/MessageVoter.php`)
+
+This voter intentionally has NO admin bypass for privacy.
+
+- Requires a logged-in user (no anonymous access).
+- The user must hold the requested permission (`MESSAGE_VIEW`, `MESSAGE_CREATE`, `MESSAGE_DELETE`).
+- **MESSAGE_VIEW / MESSAGE_DELETE**: additionally verifies the user is an actual recipient of the specific message by checking `MessageRecipientRepository`.
+- **MESSAGE_CREATE**: only checks the permission, no subject-level check.
+
+This means even admins must be recipients to view or delete a specific message.
+
+## Related files
+
+- `src/Entity/MessageEntity.php`
+- `src/Entity/MessageRecipientEntity.php`
+- `src/Enum/MessageFolderEnum.php`
+- `src/Enum/MessageStatusEnum.php`
+- `src/Enum/PermissionEnum.php` (MESSAGE_VIEW, MESSAGE_CREATE, MESSAGE_DELETE)
+- `src/Service/MessageService.php`
+- `src/Controller/MessageController.php`
+- `src/Security/MessageVoter.php`
+- `src/Repository/MessageRepository.php`
+- `src/Repository/MessageRecipientRepository.php`
+- `src/Form/Type/MessageEditType.php`
+
+## See also
+
+- [docs/domain/users.md](users.md) -- sender and recipient user entities
+- [docs/domain/teams.md](teams.md) -- team-addressed messages expand to team members
+- [docs/patterns/](../patterns/) -- voter patterns and privacy enforcement
