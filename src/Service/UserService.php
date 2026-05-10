@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Dto\UserViewData;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -17,6 +18,7 @@ final readonly class UserService
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
         public UserRepository $repository,
+        private BzbbApiService $bzbbApiService,
     ) {
 
     }
@@ -25,6 +27,10 @@ final readonly class UserService
         UserEntity $userEntity,
         bool $includeAdminComments,
     ): UserViewData {
+        $bzbbProfileUrl = $userEntity->bzbbId !== null
+            ? $this->bzbbApiService->getProfileUrl($userEntity->bzbbId)
+            : null;
+
         return new UserViewData(
             $userEntity->id,
             $userEntity->username,
@@ -37,6 +43,8 @@ final readonly class UserService
             $userEntity->description,
             $includeAdminComments ? $userEntity->adminComments: null,
             $userEntity->avatarFilename,
+            $userEntity->bzbbId,
+            $bzbbProfileUrl,
         );
     }
 

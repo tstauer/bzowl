@@ -17,12 +17,18 @@ final readonly class BzbbApiService
     // Configure these in your .env file in a real scenario
     private const string BZBB_LOGIN_URL = 'https://my.bzflag.org/weblogin.php';
     private const string BZBB_DB_URL = 'http://my.bzflag.org/db/';
+    private const string BZBB_PROFILE_URL = 'https://forums.bzflag.org/memberlist.php';
 
     public function __construct(
         private HttpClientInterface $httpClient,
         private UrlGeneratorInterface $router,
         private LoggerInterface $logger,
     ) {
+    }
+
+    public function getProfileUrl(string $bzbbId): string
+    {
+        return self::BZBB_PROFILE_URL.'?mode=viewprofile&u='.urlencode($bzbbId);
     }
 
     public function getAuthorizationUrl(): string

@@ -20,6 +20,8 @@ final readonly class UserViewData
         public string $description,
         public ?string $adminComments,
         public ?string $avatarFilename,
+        public ?string $bzbbId,
+        public ?string $bzbbProfileUrl,
     ) {
     }
 }

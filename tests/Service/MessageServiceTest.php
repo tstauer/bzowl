@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service;
+
+use App\Entity\MessageEntity;
+use App\Entity\MessageRecipientEntity;
+use App\Entity\UserEntity;
+use App\Enum\MessageStatusEnum;
+use App\Repository\MessageRecipientRepository;
+use App\Service\MessageService;
+use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\TestCase;
+
+class MessageServiceTest extends TestCase
+{
+    public function testGetViewDataMapsMessageToViewData(): void
+    {
+        $service = new MessageService(
+            $this->createStub(EntityManagerInterface::class),
+            $this->createStub(MessageRecipientRepository::class),
+        );
+
+        $sender = new UserEntity();
+        $sender->id = 1;
+        $sender->username = 'ts';
+
+        $message = new MessageEntity();
+        $message->id = 42;
+        $message->sender = $sender;
+        $message->subject = 'Hello';
+        $message->content = 'World';
+        $message->sentAt = new DateTimeImmutable('2024-01-01 12:00:00');
+        $message->addressedUsers = new ArrayCollection();
+        $message->addressedTeams = new ArrayCollection();
+
+        $recipient = new MessageRecipientEntity();
+        $recipient->status = MessageStatusEnum::UNREAD;
+
+        $viewData = $service->getViewData($message, $recipient);
+
+        $this->assertSame(42, $viewData->id);
+        $this->assertSame('Hello', $viewData->subject);
+        $this->assertSame('World', $viewData->content);
+        $this->assertSame(MessageStatusEnum::UNREAD, $viewData->status);
+        $this->assertSame('ts', $viewData->sender->username);
+        $this->assertNull($viewData->sender->bzbbId);
+        $this->assertNull($viewData->sender->bzbbProfileUrl);
+        $this->assertSame([], $viewData->addressedUsers);
+        $this->assertSame([], $viewData->addressedTeams);
+    }
+}
