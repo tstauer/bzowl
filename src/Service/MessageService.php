@@ -115,6 +115,8 @@ final readonly class MessageService
             $sender->description,
             null,
             $sender->avatarFilename,
+            null,
+            null,
         );
 
         $addressedUsers = array_map(
@@ -130,6 +132,8 @@ final readonly class MessageService
                 $user->description,
                 null,
                 $user->avatarFilename,
+                null,
+                null,
             ),
             $messageEntity->addressedUsers->toArray()
         );

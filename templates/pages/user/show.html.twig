@@ -66,6 +66,11 @@
                     <dt>{{ 'common.label.admin_comments'|trans }}</dt>
                     <dd class="pre-wrap">{{ user.adminComments }}</dd>
                 {% endif %}
+
+                {% if user.bzbbId %}
+                    <dt>{{ 'user.label.bzbb_profile'|trans }}</dt>
+                    <dd><a href="{{ user.bzbbProfileUrl }}" target="_blank" rel="noopener">{{ user.bzbbId }}</a></dd>
+                {% endif %}
             </dl>
         </div>
     </div>

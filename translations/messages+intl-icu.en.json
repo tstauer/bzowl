@@ -68,6 +68,7 @@
     "common.label.description": "Description:",
     "common.label.admin_comments": "Admin Comments:",
     "user.action.show": "Show user",
+    "user.label.bzbb_profile": "BZBB profile:",
     "player.title.active": "Active players",
     "common.label.joined": "Joined",
     "auth.label.last_login": "Last Login",
