@@ -5,6 +5,8 @@
 Add a service when you need to encapsulate business logic that does not belong in a controller.
 Services handle persistence, validation, computed data, and coordination between repositories.
 Controllers call services; services never call controllers.
+When a business rule fails, throw a specific domain exception where one exists or create
+one near the domain/service boundary. Avoid generic `\Exception`.
 
 ## Files to create/modify
 
@@ -135,6 +137,12 @@ final readonly class XxxViewData
 }
 ```
 
+## Verify
+
+```bash
+make run-tests
+```
+
 ## Checklist
 
 - [ ] Service is `final readonly class` in `src/Service/`
@@ -142,6 +150,7 @@ final readonly class XxxViewData
 - [ ] `EntityManagerInterface` used for persistence (not the repository)
 - [ ] `LoggerInterface` used for audit logging (`info` for creates/updates, `notice` for deletes)
 - [ ] Log messages include user ID and relevant entity identifiers
+- [ ] Business-rule failures use specific domain exceptions, not generic exceptions
 - [ ] View DTOs are `final readonly class` in `src/Dto/`
 - [ ] No `services.yaml` registration needed (autowiring handles it)
 

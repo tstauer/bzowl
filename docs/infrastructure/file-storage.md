@@ -22,6 +22,8 @@ This service handles avatar uploads for both `UserEntity` and `TeamEntity`.
 - Generates unique, URL-safe filenames using `SluggerInterface` and `uniqid()`
 - Deletes the previous avatar before uploading a replacement
 - Logs errors via `LoggerInterface`
+- Stores only the generated filename/path needed by the entity; never trust or persist
+  the client-provided original filename as an application identifier
 
 ### Public Methods
 
@@ -58,6 +60,14 @@ To support a new upload type (for example, map screenshots):
 4. Wire the manager into the relevant controller
 
 Keep each storage adapter and manager focused on a single file category.
+
+## Upload Safety Checklist
+
+- Validate size and MIME type at the form boundary.
+- Generate server-side filenames; do not expose user-provided names as storage keys.
+- Keep uploaded files outside executable code paths, or serve them only as static files.
+- Log storage errors with structured context, but never log file contents.
+- Add tests for replace/remove behavior when changing manager logic.
 
 ## See also
 

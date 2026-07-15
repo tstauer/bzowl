@@ -83,6 +83,12 @@ automatically pick it up -- no per-template configuration needed.
 - No inline `style` attributes -- Content Security Policy is enforced.
 - No inline `<script>` tags -- use Stimulus controllers instead.
 
+## Verify
+
+```bash
+docker compose exec php bash -c './bin/console lint:twig templates/' && make run-tests
+```
+
 ## Checklist
 
 - [ ] Template extends `base.html.twig`
@@ -92,6 +98,8 @@ automatically pick it up -- no per-template configuration needed.
 - [ ] No inline styles or scripts (CSP enforced)
 - [ ] Data comes from DTOs, not raw entities
 - [ ] File placed in the correct `templates/` subdirectory
+- [ ] Links, buttons, forms, and dynamic regions have accessible names and preserve keyboard navigation
+- [ ] Layout is checked on mobile and desktop so text does not overlap or escape containers
 
 ## See also
 

@@ -55,6 +55,20 @@ TCP connection, reads the binary header, and returns a structured result.
    program against an application-owned interface
 4. Register services in `config/services.yaml` only if autowiring cannot resolve them
 
+For application code, prefer this dependency direction:
+
+```
+src/Service/FeatureService.php
+    depends on -> App\Service\Port\ExternalThingClientInterface
+
+src/Integration/NewVendor/NewVendorClient.php
+    implements -> App\Service\Port\ExternalThingClientInterface
+```
+
+Name the interface according to the capability the application needs, not the vendor
+product. This keeps controllers and core services insulated from protocol details and
+easier to test with stubs.
+
 ### Example Structure
 
 ```

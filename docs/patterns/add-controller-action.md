@@ -112,6 +112,12 @@ public function process(
 }
 ```
 
+## Verify
+
+```bash
+docker compose exec php bash -c './bin/console debug:router | grep <route_name>' && make run-tests
+```
+
 ## Checklist
 
 - [ ] Controller is `final class` extending `AbstractController`

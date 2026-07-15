@@ -102,6 +102,12 @@ Select (gender, status, etc.):
 {status, select, active {Active} inactive {Inactive} other {Unknown}}
 ```
 
+## Verify
+
+```bash
+docker compose exec php bash -c 'jq empty translations/*.json' && make run-tests
+```
+
 ## Checklist
 
 - [ ] Key follows `{domain}.{page}.{element}` dot notation

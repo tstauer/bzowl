@@ -29,6 +29,12 @@ does not match the repository, follow the repository and update or flag the stal
 - **Docs Maintenance:** When editing docs, verify referenced local paths, class names,
   field names, and commands against the repository. Avoid exhaustive current-state lists
   unless they are cheap to verify and useful for routing.
+- **Context Economy:** Prefer the smallest sufficient context set. Start from
+  `docs/INDEX.md`, read only routed docs, and use `rg`, `ls`, `find`, or `jq` to answer
+  narrow questions instead of loading large files or whole directories.
+- **Agent Compatibility:** Keep repository-level agent instructions in `AGENTS.md`.
+  `CLAUDE.md` is a compatibility pointer for Claude Code and must not drift into a
+  separate rule set.
 
 ## Escalation: Stop and Ask the User
 
@@ -54,14 +60,32 @@ Stop and ask **before** performing any of these operations:
 | Creating new files in `src/` and `tests/` | Dropping database tables             |
 | Loading fixtures in test environment      | Loading fixtures in dev/prod         |
 
+Operator-facing deployment commands in `docs/operations/` are documentation, not blanket
+approval to execute them. Treat production installs, migrations, cache clears, workers,
+and environment changes as explicit user-approved operations.
+
+## Invariants — must never break
+
+The highest-value rules in the project. Each has an enforcement point; when your change
+touches the area, re-read the enforcing code/test and confirm it still passes.
+
+| Invariant | Enforced by |
+|-----------|-------------|
+| Admins can **never** read other users' private messages | [`src/Security/MessageVoter.php`](../src/Security/MessageVoter.php) + [`tests/Security/MessageVoterTest.php`](../tests/Security/MessageVoterTest.php) |
+| No inline CSS/JS anywhere — CSP is strict | `nelmio/security-bundle` config in `config/packages/nelmio_security.yaml` |
+| Legacy `web/` and `Documentation/` folders are read-only | Definition-of-Done checklist below; no test — do not touch them |
+
 ## DO NOT Rules
 
-- **DO NOT** modify the `web/` folder. It contains legacy code and must remain untouched unless explicitly instructed.
+- **DO NOT** modify the `web/` folder. It contains legacy bz-owl code and must remain untouched unless explicitly instructed.
+- **DO NOT** modify the `Documentation/` folder (capital D). It contains the legacy bz-owl `INSTALL`, `DEVINFO`, and `TODO` files from the pre-Symfony era. The active project documentation lives in lowercase `docs/`, and the active release notes live in `CHANGELOG.md` at the repo root (the former `Documentation/NEWS` file).
+- **DO NOT** copy patterns from `web/` or `Documentation/` into `src/`. The legacy app predates strict types, attributes, and the current architecture entirely.
+- **DO NOT** add new direct imports from `src/Integration/BZFlag/…` in controllers or services. Existing direct imports are technical debt — consume integrations through application-owned interfaces under `src/`. (See [AGENTS.md](../AGENTS.md) and [infrastructure/integrations-bzflag.md](infrastructure/integrations-bzflag.md).)
 - **DO NOT** use Webpack, Encore, or npm for the application. Node.js is permitted only for Playwright E2E tests in the `playwright` container.
 - **DO NOT** use inline CSS (`style="..."`) or inline `<script>` tags. CSP is enforced via `nelmio/security-bundle` (`config/packages/nelmio_security.yaml`).
 - **DO NOT** install API Platform, Lexik JWT, or any REST/GraphQL framework. This is a server-rendered Twig application.
 - **DO NOT** install EasyAdmin or any admin panel bundle.
-- **DO NOT** allow admins to read other users' private messages. This is a hard privacy rule enforced in `src/Security/MessageVoter.php`.
+- **DO NOT** allow admins to read other users' private messages. This is a hard privacy rule enforced in [`src/Security/MessageVoter.php`](../src/Security/MessageVoter.php). When editing message-related code, re-read the voter and the matching test in `tests/Security/` to confirm the invariant still holds.
 - **DO NOT** add features, refactor, or "clean up" code beyond the scope of the current task.
 - **DO NOT** expose credentials, secrets, or private environment variables in logs, responses, or code comments.
 - **DO NOT** read `.env.local` or any uncommitted env file that may contain secrets.
@@ -83,7 +107,7 @@ Stop and ask **before** performing any of these operations:
   New integrations must be consumed through application-owned interfaces. Existing direct
   imports of BZFlag integration classes from controllers/services are known technical debt;
   do not add more, and prefer refactoring them behind interfaces when touching that area.
-- **Database tables use the `bzowl_` prefix.** Configured in `config/packages/doctrine.yaml`.
+- **Database tables use the `bzowl_` prefix.** Configured manually via `#[ORM\Table]` attributes on entities.
 - **Entity suffix convention.** Files use `*Entity.php` (e.g. `TeamEntity.php`).
 
 ## Naming Conventions
@@ -116,8 +140,35 @@ Stop and ask **before** performing any of these operations:
 - Messages carry scalar IDs only — never entity objects.
 - Domain events in `src/Event/` are dispatched from handlers and consumed by subscribers in `src/Subscriber/`.
 
+## When Stuck
+
+If you hit a wall, prefer surfacing the problem to the user over taking destructive shortcuts.
+
+- **Tests fail and you cannot identify the cause within ~3 iterations:** stop, report the failure (test name + assertion + last attempted fix), and ask. Do not delete or skip tests to make the build green.
+- **A documented path/class/command does not match the repository:** trust the repository, finish the task using the real names, and flag the stale doc so it can be updated. Do not invent missing files.
+- **A pattern doc does not fit the situation:** stop and ask. Recipes in `docs/patterns/` are baselines; if the task needs a different shape, propose 2–3 alternatives rather than improvising silently.
+- **An instruction conflicts with a guardrail in this file or `AGENTS.md`:** apply the precedence order at the top of this document, then ask the user to confirm before deviating.
+- **You cannot find an entity, route, or service the user named:** Glob/Grep with multiple plausible spellings; if still nothing, ask. Do not create a new file with that name and pretend it always existed.
+
+## Definition of Done
+
+Before reporting a task complete, walk this checklist. The pattern docs add task-specific items on top of these.
+
+- [ ] `make run-tests` passes locally (PHPUnit + relevant integration tests).
+- [ ] No new direct imports from `src/Integration/` in controllers or services.
+- [ ] Every new PHP file begins with `declare(strict_types=1);`.
+- [ ] New services follow `final readonly class` where possible.
+- [ ] New translation keys are added to `translations/messages+intl-icu.en.json` (and other locales if the user requested).
+- [ ] New entities have a corresponding migration generated, reviewed, and **approved by the user** before running.
+- [ ] New routes/voters use `PermissionEnum` values, not string literals.
+- [ ] No inline `style=` or `<script>` attributes were introduced (CSP).
+- [ ] No `web/` or `Documentation/` files were modified.
+- [ ] Docs in `docs/` reflect the change if architecture, routing, or constraints shifted.
+- [ ] `make lint-docs` passes if any docs, `AGENTS.md`, or `CLAUDE.md` were edited.
+
 ## See Also
 
 - [architecture/tech-stack.md](architecture/tech-stack.md) -- versions and dependencies
 - [architecture/directory-map.md](architecture/directory-map.md) -- where every file lives
 - [INDEX.md](INDEX.md) -- task routing table
+- [GLOSSARY.md](GLOSSARY.md) -- domain vocabulary

@@ -1,10 +1,13 @@
 # Directory Map
 
-Where every piece of code lives in the BZOWL project.
+Where code belongs in the BZOWL project.
+
+This file is a routing map, not a substitute for checking the live tree. Before citing an
+exact file, class, or count, verify it with `ls` or `rg`.
 
 ## `src/`
 
-### `src/Controller/` -- HTTP Controllers (7 files)
+### `src/Controller/` -- HTTP Controllers
 
 Thin controllers that delegate to services. Handle routing, request parsing, and response rendering.
 
@@ -16,7 +19,7 @@ Thin controllers that delegate to services. Handle routing, request parsing, and
 - `TeamController.php` -- team management, invitations, membership
 - `UserController.php` -- user profiles and settings
 
-### `src/Entity/` -- Doctrine Entities (10 files)
+### `src/Entity/` -- Doctrine Entities
 
 All entities use the `*Entity.php` suffix. Tables are prefixed with `bzowl_`.
 
@@ -28,16 +31,16 @@ All entities use the `*Entity.php` suffix. Tables are prefixed with `bzowl_`.
 - `TeamEntity.php`, `TeamInvitationEntity.php` -- teams and invitations
 - `UserEntity.php` -- player accounts
 
-### `src/Enum/` -- Enums (6 files)
+### `src/Enum/` -- Enums
 
 - `InvitationStatusEnum.php` -- pending, accepted, declined, revoked
-- `MessageFolderEnum.php` -- inbox, sent, trash
+- `MessageFolderEnum.php` -- inbox, outbox
 - `MessageStatusEnum.php` -- read, unread
 - `PermissionEnum.php` -- granular permission definitions
 - `ThemeEnum.php` -- UI theme options
 - `UserStatusEnum.php` -- active, inactive, banned
 
-### `src/Dto/` -- View Data DTOs (7 files)
+### `src/Dto/` -- View Data DTOs
 
 Read-only data transfer objects passed from services to Twig templates.
 
@@ -46,7 +49,7 @@ Read-only data transfer objects passed from services to Twig templates.
 - `TeamViewData.php`, `TeamMemberViewData.php`
 - `UserViewData.php`
 
-### `src/Service/` -- Business Logic (8 files)
+### `src/Service/` -- Business Logic
 
 Final readonly service classes containing all business logic.
 
@@ -59,18 +62,18 @@ Final readonly service classes containing all business logic.
 - `TeamService.php` -- team creation, membership, invitations
 - `UserService.php` -- user profile and settings management
 
-### `src/Repository/` -- Doctrine Repositories (10 files)
+### `src/Repository/` -- Doctrine Repositories
 
 One repository per entity: `MatchRepository.php`, `MatchResultRepository.php`, `MessageRepository.php`, `MessageRecipientRepository.php`, `PathRepository.php`, `ServerRepository.php`, `StaticPagesRepository.php`, `TeamRepository.php`, `TeamInvitationRepository.php`, `UserRepository.php`.
 
-### `src/Security/` -- Voters and Traits (6 voters + 2 traits)
+### `src/Security/` -- Voters and Traits
 
 Symfony security voters for authorization. Traits provide shared logic for admin and anonymous checks.
 
 - **Voters:** `MatchVoter.php`, `MessageVoter.php`, `PermissionVoter.php`, `TeamInvitationVoter.php`, `TeamVoter.php`, `UserVoter.php`
 - **Traits:** `AdminVoterTrait.php`, `AnonVoterTrait.php`
 
-### `src/Form/Type/` -- Form Types (14 files)
+### `src/Form/Type/` -- Form Types
 
 Symfony form types with validation constraints at the infrastructure layer.
 
@@ -80,21 +83,21 @@ Symfony form types with validation constraints at the infrastructure layer.
 - **Team:** `TeamCreateType.php`, `TeamEditType.php`, `TeamDeleteType.php`, `TeamJoinType.php`, `TeamLeaveType.php`, `TeamReactivateType.php`
 - **User:** `UserEditType.php`, `UserDeleteType.php`
 
-### `src/Message/` -- Async Message DTOs (4 files)
+### `src/Message/` -- Async Message DTOs
 
 - `AcceptTeamInvitationMessage.php`, `DeclineTeamInvitationMessage.php`
 - `InviteUserToTeamMessage.php`, `RevokeTeamInvitationMessage.php`
 
-### `src/MessageHandler/` -- Message Handlers (4 files)
+### `src/MessageHandler/` -- Message Handlers
 
 One handler per message: `AcceptTeamInvitationMessageHandler.php`, `DeclineTeamInvitationMessageHandler.php`, `InviteUserToTeamMessageHandler.php`, `RevokeTeamInvitationMessageHandler.php`.
 
-### `src/Event/` -- Domain Events (4 files)
+### `src/Event/` -- Domain Events
 
 - `TeamInvitationAcceptedEvent.php`, `TeamInvitationCreatedEvent.php`
 - `TeamInvitationDeclinedEvent.php`, `TeamInvitationRevokedEvent.php`
 
-### `src/Subscriber/` -- Event Subscribers (2 files)
+### `src/Subscriber/` -- Event Subscribers
 
 - `TeamInvitationNotificationSubscriber.php` -- sends notifications on invitation events
 - `ThemeSubscriber.php` -- applies user theme preference to responses
@@ -148,9 +151,9 @@ Isolated from core logic per project constraints.
 
 ## `tests/`
 
-- `tests/Security/` -- 6 voter tests (one per voter)
-- `tests/Service/` -- `TeamServiceTest.php`
-- `tests/MessageHandler/` -- 4 handler tests (one per handler)
+- `tests/Security/` -- voter tests
+- `tests/Service/` -- `MessageServiceTest.php`, `TeamServiceTest.php`, `UserServiceTest.php`
+- `tests/MessageHandler/` -- async message handler tests
 - `tests/Subscriber/` -- `TeamInvitationNotificationSubscriberTest.php`
 - `tests/EntityListener/` -- `TeamEntityListenerTest.php`
 - `tests/Integration/BZFlag/Bzbb/` -- `BzbbAuthenticatorTest.php`

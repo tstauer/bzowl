@@ -32,13 +32,13 @@ Method: `addRecipient(MessageRecipientEntity)`.
 | id        | int, auto-generated            | Primary key                           |
 | message   | ManyToOne -> MessageEntity     | Not nullable                          |
 | user      | ManyToOne -> UserEntity        | Not nullable                          |
-| folder    | MessageFolderEnum              | INBOX or SENT                         |
+| folder    | MessageFolderEnum              | INBOX or OUTBOX                       |
 | status    | MessageStatusEnum              | READ or UNREAD                        |
 | isDeleted | bool, default false            | Soft-delete per recipient             |
 
 ### MessageFolderEnum (`src/Enum/MessageFolderEnum.php`)
 
-INBOX, SENT.
+INBOX, OUTBOX.
 
 ### MessageStatusEnum (`src/Enum/MessageStatusEnum.php`)
 
@@ -53,7 +53,7 @@ READ, UNREAD.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
 - Threading is achieved via the `parent` self-reference. Replies auto-prepend "Re: " to the subject (avoiding duplication).
 - Reply pre-populates addressedUsers from the original message and adds the original sender.
-- Messages are organized into folders (INBOX, SENT) per recipient.
+- Messages are organized into folders (INBOX, OUTBOX) per recipient.
 - Folder-based browsing is supported via `/messages/folder/{folder}`.
 
 ## Service layer

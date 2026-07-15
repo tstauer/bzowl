@@ -36,15 +36,18 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 
 ## Makefile Commands
 
-| Command            | Description                              |
-|--------------------|------------------------------------------|
-| `make build`       | Build Docker images                      |
-| `make up`          | Start containers (`docker compose up -d`)|
-| `make down`        | Stop containers                          |
-| `make install`     | Run `composer install` in PHP container  |
-| `make php-shell`   | Open bash shell in PHP container         |
-| `make run-tests`   | Run PHPUnit and Playwright tests         |
-| `make help`        | List all available commands              |
+| Command              | Description                                                       |
+|----------------------|-------------------------------------------------------------------|
+| `make build`         | Build Docker images                                               |
+| `make up`            | Start containers (`docker compose up -d`)                         |
+| `make down`          | Stop containers                                                   |
+| `make install`       | Run `composer install` in PHP container                           |
+| `make php-shell`     | Open bash shell in PHP container                                  |
+| `make migrate`       | Run pending Doctrine migrations                                   |
+| `make fixtures-load` | Load demo fixtures (dev only; purges existing data)               |
+| `make db-reset`      | Drop, recreate, migrate, and load fixtures (DEV ONLY — destroys all data) |
+| `make run-tests`     | Run PHPUnit and Playwright tests                                  |
+| `make help`          | List all available commands                                       |
 
 ## Environment Files
 
@@ -58,6 +61,10 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 
 Symfony loads these in order, with later files overriding earlier ones.
 `.env.local` is never committed and is the right place for secrets during development.
+
+Agent rule: do not read `.env.local` or any other uncommitted environment file that may
+contain secrets. Use `.env`, `.env.dev`, `.env.test`, and `.env.docker` for documented
+defaults, and ask the user if a task truly requires private local values.
 
 ## Key Environment Variables
 

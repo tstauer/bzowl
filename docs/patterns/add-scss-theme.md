@@ -85,6 +85,12 @@ assets/styles/
   utilities/            -- layout helpers
 ```
 
+## Verify
+
+```bash
+docker compose exec php bash -c './bin/console sass:build' && make run-tests
+```
+
 ## Checklist
 
 - [ ] New case added to `ThemeEnum` with a kebab-case string value
@@ -92,7 +98,10 @@ assets/styles/
 - [ ] New partial imported in `assets/styles/themes/_all.scss`
 - [ ] Theme overrides all CSS custom properties used across the app
 - [ ] Theme appears in the theme switcher dropdown
-- [ ] Verified the theme renders correctly on key pages (home, team, match)
+- [ ] Text contrast is readable for normal, hover, focus, disabled, and error states
+- [ ] Focus outlines remain visible for keyboard navigation
+- [ ] Verified the theme renders correctly on key pages (home, team, match) on desktop and mobile
+- [ ] Added or updated Playwright coverage if theme switching behavior changes
 
 ## See also
 

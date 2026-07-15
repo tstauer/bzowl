@@ -83,6 +83,12 @@ import Cookies from 'js-cookie';
 
 No `npm install` or build step is needed. Asset Mapper handles resolution and serving.
 
+## Verify
+
+```bash
+docker compose exec playwright npx playwright test && make run-tests
+```
+
 ## Checklist
 
 - [ ] Controller file is in `assets/controllers/` with `_controller.js` suffix
@@ -91,6 +97,8 @@ No `npm install` or build step is needed. Asset Mapper handles resolution and se
 - [ ] No inline `<script>` tags or standalone JS files
 - [ ] Lazy-loading comment added if controller is not needed on every page
 - [ ] Any new JS dependencies added via `php bin/console importmap:require`
+- [ ] Interactive behavior remains usable with keyboard focus and without layout shifts
+- [ ] Playwright coverage added or updated for user-visible behavior changes
 
 ## See also
 

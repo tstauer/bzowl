@@ -41,6 +41,10 @@ final readonly class DoSomethingMessage
 
 Handlers are `final readonly class` with `#[AsMessageHandler]`.
 The `__invoke` method receives the message. Fetch entities fresh from the database by ID.
+Messenger may retry handlers after failures, so make repeated delivery safe where
+possible by checking current entity state before creating duplicates or repeating
+irreversible side effects. Log enough structured context to diagnose failures without
+logging secrets or private message content.
 
 ```php
 <?php
@@ -147,12 +151,20 @@ $this->addFlash('success', 'Processing your request...');
 bin/console messenger:consume async -vv
 ```
 
+## Verify
+
+```bash
+docker compose exec php bash -c './bin/phpunit tests/MessageHandler/' && make run-tests
+```
+
 ## Checklist
 
 - [ ] Message is `final readonly class` with scalar IDs only (no entities)
 - [ ] Handler uses `#[AsMessageHandler]` attribute
 - [ ] Handler fetches entities fresh from the database by ID
 - [ ] Handler validates business rules before applying changes
+- [ ] Handler is idempotent or explicitly documents why duplicate delivery cannot repeat side effects
+- [ ] Handler logs exceptional paths without exposing secrets or private content
 - [ ] Message is routed in `config/packages/messenger.yaml`
 - [ ] Domain event dispatched after successful state change (if applicable)
 - [ ] Controller shows a flash message (user sees response before handler runs)

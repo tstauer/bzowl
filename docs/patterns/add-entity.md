@@ -108,6 +108,12 @@ non-test database without explicit confirmation of the target environment.
 bin/console doctrine:migrations:migrate
 ```
 
+## Verify
+
+```bash
+docker compose exec php bash -c './bin/console doctrine:schema:validate' && make run-tests
+```
+
 ## Checklist
 
 - [ ] Entity class is in `src/Entity/` with the `XxxEntity` naming convention

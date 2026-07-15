@@ -6,7 +6,7 @@ namespace App\Service;
 
 use App\Repository\StaticPagesRepository;
 
-final class StaticPagesService
+final readonly class StaticPagesService
 {
     public function __construct(private StaticPagesRepository $repository)
     {

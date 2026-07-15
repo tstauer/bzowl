@@ -6,6 +6,16 @@ Add a voter when you need entity-level authorization (e.g. "can this user edit t
 Voters are the only way to enforce per-object permissions in this project.
 Every new domain area with access control needs its own voter.
 
+Before adding an admin bypass, verify the domain has no privacy boundary like private
+messages. `MessageVoter` intentionally has no admin bypass; do not copy
+`AdminVoterTrait` into domains where admins must not see user-private data.
+
+> **About the snippet below:** this is a minimal baseline. Real voters in `src/Security/`
+> (e.g. `TeamVoter`, `MessageVoter`, `TeamInvitationVoter`) inject repositories and
+> domain services to answer richer questions ("is this user on the team?", "is this
+> message addressed to the user?"). Read the closest existing voter to your domain
+> before copy-pasting this skeleton, and follow its style for dependencies.
+
 ## Files to create/modify
 
 - `src/Enum/PermissionEnum.php` -- add new permission cases
@@ -30,7 +40,8 @@ case XXX_DELETE = 'allow_xxx_delete';
 ### 2. Create the voter class
 
 Voters live in `src/Security/` and extend Symfony's `Voter`.
-Use `AnonVoterTrait` for anonymous permission checks and `AdminVoterTrait` for admin bypass.
+Use `AnonVoterTrait` for anonymous permission checks when the domain supports anonymous
+access. Use `AdminVoterTrait` only after confirming the domain allows admin bypass.
 
 ```php
 <?php
@@ -131,11 +142,18 @@ services:
 $canEdit = $this->isGranted(PermissionEnum::XXX_EDIT->value, $xxxEntity);
 ```
 
+## Verify
+
+```bash
+docker compose exec php bash -c './bin/phpunit tests/Security/' && make run-tests
+```
+
 ## Checklist
 
 - [ ] New permissions added to `PermissionEnum` with `allow_xxx_action` naming
 - [ ] Voter is `final class` in `src/Security/`
-- [ ] `AnonVoterTrait` and `AdminVoterTrait` are used
+- [ ] `AnonVoterTrait` is used when anonymous permissions are supported
+- [ ] `AdminVoterTrait` is used only after confirming the domain allows admin bypass
 - [ ] Constructor accepts `protected array $anonPermissions`
 - [ ] `supports()` checks both subject type and attribute
 - [ ] View permissions allow anonymous access via `hasPermission()`

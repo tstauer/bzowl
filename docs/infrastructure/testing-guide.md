@@ -4,7 +4,7 @@
 
 ### Configuration
 
-- Config file: `phpunit.xml`
+- Config file: `phpunit.dist.xml`
 - Bootstrap: `tests/bootstrap.php`
 - Source directory: `src/`
 - Strict mode: fails on deprecations, notices, and warnings
@@ -31,11 +31,27 @@ The test directory mirrors `src/`:
 |----------------------------|--------------------------------------------|
 | `tests/Security/`         | Voter tests (TeamVoterTest, UserVoterTest, etc.) |
 | `tests/Service/`          | Service tests (TeamServiceTest)            |
-| `tests/MessageHandler/`   | All 4 invitation handler tests             |
+| `tests/MessageHandler/`   | Invitation handler tests                   |
 | `tests/Subscriber/`       | Event subscriber tests                     |
 | `tests/EntityListener/`   | Doctrine entity listener tests             |
 | `tests/Integration/`      | Integration tests (BzbbAuthenticatorTest)  |
 | `tests/Application/`      | Smoke tests (SmokeTest.php)                |
+
+### Canonical Examples
+
+When in doubt about test shape, read one of these first instead of inventing a style:
+
+| Style                                              | Example                                          |
+|----------------------------------------------------|--------------------------------------------------|
+| Service test with stubbed dependencies + ViewData assertions | [`tests/Service/MessageServiceTest.php`](../../tests/Service/MessageServiceTest.php) |
+| Voter test with `DataProvider` for granted/denied  | `tests/Security/TeamVoterTest.php`               |
+| Message handler test (async path)                  | files under `tests/MessageHandler/`              |
+| Integration test against an external service       | `tests/Integration/BZFlag/Bzbb/BzbbAuthenticatorTest.php` |
+| Application smoke test                             | `tests/Application/SmokeTest.php`                |
+
+The service-test pattern in `MessageServiceTest` is the project default: build entities by
+assigning public properties (`$message->id = 42`), stub repositories and the EM,
+and assert against ViewData fields directly.
 
 ### Patterns and Conventions
 

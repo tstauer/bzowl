@@ -3,16 +3,45 @@
 This is the entry point for all documentation. Keep context focused: read the global
 constraints first, then only the task-specific files you need.
 
+> **Heads-up for agents:** the active project docs live in lowercase `docs/` (this folder).
+> The capitalized `Documentation/` folder at repo root holds **legacy** bz-owl files
+> (`INSTALL`, `DEVINFO`, `TODO`) from the pre-Symfony era. Do **not** read those
+> for guidance and do **not** edit them. Release notes were graduated to
+> [`CHANGELOG.md`](../CHANGELOG.md) at the repo root. See [CONSTRAINTS.md](CONSTRAINTS.md).
+
+## Project Facts
+
+> PHP 8.4 · Symfony 7.4 · MySQL (`bzowl_` table prefix) · Asset Mapper + Stimulus + Turbo (no npm build)
+> Tests: `make run-tests` (PHPUnit + Playwright E2E in `tests/e2e/`) · Fixtures: Zenstruck Foundry
+> Docs lint: `make lint-docs` · Full stack details: [architecture/tech-stack.md](architecture/tech-stack.md)
+
 ## Quick Start
 
 Always read:
 
 - [CONSTRAINTS.md](CONSTRAINTS.md) -- Global prohibitions and guardrails
 
-Read these when the task touches placement, dependencies, or project orientation:
+Reach for these when needed:
 
+- [GLOSSARY.md](GLOSSARY.md) -- Domain vocabulary (BZFlag, BZBB, ELO, story, voter, ...)
 - [architecture/directory-map.md](architecture/directory-map.md) -- Where files go
 - [architecture/tech-stack.md](architecture/tech-stack.md) -- What technologies are used
+
+## Agent Workflow
+
+Use this sequence for agentic coding tasks:
+
+1. Read [CONSTRAINTS.md](CONSTRAINTS.md).
+2. Select only the task-specific docs from the routing table below.
+3. Verify referenced files, classes, commands, and fields against the repository with
+   targeted reads before citing or editing them.
+4. If the task touches architecture, security, external integrations, database schema,
+   migrations, deployment, or environment files, stop and propose options before editing
+   or running commands that change state.
+5. After code changes, run `make run-tests` unless the user explicitly limits the task to
+   documentation or review only.
+6. After editing anything in `docs/`, `AGENTS.md`, or `CLAUDE.md`, run `make lint-docs`
+   to catch broken links and stale path references.
 
 ## Task Routing
 
@@ -24,9 +53,12 @@ Read these when the task touches placement, dependencies, or project orientation
 | Add authorization rules                   | [patterns/add-voter.md](patterns/add-voter.md), [architecture/security-model.md](architecture/security-model.md) |
 | Add a service                             | [patterns/add-service.md](patterns/add-service.md)                        |
 | Add a background/async operation          | [patterns/add-async-command.md](patterns/add-async-command.md), [architecture/async-messaging.md](architecture/async-messaging.md) |
+| Add or modify a domain event / subscriber | [patterns/add-async-command.md](patterns/add-async-command.md) (events section), real examples in `src/Event/` and `src/Subscriber/` |
+| Add or modify a Doctrine entity listener  | `src/EntityListener/TeamEntityListener.php` as the canonical example, [architecture/database-and-migrations.md](architecture/database-and-migrations.md) |
 | Add a view data DTO                       | [patterns/add-dto.md](patterns/add-dto.md)                                |
 | Add frontend interactivity (JS)           | [patterns/add-stimulus-controller.md](patterns/add-stimulus-controller.md), [infrastructure/frontend-stack.md](infrastructure/frontend-stack.md) |
 | Add or modify a theme                     | [patterns/add-scss-theme.md](patterns/add-scss-theme.md)                  |
+| Change theme switching behavior           | `assets/controllers/theme_controller.js` + `src/Subscriber/ThemeSubscriber.php` |
 | Write or run tests                        | [patterns/add-test.md](patterns/add-test.md), [infrastructure/testing-guide.md](infrastructure/testing-guide.md) |
 | Add a translation string                  | [patterns/add-translation.md](patterns/add-translation.md)                |
 | Work on user features                     | [domain/users.md](domain/users.md)                                        |
@@ -36,6 +68,10 @@ Read these when the task touches placement, dependencies, or project orientation
 | Work on the messaging system              | [domain/messaging.md](domain/messaging.md)                                |
 | Work on CMS/static pages                  | [domain/static-pages.md](domain/static-pages.md)                          |
 | Work with Docker/environment              | [infrastructure/docker-and-environment.md](infrastructure/docker-and-environment.md) |
+| Debug a broken dev environment / stuck test | [infrastructure/troubleshooting.md](infrastructure/troubleshooting.md)  |
+| Install BZOWL on a server (operator)      | [operations/install.md](operations/install.md)                            |
+| Understand/upgrade a production deployment | [operations/production-overview.md](operations/production-overview.md)    |
+| Onboard as a new Symfony developer        | [`../CONTRIBUTING.md`](../CONTRIBUTING.md)                                 |
 | Work with BZFlag integration              | [infrastructure/integrations-bzflag.md](infrastructure/integrations-bzflag.md) |
 | Add file uploads                          | [infrastructure/file-storage.md](infrastructure/file-storage.md)          |
 | Add test data/fixtures                    | [infrastructure/fixtures-and-factories.md](infrastructure/fixtures-and-factories.md) |
@@ -44,8 +80,12 @@ Read these when the task touches placement, dependencies, or project orientation
 
 ## Full File Catalog
 
+This catalog is for routing. If an exact file count or class list matters for a task,
+verify it with `ls` or `rg` before relying on it.
+
 ### Root
 - [CONSTRAINTS.md](CONSTRAINTS.md) -- Global prohibitions and guardrails (read for every task)
+- [GLOSSARY.md](GLOSSARY.md) -- Domain vocabulary (BZFlag/BZBB/ELO/voter/story/...)
 
 ### Architecture
 - [architecture/tech-stack.md](architecture/tech-stack.md) -- PHP 8.4, Symfony 7.4, Doctrine, and what is NOT used
@@ -77,6 +117,10 @@ Read these when the task touches placement, dependencies, or project orientation
 - [patterns/add-test.md](patterns/add-test.md) -- PHPUnit and Playwright tests
 - [patterns/add-translation.md](patterns/add-translation.md) -- New translation key
 
+### Operations
+- [operations/install.md](operations/install.md) -- Server install for operators (production deployment)
+- [operations/production-overview.md](operations/production-overview.md) -- What runs in prod, upgrade and rollback procedure
+
 ### Infrastructure
 - [infrastructure/docker-and-environment.md](infrastructure/docker-and-environment.md) -- Docker, Makefile, env vars
 - [infrastructure/frontend-stack.md](infrastructure/frontend-stack.md) -- Asset Mapper, Stimulus, SCSS, Turbo
@@ -84,3 +128,4 @@ Read these when the task touches placement, dependencies, or project orientation
 - [infrastructure/file-storage.md](infrastructure/file-storage.md) -- Flysystem avatar uploads
 - [infrastructure/fixtures-and-factories.md](infrastructure/fixtures-and-factories.md) -- Foundry factories and stories
 - [infrastructure/testing-guide.md](infrastructure/testing-guide.md) -- PHPUnit + Playwright setup
+- [infrastructure/troubleshooting.md](infrastructure/troubleshooting.md) -- Common failure modes and fixes (Docker, DB, Messenger, tests, frontend)

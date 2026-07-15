@@ -18,6 +18,7 @@ Form types live in `src/Form/Type/` and follow the `XxxActionType` naming conven
 
 All form types are `final class` extending `AbstractType`.
 Set `data_class` in `configureOptions` to bind the form to an entity.
+Use translation keys for labels, help text, placeholders, and validation-facing messages.
 
 ```php
 <?php
@@ -50,7 +51,7 @@ final class XxxEditType extends AbstractType
             ])
             ->add('description', TextareaType::class, [
                 'attr' => ['maxlength' => 5000],
-                'help' => 'Markdown formatting is supported.',
+                'help' => 'xxx.description.help',
             ]);
     }
 }
@@ -66,7 +67,7 @@ use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Validator\Constraints\File;
 
 $builder->add('avatar', FileType::class, [
-    'label' => 'Avatar Image',
+    'label' => 'xxx.avatar.label',
     'mapped' => false,
     'required' => false,
     'constraints' => [
@@ -77,7 +78,7 @@ $builder->add('avatar', FileType::class, [
                 'image/png',
                 'image/webp',
             ],
-            'mimeTypesMessage' => 'Please upload a valid image (JPEG, PNG, WEBP)',
+            'mimeTypesMessage' => 'xxx.avatar.invalid_type',
         ]),
     ],
 ]);
@@ -94,7 +95,7 @@ use Doctrine\ORM\EntityRepository;
 $builder->add('owner', EntityType::class, [
     'class' => UserEntity::class,
     'choice_label' => 'username',
-    'placeholder' => 'Select a user',
+    'placeholder' => 'xxx.owner.placeholder',
     'query_builder' => function (EntityRepository $er) {
         return $er->createQueryBuilder('u')
             ->where('u.team IS NULL')
@@ -124,10 +125,17 @@ if ($form->isSubmitted() && $form->isValid()) {
 return $this->render('pages/xxx/edit.html.twig', ['form' => $form]);
 ```
 
+## Verify
+
+```bash
+make run-tests
+```
+
 ## Checklist
 
 - [ ] Form type is `final class` in `src/Form/Type/`
 - [ ] `data_class` is set in `configureOptions`
+- [ ] Labels, help text, placeholders, and validation messages use translation keys
 - [ ] File upload fields use `mapped => false` with a `File` constraint
 - [ ] Controller follows `handleRequest` / `isSubmitted` / `isValid` pattern
 - [ ] Each operation (create, edit, delete) has its own form type

@@ -17,8 +17,15 @@ strict mode -- tests that produce warnings or deprecations are marked as failure
 
 ### 1. Voter test (data-provider pattern)
 
-Based on `tests/Security/TeamVoterTest.php`. Use `#[DataProvider]` for combinatorial
-permission checks:
+> **Baseline only.** This snippet shows the *shape* of a voter test. Read
+> [`tests/Security/TeamVoterTest.php`](../../tests/Security/TeamVoterTest.php) for
+> the canonical example, including how to wire up `AnonVoterTrait`'s
+> `$anonPermissions` and inject repositories. Permission values follow the
+> `PermissionEnum::XXX_ACTION->value` convention defined in
+> [`docs/CONSTRAINTS.md`](../CONSTRAINTS.md) — never hand-write the
+> `allow_xxx_action` string literal.
+
+Use `#[DataProvider]` for combinatorial permission checks:
 
 ```php
 <?php
@@ -29,6 +36,7 @@ namespace App\Tests\Security;
 
 use App\Entity\XxxEntity;
 use App\Entity\UserEntity;
+use App\Enum\PermissionEnum;
 use App\Security\XxxVoter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -47,10 +55,13 @@ class XxxVoterTest extends TestCase
 
     public static function provideDecisions(): array
     {
+        $userWithPermission = new UserEntity();
+        // Adapt to the real UserEntity API — see TeamVoterTest for the canonical setup.
+
         return [
             'anonymous denied' => [null, VoterInterface::ACCESS_DENIED],
             'user with permission granted' => [
-                new UserEntity()->setPermissions(['xxx.view']),
+                $userWithPermission,
                 VoterInterface::ACCESS_GRANTED,
             ],
         ];
@@ -59,10 +70,14 @@ class XxxVoterTest extends TestCase
     #[DataProvider('provideDecisions')]
     public function testDecisions(?UserEntity $user, int $expected): void
     {
-        $voter = new XxxVoter();
+        $voter = new XxxVoter(anonPermissions: []);
         $token = $this->makeToken($user);
 
-        $result = $voter->vote($token, new XxxEntity(), ['xxx.view']);
+        $result = $voter->vote(
+            $token,
+            new XxxEntity(),
+            [PermissionEnum::XXX_VIEW->value],
+        );
 
         $this->assertSame($expected, $result);
     }
@@ -152,6 +167,18 @@ php bin/phpunit tests/Security/XxxVoterTest.php
 npx playwright test
 ```
 
+## Failure Triage
+
+When a test fails, fix the underlying cause instead of weakening or deleting the test.
+After roughly three unsuccessful fix attempts, report the failing test name, assertion,
+and attempted fixes to the user. Do not skip tests to make the suite green.
+
+## Verify
+
+```bash
+make run-tests
+```
+
 ## Checklist
 
 - [ ] Test class mirrors `src/` directory structure under `tests/`
@@ -160,6 +187,7 @@ npx playwright test
 - [ ] No warnings or deprecations (strict mode is on in `phpunit.xml`)
 - [ ] Test runs green with `make run-tests`
 - [ ] Foundry factory created if testing a new entity
+- [ ] Any skipped or incomplete coverage is called out explicitly in the final response
 
 ## See also
 

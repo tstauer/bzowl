@@ -80,6 +80,12 @@ return $this->render('pages/xxx/show.html.twig', [
 {% endif %}
 ```
 
+## Verify
+
+```bash
+make run-tests
+```
+
 ## Checklist
 
 - [ ] Class is `final readonly` with `declare(strict_types=1)`

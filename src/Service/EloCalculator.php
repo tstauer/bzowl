@@ -9,7 +9,7 @@ use DateInterval;
 /**
  * ELO Rating Calculator for team matches
  *
- * Algorithm ported from legacy system:
+ * Algorithm ported from the legacy system:
  * - Win probability: prob = 1.0 / (1 + 10^((ratingB - ratingA) / 400.0))
  * - Score: 1 for win, 0.5 for draw, 0 for loss
  * - Rating change: diff = 50 * (score - prob)

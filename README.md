@@ -1,29 +1,75 @@
+# BZOWL — BZFlag Open Web League
 
-Overview
-====================================
+BZOWL is a league management platform for the open-source 3D tank game
+[BZFlag](https://www.bzflag.org/). It hosts teams, schedules and records
+matches, computes ELO rankings, and provides per-user messaging — all backed
+by [BZBB](https://forums.bzflag.org/) (the BZFlag forum) for authentication.
 
-This project is a lightweight CMS that serves as a tool to provide a non-static website. Its name is derived from the game BZFlag and is an abbreviation for BZFlag Open Web League.
+This is **version 2.0**, a complete reimplementation of the original
+[bz-owl 1.x](#project-history) project on a modern PHP / Symfony stack.
 
-In essence, it consists of a loader that loads an add-on for almost any address. The add-ons handle the output and are supposed to be programmed to fit the need.
+> **Status:** active development. Some CMS features from bz-owl 1.x (the
+> dynamic-page editor and add-on system) are **not yet ported** to 2.0. See
+> [`CHANGELOG.md`](CHANGELOG.md) for what has landed so far.
 
-Target audience: People with PHP/MySQL and Apache2 or Lighttpd experience who want to host a website.
+## Tech Stack
 
-## Installation & Setup
+- **PHP 8.4** with `declare(strict_types=1);` enforced everywhere
+- **Symfony 7.4** (server-rendered Twig, no REST/GraphQL API)
+- **Doctrine ORM 3** on **MySQL 8.0** (tables prefixed `bzowl_`)
+- **Asset Mapper + Stimulus + Turbo** frontend (no Webpack, no npm for the app)
+- **Symfony Messenger** with Doctrine transport for async work
+- **PHPUnit + Playwright** test coverage, **Zenstruck Foundry** fixtures
+- **Docker Compose** for local development
 
-To run this project locally, ensure you have Docker and Docker Compose installed. The project uses a `Makefile` to simplify common commands.
+For a full list, see [`docs/architecture/tech-stack.md`](docs/architecture/tech-stack.md).
 
-1. **Clone the repository** and navigate into the project directory.
-2. **Start the containers:**
-   ```bash
-   make up
-   ```
-3. **Install dependencies** (runs `composer install` inside the PHP container):
-   ```bash
-   make install
-   ```
+## Quickstart (Local Development)
 
-### Useful Commands
+Requires Docker and Docker Compose.
 
-*   `make down`: Stop the project containers.
-*   `make php-shell`: Open a bash shell in the PHP container (useful for running Symfony commands).
-*   `make run-tests`: Run both the PHPUnit and Playwright E2E test suites.
+```bash
+git clone <repo-url> bzowl
+cd bzowl
+make build           # build the PHP image
+make up              # start the containers (mysql, php, nginx, mailpit, playwright)
+make install         # composer install inside the PHP container
+make migrate         # run Doctrine migrations
+make fixtures-load   # optional: seed demo users and data
+```
+
+Run `make help` for the full list of targets.
+
+Open <http://localhost> in a browser. To log in locally without a real BZBB
+account, the fixture seeds these users:
+
+| Username    | Password | Role          |
+|-------------|----------|---------------|
+| `admin`     | `admin`  | `ROLE_ADMIN`  |
+| `testuser`  | `test`   | regular user  |
+| `ts`        | `test`   | regular user, linked to BZBB id 1194 |
+
+The Mailpit web UI (sent-mail inbox for dev) lives at <http://localhost:8025>.
+
+## Where to Find Things
+
+| If you are...                          | Read                                                                 |
+|----------------------------------------|----------------------------------------------------------------------|
+| A new developer joining the project    | [`CONTRIBUTING.md`](CONTRIBUTING.md)                                 |
+| An AI coding agent                     | [`AGENTS.md`](AGENTS.md) (which routes into [`docs/`](docs/INDEX.md))|
+| Looking for the project history        | [`CHANGELOG.md`](CHANGELOG.md)                                       |
+| Installing on a server                 | [`docs/operations/install.md`](docs/operations/install.md)           |
+| Looking for a specific term            | [`docs/GLOSSARY.md`](docs/GLOSSARY.md)                               |
+
+## Project History
+
+BZOWL is the successor to **bz-owl 1.x** (2010–2014), the original league
+website built on PHP 5.3, Smarty 3, a custom CMS, and a homegrown add-on
+loader. The legacy code is preserved read-only under
+[`web/`](web/) during the transition, and the legacy installation/development
+notes are archived under [`Documentation/`](Documentation/). Release notes for
+both eras live in [`CHANGELOG.md`](CHANGELOG.md).
+
+## License
+
+See [`LICENSE`](LICENSE).
