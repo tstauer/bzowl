@@ -1,16 +1,22 @@
 :root[data-theme="simple-orange"] {
     // Semantic color system
-    --color-background: #fffaf5;
-    --color-on-background: #4a3b32;
+    // Design intent: "clear, vivid" — a whisper-warm page background under
+    // pure white surfaces, near-black text, and one saturated orange used
+    // boldly in fills.
+    // WCAG note: links use #e07d00 (~3:1 on white) as a deliberate AA
+    // exception for this theme; links are underlined globally, and all
+    // other text/fill combinations remain AA compliant.
+    --color-background: #fffcf8;
+    --color-on-background: #1a1a1a;
     --color-surface: #ffffff;
-    --color-on-surface: #4a3b32;
-    --color-surface-variant: #fef8f0;
-    --color-on-surface-variant: #5a4b42;
-    --color-primary: #f5ad42;
-    --color-on-primary: #3a2b22;
-    --color-primary-hover: #e6a035;
-    --color-border: #ebdccb;
-    --color-outline: #f5ad42;
+    --color-on-surface: #1a1a1a;
+    --color-surface-variant: #fff3e0;
+    --color-on-surface-variant: #33302c;
+    --color-primary: #e79920;
+    --color-on-primary: #1a1a1a;
+    --color-primary-hover: #d68a10;
+    --color-border: #e0d5c8;
+    --color-outline: #c86e00;
 
     // Background properties (theme-specific)
     --background-image: none;
@@ -19,61 +25,62 @@
 
     // Typography
     --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --heading-color: #3a2b22;
+    --heading-color: #1a1a1a;
 
-    // Links
-    --link-color: #d68a1d;
-    --link-hover-color: #c47a1a;
+    // Links (vivid orange, ~3:1 on white — deliberate AA exception)
+    --link-color: #e07d00;
+    --link-hover-color: #c86e00;
 
     // Cards
     --card-bg: #ffffff;
-    --card-border-color: #ebdccb;
-    --card-shadow: 0 1px 3px 0 rgb(74 59 50 / 0.1);
-    --card-hover-shadow: 0 4px 6px -1px rgb(74 59 50 / 0.1);
-    --card-header-bg: #fef8f0;
-    --card-footer-bg: #fef8f0;
+    --card-border-color: #e0d5c8;
+    --card-shadow: 0 1px 3px 0 rgb(26 26 26 / 0.12);
+    --card-hover-shadow: 0 4px 6px -1px rgb(26 26 26 / 0.12);
+    --card-header-bg: #fff3e0;
+    --card-footer-bg: #fff3e0;
 
     // Tables
     --table-bg: #ffffff;
-    --table-border-color: #ebdccb;
-    --table-header-bg: #fbe6d4;
-    --table-header-color: #3a2b22;
-    --table-row-hover-bg: #fef8f0;
-    --table-stripe-bg: #fffcf7;
-    --table-caption-bg: #ffffff;
+    --table-border-color: #e0d5c8;
+    --table-header-bg: #e79920;
+    --table-header-color: #1a1a1a;
+    --table-row-hover-bg: #fff3e0;
+    --table-stripe-bg: #fff9f0;
+    --table-caption-bg: #fff3e0;
 
     // Buttons
-    --btn-primary-bg: #f5ad42;
-    --btn-primary-text: #3a2b22;
-    --btn-primary-border: #f5ad42;
-    --btn-primary-hover-bg: #e6a035;
-    --btn-primary-hover-border: #e6a035;
+    --btn-primary-bg: #e79920;
+    --btn-primary-text: #1a1a1a;
+    --btn-primary-border: #e79920;
+    --btn-primary-hover-bg: #d68a10;
+    --btn-primary-hover-border: #d68a10;
     --btn-secondary-bg: transparent;
-    --btn-secondary-text: #4a3b32;
-    --btn-secondary-border: #ebdccb;
-    --btn-secondary-hover-bg: #fbe6d4;
-    --btn-secondary-hover-border: #d9c7b0;
+    --btn-secondary-text: #1a1a1a;
+    --btn-secondary-border: #c9b8a2;
+    --btn-secondary-hover-bg: #fff3e0;
+    --btn-secondary-hover-border: #e79920;
 
     // Forms
     --input-bg: #ffffff;
-    --input-text-color: #4a3b32;
-    --input-border-color: #ebdccb;
-    --input-focus-border-color: #f5ad42;
-    --input-focus-ring-color: rgba(245, 173, 66, 0.1);
-    --input-disabled-bg: #fbe6d4;
-    --input-placeholder-color: #a89586;
-    --label-color: #3a2b22;
-    --help-text-color: #7a6b62;
+    --input-text-color: #1a1a1a;
+    --input-border-color: #c9b8a2;
+    --input-focus-border-color: #e79920;
+    --input-focus-ring-color: rgba(231, 153, 32, 0.25);
+    --input-disabled-bg: #f5ede2;
+    --input-placeholder-color: #857463;
+    --label-color: #1a1a1a;
+    --help-text-color: #5f564d;
     --error-text-color: #dc2626;
 
-    // Navigation
-    --nav-border-color: #ebdccb;
-    --nav-link-color: #4a3b32;
-    --nav-link-hover-bg: #fbe6d4;
-    --nav-link-hover-color: #f5ad42;
-    --nav-link-active-bg: #f5ad42;
-    --nav-link-active-color: #3a2b22;
+    // Navigation — lightweight transparent bar with a single vivid accent:
+    // the active page pill in the theme's saturated orange.
+    --nav-border-color: #e0d5c8;
+    --nav-link-color: #1a1a1a;
+    --nav-link-hover-bg: #fff3e0;
+    --nav-link-hover-color: #1a1a1a;
+    --nav-link-active-bg: #e79920;
+    --nav-link-active-color: #1a1a1a;
 
     // Code
-    --code-bg: rgba(245, 173, 66, 0.08);
+    --code-bg: rgba(231, 153, 32, 0.12);
 }

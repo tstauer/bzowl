@@ -16,8 +16,10 @@
 
 .card__header {
     padding: var(--space-5) var(--space-6);
-    border-bottom: 1px solid var(--card-border-color, var(--border-color, #e5e7eb));
+    border-bottom: var(--card-header-border-width, 1px) solid
+        var(--card-header-border-color, var(--card-border-color, var(--border-color, #e5e7eb)));
     background-color: var(--card-header-bg, rgba(0, 0, 0, 0.01));
+    color: var(--card-header-color, inherit);
 }
 
 .card__title {

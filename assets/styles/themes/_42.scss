@@ -25,6 +25,15 @@
     --link-color: #c84015;
     --link-hover-color: #a33311;
 
+    // Cards — restore the signature "42" motif: a gray header strip capped by a
+    // bold orange underline. Header text is darkened (vs. the legacy #382e41 on
+    // #8a8a8a) so it clears WCAG AA contrast on the gray strip.
+    --card-header-bg: #8a8a8a;
+    --card-header-color: #241a2b;
+    --card-heading-color: #241a2b;
+    --card-header-border-color: #dd4718;
+    --card-header-border-width: 3px;
+
     // Buttons
     --btn-secondary-bg: #f5f5f5;
     --btn-secondary-text: #333;
@@ -33,14 +42,20 @@
     --btn-secondary-hover-border: #ccc;
     --btn-secondary-hover-text: #333;
 
-    // Navigation
+    // Navigation — gray bar with the classic thick orange bottom border, and the
+    // old dark-purple "current entry" text instead of a clashing blue pill.
     --nav-bg-color: #ddd;
-    --nav-border-radius: 1em;
+    --nav-border-radius: 1em 1em 0 0;
     --nav-border-color: #c84015;
+    --nav-border-width: 4px;
     --nav-padding: 0 1em;
     --nav-margin: 0 0 1em 0;
     --nav-link-font-size: 1.2em;
     --nav-link-font-weight: var(--font-bold);
-    --nav-link-color: #838499;
+    --nav-link-color: #5f5f70;
+    --nav-link-hover-bg: rgba(0, 0, 0, 0.06);
+    --nav-link-hover-color: #a33311;
+    --nav-link-active-bg: transparent;
+    --nav-link-active-color: #4e405a;
     --nav-link-border-radius: 0;
 }

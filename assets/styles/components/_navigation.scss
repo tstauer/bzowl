@@ -4,7 +4,7 @@
     gap: var(--space-2);
     padding: var(--nav-padding, var(--space-4) 0);
     margin: var(--nav-margin, 0 0 var(--space-6) 0);
-    border-bottom: 1px solid var(--nav-border-color, var(--border-color, #e5e7eb));
+    border-bottom: var(--nav-border-width, 1px) solid var(--nav-border-color, var(--border-color, #e5e7eb));
     background-color: var(--nav-bg-color, transparent);
     border-radius: var(--nav-border-radius, 0);
 
