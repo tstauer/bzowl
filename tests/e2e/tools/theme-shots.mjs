@@ -16,7 +16,7 @@
 import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
-const themes = ['skyblue', 'snow', 'white', 'eggshell', 'simple-orange', 'dark', '42', '6x7'];
+const themes = ['skyblue', 'snow', 'white', 'eggshell', 'simple-orange', 'fabulous', 'dark', '42', '6x7'];
 const url = process.env.THEME_SHOTS_URL ?? 'http://nginx/news';
 const outDir = process.env.THEME_SHOTS_DIR ?? 'var/theme-shots';
 

@@ -1,0 +1,80 @@
+:root[data-theme="fabulous"] {
+    // Semantic color system
+    --color-background: #f7f4fc;
+    --color-on-background: #3b3346;
+    --color-surface: #ffffff;
+    --color-on-surface: #3b3346;
+    --color-surface-variant: #f6effc;
+    --color-on-surface-variant: #4b4156;
+    --color-primary: #8b5cf6;
+    --color-on-primary: #ffffff;
+    --color-primary-hover: #7c3aed;
+    --color-border: #e5dbf2;
+    --color-outline: #8b5cf6;
+
+    // Background properties (theme-specific)
+    --background-image: linear-gradient(160deg, #f3edfc 0%, #f9f0fa 55%, #fdf2f2 100%);
+    --background-repeat: no-repeat;
+    --background-attachment: fixed;
+
+    // Typography
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --heading-color: #4c1d95;
+
+    // Links
+    --link-color: #7c3aed;
+    --link-hover-color: #6d28d9;
+
+    // Cards
+    --card-bg: #ffffff;
+    --card-border-color: #e5dbf2;
+    --card-shadow: 0 1px 3px 0 rgb(76 29 149 / 0.1), 0 1px 2px -1px rgb(76 29 149 / 0.08);
+    --card-hover-shadow: 0 6px 12px -2px rgb(76 29 149 / 0.15), 0 3px 6px -3px rgb(76 29 149 / 0.1);
+    --card-header-bg: #f6effc;
+    --card-footer-bg: #f6effc;
+    --card-heading-color: #4c1d95;
+
+    // Tables
+    --table-bg: #ffffff;
+    --table-border-color: #e5dbf2;
+    --table-header-bg: #ede4f9;
+    --table-header-color: #4c1d95;
+    --table-row-hover-bg: #f6effc;
+    --table-stripe-bg: #faf7fd;
+    --table-caption-bg: #ffffff;
+
+    // Buttons
+    --btn-primary-bg: #8b5cf6;
+    --btn-primary-text: #ffffff;
+    --btn-primary-border: #8b5cf6;
+    --btn-primary-hover-bg: #7c3aed;
+    --btn-primary-hover-border: #7c3aed;
+    --btn-secondary-bg: transparent;
+    --btn-secondary-text: #3b3346;
+    --btn-secondary-border: #d9c9ee;
+    --btn-secondary-hover-bg: #ede4f9;
+    --btn-secondary-hover-border: #c4aee6;
+
+    // Forms
+    --input-bg: #ffffff;
+    --input-text-color: #3b3346;
+    --input-border-color: #d9c9ee;
+    --input-focus-border-color: #8b5cf6;
+    --input-focus-ring-color: rgba(139, 92, 246, 0.15);
+    --input-disabled-bg: #ede4f9;
+    --input-placeholder-color: #9a8bab;
+    --label-color: #4c1d95;
+    --help-text-color: #6b5f7a;
+    --error-text-color: #dc2626;
+
+    // Navigation
+    --nav-border-color: #e5dbf2;
+    --nav-link-color: #3b3346;
+    --nav-link-hover-bg: #ede4f9;
+    --nav-link-hover-color: #6d28d9;
+    --nav-link-active-bg: #7c3aed;
+    --nav-link-active-color: #ffffff;
+
+    // Code
+    --code-bg: rgba(139, 92, 246, 0.1);
+}

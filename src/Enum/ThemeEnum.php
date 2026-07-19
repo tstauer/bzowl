@@ -14,6 +14,7 @@ enum ThemeEnum: string
     case LIGHT_BLUE = 'skyblue';
     case EGG_SHELL = 'eggshell';
     case SIMPLE_ORANGE = 'simple-orange';
+    case FABULOUS = 'fabulous';
 
     public static function getDefault(): self
     {
