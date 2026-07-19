@@ -67,6 +67,7 @@ Use this sequence for agentic coding tasks:
 | Work on server features                   | [domain/servers.md](domain/servers.md)                                    |
 | Work on the messaging system              | [domain/messaging.md](domain/messaging.md)                                |
 | Work on CMS/static pages                  | [domain/static-pages.md](domain/static-pages.md)                          |
+| Work on news features                     | [domain/news.md](domain/news.md)                                          |
 | Work with Docker/environment              | [infrastructure/docker-and-environment.md](infrastructure/docker-and-environment.md) |
 | Debug a broken dev environment / stuck test | [infrastructure/troubleshooting.md](infrastructure/troubleshooting.md)  |
 | Install BZOWL on a server (operator)      | [operations/install.md](operations/install.md)                            |
@@ -102,6 +103,7 @@ verify it with `ls` or `rg` before relying on it.
 - [domain/servers.md](domain/servers.md) -- BZFlag game server management
 - [domain/messaging.md](domain/messaging.md) -- Internal messaging with threading
 - [domain/static-pages.md](domain/static-pages.md) -- CMS pages and dynamic routing
+- [domain/news.md](domain/news.md) -- News system (entity, permissions, rendering, legacy import)
 
 ### How-To Patterns
 - [patterns/add-entity.md](patterns/add-entity.md) -- New Doctrine entity + repository + migration

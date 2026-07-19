@@ -25,7 +25,7 @@ class TeamEntity
     #[ORM\Column(type: Types::STRING, length: 30, unique: true)]
     public string $name = 'think of a good name';
 
-    #[ORM\OneToOne(targetEntity: UserEntity::class, inversedBy: 'team')]
+    #[ORM\OneToOne(targetEntity: UserEntity::class)]
     #[ORM\JoinColumn(name: 'owner_id', referencedColumnName: 'id', nullable: true)]
     public ?UserEntity $owner = null;
 
@@ -44,7 +44,7 @@ class TeamEntity
     #[ORM\Column(length: 255, nullable: true)]
     public ?string $avatarFilename = null;
 
-    #[ORM\Column()]
+    #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
     public string $description = '';
 
     #[ORM\Column(length: 5000)]

@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Dto\MatchResultViewData;
 use App\Dto\MatchViewData;
+use App\Dto\ParticipantViewData;
 use App\Entity\MatchEntity;
 use App\Repository\MatchRepository;
 use App\Repository\MatchResultRepository;
@@ -24,11 +25,17 @@ final readonly class MatchService
     {
         $matchResults = [];
         foreach ($matchEntity->results as $matchResultEntity) {
+            $participants = [];
+            foreach ($matchResultEntity->participants as $participant) {
+                $participants[] = new ParticipantViewData($participant->id, (string)$participant->username);
+            }
+
             $matchResults[] = new MatchResultViewData(
                 $matchResultEntity->team->id,
                 $matchResultEntity->team->name,
                 $matchResultEntity->score,
                 $matchResultEntity->teamColor,
+                $participants,
             );
         }
 

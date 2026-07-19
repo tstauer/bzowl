@@ -6,6 +6,12 @@
     box-shadow: var(--card-shadow, var(--shadow-sm));
     overflow: hidden;
     margin-block-end: var(--space-6);
+
+    // Headings inside cards must contrast with the card surface,
+    // not with the page background (mixed dark-body/light-card themes).
+    h1, h2, h3, h4, h5, h6 {
+        color: var(--card-heading-color, var(--color-on-surface, inherit));
+    }
 }
 
 .card__header {

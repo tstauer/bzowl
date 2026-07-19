@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Entity\NewsEntity;
 use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
 use App\Entity\UserEntity;
@@ -35,6 +36,7 @@ final class MigrateV2Command
         $this->migrateUsers($io);
         $this->migrateStaticPages($io);
         $this->migrateCmsPaths($io);
+        $this->migrateNews($io);
 
         $io->success('Database migration to v2 completed.');
     }
@@ -103,5 +105,35 @@ final class MigrateV2Command
 
         $this->entityManager->flush();
 
+    }
+
+    private function migrateNews(SymfonyStyle $io): void
+    {
+        $query = 'SELECT * FROM newssystem';
+        $stmt = $this->entityManager->getConnection()->executeQuery($query);
+
+        $userRepository = $this->entityManager->getRepository(UserEntity::class);
+
+        while ($row = $stmt->fetchAssociative()) {
+            $io->text('Migrating news entry ' . $row['title']);
+            $news = new NewsEntity();
+            $news->title = $row['title'];
+            $news->content = $row['msg'];
+            $news->rawContent = $row['raw_msg'];
+            $news->page = $row['page'];
+            $news->createdAt = new DateTimeImmutable($row['timestamp']);
+
+            // resolve the legacy author string to a user where possible
+            $author = $row['author'] !== null ? $userRepository->findOneBy(['username' => $row['author']]) : null;
+            if ($author instanceof UserEntity) {
+                $news->author = $author;
+            } else {
+                $news->authorOverride = $row['author'];
+            }
+
+            $this->entityManager->persist($news);
+        }
+
+        $this->entityManager->flush();
     }
 }

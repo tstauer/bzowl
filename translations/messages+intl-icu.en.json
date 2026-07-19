@@ -116,5 +116,12 @@
     "error.message.must_be_logged_in": "You must be logged in to access this content.",
     "error.title.not_found": "Not found",
     "error.message.content_not_available": "The content you are searching is not available.",
-    "error.message.no_access": "You don't have access to this content. If you believe this is an error, please report it to an admin."
+    "error.message.no_access": "You don't have access to this content. If you believe this is an error, please report it to an admin.",
+    "news.title.list": "News",
+    "news.action.add": "Add news entry",
+    "news.action.edit": "Edit news entry",
+    "news.action.delete": "Delete news entry",
+    "news.message.not_found": "No news entries found.",
+    "news.message.delete_confirm": "Are you sure you want to delete this news entry? This action cannot be undone.",
+    "news.label.posted_by": "Posted by {author} on {date}"
 }

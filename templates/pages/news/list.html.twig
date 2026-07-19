@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'news.title.list'|trans }}{% endblock %}
+
+{% block content %}
+    <h1>{{ 'news.title.list'|trans }}</h1>
+
+    {% if canAdd %}
+        <div class="mb-6">
+            <a href="{{ path('app_news_add') }}" class="btn btn--primary">{{ 'news.action.add'|trans }}</a>
+        </div>
+    {% endif %}
+
+    {% if entries|length < 1 %}
+        <p>{{ 'news.message.not_found'|trans }}</p>
+    {% else %}
+        {% for entry in entries %}
+            <article class="card mb-6">
+                <div class="card__header">
+                    <h2 class="card__title">{{ entry.title }}</h2>
+                </div>
+                <div class="card__body">
+                    {{ entry.content|raw }}
+                    <p>
+                        <small>
+                            {{ 'news.label.posted_by'|trans({'author': entry.authorName, 'date': entry.createdAt|date('Y-m-d H:i')}) }}
+                        </small>
+                    </p>
+                    {% if canEdit or canDelete %}
+                        <div class="form-actions">
+                            {% if canEdit %}
+                                <a href="{{ path('app_news_edit', {'id': entry.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.edit'|trans }}</a>
+                            {% endif %}
+                            {% if canDelete %}
+                                <a href="{{ path('app_news_delete', {'id': entry.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.delete'|trans }}</a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

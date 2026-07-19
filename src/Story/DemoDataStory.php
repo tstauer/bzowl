@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use App\Factory\MatchEntityFactory;
 use App\Factory\MatchResultEntityFactory;
 use App\Factory\MessageEntityFactory;
+use App\Factory\NewsEntityFactory;
 use App\Factory\TeamEntityFactory;
 use App\Factory\UserEntityFactory;
 use App\Service\MatchService;
@@ -68,6 +69,17 @@ final class DemoDataStory extends Story
 
             $matchEntity->addResult($result1);
             $matchEntity->addResult($result2);
+
+            // Optionally record who played (participants are not always known)
+            if ($i % 4 !== 0) {
+                foreach (UserEntityFactory::randomSet(2) as $participant) {
+                    $result1->addParticipant($participant);
+                }
+
+                foreach (UserEntityFactory::randomSet(2) as $participant) {
+                    $result2->addParticipant($participant);
+                }
+            }
 
             $this->matchService->applyRatings($matchEntity);
 
@@ -148,5 +160,30 @@ final class DemoDataStory extends Story
             'parent' => $originalMessage,
             'subject' => 'Re: Re: Discussing tactics',
         ]);
+
+        // 5. Create News entries
+        // 5a. Random news entries by random users, spread over the past weeks
+        for ($i = 0; $i < 8; $i++) {
+            $newsEntity = NewsEntityFactory::createOne([
+                'author' => UserEntityFactory::random(),
+            ]);
+            $newsEntity->createdAt = new DateTimeImmutable('-' . (8 - $i) . ' weeks');
+        }
+
+        // 5b. News entries authored by the test users
+        NewsEntityFactory::createOne([
+            'title' => 'Welcome to BZOWL',
+            'rawContent' => "The **BZOWL** league site has been relaunched. Check out the *Teams* and *Matches* pages!",
+            'author' => $testUser,
+        ]);
+
+        NewsEntityFactory::createOne([
+            'title' => 'New season starting soon',
+            'rawContent' => "The new season starts next week.\n\n- Register your team\n- Schedule your matches",
+            'author' => $tsUser,
+            'authorOverride' => 'League Council',
+        ]);
+
+        $this->entityManager->flush();
     }
 }

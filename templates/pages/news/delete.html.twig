@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'news.action.delete'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">{{ 'news.action.delete'|trans }}</h1>
+        </div>
+        <div class="card__body">
+            <p class="mb-6">{{ 'news.message.delete_confirm'|trans }}</p>
+
+            <article class="card mb-6">
+                <div class="card__header">
+                    <h2 class="card__title">{{ entry.title }}</h2>
+                </div>
+                <div class="card__body">
+                    {{ entry.content|raw }}
+                    <p>
+                        <small>
+                            {{ 'news.label.posted_by'|trans({'author': entry.authorName, 'date': entry.createdAt|date('Y-m-d H:i')}) }}
+                        </small>
+                    </p>
+                </div>
+            </article>
+
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--danger">{{ 'news.action.delete'|trans }}</button>
+                    <a href="{{ path('app_news_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

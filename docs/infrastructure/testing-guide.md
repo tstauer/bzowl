@@ -112,6 +112,20 @@ Playwright tests live in `tests/e2e/` and use the `.spec.ts` extension. They run
 the Playwright Docker container, which connects to the Nginx container over
 `bzowl-net`.
 
+### Visual Theme QA
+
+`tests/e2e/tools/theme-shots.mjs` captures a full-page screenshot of a page for every
+theme (by toggling `data-theme`, like `theme_controller.js` does). Use it to eyeball
+all themes after style changes:
+
+```bash
+docker compose exec playwright node tests/e2e/tools/theme-shots.mjs
+```
+
+Screenshots land in `var/theme-shots/`. Override the page or output directory with the
+`THEME_SHOTS_URL` and `THEME_SHOTS_DIR` environment variables. Keep the theme list in
+the script in sync with `src/Enum/ThemeEnum.php`.
+
 ## Workflow
 
 1. Write or modify code

@@ -26,6 +26,17 @@ framework:
                 allowed_media_schemes: [ 'http', 'https', 'data' ]
                 allow_relative_links: false
 
+            app.news_content:
+                allow_safe_elements: true
+                allow_elements:
+                    img: [ 'src', 'alt', 'title', 'width', 'height' ]
+                    a: [ 'href', 'title' ]
+
+                force_https_urls: true
+                allowed_link_schemes: [ 'http', 'https' ]
+                allowed_media_schemes: [ 'http', 'https', 'data' ]
+                allow_relative_links: true
+
 when@test:
     framework:
         test: true

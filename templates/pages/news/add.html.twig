@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'news.action.add'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">{{ 'news.action.add'|trans }}</h1>
+        </div>
+        <div class="card__body">
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">{{ 'news.action.add'|trans }}</button>
+                    <a href="{{ path('app_news_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

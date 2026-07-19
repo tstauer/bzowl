@@ -51,6 +51,12 @@ enum PermissionEnum: string
     case MATCH_EDIT = 'allow_match_edit';
     case MATCH_DELETE = 'allow_match_delete';
 
+    // news permissions (legacy bz-owl names)
+    case NEWS_ADD = 'allow_add_news';
+    case NEWS_EDIT = 'allow_edit_news';
+    case NEWS_DELETE = 'allow_delete_news';
+    case NEWS_SET_AUTHOR = 'allow_set_different_news_author';
+
     // message permissions
     case MESSAGE_VIEW = 'allow_message_view';
     case MESSAGE_CREATE = 'allow_message_create';

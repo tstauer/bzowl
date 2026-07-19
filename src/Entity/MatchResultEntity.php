@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\MatchResultRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: MatchResultRepository::class)]
@@ -35,4 +37,30 @@ class MatchResultEntity
 
     #[ORM\Column]
     public int $newRating = 0;
+
+    /** @var Collection<int, UserEntity> */
+    #[ORM\ManyToMany(targetEntity: UserEntity::class)]
+    #[ORM\JoinTable(name: 'bzowl_match_result_participant')]
+    public Collection $participants;
+
+    public function __construct()
+    {
+        $this->participants = new ArrayCollection();
+    }
+
+    public function addParticipant(UserEntity $participant): self
+    {
+        if (!$this->participants->contains($participant)) {
+            $this->participants->add($participant);
+        }
+
+        return $this;
+    }
+
+    public function removeParticipant(UserEntity $participant): self
+    {
+        $this->participants->removeElement($participant);
+
+        return $this;
+    }
 }

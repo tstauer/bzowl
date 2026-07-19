@@ -39,7 +39,7 @@ Indexed on `request_path` column (`idx_request_path`).
 
 Supported addon values and their handlers (as wired in `DynamicPageController::handleLegacyAddon()`):
 - `staticPageEditor` -- renders via `StaticPagesService`
-- `newsSystem` -- **broken legacy holdover.** The controller forwards to `App\Controller\NewsController::index`, but `NewsController` does **not** exist in the current codebase. Any request that hits a `newsSystem` path will fail at runtime. The news system has not yet been ported from bz-owl 1.x.
+- `newsSystem` -- forwards to `App\Controller\NewsController::index`, which renders the news list (see [news.md](news.md))
 - `pmSystem` -- renders PM index template
 - `onlineUserSystem` -- renders online users template
 - `logoutSystem` -- redirects to logout route

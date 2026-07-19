@@ -53,12 +53,14 @@
 
         a {
             padding: 0;
+            color: var(--nav-user-link-color, var(--link-color, var(--primary-color, #3b82f6)));
             text-decoration: underline;
             text-decoration-thickness: 1px;
             text-underline-offset: 2px;
 
             &:hover {
                 background-color: transparent;
+                color: var(--nav-user-link-hover-color, var(--link-hover-color, var(--primary-hover-color, #2563eb)));
             }
         }
 

@@ -6,6 +6,7 @@ namespace App\Form\Type;
 
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -38,6 +39,14 @@ final class MatchResultType extends AbstractType
                 'label' => 'Team Color',
                 'required' => false,
                 'attr' => ['maxlength' => 20],
+            ])
+            ->add('participants', EntityType::class, [
+                'class' => UserEntity::class,
+                'choice_label' => 'username',
+                'label' => 'Players',
+                'multiple' => true,
+                'required' => false,
+                'by_reference' => false,
             ]);
     }
 }

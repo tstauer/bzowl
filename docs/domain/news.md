@@ -1,0 +1,70 @@
+# News System
+
+Ported from the legacy bz-owl `newsSystem` addon as native Symfony CRUD,
+following the established project patterns in [../patterns/](../patterns/).
+
+Navigation: the main nav in `templates/base.html.twig` includes a public "News" tab linking to `app_news_list`.
+
+## Entity
+
+`src/Entity/NewsEntity.php` (table `bzowl_news`, migration `Version20260716162115`):
+
+| Field            | Column            | Notes                                                    |
+|------------------|-------------------|----------------------------------------------------------|
+| `id`             | `id`              | Auto increment PK                                        |
+| `title`          | `title`           | string(256), default `'News'`                            |
+| `author`         | `author_id`       | Nullable `ManyToOne` to `UserEntity`, `ON DELETE SET NULL` |
+| `authorOverride` | `author_override` | Nullable string; display name shown instead of the author |
+| `content`        | `content`         | Rendered, sanitized HTML (never edited directly)         |
+| `rawContent`     | `raw_content`     | Markdown source                                          |
+| `page`           | `page`            | string(100), default `'news'` (legacy multi-page support), indexed |
+| `createdAt`      | `created_at`      | `DateTimeImmutable`                                      |
+
+`NewsEntity::getAuthorName()` returns `authorOverride` when set, else the author's username.
+
+## Rendering
+
+`src/EntityListener/NewsEntityListener.php` converts `rawContent` (Markdown, via
+`Parsedown`) to sanitized HTML (`app.news_content` sanitizer in
+`config/packages/framework.yaml`) on `prePersist`/`preUpdate` — same pattern as
+`TeamEntityListener`.
+
+## Routes and permissions
+
+`src/Controller/NewsController.php`:
+
+| Route                | Name              | Permission (`PermissionEnum`)          |
+|----------------------|-------------------|----------------------------------------|
+| `GET /news`          | `app_news_list`   | public                                 |
+| `/news/add`          | `app_news_add`    | `NEWS_ADD` (`allow_add_news`)          |
+| `/news/{id}/edit`    | `app_news_edit`   | `NEWS_EDIT` (`allow_edit_news`)        |
+| `/news/{id}/delete`  | `app_news_delete` | `NEWS_DELETE` (`allow_delete_news`)    |
+
+`NEWS_SET_AUTHOR` (`allow_set_different_news_author`) exposes the `authorOverride`
+field in `NewsEditType` (option `allow_author_override`). Permission names match the
+legacy bz-owl session flags, so BZBB-provided permissions work verbatim; checks go
+through the generic `PermissionVoter`.
+
+The legacy `newsSystem` CMS addon path forwards to `NewsController::index`
+(see [static-pages.md](static-pages.md)).
+
+## Forms and templates
+
+- `src/Form/Type/NewsEditType.php` (title, rawContent, optional authorOverride)
+- `src/Form/Type/NewsDeleteType.php` (confirmation only)
+- `templates/pages/news/{list,add,edit,delete}.html.twig`
+
+## Legacy data import
+
+`MigrateV2Command::migrateNews()` copies rows from the legacy `newssystem` table,
+resolving the legacy `author` string to a `UserEntity` by username where possible
+(falling back to `authorOverride`). Note: on persist the entity listener re-renders
+`rawContent` (legacy BBCode) through the Markdown pipeline, replacing the legacy
+pre-rendered HTML.
+
+## Tests and fixtures
+
+- `tests/EntityListener/NewsEntityListenerTest.php`
+- `/news` covered by `tests/Application/SmokeTest.php`
+- `src/Factory/NewsEntityFactory.php` (Foundry)
+- `src/Story/DemoDataStory.php` seeds demo news entries (random authors plus curated entries by the test users, one with an author override)

@@ -32,6 +32,7 @@
                         <th>{{ 'team.label.team'|trans }}</th>
                         <th>{{ 'match.label.score'|trans }}</th>
                         <th>{{ 'common.label.color'|trans }}</th>
+                        <th>{{ 'match.label.players'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -48,6 +49,15 @@
                                     <span class="badge">
                                         {{ result.teamColor }}
                                     </span>
+                                {% else %}
+                                    <em>—</em>
+                                {% endif %}
+                            </td>
+                            <td data-label="Players">
+                                {% if result.participants is not empty %}
+                                    {% for participant in result.participants %}
+                                        <a href="{{ path('app_user_show', {id: participant.id}) }}">{{ participant.name }}</a>{% if not loop.last %}, {% endif %}
+                                    {% endfor %}
                                 {% else %}
                                     <em>—</em>
                                 {% endif %}

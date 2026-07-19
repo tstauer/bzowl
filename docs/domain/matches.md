@@ -31,6 +31,9 @@ Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 | teamColor | string(20), nullable        | Team color assignment                |
 | oldRating | int, default 0              | ELO rating before the match          |
 | newRating | int, default 0              | ELO rating after the match           |
+| participants | ManyToMany -> UserEntity (join table `bzowl_match_result_participant`) | Optional list of users who played for this team side |
+
+Methods: `addParticipant(UserEntity)`, `removeParticipant(UserEntity)`.
 
 ## Business rules
 
@@ -39,6 +42,7 @@ Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 - Ratings are applied before persisting a new match or after editing an existing one.
 - A team's `matchHistory` collection determines whether the team can be hard-deleted or must be deactivated (see teams domain).
 - Default match duration is 30 minutes; 20-minute matches receive a reduced rating adjustment.
+- Participants are optional per result; when known, they record who played for which team side (useful for dispute claims).
 
 ## Service layer
 

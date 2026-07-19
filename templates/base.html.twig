@@ -25,6 +25,7 @@
             <nav class="nav" aria-label="Main navigation">
                 <ul>
                     {{ nav.menu_item('Home', 'app_home') }}
+                    {{ nav.menu_item('News', 'app_news_list', null, ['app_news_add', 'app_news_edit', 'app_news_delete']) }}
                     {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value, ['app_message_folder', 'app_message_show', 'app_message_create']) }}
                     {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value, ['app_team_show', 'app_team_create', 'app_team_edit', 'app_team_deactivate', 'app_team_delete', 'app_team_join', 'app_team_leave', 'app_team_reactivate']) }}
                     {{ nav.menu_item('Matches', 'app_match_list', enum('App\\Enum\\PermissionEnum').MATCH_VIEW.value, ['app_match_show', 'app_match_create', 'app_match_edit', 'app_match_delete']) }}

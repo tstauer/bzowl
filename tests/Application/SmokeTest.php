@@ -22,6 +22,16 @@ class SmokeTest extends WebTestCase
         );
     }
 
+    public function testHomepageNavContainsNewsLink(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/');
+
+        $link = $crawler->filter('nav.nav a[href="/news"]');
+        $this->assertCount(1, $link, 'The main navigation should contain a link to /news.');
+        $this->assertSame('News', trim($link->text()));
+    }
+
     public static function providePublicUrls(): \Generator
     {
         yield 'Home page' => ['/'];
@@ -31,5 +41,6 @@ class SmokeTest extends WebTestCase
         yield 'Teams list' => ['/teams'];
         yield 'Users list' => ['/users'];
         yield 'Matches list' => ['/matches'];
+        yield 'News list' => ['/news'];
     }
 }

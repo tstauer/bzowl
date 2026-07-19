@@ -30,9 +30,9 @@ class MatchEntity
     #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'match', cascade: ['persist', 'remove'], orphanRemoval: true)]
     public Collection $results;
 
-    #[ORM\OneToOne(targetEntity: UserEntity::class, inversedBy: 'match')]
+    #[ORM\OneToOne(targetEntity: UserEntity::class)]
     #[ORM\JoinColumn(name: 'last_modified_by', referencedColumnName: 'id')]
-    private ?int $lastModifiedBy = null;
+    private ?UserEntity $lastModifiedBy = null;
 
     public function __construct()
     {

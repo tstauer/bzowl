@@ -16,6 +16,7 @@ Located in `src/Factory/`. Each factory extends `PersistentObjectFactory`.
 | `ServerEntityFactory`            | `ServerEntity`        |
 | `MessageEntityFactory`           | `MessageEntity`       |
 | `MessageRecipientEntityFactory`  | `MessageRecipientEntity` |
+| `NewsEntityFactory`              | `NewsEntity`          |
 
 Every factory implements two required methods:
 
