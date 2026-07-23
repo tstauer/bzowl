@@ -42,8 +42,9 @@
     --btn-secondary-hover-border: #ccc;
     --btn-secondary-hover-text: #333;
 
-    // Navigation — gray bar with the classic thick orange bottom border, and the
-    // old dark-purple "current entry" text instead of a clashing blue pill.
+    // Navigation — gray bar with the classic thick orange bottom border. The
+    // current entry uses the original's black text plus a small orange underline,
+    // keeping the theme's understated character while staying clearly visible.
     --nav-bg-color: #ddd;
     --nav-border-radius: 1em 1em 0 0;
     --nav-border-color: #c84015;
@@ -56,6 +57,7 @@
     --nav-link-hover-bg: rgba(0, 0, 0, 0.06);
     --nav-link-hover-color: #a33311;
     --nav-link-active-bg: transparent;
-    --nav-link-active-color: #4e405a;
+    --nav-link-active-color: #000000;
+    --nav-link-active-underline-color: #c84015;
     --nav-link-border-radius: 0;
 }

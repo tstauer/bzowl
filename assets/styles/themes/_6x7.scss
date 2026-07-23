@@ -21,11 +21,13 @@
     --font-family: "Helvetica Neue", Arial, Helvetica, Geneva, sans-serif;
     --heading-color: #ffffff;
 
-    // Buttons
-    --btn-secondary-text: #e2e8f0;
-    --btn-secondary-border: #ddd;
-    --btn-secondary-hover-bg: #333333;
-    --btn-secondary-hover-border: #4b5563;
+    // Buttons (secondary buttons sit on light surfaces, so use dark-on-light colors)
+    --btn-secondary-bg: transparent;
+    --btn-secondary-text: #333;
+    --btn-secondary-border: #ccc;
+    --btn-secondary-hover-bg: #eaf3ff;
+    --btn-secondary-hover-border: #4a9eff;
+    --btn-secondary-hover-text: #2b7fd9;
 
     // Navigation
     --nav-border-color: #ddd;

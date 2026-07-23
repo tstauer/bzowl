@@ -1,4 +1,4 @@
-.PHONY: build up down install php-shell migrate fixtures-load db-reset run-tests lint-docs help
+.PHONY: build up down install php-shell migrate fixtures-load db-reset run-tests theme-shots lint-docs help
 
 build: ## Build the images
 	docker compose build
@@ -27,6 +27,9 @@ db-reset: ## Drop, recreate, migrate, and load fixtures (DEV ONLY — destroys a
 run-tests: ## Run all tests (Backend & E2E)
 	docker compose exec php bash -c './bin/phpunit'
 	docker compose exec playwright npx playwright test
+
+theme-shots: ## Regenerate per-theme screenshots and composites into var/theme-shots
+	docker compose exec playwright node tests/e2e/tools/theme-shots.mjs
 
 lint-docs: ## Verify that paths and links cited in docs/ exist in the repository
 	bash bin/lint-docs.sh

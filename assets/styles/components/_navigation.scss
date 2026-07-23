@@ -40,6 +40,8 @@
         &[aria-current="page"] {
             background-color: var(--nav-link-active-bg, var(--primary-color, #3b82f6));
             color: var(--nav-link-active-color, white);
+            // Optional accent underline for themes that prefer a subtle active cue
+            box-shadow: inset 0 -3px 0 var(--nav-link-active-underline-color, transparent);
         }
     }
 
