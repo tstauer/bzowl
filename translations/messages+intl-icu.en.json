@@ -15,6 +15,7 @@
     "match.label.results": "Results",
     "team.label.team": "Team",
     "match.label.score": "Score",
+    "match.label.players": "Players",
     "common.label.color": "Color",
     "match.message.no_results": "No results recorded for this match.",
     "match.action.delete": "Delete Match",
