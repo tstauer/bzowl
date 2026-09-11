@@ -38,4 +38,8 @@
     --nav-link-active-color: #0f172a;
     --nav-user-link-color: #7dd3fc;
     --nav-user-link-hover-color: #bae6fd;
+
+    // Tables — the caption sits on the light table surface, so it must use
+    // the dark on-surface text color, not the white --heading-color above.
+    --table-caption-color: #333;
 }

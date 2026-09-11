@@ -1,3 +1,7 @@
 symfonycasts_sass:
     root_sass:
         - 'assets/styles/app.scss'
+    sass_options:
+        # Embed the SCSS sources into the source map so browser devtools do not
+        # request the raw .scss files over HTTP (which would 404 in Firefox).
+        embed_sources: true

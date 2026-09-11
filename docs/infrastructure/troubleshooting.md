@@ -17,11 +17,13 @@ Then confirm with `docker compose ps` — the `php`, `database`, and (for E2E) `
 services must be running. If a container keeps restarting, inspect
 `docker compose logs <service>`.
 
-### Composer dependencies missing (`vendor/` empty, class not found)
+### Dependencies missing (`vendor/` empty, class not found — or `node_modules/` empty, Playwright tools/E2E tests fail with `Cannot find package '@playwright/test'`)
 
 ```bash
 make install
 ```
+
+This restores both Composer (`vendor/`) and npm (`node_modules/`) dependencies.
 
 ### Database connection refused
 
@@ -90,8 +92,10 @@ after ~3 unsuccessful fix attempts, stop and report. Never skip or delete tests.
 
 ### CSS changes not visible
 
-SCSS must be compiled: `docker compose exec php bash -c './bin/console sass:build'`
-(or ensure the sass watcher is running). There is **no npm build** — see
+After SCSS changes, run `make install` — its `composer install` triggers the
+`auto-scripts` in `composer.json`, which recompiles the SCSS **and** clears the
+cache. A standalone `./bin/console sass:build` compiles the SCSS but the stale
+cache can keep serving the old CSS. There is **no npm build** — see
 [frontend-stack.md](frontend-stack.md).
 
 ### JS changes not picked up / import errors

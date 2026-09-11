@@ -13,11 +13,13 @@ enum ThemeEnum: string
     case WHITE = 'white';
     case LIGHT_BLUE = 'skyblue';
     case EGG_SHELL = 'eggshell';
+    case CREAM = 'cream';
     case SIMPLE_ORANGE = 'simple-orange';
     case FABULOUS = 'fabulous';
+    case BLOSSOM = 'blossom';
 
     public static function getDefault(): self
     {
-        return self::LIGHT_BLUE;
+        return self::SNOW;
     }
 }

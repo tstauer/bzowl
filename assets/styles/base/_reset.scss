@@ -1,4 +1,4 @@
-/* Modern CSS Reset */
+// Modern CSS Reset
 *, *::before, *::after {
     box-sizing: border-box;
 }
@@ -18,6 +18,8 @@ html {
 }
 
 body {
+    display: flex;
+    flex-direction: column;
     line-height: 1.5;
     min-height: 100vh;
 }

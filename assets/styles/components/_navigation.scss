@@ -1,10 +1,47 @@
+// Site header: full-width chrome band containing the nav.
+// The band background/border span the viewport; content stays container-aligned.
+.site-header {
+    margin-block-end: var(--space-6);
+    background-color: var(--header-bg-color, transparent);
+    border-bottom: var(--nav-border-width, 1px) solid var(--nav-border-color, var(--border-color, #e5e7eb));
+}
+
+// Site footer: quiet utility area, home of the theme switcher.
+// Shares the header's hairline so the chrome reads as one system.
+.site-footer {
+    margin-block-start: var(--space-6);
+    padding-block: var(--space-4);
+    border-top: var(--nav-border-width, 1px) solid var(--nav-border-color, var(--border-color, #e5e7eb));
+}
+
+.site-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+
+    @media (max-width: 768px) {
+        padding-block: var(--space-2);
+
+        .nav__toggle {
+            order: 1;
+        }
+
+        .nav {
+            order: 2;
+            flex-basis: 100%;
+            padding: 0;
+        }
+    }
+}
+
 .nav {
     display: flex;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     gap: var(--space-2);
     padding: var(--nav-padding, var(--space-4) 0);
-    margin: var(--nav-margin, 0 0 var(--space-6) 0);
-    border-bottom: var(--nav-border-width, 1px) solid var(--nav-border-color, var(--border-color, #e5e7eb));
+    margin: var(--nav-margin, 0);
     background-color: var(--nav-bg-color, transparent);
     border-radius: var(--nav-border-radius, 0);
 
@@ -87,25 +124,18 @@
 
                 &.is-open {
                     display: flex;
+                    margin-block-start: var(--space-2);
                 }
             }
-
-            .nav__toggle {
-                display: block;
-                margin-inline-start: auto;
-            }
-        }
-    }
-
-    @media (min-width: 769px) {
-        .nav__toggle {
-            display: none;
         }
     }
 }
 
 .nav__toggle {
+    display: inline-flex;
+    align-items: center;
     padding: var(--space-2);
+    color: var(--nav-link-color, var(--text-color));
     background: none;
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: var(--radius-md);
@@ -113,5 +143,9 @@
 
     &:hover {
         background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    @media (min-width: 769px) {
+        display: none;
     }
 }

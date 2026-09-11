@@ -9,8 +9,9 @@ up: ## Start the project
 down: ## End the project
 	docker compose down
 
-install: ## Install dependencies (composer install in PHP container)
+install: ## Install dependencies (composer in PHP container, npm in playwright container)
 	docker compose exec php bash -c 'composer install'
+	docker compose exec playwright npm ci
 
 php-shell: ## Open a bash shell in the PHP container
 	docker compose exec php bash

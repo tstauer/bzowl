@@ -22,7 +22,7 @@
                 <div class="card__body">
                     {{ entry.content|raw }}
                     <p>
-                        <small>
+                        <small class="text-muted">
                             {{ 'news.label.posted_by'|trans({'author': entry.authorName, 'date': entry.createdAt|date('Y-m-d H:i')}) }}
                         </small>
                     </p>

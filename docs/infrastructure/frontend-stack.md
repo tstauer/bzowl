@@ -20,6 +20,12 @@ Provided by `symfonycasts/sass-bundle`.
 - Main file: `assets/styles/app.scss`
 - Config: `config/packages/symfonycasts_sass.yaml`
 
+After any SCSS change, run `make install`. Its `composer install` runs the
+`auto-scripts` in `composer.json` (`cache:clear`, `assets:install`,
+`importmap:install`, `asset-map:compile`), which recompiles the SCSS **and** clears
+the cache. Running `./bin/console sass:build` alone compiles but may still serve
+stale CSS from cache.
+
 Directory layout inside `assets/styles/`:
 
 | Folder        | Contents                              |
@@ -45,6 +51,7 @@ Notable controllers:
 | Controller                      | Purpose                            |
 |---------------------------------|------------------------------------|
 | `theme_controller.js`           | Dark/light theme toggle            |
+| `nav_controller.js`             | Mobile burger menu toggle          |
 | `collection_controller.js`      | Dynamic form collection management |
 | `csrf_protection_controller.js` | CSRF token injection               |
 

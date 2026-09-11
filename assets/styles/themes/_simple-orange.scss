@@ -1,52 +1,70 @@
 :root[data-theme="simple-orange"] {
     // Semantic color system
-    // Design intent: "clear, vivid" — a whisper-warm page background under
-    // pure white surfaces, near-black text, and one saturated orange used
-    // boldly in fills.
+    // Design intent: "vivid and clear, with a little identity" — a warm
+    // gradient page under pure white surfaces, near-black text, and one
+    // saturated orange used boldly in fills. Rounded shapes and a pill
+    // navigation give the theme its friendly character while the palette
+    // stays deliberately simple: orange + warm neutrals.
+    //
+    // Precedent note: this is the first theme to override the shape tokens
+    // (--radius-*) in addition to colors. Components consume these tokens,
+    // so the override stays scoped to this theme.
+    //
     // WCAG note: links use #e07d00 (~3:1 on white) as a deliberate AA
-    // exception for this theme; links are underlined globally, and all
-    // other text/fill combinations remain AA compliant.
-    --color-background: #fffaf5;
+    // exception for this theme; links are underlined globally. All other
+    // text/fill combinations are AA compliant (4.5:1+), and interactive
+    // element borders/focus indicators meet the 3:1 non-text requirement.
+
+    // Surfaces
+    --color-background: #fff7ed;
     --color-on-background: #1a1a1a;
     --color-surface: #ffffff;
     --color-on-surface: #1a1a1a;
-    --color-surface-variant: #fff3e0;
+    --color-surface-variant: #ffedd5;
     --color-on-surface-variant: #33302c;
     --color-primary: #e79920;
     --color-on-primary: #1a1a1a;
     --color-primary-hover: #d68a10;
     --color-border: #e0d5c8;
-    --color-outline: #c86e00;
+    --color-outline: #c2410c;
 
-    // Background properties (theme-specific)
-    --background-image: none;
-    --background-repeat: repeat;
-    --background-attachment: scroll;
+    // Background properties (soft warm gradient, no decoration)
+    --background-image: linear-gradient(165deg in srgb, #fffaf5 0%, #ffedd5 55%, #ffe8cc 100%);
+    --background-repeat: no-repeat;
+    --background-attachment: fixed;
 
     // Typography
     --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --heading-color: #1a1a1a;
 
-    // Links (vivid orange, ~3:1 on white — deliberate AA exception)
+    // Links (vivid orange, ~3:1 on white — deliberate AA exception, see header)
     --link-color: #e07d00;
     --link-hover-color: #c86e00;
 
-    // Cards
+    // Shape tokens (rounded, friendly — no motion overrides:
+    // the default easing keeps the theme calm and clear)
+    --radius-sm: 0.375rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.5rem;
+
+    // Cards (warm-tinted, liftier shadows)
     --card-bg: #ffffff;
     --card-border-color: #e0d5c8;
-    --card-shadow: 0 1px 3px 0 rgb(26 26 26 / 0.12);
-    --card-hover-shadow: 0 4px 6px -1px rgb(26 26 26 / 0.12);
-    --card-header-bg: #fff3e0;
-    --card-footer-bg: #fff3e0;
+    --card-shadow: 0 2px 6px -1px rgb(194 65 12 / 0.14);
+    --card-hover-shadow: 0 10px 18px -6px rgb(194 65 12 / 0.25);
+    --card-header-bg: #ffedd5;
+    --card-footer-bg: #ffedd5;
 
     // Tables
     --table-bg: #ffffff;
     --table-border-color: #e0d5c8;
-    --table-header-bg: #e79920;
+    --table-header-bg: #ffe0b3;
     --table-header-color: #1a1a1a;
+    --table-header-border-color: #e79920;
     --table-row-hover-bg: #fff3e0;
     --table-stripe-bg: #fff9f0;
-    --table-caption-bg: #fff3e0;
+    --table-caption-bg: #ffffff;
 
     // Buttons
     --btn-primary-bg: #e79920;
@@ -56,30 +74,31 @@
     --btn-primary-hover-border: #d68a10;
     --btn-secondary-bg: transparent;
     --btn-secondary-text: #1a1a1a;
-    --btn-secondary-border: #c9b8a2;
-    --btn-secondary-hover-bg: #fff3e0;
+    --btn-secondary-border: #9c8a78;
+    --btn-secondary-hover-bg: #ffedd5;
     --btn-secondary-hover-border: #e79920;
 
-    // Forms
+    // Forms (borders and focus indicator meet the 3:1 non-text ratio)
     --input-bg: #ffffff;
     --input-text-color: #1a1a1a;
-    --input-border-color: #c9b8a2;
-    --input-focus-border-color: #e79920;
+    --input-border-color: #9c8a78;
+    --input-focus-border-color: #c2410c;
     --input-focus-ring-color: rgba(231, 153, 32, 0.25);
     --input-disabled-bg: #f5ede2;
-    --input-placeholder-color: #857463;
+    --input-placeholder-color: #7a6a5c;
     --label-color: #1a1a1a;
     --help-text-color: #5f564d;
-    --error-text-color: #dc2626;
+    --error-text-color: #b91c1c;
 
-    // Navigation — lightweight transparent bar with a single vivid accent:
-    // the active page pill in the theme's saturated orange.
+    // Navigation — lightweight transparent bar with a playful touch:
+    // the active page is a fully rounded pill in the theme's orange.
     --nav-border-color: #e0d5c8;
     --nav-link-color: #1a1a1a;
-    --nav-link-hover-bg: #fff3e0;
+    --nav-link-hover-bg: #ffedd5;
     --nav-link-hover-color: #1a1a1a;
     --nav-link-active-bg: #e79920;
     --nav-link-active-color: #1a1a1a;
+    --nav-link-border-radius: var(--radius-full);
 
     // Code
     --code-bg: rgba(231, 153, 32, 0.12);

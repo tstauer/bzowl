@@ -15,7 +15,7 @@
     {% if activeTeams %}
         {% set showActions = activeTeams|filter(t => t.canEdit or t.canDelete or t.canDeactivate or (isTeamless and t.isPubliclyJoinable))|length > 0 %}
         <div class="table-wrapper">
-            <table class="table table--responsive">
+            <table class="table table--responsive table--striped">
                 <caption>{{ 'team.title.active'|trans }}</caption>
                 <thead>
                     <tr>

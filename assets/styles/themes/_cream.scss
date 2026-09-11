@@ -1,0 +1,70 @@
+:root[data-theme="cream"] {
+    // Semantic color system (warm cream surfaces with caramel accents)
+    --color-background: #faf3e1;
+    --color-on-background: #3e2f1c;
+    --color-surface: #fffaf0;
+    --color-on-surface: #3e2f1c;
+    --color-surface-variant: #f3e8d2;
+    --color-on-surface-variant: #6b5233;
+    --color-primary: #a05e2c;
+    --color-on-primary: #fffaf0;
+    --color-primary-hover: #82471f;
+    --color-border: #e3d5b8;
+    --color-outline: #a05e2c;
+
+    // Background properties (theme-specific)
+    --background-image: none;
+    --background-repeat: no-repeat;
+    --background-attachment: scroll;
+
+    // Typography
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --heading-color: #4a3417;
+
+    // Links
+    --link-color: #a05e2c;
+    --link-hover-color: #82471f;
+
+    // Cards
+    --card-bg: #fffaf0;
+    --card-border-color: #e8dcc3;
+    --card-header-bg: #f3e8d2;
+    --card-footer-bg: #f3e8d2;
+
+    // Tables
+    --table-bg: #fffaf0;
+    --table-border-color: #e8dcc3;
+    --table-header-bg: #f3e8d2;
+    --table-header-color: #3e2f1c;
+    --table-row-hover-bg: #f8efdc;
+    --table-stripe-bg: #faf4e6;
+    --table-caption-bg: #f3e8d2;
+
+    // Buttons
+    --btn-primary-bg: #a05e2c;
+    --btn-primary-text: #fffaf0;
+    --btn-primary-border: #a05e2c;
+    --btn-primary-hover-bg: #82471f;
+    --btn-primary-hover-border: #82471f;
+
+    // Forms
+    --input-bg: #fffdf7;
+    --input-text-color: #3e2f1c;
+    --input-border-color: #c9b48d;
+    --input-focus-border-color: #a05e2c;
+    --label-color: #6b5233;
+    --error-text-color: #b91c1c;
+
+    // Navigation — cream bar with a caramel active highlight.
+    --nav-bg-color: #fffaf0;
+    --nav-border-color: #e8dcc3;
+    --nav-border-radius: 0.5rem;
+    --nav-padding: 0 var(--space-2);
+    --nav-link-color: #6b5233;
+    --nav-link-font-weight: 600;
+    --nav-link-border-radius: 0;
+    --nav-link-hover-bg: #f3e8d2;
+    --nav-link-hover-color: #a05e2c;
+    --nav-link-active-bg: #a05e2c;
+    --nav-link-active-color: #fffaf0;
+}

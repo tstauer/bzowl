@@ -15,13 +15,15 @@
 //   THEME_SHOTS_PATHS  comma-separated paths to capture (default: /news,/teams,/matches,/users)
 //   THEME_SHOTS_URL    capture a single full URL instead (overrides BASE/PATHS)
 //   THEME_SHOTS_DIR    output directory (default: var/theme-shots)
+//   THEME_SHOTS_WIDTH  viewport width (default: 1280)
+//   THEME_SHOTS_HEIGHT viewport height (default: 900)
 //
 // Keep the theme list in sync with src/Enum/ThemeEnum.php.
 
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
-const themes = ['skyblue', 'snow', 'white', 'eggshell', 'simple-orange', 'fabulous', 'dark', '42', '6x7'];
+const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', 'dark', '42', '6x7'];
 const base = process.env.THEME_SHOTS_BASE ?? 'http://nginx';
 const outDir = process.env.THEME_SHOTS_DIR ?? 'var/theme-shots';
 
@@ -36,7 +38,12 @@ const urls = process.env.THEME_SHOTS_URL
 await mkdir(outDir, { recursive: true });
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const context = await browser.newContext({
+    viewport: {
+        width: Number(process.env.THEME_SHOTS_WIDTH ?? 1280),
+        height: Number(process.env.THEME_SHOTS_HEIGHT ?? 900),
+    },
+});
 const page = await context.newPage();
 
 for (const theme of themes) {

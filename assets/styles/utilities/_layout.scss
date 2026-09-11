@@ -26,6 +26,11 @@
     max-width: none;
 }
 
+// Main content area: grows to push .site-footer to the bottom on short pages
+.site-content {
+    flex: 1 0 auto;
+}
+
 // Flexbox utilities
 .flex {
     display: flex;
@@ -125,6 +130,9 @@
 .text-left { text-align: start; }
 .text-center { text-align: center; }
 .text-right { text-align: end; }
+
+// Muted/secondary text (theme-aware via the semantic color system)
+.text-muted { color: var(--color-on-surface-variant, #475569); }
 
 .text-sm { font-size: var(--text-sm); }
 .text-base { font-size: var(--text-base); }

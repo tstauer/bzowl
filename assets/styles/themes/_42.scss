@@ -45,6 +45,14 @@
     // Navigation — gray bar with the classic thick orange bottom border. The
     // current entry uses the original's black text plus a small orange underline,
     // keeping the theme's understated character while staying clearly visible.
+    //
+    // Heritage note (legacy values from web/themes/42/42.css, contrast on #ddd):
+    //   link #838499 (2.70:1) fails WCAG AA — --nav-link-color #5f5f70 is its
+    //     deliberately darkened, compliant descendant; keep it.
+    //   hover #005981 teal (5.63:1) and current entry #4e405a (7.01:1) both pass
+    //     AA and could be adopted for a more faithful look if ever desired.
+    //   unread #dd4718 (3.10:1, large-text only) marked unread PMs; the new menu
+    //     macro has no unread state, so there is nothing to paint yet.
     --nav-bg-color: #ddd;
     --nav-border-radius: 1em 1em 0 0;
     --nav-border-color: #c84015;
@@ -60,4 +68,25 @@
     --nav-link-active-color: #000000;
     --nav-link-active-underline-color: #c84015;
     --nav-link-border-radius: 0;
+
+    // Tables — the caption sits on the light table surface, so it must use
+    // the dark on-surface text color, not the white --heading-color above.
+    --table-caption-color: #333;
+
+    // The thick orange line belongs to the gray nav bar itself (legacy motif),
+    // not to the viewport-wide header/footer chrome. The bar also never touched
+    // the viewport top on the old site — the dark body (formerly the logo banner
+    // area) framed it — so keep some breathing room above it.
+    .site-header,
+    .site-footer {
+        border: none;
+    }
+
+    .site-header {
+        padding-block-start: var(--space-7);
+    }
+
+    .nav {
+        border-bottom: var(--nav-border-width, 4px) solid var(--nav-border-color);
+    }
 }

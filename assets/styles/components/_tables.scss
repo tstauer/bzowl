@@ -3,6 +3,17 @@
     margin-block-end: var(--space-6);
     border-radius: var(--radius-lg);
     border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+
+    // In stacked mode the rows are individual cards, so the wrapper's
+    // card chrome (border/radius) would double-frame them — remove it.
+    @media (max-width: 640px) {
+        &:has(.table--responsive) {
+            overflow-x: visible;
+            border: none;
+            border-radius: 0;
+            background-color: transparent;
+        }
+    }
 }
 
 .table {
@@ -17,14 +28,14 @@
         font-size: var(--text-lg);
         font-weight: var(--font-semibold);
         text-align: start;
-        color: var(--heading-color, var(--color-on-surface, var(--text-color)));
+        color: var(--table-caption-color, var(--heading-color, var(--color-on-surface, var(--text-color))));
         background-color: var(--table-caption-bg, var(--card-bg, var(--color-surface, white)));
         border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
     }
 
     thead {
         background-color: var(--table-header-bg, var(--color-surface-variant, rgba(0, 0, 0, 0.02)));
-        border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
+        border-bottom: 2px solid var(--table-header-border-color, var(--table-border-color, var(--color-border, #e5e7eb)));
     }
 
     th {
@@ -71,6 +82,19 @@
     // Responsive stacking (mobile)
     @media (max-width: 640px) {
         &.table--responsive {
+            // The table surface itself must be transparent in stacked mode,
+            // otherwise it peeks through the rounded corners of the row
+            // cards and the gaps between them.
+            background-color: transparent;
+
+            // The caption becomes a plain section heading above the
+            // stacked row cards — no band, no divider.
+            caption {
+                padding-inline: 0;
+                background-color: transparent;
+                border-bottom: none;
+            }
+
             thead {
                 display: none;
             }
@@ -83,6 +107,7 @@
                 margin-block-end: var(--space-4);
                 border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
                 border-radius: var(--radius-md);
+                background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
             }
 
             td {

@@ -14,16 +14,19 @@
 </head>
 <body>
 {% block body %}
-    <div class="container">
-        {% block theme %}
-            {{ include('components/theme_switcher.html.twig') }}
-        {% endblock %}
+    <header class="site-header" data-controller="nav">
+        <div class="container site-header__inner">
+            <button type="button" class="nav__toggle" data-nav-target="toggle" data-action="click->nav#toggle"
+                    aria-expanded="false" aria-controls="main-navigation-menu"
+                    aria-label="{{ 'common.action.toggle_menu'|trans }}">
+                {{ ux_icon('lucide:menu', {ariaHidden: 'true', height: '20', width: '20'}) }}
+            </button>
 
-        {% block navigation %}
+            {% block navigation %}
             {% import 'macros/menu.html.twig' as nav %}
 
-            <nav class="nav" aria-label="Main navigation">
-                <ul>
+            <nav class="nav nav--mobile-collapse" aria-label="Main navigation">
+                <ul id="main-navigation-menu" data-nav-target="menu">
                     {{ nav.menu_item('Home', 'app_home') }}
                     {{ nav.menu_item('News', 'app_news_list', null, ['app_news_add', 'app_news_edit', 'app_news_delete']) }}
                     {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value, ['app_message_folder', 'app_message_show', 'app_message_create']) }}
@@ -45,12 +48,23 @@
                     {% endblock %}
                 </ul>
             </nav>
-        {% endblock %}
+            {% endblock %}
+        </div>
+    </header>
 
+    <div class="container site-content">
         <main>
             {% block content %}{% endblock %}
         </main>
     </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            {% block theme %}
+                {{ include('components/theme_switcher.html.twig') }}
+            {% endblock %}
+        </div>
+    </footer>
 {% endblock %}
 </body>
 </html>

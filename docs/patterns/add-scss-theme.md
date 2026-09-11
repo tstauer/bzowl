@@ -12,6 +12,7 @@ variable overrides applied through a `[data-theme]` attribute on the root elemen
 - `assets/styles/themes/_xxx.scss` -- new theme SCSS partial
 - `assets/styles/themes/_all.scss` -- import the new partial
 - `templates/components/theme_switcher.html.twig` -- update if custom label needed
+- `tests/e2e/tools/theme-shots.mjs` -- add the theme to the hardcoded `themes` list
 
 ## Step-by-step
 
@@ -88,7 +89,7 @@ assets/styles/
 ## Verify
 
 ```bash
-docker compose exec php bash -c './bin/console sass:build' && make run-tests
+make install && make run-tests
 ```
 
 ## Checklist
@@ -96,6 +97,7 @@ docker compose exec php bash -c './bin/console sass:build' && make run-tests
 - [ ] New case added to `ThemeEnum` with a kebab-case string value
 - [ ] SCSS file created in `assets/styles/themes/` with `_` prefix
 - [ ] New partial imported in `assets/styles/themes/_all.scss`
+- [ ] Theme added to the `themes` list in `tests/e2e/tools/theme-shots.mjs` (`make theme-shots`)
 - [ ] Theme overrides all CSS custom properties used across the app
 - [ ] Theme appears in the theme switcher dropdown
 - [ ] Text contrast is readable for normal, hover, focus, disabled, and error states

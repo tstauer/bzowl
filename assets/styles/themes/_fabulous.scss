@@ -13,7 +13,7 @@
     --color-outline: #8b5cf6;
 
     // Background properties (theme-specific)
-    --background-image: linear-gradient(160deg, #f3edfc 0%, #f9f0fa 55%, #fdf2f2 100%);
+    --background-image: radial-gradient(ellipse at 15% 0% in srgb, rgb(196 181 253 / 0.35), rgb(196 181 253 / 0) 55%), linear-gradient(160deg in srgb, #f2ebfb 0%, #f8effa 55%, #fdf1f3 100%);
     --background-repeat: no-repeat;
     --background-attachment: fixed;
 
@@ -27,8 +27,8 @@
 
     // Cards
     --card-bg: #ffffff;
-    --card-border-color: #e5dbf2;
-    --card-shadow: 0 1px 3px 0 rgb(76 29 149 / 0.1), 0 1px 2px -1px rgb(76 29 149 / 0.08);
+    --card-border-color: #e0d4f2;
+    --card-shadow: 0 2px 6px -1px rgb(76 29 149 / 0.14), 0 4px 14px -4px rgb(76 29 149 / 0.1);
     --card-hover-shadow: 0 6px 12px -2px rgb(76 29 149 / 0.15), 0 3px 6px -3px rgb(76 29 149 / 0.1);
     --card-header-bg: #f6effc;
     --card-footer-bg: #f6effc;
@@ -36,8 +36,9 @@
 
     // Tables
     --table-bg: #ffffff;
-    --table-border-color: #e5dbf2;
-    --table-header-bg: #ede4f9;
+    --table-border-color: #e0d4f2;
+    --table-header-bg: #ece2f9;
+    --table-header-border-color: #d9c8f2;
     --table-header-color: #4c1d95;
     --table-row-hover-bg: #f6effc;
     --table-stripe-bg: #faf7fd;
@@ -51,7 +52,7 @@
     --btn-primary-hover-border: #7c3aed;
     --btn-secondary-bg: transparent;
     --btn-secondary-text: #3b3346;
-    --btn-secondary-border: #d9c9ee;
+    --btn-secondary-border: #cdbbea;
     --btn-secondary-hover-bg: #ede4f9;
     --btn-secondary-hover-border: #c4aee6;
 
@@ -67,8 +68,9 @@
     --help-text-color: #6b5f7a;
     --error-text-color: #dc2626;
 
-    // Navigation
-    --nav-border-color: #e5dbf2;
+    // Navigation (full-width band via .site-header)
+    --header-bg-color: #f1e9fc;
+    --nav-border-color: #ded1f2;
     --nav-link-color: #3b3346;
     --nav-link-hover-bg: #ede4f9;
     --nav-link-hover-color: #6d28d9;
@@ -77,4 +79,35 @@
 
     // Code
     --code-bg: rgba(139, 92, 246, 0.1);
+
+    // "Polish" refinements: same-hue sheen and depth that variables alone cannot express
+    h1, h2, h3, h4, h5, h6 {
+        letter-spacing: -0.01em;
+    }
+
+    a {
+        text-decoration-color: rgb(124 58 237 / 0.4);
+        text-decoration-thickness: 1.5px;
+    }
+
+    .nav .nav--item {
+        &.is-active,
+        &[aria-current="page"] {
+            background-image: linear-gradient(180deg in srgb, #8b5cf6 0%, #7c3aed 100%);
+            box-shadow: 0 1px 3px rgb(124 58 237 / 0.4);
+        }
+    }
+
+    .card__header {
+        background-image: linear-gradient(180deg in srgb, #f8f2fd 0%, #f1e8fb 100%);
+    }
+
+    .btn--primary {
+        background-image: linear-gradient(180deg in srgb, #9d74f7 0%, #8b5cf6 100%);
+        box-shadow: 0 1px 3px rgb(124 58 237 / 0.35);
+
+        &:hover:not(:disabled) {
+            background-image: linear-gradient(180deg in srgb, #8b5cf6 0%, #7c3aed 100%);
+        }
+    }
 }

@@ -1,0 +1,100 @@
+:root[data-theme="blossom"] {
+    // Semantic color system
+    --color-background: #fff6f8;
+    --color-on-background: #422b40;
+    --color-surface: #ffffff;
+    --color-on-surface: #422b40;
+    --color-surface-variant: #f6eaf6;
+    --color-on-surface-variant: #715269;
+    --color-primary: #963963;
+    --color-on-primary: #ffffff;
+    --color-primary-hover: #78294f;
+    --color-border: #856079;
+    --color-outline: #78294f;
+    --focus-color: #78294f;
+
+    // Background properties (theme-specific)
+    --background-image: radial-gradient(ellipse at 8% 12% in srgb, rgb(246 207 226 / 0.75), rgb(246 207 226 / 0) 58%), radial-gradient(ellipse at 92% 32% in srgb, rgb(225 211 248 / 0.7), rgb(225 211 248 / 0) 56%), linear-gradient(145deg in srgb, #fff6f8, #fff0e8);
+    --background-repeat: no-repeat;
+    --background-attachment: fixed;
+
+    // Typography
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --heading-color: #602949;
+
+    // Links
+    --link-color: #9e3268;
+    --link-hover-color: #602949;
+
+    // Cards
+    --card-bg: #fffafc;
+    --card-border-color: #e3cbdc;
+    --card-shadow: 0 2px 8px -2px rgb(96 41 73 / 0.1), 0 1px 3px rgb(96 41 73 / 0.05);
+    --card-hover-shadow: 0 8px 20px -6px rgb(96 41 73 / 0.16), 0 2px 6px rgb(96 41 73 / 0.08);
+    --card-header-bg: #f6eaf6;
+    --card-footer-bg: #fff0e8;
+    --card-heading-color: #602949;
+
+    // Tables
+    --table-bg: #fffafc;
+    --table-border-color: #e3cbdc;
+    --table-header-bg: #eddff5;
+    --table-header-color: #602949;
+    --table-row-hover-bg: #f9e3ed;
+    --table-stripe-bg: #fff3ed;
+    --table-caption-bg: #fffafc;
+
+    // Buttons
+    --btn-primary-bg: #963963;
+    --btn-primary-text: #ffffff;
+    --btn-primary-border: #963963;
+    --btn-primary-hover-bg: #78294f;
+    --btn-primary-hover-border: #78294f;
+    --btn-primary-hover-text: #ffffff;
+    --btn-secondary-bg: #fff6f8;
+    --btn-secondary-text: #422b40;
+    --btn-secondary-border: #856079;
+    --btn-secondary-hover-bg: #eddff5;
+    --btn-secondary-hover-border: #78294f;
+    --btn-secondary-hover-text: #422b40;
+    --btn-danger-bg: #a52b46;
+    --btn-danger-text: #ffffff;
+    --btn-danger-border: #a52b46;
+    --btn-danger-hover-bg: #852038;
+    --btn-danger-hover-border: #852038;
+    --btn-danger-hover-text: #ffffff;
+    --btn-success-bg: #34684e;
+    --btn-success-text: #ffffff;
+    --btn-success-border: #34684e;
+    --btn-success-hover-bg: #28523d;
+    --btn-success-hover-border: #28523d;
+    --btn-success-hover-text: #ffffff;
+
+    // Forms
+    --input-bg: #ffffff;
+    --input-text-color: #422b40;
+    --input-border-color: #856079;
+    --input-focus-border-color: #78294f;
+    --input-focus-ring-color: #78294f;
+    --input-error-border-color: #a52b46;
+    --input-error-ring-color: #a52b46;
+    --input-disabled-bg: #eddff5;
+    --input-placeholder-color: #715269;
+    --label-color: #602949;
+    --help-text-color: #715269;
+    --error-text-color: #a52b46;
+    --checkbox-color: #963963;
+    --checkbox-bg: #ffffff;
+    --checkbox-border-color: #856079;
+
+    // Navigation
+    --nav-border-color: #e3cbdc;
+    --nav-link-color: #422b40;
+    --nav-link-hover-bg: #f9e3ed;
+    --nav-link-hover-color: #602949;
+    --nav-link-active-bg: #963963;
+    --nav-link-active-color: #ffffff;
+
+    // Code
+    --code-bg: #f6eaf6;
+}

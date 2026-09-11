@@ -30,6 +30,24 @@
 
 .card__body {
     padding: var(--space-6);
+
+    // Tighter paragraph rhythm than the global text flow: content paragraphs
+    // sit close together, while a muted meta/byline line gets a touch more
+    // air above it to set it apart. (Sibling margins collapse, so the larger
+    // value of each adjacent pair wins.)
+    p {
+        margin-block-end: var(--space-2);
+    }
+
+    p:has(.text-muted) {
+        margin-block-start: var(--space-3);
+    }
+
+    // Trailing elements must not push against the card's own padding,
+    // otherwise the body looks bottom-heavy.
+    > :last-child {
+        margin-block-end: 0;
+    }
 }
 
 .card__footer {

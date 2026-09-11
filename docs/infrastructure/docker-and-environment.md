@@ -41,7 +41,7 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 | `make build`         | Build Docker images                                               |
 | `make up`            | Start containers (`docker compose up -d`)                         |
 | `make down`          | Stop containers                                                   |
-| `make install`       | Run `composer install` in PHP container                           |
+| `make install`       | Run `composer install` in PHP container and `npm ci` in playwright container                           |
 | `make php-shell`     | Open bash shell in PHP container                                  |
 | `make migrate`       | Run pending Doctrine migrations                                   |
 | `make fixtures-load` | Load demo fixtures (dev only; purges existing data)               |

@@ -8,6 +8,7 @@
     "team.action.remove": "Remove Team",
     "team.action.add": "Add Team",
     "common.action.save_changes": "Save Changes",
+    "common.action.toggle_menu": "Toggle menu",
     "common.action.cancel": "Cancel",
     "match.title.information": "Match Information",
     "common.label.date_time": "Date & Time:",
