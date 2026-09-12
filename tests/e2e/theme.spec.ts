@@ -16,6 +16,41 @@ test('Secondary button has correct background color in skyblue theme', async ({ 
   expect(backgroundColor).toBe('rgb(255, 255, 255)');
 });
 
+test('Simple orange links are vivid but meet AA contrast on every link surface', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#theme-switcher').selectOption('simple-orange');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'simple-orange');
+  await page.evaluate(() => {
+    const fixture = document.createElement('section');
+    fixture.id = 'simple-orange-fixture';
+    fixture.className = 'container p-6';
+    fixture.innerHTML = `
+      <p class="body-copy">Body text with <a href="#fixture">an inline link</a>.</p>
+      <article class="card"><div class="card__body"><p>Card body <a href="#fixture">card link</a></p></div></article>
+      <table class="table table--striped"><tbody>
+        <tr><td>Striped row <a href="#fixture">row link</a></td></tr>
+        <tr><td>Plain row <a href="#fixture">row link</a></td></tr>
+      </tbody></table>
+      <p class="standalone"><a href="#fixture">link on the page background</a></p>`;
+    document.body.appendChild(fixture);
+  });
+  const fixture = page.locator('#simple-orange-fixture');
+  for (const selector of ['.body-copy a', '.card__body a', 'tbody tr:first-child a', 'tbody tr:last-child a', '.standalone a']) {
+    await assertContrast(fixture.locator(selector));
+  }
+  // A hovered row tints the background while the link keeps its normal color.
+  for (const row of await fixture.locator('tbody tr').all()) {
+    await row.hover();
+    await row.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+    await assertContrast(row.locator('a'));
+  }
+  // The hovered link switches to --link-hover-color and must stay AA too.
+  const link = fixture.locator('.card__body a');
+  await link.hover();
+  await link.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+  await assertContrast(link);
+});
+
 type Color = number[];
 
 function luminance(color: Color): number {

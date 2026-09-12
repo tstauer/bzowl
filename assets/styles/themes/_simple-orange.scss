@@ -10,10 +10,13 @@
     // (--radius-*) in addition to colors. Components consume these tokens,
     // so the override stays scoped to this theme.
     //
-    // WCAG note: links use #e07d00 (~3:1 on white) as a deliberate AA
-    // exception for this theme; links are underlined globally. All other
-    // text/fill combinations are AA compliant (4.5:1+), and interactive
-    // element borders/focus indicators meet the 3:1 non-text requirement.
+    // WCAG note: links use #a65000 — the most vivid fully-saturated orange
+    // that still passes AA (4.5:1+) on every surface a link can appear on:
+    // white card/table surfaces, striped and hovered rows, the page
+    // background, and the fixed gradient's darkest stop. No exception
+    // needed. All other text/fill combinations are AA compliant (4.5:1+),
+    // and interactive element borders/focus indicators meet the 3:1
+    // non-text requirement.
 
     // Surfaces
     --color-background: #fff7ed;
@@ -37,9 +40,9 @@
     --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --heading-color: #1a1a1a;
 
-    // Links (vivid orange, ~3:1 on white — deliberate AA exception, see header)
-    --link-color: #e07d00;
-    --link-hover-color: #c86e00;
+    // Links (the most vivid orange that stays AA on all link surfaces)
+    --link-color: #a65000;
+    --link-hover-color: #9c4f05;
 
     // Shape tokens (rounded, friendly — no motion overrides:
     // the default easing keeps the theme calm and clear)
