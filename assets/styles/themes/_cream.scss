@@ -29,7 +29,8 @@
     --card-bg: #fffaf0;
     --card-border-color: #e8dcc3;
     --card-header-bg: #f3e8d2;
-    --card-footer-bg: #f3e8d2;
+    // Footer sits below the header in the hierarchy: same hue, less saturated.
+    --card-footer-bg: #f2ece2;
 
     // Tables
     --table-bg: #fffaf0;

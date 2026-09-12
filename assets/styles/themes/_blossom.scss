@@ -32,7 +32,9 @@
     --card-shadow: 0 2px 8px -2px rgb(96 41 73 / 0.1), 0 1px 3px rgb(96 41 73 / 0.05);
     --card-hover-shadow: 0 8px 20px -6px rgb(96 41 73 / 0.16), 0 2px 6px rgb(96 41 73 / 0.08);
     --card-header-bg: #f6eaf6;
-    --card-footer-bg: #fff0e8;
+    // Footer sits below the header in the hierarchy: same hue, less saturated
+    // (previously a fully saturated peach that out-shouted the header).
+    --card-footer-bg: #f7f1f7;
     --card-heading-color: #602949;
 
     // Tables

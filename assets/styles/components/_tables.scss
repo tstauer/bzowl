@@ -3,6 +3,9 @@
     margin-block-end: var(--space-6);
     border-radius: var(--radius-lg);
     border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+    // Lift the table off the page like a card. Themes can diverge via
+    // --table-shadow; otherwise the table inherits the card shadow.
+    box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
 
     // In stacked mode the rows are individual cards, so the wrapper's
     // card chrome (border/radius) would double-frame them — remove it.
@@ -12,6 +15,7 @@
             border: none;
             border-radius: 0;
             background-color: transparent;
+            box-shadow: none;
         }
     }
 }
@@ -108,6 +112,8 @@
                 border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
                 border-radius: var(--radius-md);
                 background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
+                // In stacked mode each row is its own card — keep the lift.
+                box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
             }
 
             td {

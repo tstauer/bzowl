@@ -51,7 +51,9 @@
 }
 
 .card__footer {
-    padding: var(--space-5) var(--space-6);
+    // Meta/byline strip: tighter than header and body so it reads as a
+    // lightweight footnote bar rather than a fourth content region.
+    padding: var(--space-3) var(--space-6);
     border-top: 1px solid var(--card-border-color, var(--border-color, #e5e7eb));
     background-color: var(--card-footer-bg, rgba(0, 0, 0, 0.01));
 }
