@@ -92,6 +92,11 @@ assets/styles/
 make install && make run-tests
 ```
 
+`make install` is required after *any* SCSS change, not just new themes: the Docker
+app serves prod-compiled assets, and the composer scripts triggered by `make install`
+re-run `sass:build` and `asset-map:compile`. Without it, the site keeps serving the
+stale compiled stylesheet and your changes appear to have no effect.
+
 ## Checklist
 
 - [ ] New case added to `ThemeEnum` with a kebab-case string value

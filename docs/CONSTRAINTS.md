@@ -19,6 +19,7 @@ Verified source code wins over stale examples. If a documented path, class, fiel
 does not match the repository, follow the repository and update or flag the stale doc.
 
 - **Self-Correction:** Run `make run-tests` after every change and fix all failures before finishing. Never hand back broken builds.
+- **Rebuild Assets After SCSS Changes:** Always run `make install` after editing any SCSS file. The Docker app serves prod-compiled assets, so style changes do not take effect until composer scripts re-run `sass:build` and `asset-map:compile`.
 - **Context First:** Read the relevant `docs/` file for your task before writing any code. Use Glob/Grep to locate existing implementations — do not invent what already exists.
 - **Read Before Write:** Always explore and verify current state with read-only operations before making any changes.
 - **Verify Before Reference:** Before citing a file path, class name, or function, confirm it exists via Glob or Grep. Never assume a path is correct.
@@ -155,6 +156,7 @@ If you hit a wall, prefer surfacing the problem to the user over taking destruct
 Before reporting a task complete, walk this checklist. The pattern docs add task-specific items on top of these.
 
 - [ ] `make run-tests` passes locally (PHPUnit + relevant integration tests).
+- [ ] `make install` was run after any SCSS change (recompiles the prod-served assets).
 - [ ] No new direct imports from `src/Integration/` in controllers or services.
 - [ ] Every new PHP file begins with `declare(strict_types=1);`.
 - [ ] New services follow `final readonly class` where possible.
