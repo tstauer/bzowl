@@ -9,12 +9,12 @@ RUN apt-get update \
         libzip-dev \
         libmagickwand-dev \
         libicu-dev \
+        jq \
     && docker-php-ext-install -j$(nproc) \
         pdo \
         pdo_mysql \
         opcache \
         zip \
-        jq \
     && docker-php-ext-configure intl \
     && docker-php-ext-install intl
 
