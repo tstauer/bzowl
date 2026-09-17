@@ -16,6 +16,46 @@ test('Secondary button has correct background color in skyblue theme', async ({ 
   expect(backgroundColor).toBe('rgb(255, 255, 255)');
 });
 
+test('Fabulous uses muted dividers and outlined secondary buttons with visible keyboard focus', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#theme-switcher').selectOption('fabulous');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'fabulous');
+  await page.evaluate(() => {
+    const fixture = document.createElement('section');
+    fixture.id = 'fabulous-fixture';
+    fixture.className = 'container p-6';
+    fixture.innerHTML = `
+      <article class="card"><header class="card__header">News</header></article>
+      <table class="table table--striped">
+        <thead><tr><th>Matches</th></tr></thead>
+        <tbody><tr><td><a href="#fixture" class="btn btn--sm btn--secondary">View</a></td></tr></tbody>
+      </table>`;
+    document.body.appendChild(fixture);
+  });
+  const fixture = page.locator('#fabulous-fixture');
+  await expect(fixture.locator('.card__header')).toHaveCSS('border-bottom-color', 'rgb(167, 139, 206)');
+  await expect(fixture.locator('.card__header')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(fixture.locator('thead')).toHaveCSS('border-bottom-color', 'rgb(167, 139, 206)');
+
+  const button = fixture.getByRole('link', { name: 'View' });
+  await expect(button).toHaveCSS('color', 'rgb(76, 29, 149)');
+  await expect(button).toHaveCSS('border-top-color', 'rgb(143, 112, 178)');
+  await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await button.hover();
+  await expect(button).toHaveCSS('color', 'rgb(76, 29, 149)');
+  await expect(button).toHaveCSS('border-top-color', 'rgb(124, 90, 158)');
+  await expect(button).toHaveCSS('background-color', 'rgb(237, 228, 249)');
+
+  await page.mouse.move(0, 0);
+  await button.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await expect(button).toHaveCSS('outline-width', '2px');
+  await expect(button).toHaveCSS('outline-color', 'rgb(109, 40, 217)');
+});
+
 test('Simple orange links are vivid but meet AA contrast on every link surface', async ({ page }) => {
   await page.goto('/');
   await page.locator('#theme-switcher').selectOption('simple-orange');

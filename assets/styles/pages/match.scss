@@ -1,3 +1,20 @@
+// The score is the information core of the match list — give it
+// typographic weight so the colored team links don't dominate the result.
+.match-score {
+    font-size: var(--text-lg);
+    font-weight: var(--font-bold);
+    font-variant-numeric: tabular-nums;
+}
+
+// En-dash separator between scores: subdued via opacity and normal weight
+// so it cannot be mistaken for a minus sign belonging to a (negative) score.
+// Opacity (instead of a color token) adapts automatically to every theme.
+.match-score__separator {
+    padding-inline: var(--space-1);
+    font-weight: var(--font-normal);
+    opacity: 0.55;
+}
+
 .match-results-collection {
     .match-result-item {
         padding: var(--space-4);

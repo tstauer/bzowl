@@ -1,3 +1,9 @@
+// Tables are mobile-first: the base styles describe the smallest viewport,
+// where responsive tables (`.table--responsive`) stack each row into its own
+// card. Classic table chrome — header row, zebra striping, row hover — is
+// layered on top via `min-width` and `hover` media queries when the viewport
+// and the pointer device support it.
+
 .table-wrapper {
     overflow-x: auto;
     margin-block-end: var(--space-6);
@@ -7,15 +13,24 @@
     // --table-shadow; otherwise the table inherits the card shadow.
     box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
 
-    // In stacked mode the rows are individual cards, so the wrapper's
-    // card chrome (border/radius) would double-frame them — remove it.
-    @media (max-width: 640px) {
+    // Base (mobile): in stacked mode the rows are individual cards, so the
+    // wrapper's card chrome (border/radius) would double-frame them — remove it.
+    &:has(.table--responsive) {
+        overflow-x: visible;
+        border: none;
+        border-radius: 0;
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    // Wide viewports: the wrapper regains its card chrome and clips
+    // horizontally scrolling tables.
+    @media (min-width: 641px) {
         &:has(.table--responsive) {
-            overflow-x: visible;
-            border: none;
-            border-radius: 0;
-            background-color: transparent;
-            box-shadow: none;
+            overflow-x: auto;
+            border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+            border-radius: var(--radius-lg);
+            box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
         }
     }
 }
@@ -57,15 +72,17 @@
 
     tbody tr {
         transition: background-color var(--transition-fast);
-
-        &:hover {
-            background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
-        }
     }
 
-    // Zebra striping
-    &.table--striped tbody tr:nth-child(odd) {
-        background-color: var(--table-stripe-bg, rgba(0, 0, 0, 0.01));
+    // Row hover guides the eye across long rows in the classic table
+    // layout. It requires a real hover capability (touch would keep the
+    // tint "stuck" after a tap) and the wide layout — on stacked mobile
+    // cards the tint would recolor the whole card and read as a stuck
+    // selection state.
+    @media (hover: hover) and (min-width: 641px) {
+        tbody tr:hover {
+            background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+        }
     }
 
     // Compact variant
@@ -83,55 +100,104 @@
         }
     }
 
-    // Responsive stacking (mobile)
-    @media (max-width: 640px) {
-        &.table--responsive {
-            // The table surface itself must be transparent in stacked mode,
-            // otherwise it peeks through the rounded corners of the row
-            // cards and the gaps between them.
-            background-color: transparent;
+    // Base (mobile): responsive tables stack every row into its own card.
+    &.table--responsive {
+        // The table surface itself must be transparent in stacked mode,
+        // otherwise it peeks through the rounded corners of the row
+        // cards and the gaps between them.
+        background-color: transparent;
 
-            // The caption becomes a plain section heading above the
-            // stacked row cards — no band, no divider.
-            caption {
-                padding-inline: 0;
-                background-color: transparent;
+        // The caption becomes a plain section heading above the
+        // stacked row cards — no band, no divider.
+        caption {
+            padding-inline: 0;
+            background-color: transparent;
+            border-bottom: none;
+        }
+
+        thead {
+            display: none;
+        }
+
+        tbody, tr, td {
+            display: block;
+        }
+
+        tr {
+            margin-block-end: var(--space-4);
+            border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+            border-radius: var(--radius-md);
+            background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
+            // In stacked mode each row is its own card — keep the lift.
+            box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
+        }
+
+        td {
+            display: flex;
+            justify-content: space-between;
+            padding: var(--space-3);
+            text-align: end;
+            border-top: none;
+            border-bottom: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
+
+            &:last-child {
                 border-bottom: none;
             }
 
-            thead {
-                display: none;
+            &::before {
+                content: attr(data-label);
+                font-weight: var(--font-semibold);
+                text-align: start;
+            }
+        }
+    }
+
+    // Wide viewports: responsive tables return to the classic layout, and
+    // with it come the classic reading aids.
+    @media (min-width: 641px) {
+        // Zebra striping guides the eye across long table rows; stacked
+        // cards are already separated by gaps and shadows, so the stripes
+        // only exist in the classic layout. `:not(:hover)` keeps the row
+        // hover tint authoritative on striped (odd) rows.
+        &.table--striped tbody tr:nth-child(odd):not(:hover) {
+            background-color: var(--table-stripe-bg, rgba(0, 0, 0, 0.01));
+        }
+
+        &.table--responsive {
+            background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
+
+            caption {
+                padding-inline: var(--space-4);
+                background-color: var(--table-caption-bg, var(--card-bg, var(--color-surface, white)));
+                border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
             }
 
-            tbody, tr, td {
-                display: block;
+            thead {
+                display: table-header-group;
+            }
+
+            tbody {
+                display: table-row-group;
             }
 
             tr {
-                margin-block-end: var(--space-4);
-                border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
-                border-radius: var(--radius-md);
-                background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
-                // In stacked mode each row is its own card — keep the lift.
-                box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
+                display: table-row;
+                margin-block-end: 0;
+                border: none;
+                border-radius: 0;
+                background-color: transparent;
+                box-shadow: none;
             }
 
             td {
-                display: flex;
-                justify-content: space-between;
-                padding: var(--space-3);
-                text-align: end;
-                border-top: none;
-                border-bottom: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
-
-                &:last-child {
-                    border-bottom: none;
-                }
+                display: table-cell;
+                padding: var(--space-3) var(--space-4);
+                text-align: start;
+                border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
+                border-bottom: none;
 
                 &::before {
-                    content: attr(data-label);
-                    font-weight: var(--font-semibold);
-                    text-align: start;
+                    content: none;
                 }
             }
         }

@@ -106,6 +106,7 @@ stale compiled stylesheet and your changes appear to have no effect.
 - [ ] Theme overrides all CSS custom properties used across the app
 - [ ] Theme appears in the theme switcher dropdown
 - [ ] Text contrast is readable for normal, hover, focus, disabled, and error states
+- [ ] `--table-row-hover-bg` differs visibly from `--table-stripe-bg` (classic layout only; hover additionally requires `(hover: hover)` — see `assets/styles/components/_tables.scss`)
 - [ ] Focus outlines remain visible for keyboard navigation
 - [ ] Verified the theme renders correctly on key pages (home, team, match) on desktop and mobile
 - [ ] Added or updated Playwright coverage if theme switching behavior changes

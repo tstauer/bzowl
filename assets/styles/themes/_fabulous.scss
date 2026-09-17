@@ -19,6 +19,7 @@
     --color-primary-hover: #7c3aed;
     --color-border: #e5dbf2;
     --color-outline: #8b5cf6;
+    --focus-color: #6d28d9;
 
     // Background properties (theme-specific)
     --background-image: radial-gradient(ellipse at 15% 0% in srgb, rgb(196 181 253 / 0.35), rgb(196 181 253 / 0) 55%), linear-gradient(160deg in srgb, #f2ebfb 0%, #f8effa 55%, #fdf1f3 100%);
@@ -33,24 +34,28 @@
     --link-color: #7c3aed;
     --link-hover-color: #6d28d9;
 
-    // Cards
+    // Cards (header one step deeper + thin violet rule, echoing the "42"
+    // motif at lower volume; footer stays the quietest surface)
     --card-bg: #ffffff;
     --card-border-color: #e0d4f2;
     --card-shadow: 0 2px 6px -1px rgb(76 29 149 / 0.14), 0 4px 14px -4px rgb(76 29 149 / 0.1);
     --card-hover-shadow: 0 6px 12px -2px rgb(76 29 149 / 0.15), 0 3px 6px -3px rgb(76 29 149 / 0.1);
-    --card-header-bg: #f6effc;
+    --card-header-bg: #ece3fb;
+    --card-header-border-width: 2px;
+    --card-header-border-color: #a78bce;
     // Footer sits below the header in the hierarchy: same hue, less saturated.
     --card-footer-bg: #f8f5fb;
     --card-heading-color: #4c1d95;
 
-    // Tables
+    // Tables (still light — definition comes from the violet 2px rule;
+    // stripes and hover deepened enough to actually read)
     --table-bg: #ffffff;
     --table-border-color: #e0d4f2;
-    --table-header-bg: #ece2f9;
-    --table-header-border-color: #d9c8f2;
+    --table-header-bg: #e6dbf8;
+    --table-header-border-color: #a78bce;
     --table-header-color: #4c1d95;
-    --table-row-hover-bg: #f6effc;
-    --table-stripe-bg: #faf7fd;
+    --table-row-hover-bg: #e3d3f8;
+    --table-stripe-bg: #f3ecfb;
     --table-caption-bg: #ffffff;
 
     // Buttons
@@ -60,10 +65,11 @@
     --btn-primary-hover-bg: #7c3aed;
     --btn-primary-hover-border: #7c3aed;
     --btn-secondary-bg: transparent;
-    --btn-secondary-text: #3b3346;
-    --btn-secondary-border: #cdbbea;
+    --btn-secondary-text: #4c1d95;
+    --btn-secondary-border: #8f70b2;
     --btn-secondary-hover-bg: #ede4f9;
-    --btn-secondary-hover-border: #c4aee6;
+    --btn-secondary-hover-border: #7c5a9e;
+    --btn-secondary-hover-text: #4c1d95;
 
     // Forms
     --input-bg: #ffffff;
@@ -77,8 +83,9 @@
     --help-text-color: #6b5f7a;
     --error-text-color: #dc2626;
 
-    // Navigation (full-width band via .site-header)
-    --header-bg-color: #f1e9fc;
+    // Navigation (full-width band via .site-header, deepened half a step
+    // so the bar reads as chrome)
+    --header-bg-color: #ede2fb;
     --nav-border-color: #ded1f2;
     --nav-link-color: #3b3346;
     --nav-link-hover-bg: #ede4f9;
@@ -108,7 +115,13 @@
     }
 
     .card__header {
-        background-image: linear-gradient(180deg in srgb, #f8f2fd 0%, #f1e8fb 100%);
+        background-image: linear-gradient(180deg in srgb, #f2e9fc 0%, #e6d9f9 100%);
+    }
+
+    // Titles lead: header, content and metadata get distinguishable jobs.
+    .card__title,
+    .table caption {
+        font-weight: var(--font-bold);
     }
 
     .btn--primary {

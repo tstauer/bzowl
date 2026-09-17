@@ -33,10 +33,10 @@
                                 {% if not loop.last %} <span>{{ 'match.label.vs'|trans }}</span> {% endif %}
                             {% endfor %}
                         </td>
-                        <td data-label="Score">
+                        <td data-label="Score" class="match-score">
                             {% for result in match.matchResults %}
                                 {{ result.score }}
-                                {% if not loop.last %} - {% endif %}
+                                {% if not loop.last %}<span class="match-score__separator" aria-hidden="true">&ndash;</span>{% endif %}
                             {% endfor %}
                         </td>
                         <td>
