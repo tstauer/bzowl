@@ -116,6 +116,16 @@ public SomeEnum $status;
 Doctrine Migrations manages schema changes. Migrations live in the `migrations/`
 directory.
 
+**Baseline:** `Version20260918182715` is a full-schema rollup and the first and only
+migration a fresh database needs (it replaced earlier incremental migrations that had no
+create-table base). Databases that already match the current schema must adopt it once
+instead of running it:
+
+```bash
+bin/console doctrine:migrations:sync-metadata-storage
+bin/console doctrine:migrations:version --add --all
+```
+
 **Approval required:** Generating migrations with `doctrine:migrations:diff` and running
 `doctrine:migrations:migrate` are escalation operations. Stop and ask the user before
 running either command, except when a user has explicitly approved the exact operation

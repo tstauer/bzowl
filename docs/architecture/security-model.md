@@ -5,7 +5,8 @@ Authentication, authorization, roles, permissions, and voters in BZOWL.
 ## Authentication
 
 BZOWL uses a custom authenticator that validates users against the BZFlag
-community's external PhpBB forum.
+community's external PhpBB forum. In dev/test a second, test-only
+authenticator allows the Playwright E2E suite to log in as fixture personas.
 
 ### BzbbAuthenticator
 
@@ -13,6 +14,28 @@ community's external PhpBB forum.
 - **Extends:** `AbstractAuthenticator` (implements `AuthenticationEntryPointInterface`)
 - **API service:** `BzbbApiService` makes HTTP calls to `https://my.bzflag.org/db/`
 - **Passport:** `SelfValidatingPassport` with a `UserBadge` (no local password)
+
+### TestLoginAuthenticator (dev/test only)
+
+The BZBB flow cannot be automated in Playwright (external redirect, real
+credentials), so E2E specs log in via `/login/test/{username}` as one of the
+fixture personas (see `src/Story/DefaultUsersStory.php`). The login path is
+fenced in three independent layers:
+
+1. **Route loading** — the route is defined in
+   `config/routes/test_login.yaml` under `when@dev` / `when@test`, so
+   production does not even have it in its route table (router 404 before any
+   application code runs).
+2. **Runtime gate** — `TestLoginAuthenticator::supports()` only runs when the
+   explicit `APP_TEST_LOGIN` flag is set (default `0` in `.env`, enabled in
+   `.env.test` / `.env.docker`) **and** the kernel environment is dev or test;
+   `prod` is rejected unconditionally, even if an operator sets the flag.
+3. **No credentials** — the authenticator only resolves a fixture username
+   through the user provider; unknown users fail authentication instead of
+   being created, and every use is logged.
+
+`tests/Application/TestLoginPageTest.php` pins both sides: the login works in
+test env, and the route is absent from the production router.
 
 ### User Provider
 
@@ -36,7 +59,9 @@ firewalls:
     main:
         lazy: true
         provider: app_user_provider
-        custom_authenticator: App\Integration\BZFlag\Bzbb\BzbbAuthenticator
+        custom_authenticator:
+            - App\Integration\BZFlag\Bzbb\BzbbAuthenticator
+            - App\Security\TestLoginAuthenticator # dev/test only, see above
 ```
 
 ## Roles
@@ -142,6 +167,8 @@ This is configured in `config/packages/nelmio_security.yaml`.
 | Purpose                | Path                                                              |
 |------------------------|-------------------------------------------------------------------|
 | Authenticator          | `src/Integration/BZFlag/Bzbb/BzbbAuthenticator.php`              |
+| Test-only login        | `src/Security/TestLoginAuthenticator.php` + `config/routes/test_login.yaml` |
+| Test login route holder| `src/Controller/TestLoginController.php`                          |
 | API service            | `src/Integration/BZFlag/Bzbb/BzbbApiService.php`                 |
 | Permission enum        | `src/Enum/PermissionEnum.php`                                     |
 | Security config        | `config/packages/security.yaml`                                   |

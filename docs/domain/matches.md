@@ -15,8 +15,10 @@ ELO calculator determines new ratings based on win probability, K-factor, and ma
 | id             | int, auto-generated                           | Primary key                            |
 | timestamp      | DateTimeImmutable                             | When the match was played              |
 | duration       | DateInterval, default PT30M                   | Match length (default 30 minutes)      |
+| type           | MatchTypeEnum (string(10), default `official`)| `official` counts toward the rating, `fun` is consequence-free |
 | results        | OneToMany -> MatchResultEntity                | Cascade persist + remove, orphanRemoval|
-| lastModifiedBy | OneToOne -> UserEntity (private)              | Last user who edited this match        |
+| lastModifiedBy | ManyToOne -> UserEntity (private, nullable)   | User who entered or last edited the match |
+| lastModifiedAt | DateTimeImmutable, nullable                   | When the match was entered or last edited |
 
 Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 
@@ -29,8 +31,8 @@ Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 | team      | ManyToOne -> TeamEntity     | Not nullable, inversedBy matchHistory|
 | score     | int, default 0              | Points scored in the match           |
 | teamColor | string(20), nullable        | Team color assignment                |
-| oldRating | int, default 0              | ELO rating before the match          |
-| newRating | int, default 0              | ELO rating after the match           |
+| oldRating | int, nullable               | ELO rating before the match; null for unrated (fun) matches |
+| newRating | int, nullable               | ELO rating after the match; null for unrated (fun) matches  |
 | participants | ManyToMany -> UserEntity (join table `bzowl_match_result_participant`) | Optional list of users who played for this team side |
 
 Methods: `addParticipant(UserEntity)`, `removeParticipant(UserEntity)`.
@@ -39,10 +41,26 @@ Methods: `addParticipant(UserEntity)`, `removeParticipant(UserEntity)`.
 
 - Each match must have at least 2 team results (pre-populated in the create form).
 - Match results cascade on persist and remove; orphan removal is enabled.
-- Ratings are applied before persisting a new match or after editing an existing one.
+- Every match has a `type` (`MatchTypeEnum`): **official** matches feed the ELO team rating, **fun** matches are consequence-free and carry null ratings (product decision 2026-09; a `special` type can be added as a single enum case later). The type is editable; changing it recalculates the chain (see replay below).
+- Ratings are applied on create and edit, and the whole later chain is replayed (see `MatchRatingService` below) — also after deletions.
 - A team's `matchHistory` collection determines whether the team can be hard-deleted or must be deactivated (see teams domain).
-- Default match duration is 30 minutes; 20-minute matches receive a reduced rating adjustment.
+- Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
 - Participants are optional per result; when known, they record who played for which team side (useful for dispute claims).
+
+## Audit trail
+
+`lastModifiedBy` / `lastModifiedAt` are stamped automatically by
+`src/EntityListener/MatchEntityListener.php` (Doctrine `onFlush`), not by controllers, so the
+invariant holds for every write path (GUI today, API tomorrow):
+
+- **Update** (always a manual GUI edit): both fields are overwritten with the current user.
+- **Insert with user context** (GUI create): both fields are filled, unless seeded explicitly
+  (fixtures set historical editors for 16 of 20 demo matches).
+- **Insert without user context** (CLI fixtures, future API): fields stay untouched. How
+  API-created matches should be marked is decided with the API concept (options: technical
+  API user account, or an explicit `source` column).
+- Changes that only dirty a `MatchResultEntity` (score/team edits) or the participant join
+  table (player edits) stamp the parent match as well. A match being deleted is never stamped.
 
 ## Service layer
 
@@ -50,22 +68,98 @@ Methods: `addParticipant(UserEntity)`, `removeParticipant(UserEntity)`.
 
 A `final readonly` service implementing the ELO rating algorithm:
 
-- **Win probability**: `prob = 1.0 / (1 + 10^((ratingB - ratingA) / 400.0))`
-- **K-factor**: 50
-- **Match score**: 1.0 for win, 0.5 for draw, 0.0 for loss
-- **Rating change**: `diff = floor(K * (matchScore - probability))`
-- **Duration adjustment**: 20-minute matches get `2/3` of the rating change
-- **Default rating**: 1200
+- **Win probability**: `prob = 1.0 / (1 + 10^((ratingB - ratingA) / ratingDivisor))`
+- **K-factor**: 50 by default
+- **Match score**: 1.0 for win, 0.5 for draw, 0.0 for loss — taken from
+  `MatchOutcomeEnum::fromScores()`, never re-derived locally
+- **Rating change**: `diff = K * (matchScore - probability)`
+- **Duration adjustment**: the change scales proportionally to the match length —
+  `minutes / fullScoreDuration` (default 30 min), deliberately uncapped so longer
+  matches score more (20 min ⇒ 2/3, 45 min ⇒ 1.5×); applied before rounding
+- **Rounding** (rule adopted 2026-09): any non-zero expectation gap moves the
+  rating by at least one point; other fractional changes are truncated toward
+  zero (-3.7 becomes -3, 48.1 becomes 48). Replaces the legacy `floor()` rule,
+  which could round an expected win down to a zero change
+- **Default rating**: 1200 by default
 
 Public API:
 - `calculateNewRatings(int $ratingA, int $ratingB, int $scoreA, int $scoreB, DateInterval $duration): array{ratingA, ratingB, change}`
 - `getDefaultRating(): int`
 
+### EloParameters (`src/Service/EloParameters.php`)
+
+League rules as a configuration object, wired from the `elo.*` container
+parameters in `config/services.yaml` (defaults: rating 1200, K-factor 50, divisor
+400.0, full-score duration 30 minutes) — a league can tune the rating system per
+deployment without touching code. `durationFactor()` implements the proportional,
+uncapped duration scaling (product decision 2026-09); even very short matches
+keep a non-zero factor, so teams can see the match counted.
+
+### MatchRanking (`src/Service/MatchRanking.php`)
+
+Single source of truth for "who won". Pure, dependency-free functions over a
+`list<int>` of scores, shared by the match views and (via `MatchOutcomeEnum`)
+the ELO calculator so the two can never drift apart:
+
+- `ranks(list<int> $scores): list<int>` -- standard competition ranking; tied
+  scores share a rank (1, 1, 3, …)
+- `isDraw(list<int> $scores): bool` -- true when two or more teams all share the
+  same score; tied leaders with teams behind them (e.g. 2:2:-1) are a *shared
+  win*, not a draw
+- `winnerIndexes(list<int> $scores): list<int>` -- indexes of every rank-1
+  result; empty for draws and for matches with fewer than two teams (no win
+  without an opponent)
+
+The pairwise counterpart `MatchOutcomeEnum::fromScores(int $scoreA, int $scoreB)`
+(`src/Enum/MatchOutcomeEnum.php`) encodes the same rule for the ELO calculator.
+`tests/Service/MatchRankingTest.php` contains the cross-check that both agree on
+what a draw is (0.5 points ⇔ `isDraw`). Team statistics (won/draw/lost counters)
+must reuse this class when they are implemented — never a fresh Twig/SQL
+derivation (the legacy `web/CMS/classes/match.php` draw-query bug is the
+cautionary example).
+
 ### MatchService (`src/Service/MatchService.php`)
 
 - `getListViewData()` -- all matches for list display
-- `getViewData(MatchEntity)` -- single match detail view
-- `applyRatings(MatchEntity)` -- runs EloCalculator for each result pair and updates oldRating/newRating fields and team scores
+- `getViewData(MatchEntity)` -- single match detail view. Besides mapping results (in recorded order) it computes the standing for any number of teams via `MatchRanking`: each `MatchResultViewData` gets a `rank` (standard competition ranking, ties share a rank: 1, 1, 3, …) and `isWinner`; `MatchViewData` exposes `winners` (all rank-1 results) and `isDraw` (two or more teams, all scores equal → no winners). The detail template (`templates/pages/match/_match.html.twig`) renders these as the summary card (winner · when in UTC · duration) above the results table, followed by a muted "Last edited by" footnote (linked editor name + compact UTC time) below the results card. The footnote follows the Wikipedia pattern: it only matters in the rare dispute case, so it stays deliberately de-emphasised and is hidden entirely for matches without a known editor. It appears on the delete-confirmation page as well (same partial).
+
+The results table carries a **Rating column** between Score and Color: `MatchResultViewData` also carries the stored `oldRating`/`newRating` (and derives the signed `ratingChange()`), rendered as the bold after-state value over a muted "+25 · from 1200" subline (real minus for losses, "±0" for zero change). Direction is carried by the sign, never by color, so every theme renders it safely. Three states are deliberate: zero change stays explicit but muted ("rated, nothing moved" ≠ "unrated"); rated matches without stored ratings (legacy rows) render a muted dash per row; unrated (fun) matches omit the column entirely — the type badge next to the outcome label in the summary card already explains why (a hairline outline pill: the filled variant was indistinguishable from the card surface, so users literally could not find it). The label is the shared `common.label.rating` ("Rating", not "Score" — the word "Score" stays reserved for match points, and the team pages use the same shared key for the current rating).
+A team's *current* rating is derived from the match history: `MatchResultRepository::findLatestRatingForTeam()` / `findLatestRatingsPerTeam()` return the latest `newRating` per team across **official** matches, falling back to the default rating. The legacy denormalized `bzowl_team.score` column was dropped (migration `Version20260919090910`).
+
+### MatchRatingService (`src/Service/MatchRatingService.php`)
+
+The write side of the rating system (split from MatchService: that one assembles
+view data, this one owns the rating rules). The EloCalculator stays a pure
+function; the decision WHETHER a match is rated lives here, gated on
+`MatchTypeEnum::isRated()`.
+
+- `applyRatings(MatchEntity, ?DateTimeImmutable $previousTimestamp)` -- rates a new
+  or edited match (exactly 2 team results; fun matches get null ratings), then
+  replays the chain. Callers snapshot the timestamp before the form mutates the
+  entity; the replay starts at the earlier of old and new.
+- `replayFrom(DateTimeImmutable)` -- recomputes every match at or after a point
+  in time; the standalone entry point for deletions.
+
+**Replay rule (product decision 2026-09):** a team's rating is derived from the
+chain of its official matches, so editing or deleting a match in the middle of
+the history invalidates every later rating — including teams that never faced
+the edited match directly (A beats B, B plays C afterwards: C's match depends
+on B's updated rating). Instead of tracking that graph, every write replays
+the whole chain from the earliest affected timestamp onward, ordered by
+`(timestamp, id)` (recording order breaks ties, mirroring the rating lookups).
+Teams entering the window are seeded from their last official rating before it
+(lazy, via `findLatestRatingForTeam()`), falling back to the default rating.
+Correct by construction and cheap at league scale. Fun matches in the window
+are skipped and their stale ratings cleared, so a type change to `fun` heals
+the chain automatically. The replay only mutates entities in memory — the
+caller flushes, keeping each write in a single transaction.
+
+### MatchTypeEnum (`src/Enum/MatchTypeEnum.php`)
+
+String-backed (`official` / `fun`) — the backed values are stable storage
+identifiers; renaming them is a data migration. `isRated()` is the single gate
+every rating lookup and the replay rely on, so fun matches can never leak into
+a team score.
 
 ## Controller routes
 
@@ -79,7 +173,10 @@ Public API:
 | app_match_edit    | GET/POST | /matches/{id}/edit     | MATCH_EDIT (subject)   |
 | app_match_delete  | GET/POST | /matches/{id}/delete   | MATCH_DELETE (subject) |
 
-The create action pre-populates 2 empty `MatchResultEntity` entries. Ratings are applied on both create and edit before flushing.
+The create action pre-populates 2 empty `MatchResultEntity` entries and the form
+offers the match type (radio, default `official`). Ratings are applied on create
+and edit before flushing, and after a delete the chain is replayed — all three
+paths go through `MatchRatingService`.
 
 ## Voter rules
 
@@ -95,9 +192,16 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 
 - `src/Entity/MatchEntity.php`
 - `src/Entity/MatchResultEntity.php`
+- `src/Enum/MatchOutcomeEnum.php`
+- `src/Enum/MatchTypeEnum.php`
 - `src/Service/EloCalculator.php`
+- `src/Service/EloParameters.php`
+- `src/Service/MatchRanking.php`
+- `src/Service/MatchRatingService.php`
 - `src/Service/MatchService.php`
+- `src/Repository/MatchRepository.php` (replay window `findPlayedFrom()`)
 - `src/Controller/MatchController.php`
+- `src/EntityListener/MatchEntityListener.php`
 - `src/Security/MatchVoter.php`
 - `src/Enum/PermissionEnum.php` (MATCH_VIEW, MATCH_CREATE, MATCH_EDIT, MATCH_DELETE)
 - `src/Repository/MatchResultRepository.php`

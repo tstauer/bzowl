@@ -29,7 +29,11 @@ Located in `src/Story/`. Stories compose multiple factory calls into reusable sc
 
 | Story              | Purpose                                |
 |--------------------|----------------------------------------|
-| `DefaultUsersStory`| Creates a standard set of test users   |
+| `DefaultUsersStory`| Named users for manual testing (`admin`,
+  `testuser`, `ts`) plus the E2E personas for the test-only login
+  (`/login/test/{username}`): `referee`, `player`, `player2`, `teamleader`.
+  See the persona table in
+  [testing-guide.md](testing-guide.md). |
 | `DemoDataStory`    | Generates a full demo dataset for dev  |
 
 ## Fixtures Entry Point

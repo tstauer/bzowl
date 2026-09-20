@@ -35,10 +35,69 @@ read-only under `web/` during the transition.
 - Internal messaging system with threading (`src/Entity/MessageEntity.php`,
   `src/Service/MessageService.php`).
 - Static-page CMS with dynamic routing (`src/Entity/StaticPagesEntity.php`).
+- `MatchRanking` service and `MatchOutcomeEnum` as the single shared source of
+  truth for win/draw/rank rules, consumed by both the match views and the ELO
+  calculator (`src/Service/MatchRanking.php`, `src/Enum/MatchOutcomeEnum.php`).
+- League rules for the ELO rating system (default rating, K-factor, rating
+  divisor, full-score duration) are configurable via container parameters in
+  `config/services.yaml` (`src/Service/EloParameters.php`). The rating change
+  scales proportionally with the match duration instead of a hard-coded
+  20-minute rule, and longer matches deliberately score more.
+- Test-only login path for the Playwright E2E suite
+  (`/login/test/{username}`, `src/Security/TestLoginAuthenticator.php`):
+  fenced in three layers — the route is only imported in dev/test
+  (`config/routes/test_login.yaml`), `supports()` additionally requires the
+  explicit `APP_TEST_LOGIN` flag and rejects `prod` unconditionally, and
+  unknown users fail instead of being created. A PHPUnit test proves the
+  route is absent from the production router.
+- E2E personas in the fixtures (`referee`, `player`, `player2`, plus the
+  mutation-dedicated `teamleader` in `src/Story/DefaultUsersStory.php`) with a
+  Playwright `loginAs()` helper (`tests/e2e/helpers/auth.ts`), enabling E2E
+  coverage of the permission-gated GUI: private messaging (send + read round
+  trip), team creation, match recording as a referee, and server
+  administration as admin — plus the guarantee that plain players never see
+  admin controls. Every mutating spec cleans up after itself so the suite
+  stays repeatable against the persistent dev database.
+- Automated WCAG-AA text-contrast checks per theme and surface
+  (`tests/e2e/theme_contrast.spec.ts`, axe-core, dev-only dependency in the
+  Playwright container), and theme screenshots now cover permission-gated
+  pages and the match detail page by logging in as a persona
+  (`tests/e2e/tools/theme-shots.mjs`; a `*` wildcard resolves the
+  fixture-dependent match id from the list page, so detail pages are
+  discovered, never hardcoded).
 
 ### Changed
 - Reimplemented the entire application on **PHP 8.4** and **Symfony 7.4**,
   with `declare(strict_types=1);` enforced in every file.
+- Theme accent colors lifted to WCAG AA (found by the new axe-core contrast
+  spec): the shared default primary moved from `#0284c7` (4.09:1 with white
+  text) to `#0369a1` (6.25:1) for primary buttons and active navigation, and
+  the skyblue login/logout and message-folder links on the sky-blue band got
+  dark band inks (`#0c4a6e`) — previously 3.4:1 and 2.35:1.
+- Match page AA fixes (found by the new match-detail contrast surface): the
+  match head and the "last edited" note use the band ink
+  (`--color-on-background`) instead of surface gray (unreadable on dark bands
+  like 6x7, sub-AA on the skyblue band), and accent text on the tinted winner
+  chip and winner row gets `--match-chip-ink` overrides in the themes whose
+  vivid primaries fall below AA on their own tint — simple-orange (2.04:1),
+  6x7 (2.52:1), fabulous (3.76:1), cream (4.18:1).
+- 6x7 buttons follow the theme's light-component language: light sky-blue
+  fills with dark ink and a deeper border (mirroring the active nav pill)
+  replace the inherited dark-blue primary, which sat at only 2.03:1 against
+  the dark band — below the 3:1 component-boundary rule — and the
+  transparent secondary, which was invisible on the band. The shared
+  success-button default is one green step deeper (`#15803d`) so white
+  labels reach AA (5.0:1 instead of 3.3:1).
+- Message folder tabs (Inbox/Sent) use the band ink (`--color-on-background`)
+  instead of surface text color — on 6x7's dark band the inactive tabs were
+  dark gray on a dark background image and effectively invisible, a class of
+  bug axe cannot catch (it cannot compute contrast against image/gradient
+  bands). Themes whose vivid primary cannot carry text on their band got
+  explicit `--folder-link-active-color` / `--folder-link-hover-color` inks
+  (simple-orange, fabulous, 42 — the latter marks the active tab by weight
+  and its orange underline like its nav). Skyblue's band-only link inks no
+  longer leak into every theme: they lived on the `:root` defaults, which
+  cascade into all themes and had overridden each theme's own accents.
 - Replaced the custom add-on framework with standard Symfony controllers,
   services, and form types.
 - Replaced **Smarty 3** templates with **Twig 3** (`templates/`).
@@ -49,6 +108,12 @@ read-only under `web/` during the transition.
   storage.
 - Ported the ELO rating algorithm from the legacy system into
   `src/Service/EloCalculator.php`, consumed by `src/Service/MatchService.php`.
+- ELO rounding: any non-zero expectation gap now moves the rating by at least
+  one point and fractional changes truncate toward zero (the legacy `floor()`
+  rule could round an expected win down to 0); the duration factor is applied
+  before rounding.
+- The ELO rating shown on team pages and the team list ordering are derived
+  from the match history (`bzowl_match_result.new_rating`).
 - Centralised permission management on `PermissionEnum`, replacing the
   legacy string-based permission flags.
 
@@ -56,6 +121,8 @@ read-only under `web/` during the transition.
 - SVN, `register_globals` / `magic_quotes_gpc` assumptions, Smarty, and the
   add-on loader. See `Documentation/INSTALL` and `Documentation/DEVINFO` for
   the legacy installation/development model — they no longer apply.
+- The `bzowl_team.score` column (never-updated legacy denormalization; team
+  ratings are derived from match history).
 
 ### Security
 - Sessions are established only via BZBB; no tokens, no JWT, no API surface.

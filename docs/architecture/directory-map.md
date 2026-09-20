@@ -34,6 +34,7 @@ All entities use the `*Entity.php` suffix. Tables are prefixed with `bzowl_`.
 ### `src/Enum/` -- Enums
 
 - `InvitationStatusEnum.php` -- pending, accepted, declined, revoked
+- `MatchOutcomeEnum.php` -- win/draw/loss with the pairwise ELO score rule
 - `MessageFolderEnum.php` -- inbox, outbox
 - `MessageStatusEnum.php` -- read, unread
 - `PermissionEnum.php` -- granular permission definitions
@@ -55,6 +56,8 @@ Final readonly service classes containing all business logic.
 
 - `AvatarManager.php` -- avatar upload and storage via Flysystem
 - `EloCalculator.php` -- Elo rating computation for teams
+- `EloParameters.php` -- league rule parameters for the ELO system (container-wired)
+- `MatchRanking.php` -- single source of truth for rank/draw/winner rules
 - `MatchService.php` -- match creation, editing, result recording
 - `MessageService.php` -- private message sending and retrieval
 - `ServerListService.php` -- BZFlag server list fetching
@@ -152,7 +155,9 @@ Isolated from core logic per project constraints.
 ## `tests/`
 
 - `tests/Security/` -- voter tests
-- `tests/Service/` -- `MessageServiceTest.php`, `TeamServiceTest.php`, `UserServiceTest.php`
+- `tests/Service/` -- service tests (`EloCalculatorTest.php`, `MatchRankingTest.php`, `MatchServiceTest.php`, …)
+- `tests/Enum/` -- enum tests
+- `tests/Repository/` -- DB-backed repository tests (transaction rollback per test)
 - `tests/MessageHandler/` -- async message handler tests
 - `tests/Subscriber/` -- `TeamInvitationNotificationSubscriberTest.php`
 - `tests/EntityListener/` -- `TeamEntityListenerTest.php`

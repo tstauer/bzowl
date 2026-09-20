@@ -23,6 +23,16 @@ Or manually:
 docker compose exec php bash -c './bin/phpunit'
 ```
 
+### Test Database
+
+PHPUnit boots the `test` environment, which uses SQLite (`var/data_test.db`, see
+`.env.test`). (Re)build it from the entity mapping — the migration chain targets
+MySQL (dev/prod) and cannot bootstrap the SQLite test database:
+
+```bash
+docker compose exec php bash -c 'rm -f var/data_test.db && ./bin/console doctrine:schema:create --env=test -n && ./bin/console doctrine:fixtures:load -n --env=test'
+```
+
 ### Test Directory Structure
 
 The test directory mirrors `src/`:
@@ -48,6 +58,8 @@ When in doubt about test shape, read one of these first instead of inventing a s
 | Message handler test (async path)                  | files under `tests/MessageHandler/`              |
 | Integration test against an external service       | `tests/Integration/BZFlag/Bzbb/BzbbAuthenticatorTest.php` |
 | Application smoke test                             | `tests/Application/SmokeTest.php`                |
+| Page test: real route + template rendered with synthetic ViewData (`WebTestCase`, DomCrawler assertions) | [`tests/Application/MatchShowPageTest.php`](../../tests/Application/MatchShowPageTest.php) |
+| E2E layout test (bounding boxes, computed styles, desktop vs. 390px) | [`tests/e2e/match_show.spec.ts`](../../tests/e2e/match_show.spec.ts) |
 
 The service-test pattern in `MessageServiceTest` is the project default: build entities by
 assigning public properties (`$message->id = 42`), stub repositories and the EM,
@@ -112,19 +124,79 @@ Playwright tests live in `tests/e2e/` and use the `.spec.ts` extension. They run
 the Playwright Docker container, which connects to the Nginx container over
 `bzowl-net`.
 
+### Logging In for E2E Tests
+
+The BZBB flow cannot be automated (external redirect, real credentials), so
+specs log in through the test-only route
+`/login/test/{username}` (`src/Security/TestLoginAuthenticator.php`, see
+[architecture/security-model.md](../architecture/security-model.md)). Use the
+shared helper:
+
+```ts
+import { loginAs } from './helpers/auth';
+
+await loginAs(page, 'player'); // asserts the greeting as proof of success
+```
+
+Available personas come from `src/Story/DefaultUsersStory.php`:
+
+| Persona     | Grants                                                      | Use for |
+|-------------|-------------------------------------------------------------|---------|
+| `admin`     | `ROLE_ADMIN` (voters grant admins everything)               | admin-only GUI |
+| `referee`   | match create/edit/delete, server view, messaging             | match forms |
+| `player`    | verified player set: messaging, invitations, team read       | read-heavy specs (never mutated) |
+| `player2`   | same as `player`                                            | message recipient |
+| `teamleader`| team create/edit/delete (mutation-dedicated)               | team-create spec |
+
+**Rules of thumb:**
+
+- Specs that *mutate* shared dev-DB state get a dedicated persona — the suite
+  runs parallel workers against one persistent database, and while
+  `teamleader` briefly owns a team, no other spec may read team or message
+  pages through the same user (403s and stale lazy team references otherwise).
+- Read-only specs share `player`/`player2`.
+
+### Text Contrast (Readability)
+
+`tests/e2e/theme_contrast.spec.ts` runs axe-core's WCAG color-contrast rule on
+five representative surfaces (home, user table, team form, messages, match
+detail) in every theme, logging in as a persona where needed. The match id
+depends on fixture data, so each test discovers it by following the first
+"View" link from the match list. A theme whose text drops below AA fails the
+suite instead of waiting for someone to eyeball it. The Symfony debug toolbar
+is excluded — upstream tooling, not app UI.
+
+**Known gap:** axe cannot compute contrast against image or gradient bands
+(themes with `--background-image`, e.g. 6x7, 42, simple-orange, fabulous,
+snow, blossom) — such elements are reported "incomplete", not as violations.
+Band-level text (folder tabs, page eyebrows, notes) therefore relies on the
+visual theme-shot pass; component styles use the band ink
+(`--color-on-background`) and the per-theme `--*-color` overrides instead of
+hoping the scan catches regressions.
+
 ### Visual Theme QA
 
 `tests/e2e/tools/theme-shots.mjs` captures a full-page screenshot of a page for every
-theme (by toggling `data-theme`, like `theme_controller.js` does). Use it to eyeball
-all themes after style changes:
+theme (via the `theme` cookie, the same one `theme_controller.js` writes). Use it to
+eyeball all themes after style changes:
 
 ```bash
 docker compose exec playwright node tests/e2e/tools/theme-shots.mjs
 ```
 
-Screenshots land in `var/theme-shots/`. Override the page or output directory with the
-`THEME_SHOTS_URL` and `THEME_SHOTS_DIR` environment variables. Keep the theme list in
-the script in sync with `src/Enum/ThemeEnum.php`.
+By default it captures the public pages, the match detail page, and
+permission-gated pages, logging in as a fixture persona for the latter:
+`/news`, `/teams`, `/matches`, `/matches/*/show`, `/users`,
+`player@/messages`, `player@/teams/create`, `referee@/matches/create`,
+`admin@/servers`. Override the list with `THEME_SHOTS_PATHS`
+(`persona@/path` entries log in as that persona; entries without `@` stay
+anonymous), a single URL with `THEME_SHOTS_URL`, and the output directory with
+`THEME_SHOTS_DIR` (default `var/theme-shots/`). Persona pages fail loudly on the
+console when the test login is unavailable. A `*` segment is a wildcard:
+detail-page ids change with every fixture load, so the tool resolves them by
+following the first matching link from the page before the `*`
+(`/matches/*/show` → first `View` link on `/matches`). Keep the theme list in the
+script in sync with `src/Enum/ThemeEnum.php`.
 
 ## Workflow
 

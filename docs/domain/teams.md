@@ -16,8 +16,7 @@ context, spanning team lifecycle, invitation workflow, and async message process
 | name               | string(30), unique                       | Default: 'think of a good name'         |
 | owner              | OneToOne -> UserEntity                   | Team captain, nullable                   |
 | members            | OneToMany -> UserEntity (mappedBy: team) | All current members                      |
-| score              | int, default 1200                        | ELO rating                               |
-| matchHistory       | OneToMany -> MatchResultEntity           | Past match results                       |
+| matchHistory       | OneToMany -> MatchResultEntity           | Past match results; the displayed rating is derived from these (see matches.md) — there is no score column |
 | logoUrl            | string(255), nullable                    | External logo URL                        |
 | avatarFilename     | string(255), nullable                    | Uploaded team avatar                     |
 | description        | string, default ''                       | Rendered HTML                            |
@@ -65,8 +64,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 
 ### TeamService (`src/Service/TeamService.php`)
 
-- `getListViewData()` -- active teams for list display
-- `getViewData(TeamEntity, bool)` -- team detail view data
+- `getListViewData()` -- active teams for list display, sorted by current rating (derived from match history; equal ratings fall back to alphabetical)
+- `getViewData(TeamEntity, bool)` -- team detail view data; `score` is the team's latest match rating (default 1200 without matches), not the `bzowl_team.score` column
 - `createTeam(UserEntity $owner, TeamEntity)` -- creates team, assigns owner and membership
 - `updateTeam(UserEntity $editor, TeamEntity)` -- persists team edits
 - `deactivateTeam(UserEntity $editor, TeamEntity)` -- soft-deletes team (has match history)

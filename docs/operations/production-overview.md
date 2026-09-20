@@ -39,6 +39,11 @@ unreachable, logins fail; local data is unaffected.
 4. **Review pending migrations before running them.**
    `bin/console doctrine:migrations:status`, then read the new migration files.
    Only then `bin/console doctrine:migrations:migrate`.
+   First upgrade after the migration rollup (baseline `Version20260918182715`):
+   the production schema already matches the baseline, so adopt it instead of
+   running it — `bin/console doctrine:migrations:sync-metadata-storage`, then
+   `bin/console doctrine:migrations:version --add --all`. Skipping this makes
+   the next `migrate` try to re-create existing tables.
 5. **Rebuild caches and assets.** `bin/console cache:clear` and
    `bin/console asset-map:compile` (plus `bin/console sass:build` if SCSS changed).
 6. **Restart the Messenger worker** so it picks up new code — workers keep the
