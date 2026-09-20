@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\MatchTypeEnum;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -26,13 +27,24 @@ class MatchEntity
     #[ORM\Column(type: Types::DATEINTERVAL)]
     public DateInterval $duration;
 
+    // Official by default: legacy rows predate the column and were all rated.
+    #[ORM\Column(length: 10, enumType: MatchTypeEnum::class, options: ['default' => 'official'])]
+    public MatchTypeEnum $type = MatchTypeEnum::OFFICIAL;
+
     /** @var Collection<int, MatchResultEntity> */
     #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'match', cascade: ['persist', 'remove'], orphanRemoval: true)]
     public Collection $results;
 
-    #[ORM\OneToOne(targetEntity: UserEntity::class)]
+    // Many matches point at the same editor; a unique constraint here would break the
+    // second edit by the same user. Deliberately unidirectional: UserEntity must not
+    // grow a lazy-loaded collection of every match someone ever touched.
+    #[ORM\ManyToOne(targetEntity: UserEntity::class)]
     #[ORM\JoinColumn(name: 'last_modified_by', referencedColumnName: 'id')]
     private ?UserEntity $lastModifiedBy = null;
+
+    // Nullable: legacy matches only know who entered them (userid import), never when.
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?DateTimeImmutable $lastModifiedAt = null;
 
     public function __construct()
     {
@@ -42,6 +54,30 @@ class MatchEntity
         $this->duration = new DateInterval('PT30M');
 
         $this->results = new ArrayCollection();
+    }
+
+    public function getLastModifiedBy(): ?UserEntity
+    {
+        return $this->lastModifiedBy;
+    }
+
+    public function setLastModifiedBy(?UserEntity $user): self
+    {
+        $this->lastModifiedBy = $user;
+
+        return $this;
+    }
+
+    public function getLastModifiedAt(): ?DateTimeImmutable
+    {
+        return $this->lastModifiedAt;
+    }
+
+    public function setLastModifiedAt(?DateTimeImmutable $lastModifiedAt): self
+    {
+        $this->lastModifiedAt = $lastModifiedAt;
+
+        return $this;
     }
 
     public function addResult(MatchResultEntity $result): self

@@ -1,6 +1,19 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'match.title.details'|trans }}{% endblock %}
+{# Team names carry the title while they still fit on one line (n <= 3);
+   for larger matches the match number takes over and the teams live in the table. #}
+{% set matchNumber = 'match.title.number'|trans({id: match.id}) %}
+{% set rankedResults = match.matchResults|sort((a, b) => a.rank <=> b.rank) %}
+{% set teamCount = match.matchResults|length %}
+{% set titleByTeams = teamCount >= 1 and teamCount <= 3 %}
+
+{% block title %}
+    {%- if titleByTeams -%}
+        {{ rankedResults|map(r => r.teamName)|join(' ' ~ ('match.label.vs'|trans) ~ ' ') }}
+    {%- else -%}
+        {{ matchNumber }}
+    {%- endif -%}
+{% endblock %}
 
 {% block content %}
     <div class="flex gap-3 mb-6">
@@ -13,7 +26,20 @@
         {% endif %}
     </div>
 
+    <header class="match-head">
+        {% if titleByTeams %}
+            <p class="match-head__eyebrow">{{ matchNumber }}</p>
+            <h1>
+                {%- for result in rankedResults -%}
+                    {{ result.teamName }}
+                    {%- if not loop.last %} <span class="match-head__vs">{{ 'match.label.vs'|trans }}</span> {% endif -%}
+                {%- endfor -%}
+            </h1>
+        {% else %}
+            <p class="match-head__eyebrow">{{ 'match.label.team_count'|trans({count: teamCount}) }}</p>
+            <h1>{{ matchNumber }}</h1>
+        {% endif %}
+    </header>
+
     {% include 'pages/match/_match.html.twig' with {match: match} %}
 {% endblock %}
-
-

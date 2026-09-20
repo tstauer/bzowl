@@ -32,11 +32,13 @@ class MatchResultEntity
     #[ORM\Column(length: 20, nullable: true)]
     public ?string $teamColor = null;
 
-    #[ORM\Column]
-    public int $oldRating = 0;
+    // Nullable: unrated matches (type fun) carry no ratings, and null is more
+    // honest than a magic 0 that would poison the derived team score.
+    #[ORM\Column(nullable: true)]
+    public ?int $oldRating = null;
 
-    #[ORM\Column]
-    public int $newRating = 0;
+    #[ORM\Column(nullable: true)]
+    public ?int $newRating = null;
 
     /** @var Collection<int, UserEntity> */
     #[ORM\ManyToMany(targetEntity: UserEntity::class)]

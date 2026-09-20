@@ -7,6 +7,13 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # League rules for the ELO rating system (App\Service\EloParameters).
+    # full_score_duration: match length in minutes that scores 100%; shorter and
+    # longer matches scale proportionally (20 of 30 minutes = 2/3 of the points).
+    elo.default_rating: 1200
+    elo.k_factor: 50
+    elo.rating_divisor: 400.0
+    elo.full_score_duration: 30
 
 services:
     # default configuration for services in *this* file
@@ -58,7 +65,7 @@ services:
                         roles: [ 'ROLE_USER','ROLE_REFEREE' ]
                         permissions:
                             - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
-                            - 'allow_edit_match'
+                            - !php/enum App\Enum\PermissionEnum::MATCH_EDIT->value
                             - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
                             - !php/enum App\Enum\PermissionEnum::MATCH_CREATE->value
                             - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
@@ -110,6 +117,14 @@ services:
     # Explicitly register Parsedown so it can be injected
     Parsedown:
         class: Parsedown
+
+    # League rules for the ELO rating system, see the elo.* parameters above
+    App\Service\EloParameters:
+        arguments:
+            $defaultRating: '%elo.default_rating%'
+            $kFactor: '%elo.k_factor%'
+            $ratingDivisor: '%elo.rating_divisor%'
+            $fullScoreDurationMinutes: '%elo.full_score_duration%'
 
     # Test-only E2E login: the environment part of the fence, plus an explicit
     # APP_TEST_LOGIN flag. The flag's default (off everywhere) lives in the

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\MatchEntity;
+use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -29,5 +30,28 @@ class MatchRepository extends ServiceEntityRepository
         $qb->setMaxResults($amount);
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * The replay window: every match with results played at or after a point in
+     * time, in the order the rating replay consumes it — chronological, ties
+     * broken by recording order. Fun matches are included on purpose: the replay
+     * is responsible for clearing their (stale) ratings after a type change.
+     *
+     * @return list<MatchEntity>
+     */
+    public function findPlayedFrom(DateTimeImmutable $from): array
+    {
+        return $this->createQueryBuilder('m')
+            // fetch-join what the replay reads (avoid n+1 queries)
+            ->addSelect('r', 't')
+            ->join('m.results', 'r')
+            ->join('r.team', 't')
+            ->andWhere('m.timestamp >= :from')
+            ->setParameter('from', $from)
+            ->orderBy('m.timestamp', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 }

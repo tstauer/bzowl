@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Form\Type;
 
 use App\Entity\MatchEntity;
+use App\Enum\MatchTypeEnum;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\DateIntervalType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Count;
@@ -39,7 +41,7 @@ final class MatchEditType extends AbstractType
             ->add('duration', DateIntervalType::class, [
                 'label' => 'Duration',
                 'widget' => 'choice',
-                'minutes' => [15 => 15, 30 => 30],
+                'minutes' => ['15 minutes' => 15, '30 minutes' => 30],
                 'with_years' => false,
                 'with_months' => false,
                 'with_days' => false,
@@ -49,6 +51,13 @@ final class MatchEditType extends AbstractType
                 'constraints' => [
                     new NotBlank(),
                 ],
+            ])
+            ->add('type', EnumType::class, [
+                'class' => MatchTypeEnum::class,
+                'label' => 'match.label.type',
+                'choice_label' => static fn(MatchTypeEnum $choice): string => 'match.type.' . $choice->value,
+                'expanded' => true,
+                'help' => 'match.help.type',
             ])
             ->add('results', CollectionType::class, [
                 'entry_type' => MatchResultType::class,

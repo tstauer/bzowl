@@ -38,6 +38,7 @@
                                 {{ result.score }}
                                 {% if not loop.last %}<span class="match-score__separator" aria-hidden="true">&ndash;</span>{% endif %}
                             {% endfor %}
+                            {% if not match.rated %}<span class="badge badge--info">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
                         </td>
                         <td>
                             <a href="{{ path('app_match_show', {'id': match.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.view'|trans }}</a>

@@ -4,25 +4,33 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Enum\MatchOutcomeEnum;
 use DateInterval;
 
 /**
  * ELO Rating Calculator for team matches
  *
- * Algorithm ported from the legacy system:
- * - Win probability: prob = 1.0 / (1 + 10^((ratingB - ratingA) / 400.0))
- * - Score: 1 for win, 0.5 for draw, 0 for loss
- * - Rating change: diff = 50 * (score - prob)
- * - Duration adjustment: 20-minute matches get 2/3 of the points
+ * Algorithm ported from the legacy system, rounding rule adopted 2026-09:
+ * - Win probability: prob = 1.0 / (1 + 10^((ratingB - ratingA) / ratingDivisor))
+ * - Score: 1 for win, 0.5 for draw, 0 for loss (shared rule: MatchOutcomeEnum)
+ * - Rating change: diff = kFactor * (score - prob)
+ * - Duration adjustment: the change scales proportionally to the match length
+ *   relative to the configured full-score duration (applied before rounding)
+ * - Rounding: any non-zero expectation gap moves the rating by at least one
+ *   point; other fractional changes are truncated toward zero (-3.7 becomes -3,
+ *   48.1 becomes 48)
  * - New ratings: ratingA = oldA + diff, ratingB = oldB - diff
+ *
+ * All league constants live in EloParameters (wired in config/services.yaml).
  *
  * @link https://en.wikipedia.org/wiki/Elo_rating_system
  */
 final readonly class EloCalculator
 {
-    private const int DEFAULT_RATING = 1200;
-    private const int K_FACTOR = 50;
-    private const float RATING_DIVISOR = 400.0;
+    public function __construct(
+        private EloParameters $parameters,
+    ) {
+    }
 
     /**
      * Calculate new ELO ratings after a match
@@ -42,49 +50,36 @@ final readonly class EloCalculator
         DateInterval $duration
     ): array {
         // Calculate win probability for team A
-        $probability = 1.0 / (1 + pow(10, ($ratingB - $ratingA) / self::RATING_DIVISOR));
+        $probability = 1.0 / (1 + pow(10, ($ratingB - $ratingA) / $this->parameters->ratingDivisor));
 
         // Determine match result score (1 = A wins, 0.5 = draw, 0 = B wins)
-        $matchScore = $this->getMatchScore($scoreA, $scoreB);
+        $matchScore = MatchOutcomeEnum::fromScores($scoreA, $scoreB)->score();
 
-        // Calculate base rating change
-        $ratingChange = (int) floor(self::K_FACTOR * ($matchScore - $probability));
+        // Calculate raw rating change and scale it by the match duration
+        $ratingChange = $this->parameters->kFactor * ($matchScore - $probability);
+        $ratingChange *= $this->parameters->durationFactor($duration);
 
-        // Apply duration adjustment (20-minute matches get 2/3 points)
-        $totalMinutes = ($duration->h * 60) + $duration->i;
-        if ($totalMinutes === 20) {
-            $ratingChange = (int) (($ratingChange * 2) / 3);
-        }
-
-        // Calculate new ratings
-        $newRatingA = $ratingA + $ratingChange;
-        $newRatingB = $ratingB - $ratingChange;
+        $change = $this->roundRatingChange($ratingChange);
 
         return [
-            'ratingA' => $newRatingA,
-            'ratingB' => $newRatingB,
-            'change' => $ratingChange,
+            'ratingA' => $ratingA + $change,
+            'ratingB' => $ratingB - $change,
+            'change' => $change,
         ];
     }
 
     /**
-     * Get the match score based on result
-     *
-     * @param int $scoreA Team A's score
-     * @param int $scoreB Team B's score
-     * @return float 1.0 for A win, 0.5 for draw, 0.0 for B win
+     * A match with an expectation gap always moves the rating by at least one
+     * point, so an expected win cannot yield a zero change. Larger changes are
+     * truncated toward zero (never inflated by rounding).
      */
-    private function getMatchScore(int $scoreA, int $scoreB): float
+    private function roundRatingChange(float $change): int
     {
-        if ($scoreA > $scoreB) {
-            return 1.0; // Team A wins
+        if ($change !== 0.0 && abs($change) < 1.0) {
+            return $change > 0 ? 1 : -1;
         }
 
-        if ($scoreA === $scoreB) {
-            return 0.5; // Draw
-        }
-
-        return 0.0; // Team B wins
+        return (int) $change;
     }
 
     /**
@@ -92,6 +87,6 @@ final readonly class EloCalculator
      */
     public function getDefaultRating(): int
     {
-        return self::DEFAULT_RATING;
+        return $this->parameters->defaultRating;
     }
 }

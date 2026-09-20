@@ -10,6 +10,7 @@ use App\Enum\PermissionEnum;
 use App\Form\Type\MatchCreateType;
 use App\Form\Type\MatchDeleteType;
 use App\Form\Type\MatchEditType;
+use App\Service\MatchRatingService;
 use App\Service\MatchService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,6 +23,7 @@ final class MatchController extends AbstractController
 {
     public function __construct(
         private readonly MatchService $matchService,
+        private readonly MatchRatingService $matchRatingService,
     ) {
     }
 
@@ -73,7 +75,9 @@ final class MatchController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->matchService->applyRatings($match);
+            // Rates the match and replays every later match it can affect
+            // (a backfilled timestamp reaches into the middle of the chain).
+            $this->matchRatingService->applyRatings($match);
 
             $entityManager->persist($match);
             $entityManager->flush();
@@ -93,11 +97,15 @@ final class MatchController extends AbstractController
         Request $request,
         MatchEntity $matchEntity,
     ): Response {
+        // Snapshot before handleRequest mutates the entity in place: a match
+        // moved into the past must replay the chain from the earlier point.
+        $previousTimestamp = $matchEntity->timestamp;
+
         $form = $this->createForm(MatchEditType::class, $matchEntity);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->matchService->applyRatings($matchEntity);
+            $this->matchRatingService->applyRatings($matchEntity, $previousTimestamp);
             $entityManager->flush();
 
             return $this->redirectToRoute('app_match_show', ['id' => $matchEntity->id]);
@@ -120,7 +128,13 @@ final class MatchController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $playedAt = $matchEntity->timestamp;
             $entityManager->remove($matchEntity);
+            $entityManager->flush();
+
+            // Deleting a rated match pulls it out of the chain: every later
+            // rating is rebuilt as if the match had never existed.
+            $this->matchRatingService->replayFrom($playedAt);
             $entityManager->flush();
 
             return $this->redirectToRoute('app_match_list');
@@ -133,4 +147,5 @@ final class MatchController extends AbstractController
             'match' => $matchViewData,
         ]);
     }
+
 }

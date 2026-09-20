@@ -15,6 +15,395 @@
     opacity: 0.55;
 }
 
+// ---------------------------------------------------------------------------
+// Match detail page: eyebrow + title, summary card (winner · when · duration)
+// and the results table. Everything below scales to any number of teams.
+// ---------------------------------------------------------------------------
+
+.match-head {
+    margin-block-end: var(--space-5);
+
+    h1 {
+        margin: 0;
+        font-size: var(--text-3xl);
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+    }
+}
+
+// Small uppercase label above the title/inside the summary card.
+%match-eyebrow {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+}
+
+// The match head lives on the page band, not on a surface card: these texts
+// need the band ink, not the muted surface gray (invisible on dark bands like
+// 6x7, below AA on colored bands like skyblue). The fallback keeps themes
+// without --color-on-background on the previous muted gray.
+.match-head__eyebrow {
+    @extend %match-eyebrow;
+    color: var(--color-on-background, var(--color-on-surface-variant));
+}
+
+// "vs" between team names: subordinate to the names themselves.
+.match-head__vs {
+    margin-inline: var(--space-1);
+    font-size: 0.6em;
+    font-weight: var(--font-normal);
+    vertical-align: 0.15em;
+    color: var(--color-on-background, var(--color-on-surface-variant));
+}
+
+// Team colour as a dot next to the team name. Colours follow the BZFlag
+// team palette; unknown/free-text colours fall back to a neutral dot.
+.team-dot {
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    margin-inline-end: var(--space-2);
+    vertical-align: -0.02em;
+    border-radius: 50%;
+    background-color: var(--color-border);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+
+    &[data-color="red"] { background-color: #d62828; }
+    &[data-color="green"] { background-color: #2a9d2a; }
+    &[data-color="blue"] { background-color: #2b5fd9; }
+    &[data-color="purple"] { background-color: #8e3fc9; }
+    &[data-color="rogue"] { background-color: #e0b400; }
+}
+
+// Summary card: winner block (2/3) next to the when/duration facts (1/3).
+.match-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: 900px) {
+        grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr);
+
+        &--facts-only {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
+
+.match-summary__winner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3) var(--space-6);
+    padding: var(--space-5) var(--space-6);
+    background-color: var(--color-surface-variant);
+
+    // Accent bar: the one place on the page that says "this is the result".
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 5px;
+        background-color: var(--color-primary);
+    }
+
+    @media (min-width: 641px) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    // Draw: no team to celebrate, so the accent steps back to neutral.
+    &--draw {
+        background-color: var(--card-bg, var(--color-surface));
+
+        &::before {
+            background-color: var(--color-border);
+        }
+
+        .match-summary__label,
+        .match-summary__score-value .is-lead {
+            color: inherit;
+        }
+    }
+
+    // Same reason as --match-chip-ink on the label: the tinted chip must not
+    // eat the team/player links in themes with vivid link colors.
+    a {
+        color: var(--match-chip-ink, var(--link-color));
+    }
+}
+
+.match-summary__label {
+    @extend %match-eyebrow;
+    grid-column: 1 / -1;
+    // Accent ink on the tinted winner chip. Vivid theme primaries that pass on
+    // plain surfaces can fall below AA on their own surface tint — those
+    // themes override --match-chip-ink (see the theme files).
+    color: var(--match-chip-ink, var(--color-primary));
+
+    // Fun-match badge: inline with the outcome label — part of the match
+    // identity, on the label's baseline rather than as block text below it.
+    .badge {
+        margin-left: var(--space-2);
+        vertical-align: baseline;
+    }
+}
+
+.match-summary__team {
+    min-width: 0;
+}
+
+.match-summary__name {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: var(--font-bold);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
+    }
+}
+
+.match-summary__amp {
+    font-weight: var(--font-normal);
+    color: var(--color-on-surface-variant);
+}
+
+.match-summary__players {
+    margin: var(--space-1) 0 0;
+    color: var(--color-on-surface-variant);
+
+    a {
+        color: inherit;
+    }
+}
+
+.match-summary__score {
+    text-align: start;
+
+    @media (min-width: 641px) {
+        text-align: end;
+    }
+}
+
+// Final score chain "1 : −6" (one entry per team, ranked).
+.match-summary__score-value {
+    display: block;
+    font-size: var(--text-4xl);
+    font-weight: var(--font-bold);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    .is-lead {
+        color: var(--color-primary);
+    }
+}
+
+.match-summary__sep {
+    margin-inline: 0.15em;
+    font-weight: var(--font-normal);
+    color: var(--color-on-surface-variant);
+}
+
+.match-summary__score-label {
+    display: block;
+    margin-block-start: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+// When / duration: side by side below the winner on small screens,
+// stacked in the right-hand column on wide ones.
+.match-summary__facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    border-top: 1px solid var(--color-border);
+
+    .match-summary__fact + .match-summary__fact {
+        border-inline-start: 1px solid var(--color-border);
+    }
+
+    @media (min-width: 900px) {
+        grid-template-columns: 1fr;
+        border-top: none;
+        border-inline-start: 1px solid var(--color-border);
+
+        .match-summary__fact + .match-summary__fact {
+            border-top: 1px solid var(--color-border);
+            border-inline-start: none;
+        }
+    }
+
+    .match-summary--facts-only & {
+        border-inline-start: none;
+
+        @media (min-width: 900px) {
+            grid-template-columns: 1fr 1fr;
+
+            .match-summary__fact + .match-summary__fact {
+                border-top: none;
+                border-inline-start: 1px solid var(--color-border);
+            }
+        }
+    }
+}
+
+.match-summary__fact {
+    padding: var(--space-4) var(--space-5);
+
+    dt {
+        @extend %match-eyebrow;
+    }
+
+    dd {
+        margin: 0;
+        font-size: var(--text-lg);
+        font-weight: var(--font-semibold);
+        line-height: 1.3;
+
+        small {
+            display: block;
+            margin-block-start: 2px;
+            font-size: var(--text-sm);
+            font-weight: var(--font-normal);
+            color: var(--color-on-surface-variant);
+        }
+    }
+}
+
+// "Last edited" audit footnote (Wikipedia-style): it only matters in the rare
+// dispute case, so it sits below the record as small, muted text instead of
+// competing with the when/duration facts. Like the match head it renders on
+// the page band, so both the text and its user links need band-safe ink.
+.match-note {
+    margin: var(--space-2) var(--space-1) 0;
+    font-size: var(--text-sm);
+    color: var(--color-on-background, var(--color-on-surface-variant));
+
+    a {
+        color: var(--link-on-background-color, var(--link-color));
+    }
+}
+
+// Results table: rank · team · score · colour · players.
+.match-results {
+    .match-results__rank {
+        color: var(--color-on-surface-variant);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .match-results__score {
+        font-weight: var(--font-semibold);
+        font-variant-numeric: tabular-nums;
+    }
+
+    td.match-results__score {
+        font-size: var(--text-lg);
+    }
+
+    .match-results__color {
+        text-transform: capitalize;
+    }
+
+    // Rating column: bold after-state value over a muted "delta · from old"
+    // subline. Direction is carried by the sign, not by color — every theme
+    // survives it, and no success/danger tokens are needed. In stacked mode
+    // the label centers against the two-line cell.
+    td.match-results__rating {
+        align-items: center;
+    }
+
+    .rating-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        line-height: 1.25;
+    }
+
+    .rating-value {
+        font-weight: var(--font-bold);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .rating-change {
+        font-size: var(--text-xs);
+        color: var(--color-on-surface-variant);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    // Zero change steps back: parity is not news, but stays explicit —
+    // "rated, nothing moved" must not read as "unrated".
+    .rating-cell--zero .rating-value {
+        color: var(--color-on-surface-variant);
+        font-weight: var(--font-semibold);
+    }
+
+    .rating-cell--zero .rating-change {
+        opacity: .7;
+    }
+
+    .rating-none {
+        color: var(--color-on-surface-variant);
+    }
+
+    // Base (mobile): each row is a card — the winner card gets the accent border
+    // (the classic layout has no row border, so this is invisible there).
+    tr.is-winner {
+        border-color: var(--color-primary);
+
+        // The desktop layout below tints this row with --color-surface-variant,
+        // so the accent spans and the team/player links need the chip-safe ink
+        // in themes whose vivid accents fail on their own tint.
+        .match-results__rank > span,
+        .match-results__score > span {
+            color: var(--match-chip-ink, var(--color-primary));
+        }
+
+        a {
+            color: var(--match-chip-ink, var(--link-color));
+        }
+    }
+
+    @media (min-width: 641px) {
+        table-layout: fixed;
+
+        .match-results__col-rank { width: 4.5rem; }
+        .match-results__col-team { width: 28%; }
+        .match-results__col-score { width: 7rem; }
+        .match-results__col-rating { width: 8.5rem; }
+        .match-results__col-color { width: 9rem; }
+
+        // `.table.table--responsive td` resets text-align to start in the classic
+        // layout – outrank it explicitly so the scores and ratings line up on the right.
+        &.table th.match-results__score,
+        &.table td.match-results__score,
+        &.table th.match-results__rating,
+        &.table td.match-results__rating {
+            text-align: end;
+        }
+
+        // Classic layout: the winner row is tinted; hover stays authoritative.
+        tbody tr.is-winner:not(:hover) {
+            background-color: var(--color-surface-variant);
+        }
+    }
+}
+
 .match-results-collection {
     .match-result-item {
         padding: var(--space-4);

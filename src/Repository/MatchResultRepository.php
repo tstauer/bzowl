@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\MatchResultEntity;
+use App\Enum\MatchTypeEnum;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 class MatchResultRepository extends ServiceEntityRepository
@@ -37,6 +39,73 @@ class MatchResultRepository extends ServiceEntityRepository
         $qb->setParameter('since', $since);
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * The team's rating after its most recent official match — optionally only
+     * counting matches played before a given point in time. Null when the team
+     * has no rated matches (callers fall back to the default rating). Fun
+     * matches are excluded explicitly, never implicitly via their null ratings.
+     */
+    public function findLatestRatingForTeam(int $teamId, ?DateTimeImmutable $before = null): ?int
+    {
+        $qb = $this->createQueryBuilder('r')
+            ->select('r.newRating')
+            ->join('r.match', 'm')
+            ->where('r.team = :team')
+            ->andWhere('m.type = :ratedType')
+            ->setParameter('team', $teamId)
+            ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value)
+            ->orderBy('m.timestamp', 'DESC')
+            ->addOrderBy('r.id', 'DESC')
+            ->setMaxResults(1);
+
+        if ($before !== null) {
+            $qb->andWhere('m.timestamp < :before')
+                ->setParameter('before', $before);
+        }
+
+        $rating = $qb->getQuery()->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
+
+        return $rating !== null ? (int) $rating : null;
+    }
+
+    /**
+     * Latest rating per team in a single query: team ID => newRating of the team's
+     * most recent official match. Teams without rated matches are absent (callers
+     * fall back to the default rating). Feeds the score column on the team pages.
+     * Fun matches are filtered in the correlated subquery as well, so a recent
+     * fun match cannot shadow the team's last rated rating.
+     *
+     * @return array<int, int>
+     */
+    public function findLatestRatingsPerTeam(): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('IDENTITY(r.team) AS teamId', 'r.newRating', 'r.id AS resultId')
+            ->join('r.match', 'm')
+            ->where('m.type = :ratedType')
+            ->andWhere('m.timestamp = (
+                SELECT MAX(m2.timestamp)
+                FROM App\Entity\MatchResultEntity r2
+                JOIN r2.match m2
+                WHERE IDENTITY(r2.team) = IDENTITY(r.team)
+                AND m2.type = :ratedType
+            )')
+            ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value)
+            ->getQuery()
+            ->getResult();
+
+        $ratings = [];
+        foreach ($rows as $row) {
+            $teamId = (int) $row['teamId'];
+            // Two matches can share a timestamp; the later-recorded result wins.
+            if (!isset($ratings[$teamId]) || $row['resultId'] > $ratings[$teamId]['resultId']) {
+                $ratings[$teamId] = ['resultId' => $row['resultId'], 'newRating' => (int) $row['newRating']];
+            }
+        }
+
+        return array_map(static fn(array $row): int => $row['newRating'], $ratings);
     }
 
     public function hasTeamMatches(int $teamId): bool

@@ -10,22 +10,22 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20260426084558 extends AbstractMigration
+final class Version20260918183150 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return '';
+        return 'Add bzowl_match.last_modified_at (when the match was entered or last edited; null for legacy data)';
     }
 
     public function up(Schema $schema): void
     {
         // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('ALTER TABLE bzowl_user ADD avatar_filename VARCHAR(255) DEFAULT NULL');
+        $this->addSql('ALTER TABLE bzowl_match ADD last_modified_at DATETIME DEFAULT NULL');
     }
 
     public function down(Schema $schema): void
     {
         // this down() migration is auto-generated, please modify it to your needs
-        $this->addSql('ALTER TABLE bzowl_user DROP avatar_filename');
+        $this->addSql('ALTER TABLE bzowl_match DROP last_modified_at');
     }
 }

@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Story;
 
 use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
+use App\Enum\MatchTypeEnum;
 use App\Factory\MatchEntityFactory;
 use App\Factory\MatchResultEntityFactory;
 use App\Factory\MessageEntityFactory;
 use App\Factory\NewsEntityFactory;
 use App\Factory\TeamEntityFactory;
 use App\Factory\UserEntityFactory;
-use App\Service\MatchService;
+use App\Service\MatchRatingService;
+use DateInterval;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,7 +24,7 @@ use Zenstruck\Foundry\Story;
 final class DemoDataStory extends Story
 {
     public function __construct(
-        private readonly MatchService $matchService,
+        private readonly MatchRatingService $matchRatingService,
         private readonly EntityManagerInterface $entityManager
     ) {
     }
@@ -55,6 +58,20 @@ final class DemoDataStory extends Story
             $matchEntity = MatchEntityFactory::createOne();
             $matchEntity->timestamp = new DateTimeImmutable('-' . (20 - $i) . ' days');
 
+            // Roughly every seventh match is a fun match: consequence-free on
+            // purpose, so the fixtures exercise the unrated path too.
+            if ($i % 7 === 3) {
+                $matchEntity->type = MatchTypeEnum::FUN;
+            }
+
+            // Record who entered the match; every fifth stays null to mirror legacy data
+            // that predates the last_modified_by column being populated.
+            if ($i % 5 !== 0) {
+                $matchEntity->setLastModifiedBy(UserEntityFactory::random());
+                // Entered shortly after the match was played.
+                $matchEntity->setLastModifiedAt($matchEntity->timestamp->modify('+2 hours'));
+            }
+
             $result1 = MatchResultEntityFactory::createOne([
                 'match' => $matchEntity,
                 'team' => $teams[0],
@@ -81,22 +98,40 @@ final class DemoDataStory extends Story
                 }
             }
 
-            $this->matchService->applyRatings($matchEntity);
+            // Matches are generated in chronological order, so each replay
+            // window is empty and this only rates the new match itself.
+            $this->matchRatingService->applyRatings($matchEntity);
 
-            // Apply new rating to teams
-            /** @var TeamEntity $team1 */
-            $team1 = $teams[0];
-            /** @var TeamEntity $team2 */
-            $team2 = $teams[1];
-
-            $team1->score = $result1->newRating;
-            $team2->score = $result2->newRating;
-
-            $this->entityManager->persist($team1);
-            $this->entityManager->persist($team2);
+            // Team ratings are derived from the match history, nothing to write back
             $this->entityManager->persist($matchEntity);
             $this->entityManager->flush();
         }
+
+        // 3b. Two dedicated fixture matches pin the summary states for the E2E match-view
+        // tests (tests/e2e/match_show.spec.ts): the random matches above rarely produce a
+        // draw, so the draw presentation would otherwise almost never be exercised. Fixed
+        // team names (unique) and scores let the tests open each state deterministically;
+        // the timestamps sit between the loop's whole-day offsets so the list order stays clean.
+        $this->createFixtureMatch(
+            ['Draw Team A', 'Draw Team B'],
+            [5, 5],
+            (new DateTimeImmutable('-3 days'))->modify('+2 hours'),
+        );
+        $this->createFixtureMatch(
+            ['Win Team A', 'Win Team B'],
+            [7, 2],
+            (new DateTimeImmutable('-5 days'))->modify('+2 hours'),
+            $testUser,
+        );
+        // The unrated anchor: a fun match with fixed teams, so the E2E tests can
+        // pin "no Rating column + type badge" deterministically instead of
+        // relying on a random match happening to be fun.
+        $this->createFixtureMatch(
+            ['Fun Team A', 'Fun Team B'],
+            [3, 1],
+            (new DateTimeImmutable('-4 days'))->modify('+2 hours'),
+            type: MatchTypeEnum::FUN,
+        );
 
         // 4. Create Private Messages
         // 4a. Direct messages from random users to the test users
@@ -184,6 +219,70 @@ final class DemoDataStory extends Story
             'authorOverride' => 'League Council',
         ]);
 
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Creates a 2-team match with fixed teams and scores — the deterministic E2E
+     * anchors, mirroring the random-match loop above without the random parts.
+     * The optional editor pins the "last edited" footnote state; the type pins
+     * rated (official, default) vs. unrated (fun — no ratings are recorded,
+     * so the match page shows its type badge instead of the Rating column).
+     *
+     * @param list<string> $teamNames
+     * @param list<int>    $scores
+     */
+    private function createFixtureMatch(
+        array $teamNames,
+        array $scores,
+        DateTimeImmutable $timestamp,
+        ?UserEntity $editor = null,
+        MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
+    ): void {
+        [$teamA, $teamB] = array_map(
+            static fn(string $name) => TeamEntityFactory::createOne(['name' => $name]),
+            $teamNames,
+        );
+
+        // Fixed 30-minute duration (= fullScoreDuration, factor 1): the rating
+        // deltas shown on the match page scale with duration, so the E2E anchors
+        // only stay deterministic if the duration is pinned too (1200 vs 1200
+        // at factor 1 -> +25/−25 for the 7:2 win, ±0 for the 5:5 draw).
+        $matchEntity = MatchEntityFactory::createOne([
+            'timestamp' => $timestamp,
+            'duration' => new DateInterval('PT30M'),
+        ]);
+        $matchEntity->type = $type;
+
+        if ($editor !== null) {
+            $matchEntity->setLastModifiedBy($editor);
+            // Entered shortly after the match was played, like the random matches.
+            $matchEntity->setLastModifiedAt($timestamp->modify('+2 hours'));
+        }
+
+        $result1 = MatchResultEntityFactory::createOne([
+            'match' => $matchEntity,
+            'team' => $teamA,
+            'teamColor' => 'red',
+            'score' => $scores[0],
+        ]);
+
+        $result2 = MatchResultEntityFactory::createOne([
+            'match' => $matchEntity,
+            'team' => $teamB,
+            'teamColor' => 'green',
+            'score' => $scores[1],
+        ]);
+
+        $matchEntity->addResult($result1);
+        $matchEntity->addResult($result2);
+
+        // Appended after the random history, so the replay window is not empty here:
+        // applyRatings replays from this match's timestamp onward (a tail recompute,
+        // idempotent) and includes the fixture itself.
+        $this->matchRatingService->applyRatings($matchEntity);
+
+        $this->entityManager->persist($matchEntity);
         $this->entityManager->flush();
     }
 }

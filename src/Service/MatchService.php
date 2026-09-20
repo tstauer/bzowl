@@ -8,42 +8,66 @@ use App\Dto\MatchResultViewData;
 use App\Dto\MatchViewData;
 use App\Dto\ParticipantViewData;
 use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
 use App\Repository\MatchRepository;
-use App\Repository\MatchResultRepository;
-use DateTimeImmutable;
 
 final readonly class MatchService
 {
     public function __construct(
-        private EloCalculator $eloCalculator,
+        private MatchRanking $matchRanking,
         private MatchRepository $repository,
-        private MatchResultRepository $matchResultRepository,
     ) {
     }
 
     public function getViewData(MatchEntity $matchEntity): MatchViewData
     {
+        $resultEntities = $matchEntity->results->toArray();
+        $scores = array_map(static fn(MatchResultEntity $result): int => $result->score, $resultEntities);
+
+        // Standing, draw state and winners share one rule set with the ELO ratings
+        // via MatchRanking / MatchOutcomeEnum, so the two cannot drift apart.
+        $ranks = $this->matchRanking->ranks($scores);
+        $isDraw = $this->matchRanking->isDraw($scores);
+        $winnerIndexes = $this->matchRanking->winnerIndexes($scores);
+
         $matchResults = [];
-        foreach ($matchEntity->results as $matchResultEntity) {
+        $winners = [];
+        foreach ($resultEntities as $index => $matchResultEntity) {
             $participants = [];
             foreach ($matchResultEntity->participants as $participant) {
                 $participants[] = new ParticipantViewData($participant->id, (string)$participant->username);
             }
 
-            $matchResults[] = new MatchResultViewData(
+            $isWinner = in_array($index, $winnerIndexes, true);
+            $matchResult = new MatchResultViewData(
                 $matchResultEntity->team->id,
                 $matchResultEntity->team->name,
                 $matchResultEntity->score,
                 $matchResultEntity->teamColor,
                 $participants,
+                $ranks[$index],
+                $isWinner,
+                $matchResultEntity->oldRating,
+                $matchResultEntity->newRating,
             );
+            $matchResults[] = $matchResult;
+            if ($isWinner) {
+                $winners[] = $matchResult;
+            }
         }
+
+        $editor = $matchEntity->getLastModifiedBy();
 
         return new MatchViewData(
             $matchEntity->id,
             $matchEntity->timestamp,
             $matchEntity->duration,
-            $matchResults
+            $matchResults,
+            $winners,
+            $isDraw,
+            $editor !== null ? new ParticipantViewData($editor->id, (string) $editor->username) : null,
+            $matchEntity->getLastModifiedAt(),
+            $matchEntity->type,
         );
     }
 
@@ -57,57 +81,6 @@ final readonly class MatchService
         );
     }
 
-    /**
-     * Apply ELO ratings to match results
-     * Calculates ratings based on the match outcome and applies them to the teams
-     */
-    public function applyRatings(MatchEntity $match): void
-    {
-        $results = $match->results->toArray();
-        if (count($results) !== 2) {
-            return; // ELO only works with exactly 2 teams
-        }
-
-        [$resultA, $resultB] = $results;
-
-        // Get current ratings from the most recent matches before this timestamp
-        $ratingA = $this->getRatingAtTime($resultA->team->id, $match->timestamp);
-        $ratingB = $this->getRatingAtTime($resultB->team->id, $match->timestamp);
-
-        // Calculate new ratings using ELO algorithm
-        $calculated = $this->eloCalculator->calculateNewRatings(
-            $ratingA,
-            $ratingB,
-            $resultA->score,
-            $resultB->score,
-            $match->duration
-        );
-
-        // Apply ratings to results
-        $resultA->oldRating = $ratingA;
-        $resultA->newRating = $calculated['ratingA'];
-        $resultB->oldRating = $ratingB;
-        $resultB->newRating = $calculated['ratingB'];
-    }
-
-    /**
-     * Get a team's rating at a specific point in time
-     * Returns the newRating from their most recent match before the given timestamp
-     * Returns default rating (1200) if no previous matches found
-     */
-    private function getRatingAtTime(int $teamId, DateTimeImmutable $timestamp): int
-    {
-        $result = $this->matchResultRepository->createQueryBuilder('mr')
-            ->join('mr.match', 'm')
-            ->where('m.timestamp < :timestamp')
-            ->andWhere('mr.team = :teamId')
-            ->setParameter('timestamp', $timestamp)
-            ->setParameter('teamId', $teamId)
-            ->orderBy('m.timestamp', 'DESC')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $result?->newRating ?? $this->eloCalculator->getDefaultRating();
-    }
+    // Rating application and chain replay live in MatchRatingService: this
+    // service assembles view data, that one owns the write-side rating rules.
 }

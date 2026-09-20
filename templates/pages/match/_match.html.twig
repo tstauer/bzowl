@@ -1,73 +1,179 @@
-<div class="card">
-    <div class="card__header">
-        <h2 class="card__title">{{ 'match.title.information'|trans }}</h2>
-    </div>
-    <div class="card__body">
-        <dl class="dl-grid">
-            <dt>{{ 'common.label.date_time'|trans }}</dt>
-            <dd>{{ match.timestamp|date('Y-m-d H:i:s T') }}</dd>
+{# Match detail body: summary card (winner · when · duration) followed by the results table
+   and a muted "last edited" audit footnote. Works for any number of teams (n >= 2):
+   ranks, shared wins and draws come from MatchViewData. #}
+{% import _self as match_ui %}
 
-            <dt>{{ 'common.label.duration'|trans }}</dt>
-            <dd>
-                {% set totalMinutes = (match.duration.h * 60) + match.duration.i %}
-                {% if match.duration.h > 0 %}
-                    {{ match.duration.h }}h {{ match.duration.i }}m
-                {% else %}
-                    {{ totalMinutes }} minutes
+{# Real minus sign instead of a hyphen, tabular digits do the rest. #}
+{% macro score(value) %}{% if value < 0 %}&minus;{{ value|abs }}{% else %}{{ value }}{% endif %}{% endmacro %}
+
+{% macro team_dot(color) %}{% if color %}<span class="team-dot" data-color="{{ color|lower }}" aria-hidden="true"></span>{% endif %}{% endmacro %}
+
+{% macro players(result) %}
+    {%- if result.participants is not empty -%}
+        {%- for participant in result.participants -%}
+            <a href="{{ path('app_user_show', {id: participant.id}) }}">{{ participant.name }}</a>{% if not loop.last %}, {% endif %}
+        {%- endfor -%}
+    {%- else -%}
+        <em>&mdash;</em>
+    {%- endif -%}
+{% endmacro %}
+
+{# Rating cell: bold after-state value over a muted "delta · from old" subline.
+   Zero change stays explicit but steps back visually (rated, nothing moved —
+   not to be confused with unrated); missing data (legacy rows) gets a dash.
+   The signed delta uses literal characters, not entities: it passes through
+   trans() parameter escaping on its way into the subline message. #}
+{% macro rating(result) %}
+    {%- set change = result.ratingChange -%}
+    {%- if change is not null -%}
+        {%- if change > 0 -%}
+            {%- set signed = '+' ~ change -%}
+        {%- elseif change < 0 -%}
+            {%- set signed = '−' ~ (change|abs) -%}
+        {%- else -%}
+            {%- set signed = '±0' -%}
+        {%- endif -%}
+        <span class="rating-cell{% if change == 0 %} rating-cell--zero{% endif %}"><span class="rating-value">{{ result.newRating }}</span><span class="rating-change">{{ 'match.label.rating_change'|trans({change: signed, old: result.oldRating}) }}</span></span>
+    {%- else -%}
+        <em class="rating-none">&mdash;</em>
+    {%- endif -%}
+{% endmacro %}
+
+{% set rankedResults = match.matchResults|sort((a, b) => a.rank <=> b.rank) %}
+
+<section class="card match-summary{% if match.matchResults is empty %} match-summary--facts-only{% endif %}" aria-label="{{ 'match.label.summary'|trans }}">
+    {% if match.matchResults is not empty %}
+        <div class="match-summary__winner{% if match.isDraw %} match-summary__winner--draw{% endif %}">
+            <p class="match-summary__label">
+                {%- if match.isDraw -%}
+                    {{ 'match.label.draw'|trans }}
+                {%- elseif match.winners|length > 1 -%}
+                    {{ 'match.label.winners_shared'|trans }}
+                {%- else -%}
+                    {{ 'match.label.winner'|trans }}
+                {%- endif -%}
+                {# Unrated (fun) matches: the badge belongs to the match identity —
+                   read with the outcome, not buried in the table chrome. It also
+                   explains the omitted Rating column one glance above the table. #}
+                {% if not match.rated %}<span class="badge badge--info">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
+            </p>
+            <div class="match-summary__team">
+                <p class="match-summary__name">
+                    {%- if match.isDraw -%}
+                        {{ 'match.label.scores_level'|trans }}
+                    {%- else -%}
+                        {%- for winner in match.winners -%}
+                            {{ match_ui.team_dot(winner.teamColor) }}<a href="{{ path('app_team_show', {id: winner.teamId}) }}">{{ winner.teamName }}</a>
+                            {%- if not loop.last %} <span class="match-summary__amp">&amp;</span> {% endif -%}
+                        {%- endfor -%}
+                    {%- endif -%}
+                </p>
+                {% if match.winners|length == 1 and match.winners[0].participants is not empty %}
+                    <p class="match-summary__players">{{ match_ui.players(match.winners[0]) }}</p>
                 {% endif %}
+            </div>
+            <div class="match-summary__score">
+                <span class="match-summary__score-value">
+                    {%- for result in rankedResults -%}
+                        <span{% if result.isWinner %} class="is-lead"{% endif %}>{{ match_ui.score(result.score) }}</span>
+                        {%- if not loop.last %}<span class="match-summary__sep" aria-hidden="true">:</span>{% endif -%}
+                    {%- endfor -%}
+                </span>
+                <span class="match-summary__score-label">{{ 'match.label.final_score'|trans }}</span>
+            </div>
+        </div>
+    {% endif %}
+    <dl class="match-summary__facts">
+        <div class="match-summary__fact">
+            <dt>{{ 'match.label.when'|trans }}</dt>
+            <dd>
+                {# Shown in UTC on purpose: players are spread across time zones.
+                   The machine-readable datetime attribute is the hook for a later client-side conversion. #}
+                <time datetime="{{ match.timestamp|date('c', 'UTC') }}">
+                    {{ match.timestamp|format_datetime('long', 'none', timezone='UTC') }}
+                    <small>{{ match.timestamp|date('H:i', 'UTC') }} UTC</small>
+                </time>
             </dd>
-        </dl>
-    </div>
-</div>
+        </div>
+        <div class="match-summary__fact">
+            <dt>{{ 'match.label.duration'|trans }}</dt>
+            <dd>
+                {%- if match.duration.h > 0 -%}
+                    {{ 'match.label.duration_hours_minutes'|trans({hours: match.duration.h, minutes: match.duration.i}) }}
+                {%- else -%}
+                    {{ 'match.label.duration_minutes'|trans({count: match.duration.i}) }}
+                {%- endif -%}
+            </dd>
+        </div>
+    </dl>
+</section>
 
 <div class="card">
     <div class="card__header">
         <h2 class="card__title">{{ 'match.label.results'|trans }}</h2>
     </div>
-    <div class="card__body">
-        {% if match.matchResults is not empty %}
-            <table class="table table--responsive">
+    {% if match.matchResults is not empty %}
+        <div class="card__body card__body--flush">
+            <table class="table table--responsive match-results">
+                <colgroup>
+                    <col class="match-results__col-rank">
+                    <col class="match-results__col-team">
+                    <col class="match-results__col-score">
+                    {# The rating column exists only where ratings can exist: unrated
+                       (fun) matches omit it entirely — the type badge in the card
+                       header already explains why. #}
+                    {% if match.rated %}<col class="match-results__col-rating">{% endif %}
+                    <col class="match-results__col-color">
+                    <col>
+                </colgroup>
                 <thead>
                     <tr>
-                        <th>{{ 'team.label.team'|trans }}</th>
-                        <th>{{ 'match.label.score'|trans }}</th>
-                        <th>{{ 'common.label.color'|trans }}</th>
-                        <th>{{ 'match.label.players'|trans }}</th>
+                        <th scope="col" class="match-results__rank" aria-label="{{ 'match.label.rank'|trans }}">#</th>
+                        <th scope="col">{{ 'team.label.team'|trans }}</th>
+                        <th scope="col" class="match-results__score">{{ 'match.label.score'|trans }}</th>
+                        {% if match.rated %}<th scope="col" class="match-results__rating">{{ 'common.label.rating'|trans }}</th>{% endif %}
+                        <th scope="col">{{ 'common.label.color'|trans }}</th>
+                        <th scope="col">{{ 'match.label.players'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for result in match.matchResults|sort((a, b) => b.score <=> a.score) %}
-                        <tr>
-                            <td data-label="Team">
-                                <a href="{{ path('app_team_show', {id: result.teamId}) }}">
-                                    {{ result.teamName }}
-                                </a>
+                    {% for result in rankedResults %}
+                        <tr{% if result.isWinner %} class="is-winner"{% endif %}>
+                            <td class="match-results__rank" data-label="{{ 'match.label.rank'|trans }}"><span>{{ result.rank }}</span></td>
+                            <td data-label="{{ 'team.label.team'|trans }}">
+                                <span><a href="{{ path('app_team_show', {id: result.teamId}) }}">{{ result.teamName }}</a></span>
                             </td>
-                            <td data-label="Score"><strong>{{ result.score }}</strong></td>
-                            <td data-label="Color">
-                                {% if result.teamColor %}
-                                    <span class="badge">
-                                        {{ result.teamColor }}
-                                    </span>
-                                {% else %}
-                                    <em>—</em>
-                                {% endif %}
+                            <td class="match-results__score" data-label="{{ 'match.label.score'|trans }}"><span>{{ match_ui.score(result.score) }}</span></td>
+                            {% if match.rated %}
+                                <td class="match-results__rating" data-label="{{ 'common.label.rating'|trans }}"><span>{{ match_ui.rating(result) }}</span></td>
+                            {% endif %}
+                            <td class="match-results__color" data-label="{{ 'common.label.color'|trans }}">
+                                <span>
+                                    {%- if result.teamColor -%}
+                                        {{ match_ui.team_dot(result.teamColor) }}{{ result.teamColor }}
+                                    {%- else -%}
+                                        <em>&mdash;</em>
+                                    {%- endif -%}
+                                </span>
                             </td>
-                            <td data-label="Players">
-                                {% if result.participants is not empty %}
-                                    {% for participant in result.participants %}
-                                        <a href="{{ path('app_user_show', {id: participant.id}) }}">{{ participant.name }}</a>{% if not loop.last %}, {% endif %}
-                                    {% endfor %}
-                                {% else %}
-                                    <em>—</em>
-                                {% endif %}
-                            </td>
+                            <td data-label="{{ 'match.label.players'|trans }}"><span>{{ match_ui.players(result) }}</span></td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
-        {% else %}
+        </div>
+    {% else %}
+        <div class="card__body">
             <p><em>{{ 'match.message.no_results'|trans }}</em></p>
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
 </div>
+
+{# Audit footnote, Wikipedia-style: only relevant in the rare dispute case, so it lives
+   below the record instead of competing with the facts. Hidden entirely for legacy or
+   API-entered matches (no editor known). The datetime attribute is the hook for a later
+   client-side conversion; the display stays in UTC like the "when" fact. #}
+{% if match.lastModifiedBy is not null %}
+    {# Deliberately one line: the note reads as a single sentence, no stray whitespace. #}
+    <p class="match-note">{{ 'match.label.last_edited_by'|trans }} <a href="{{ path('app_user_show', {id: match.lastModifiedBy.id}) }}">{{ match.lastModifiedBy.name }}</a>{% if match.lastModifiedAt is not null %} &middot; <time datetime="{{ match.lastModifiedAt|date('c', 'UTC') }}">{{ match.lastModifiedAt|format_datetime('medium', 'none', timezone='UTC') }}, {{ match.lastModifiedAt|date('H:i', 'UTC') }} UTC</time>{% endif %}</p>
+{% endif %}
