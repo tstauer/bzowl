@@ -57,7 +57,7 @@ final class TeamCreateType extends AbstractType
                             'image/webp',
                         ],
                         'mimeTypesMessage' => 'Please upload a valid image (JPEG, PNG, WEBP)',
-                    ])
+                    ]),
                 ],
             ])
             ->add('isPubliclyJoinable', CheckboxType::class)
