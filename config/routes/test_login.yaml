@@ -1,0 +1,24 @@
+# Test-only login route for E2E tests (TODO.md: "Test-only login path for E2E
+# tests"). The BZBB flow redirects to an external service with real credentials
+# and cannot be automated in Playwright, so the tests need a deterministic way
+# to become a fixture user.
+#
+# Security: this file is the outer layer of the fence — the route is only
+# imported in dev and test, so production does not even have it in its route
+# table and answers with a 404. The inner layer is TestLoginAuthenticator's
+# runtime check (APP_TEST_LOGIN flag + kernel environment), which protects
+# against accidental unconditional imports.
+#
+# No Route attribute is used in TestLoginController on purpose: attribute routes
+# are imported unconditionally via routing.controllers, which would defeat the
+# when@ fence.
+
+when@dev:
+    app_login_test:
+        path: /login/test/{username}
+        controller: App\Controller\TestLoginController::testLogin
+
+when@test:
+    app_login_test:
+        path: /login/test/{username}
+        controller: App\Controller\TestLoginController::testLogin

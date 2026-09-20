@@ -110,3 +110,11 @@ services:
     # Explicitly register Parsedown so it can be injected
     Parsedown:
         class: Parsedown
+
+    # Test-only E2E login: the environment part of the fence, plus an explicit
+    # APP_TEST_LOGIN flag. The flag's default (off everywhere) lives in the
+    # committed .env, so the variable is always defined; dev/test override it.
+    App\Security\TestLoginAuthenticator:
+        arguments:
+            $environment: '%kernel.environment%'
+            $testLoginEnabled: '%env(bool:APP_TEST_LOGIN)%'

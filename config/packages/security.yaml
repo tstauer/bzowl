@@ -17,7 +17,13 @@ security:
         main:
             lazy: true
             provider: app_user_provider
-            custom_authenticator: App\Integration\BZFlag\Bzbb\BzbbAuthenticator
+            # TestLoginAuthenticator is the test-only E2E entry point. It is wired
+            # here unconditionally but self-disables outside dev/test (and its
+            # route is not even loaded in production), so the fence lives in one
+            # place per layer: routing here, runtime checks in the class.
+            custom_authenticator:
+                - App\Integration\BZFlag\Bzbb\BzbbAuthenticator
+                - App\Security\TestLoginAuthenticator
             logout:
                 path: app_logout
                 # where to redirect after logout
