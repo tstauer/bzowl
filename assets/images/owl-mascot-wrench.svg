@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="wrench-owl-title wrench-owl-description">
+  <title id="wrench-owl-title">BZOWL-Eule mit Schraubenschlüssel</title>
+  <desc id="wrench-owl-description">Eine gut gelaunte braune Eule hält einen großen Schraubenschlüssel bereit.</desc>
+
+  <!-- Bodenschatten -->
+  <ellipse cx="127" cy="232" rx="79" ry="10" fill="#1A120B" opacity="0.12"/>
+
+  <!-- Schraubenschlüssel hinter der Eule -->
+  <g transform="rotate(24 172 126)">
+    <path d="M179 28 Q197 33 202 49 L188 43 L176 55 L181 70 Q165 68 157 55 Q151 45 157 35 L116 145 L94 137 L143 31 Q158 20 179 28 Z" fill="#7D8994" stroke="#1E242A" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M99 132 L116 139" fill="none" stroke="#AEB7BF" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="100" cy="161" r="13" fill="none" stroke="#1E242A" stroke-width="7"/>
+    <path d="M96 151 L109 119" fill="none" stroke="#7D8994" stroke-width="21" stroke-linecap="round"/>
+  </g>
+
+  <!-- Füße -->
+  <path d="M82 216 Q72 222 66 230 M84 218 Q82 226 82 233 M87 218 Q94 224 98 231" fill="none" stroke="#E8912D" stroke-width="8" stroke-linecap="round"/>
+  <path d="M157 218 Q147 224 143 231 M161 218 Q161 226 163 233 M164 216 Q174 222 179 230" fill="none" stroke="#E8912D" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Ohrbüschel und Körper -->
+  <path d="M56 80 L67 31 L100 66 Z" fill="#4A2B1A" stroke="#33200F" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M181 80 L171 31 L138 66 Z" fill="#4A2B1A" stroke="#33200F" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="119" cy="140" rx="72" ry="91" fill="#8B5A2B" stroke="#33200F" stroke-width="7"/>
+  <ellipse cx="119" cy="174" rx="43" ry="51" fill="#F5E7C9"/>
+
+  <!-- Flügel -->
+  <path d="M58 128 Q27 149 39 190 Q47 207 75 191 Q66 162 80 139 Z" fill="#6B4226" stroke="#33200F" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M180 126 Q210 143 201 184 Q196 202 174 198 Q168 170 158 142 Z" fill="#6B4226" stroke="#33200F" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- Augenmaske -->
+  <path d="M64 103 Q80 72 117 93 Q154 72 174 103 Q167 139 133 137 L119 125 L105 137 Q71 139 64 103 Z" fill="#D6B783"/>
+  <circle cx="92" cy="106" r="25" fill="#FFFDF8" stroke="#33200F" stroke-width="6"/>
+  <circle cx="146" cy="106" r="25" fill="#FFFDF8" stroke="#33200F" stroke-width="6"/>
+  <circle cx="96" cy="109" r="10" fill="#1A120B"/>
+  <circle cx="150" cy="109" r="10" fill="#1A120B"/>
+  <circle cx="92" cy="104" r="3.5" fill="#FFFFFF"/>
+  <circle cx="146" cy="104" r="3.5" fill="#FFFFFF"/>
+  <path d="M107 132 L131 132 L119 149 Z" fill="#E8912D" stroke="#33200F" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- Greifender Flügel und Schraube -->
+  <path d="M168 159 Q190 151 201 165 Q205 177 191 186 Q176 184 166 175" fill="#6B4226" stroke="#33200F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="192" cy="170" r="7" fill="#D6B783" stroke="#33200F" stroke-width="4"/>
+  <path d="M56 188 L45 207 L56 226 H78 L89 207 L78 188 Z" fill="#E8912D" stroke="#33200F" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="67" cy="207" r="8" fill="#F5E7C9" stroke="#33200F" stroke-width="4"/>
+</svg>

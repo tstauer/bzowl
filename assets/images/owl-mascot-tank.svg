@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="BZOWL Maskottchen: Eule lugt aus einem BZFlag-Panzer">
+  <title>Eule im Panzer (BZFlag-Anspielung)</title>
+
+  <!-- Bodenschatten -->
+  <ellipse cx="64" cy="118" rx="52" ry="6" fill="#000000" opacity="0.08"/>
+
+  <!-- Antenne mit Wimpel (BZFlag-Nickigkeit) -->
+  <path d="M30 74 L30 54" fill="none" stroke="#1E242A" stroke-width="2" stroke-linecap="round"/>
+  <path d="M30 54 L44 58 L30 62 Z" fill="#C0392B" stroke="#1E242A" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <!-- Ketten -->
+  <rect x="14" y="90" width="100" height="24" rx="12" fill="#39424A" stroke="#1E242A" stroke-width="2.5"/>
+  <rect x="20" y="95" width="88" height="14" rx="7" fill="#2C343B"/>
+  <circle cx="30" cy="102" r="5.5" fill="#55606A" stroke="#1E242A" stroke-width="2"/>
+  <circle cx="46" cy="102" r="5.5" fill="#55606A" stroke="#1E242A" stroke-width="2"/>
+  <circle cx="62" cy="102" r="5.5" fill="#55606A" stroke="#1E242A" stroke-width="2"/>
+  <circle cx="78" cy="102" r="5.5" fill="#55606A" stroke="#1E242A" stroke-width="2"/>
+  <circle cx="94" cy="102" r="5.5" fill="#55606A" stroke="#1E242A" stroke-width="2"/>
+
+  <!-- Wanne -->
+  <path d="M24 92 L30 72 L98 72 L104 92 Z" fill="#5F7A38" stroke="#2C3A1E" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Kanonenrohr (hinter dem Turm) -->
+  <path d="M84 62 L120 58 L120 66 L84 68 Z" fill="#4E6B33" stroke="#2C3A1E" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="116" y="56" width="8" height="12" rx="2" fill="#39424A" stroke="#1E242A" stroke-width="2"/>
+
+  <!-- Turm -->
+  <rect x="42" y="56" width="44" height="20" rx="8" fill="#6E8C44" stroke="#2C3A1E" stroke-width="2.5"/>
+
+  <!-- Offene Luken-Klappe hinter dem Kopf -->
+  <g transform="rotate(-35 48 50)">
+    <ellipse cx="48" cy="50" rx="15" ry="4.5" fill="#4E6B33" stroke="#2C3A1E" stroke-width="2"/>
+  </g>
+
+  <!-- Lukenloch -->
+  <ellipse cx="64" cy="60" rx="18" ry="6" fill="#1F2618"/>
+
+  <!-- Eulenkopf -->
+  <path d="M50 34 L45 18 L58 30 Z" fill="#33200F"/>
+  <path d="M78 34 L83 18 L70 30 Z" fill="#33200F"/>
+  <ellipse cx="64" cy="44" rx="17" ry="16" fill="#8B5A2B" stroke="#33200F" stroke-width="3"/>
+
+  <!-- Augen (neugierig, weit offen) -->
+  <circle cx="57" cy="43" r="8" fill="#FFFFFF" stroke="#33200F" stroke-width="2.5"/>
+  <circle cx="71" cy="43" r="8" fill="#FFFFFF" stroke="#33200F" stroke-width="2.5"/>
+  <circle cx="57.5" cy="43.5" r="3.6" fill="#1A120B"/>
+  <circle cx="71.5" cy="43.5" r="3.6" fill="#1A120B"/>
+  <circle cx="55.8" cy="41.6" r="1.4" fill="#FFFFFF"/>
+  <circle cx="69.8" cy="41.6" r="1.4" fill="#FFFFFF"/>
+
+  <!-- Schnabel -->
+  <path d="M60 51 L68 51 L64 58 Z" fill="#E8912D" stroke="#33200F" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- Vordere Lukenkante (ueber dem "Kinn") -->
+  <path d="M46 60 A18 6 0 0 0 82 60" fill="none" stroke="#2C3A1E" stroke-width="3" stroke-linecap="round"/>
+</svg>
