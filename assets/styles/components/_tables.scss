@@ -204,6 +204,35 @@
     }
 }
 
+// A table embedded flush in a card body (`.card__body--flush`): the card
+// header already carries the accent, so in the classic layout the table head
+// steps back to a quiet, uppercase label row, cells align with the card
+// header's inline padding, and the first row does not double the header rule.
+@media (min-width: 641px) {
+    .card__body--flush > .table {
+        thead {
+            background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
+            border-bottom-width: 1px;
+        }
+
+        th {
+            font-size: var(--text-xs);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--color-on-surface-variant);
+        }
+
+        th,
+        td {
+            padding-inline: var(--space-6);
+        }
+
+        tbody tr:first-child td {
+            border-top: none;
+        }
+    }
+}
+
 .table__actions {
     display: flex;
     gap: var(--space-3);

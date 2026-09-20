@@ -52,6 +52,15 @@
     --btn-secondary-border: #374151;
     --btn-secondary-hover-bg: #333333;
     --btn-secondary-hover-border: #4b5563;
+    // Danger: on dark surfaces the logic inverts (M3 dark pattern) —
+    // a lighter red fill with a dark label keeps both the 4.5:1 label
+    // contrast and the 3:1 container/background separation.
+    --btn-danger-bg: #f2555a;
+    --btn-danger-text: #3d0b0e;
+    --btn-danger-border: #f2555a;
+    --btn-danger-hover-bg: #f87171;
+    --btn-danger-hover-border: #f87171;
+    --btn-danger-hover-text: #3d0b0e;
 
     // Forms
     --input-bg: #2d2d2d;

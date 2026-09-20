@@ -44,6 +44,16 @@
     --link-color: #a65000;
     --link-hover-color: #9c4f05;
 
+    // Accent text on the tinted match surfaces (winner chip / winner row):
+    // the vivid primary #e79920 is 2.04:1 on the #ffedd5 tint (it cannot carry
+    // text anywhere) — the AA link brown keeps the family.
+    --match-chip-ink: #a65000;
+
+    // Message folder tabs: the vivid primary cannot carry text on the light
+    // gradient band either — the AA link brown again.
+    --folder-link-active-color: #a65000;
+    --folder-link-hover-color: #a65000;
+
     // Shape tokens (rounded, friendly — no motion overrides:
     // the default easing keeps the theme calm and clear)
     --radius-sm: 0.375rem;
@@ -81,6 +91,15 @@
     --btn-secondary-border: #9c8a78;
     --btn-secondary-hover-bg: #ffedd5;
     --btn-secondary-hover-border: #e79920;
+    // Danger: rust instead of the cool #dc2626 fallback — vivid enough
+    // to match the theme's design intent, but tone-in-tone with the
+    // warm palette.
+    --btn-danger-bg: #b7410e;
+    --btn-danger-text: #ffffff;
+    --btn-danger-border: #b7410e;
+    --btn-danger-hover-bg: #9d380c;
+    --btn-danger-hover-border: #9d380c;
+    --btn-danger-hover-text: #ffffff;
 
     // Forms (borders and focus indicator meet the 3:1 non-text ratio)
     --input-bg: #ffffff;

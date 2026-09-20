@@ -17,18 +17,26 @@
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    color: var(--color-on-surface);
+    // The folder nav renders on the page band, not on a surface card: the band
+    // ink keeps dark-banded themes readable (6x7's --color-on-surface #333 was
+    // invisible on its dark background — and axe cannot catch that class of
+    // bug because the band is an image there).
+    color: var(--folder-link-color, var(--color-on-background, var(--color-on-surface)));
     text-decoration: none;
     border-bottom: 2px solid transparent;
     transition: all 0.2s ease;
 
     &:hover {
-        color: var(--color-primary);
+        // The hover pill uses the light --color-surface-variant tint, so themes
+        // whose vivid primary fails on it (6x7: 2.52:1) override this ink.
+        color: var(--folder-link-hover-color, var(--color-primary));
         background-color: var(--color-surface-variant);
     }
 
     &--active {
-        color: var(--color-primary);
+        // Themes whose content band is colored (e.g. skyblue) override this:
+        // --color-primary passes AA on surfaces but can fall short on the band.
+        color: var(--folder-link-active-color, var(--color-primary));
         border-bottom-color: var(--color-primary);
         font-weight: var(--font-semibold);
     }
@@ -150,12 +158,18 @@
         }
     }
 
+    // Info badge as a hairline outline pill: the surface-variant fill was
+    // indistinguishable from the card surface (a "fun match" flag users
+    // literally could not find). Transparent + 1px on-surface-variant border
+    // + on-surface text is quiet but perceivable on every theme.
     &--info {
-        background-color: var(--color-surface-variant);
-        color: var(--color-on-surface-variant);
+        background-color: transparent;
+        color: var(--color-on-surface);
+        border: 1px solid var(--color-on-surface-variant);
+        padding: calc(var(--space-1) + 1px) var(--space-2);
 
         &:hover {
-            background-color: var(--color-border);
+            background-color: var(--color-surface-variant);
             color: var(--color-on-surface);
         }
     }

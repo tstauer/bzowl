@@ -25,6 +25,15 @@
     --link-color: #a05e2c;
     --link-hover-color: #82471f;
 
+    // Accent text on the tinted match surfaces (winner chip / winner row):
+    // the amber #a05e2c passes on plain white but is only 4.18:1 on the
+    // #f3e8d2 tint — the darker hover step clears AA and stays in the family.
+    --match-chip-ink: #82471f;
+
+    // Message folder tabs: the active amber passes on the band (4.59:1) but
+    // the hover tint needs the darker step — same chip ink.
+    --folder-link-hover-color: #82471f;
+
     // Cards
     --card-bg: #fffaf0;
     --card-border-color: #e8dcc3;

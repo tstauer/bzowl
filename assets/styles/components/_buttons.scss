@@ -62,13 +62,15 @@
 }
 
 .btn--success {
-    background-color: var(--btn-success-bg, #16a34a);
+    // One step deeper than the classic #16a34a: white labels on it are only
+    // 3.3:1 — #15803d keeps the same green family at AA (5.0:1).
+    background-color: var(--btn-success-bg, #15803d);
     color: var(--btn-success-text, white);
-    border-color: var(--btn-success-border, #16a34a);
+    border-color: var(--btn-success-border, #15803d);
 
     &:hover:not(:disabled) {
-        background-color: var(--btn-success-hover-bg, #15803d);
-        border-color: var(--btn-success-hover-border, #15803d);
+        background-color: var(--btn-success-hover-bg, #166534);
+        border-color: var(--btn-success-hover-border, #166534);
         color: var(--btn-success-hover-text, white);
     }
 }

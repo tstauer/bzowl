@@ -6,9 +6,12 @@
     --color-on-surface: #1e293b;
     --color-surface-variant: #f8fafc;
     --color-on-surface-variant: #475569;
-    --color-primary: #0284c7;
+    // #0284c7 with white text is only 4.09:1 — below WCAG AA 4.5:1. #0369a1
+    // keeps the sky-blue identity at 5.93:1 and also serves as the inherited
+    // default for themes that do not override the accent.
+    --color-primary: #0369a1;
     --color-on-primary: white;
-    --color-primary-hover: #0369a1;
+    --color-primary-hover: #075985;
     --color-border: #cbd5e1;
     --color-outline: #0284c7;
 
@@ -38,16 +41,25 @@
     --table-caption-bg: #ffffff;
 
     // Buttons
-    --btn-primary-bg: #0284c7;
+    --btn-primary-bg: #0369a1;
     --btn-primary-text: white;
-    --btn-primary-border: #0284c7;
-    --btn-primary-hover-bg: #0369a1;
-    --btn-primary-hover-border: #0369a1;
+    --btn-primary-border: #0369a1;
+    --btn-primary-hover-bg: #075985;
+    --btn-primary-hover-border: #075985;
     --btn-secondary-bg: #ffffff;
     --btn-secondary-text: #1e293b;
     --btn-secondary-border: #cbd5e1;
     --btn-secondary-hover-bg: #f1f5f9;
     --btn-secondary-hover-border: #94a3b8;
+    // Danger: muted M3-style error red — the #dc2626 fallback vibrates
+    // against the sky blue background and falls short of the 3:1
+    // container/background guideline.
+    --btn-danger-bg: #b3261e;
+    --btn-danger-text: #ffffff;
+    --btn-danger-border: #b3261e;
+    --btn-danger-hover-bg: #8f1d17;
+    --btn-danger-hover-border: #8f1d17;
+    --btn-danger-hover-text: #ffffff;
 
     // Forms
     --input-bg: #ffffff;
@@ -65,10 +77,35 @@
     --nav-border-color: #cbd5e1;
     --nav-link-color: #1e293b;
     --nav-link-hover-bg: #f1f5f9;
-    --nav-link-hover-color: #0284c7;
-    --nav-link-active-bg: #0284c7;
+    --nav-link-hover-color: #0369a1;
+    --nav-link-active-bg: #0369a1;
     --nav-link-active-color: white;
+
+    // The message folder nav renders directly on the band, not on a surface
+    // card — see the skyblue-specific block at the end of this file for its
+    // active-tab ink.
 
     // Code
     --code-bg: rgba(0, 0, 0, 0.05);
+}
+
+// Band-specific inks for the sky-blue page band (#87ceeb). These deliberately
+// do NOT live in the :root defaults above: custom properties defined on :root
+// cascade into every theme, which would push skyblue's dark navy into themes
+// whose own accents fit their bands fine. This selector only matches an
+// explicitly selected skyblue — the default theme is snow, so the default
+// view renders data-theme="snow" and is intentionally not covered here.
+:root[data-theme="skyblue"] {
+    // Login/logout links sit on the band: the regular link blue is only 3.4:1
+    // there, so they need the dark band ink instead.
+    --nav-user-link-color: #0c4a6e;
+    --nav-user-link-hover-color: #082f49;
+
+    // Links outside the header that also render on the band (e.g. the user
+    // links in the match "last edited" note) need the same band ink.
+    --link-on-background-color: #0c4a6e;
+
+    // The active message folder tab renders directly on the band, not on a
+    // surface card — same reasoning as the nav user links.
+    --folder-link-active-color: #0c4a6e;
 }

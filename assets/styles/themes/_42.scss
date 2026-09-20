@@ -41,6 +41,15 @@
     --btn-secondary-hover-bg: #e5e5e5;
     --btn-secondary-hover-border: #ccc;
     --btn-secondary-hover-text: #333;
+    // Danger: on the dark body background the logic inverts (M3 dark
+    // pattern) — a lighter red fill with a dark label keeps both the
+    // 4.5:1 label contrast and the 3:1 container/background separation.
+    --btn-danger-bg: #f2555a;
+    --btn-danger-text: #3d0b0e;
+    --btn-danger-border: #f2555a;
+    --btn-danger-hover-bg: #f87171;
+    --btn-danger-hover-border: #f87171;
+    --btn-danger-hover-text: #3d0b0e;
 
     // Navigation — gray bar with the classic thick orange bottom border. The
     // current entry uses the original's black text plus a small orange underline,
@@ -68,6 +77,14 @@
     --nav-link-active-color: #000000;
     --nav-link-active-underline-color: #c84015;
     --nav-link-border-radius: 0;
+
+    // Message folder tabs sit on the dark band (unlike the gray nav bar): keep
+    // the white band ink for both states and mark the active tab by weight +
+    // the orange underline cue like the nav's active entry — the orange
+    // primary cannot carry text on the dark band (3.5:1). The hover pill is a
+    // light tint, so it takes the heritage hover orange instead.
+    --folder-link-active-color: #ffffff;
+    --folder-link-hover-color: #a33311;
 
     // Tables — the caption sits on the light table surface, so it must use
     // the dark on-surface text color, not the white --heading-color above.

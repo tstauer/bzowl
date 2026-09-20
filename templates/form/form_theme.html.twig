@@ -29,7 +29,11 @@
 {%- endblock textarea_widget -%}
 
 {%- block choice_widget_collapsed -%}
-    {% set attr = attr|merge({'class': (attr.class|default('') ~ ' form-select')|trim}) %}
+    {% if multiple -%}
+        {% set attr = attr|merge({'class': (attr.class|default('') ~ ' form-multiselect')|trim}) %}
+    {%- else -%}
+        {% set attr = attr|merge({'class': (attr.class|default('') ~ ' form-select')|trim}) %}
+    {%- endif -%}
     {{- parent() -}}
 {%- endblock choice_widget_collapsed -%}
 

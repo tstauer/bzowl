@@ -9,6 +9,11 @@
     --color-primary: #4a9eff;
     --color-on-primary: white;
     --color-primary-hover: #2b7fd9;
+
+    // Accent text on the tinted match surfaces (winner chip / winner row):
+    // the sky-blue #4a9eff is 2.52:1 on the #f5f5f5 tint. #0369a1 matches the
+    // links this theme inherits and passes AA on the tint.
+    --match-chip-ink: #0369a1;
     --color-border: #ddd;
     --color-outline: #4a9eff;
 
@@ -21,13 +26,35 @@
     --font-family: "Helvetica Neue", Arial, Helvetica, Geneva, sans-serif;
     --heading-color: #ffffff;
 
-    // Buttons (secondary buttons sit on light surfaces, so use dark-on-light colors)
-    --btn-secondary-bg: transparent;
+    // Buttons — light-filled components on the dark body, the same pattern as
+    // the active nav pill (#38bdf8 + dark ink). The inherited dark-blue
+    // primary paired a sub-AA white label (4.10:1 on #0284c7) with a hover
+    // fill (#0369a1) that sat at 2.14:1 against the #323333 band (below the
+    // 3:1 component-boundary rule), and the transparent secondary disappeared
+    // on the band entirely; dark ink on light fills keeps every label at AA.
+    // The darker border keeps the boundary at 3:1 against light card surfaces
+    // too, where the light fill alone would not separate.
+    --btn-primary-bg: #4a9eff;
+    --btn-primary-text: #0f172a;
+    --btn-primary-border: #2b7fd9;
+    --btn-primary-hover-bg: #38bdf8;
+    --btn-primary-hover-border: #2b7fd9;
+    --btn-primary-hover-text: #0f172a;
+    --btn-secondary-bg: #ffffff;
     --btn-secondary-text: #333;
     --btn-secondary-border: #ccc;
     --btn-secondary-hover-bg: #eaf3ff;
     --btn-secondary-hover-border: #4a9eff;
-    --btn-secondary-hover-text: #2b7fd9;
+    --btn-secondary-hover-text: #0369a1;
+    // Danger: on the dark body background the logic inverts (M3 dark
+    // pattern) — a lighter red fill with a dark label keeps both the
+    // 4.5:1 label contrast and the 3:1 container/background separation.
+    --btn-danger-bg: #f2555a;
+    --btn-danger-text: #3d0b0e;
+    --btn-danger-border: #f2555a;
+    --btn-danger-hover-bg: #f87171;
+    --btn-danger-hover-border: #f87171;
+    --btn-danger-hover-text: #3d0b0e;
 
     // Navigation
     --nav-border-color: #ddd;
@@ -38,6 +65,14 @@
     --nav-link-active-color: #0f172a;
     --nav-user-link-color: #7dd3fc;
     --nav-user-link-hover-color: #bae6fd;
+
+    // Message folder tabs (Inbox/Sent) sit on the dark band: band ink for the
+    // inactive tabs (the surface gray was invisible on the dark background
+    // image), the bright sky blue for the active one, and dark ink for the
+    // light hover pill.
+    --folder-link-color: #e2e8f0;
+    --folder-link-active-color: #7dd3fc;
+    --folder-link-hover-color: #0369a1;
 
     // Tables — the caption sits on the light table surface, so it must use
     // the dark on-surface text color, not the white --heading-color above.

@@ -50,6 +50,26 @@
     }
 }
 
+// Flush body: full-bleed content (typically a table) runs edge to edge, so a
+// table head sits directly under the card header instead of floating inside
+// the body padding with a second, competing header band.
+.card__body--flush {
+    padding: 0;
+
+    // Base (mobile): a responsive table stacks its rows into separate cards,
+    // which need breathing room from the card edge again.
+    &:has(.table--responsive) {
+        padding: var(--space-4);
+        padding-block-end: 0;
+    }
+
+    @media (min-width: 641px) {
+        &:has(.table--responsive) {
+            padding: 0;
+        }
+    }
+}
+
 .card__footer {
     // Meta/byline strip: tighter than header and body so it reads as a
     // lightweight footnote bar rather than a fourth content region.

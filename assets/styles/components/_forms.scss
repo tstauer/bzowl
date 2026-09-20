@@ -12,6 +12,7 @@
 
 .form-input,
 .form-textarea,
+.form-multiselect,
 .form-select {
     display: block;
     width: 100%;
@@ -57,11 +58,26 @@
 
 .form-select {
     cursor: pointer;
+    // TODO: Switch to `appearance: base-select` once cross-browser support lands
+    // (currently Chromium-only), then the background-image chevron workaround can go.
+    appearance: none;
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
     background-position: right var(--space-3) center;
     background-repeat: no-repeat;
     background-size: 1.5em 1.5em;
     padding-inline-end: var(--space-8);
+}
+
+// Multi-selects render as listboxes: no dropdown chevron, no extra trailing
+// padding, and taller than a single-line control so several options are visible.
+.form-multiselect {
+    block-size: 10rem;
+    padding: var(--space-2);
+
+    option {
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-sm);
+    }
 }
 
 .form-checkbox,
