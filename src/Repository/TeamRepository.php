@@ -19,7 +19,9 @@ class TeamRepository extends ServiceEntityRepository
 
     public function findAllActive(): array
     {
-        return $this->findBy(['isDeactivated' => false], ['score' => 'DESC']);
+        // Alphabetical base order; TeamService re-sorts by the derived current
+        // rating (the score column is no longer read from the team table).
+        return $this->findBy(['isDeactivated' => false], ['name' => 'ASC']);
     }
 
     public function findAllDeactivated(): array

@@ -26,6 +26,7 @@ final readonly class TeamService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
+        private EloCalculator $eloCalculator,
         private MatchResultRepository $matchResultRepository,
         private TeamRepository $repository,
         private Security $security,
@@ -208,11 +209,27 @@ final readonly class TeamService
             ]);
         }
 
+        $score = $teamEntity->id !== null
+            ? $this->matchResultRepository->findLatestRatingForTeam($teamEntity->id)
+            : null;
+
+        return $this->buildViewData($teamEntity, $members, $score);
+    }
+
+    /**
+     * @param list<TeamMemberViewData>|null $members
+     */
+    private function buildViewData(TeamEntity $teamEntity, ?array $members, ?int $latestRating): TeamViewData
+    {
+        // The displayed score is derived from the match history (the source of
+        // truth), never from the denormalized TeamEntity::$score column.
+        $score = $latestRating ?? $this->eloCalculator->getDefaultRating();
+
         return new TeamViewData(
             $teamEntity->id,
             $teamEntity->name,
             $this->computeActivity($teamEntity),
-            $teamEntity->score,
+            $score,
             $teamEntity->members->count(),
             $teamEntity->owner?->username ?? 'team with no owner',
             $teamEntity->logoUrl,
@@ -230,11 +247,18 @@ final readonly class TeamService
     public function getListViewData(): array
     {
         $teams = $this->repository->findAllActive();
+        $ratings = $this->matchResultRepository->findLatestRatingsPerTeam();
 
-        return array_map(
-            fn(TeamEntity $team) => $this->getViewData($team, false),
+        $list = array_map(
+            fn(TeamEntity $team) => $this->buildViewData($team, null, $ratings[$team->id] ?? null),
             $teams
         );
+
+        // The league table is ordered by current rating; usort is stable, so teams
+        // with equal ratings keep the alphabetical base order from the repository.
+        usort($list, static fn(TeamViewData $a, TeamViewData $b): int => $b->score <=> $a->score);
+
+        return $list;
     }
 
     public function hasDeactivatedTeams(): bool

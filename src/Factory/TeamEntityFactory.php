@@ -26,7 +26,6 @@ final class TeamEntityFactory extends PersistentObjectFactory
             'name' => substr(self::faker()->unique()->company(), 0, 30),
             'description' => substr(self::faker()->paragraph(), 0, 250),
             'rawDescription' => self::faker()->paragraph(),
-            'score' => 1200,
             'isPubliclyJoinable' => true,
             'created' => DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
             'isDeactivated' => false,

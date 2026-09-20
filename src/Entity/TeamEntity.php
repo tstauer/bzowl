@@ -15,8 +15,6 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'bzowl_team')]
 class TeamEntity
 {
-    private const int DEFAULT_SCORE = 1200;
-
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -31,9 +29,6 @@ class TeamEntity
 
     #[ORM\OneToMany(targetEntity: UserEntity::class, mappedBy: 'team')]
     public Collection $members;
-
-    #[ORM\Column()]
-    public int $score = self::DEFAULT_SCORE;
 
     #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'team')]
     public Collection $matchHistory;
