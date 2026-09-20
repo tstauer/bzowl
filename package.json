@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Playwright E2E tests for BZOWL",
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.43.0",
     "@types/node": "^20.0.0"
   },

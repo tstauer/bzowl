@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\Enum\PermissionEnum;
 use App\Factory\UserEntityFactory;
 use Zenstruck\Foundry\Story;
 
@@ -15,7 +16,7 @@ final class DefaultUsersStory extends Story
         UserEntityFactory::createOne([
             'username' => 'admin',
             'password' => 'admin',
-            'roles' => ['ROLE_ADMIN'],
+            'roles' => [PermissionEnum::ROLE_ADMIN->value],
         ]);
 
         // 2. Create a standard test user with a known password
@@ -29,6 +30,110 @@ final class DefaultUsersStory extends Story
             'bzbbId' => '1194',
             'username' => 'ts',
             'password' => 'test',
+        ]);
+
+        // E2E personas for the test-only login (/login/test/{username}): the
+        // Playwright suite logs in as these users to exercise the
+        // permission-gated GUI areas. The permission lists deliberately pin
+        // what each persona can do instead of deriving them from
+        // $groupConfiguration (config/services.yaml): E2E specs must stay
+        // stable when the BZBB group mapping is re-tuned.
+        self::createPersona('referee', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_REFEREE->value], [
+            PermissionEnum::SERVER_VIEW->value,
+            PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::MATCH_CREATE->value,
+            PermissionEnum::MATCH_EDIT->value,
+            PermissionEnum::MATCH_DELETE->value,
+            PermissionEnum::MESSAGE_VIEW->value,
+            PermissionEnum::MESSAGE_CREATE->value,
+            PermissionEnum::MESSAGE_DELETE->value,
+            PermissionEnum::TEAM_VIEW->value,
+            PermissionEnum::TEAM_CREATE->value,
+            PermissionEnum::TEAM_EDIT->value,
+            PermissionEnum::TEAM_JOIN->value,
+            PermissionEnum::TEAM_LEAVE->value,
+            PermissionEnum::TEAM_DEACTIVATE->value,
+            PermissionEnum::TEAM_DELETE->value,
+            PermissionEnum::TEAM_INVITATION_VIEW->value,
+            PermissionEnum::TEAM_INVITE_CREATE->value,
+            PermissionEnum::TEAM_INVITATION_REVOKE->value,
+            PermissionEnum::USER_VIEW->value,
+            PermissionEnum::USER_EDIT->value,
+            PermissionEnum::USER_DELETE->value,
+        ]);
+
+        self::createPersona('player', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+            PermissionEnum::SERVER_VIEW->value,
+            PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::MESSAGE_VIEW->value,
+            PermissionEnum::MESSAGE_CREATE->value,
+            PermissionEnum::MESSAGE_DELETE->value,
+            PermissionEnum::TEAM_VIEW->value,
+            PermissionEnum::TEAM_CREATE->value,
+            PermissionEnum::TEAM_JOIN->value,
+            PermissionEnum::TEAM_LEAVE->value,
+            PermissionEnum::TEAM_INVITATION_VIEW->value,
+            PermissionEnum::TEAM_INVITE_CREATE->value,
+            PermissionEnum::TEAM_INVITATION_REVOKE->value,
+            PermissionEnum::USER_VIEW->value,
+            PermissionEnum::USER_EDIT->value,
+        ]);
+
+        // Teamless verified player dedicated to specs that MUTATE shared dev
+        // state (team create/delete). The suite runs parallel workers against
+        // the persistent dev database, so a mutating spec must not race other
+        // specs through the same persona: while this user briefly owns a team,
+        // team-creation 403s and message lists hit stale team references.
+        // Every other persona stays mutation-free.
+        self::createPersona('teamleader', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+            PermissionEnum::SERVER_VIEW->value,
+            PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::MESSAGE_VIEW->value,
+            PermissionEnum::TEAM_VIEW->value,
+            PermissionEnum::TEAM_CREATE->value,
+            PermissionEnum::TEAM_EDIT->value,
+            PermissionEnum::TEAM_JOIN->value,
+            PermissionEnum::TEAM_LEAVE->value,
+            PermissionEnum::TEAM_DEACTIVATE->value,
+            PermissionEnum::TEAM_DELETE->value,
+            PermissionEnum::USER_VIEW->value,
+        ]);
+
+        // Second verified player so message flows have a real sender/recipient
+        // pair; both roles mirror the 'player' persona.
+        self::createPersona('player2', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+            PermissionEnum::SERVER_VIEW->value,
+            PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::MESSAGE_VIEW->value,
+            PermissionEnum::MESSAGE_CREATE->value,
+            PermissionEnum::MESSAGE_DELETE->value,
+            PermissionEnum::TEAM_VIEW->value,
+            PermissionEnum::TEAM_CREATE->value,
+            PermissionEnum::TEAM_JOIN->value,
+            PermissionEnum::TEAM_LEAVE->value,
+            PermissionEnum::TEAM_INVITATION_VIEW->value,
+            PermissionEnum::TEAM_INVITE_CREATE->value,
+            PermissionEnum::TEAM_INVITATION_REVOKE->value,
+            PermissionEnum::USER_VIEW->value,
+            PermissionEnum::USER_EDIT->value,
+        ]);
+    }
+
+    /**
+     * Persona users are fixture data for the E2E suite, not login accounts: the
+     * test login path authenticates by username, so no password is stored —
+     * mirroring real BZBB users whose credentials live externally.
+     *
+     * @param list<string> $roles
+     * @param list<string> $permissions
+     */
+    private static function createPersona(string $username, array $roles, array $permissions): void
+    {
+        UserEntityFactory::createOne([
+            'username' => $username,
+            'password' => null,
+            'roles' => $roles,
+            'permissions' => $permissions,
         ]);
     }
 }
