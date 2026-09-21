@@ -12,7 +12,7 @@
                 {{ form_widget(form) }}
                 <div class="form-actions">
                     <button type="submit" class="btn btn--primary">{{ 'common.action.save_changes'|trans }}</button>
-                    <a href="{{ path('app_user_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                    <a href="{{ path('app_user_show', {id: user.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>

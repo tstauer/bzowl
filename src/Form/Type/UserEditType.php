@@ -76,15 +76,15 @@ final class UserEditType extends AbstractType
             'mapped' => false,
             'required' => false,
             'constraints' => [
-                new File([
-                    'maxSize' => '2M',
-                    'mimeTypes' => [
+                new File(
+                    maxSize: '2M',
+                    mimeTypes: [
                         'image/jpeg',
                         'image/png',
                         'image/webp',
                     ],
-                    'mimeTypesMessage' => 'Please upload a valid image (JPEG, PNG, WEBP)',
-                ])
+                    mimeTypesMessage: 'Please upload a valid image (JPEG, PNG, WEBP)',
+                )
             ],
         ]);
 

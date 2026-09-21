@@ -12,7 +12,11 @@
                 {{ form_widget(form) }}
                 <div class="form-actions">
                     <button type="submit" class="btn btn--primary">{{ 'message.action.create'|trans }}</button>
-                    <a href="{{ path('app_team_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                    {% if originalMessage ?? false %}
+                        <a href="{{ path('app_message_show', {id: originalMessage.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                    {% else %}
+                        <a href="{{ path('app_message_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                    {% endif %}
                 </div>
             {{ form_end(form) }}
         </div>

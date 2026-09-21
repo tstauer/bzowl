@@ -146,6 +146,7 @@ final class TeamController extends AbstractController
 
         return $this->render('pages/team/edit.html.twig', [
             'form' => $form,
+            'team' => $this->teamService->getViewData($teamEntity, false),
         ]);
     }
 
@@ -173,7 +174,7 @@ final class TeamController extends AbstractController
             return $this->redirectToRoute('app_team_list');
         }
 
-        return $this->render('pages/team/delete.html.twig', [
+        return $this->render('pages/team/deactivate.html.twig', [
             'form' => $form,
             'team' => $teamView,
         ]);
@@ -206,9 +207,6 @@ final class TeamController extends AbstractController
         return $this->render('pages/team/delete.html.twig', [
             'form' => $form,
             'team' => $teamView,
-            'actionLabel' => 'Delete',
-            'actionVerb' => 'delete',
-            'actionReason' => 'This team has no matches yet and will be permanently deleted.',
         ]);
     }
 

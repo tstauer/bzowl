@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application;
+
+use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
+use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
+use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Team form pages (edit / deactivate / delete): cancel returns to the team
+ * detail page the flow was entered from, and the deactivate page carries its
+ * own copy. The delete and deactivate routes redirect into each other
+ * depending on match history, so the two flows must stay distinguishable on
+ * screen — the pre-split deactivate page showed "Delete team" copy,
+ * including a "cannot be undone" claim that is false for a deactivation.
+ */
+final class TeamFormPageTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        // One kernel (and DBAL connection) across requests: the entities
+        // created below live only inside the transaction rolled back on
+        // teardown, so the fixture data other tests discover stays untouched.
+        $this->client->disableReboot();
+        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->entityManager->rollback();
+        $this->entityManager->close();
+        parent::tearDown();
+    }
+
+    public function testCancelOnTeamEditReturnsToTeamShow(): void
+    {
+        $team = $this->persistTeamOwnedBy('teamleader');
+
+        $this->logInAsFixturePersona('teamleader');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
+
+        self::assertResponseIsSuccessful();
+        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        self::assertCount(1, $cancelLink);
+        self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
+    }
+
+    public function testCancelOnTeamDeleteReturnsToTeamShow(): void
+    {
+        $team = $this->persistTeamOwnedBy('teamleader');
+
+        $this->logInAsFixturePersona('teamleader');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/delete', $team->id));
+
+        // Only teams without match history reach this page (the deactivate
+        // route is its counterpart for teams with history), so the copy must
+        // stay delete-specific here.
+        self::assertResponseIsSuccessful();
+        self::assertSame('Delete team from the list', trim($crawler->filter('h1')->text()));
+        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        self::assertCount(1, $cancelLink);
+        self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
+    }
+
+    public function testTeamDeactivatePageCarriesDeactivateCopy(): void
+    {
+        $team = $this->persistTeamOwnedBy('teamleader');
+        $this->persistMatchFor($team);
+
+        $this->logInAsFixturePersona('teamleader');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/deactivate', $team->id));
+
+        // Match history routes this flow to the deactivate page — with its
+        // own heading, button, and cancel target, not the delete page's copy.
+        self::assertResponseIsSuccessful();
+        self::assertSame('Deactivate team from the list', trim($crawler->filter('h1')->text()));
+        self::assertSame('Deactivate team', trim($crawler->filter('.form-actions button.btn--danger')->text()));
+        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        self::assertCount(1, $cancelLink);
+        self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
+    }
+
+    private function persistTeamOwnedBy(string $personaName): TeamEntity
+    {
+        $team = new TeamEntity($this->fixturePersona($personaName));
+        $team->name = 'team-form-page-test-' . bin2hex(random_bytes(6));
+
+        $this->entityManager->persist($team);
+        $this->entityManager->flush();
+
+        return $team;
+    }
+
+    /**
+     * Minimal match history entry: one result row for the team is enough for
+     * hasMatches() to route the flow to the deactivate page.
+     */
+    private function persistMatchFor(TeamEntity $team): void
+    {
+        $match = new MatchEntity();
+        $result = new MatchResultEntity();
+        $result->team = $team;
+        $match->addResult($result);
+
+        $this->entityManager->persist($match);
+        $this->entityManager->flush();
+    }
+
+    private function fixturePersona(string $username): UserEntity
+    {
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => $username]);
+        self::assertNotNull($user, sprintf('The test database must contain the fixture persona "%s" (DefaultUsersStory).', $username));
+
+        return $user;
+    }
+
+    private function logInAsFixturePersona(string $username): void
+    {
+        $this->client->request('GET', '/login/test/' . $username);
+        self::assertResponseRedirects('/');
+        $this->client->followRedirect();
+    }
+}

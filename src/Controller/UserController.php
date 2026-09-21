@@ -98,6 +98,7 @@ final class UserController extends AbstractController
 
         return $this->render('pages/user/edit.html.twig', [
             'form' => $form,
+            'user' => $editedUser,
         ]);
     }
 
@@ -118,6 +119,7 @@ final class UserController extends AbstractController
 
         return $this->render('pages/user/delete.html.twig', [
             'form' => $form,
+            'user' => $userEntity,
         ]);
     }
 
