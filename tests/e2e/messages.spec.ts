@@ -6,7 +6,11 @@ import { loginAs } from './helpers/auth';
 // regression here fails the suite instead of silently stranding players.
 test('A player can send a private message and the recipient can read it', async ({ page }) => {
   const subject = `E2E test message ${Date.now()}`;
-  const content = 'Written by the Playwright E2E suite.';
+  // Two lines: the body renders typed whitespace via `white-space: pre-wrap`,
+  // so the spec pins exactly one rendered break per typed newline - free of
+  // template indent around the tag and of the doubled breaks that a `nl2br`
+  // regression would add on top of pre-wrap.
+  const content = 'Written by the Playwright E2E suite.\nWith a second line rendered as typed.';
 
   // Sender: compose and send the message.
   await loginAs(page, 'player');
@@ -19,7 +23,7 @@ test('A player can send a private message and the recipient can read it', async 
 
   // Sending redirects to the message view page with the fresh content.
   await expect(page.locator('.message-view__subject')).toContainText(subject);
-  await expect(page.locator('.message-view__body')).toContainText(content);
+  expect(await page.locator('.message-view__body').innerText()).toBe(content);
 
   // Recipient: the message arrives in the inbox and stays readable end to end.
   await loginAs(page, 'player2');
@@ -32,5 +36,5 @@ test('A player can send a private message and the recipient can read it', async 
   await expect(page.locator('.message-view__subject')).toContainText(subject);
   await expect(page.locator('.message-view__author')).toContainText('player');
   await expect(page.locator('.message-view__recipient-list')).toContainText('player2');
-  await expect(page.locator('.message-view__body')).toContainText(content);
+  expect(await page.locator('.message-view__body').innerText()).toBe(content);
 });
