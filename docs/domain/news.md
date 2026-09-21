@@ -36,9 +36,15 @@ Navigation: the main nav in `templates/base.html.twig` includes a public "News" 
 | Route                | Name              | Permission (`PermissionEnum`)          |
 |----------------------|-------------------|----------------------------------------|
 | `GET /news`          | `app_news_list`   | public                                 |
+| `GET /news/{id}`     | `app_news_show`   | public (`{id}` constrained to `\d+`)   |
 | `/news/add`          | `app_news_add`    | `NEWS_ADD` (`allow_add_news`)          |
 | `/news/{id}/edit`    | `app_news_edit`   | `NEWS_EDIT` (`allow_edit_news`)        |
 | `/news/{id}/delete`  | `app_news_delete` | `NEWS_DELETE` (`allow_delete_news`)    |
+
+The show page is the entry's permalink: list titles link to it, it carries a
+self-referencing `<link rel="canonical">` (via the `meta` block in `base.html.twig`),
+and it hosts the management actions — edit/delete buttons appear only there, not on
+the full-text list.
 
 `NEWS_SET_AUTHOR` (`allow_set_different_news_author`) exposes the `authorOverride`
 field in `NewsEditType` (option `allow_author_override`). Permission names match the
@@ -52,7 +58,7 @@ The legacy `newsSystem` CMS addon path forwards to `NewsController::index`
 
 - `src/Form/Type/NewsEditType.php` (title, rawContent, optional authorOverride)
 - `src/Form/Type/NewsDeleteType.php` (confirmation only)
-- `templates/pages/news/{list,add,edit,delete}.html.twig`
+- `templates/pages/news/{list,show,add,edit,delete}.html.twig`
 
 ## Legacy data import
 

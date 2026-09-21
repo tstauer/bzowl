@@ -27,6 +27,19 @@ final class NewsController extends AbstractController
         return $this->render('pages/news/list.html.twig', [
             'entries' => $newsRepository->findLatestByPage(self::DEFAULT_PAGE),
             'canAdd' => $this->isGranted(PermissionEnum::NEWS_ADD->value),
+        ]);
+    }
+
+    #[Route('/news/{id}', name: 'app_news_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function show(NewsRepository $newsRepository, int $id): Response
+    {
+        $news = $newsRepository->find($id);
+        if (!$news) {
+            throw $this->createNotFoundException('News entry not found.');
+        }
+
+        return $this->render('pages/news/show.html.twig', [
+            'entry' => $news,
             'canEdit' => $this->isGranted(PermissionEnum::NEWS_EDIT->value),
             'canDelete' => $this->isGranted(PermissionEnum::NEWS_DELETE->value),
         ]);

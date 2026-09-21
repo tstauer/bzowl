@@ -20,8 +20,8 @@ const surfaces: Array<{ label: string; path: string; persona?: string; followFir
     { label: 'messages', path: '/messages', persona: 'player' },
     // The match detail page is the densest styled surface in the app (summary
     // card, ranked results, rating column). Its id depends on fixture data, so
-    // every theme follows the first "View" link from the match list — the
-    // /matches/ prefix keeps team-show links out of the selector.
+    // every theme follows the first match link (the linked timestamp) from the
+    // match list — the /matches/ prefix keeps team-show links out of the selector.
     { label: 'match-show', path: '/matches', followFirstMatch: true },
 ];
 

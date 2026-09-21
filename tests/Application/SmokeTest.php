@@ -42,5 +42,8 @@ class SmokeTest extends WebTestCase
         yield 'Users list' => ['/users'];
         yield 'Matches list' => ['/matches'];
         yield 'News list' => ['/news'];
+        // Existing entry renders (200), missing id answers 404 — both are fine here,
+        // this test only guards against server errors.
+        yield 'News show' => ['/news/1'];
     }
 }

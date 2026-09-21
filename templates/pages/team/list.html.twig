@@ -13,7 +13,10 @@
     </div>
 
     {% if activeTeams %}
-        {% set showActions = activeTeams|filter(t => t.canEdit or t.canDelete or t.canDeactivate or (isTeamless and t.isPubliclyJoinable))|length > 0 %}
+        {# The actions column exists only for the contextual Join action offered to
+           teamless players. Management actions (edit/deactivate/delete) live on the
+           team detail page, reachable via the linked team name. #}
+        {% set showActions = isTeamless and activeTeams|filter(t => t.isPubliclyJoinable)|length > 0 %}
         <div class="table-wrapper">
             <table class="table table--responsive table--striped">
                 <caption>{{ 'team.title.active'|trans }}</caption>
@@ -40,18 +43,6 @@
                                 <div class="table__actions">
                                     {% if isTeamless and team.isPubliclyJoinable %}
                                         <a href="{{ path('app_team_join', {'id': team.id}) }}" class="btn btn--sm btn--success">{{ 'common.action.join'|trans }}</a>
-                                    {% endif %}
-                                    {% if team.canEdit %}
-                                        <a href="{{ path('app_team_edit', {'id': team.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.edit'|trans }}</a>
-                                    {% endif %}
-                                    {% if team.hasMatches %}
-                                        {% if team.canDeactivate %}
-                                            <a href="{{ path('app_team_deactivate', {'id': team.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.deactivate'|trans }}</a>
-                                        {% endif %}
-                                    {% else %}
-                                        {% if team.canDelete %}
-                                            <a href="{{ path('app_team_delete', {'id': team.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.delete'|trans }}</a>
-                                        {% endif %}
                                     {% endif %}
                                 </div>
                             </td>

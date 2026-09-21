@@ -17,20 +17,10 @@
         {% for entry in entries %}
             <article class="card mb-6">
                 <div class="card__header">
-                    <h2 class="card__title">{{ entry.title }}</h2>
+                    <h2 class="card__title"><a href="{{ path('app_news_show', {'id': entry.id}) }}">{{ entry.title }}</a></h2>
                 </div>
                 <div class="card__body">
                     {{ entry.content|raw }}
-                    {% if canEdit or canDelete %}
-                        <div class="form-actions">
-                            {% if canEdit %}
-                                <a href="{{ path('app_news_edit', {'id': entry.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.edit'|trans }}</a>
-                            {% endif %}
-                            {% if canDelete %}
-                                <a href="{{ path('app_news_delete', {'id': entry.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.delete'|trans }}</a>
-                            {% endif %}
-                        </div>
-                    {% endif %}
                 </div>
                 <div class="card__footer">
                     <small class="text-muted">

@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ entry.title }}{% endblock %}
+
+{# Self-referencing canonical: the entry's permalink is the authoritative URL,
+   the full-text list at /news is its archive view. #}
+{% block meta %}<link rel="canonical" href="{{ url('app_news_show', {'id': entry.id}) }}">{% endblock %}
+
+{% block content %}
+    <div class="flex gap-3 mb-6">
+        <a href="{{ path('app_news_list') }}" class="btn btn--secondary">{{ 'news.action.back_to_list'|trans }}</a>
+        {% if canEdit %}
+            <a class="btn btn--secondary" href="{{ path('app_news_edit', {'id': entry.id}) }}">{{ 'common.action.edit'|trans }}</a>
+        {% endif %}
+        {% if canDelete %}
+            <a class="btn btn--danger" href="{{ path('app_news_delete', {'id': entry.id}) }}">{{ 'common.action.delete'|trans }}</a>
+        {% endif %}
+    </div>
+
+    <article class="card">
+        <div class="card__header">
+            <h1 class="card__title">{{ entry.title }}</h1>
+        </div>
+        <div class="card__body">
+            {{ entry.content|raw }}
+        </div>
+        <div class="card__footer">
+            <small class="text-muted">
+                {{ 'news.label.posted_by'|trans({'author': entry.authorName, 'date': entry.createdAt|date('Y-m-d H:i')}) }}
+            </small>
+        </div>
+    </article>
+{% endblock %}

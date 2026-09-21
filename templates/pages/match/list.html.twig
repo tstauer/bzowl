@@ -18,13 +18,14 @@
                     <th>{{ 'common.label.date'|trans }}</th>
                     <th>{{ 'team.label.teams'|trans }}</th>
                     <th>{{ 'match.label.score'|trans }}</th>
-                    <th>{{ 'common.label.actions'|trans }}</th>
                 </tr>
                 </thead>
                 <tbody>
                 {% for match in matches %}
                     <tr>
-                        <td data-label="Date">{{ match.timestamp|date('Y-m-d H:i') }}</td>
+                        {# Table convention (like team/user lists): the row's identifier —
+                           here the timestamp — links to the detail page; no View button. #}
+                        <td data-label="Date"><a href="{{ path('app_match_show', {'id': match.id}) }}">{{ match.timestamp|date('Y-m-d H:i') }}</a></td>
                         <td data-label="Teams">
                             {% for result in match.matchResults %}
                                 <a href="{{ path('app_team_show', {'id': result.teamId}) }}">
@@ -39,9 +40,6 @@
                                 {% if not loop.last %}<span class="match-score__separator" aria-hidden="true">&ndash;</span>{% endif %}
                             {% endfor %}
                             {% if not match.rated %}<span class="badge badge--info">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
-                        </td>
-                        <td>
-                            <a href="{{ path('app_match_show', {'id': match.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.view'|trans }}</a>
                         </td>
                     </tr>
                 {% endfor %}
