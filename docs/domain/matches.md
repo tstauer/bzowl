@@ -76,10 +76,12 @@ A `final readonly` service implementing the ELO rating algorithm:
 - **Duration adjustment**: the change scales proportionally to the match length —
   `minutes / fullScoreDuration` (default 30 min), deliberately uncapped so longer
   matches score more (20 min ⇒ 2/3, 45 min ⇒ 1.5×); applied before rounding
-- **Rounding** (rule adopted 2026-09): any non-zero expectation gap moves the
-  rating by at least one point; other fractional changes are truncated toward
-  zero (-3.7 becomes -3, 48.1 becomes 48). Replaces the legacy `floor()` rule,
-  which could round an expected win down to a zero change
+- **Rounding** (rule adopted 2026-09-22): changes round to the nearest integer
+  (0.5 away from zero), so the applied change stays within half a point of the
+  ideal (unrounded) value; any non-zero expectation gap still moves the
+  rating by at least one point, so an expected win can never yield zero.
+  Replaces the truncation rule (which shrunk every exchange toward zero) and
+  the legacy `floor()` rule (which could round an expected win down to zero)
 - **Default rating**: 1200 by default
 
 Public API:
@@ -154,6 +156,12 @@ are skipped and their stale ratings cleared, so a type change to `fun` heals
 the chain automatically. The replay only mutates entities in memory — the
 caller flushes, keeping each write in a single transaction.
 
+`app:rating:replay` (`src/Command/RatingReplayCommand.php`) exposes the full
+chain replay as a console command: it recomputes every stored rating from the
+earliest match (`MatchRepository::findFirst()`), so a league-rule change
+(rounding, K-factor, divisor, duration, default rating) can be applied
+retroactively to the recorded history.
+
 ### MatchTypeEnum (`src/Enum/MatchTypeEnum.php`)
 
 String-backed (`official` / `fun`) — the backed values are stable storage
@@ -199,7 +207,8 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Service/MatchRanking.php`
 - `src/Service/MatchRatingService.php`
 - `src/Service/MatchService.php`
-- `src/Repository/MatchRepository.php` (replay window `findPlayedFrom()`)
+- `src/Command/RatingReplayCommand.php`
+- `src/Repository/MatchRepository.php` (replay window `findPlayedFrom()`, `findFirst()`)
 - `src/Controller/MatchController.php`
 - `src/EntityListener/MatchEntityListener.php`
 - `src/Security/MatchVoter.php`

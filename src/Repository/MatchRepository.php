@@ -33,6 +33,22 @@ class MatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * The earliest recorded match, the starting point for a full-chain replay
+     * (app:rating:replay), or null when the league has no matches.
+     */
+    public function findFirst(): ?MatchEntity
+    {
+        $matches = $this->createQueryBuilder('m')
+            ->orderBy('m.timestamp', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getResult();
+
+        return $matches[0] ?? null;
+    }
+
+    /**
      * The replay window: every match with results played at or after a point in
      * time, in the order the rating replay consumes it — chronological, ties
      * broken by recording order. Fun matches are included on purpose: the replay

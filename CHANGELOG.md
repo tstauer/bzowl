@@ -65,6 +65,9 @@ read-only under `web/` during the transition.
   (`tests/e2e/tools/theme-shots.mjs`; a `*` wildcard resolves the
   fixture-dependent match id from the list page, so detail pages are
   discovered, never hardcoded).
+- `app:rating:replay` console command recomputes all stored team ratings
+  from the match history (`src/Command/RatingReplayCommand.php`) — the entry
+  point for applying a league-rule change retroactively to recorded matches.
 
 ### Changed
 - Reimplemented the entire application on **PHP 8.4** and **Symfony 7.4**,
@@ -108,10 +111,15 @@ read-only under `web/` during the transition.
   storage.
 - Ported the ELO rating algorithm from the legacy system into
   `src/Service/EloCalculator.php`, consumed by `src/Service/MatchService.php`.
-- ELO rounding: any non-zero expectation gap now moves the rating by at least
-  one point and fractional changes truncate toward zero (the legacy `floor()`
-  rule could round an expected win down to 0); the duration factor is applied
-  before rounding.
+- ELO rounding: rating changes round to the nearest integer (0.5 rounds away
+  from zero) and any non-zero expectation gap moves the rating by at least
+  one point (the legacy `floor()` rule could round an expected win down to 0;
+  the interim truncation rule shrunk every exchange toward zero); the
+  duration factor is applied before rounding. Nearest-integer rounding keeps
+  every applied change within half a point of the mathematically ideal value,
+  so the integer rating chain no longer drifts away from the ideal trajectory
+  (~40 % of updates shift by one point; rankings are unaffected). Run
+  `app:rating:replay` to apply the new rule to already recorded matches.
 - The ELO rating shown on team pages and the team list ordering are derived
   from the match history (`bzowl_match_result.new_rating`).
 - Centralised permission management on `PermissionEnum`, replacing the

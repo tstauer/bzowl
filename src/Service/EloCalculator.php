@@ -10,15 +10,15 @@ use DateInterval;
 /**
  * ELO Rating Calculator for team matches
  *
- * Algorithm ported from the legacy system, rounding rule adopted 2026-09:
+ * Algorithm ported from the legacy system, rounding rule adopted 2026-09-22:
  * - Win probability: prob = 1.0 / (1 + 10^((ratingB - ratingA) / ratingDivisor))
  * - Score: 1 for win, 0.5 for draw, 0 for loss (shared rule: MatchOutcomeEnum)
  * - Rating change: diff = kFactor * (score - prob)
  * - Duration adjustment: the change scales proportionally to the match length
  *   relative to the configured full-score duration (applied before rounding)
- * - Rounding: any non-zero expectation gap moves the rating by at least one
- *   point; other fractional changes are truncated toward zero (-3.7 becomes -3,
- *   48.1 becomes 48)
+ * - Rounding: changes round to the nearest integer (0.5 away from zero), so
+ *   the applied change never deviates more than half a point from the ideal
+ *   value; any non-zero expectation gap moves the rating by at least one point
  * - New ratings: ratingA = oldA + diff, ratingB = oldB - diff
  *
  * All league constants live in EloParameters (wired in config/services.yaml).
@@ -69,9 +69,13 @@ final readonly class EloCalculator
     }
 
     /**
-     * A match with an expectation gap always moves the rating by at least one
-     * point, so an expected win cannot yield a zero change. Larger changes are
-     * truncated toward zero (never inflated by rounding).
+     * Rounds to the nearest integer (0.5 rounds away from zero) with a
+     * one-point minimum for non-zero changes: an expected win can never yield
+     * a zero change, and even the shortest rated match moves the rating.
+     * Nearest-integer rounding keeps the applied change within half a point
+     * of the ideal (unrounded) change — the previous truncation rule shrunk
+     * every exchange toward zero, which drifted the integer ratings away
+     * from the ideal trajectory.
      */
     private function roundRatingChange(float $change): int
     {
@@ -79,7 +83,7 @@ final readonly class EloCalculator
             return $change > 0 ? 1 : -1;
         }
 
-        return (int) $change;
+        return (int) round($change);
     }
 
     /**

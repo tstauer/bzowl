@@ -70,11 +70,11 @@ class MatchRatingServiceTest extends TestCase
         // The later match must build on the edited outcome: team 2 enters with
         // 1175, not the stale 1200. Team 3 is only indirectly affected (it never
         // played team 1) — propagation across teams is the point of the replay.
-        // prob(1175 vs 1200) = 0.4641, change = trunc(50 * 0.5359) = 26.
+        // prob(1175 vs 1200) = 0.4641, change = round(50 * 0.5359) = 27.
         $this->assertSame(1175, $this->resultFor($later, 2)->oldRating);
-        $this->assertSame(1201, $this->resultFor($later, 2)->newRating);
+        $this->assertSame(1202, $this->resultFor($later, 2)->newRating);
         $this->assertSame(1200, $this->resultFor($later, 3)->oldRating);
-        $this->assertSame(1174, $this->resultFor($later, 3)->newRating);
+        $this->assertSame(1173, $this->resultFor($later, 3)->newRating);
     }
 
     public function testSwitchingAMatchToFunHealsTheChain(): void
@@ -106,11 +106,11 @@ class MatchRatingServiceTest extends TestCase
         );
         $service->replayFrom(new DateTimeImmutable(self::T0));
 
-        // prob(1300 vs 1200) = 0.6401, change = trunc(50 * 0.3599) = 17.
+        // prob(1300 vs 1200) = 0.6401, change = round(50 * 0.3599) = 18.
         $this->assertSame(1300, $this->resultFor($match, 1)->oldRating);
-        $this->assertSame(1317, $this->resultFor($match, 1)->newRating);
+        $this->assertSame(1318, $this->resultFor($match, 1)->newRating);
         $this->assertSame(1200, $this->resultFor($match, 2)->oldRating);
-        $this->assertSame(1183, $this->resultFor($match, 2)->newRating);
+        $this->assertSame(1182, $this->resultFor($match, 2)->newRating);
     }
 
     public function testSameTimestampMatchesAreRatedInRecordingOrder(): void
