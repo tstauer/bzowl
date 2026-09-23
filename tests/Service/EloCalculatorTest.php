@@ -118,6 +118,41 @@ class EloCalculatorTest extends TestCase
         }
     }
 
+    /**
+     * Player ratings pit the individual against the opposing side's average —
+     * which can be fractional. Everything else (K-factor, duration scaling,
+     * rounding, one-point minimum) is the shared team rule set.
+     */
+    #[DataProvider('providePlayerMatches')]
+    public function testCalculatePlayerRatingChange(
+        int $playerRating,
+        float $opponentAverage,
+        int $scoreOwn,
+        int $scoreOpponent,
+        string $duration,
+        int $expectedChange,
+    ): void {
+        $calculator = new EloCalculator(new EloParameters());
+
+        $this->assertSame(
+            $expectedChange,
+            $calculator->calculatePlayerRatingChange($playerRating, $opponentAverage, $scoreOwn, $scoreOpponent, new DateInterval($duration)),
+        );
+    }
+
+    public static function providePlayerMatches(): iterable
+    {
+        yield 'even baseline, player wins' => [1200, 1200.0, 3, 1, 'PT30M', 25];
+        yield 'even baseline, player loses' => [1200, 1200.0, 1, 3, 'PT30M', -25];
+        yield 'even baseline, draw' => [1200, 1200.0, 2, 2, 'PT30M', 0];
+        yield 'fractional opponent average' => [1200, 1250.5, 3, 1, 'PT30M', 29]; // prob 0.4278, raw 28.61 → 29
+        yield 'favorite player win gains less' => [1300, 1200.0, 3, 1, 'PT30M', 18]; // raw 17.997 → 18
+        yield 'favorite player loss costs more' => [1300, 1200.0, 1, 3, 'PT30M', -32]; // raw -32.003 → -32
+        yield 'underdog loss costs less' => [1100, 1200.0, 1, 3, 'PT30M', -18];
+        yield 'expected win still gains the minimum point' => [1900, 1200.0, 3, 1, 'PT30M', 1];
+        yield 'duration scaling applies to players too' => [1300, 1200.0, 3, 1, 'PT20M', 12]; // 18.0 × 2/3
+    }
+
     public function testDefaultRating(): void
     {
         $this->assertSame(1200, (new EloCalculator(new EloParameters()))->getDefaultRating());

@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace App\Tests\EntityListener;
 
 use App\Entity\MatchEntity;
+use App\Entity\MatchParticipationEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\UserEntity;
 use App\EntityListener\MatchEntityListener;
 use DateTimeImmutable;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\PersistentCollection;
 use Doctrine\ORM\UnitOfWork;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 
 class MatchEntityListenerTest extends TestCase
@@ -122,25 +120,63 @@ class MatchEntityListenerTest extends TestCase
         $this->assertNotNull($match->getLastModifiedAt());
     }
 
-    public function testPlayerOnlyChangeStampsParentMatch(): void
+    public function testAddedPlayerStampsParentMatch(): void
     {
-        // Participant changes only dirty the join table (collection update).
+        // Participant changes dirty a MatchParticipationEntity row, not the result.
         $user = new UserEntity();
-        $match = new MatchEntity();
-        $result = new MatchResultEntity();
-        $result->match = $match;
+        $participation = $this->participationOn($match = new MatchEntity());
         $this->security->method('getUser')->willReturn($user);
-
-        $participants = new PersistentCollection($this->em, new ClassMetadata(UserEntity::class), new ArrayCollection());
-        (new ReflectionProperty(PersistentCollection::class, 'owner'))->setValue($participants, $result);
 
         $this->uow->expects($this->once())
             ->method('recomputeSingleEntityChangeSet')
             ->with($this->isInstanceOf(ClassMetadata::class), $match);
 
-        $this->flush(collectionUpdates: [$participants]);
+        $this->flush(inserts: [$participation]);
 
         $this->assertSame($user, $match->getLastModifiedBy());
+    }
+
+    public function testRemovedPlayerStampsParentMatch(): void
+    {
+        // Orphaned participation rows keep their matchResult back-reference
+        // (see MatchResultEntity::removeParticipation), so deletions stamp too.
+        $user = new UserEntity();
+        $participation = $this->participationOn($match = new MatchEntity());
+        $this->security->method('getUser')->willReturn($user);
+
+        $this->uow->expects($this->once())
+            ->method('recomputeSingleEntityChangeSet')
+            ->with($this->isInstanceOf(ClassMetadata::class), $match);
+
+        $this->flush(deletions: [$participation]);
+
+        $this->assertSame($user, $match->getLastModifiedBy());
+    }
+
+    public function testRatingReplayUpdateStampsParentMatch(): void
+    {
+        // The rating replay only dirties oldRating/newRating on the rows.
+        $user = new UserEntity();
+        $participation = $this->participationOn($match = new MatchEntity());
+        $this->security->method('getUser')->willReturn($user);
+
+        $this->uow->expects($this->once())
+            ->method('recomputeSingleEntityChangeSet')
+            ->with($this->isInstanceOf(ClassMetadata::class), $match);
+
+        $this->flush(updates: [$participation]);
+
+        $this->assertSame($user, $match->getLastModifiedBy());
+    }
+
+    private function participationOn(MatchEntity $match): MatchParticipationEntity
+    {
+        $result = new MatchResultEntity();
+        $result->match = $match;
+        $participation = new MatchParticipationEntity();
+        $participation->matchResult = $result;
+
+        return $participation;
     }
 
     public function testMatchBeingDeletedIsNotStamped(): void
@@ -180,14 +216,12 @@ class MatchEntityListenerTest extends TestCase
      * @param object[] $inserts
      * @param object[] $updates
      * @param object[] $deletions
-     * @param PersistentCollection[] $collectionUpdates
      */
-    private function flush(array $inserts = [], array $updates = [], array $deletions = [], array $collectionUpdates = []): void
+    private function flush(array $inserts = [], array $updates = [], array $deletions = []): void
     {
         $this->uow->method('getScheduledEntityInsertions')->willReturn($inserts);
         $this->uow->method('getScheduledEntityUpdates')->willReturn($updates);
         $this->uow->method('getScheduledEntityDeletions')->willReturn($deletions);
-        $this->uow->method('getScheduledCollectionUpdates')->willReturn($collectionUpdates);
 
         $this->listener->onFlush(new OnFlushEventArgs($this->em));
     }

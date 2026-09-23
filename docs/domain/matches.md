@@ -2,9 +2,11 @@
 
 ## Overview
 
-Matches record competitive games between teams and drive the ELO rating system. Each match
-contains two or more result entries linking teams to their scores and rating changes. The
-ELO calculator determines new ratings based on win probability, K-factor, and match duration.
+Matches record competitive games between teams and drive the ELO rating system on two
+levels: each result entry links a team to its score and team-rating change, and each
+recorded participant carries an individual player-rating change. The ELO calculator
+determines new ratings based on win probability, K-factor, and match duration; teams and
+players share one rule set and one replay mechanism.
 
 ## Key entities
 
@@ -33,9 +35,32 @@ Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 | teamColor | string(20), nullable        | Team color assignment                |
 | oldRating | int, nullable               | ELO rating before the match; null for unrated (fun) matches |
 | newRating | int, nullable               | ELO rating after the match; null for unrated (fun) matches  |
-| participants | ManyToMany -> UserEntity (join table `bzowl_match_result_participant`) | Optional list of users who played for this team side |
+| participations | OneToMany -> MatchParticipationEntity | Cascade persist + remove, orphanRemoval; who played for this side, with player ratings |
 
-Methods: `addParticipant(UserEntity)`, `removeParticipant(UserEntity)`.
+Methods: `addParticipant(UserEntity)`, `removeParticipant(UserEntity)` (convenience API
+that creates/removes participation rows), `addParticipation(MatchParticipationEntity)`,
+`removeParticipation(MatchParticipationEntity)`, `getParticipants(): list<UserEntity>`
+(derived view — the participations collection is the single source of truth).
+`removeParticipation()` deliberately keeps the `matchResult` back-reference so the audit
+listener can still stamp the parent match when the orphan row is deleted.
+
+### MatchParticipationEntity (`src/Entity/MatchParticipationEntity.php`, table: `bzowl_match_participation`)
+
+One user's participation in a match on one team's side — the player-level counterpart
+to the result row's team ratings. Replaced the former attributeless join table
+`bzowl_match_result_participant` (migration `Version20260922120000`, carries existing
+participant rows over with null ratings).
+
+| Field       | Type / Mapping                          | Notes                                            |
+|-------------|-----------------------------------------|--------------------------------------------------|
+| id          | int, auto-generated                     | Primary key                                      |
+| matchResult | ManyToOne -> MatchResultEntity          | Not nullable, inversedBy participations          |
+| user        | ManyToOne -> UserEntity                 | Not nullable                                     |
+| oldRating   | int, nullable                           | Player rating before the match; null for unrated |
+| newRating   | int, nullable                           | Player rating after the match; null for unrated  |
+
+Unique constraint on (match_result_id, user_id): a user participates at most once per
+team side.
 
 ## Business rules
 
@@ -45,7 +70,9 @@ Methods: `addParticipant(UserEntity)`, `removeParticipant(UserEntity)`.
 - Ratings are applied on create and edit, and the whole later chain is replayed (see `MatchRatingService` below) — also after deletions.
 - A team's `matchHistory` collection determines whether the team can be hard-deleted or must be deactivated (see teams domain).
 - Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
-- Participants are optional per result; when known, they record who played for which team side (useful for dispute claims).
+- Participants are optional per result (best effort; matches will later be entered via an automatic API). When known, they record who played for which team side — used for dispute claims and for the player rating.
+- **Player rating:** every recorded participant of an official match is rated individually against the opposing side's *average* player rating, using the same ELO rule set as the teams (`EloCalculator::calculatePlayerRatingChange()`). Player updates are not zero-sum — each participant is updated independently. A player's current rating is derived from their participation history: `MatchParticipationRepository::findLatestRatingForUser()` returns the latest `newRating` across official matches (skipping unrated rows), falling back to the default rating.
+- A rated match without recorded participants on **both** sides has no opponent baseline and is skipped for players (stale participant ratings are cleared, mirroring the fun-match rule); the team rating still applies. Player ratings never affect team ratings — the two scopes only share the calculator and the replay pass.
 
 ## Audit trail
 
@@ -59,8 +86,9 @@ invariant holds for every write path (GUI today, API tomorrow):
 - **Insert without user context** (CLI fixtures, future API): fields stay untouched. How
   API-created matches should be marked is decided with the API concept (options: technical
   API user account, or an explicit `source` column).
-- Changes that only dirty a `MatchResultEntity` (score/team edits) or the participant join
-  table (player edits) stamp the parent match as well. A match being deleted is never stamped.
+- Changes that only dirty a `MatchResultEntity` (score/team edits) or a
+  `MatchParticipationEntity` row (player edits, replay rating updates) stamp the parent
+  match as well. A match being deleted is never stamped.
 
 ## Service layer
 
@@ -86,6 +114,7 @@ A `final readonly` service implementing the ELO rating algorithm:
 
 Public API:
 - `calculateNewRatings(int $ratingA, int $ratingB, int $scoreA, int $scoreB, DateInterval $duration): array{ratingA, ratingB, change}`
+- `calculatePlayerRatingChange(int $playerRating, float $opponentAverageRating, int $scoreOwn, int $scoreOpponent, DateInterval $duration): int` — the player-level counterpart: one player against the opposing side's average player rating (fractional averages allowed), same probability/K-factor/duration/rounding internals
 - `getDefaultRating(): int`
 
 ### EloParameters (`src/Service/EloParameters.php`)
@@ -134,6 +163,11 @@ The write side of the rating system (split from MatchService: that one assembles
 view data, this one owns the rating rules). The EloCalculator stays a pure
 function; the decision WHETHER a match is rated lives here, gated on
 `MatchTypeEnum::isRated()`.
+
+Player ratings ride the same replay pass (`rateParticipations()`): one mechanism
+keeps both scopes consistent, so a match write can never leave team and player
+chains disagreeing about where the replay starts. Participants are seeded from
+their last rated participation before the window, exactly like teams.
 
 - `applyRatings(MatchEntity, ?DateTimeImmutable $previousTimestamp)` -- rates a new
   or edited match (exactly 2 team results; fun matches get null ratings), then
@@ -200,6 +234,7 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 
 - `src/Entity/MatchEntity.php`
 - `src/Entity/MatchResultEntity.php`
+- `src/Entity/MatchParticipationEntity.php`
 - `src/Enum/MatchOutcomeEnum.php`
 - `src/Enum/MatchTypeEnum.php`
 - `src/Service/EloCalculator.php`
@@ -209,14 +244,16 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Service/MatchService.php`
 - `src/Command/RatingReplayCommand.php`
 - `src/Repository/MatchRepository.php` (replay window `findPlayedFrom()`, `findFirst()`)
+- `src/Repository/MatchResultRepository.php`
+- `src/Repository/MatchParticipationRepository.php` (player rating lookup `findLatestRatingForUser()`)
 - `src/Controller/MatchController.php`
 - `src/EntityListener/MatchEntityListener.php`
 - `src/Security/MatchVoter.php`
 - `src/Enum/PermissionEnum.php` (MATCH_VIEW, MATCH_CREATE, MATCH_EDIT, MATCH_DELETE)
-- `src/Repository/MatchResultRepository.php`
 - `src/Form/Type/MatchEditType.php`
 - `src/Form/Type/MatchDeleteType.php`
 - `src/Form/Type/MatchResultType.php`
+- `src/Factory/MatchParticipationEntityFactory.php`
 
 ## See also
 

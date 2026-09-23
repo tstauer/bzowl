@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\MatchEntity;
+use App\Entity\MatchParticipationEntity;
+use App\Entity\MatchResultEntity;
+use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchRepository;
 use App\Repository\MatchResultRepository;
 use DateTimeImmutable;
@@ -23,6 +26,12 @@ use DateTimeImmutable;
  * Fun matches are consequence-free: they carry null ratings and are skipped by
  * the replay. The EloCalculator stays pure — the decision WHETHER to rate a
  * match lives here, the math lives there.
+ *
+ * Player ratings ride the same replay pass: each recorded participant is rated
+ * individually against the opposing side's average player rating, seeded and
+ * propagated exactly like the team ratings. Player rating is best effort — a
+ * match without recorded participants on both sides simply has no player
+ * baseline and is skipped for players.
  */
 final readonly class MatchRatingService
 {
@@ -30,6 +39,7 @@ final readonly class MatchRatingService
         private EloCalculator $eloCalculator,
         private MatchRepository $matchRepository,
         private MatchResultRepository $matchResultRepository,
+        private MatchParticipationRepository $matchParticipationRepository,
     ) {
     }
 
@@ -85,6 +95,8 @@ final readonly class MatchRatingService
 
         /** @var array<int, int> $ratings team id => current rating within the replay */
         $ratings = [];
+        /** @var array<int, int> $playerRatings user id => current player rating within the replay */
+        $playerRatings = [];
 
         foreach ($matches as $match) {
             $results = $match->results->toArray();
@@ -94,6 +106,10 @@ final readonly class MatchRatingService
                 foreach ($results as $result) {
                     $result->oldRating = null;
                     $result->newRating = null;
+                    foreach ($result->participations as $participation) {
+                        $participation->oldRating = null;
+                        $participation->newRating = null;
+                    }
                 }
                 continue;
             }
@@ -122,7 +138,87 @@ final readonly class MatchRatingService
 
             $ratings[$resultA->team->id] = $calculated['ratingA'];
             $ratings[$resultB->team->id] = $calculated['ratingB'];
+
+            $this->rateParticipations($match, $resultA, $resultB, $playerRatings, $from);
         }
+    }
+
+    /**
+     * Rates every recorded participant of both sides: each player against the
+     * opposing side's average player rating, using the same ELO rule set as
+     * the teams (EloCalculator::calculatePlayerRatingChange).
+     *
+     * Best effort: without recorded participants on BOTH sides there is no
+     * opponent baseline, so the match stays unrated for players — stale
+     * ratings from an earlier edit are cleared, mirroring the fun-match rule.
+     *
+     * @param array<int, int> $playerRatings
+     */
+    private function rateParticipations(
+        MatchEntity $match,
+        MatchResultEntity $resultA,
+        MatchResultEntity $resultB,
+        array &$playerRatings,
+        DateTimeImmutable $from,
+    ): void {
+        $sides = [
+            [$resultA, $resultB, $resultA->participations->toArray()],
+            [$resultB, $resultA, $resultB->participations->toArray()],
+        ];
+
+        if ($sides[0][2] === [] || $sides[1][2] === []) {
+            foreach ([...$sides[0][2], ...$sides[1][2]] as $participation) {
+                $participation->oldRating = null;
+                $participation->newRating = null;
+            }
+
+            return;
+        }
+
+        // Seed every participant before computing anything: both sides must
+        // enter the match with their pre-match ratings, never with the
+        // intermediate updates this match itself produces.
+        /** @var array<int, int> $entering participation object id => rating entering the match */
+        $entering = [];
+        foreach ($sides as [, , $participations]) {
+            foreach ($participations as $participation) {
+                $entering[spl_object_id($participation)] = $this->currentPlayerRating($playerRatings, $participation->user->id, $from);
+            }
+        }
+
+        foreach ($sides as $sideIndex => [$own, $opponent, $participations]) {
+            $opponentAverage = array_sum(array_map(
+                static fn(MatchParticipationEntity $p): int => $entering[spl_object_id($p)],
+                $sides[1 - $sideIndex][2],
+            )) / count($sides[1 - $sideIndex][2]);
+
+            foreach ($participations as $participation) {
+                $old = $entering[spl_object_id($participation)];
+                $change = $this->eloCalculator->calculatePlayerRatingChange(
+                    $old,
+                    $opponentAverage,
+                    $own->score,
+                    $opponent->score,
+                    $match->duration,
+                );
+
+                $participation->oldRating = $old;
+                $participation->newRating = $old + $change;
+                $playerRatings[$participation->user->id] = $participation->newRating;
+            }
+        }
+    }
+
+    /**
+     * A player's rating entering the window: their rating after the last rated
+     * participation before the replay start, or the default rating.
+     *
+     * @param array<int, int> $playerRatings
+     */
+    private function currentPlayerRating(array &$playerRatings, int $userId, DateTimeImmutable $from): int
+    {
+        return $playerRatings[$userId] ??= $this->matchParticipationRepository->findLatestRatingForUser($userId, $from)
+            ?? $this->eloCalculator->getDefaultRating();
     }
 
     /**

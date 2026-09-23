@@ -21,6 +21,11 @@ use DateInterval;
  *   value; any non-zero expectation gap moves the rating by at least one point
  * - New ratings: ratingA = oldA + diff, ratingB = oldB - diff
  *
+ * Player ratings reuse the same rule set: a player's rating is pitted against
+ * the opposing side's average player rating (calculatePlayerRatingChange).
+ * Unlike the pairwise team exchange, player updates are not zero-sum — each
+ * participant is updated independently against the opponent average.
+ *
  * All league constants live in EloParameters (wired in config/services.yaml).
  *
  * @link https://en.wikipedia.org/wiki/Elo_rating_system
@@ -49,23 +54,54 @@ final readonly class EloCalculator
         int $scoreB,
         DateInterval $duration
     ): array {
-        // Calculate win probability for team A
-        $probability = 1.0 / (1 + pow(10, ($ratingB - $ratingA) / $this->parameters->ratingDivisor));
-
-        // Determine match result score (1 = A wins, 0.5 = draw, 0 = B wins)
+        $probability = $this->expectedScore($ratingA, $ratingB);
         $matchScore = MatchOutcomeEnum::fromScores($scoreA, $scoreB)->score();
 
-        // Calculate raw rating change and scale it by the match duration
-        $ratingChange = $this->parameters->kFactor * ($matchScore - $probability);
-        $ratingChange *= $this->parameters->durationFactor($duration);
-
-        $change = $this->roundRatingChange($ratingChange);
+        $change = $this->scaledRoundedChange($matchScore, $probability, $duration);
 
         return [
             'ratingA' => $ratingA + $change,
             'ratingB' => $ratingB - $change,
             'change' => $change,
         ];
+    }
+
+    /**
+     * Rating change for one player: their own rating against the opposing
+     * side's average player rating (the established approach for team games).
+     * Returns the signed change only; the caller stores old/new per participation.
+     */
+    public function calculatePlayerRatingChange(
+        int $playerRating,
+        float $opponentAverageRating,
+        int $scoreOwn,
+        int $scoreOpponent,
+        DateInterval $duration
+    ): int {
+        $probability = $this->expectedScore($playerRating, $opponentAverageRating);
+        $matchScore = MatchOutcomeEnum::fromScores($scoreOwn, $scoreOpponent)->score();
+
+        return $this->scaledRoundedChange($matchScore, $probability, $duration);
+    }
+
+    /**
+     * Win probability of A over B for the given ratings.
+     */
+    private function expectedScore(float $ratingA, float $ratingB): float
+    {
+        return 1.0 / (1 + pow(10, ($ratingB - $ratingA) / $this->parameters->ratingDivisor));
+    }
+
+    /**
+     * K * (score - probability), scaled by the match duration and rounded by
+     * the shared rule (nearest integer, one-point minimum for non-zero gaps).
+     */
+    private function scaledRoundedChange(float $matchScore, float $probability, DateInterval $duration): int
+    {
+        $ratingChange = $this->parameters->kFactor * ($matchScore - $probability);
+        $ratingChange *= $this->parameters->durationFactor($duration);
+
+        return $this->roundRatingChange($ratingChange);
     }
 
     /**
@@ -87,7 +123,7 @@ final readonly class EloCalculator
     }
 
     /**
-     * Get the default starting rating for new teams
+     * Get the default starting rating for new teams and players
      */
     public function getDefaultRating(): int
     {

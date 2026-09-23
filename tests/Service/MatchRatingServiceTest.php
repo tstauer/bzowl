@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Entity\MatchEntity;
+use App\Entity\MatchParticipationEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchRepository;
 use App\Repository\MatchResultRepository;
 use App\Service\EloCalculator;
@@ -152,6 +154,7 @@ class MatchRatingServiceTest extends TestCase
             new EloCalculator(new EloParameters()),
             $matchRepository,
             $this->createStub(MatchResultRepository::class),
+            $this->createStub(MatchParticipationRepository::class),
         );
         $service->applyRatings($match, $previousTimestamp);
     }
@@ -171,15 +174,119 @@ class MatchRatingServiceTest extends TestCase
             new EloCalculator(new EloParameters()),
             $matchRepository,
             $this->createStub(MatchResultRepository::class),
+            $this->createStub(MatchParticipationRepository::class),
         );
         $service->applyRatings($match, $previousTimestamp);
     }
 
+    public function testOfficialMatchRatesParticipantsAgainstOpponentAverage(): void
+    {
+        $match = $this->buildMatch(null, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10, 11], 2 => [12]]);
+
+        $this->buildService()->applyRatings($match);
+
+        // Everyone enters at the default 1200, so both side averages are 1200
+        // and every player gets the team-sized change: +25 / -25.
+        $this->assertSame(1200, $this->participationFor($match, 10)->oldRating);
+        $this->assertSame(1225, $this->participationFor($match, 10)->newRating);
+        $this->assertSame(1225, $this->participationFor($match, 11)->newRating);
+        $this->assertSame(1200, $this->participationFor($match, 12)->oldRating);
+        $this->assertSame(1175, $this->participationFor($match, 12)->newRating);
+    }
+
+    public function testPlayerRatingPitsIndividualAgainstOpponentAverage(): void
+    {
+        // Side B's average is (1300 + 1100) / 2 = 1200 — the same baseline as
+        // the default-rated side A, but the two B players land differently.
+        $match = $this->buildMatch(null, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10], 2 => [11, 12]]);
+
+        $this->buildService(
+            playerSeed: static fn(int $userId): ?int => match ($userId) {
+                11 => 1300,
+                12 => 1100,
+                default => null,
+            },
+        )->applyRatings($match);
+
+        // Player 10: prob(1200 vs 1200) = 0.5, win -> +25.
+        $this->assertSame(1225, $this->participationFor($match, 10)->newRating);
+        // Player 11: prob(1300 vs 1200) = 0.6401, loss -> round(50 * -0.6401) = -32.
+        $this->assertSame(1300, $this->participationFor($match, 11)->oldRating);
+        $this->assertSame(1268, $this->participationFor($match, 11)->newRating);
+        // Player 12: prob(1100 vs 1200) = 0.3599, loss -> round(50 * -0.3599) = -18.
+        $this->assertSame(1100, $this->participationFor($match, 12)->oldRating);
+        $this->assertSame(1082, $this->participationFor($match, 12)->newRating);
+    }
+
+    public function testFunMatchClearsStaleParticipantRatings(): void
+    {
+        $match = $this->buildMatch(1, self::T0, [1 => 3, 2 => 1], MatchTypeEnum::FUN, [1 => [10], 2 => [11]]);
+        $this->participationFor($match, 10)->oldRating = 1200;
+        $this->participationFor($match, 10)->newRating = 1225;
+
+        $this->buildService(window: [$match])->applyRatings($match, new DateTimeImmutable(self::T0));
+
+        $this->assertNull($this->participationFor($match, 10)->oldRating);
+        $this->assertNull($this->participationFor($match, 10)->newRating);
+    }
+
+    public function testMatchWithParticipantsOnOneSideOnlyIsSkippedForPlayers(): void
+    {
+        // Best effort: without an opponent baseline the match stays unrated for
+        // players (stale ratings cleared), while the team rating still applies.
+        $match = $this->buildMatch(null, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10]]);
+        $this->participationFor($match, 10)->oldRating = 1200;
+        $this->participationFor($match, 10)->newRating = 1225;
+
+        $this->buildService()->applyRatings($match);
+
+        $this->assertNull($this->participationFor($match, 10)->oldRating);
+        $this->assertNull($this->participationFor($match, 10)->newRating);
+        $this->assertSame(1225, $this->resultFor($match, 1)->newRating);
+    }
+
+    public function testPlayerChainPropagatesAcrossMatches(): void
+    {
+        // Player 10 carries their rating into the next match; player 12 starts
+        // at the default. Team propagation is pinned in the tests above — this
+        // is the player-level equivalent.
+        $first = $this->buildMatch(1, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10], 2 => [11]]);
+        $later = $this->buildMatch(2, '2026-03-02 12:00:00', [3 => 5, 4 => 0], playersByTeamId: [3 => [10], 4 => [12]]);
+
+        $this->buildService(window: [$first, $later])->applyRatings($first, new DateTimeImmutable(self::T0));
+
+        $this->assertSame(1225, $this->participationFor($first, 10)->newRating);
+        // prob(1225 vs 1200) = 0.5359, win -> round(50 * 0.4641) = 23.
+        $this->assertSame(1225, $this->participationFor($later, 10)->oldRating);
+        $this->assertSame(1248, $this->participationFor($later, 10)->newRating);
+        $this->assertSame(1200, $this->participationFor($later, 12)->oldRating);
+        $this->assertSame(1177, $this->participationFor($later, 12)->newRating);
+    }
+
+    public function testReplaySeedsPlayerRatingsFromBeforeTheWindow(): void
+    {
+        $match = $this->buildMatch(9, self::T0, [1 => 2, 2 => 1], playersByTeamId: [1 => [10], 2 => [11]]);
+
+        $service = $this->buildService(
+            window: [$match],
+            playerSeed: static fn(int $userId): ?int => $userId === 10 ? 1300 : null,
+        );
+        $service->replayFrom(new DateTimeImmutable(self::T0));
+
+        // Player 10 (seeded 1300) vs opponent average 1200: prob 0.6401,
+        // change = round(50 * 0.3599) = 18.
+        $this->assertSame(1300, $this->participationFor($match, 10)->oldRating);
+        $this->assertSame(1318, $this->participationFor($match, 10)->newRating);
+        $this->assertSame(1200, $this->participationFor($match, 11)->oldRating);
+        $this->assertSame(1182, $this->participationFor($match, 11)->newRating);
+    }
+
     /**
      * @param list<MatchEntity> $window matches the repository returns at or after the replay start
-     * @param (callable(int): ?int)|null $seed ratings before the window, per team id
+     * @param (callable(int): ?int)|null $seed team ratings before the window, per team id
+     * @param (callable(int): ?int)|null $playerSeed player ratings before the window, per user id
      */
-    private function buildService(array $window = [], ?callable $seed = null): MatchRatingService
+    private function buildService(array $window = [], ?callable $seed = null, ?callable $playerSeed = null): MatchRatingService
     {
         $matchRepository = $this->createStub(MatchRepository::class);
         $matchRepository->method('findPlayedFrom')->willReturn($window);
@@ -188,21 +295,28 @@ class MatchRatingServiceTest extends TestCase
         $resultRepository->method('findLatestRatingForTeam')
             ->willReturnCallback($seed ?? static fn(): ?int => null);
 
+        $participationRepository = $this->createStub(MatchParticipationRepository::class);
+        $participationRepository->method('findLatestRatingForUser')
+            ->willReturnCallback($playerSeed ?? static fn(): ?int => null);
+
         return new MatchRatingService(
             new EloCalculator(new EloParameters()),
             $matchRepository,
             $resultRepository,
+            $participationRepository,
         );
     }
 
     /**
      * @param array<int, int> $scoresByTeamId team id => scored points, in recorded order
+     * @param array<int, list<int>> $playersByTeamId team id => participating user ids
      */
     private function buildMatch(
         ?int $id,
         string $playedAt,
         array $scoresByTeamId,
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
+        array $playersByTeamId = [],
     ): MatchEntity {
         $match = new MatchEntity();
         $match->id = $id;
@@ -219,9 +333,29 @@ class MatchRatingServiceTest extends TestCase
             $result->team = $team;
             $result->score = $score;
             $match->addResult($result);
+
+            foreach ($playersByTeamId[$teamId] ?? [] as $userId) {
+                $user = new UserEntity();
+                $user->id = $userId;
+                $user->username = 'player' . $userId;
+                $result->addParticipant($user);
+            }
         }
 
         return $match;
+    }
+
+    private function participationFor(MatchEntity $match, int $userId): MatchParticipationEntity
+    {
+        foreach ($match->results as $result) {
+            foreach ($result->participations as $participation) {
+                if ($participation->user->id === $userId) {
+                    return $participation;
+                }
+            }
+        }
+
+        $this->fail(sprintf('Match has no participation for user %d.', $userId));
     }
 
     private function resultFor(MatchEntity $match, int $teamId): MatchResultEntity

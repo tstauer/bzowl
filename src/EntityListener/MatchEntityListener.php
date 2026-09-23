@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EntityListener;
 
 use App\Entity\MatchEntity;
+use App\Entity\MatchParticipationEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\UserEntity;
 use DateTimeImmutable;
@@ -18,7 +19,7 @@ use Symfony\Bundle\SecurityBundle\Security;
  * Stamps lastModifiedBy/lastModifiedAt whenever a match is created or changed.
  *
  * Lives at the Doctrine layer on purpose: the invariant "every modification is
- * audited" must hold for every write path (GUI today, API tomorrow), not only
+ * audited" must hold for every writing path (GUI today, API tomorrow), not only
  * for controllers that remember to call a helper.
  *
  * Rules:
@@ -27,8 +28,9 @@ use Symfony\Bundle\SecurityBundle\Security;
  *   explicitly (fixtures seed historical editors).
  * - Without user context (CLI fixtures, future API): leave both fields untouched.
  *
- * Score, team or player changes only dirty the MatchResultEntity (or its participant
- * join table), not the MatchEntity itself -- those changes stamp the parent match too.
+ * Score, team, or player changes only dirty the MatchResultEntity (or a
+ * MatchParticipationEntity row), not the MatchEntity itself -- those changes
+ * stamp the parent match too.
  */
 #[AsDoctrineListener(event: Events::onFlush)]
 final readonly class MatchEntityListener
@@ -60,6 +62,8 @@ final readonly class MatchEntityListener
                 $newMatches[spl_object_id($entity)] = true;
             } elseif ($entity instanceof MatchResultEntity && $entity->match instanceof MatchEntity) {
                 $matchesToStamp[spl_object_id($entity->match)] = $entity->match;
+            } elseif ($entity instanceof MatchParticipationEntity && $entity->matchResult?->match instanceof MatchEntity) {
+                $matchesToStamp[spl_object_id($entity->matchResult->match)] = $entity->matchResult->match;
             }
         }
 
@@ -68,20 +72,17 @@ final readonly class MatchEntityListener
                 $matchesToStamp[spl_object_id($entity)] = $entity;
             } elseif ($entity instanceof MatchResultEntity && $entity->match instanceof MatchEntity) {
                 $matchesToStamp[spl_object_id($entity->match)] = $entity->match;
+            } elseif ($entity instanceof MatchParticipationEntity && $entity->matchResult?->match instanceof MatchEntity) {
+                $matchesToStamp[spl_object_id($entity->matchResult->match)] = $entity->matchResult->match;
             }
         }
 
         foreach ($uow->getScheduledEntityDeletions() as $entity) {
             if ($entity instanceof MatchResultEntity && $entity->match instanceof MatchEntity) {
                 $matchesToStamp[spl_object_id($entity->match)] = $entity->match;
-            }
-        }
-
-        // Player-only changes only dirty the participant join table, not the result entity.
-        foreach ($uow->getScheduledCollectionUpdates() as $collection) {
-            $owner = $collection->getOwner();
-            if ($owner instanceof MatchResultEntity && $owner->match instanceof MatchEntity) {
-                $matchesToStamp[spl_object_id($owner->match)] = $owner->match;
+            } elseif ($entity instanceof MatchParticipationEntity && $entity->matchResult?->match instanceof MatchEntity) {
+                // Orphaned participation rows keep their back-reference so this stamp works.
+                $matchesToStamp[spl_object_id($entity->matchResult->match)] = $entity->matchResult->match;
             }
         }
 

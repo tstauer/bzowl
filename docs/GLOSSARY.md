@@ -22,7 +22,8 @@ classes/fields may evolve.
 |------|---------|
 | **Match** | A scheduled or completed game between two teams. See `src/Entity/MatchEntity.php` and [domain/matches.md](domain/matches.md). |
 | **Match result** | The reported outcome of a match (score, winner). Drives ELO updates. |
-| **ELO** | The rating system used to rank teams after matches. Calculation lives in `src/Service/` (search for `Elo`). |
+| **ELO** | The rating system used to rank teams — and, per recorded participation, individual players — after matches. Calculation lives in `src/Service/` (search for `Elo`). |
+| **Participation** | A user's recorded presence on one team's side of a match (`MatchParticipationEntity`), carrying the player-level ELO ratings. Best effort: participants are optional per result. |
 | **Team** | A roster of users. Membership, invitations, and ownership are documented in [domain/teams.md](domain/teams.md). |
 | **Invitation** | A pending offer to join a team. Lifecycle events live in `src/Event/TeamInvitation*Event.php`; notifications are produced by `src/Subscriber/TeamInvitationNotificationSubscriber.php`. |
 

@@ -40,28 +40,75 @@ class MatchResultEntity
     #[ORM\Column(nullable: true)]
     public ?int $newRating = null;
 
-    /** @var Collection<int, UserEntity> */
-    #[ORM\ManyToMany(targetEntity: UserEntity::class)]
-    #[ORM\JoinTable(name: 'bzowl_match_result_participant')]
-    public Collection $participants;
+    /**
+     * Who played for this team side, with each player's individual rating
+     * before/after the match. The participations are the single source of
+     * truth; getParticipants() is the derived convenience view of just the users.
+     *
+     * @var Collection<int, MatchParticipationEntity>
+     */
+    #[ORM\OneToMany(targetEntity: MatchParticipationEntity::class, mappedBy: 'matchResult', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    public Collection $participations;
 
     public function __construct()
     {
-        $this->participants = new ArrayCollection();
+        $this->participations = new ArrayCollection();
+    }
+
+    /**
+     * @return list<UserEntity>
+     */
+    public function getParticipants(): array
+    {
+        $participants = [];
+        foreach ($this->participations as $participation) {
+            if ($participation->user !== null) {
+                $participants[] = $participation->user;
+            }
+        }
+
+        return $participants;
     }
 
     public function addParticipant(UserEntity $participant): self
     {
-        if (!$this->participants->contains($participant)) {
-            $this->participants->add($participant);
+        if (in_array($participant, $this->getParticipants(), true)) {
+            return $this;
+        }
+
+        $participation = new MatchParticipationEntity();
+        $participation->user = $participant;
+
+        return $this->addParticipation($participation);
+    }
+
+    public function removeParticipant(UserEntity $participant): self
+    {
+        foreach ($this->participations->toArray() as $participation) {
+            if ($participation->user === $participant) {
+                $this->removeParticipation($participation);
+            }
         }
 
         return $this;
     }
 
-    public function removeParticipant(UserEntity $participant): self
+    public function addParticipation(MatchParticipationEntity $participation): self
     {
-        $this->participants->removeElement($participant);
+        if (!$this->participations->contains($participation)) {
+            $this->participations->add($participation);
+            $participation->matchResult = $this;
+        }
+
+        return $this;
+    }
+
+    public function removeParticipation(MatchParticipationEntity $participation): self
+    {
+        // Deliberately no matchResult = null on the removed row: orphanRemoval
+        // schedules the entity for deletion, and the audit listener still needs
+        // the back-reference to stamp the parent match.
+        $this->participations->removeElement($participation);
 
         return $this;
     }

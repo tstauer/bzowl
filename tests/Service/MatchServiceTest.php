@@ -231,9 +231,27 @@ class MatchServiceTest extends TestCase
         $result->addParticipant($player);
         $result->addParticipant($player);
 
-        $this->assertCount(1, $result->participants);
+        $this->assertCount(1, $result->participations);
+        $this->assertSame([$player], $result->getParticipants());
 
         $result->removeParticipant($player);
-        $this->assertCount(0, $result->participants);
+        $this->assertCount(0, $result->participations);
+        $this->assertSame([], $result->getParticipants());
+    }
+
+    public function testRemovedParticipationKeepsItsBackReferenceForTheAuditListener(): void
+    {
+        // orphanRemoval deletes the row on flush; MatchEntityListener still needs
+        // the matchResult link to stamp the parent match for the player change.
+        $player = new UserEntity();
+        $player->username = 'alpha';
+
+        $result = new MatchResultEntity();
+        $result->addParticipant($player);
+        $participation = $result->participations->first();
+
+        $result->removeParticipant($player);
+
+        $this->assertSame($result, $participation->matchResult);
     }
 }

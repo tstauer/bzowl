@@ -34,7 +34,7 @@ final readonly class MatchService
         $winners = [];
         foreach ($resultEntities as $index => $matchResultEntity) {
             $participants = [];
-            foreach ($matchResultEntity->participants as $participant) {
+            foreach ($matchResultEntity->getParticipants() as $participant) {
                 $participants[] = new ParticipantViewData($participant->id, (string)$participant->username);
             }
 

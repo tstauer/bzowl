@@ -68,6 +68,15 @@ read-only under `web/` during the transition.
 - `app:rating:replay` console command recomputes all stored team ratings
   from the match history (`src/Command/RatingReplayCommand.php`) — the entry
   point for applying a league-rule change retroactively to recorded matches.
+- Individual player ratings alongside the team rating: every recorded match
+  participant is rated against the opposing side's average player rating,
+  sharing the ELO rule set and the replay mechanism with the team rating
+  (`src/Entity/MatchParticipationEntity.php`, `src/Service/MatchRatingService.php`,
+  `src/Repository/MatchParticipationRepository.php`). Participation stays
+  best-effort (optional per result); a match without participants on both
+  sides is skipped for players. The former attributeless join table
+  `bzowl_match_result_participant` becomes the `bzowl_match_participation`
+  entity carrying per-player old/new ratings.
 
 ### Changed
 - Reimplemented the entire application on **PHP 8.4** and **Symfony 7.4**,
