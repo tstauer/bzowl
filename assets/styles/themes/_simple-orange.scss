@@ -113,15 +113,42 @@
     --help-text-color: #5f564d;
     --error-text-color: #b91c1c;
 
-    // Navigation — lightweight transparent bar with a playful touch:
-    // the active page is a fully rounded pill in the theme's orange.
+    // Navigation — the header is a barely-there warm chrome band at chroma 33
+    // (a touch above the chroma-25 level of fabulous's band): light enough to
+    // stay recessive, warm enough to read as a region over the gradient page.
+    // Layering is page < chrome < card surfaces (#ffedd5) < actions. The
+    // active page keeps its fully rounded orange pill, one step deeper than
+    // the primary buttons (#d68a10 is the theme's own --color-primary-hover):
+    // "you are here" no longer shares the exact fill of "call to action" —
+    // the same relationship fabulous uses between #7c3aed and #8b5cf6, in orange.
+    --header-bg-color: #fff0de;
     --nav-border-color: #e0d5c8;
     --nav-link-color: #1a1a1a;
+    // Hover darkens toward the card-surface tone — a "press" cue that stays
+    // perceptible on the light band. Login link keeps the AA brown #a65000
+    // (5.10:1 on the band).
     --nav-link-hover-bg: #ffedd5;
     --nav-link-hover-color: #1a1a1a;
-    --nav-link-active-bg: #e79920;
+    --nav-link-active-bg: #d68a10;
     --nav-link-active-color: #1a1a1a;
     --nav-link-border-radius: var(--radius-full);
+
+    // Mobile polish: the disclosure gets a surface so the open menu reads as
+    // a panel, and the toggle gets a visible border (3.13:1 on the gradient —
+    // the default hairline border is 1.36:1 and reads as decoration).
+    .nav__toggle {
+        border-color: #9c8a78;
+    }
+
+    @media (max-width: 768px) {
+        .nav--mobile-collapse ul.is-open {
+            padding: var(--space-2);
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+        }
+    }
 
     // Code
     --code-bg: rgba(231, 153, 32, 0.12);
