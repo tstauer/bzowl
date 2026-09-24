@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
 use DateTimeImmutable;
 
@@ -15,6 +16,7 @@ final readonly class MessageViewData
         public string $subject,
         public string $content,
         public MessageStatusEnum $status,
+        public MessageFolderEnum $folder,
         public DateTimeImmutable $sentAt,
         /** UserViewData[] */
         public array $addressedUsers,

@@ -152,6 +152,7 @@ final readonly class MessageService
             $messageEntity->subject,
             $messageEntity->content,
             $messageRecipientEntity->status,
+            $messageRecipientEntity->folder,
             $messageEntity->sentAt,
             $addressedUsers,
             $addressedTeams,

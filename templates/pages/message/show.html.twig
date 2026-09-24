@@ -5,8 +5,12 @@
 {% block content %}
 
     <nav aria-label="Message controls" class="mb-4">
-        <a href="{{ path('app_message_list') }}" class="btn btn--secondary">
-            &larr; {{ 'message.action.back_to_inbox'|trans }}
+        <a href="{{ path('app_message_folder', {folder: message.folder.value}) }}" class="btn btn--secondary">
+            {% if message.folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX %}
+                {{ 'message.action.back_to_inbox'|trans }}
+            {% else %}
+                {{ 'message.action.back_to_outbox'|trans }}
+            {% endif %}
         </a>
     </nav>
 
