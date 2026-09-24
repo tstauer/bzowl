@@ -86,9 +86,11 @@
         border-radius: var(--nav-link-border-radius, var(--radius-md));
         transition: all var(--transition-fast);
 
-        &:hover {
-            background-color: var(--nav-link-hover-bg, rgba(0, 0, 0, 0.05));
-            color: var(--nav-link-hover-color, var(--primary-color, #3b82f6));
+        @include bp.hover-capable {
+            &:hover {
+                background-color: var(--nav-link-hover-bg, rgba(0, 0, 0, 0.05));
+                color: var(--nav-link-hover-color, var(--primary-color, #3b82f6));
+            }
         }
 
         &.is-active,
@@ -180,8 +182,10 @@
     border-radius: var(--radius-md);
     cursor: pointer;
 
-    &:hover {
-        background-color: rgba(0, 0, 0, 0.05);
+    @include bp.hover-capable {
+        &:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
     }
 
     // Desktop: no burger — the row nav shows every entry directly.

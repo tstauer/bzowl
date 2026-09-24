@@ -72,6 +72,10 @@ alias would be, so the later switch to `@media (--md)` is mechanical.
   reusing a step over adding new page-tuned states.
 - `below-md` is only for mobile-only *polish* (e.g. a theme's burger-panel
   styling) -- never for layout structure.
+- `hover-capable` gates tint/lift hovers behind `(hover: hover)`: tap-triggered
+  hover sticks on touch, so interactive tints (buttons, nav items, cards,
+  messages) live inside it, paired with an `:active` rule for touch press
+  feedback. Link underline/color hovers stay ungated.
 - Only mixin names are API; the values live in the module definitions.
 - The mixins emit media range syntax (`width >= 768px`), Baseline in all major
   browsers since March 2023.

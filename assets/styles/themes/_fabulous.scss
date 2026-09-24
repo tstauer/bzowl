@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 :root[data-theme="fabulous"] {
     // Semantic color system
     // Design intent: a light-looking theme built around a polished
@@ -147,8 +149,17 @@
         background-image: linear-gradient(180deg in srgb, #9d74f7 0%, #8b5cf6 100%);
         box-shadow: 0 1px 3px rgb(124 58 237 / 0.35);
 
-        &:hover:not(:disabled) {
+        // Touch press feedback: the component-level :active changes
+        // background-color, which this gradient paints over — mirror the
+        // press treatment in background-image.
+        &:active:not(:disabled) {
             background-image: linear-gradient(180deg in srgb, #8b5cf6 0%, #7c3aed 100%);
+        }
+
+        @include bp.hover-capable {
+            &:hover:not(:disabled) {
+                background-image: linear-gradient(180deg in srgb, #8b5cf6 0%, #7c3aed 100%);
+            }
         }
     }
 }

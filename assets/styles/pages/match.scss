@@ -399,9 +399,17 @@
             text-align: end;
         }
 
-        // Classic layout: the winner row is tinted; hover stays authoritative.
-        tbody tr.is-winner:not(:hover) {
+        // Classic layout: the winner row is tinted. Unconditional on touch —
+        // a tap-matched `:hover` would flicker the tint away — and yielding
+        // to the row hover tint only where a pointer can truly hover.
+        tbody tr.is-winner {
             background-color: var(--color-surface-variant);
+        }
+
+        @include bp.hover-capable {
+            tbody tr.is-winner:hover {
+                background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+            }
         }
     }
 }

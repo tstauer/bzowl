@@ -159,10 +159,19 @@
     @include bp.tables-classic {
         // Zebra striping guides the eye across long table rows; stacked
         // cards are already separated by gaps and shadows, so the stripes
-        // only exist in the classic layout. `:not(:hover)` keeps the row
-        // hover tint authoritative on striped (odd) rows.
-        &.table--striped tbody tr:nth-child(odd):not(:hover) {
+        // only exist in the classic layout. The stripe is unconditional:
+        // on touch, a tap-matched `:hover` would flicker it away and keep
+        // it gone until the next tap elsewhere.
+        &.table--striped tbody tr:nth-child(odd) {
             background-color: var(--table-stripe-bg, rgba(0, 0, 0, 0.01));
+        }
+
+        // Where a pointer can truly hover, the row hover tint outranks the
+        // stripe while hovering.
+        @include bp.hover-capable {
+            &.table--striped tbody tr:nth-child(odd):hover {
+                background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+            }
         }
 
         &.table--responsive {
@@ -244,5 +253,8 @@
 .table__actions a,
 .table__actions button {
     font-size: var(--text-sm);
-    padding: var(--space-1) var(--space-2);
+    // Tap targets: --space-2 block padding keeps the hit area above the
+    // WCAG 2.2 AA minimum (24px) — small action links in table rows are
+    // the classic too-small tap target.
+    padding: var(--space-2) var(--space-3);
 }

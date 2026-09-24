@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 .btn {
     display: inline-flex;
     align-items: center;
@@ -30,10 +32,19 @@
     color: var(--btn-primary-text, white);
     border-color: var(--btn-primary-border, var(--primary-color, #3b82f6));
 
-    &:hover:not(:disabled) {
+    // Touch press feedback: the hover background doubles as the :active
+    // treatment, so taps still get a visible response now that hover is
+    // hover-gated.
+    &:active:not(:disabled) {
         background-color: var(--btn-primary-hover-bg, var(--primary-hover-color, #2563eb));
-        border-color: var(--btn-primary-hover-border, var(--primary-hover-color, #2563eb));
-        color: var(--btn-primary-hover-text, white);
+    }
+
+    @include bp.hover-capable {
+        &:hover:not(:disabled) {
+            background-color: var(--btn-primary-hover-bg, var(--primary-hover-color, #2563eb));
+            border-color: var(--btn-primary-hover-border, var(--primary-hover-color, #2563eb));
+            color: var(--btn-primary-hover-text, white);
+        }
     }
 }
 
@@ -42,10 +53,16 @@
     color: var(--btn-secondary-text, var(--text-color));
     border-color: var(--btn-secondary-border, var(--border-color, #d1d5db));
 
-    &:hover:not(:disabled) {
+    &:active:not(:disabled) {
         background-color: var(--btn-secondary-hover-bg, rgba(0, 0, 0, 0.05));
-        border-color: var(--btn-secondary-hover-border, var(--border-hover-color, #9ca3af));
-        color: var(--btn-secondary-hover-text, var(--text-color));
+    }
+
+    @include bp.hover-capable {
+        &:hover:not(:disabled) {
+            background-color: var(--btn-secondary-hover-bg, rgba(0, 0, 0, 0.05));
+            border-color: var(--btn-secondary-hover-border, var(--border-hover-color, #9ca3af));
+            color: var(--btn-secondary-hover-text, var(--text-color));
+        }
     }
 }
 
@@ -54,10 +71,16 @@
     color: var(--btn-danger-text, white);
     border-color: var(--btn-danger-border, #dc2626);
 
-    &:hover:not(:disabled) {
+    &:active:not(:disabled) {
         background-color: var(--btn-danger-hover-bg, #b91c1c);
-        border-color: var(--btn-danger-hover-border, #b91c1c);
-        color: var(--btn-danger-hover-text, white);
+    }
+
+    @include bp.hover-capable {
+        &:hover:not(:disabled) {
+            background-color: var(--btn-danger-hover-bg, #b91c1c);
+            border-color: var(--btn-danger-hover-border, #b91c1c);
+            color: var(--btn-danger-hover-text, white);
+        }
     }
 }
 
@@ -68,10 +91,16 @@
     color: var(--btn-success-text, white);
     border-color: var(--btn-success-border, #15803d);
 
-    &:hover:not(:disabled) {
+    &:active:not(:disabled) {
         background-color: var(--btn-success-hover-bg, #166534);
-        border-color: var(--btn-success-hover-border, #166534);
-        color: var(--btn-success-hover-text, white);
+    }
+
+    @include bp.hover-capable {
+        &:hover:not(:disabled) {
+            background-color: var(--btn-success-hover-bg, #166534);
+            border-color: var(--btn-success-hover-border, #166534);
+            color: var(--btn-success-hover-text, white);
+        }
     }
 }
 

@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 // Message Folders Navigation
 .message-folders {
     margin-bottom: var(--space-6);
@@ -26,11 +28,13 @@
     border-bottom: 2px solid transparent;
     transition: all 0.2s ease;
 
-    &:hover {
-        // The hover pill uses the light --color-surface-variant tint, so themes
-        // whose vivid primary fails on it (6x7: 2.52:1) override this ink.
-        color: var(--folder-link-hover-color, var(--color-primary));
-        background-color: var(--color-surface-variant);
+    @include bp.hover-capable {
+        &:hover {
+            // The hover pill uses the light --color-surface-variant tint, so themes
+            // whose vivid primary fails on it (6x7: 2.52:1) override this ink.
+            color: var(--folder-link-hover-color, var(--color-primary));
+            background-color: var(--color-surface-variant);
+        }
     }
 
     &--active {
@@ -77,9 +81,11 @@
     margin-bottom: var(--space-3);
     transition: all 0.2s ease;
 
-    &:hover {
-        box-shadow: var(--card-hover-shadow);
-        border-color: var(--color-primary);
+    @include bp.hover-capable {
+        &:hover {
+            box-shadow: var(--card-hover-shadow);
+            border-color: var(--color-primary);
+        }
     }
 
     &--unread {
@@ -152,9 +158,11 @@
         background-color: var(--color-primary);
         color: var(--color-on-primary);
 
-        &:hover {
-            background-color: var(--color-primary-hover);
-            color: var(--color-on-primary);
+        @include bp.hover-capable {
+            &:hover {
+                background-color: var(--color-primary-hover);
+                color: var(--color-on-primary);
+            }
         }
     }
 
@@ -168,9 +176,11 @@
         border: 1px solid var(--color-on-surface-variant);
         padding: calc(var(--space-1) + 1px) var(--space-2);
 
-        &:hover {
-            background-color: var(--color-surface-variant);
-            color: var(--color-on-surface);
+        @include bp.hover-capable {
+            &:hover {
+                background-color: var(--color-surface-variant);
+                color: var(--color-on-surface);
+            }
         }
     }
 }

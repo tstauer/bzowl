@@ -40,6 +40,14 @@
 // (`--tablet-screen (width < 768px)`).
 @mixin below-md { @media (width < 768px) { @content; } }
 
+// A pointer that can truly hover (mouse, trackpad). Tap-triggered hover
+// styles stick on touch until the next tap elsewhere — gate tint/lift
+// hovers here so they cannot read as stuck selections on phones and
+// tablets. Link underline/color hovers may stay ungated (conventional,
+// useful tap feedback); pair a gated hover with an `:active` rule so touch
+// still gets press feedback.
+@mixin hover-capable { @media (hover: hover) { @content; } }
+
 // The classic (non-stacked) table layout: rows stack into cards up to and
 // including 640px; the classic layout (and the match summary content that
 // switches with it) begins at 641px. 640 is a real phone-landscape width and

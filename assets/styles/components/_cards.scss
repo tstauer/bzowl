@@ -85,9 +85,11 @@
     transition: all var(--transition-base);
     cursor: pointer;
 
-    &:hover {
-        box-shadow: var(--card-hover-shadow, var(--shadow-md));
-        transform: translateY(-2px);
+    @include bp.hover-capable {
+        &:hover {
+            box-shadow: var(--card-hover-shadow, var(--shadow-md));
+            transform: translateY(-2px);
+        }
     }
 }
 
