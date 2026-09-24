@@ -1,6 +1,11 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
+// Cards are query containers: content that adapts to its available space
+// (the flush table body, the match summary) measures the card, not the
+// viewport. `overflow: hidden` already isolates the formatting context, so
+// inline-size containment adds no layout surprises.
 .card {
+    container-type: inline-size;
     background-color: var(--card-bg, var(--color-surface, white));
     color: var(--color-on-surface, var(--text-color));
     border: 1px solid var(--card-border-color, var(--color-border, #e5e7eb));
@@ -65,7 +70,10 @@
         padding-block-end: 0;
     }
 
-    @include bp.tables-classic {
+    // Classic space (measures the card): at >= 37.5rem the padding is 0, so
+    // the body's width equals the table's width — this switch and the
+    // table's classic-layout switch agree exactly.
+    @container (width >= 37.5rem) {
         &:has(.table--responsive) {
             padding: 0;
         }

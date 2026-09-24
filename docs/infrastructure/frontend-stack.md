@@ -41,11 +41,12 @@ Partials follow the underscore-prefix convention (`_dark.scss`) and are imported
 
 ### Breakpoints
 
-Media queries go through the named mixins in
-`assets/styles/utilities/_breakpoints.scss` -- never write a raw viewport width.
-The module mirrors the CSS custom media queries proposal (`@custom-media`,
-Media Queries Level 5): each mixin is the named media state a future native
-alias would be, so the later switch to `@media (--md)` is mechanical.
+Viewport media queries go through the named mixins in
+`assets/styles/utilities/_breakpoints.scss` -- never write a raw viewport
+width outside that module. The module mirrors the CSS custom media queries
+proposal (`@custom-media`, Media Queries Level 5): each mixin is the named
+media state a future native alias would be, so the later switch to
+`@media (--md)` is mechanical.
 
 ```scss
 @use "../utilities/_breakpoints.scss" as bp;
@@ -65,11 +66,6 @@ alias would be, so the later switch to `@media (--md)` is mechanical.
   `--container-*` widths. `md` means iPad portrait (exactly 768px) gets the
   desktop layout -- the full row nav, not the burger. (`var()` is invalid inside
   `@media`, so container widths cannot double as breakpoints.)
-- `tables-classic` (641) gates the responsive-table family: rows stack into
-  cards up to and including 640px. `table-row-hover` additionally requires
-  `(hover: hover)`.
-- `match-summary-wide` (900) is page-tuned (match detail page only); prefer
-  reusing a step over adding new page-tuned states.
 - `below-md` is only for mobile-only *polish* (e.g. a theme's burger-panel
   styling) -- never for layout structure.
 - `hover-capable` gates tint/lift hovers behind `(hover: hover)`: tap-triggered
@@ -79,6 +75,33 @@ alias would be, so the later switch to `@media (--md)` is mechanical.
 - Only mixin names are API; the values live in the module definitions.
 - The mixins emit media range syntax (`width >= 768px`), Baseline in all major
   browsers since March 2023.
+
+### Container queries
+
+**Component-space** questions ("how much room does this component have?") do
+not use the breakpoint mixins -- they use container queries against the
+layout region the component sits in. Three elements carry `container-type:
+inline-size` and mark that region:
+
+| Element          | Measured by its content                                      |
+|------------------|---------------------------------------------------------------|
+| `main`           | page-level content (table-wrapper chrome, match summary grid)  |
+| `.card`          | card content (match results table, flush body padding)        |
+| `.table-wrapper` | tables in wrappers (team/user/match/server lists)             |
+
+- Queries are unnamed (`@container (width >= 37.5rem)`) and match the
+  **nearest** enclosing container, so a component always measures the box it
+  actually sits in -- correct in sidebars and cards, where a viewport query
+  guesses wrong.
+- Thresholds are component-owned and in `rem` (they scale with the user's
+  font size): `37.5rem` (600px) = classic table layout, `53rem` (848px) =
+  two-column match summary. They replaced the old 641px/900px viewport
+  proxies.
+- Do not add further `container-type` declarations inside cards or table
+  wrappers: a nested container would steal the queries of the content within.
+- Canonical example: `assets/styles/components/_tables.scss` -- stacked row
+  cards are the base (mobile-first); classic chrome layers on when the
+  table's own box is wide enough.
 
 ## Stimulus (JavaScript)
 

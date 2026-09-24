@@ -85,7 +85,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
 
-    @include bp.match-summary-wide {
+    // Two-column summary: needs ~53rem of its own space. The summary spans
+    // the page content, so this measures the `main` container.
+    @container (width >= 53rem) {
         grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr);
 
         &--facts-only {
@@ -113,7 +115,7 @@
         background-color: var(--color-primary);
     }
 
-    @include bp.tables-classic {
+    @container (width >= 37.5rem) {
         grid-template-columns: minmax(0, 1fr) auto;
     }
 
@@ -193,7 +195,7 @@
 .match-summary__score {
     text-align: start;
 
-    @include bp.tables-classic {
+    @container (width >= 37.5rem) {
         text-align: end;
     }
 }
@@ -238,7 +240,7 @@
         border-inline-start: 1px solid var(--color-border);
     }
 
-    @include bp.match-summary-wide {
+    @container (width >= 53rem) {
         grid-template-columns: 1fr;
         border-top: none;
         border-inline-start: 1px solid var(--color-border);
@@ -252,7 +254,7 @@
     .match-summary--facts-only & {
         border-inline-start: none;
 
-        @include bp.match-summary-wide {
+        @container (width >= 53rem) {
             grid-template-columns: 1fr 1fr;
 
             .match-summary__fact + .match-summary__fact {
@@ -381,7 +383,7 @@
         }
     }
 
-    @include bp.tables-classic {
+    @container (width >= 37.5rem) {
         table-layout: fixed;
 
         .match-results__col-rank { width: 4.5rem; }

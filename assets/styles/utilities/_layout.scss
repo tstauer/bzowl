@@ -33,6 +33,14 @@
     flex: 1 0 auto;
 }
 
+// The page content container: components that adapt to the space the page
+// gives them (table-wrapper chrome, the match summary grid) measure `main`,
+// not the viewport. The body is already a flex column, so inline-size
+// containment changes no margin behavior.
+main {
+    container-type: inline-size;
+}
+
 // Flexbox utilities
 .flex {
     display: flex;

@@ -48,19 +48,9 @@
 // still gets press feedback.
 @mixin hover-capable { @media (hover: hover) { @content; } }
 
-// The classic (non-stacked) table layout: rows stack into cards up to and
-// including 640px; the classic layout (and the match summary content that
-// switches with it) begins at 641px. 640 is a real phone-landscape width and
-// deliberately stays on the stacked layout.
-@mixin tables-classic { @media (width >= 641px) { @content; } }
-
-// Row hover: needs a pointer that can truly hover *and* the classic layout —
-// on stacked mobile cards the tint would read as a stuck selection state.
-// Compound conditions are first-class in the proposal (its docs show
-// `(pointer: coarse) and (min-width: 1024px)` as a single alias).
-@mixin table-row-hover { @media (hover: hover) and (width >= 641px) { @content; } }
-
-// Match summary: one column below 900px, two columns from 900px.
-// A page-tuned value, not a viewport step (match detail page only) — do not
-// grow this file with further page-tuned states; reuse a step instead.
-@mixin match-summary-wide { @media (width >= 900px) { @content; } }
+// Scope: these mixins answer VIEWPORT questions only (page chrome —
+// container steps, the nav, the iPad-portrait policy). Component-space
+// questions ("how much room does this component have?") use container
+// queries against the layout region the component sits in (`main`, `.card`,
+// `.table-wrapper`) — see components/_tables.scss, components/_cards.scss,
+// pages/match.scss and docs/infrastructure/frontend-stack.md.

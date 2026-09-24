@@ -1,12 +1,18 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// Tables are mobile-first: the base styles describe the smallest viewport,
-// where responsive tables (`.table--responsive`) stack each row into its own
-// card. Classic table chrome — header row, zebra striping, row hover — is
-// layered on top via `min-width` and `hover` media queries when the viewport
-// and the pointer device support it.
+// Tables are mobile-first: the base styles describe the smallest space a
+// table can sit in, where responsive tables (`.table--responsive`) stack each
+// row into its own card. Classic table chrome — header row, zebra striping,
+// row hover — is layered on top via container queries (the space the table
+// actually has, never the viewport) and a `hover` media query when the
+// pointer device truly supports hovering.
 
+// The wrapper doubles as the query container for the table inside it. The
+// wrapper's own chrome cannot query itself, so its rules query the nearest
+// enclosing layout region (`main`, or a card) — the wrapper spans its region
+// in every template, so both measure the same width.
 .table-wrapper {
+    container-type: inline-size;
     overflow-x: auto;
     margin-block-end: var(--space-6);
     border-radius: var(--radius-lg);
@@ -25,9 +31,9 @@
         box-shadow: none;
     }
 
-    // Wide viewports: the wrapper regains its card chrome and clips
+    // Classic space: the wrapper regains its card chrome and clips
     // horizontally scrolling tables.
-    @include bp.tables-classic {
+    @container (width >= 37.5rem) {
         &:has(.table--responsive) {
             overflow-x: auto;
             border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
@@ -81,9 +87,11 @@
     // tint "stuck" after a tap) and the wide layout — on stacked mobile
     // cards the tint would recolor the whole card and read as a stuck
     // selection state.
-    @include bp.table-row-hover {
-        tbody tr:hover {
-            background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+    @container (width >= 37.5rem) {
+        @include bp.hover-capable {
+            tbody tr:hover {
+                background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+            }
         }
     }
 
@@ -154,9 +162,9 @@
         }
     }
 
-    // Wide viewports: responsive tables return to the classic layout, and
+    // Classic space: responsive tables return to the classic layout, and
     // with it come the classic reading aids.
-    @include bp.tables-classic {
+    @container (width >= 37.5rem) {
         // Zebra striping guides the eye across long table rows; stacked
         // cards are already separated by gaps and shadows, so the stripes
         // only exist in the classic layout. The stripe is unconditional:
@@ -219,7 +227,7 @@
 // header already carries the accent, so in the classic layout the table head
 // steps back to a quiet, uppercase label row, cells align with the card
 // header's inline padding, and the first row does not double the header rule.
-@include bp.tables-classic {
+@container (width >= 37.5rem) {
     .card__body--flush > .table {
         thead {
             background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
