@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 :root[data-theme="simple-orange"] {
     // Semantic color system
     // Design intent: "vivid and clear, with a little identity" — a warm
@@ -140,7 +142,7 @@
         border-color: #9c8a78;
     }
 
-    @media (max-width: 768px) {
+    @include bp.below-md {
         .nav--mobile-collapse ul.is-open {
             padding: var(--space-2);
             background: var(--color-surface);

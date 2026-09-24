@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 // Site header: full-width chrome band containing the nav.
 // The band background/border span the viewport; content stays container-aligned.
 .site-header {
@@ -20,17 +22,33 @@
     align-items: center;
     gap: var(--space-3);
 
-    @media (max-width: 768px) {
-        padding-block: var(--space-2);
+    // Mobile (base): the burger toggle leads the row; the nav wraps onto
+    // its own full-width row below it.
+    padding-block: var(--space-2);
+
+    .nav__toggle {
+        order: 1;
+    }
+
+    .nav {
+        order: 2;
+        flex-basis: 100%;
+        padding: 0;
+    }
+
+    // Desktop (>= 768px, iPad portrait included): one row — natural order,
+    // natural flex basis, and the nav's own padding back.
+    @include bp.md {
+        padding-block: 0;
 
         .nav__toggle {
-            order: 1;
+            order: 0;
         }
 
         .nav {
-            order: 2;
-            flex-basis: 100%;
-            padding: 0;
+            order: 0;
+            flex-basis: auto;
+            padding: var(--nav-padding, var(--space-4) 0);
         }
     }
 }
@@ -84,7 +102,14 @@
 
     // User section (visually separated)
     .nav__user {
-        margin-inline-start: auto;
+        // Mobile: the column layout centers every entry — no start pin.
+        margin-inline-start: 0;
+
+        // Desktop: pin the entry to the end of the nav row.
+        @include bp.md {
+            margin-inline-start: auto;
+        }
+
         padding: var(--space-3) var(--space-4);
         font-size: var(--nav-link-font-size, var(--text-base));
         font-weight: var(--nav-link-font-weight, var(--font-medium));
@@ -114,17 +139,31 @@
         }
     }
 
-    // Mobile menu toggle
-    @media (max-width: 768px) {
+    // Mobile (base): the menu list is a hidden vertical disclosure that
+    // nav_controller.js opens via .is-open.
+    &.nav--mobile-collapse {
+        ul {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+
+            &.is-open {
+                display: flex;
+                margin-block-start: var(--space-2);
+            }
+        }
+    }
+
+    // Desktop: the inline row nav — also when .is-open lingers from a menu
+    // opened on a narrower viewport.
+    @include bp.md {
         &.nav--mobile-collapse {
             ul {
-                display: none;
-                width: 100%;
-                flex-direction: column;
+                display: flex;
+                flex-direction: row;
 
                 &.is-open {
-                    display: flex;
-                    margin-block-start: var(--space-2);
+                    margin-block-start: 0;
                 }
             }
         }
@@ -145,7 +184,8 @@
         background-color: rgba(0, 0, 0, 0.05);
     }
 
-    @media (min-width: 769px) {
+    // Desktop: no burger — the row nav shows every entry directly.
+    @include bp.md {
         display: none;
     }
 }

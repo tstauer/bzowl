@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 .card {
     background-color: var(--card-bg, var(--color-surface, white));
     color: var(--color-on-surface, var(--text-color));
@@ -63,7 +65,7 @@
         padding-block-end: 0;
     }
 
-    @media (min-width: 641px) {
+    @include bp.tables-classic {
         &:has(.table--responsive) {
             padding: 0;
         }

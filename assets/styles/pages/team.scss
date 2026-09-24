@@ -1,10 +1,12 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 // assets/styles/pages/_team.scss
 .team-profile-layout {
     display: grid;
     gap: 2rem;
 
     // Switch to 2 columns on tablet+
-    @media (min-width: 768px) {
+    @include bp.md {
         grid-template-columns: 300px 1fr;
     }
 }

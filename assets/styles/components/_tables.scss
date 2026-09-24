@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 // Tables are mobile-first: the base styles describe the smallest viewport,
 // where responsive tables (`.table--responsive`) stack each row into its own
 // card. Classic table chrome — header row, zebra striping, row hover — is
@@ -25,7 +27,7 @@
 
     // Wide viewports: the wrapper regains its card chrome and clips
     // horizontally scrolling tables.
-    @media (min-width: 641px) {
+    @include bp.tables-classic {
         &:has(.table--responsive) {
             overflow-x: auto;
             border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
@@ -79,7 +81,7 @@
     // tint "stuck" after a tap) and the wide layout — on stacked mobile
     // cards the tint would recolor the whole card and read as a stuck
     // selection state.
-    @media (hover: hover) and (min-width: 641px) {
+    @include bp.table-row-hover {
         tbody tr:hover {
             background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
         }
@@ -154,7 +156,7 @@
 
     // Wide viewports: responsive tables return to the classic layout, and
     // with it come the classic reading aids.
-    @media (min-width: 641px) {
+    @include bp.tables-classic {
         // Zebra striping guides the eye across long table rows; stacked
         // cards are already separated by gaps and shadows, so the stripes
         // only exist in the classic layout. `:not(:hover)` keeps the row
@@ -208,7 +210,7 @@
 // header already carries the accent, so in the classic layout the table head
 // steps back to a quiet, uppercase label row, cells align with the card
 // header's inline padding, and the first row does not double the header rule.
-@media (min-width: 641px) {
+@include bp.tables-classic {
     .card__body--flush > .table {
         thead {
             background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));

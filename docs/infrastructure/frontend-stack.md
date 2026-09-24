@@ -34,10 +34,47 @@ Directory layout inside `assets/styles/`:
 | `components/` | Buttons, cards, forms                 |
 | `pages/`      | Page-specific overrides               |
 | `themes/`     | Theme files (e.g. `_dark.scss`)       |
-| `utilities/`  | Mixins, helpers                       |
+| `utilities/`  | Mixins, helpers, breakpoint tokens    |
 
 Partials follow the underscore-prefix convention (`_dark.scss`) and are imported from
 `app.scss`.
+
+### Breakpoints
+
+Media queries go through the named mixins in
+`assets/styles/utilities/_breakpoints.scss` -- never write a raw viewport width.
+The module mirrors the CSS custom media queries proposal (`@custom-media`,
+Media Queries Level 5): each mixin is the named media state a future native
+alias would be, so the later switch to `@media (--md)` is mechanical.
+
+```scss
+@use "../utilities/_breakpoints.scss" as bp;
+
+.team-profile-layout {
+    // Base styles describe the smallest viewport (mobile-first)...
+    display: grid;
+
+    // ...larger viewports layer on via the named states.
+    @include bp.md {
+        grid-template-columns: 300px 1fr;
+    }
+}
+```
+
+- Steps `sm` (640), `md` (768), `lg` (1024), `xl` (1280) pair with the
+  `--container-*` widths. `md` means iPad portrait (exactly 768px) gets the
+  desktop layout -- the full row nav, not the burger. (`var()` is invalid inside
+  `@media`, so container widths cannot double as breakpoints.)
+- `tables-classic` (641) gates the responsive-table family: rows stack into
+  cards up to and including 640px. `table-row-hover` additionally requires
+  `(hover: hover)`.
+- `match-summary-wide` (900) is page-tuned (match detail page only); prefer
+  reusing a step over adding new page-tuned states.
+- `below-md` is only for mobile-only *polish* (e.g. a theme's burger-panel
+  styling) -- never for layout structure.
+- Only mixin names are API; the values live in the module definitions.
+- The mixins emit media range syntax (`width >= 768px`), Baseline in all major
+  browsers since March 2023.
 
 ## Stimulus (JavaScript)
 

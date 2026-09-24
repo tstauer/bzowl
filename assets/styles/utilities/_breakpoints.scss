@@ -1,0 +1,58 @@
+// Media-query mixins, mobile-first — modeled on the CSS custom media queries
+// proposal (Media Queries Level 5, `@custom-media`).
+//
+// Each mixin below is exactly the named media state a future native alias
+// would be, so migrating once `@custom-media` is Baseline is mechanical:
+//
+//     @custom-media --md (width >= 768px);
+//     @media (--md) { ... }          // today: @include bp.md { ... }
+//
+// Sass mixin names cannot start with `--`, so the `bp.` namespace stands in
+// for the dashed-ident prefix: `bp.md` ↔ `--md`.
+//
+// Like the proposal, only NAMES are the API. The spec allows an alias only in
+// a boolean context — `(width >= --md)` is a syntax error — and likewise the
+// widths below live only in the definitions, where the future `@custom-media`
+// lines will spell them out. Writing a viewport width outside this file
+// re-creates the magic numbers this module exists to kill.
+//
+// Convention: base styles describe the smallest viewport; larger viewports
+// layer on via the step and semantic mixins below. `below-md` is reserved
+// for mobile-only *polish* (e.g. a theme's burger-panel styling) — never for
+// layout structure.
+//
+// The queries use the media range syntax (`width >= 768px`), Baseline in all
+// major browsers since March 2023 — a newer requirement than the `:has()`
+// selectors already used in components/_tables.scss. It also makes each
+// step/below pair partition the viewport range exactly, with no shared
+// boundary pixel.
+
+// Viewport steps — the numbers pair with the --container-sm/md/lg/xl widths
+// in base/_variables.scss (a related but separate system: `var()` is invalid
+// inside `@media`, so container widths cannot double as breakpoints).
+@mixin sm { @media (width >= 640px) { @content; } }
+@mixin md { @media (width >= 768px) { @content; } } // iPad portrait counts as desktop: full row nav, container-md, md: utilities
+@mixin lg { @media (width >= 1024px) { @content; } }
+@mixin xl { @media (width >= 1280px) { @content; } }
+
+// Below the md step — mobile-only polish, never layout structure. The same
+// shape as the @custom-media write-ups' boundary aliases
+// (`--tablet-screen (width < 768px)`).
+@mixin below-md { @media (width < 768px) { @content; } }
+
+// The classic (non-stacked) table layout: rows stack into cards up to and
+// including 640px; the classic layout (and the match summary content that
+// switches with it) begins at 641px. 640 is a real phone-landscape width and
+// deliberately stays on the stacked layout.
+@mixin tables-classic { @media (width >= 641px) { @content; } }
+
+// Row hover: needs a pointer that can truly hover *and* the classic layout —
+// on stacked mobile cards the tint would read as a stuck selection state.
+// Compound conditions are first-class in the proposal (its docs show
+// `(pointer: coarse) and (min-width: 1024px)` as a single alias).
+@mixin table-row-hover { @media (hover: hover) and (width >= 641px) { @content; } }
+
+// Match summary: one column below 900px, two columns from 900px.
+// A page-tuned value, not a viewport step (match detail page only) — do not
+// grow this file with further page-tuned states; reuse a step instead.
+@mixin match-summary-wide { @media (width >= 900px) { @content; } }
