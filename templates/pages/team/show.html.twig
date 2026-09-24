@@ -3,28 +3,27 @@
 {% block title %}Team: {{ team.name }}{% endblock %}
 
 {% block content %}
-    {% if team.canEdit or team.canDelete or team.canDeactivate or canJoin or canLeave %}
-        <div class="flex gap-3 mb-6">
-            {% if canJoin %}
-                <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">{{ 'team.action.join'|trans }}</a>
+    <div class="flex gap-3 mb-6">
+        <a href="{{ path('app_team_list') }}" class="btn btn--secondary">{{ 'team.action.back_to_list'|trans }}</a>
+        {% if canJoin %}
+            <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">{{ 'team.action.join'|trans }}</a>
+        {% endif %}
+        {% if canLeave %}
+            <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">{{ 'team.action.leave'|trans }}</a>
+        {% endif %}
+        {% if team.canEdit %}
+            <a class="btn btn--secondary" href="{{ path('app_team_edit', {id: team.id}) }}">{{ 'common.action.edit'|trans }}</a>
+        {% endif %}
+        {% if team.hasMatches %}
+            {% if team.canDeactivate %}
+                <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>
             {% endif %}
-            {% if canLeave %}
-                <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">{{ 'team.action.leave'|trans }}</a>
+        {% else %}
+            {% if team.canDelete %}
+                <a class="btn btn--danger" href="{{ path('app_team_delete', {id: team.id}) }}">{{ 'common.action.delete'|trans }}</a>
             {% endif %}
-            {% if team.canEdit %}
-                <a class="btn btn--secondary" href="{{ path('app_team_edit', {id: team.id}) }}">{{ 'common.action.edit'|trans }}</a>
-            {% endif %}
-            {% if team.hasMatches %}
-                {% if team.canDeactivate %}
-                    <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>
-                {% endif %}
-            {% else %}
-                {% if team.canDelete %}
-                    <a class="btn btn--danger" href="{{ path('app_team_delete', {id: team.id}) }}">{{ 'common.action.delete'|trans }}</a>
-                {% endif %}
-            {% endif %}
-        </div>
-    {% endif %}
+        {% endif %}
+    </div>
 
     <div class="card">
         <div class="card__header">
