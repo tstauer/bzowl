@@ -29,7 +29,7 @@ run-tests: ## Run all tests (Backend & E2E)
 	docker compose exec php bash -c './bin/phpunit'
 	docker compose exec playwright npx playwright test
 
-theme-shots: ## Regenerate per-theme screenshots and composites into var/theme-shots
+theme-shots: ## Regenerate per-theme screenshots and composites into var/theme-shots/{desktop,mobile}
 	docker compose exec playwright node tests/e2e/tools/theme-shots.mjs
 
 lint-docs: ## Verify that paths and links cited in docs/ exist in the repository

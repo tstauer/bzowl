@@ -184,19 +184,31 @@ eyeball all themes after style changes:
 docker compose exec playwright node tests/e2e/tools/theme-shots.mjs
 ```
 
+The app is mobile-first, so every run captures two viewport tiers, each into its
+own directory below the output dir with one composite per theme: `desktop/`
+(the `xl` step from `assets/styles/utilities/_breakpoints.scss`) and `mobile/`
+(an emulated iPhone 14 — `isMobile`/`hasTouch`, so hover-gated styles stay off
+and the burger nav shows). The tool fails loudly when a tier width would leave
+its breakpoint range (mobile < `md`, desktop ≥ `md` — iPad portrait counts as
+desktop), warning instead if it can no longer read the steps from the
+breakpoints file.
+
 By default it captures the public pages, the match detail page, and
 permission-gated pages, logging in as a fixture persona for the latter:
 `/news`, `/teams`, `/matches`, `/matches/*/show`, `/users`,
 `player@/messages`, `player@/teams/create`, `referee@/matches/create`,
 `admin@/servers`. Override the list with `THEME_SHOTS_PATHS`
 (`persona@/path` entries log in as that persona; entries without `@` stay
-anonymous), a single URL with `THEME_SHOTS_URL`, and the output directory with
-`THEME_SHOTS_DIR` (default `var/theme-shots/`). Persona pages fail loudly on the
-console when the test login is unavailable. A `*` segment is a wildcard:
-detail-page ids change with every fixture load, so the tool resolves them by
-following the first matching link from the page before the `*`
-(`/matches/*/show` → first `View` link on `/matches`). Keep the theme list in the
-script in sync with `src/Enum/ThemeEnum.php`.
+anonymous), a single URL with `THEME_SHOTS_URL`, the output directory with
+`THEME_SHOTS_DIR` (default `var/theme-shots/`), the tiers with
+`THEME_SHOTS_VIEWPORTS` (default `desktop,mobile`), and the desktop viewport
+with `THEME_SHOTS_WIDTH`/`THEME_SHOTS_HEIGHT`. Pass overrides into the
+container with `docker compose exec -e NAME=value playwright …`. Persona
+pages fail loudly on the console when the test login is unavailable. A `*`
+segment is a wildcard: detail-page ids change with every fixture load, so the
+tool resolves them by following the first matching link from the page before
+the `*` (`/matches/*/show` → first `View` link on `/matches`). Keep the theme
+list in the script in sync with `src/Enum/ThemeEnum.php`.
 
 ## Workflow
 

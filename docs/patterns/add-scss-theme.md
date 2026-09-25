@@ -109,7 +109,7 @@ stale compiled stylesheet and your changes appear to have no effect.
 - [ ] `--table-row-hover-bg` differs visibly from `--table-stripe-bg` (classic layout only; hover additionally requires `(hover: hover)` — see `assets/styles/components/_tables.scss`)
 - [ ] Media queries use the mixins from `assets/styles/utilities/_breakpoints.scss` (`below-md` for mobile-only theme polish) -- no raw viewport widths
 - [ ] Focus outlines remain visible for keyboard navigation
-- [ ] Verified the theme renders correctly on key pages (home, team, match) on desktop and mobile
+- [ ] Verified the theme renders correctly on key pages (home, team, match) on desktop and mobile (`make theme-shots` captures both tiers)
 - [ ] Added or updated Playwright coverage if theme switching behavior changes
 
 ## See also

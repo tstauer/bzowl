@@ -77,6 +77,14 @@ read-only under `web/` during the transition.
   sides is skipped for players. The former attributeless join table
   `bzowl_match_result_participant` becomes the `bzowl_match_participation`
   entity carrying per-player old/new ratings.
+- `make theme-shots` captures every theme on two viewport tiers now: `desktop/`
+  (the `xl` step from `assets/styles/utilities/_breakpoints.scss`) and `mobile/`
+  (an emulated iPhone 14 — `isMobile`/`hasTouch`, so hover-gated styles stay
+  off and the burger nav shows), one directory per tier under
+  `var/theme-shots/` with per-tier composites, tiers selectable via
+  `THEME_SHOTS_VIEWPORTS`. The tool fails loudly when a tier width would
+  leave its breakpoint range (mobile < `md`, desktop ≥ `md`)
+  (`tests/e2e/tools/theme-shots.mjs`).
 
 ### Changed
 - Reimplemented the entire application on **PHP 8.4** and **Symfony 7.4**,
@@ -133,6 +141,11 @@ read-only under `web/` during the transition.
   from the match history (`bzowl_match_result.new_rating`).
 - Centralised permission management on `PermissionEnum`, replacing the
   legacy string-based permission flags.
+- `make theme-shots` page captures are full-page now — the tool had only shot
+  the 1280×900 viewport crop while the docs claimed full-page, hiding
+  everything below the fold. Persona login verification waits for the
+  greeting to be attached instead of visible, because the mobile tier keeps
+  the nav hidden behind the burger toggle.
 
 ### Removed
 - SVN, `register_globals` / `magic_quotes_gpc` assumptions, Smarty, and the
