@@ -309,8 +309,6 @@ final class TeamController extends AbstractController
             )
         );
 
-        $this->addFlash('success', 'Processing your request...');
-
         return $this->redirectToRoute('app_team_invitation_list');
     }
 
@@ -326,8 +324,6 @@ final class TeamController extends AbstractController
                 userId: $user->id,
             )
         );
-
-        $this->addFlash('success', 'Processing your request...');
 
         return $this->redirectToRoute('app_team_invitation_list');
     }

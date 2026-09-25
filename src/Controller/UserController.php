@@ -143,8 +143,6 @@ final class UserController extends AbstractController
             inviterId: $currentUser->id,
         ));
 
-        $this->addFlash('success', 'Invitation is being sent...');
-
         return $this->redirectToRoute('app_user_show', ['id' => $invitedUser->id]);
     }
 }
