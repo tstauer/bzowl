@@ -21,6 +21,7 @@
 {# Rating cell: bold after-state value over a muted "delta · from old" subline.
    Zero change stays explicit but steps back visually (rated, nothing moved —
    not to be confused with unrated); missing data (legacy rows) gets a dash.
+   The --up/--down modifier lets a theme add direction cues (arrow, colour). 
    The signed delta uses literal characters, not entities: it passes through
    trans() parameter escaping on its way into the subline message. #}
 {% macro rating(result) %}
@@ -33,7 +34,7 @@
         {%- else -%}
             {%- set signed = '±0' -%}
         {%- endif -%}
-        <span class="rating-cell{% if change == 0 %} rating-cell--zero{% endif %}"><span class="rating-value">{{ result.newRating }}</span><span class="rating-change">{{ 'match.label.rating_change'|trans({change: signed, old: result.oldRating}) }}</span></span>
+        <span class="rating-cell rating-cell--{{ change > 0 ? 'up' : (change < 0 ? 'down' : 'zero') }}"><span class="rating-value">{{ result.newRating }}</span><span class="rating-change">{{ 'match.label.rating_change'|trans({change: signed, old: result.oldRating}) }}</span></span>
     {%- else -%}
         <em class="rating-none">&mdash;</em>
     {%- endif -%}
@@ -45,13 +46,16 @@
     {% if match.matchResults is not empty %}
         <div class="match-summary__winner{% if match.isDraw %} match-summary__winner--draw{% endif %}">
             <p class="match-summary__label">
-                {%- if match.isDraw -%}
-                    {{ 'match.label.draw'|trans }}
-                {%- elseif match.winners|length > 1 -%}
-                    {{ 'match.label.winners_shared'|trans }}
-                {%- else -%}
-                    {{ 'match.label.winner'|trans }}
-                {%- endif -%}
+                {#- The outcome word on its own, so a theme can style it as a badge. -#}
+                <span class="match-summary__outcome">
+                    {%- if match.isDraw -%}
+                        {{ 'match.label.draw'|trans }}
+                    {%- elseif match.winners|length > 1 -%}
+                        {{ 'match.label.winners_shared'|trans }}
+                    {%- else -%}
+                        {{ 'match.label.winner'|trans }}
+                    {%- endif -%}
+                </span>
                 {# Unrated (fun) matches: the badge belongs to the match identity —
                    read with the outcome, not buried in the table chrome. It also
                    explains the omitted Rating column one glance above the table. #}

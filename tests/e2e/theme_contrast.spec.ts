@@ -8,7 +8,7 @@ import { loginAs } from './helpers/auth';
 // nobody notices until eleven theme screenshots are reviewed by hand.
 //
 // Keep the theme list in sync with src/Enum/ThemeEnum.php.
-const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', 'dark', '42', '6x7'];
+const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', 'daylight', 'dark', '42', '6x7'];
 
 // One representative surface per layout family: CMS page, dense table, form,
 // messaging, match detail. Gated pages log in as a fixture persona first —

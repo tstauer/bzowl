@@ -1,0 +1,824 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
+// Atkinson Hyperlegible Next + Mono (Braille Institute, SIL OFL 1.1 — license
+// texts in assets/fonts/). Self-hosted, so the strict CSP (default-src 'self')
+// needs no change. Browsers only download a face when it is actually used, and
+// only this theme references these families.
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("../fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: italic;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("../fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: italic;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("../fonts/atkinson-hyperlegible-next-latin-ext-wght-italic.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Mono";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("../fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Mono";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("../fonts/atkinson-hyperlegible-mono-latin-ext-wght-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root[data-theme="daylight"] {
+    // Design intent: "plain talk in daylight" — friendly, colourful and
+    // accessibility-first. Two complementary colours with a fixed meaning:
+    // ultramarine orients (header band, links, focus, info), tangerine means
+    // "you / here / act" (primary buttons, login, the current nav entry, "New",
+    // the winner). Tangerine is 2.3:1 on
+    // white, so it never carries text itself and always gets dark ink and a
+    // darker edge on light surfaces. Rules: docs/design/daylight.md,
+    // reference mockup: design/daylight/.
+    //
+    // WCAG: text pairs are AA or better — ink #171a2b on the page 16:1,
+    // muted #4e5470 6.9:1, ultramarine links 7.9:1 on white, white on the
+    // band 7.9:1, ink on tangerine 7.4:1. Borders of controls (#6b7190)
+    // reach 4.8:1, the tangerine button edge (#b35400) 5.0:1.
+    --color-background: #f4f6fc;
+    --color-on-background: #171a2b;
+    --color-surface: #ffffff;
+    --color-on-surface: #171a2b;
+    --color-surface-variant: #eef1fb;
+    --color-on-surface-variant: #4e5470;
+    // Primary is the ultramarine: several components use it as text colour
+    // (match summary score, winner accents), which tangerine cannot carry.
+    --color-primary: #2d3ec9;
+    --color-on-primary: #ffffff;
+    --color-primary-hover: #1f2c99;
+    --color-border: #dde1ee;
+    --color-outline: #1f2c99;
+    --focus-color: #1f2c99;
+
+    // Legacy fallbacks some components still read
+    --primary-color: #2d3ec9;
+    --primary-hover-color: #1f2c99;
+    --text-color: #171a2b;
+    --border-color: #dde1ee;
+
+    // Background: a flat, cool morning light — no gradients
+    --background-image: none;
+    --background-repeat: no-repeat;
+    --background-attachment: scroll;
+
+    // Typography: "legibility before style" — at least 17px text (18px from
+    // md), 1.6 line height; small print never drops below 14px.
+    --font-family: "Atkinson Hyperlegible Next", Verdana, system-ui, sans-serif;
+    --heading-color: #171a2b;
+    --text-xs: 0.875rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1.0625rem;
+    --leading-normal: 1.6;
+
+    @include bp.md {
+        --text-base: 1.125rem;
+    }
+
+    // Links
+    --link-color: #2d3ec9;
+    --link-hover-color: #1f2c99;
+    --match-chip-ink: #2d3ec9;
+    --folder-link-color: #171a2b;
+    --folder-link-active-color: #2d3ec9;
+    --folder-link-hover-color: #1f2c99;
+
+    // Shape: friendly radii, no pills
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1.375rem;
+    --radius-xl: 1.375rem;
+
+    // Cards: white objects on the page, outlined instead of shadowed
+    --card-bg: #ffffff;
+    --card-border-color: #dde1ee;
+    --card-shadow: none;
+    --card-hover-shadow: none;
+    --card-header-bg: #ffffff;
+    --card-header-border-width: 1px;
+    --card-header-border-color: #dde1ee;
+    --card-header-color: #171a2b;
+    --card-heading-color: #171a2b;
+    --card-footer-bg: #f7f8fd;
+
+    // Tables: one white surface, rows separated by hairlines — no stripes
+    // (tints are for status and selection only); hover is the selection tint
+    --table-bg: #ffffff;
+    --table-border-color: #dde1ee;
+    --table-header-bg: #ffffff;
+    --table-header-border-color: #dde1ee;
+    --table-header-color: #4e5470;
+    --table-row-hover-bg: #e6eaff;
+    --table-stripe-bg: #ffffff;
+    --table-caption-bg: #ffffff;
+    --table-caption-color: #171a2b;
+    --table-shadow: none;
+
+    // Buttons: tangerine acts (with ink and a darker edge), ultramarine outlines
+    --btn-primary-bg: #ff8c24;
+    --btn-primary-text: #171a2b;
+    --btn-primary-border: #b35400;
+    --btn-primary-hover-bg: #ffa04d;
+    --btn-primary-hover-border: #171a2b;
+    --btn-primary-hover-text: #171a2b;
+    --btn-secondary-bg: #ffffff;
+    --btn-secondary-text: #2d3ec9;
+    --btn-secondary-border: #2d3ec9;
+    --btn-secondary-hover-bg: #e6eaff;
+    --btn-secondary-hover-border: #1f2c99;
+    --btn-secondary-hover-text: #1f2c99;
+    --btn-danger-bg: #c42b2b;
+    --btn-danger-text: #ffffff;
+    --btn-danger-border: #c42b2b;
+    --btn-danger-hover-bg: #9f1f1f;
+    --btn-danger-hover-border: #9f1f1f;
+    --btn-danger-hover-text: #ffffff;
+    --btn-success-bg: #137a3a;
+    --btn-success-text: #ffffff;
+    --btn-success-border: #137a3a;
+    --btn-success-hover-bg: #0f6130;
+    --btn-success-hover-border: #0f6130;
+    --btn-success-hover-text: #ffffff;
+
+    // Badges ("New", unread count) are tangerine with ink — see the scoped
+    // rule below; the token keeps the hover step for link badges.
+    --badge-primary-bg: #ff8c24;
+    --badge-primary-hover-bg: #ffa04d;
+
+    // Forms
+    --input-bg: #ffffff;
+    --input-text-color: #171a2b;
+    --input-border-color: #6b7190;
+    --input-focus-border-color: #1f2c99;
+    --input-focus-ring-color: rgb(45 62 201 / 0.22);
+    --input-error-border-color: #c42b2b;
+    --input-error-ring-color: rgb(196 43 43 / 0.2);
+    --input-disabled-bg: #e4e7f0;
+    --input-placeholder-color: #6b7190;
+    --label-color: #171a2b;
+    --help-text-color: #4e5470;
+    --error-text-color: #b42323;
+    --checkbox-bg: #ffffff;
+    --checkbox-border-color: #6b7190;
+    --checkbox-color: #2d3ec9;
+
+    // Navigation: the ultramarine band; the active entry wears a tangerine bar
+    --header-bg-color: #2d3ec9;
+    --nav-bg-color: transparent;
+    --nav-border-width: 0;
+    --nav-border-color: transparent;
+    --nav-link-color: #ffffff;
+    --nav-link-font-weight: var(--font-bold);
+    --nav-link-hover-bg: #1f2c99;
+    --nav-link-hover-color: #ffffff;
+    --nav-link-active-bg: transparent;
+    --nav-link-active-color: #ffffff;
+    --nav-link-active-underline-color: transparent;
+    --nav-user-link-color: #ffffff;
+    --nav-user-link-hover-color: #ffffff;
+
+    // Code
+    --code-bg: #e6eaff;
+
+    // ---- Refinements variables cannot express --------------------------
+
+    h1, h2, h3, h4, h5, h6 {
+        font-weight: 800;
+        letter-spacing: -0.01em;
+    }
+
+    // Numbers people compare (ratings, scores) use the Mono sister:
+    // unambiguous 0/O and 1/l, digits line up.
+    .match-summary__score-value,
+    td.match-results__score,
+    td.match-results__rating,
+    .rating-value,
+    .match-score {
+        font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+    }
+
+    // Tangerine means "act / you / new": badges carry ink, not white.
+    .badge--primary,
+    .badge--primary:hover {
+        color: #171a2b;
+    }
+
+    // The winner is marked in tangerine (accent bar and row border are
+    // non-text, so 3:1 against white is enough: the edge colour is used).
+    .match-summary__winner::before {
+        background-color: #ff8c24;
+    }
+
+    // Labels speak in sentence case: no tracked capitals ("Winner", "When").
+    .match-head__eyebrow,
+    .match-summary__label,
+    .match-summary__fact dt,
+    .card__body--flush > .table th {
+        font-weight: var(--font-bold);
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
+    .match-results tr.is-winner {
+        border-color: #b35400;
+    }
+
+    // "Winner" is a tangerine badge (ink on tangerine, 7.4:1); a draw has no
+    // one to celebrate and keeps the plain label.
+    .match-summary__winner:not(.match-summary__winner--draw) .match-summary__outcome {
+        display: inline-block;
+        padding: 0.1rem 0.6rem;
+        color: #171a2b;
+        background: #ff8c24;
+        border-radius: var(--radius-sm);
+    }
+
+    // Rating changes: arrow, sign and colour together — never colour alone.
+    // The arrow is decoration for sighted readers (empty alt text); the
+    // sign already carries the direction.
+    .rating-cell--up .rating-change,
+    .rating-cell--down .rating-change {
+        font-weight: var(--font-bold);
+    }
+
+    .rating-cell--up .rating-change {
+        color: #137a3a;
+
+        &::before {
+            content: "↑ " / "";
+        }
+    }
+
+    .rating-cell--down .rating-change {
+        color: #b42323;
+
+        &::before {
+            content: "↓ " / "";
+        }
+    }
+
+    // Reading text keeps a comfortable measure and the body line height.
+    .user-content {
+        max-width: 65ch;
+        line-height: var(--leading-normal);
+    }
+
+    // ---- Home hero: a white card, the two brand colours as circles in the
+    // corner (the owl's eyes, off-canvas). Purely decorative. -------------
+
+    .home-hero {
+        position: relative;
+        overflow: hidden;
+        // Phones: the circles get their own strip below the text, so they
+        // never sit behind it (muted ink on tangerine would fail AA).
+        padding: var(--space-5) var(--space-5) 6.5rem;
+        background: #ffffff;
+        border: 1px solid #dde1ee;
+        border-radius: var(--radius-lg);
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto -3rem -3rem auto;
+            width: 9rem;
+            height: 9rem;
+            background: #ff8c24;
+            border-radius: 50%;
+        }
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: auto 3.5rem -4.5rem auto;
+            width: 7rem;
+            height: 7rem;
+            background: #2d3ec9;
+            border-radius: 50%;
+        }
+
+        > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        @include bp.md {
+            padding: var(--space-7) var(--space-7);
+
+            &::after {
+                inset: -4rem -4rem auto auto;
+                width: 16rem;
+                height: 16rem;
+            }
+
+            &::before {
+                inset: auto 9rem -5rem auto;
+                width: 10rem;
+                height: 10rem;
+            }
+        }
+    }
+
+    .home-hero__title {
+        max-width: 16ch;
+        font-size: clamp(2.2rem, 8vw, 3.75rem);
+        line-height: 1.05;
+    }
+
+    .home-hero__text {
+        color: #4e5470;
+    }
+
+    // ---- "Online now": a white card with a green edge and live dot; entries
+    // on the page tint with a neutral sky avatar (see the design proposal).
+
+    .online-players {
+        padding: var(--space-5);
+        border-color: #bfe6cd;
+
+        @include bp.md {
+            padding: var(--space-6);
+        }
+    }
+
+    .online-players__title {
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    // A tally of other people, not "you": neutral, not tangerine.
+    .online-players__count {
+        color: #2d3ec9;
+        background-color: #e6eaff;
+    }
+
+    .online-players__dot {
+        background-color: #1f9d55;
+        box-shadow: 0 0 0 3px #d9f2e3;
+    }
+
+    .online-player {
+        padding-inline-end: var(--space-4);
+        background-color: #f4f6fc;
+        border-color: #dde1ee;
+        border-radius: 0.875rem;
+    }
+
+    .online-player__avatar {
+        color: #1f2c99;
+        background-color: #e6eaff;
+    }
+
+    .online-player__name {
+        color: #171a2b;
+        text-decoration: none;
+
+        &:hover {
+            color: #1f2c99;
+            text-decoration: underline;
+        }
+    }
+
+    .online-player__meta {
+        color: #4e5470;
+    }
+
+    // ---- Header band -----------------------------------------------------
+
+    .site-header {
+        // Light focus ring on the dark band (resolved per element).
+        --focus-color: #ffffff;
+
+        margin-block-end: var(--space-6);
+        color: #ffffff;
+    }
+
+    .site-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-inline-end: auto;
+        color: #ffffff;
+        font-size: var(--text-xl);
+        font-weight: 800;
+        text-decoration: none;
+        letter-spacing: -0.01em;
+    }
+
+    // The brown favicon owl sits on a white disc so it reads on the band.
+    .site-brand__mark {
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 3px;
+        background: #ffffff;
+        border-radius: 50%;
+    }
+
+    .site-header__actions {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .site-header__login {
+        min-height: 44px;
+        border-color: #ff8c24;
+    }
+
+    .site-header__inbox {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        color: #ffffff;
+        border-radius: var(--radius-sm);
+    }
+
+    // ---- Phones and tablets: tab bar in thumb reach ------------------------
+    // Deliberate deviation from the md convention: seven entries, the user
+    // entry and the wordmark need ~1000px in one row, so the header nav only
+    // starts at lg; below, a bottom tab bar carries the primary entries and
+    // the toggle ("Menu") opens everything else as a sheet.
+
+    body {
+        padding-block-end: calc(4rem + env(safe-area-inset-bottom));
+    }
+
+    .site-header__inner {
+        flex-wrap: nowrap;
+        min-height: 3.75rem;
+        padding-block: var(--space-2);
+
+        .nav {
+            order: 4;
+            flex-basis: auto;
+        }
+    }
+
+    .nav {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: var(--z-sticky, 1020);
+        margin: 0;
+        padding: 0 0 env(safe-area-inset-bottom);
+        background: #ffffff;
+        border-top: 1px solid #dde1ee;
+        border-radius: 0;
+        box-shadow: 0 -4px 16px rgb(23 26 43 / 0.08);
+
+        &.nav--mobile-collapse ul {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 0;
+            margin: 0;
+        }
+
+        ul > li {
+            display: none;
+        }
+
+        ul > li.nav__item--primary {
+            display: block;
+        }
+
+        .nav--item {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.15rem;
+            min-height: 4rem;
+            padding: var(--space-1);
+            color: #4e5470;
+            font-size: var(--text-xs);
+            text-align: center;
+            border-radius: 0;
+            box-shadow: none;
+
+            &.is-active,
+            &[aria-current="page"] {
+                color: #2d3ec9;
+                background: none;
+
+                // Tangerine marks "you are here" on every breakpoint (the
+                // desktop band uses the same bar); the label stays ultramarine
+                // and bold, so the state never rests on the bar alone.
+                &::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0 22% auto;
+                    height: 4px;
+                    background: #ff8c24;
+                    border-radius: 0 0 4px 4px;
+                }
+            }
+
+            &:focus-visible {
+                outline-color: #1f2c99;
+                outline-offset: -4px;
+            }
+        }
+
+        .nav__icon {
+            display: block;
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .nav__label {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        // Opened by the toggle: every entry as a sheet above the bar.
+        &.nav--mobile-collapse ul.is-open {
+            position: fixed;
+            inset: auto 0 0;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            max-height: calc(100vh - 6rem);
+            overflow-y: auto;
+            margin: 0;
+            padding: var(--space-4) var(--space-4) calc(4.5rem + env(safe-area-inset-bottom));
+            background: #ffffff;
+            border-radius: 1.375rem 1.375rem 0 0;
+            box-shadow: 0 -10px 30px rgb(23 26 43 / 0.18);
+
+            > li {
+                display: block;
+                border-bottom: 1px solid #dde1ee;
+            }
+
+            .nav--item {
+                flex-direction: row;
+                justify-content: flex-start;
+                gap: var(--space-3);
+                min-height: 3rem;
+                padding-inline: var(--space-2);
+                color: #171a2b;
+                font-size: var(--text-base);
+
+                &::before {
+                    display: none;
+                }
+
+                &.is-active,
+                &[aria-current="page"] {
+                    color: #2d3ec9;
+                }
+            }
+
+            .nav__icon {
+                width: 1.25rem;
+                height: 1.25rem;
+                color: #2d3ec9;
+            }
+
+            // Logged out, the header already shows the login button.
+            .nav__user:has(.nav__user--login) {
+                display: none;
+            }
+
+            .nav__user {
+                display: block;
+                padding: var(--space-3) var(--space-2);
+                color: #171a2b;
+                border-bottom: 0;
+
+                a {
+                    color: #2d3ec9;
+                }
+            }
+        }
+    }
+
+    // A scrim behind the open sheet.
+    .site-header:has(.nav ul.is-open)::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: calc(var(--z-sticky, 1020) - 1);
+        background: rgb(23 26 43 / 0.4);
+    }
+
+    // The toggle is the fifth slot of the bar.
+    .nav__toggle {
+        position: fixed;
+        inset: auto 0 env(safe-area-inset-bottom) auto;
+        z-index: calc(var(--z-sticky, 1020) + 1);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        width: 20%;
+        min-height: 4rem;
+        padding: var(--space-1);
+        color: #4e5470;
+        font-size: var(--text-xs);
+        font-weight: var(--font-bold);
+        background: none;
+        border: 0;
+        border-radius: 0;
+
+        svg {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        &[aria-expanded="true"] {
+            color: #2d3ec9;
+        }
+
+        &:focus-visible {
+            outline: 3px solid #1f2c99;
+            outline-offset: -4px;
+        }
+    }
+
+    .nav__toggle-label {
+        display: block;
+    }
+
+    // ---- Desktop: the nav moves into the band ---------------------------
+
+    @include bp.lg {
+        body {
+            padding-block-end: 0;
+        }
+
+        .site-header__inner {
+            min-height: 4.75rem;
+            gap: var(--space-5);
+            padding-block: 0;
+
+            .nav {
+                order: 1;
+                flex: 1 1 auto;
+                align-self: stretch;
+            }
+        }
+
+        .site-header__actions {
+            display: none;
+        }
+
+        .nav__toggle {
+            display: none;
+        }
+
+        .nav {
+            position: static;
+            display: flex;
+            padding: 0;
+            background: none;
+            border: 0;
+            box-shadow: none;
+
+            &.nav--mobile-collapse ul,
+            &.nav--mobile-collapse ul.is-open {
+                position: static;
+                display: flex;
+                flex-direction: row;
+                align-items: stretch;
+                gap: var(--space-1);
+                max-height: none;
+                overflow: visible;
+                padding: 0;
+                background: none;
+                border-radius: 0;
+                box-shadow: none;
+
+                > li {
+                    display: flex;
+                    border: 0;
+                }
+            }
+
+            .nav--item,
+            &.nav--mobile-collapse ul.is-open .nav--item {
+                flex-direction: row;
+                gap: 0.45rem;
+                min-height: 0;
+                padding: 0 var(--space-3);
+                color: #ffffff;
+                // Fixed, not --text-base: the band must fit seven entries from
+                // lg on (bold white on ultramarine stays legible at 16px).
+                font-size: 1rem;
+
+                &.is-active,
+                &[aria-current="page"] {
+                    color: #ffffff;
+
+                    &::before {
+                        display: block;
+                        inset: auto var(--space-2) 0;
+                        height: 5px;
+                        background: #ff8c24;
+                        border-radius: 5px 5px 0 0;
+                    }
+                }
+
+                &:focus-visible {
+                    outline-color: #ffffff;
+                }
+            }
+
+            .nav__icon,
+            &.nav--mobile-collapse ul.is-open .nav__icon {
+                width: 1.2rem;
+                height: 1.2rem;
+                color: currentColor;
+                opacity: 0.9;
+            }
+
+            .nav__user,
+            &.nav--mobile-collapse ul.is-open .nav__user {
+                display: flex;
+                align-items: center;
+                margin-inline-start: auto;
+                padding: 0;
+                color: #ffffff;
+                font-size: 1rem; // same fixed size as the entries
+
+                a {
+                    color: #ffffff;
+                }
+            }
+
+            // Login is the call to action: a tangerine button in the band
+            // (scoped under .nav__user to beat its white link colour).
+            .nav__user .nav__user--login {
+                min-height: 44px;
+                padding: var(--space-2) var(--space-4);
+                color: #171a2b;
+                font-weight: var(--font-bold);
+                text-decoration: none;
+                background: #ff8c24;
+                border-radius: var(--radius-md);
+            }
+        }
+
+        .site-header:has(.nav ul.is-open)::after {
+            display: none;
+        }
+    }
+
+    @include bp.hover-capable {
+        .site-header__inbox:hover {
+            background: #1f2c99;
+        }
+
+        .nav .nav__user .nav__user--login:hover {
+            background: #ffa04d;
+            color: #171a2b;
+        }
+    }
+
+    // ---- Footer: a quiet white band ------------------------------------------
+
+    .site-footer {
+        background: #ffffff;
+        border-top: 1px solid #dde1ee;
+    }
+}

@@ -66,6 +66,9 @@ media state a future native alias would be, so the later switch to
   `--container-*` widths. `md` means iPad portrait (exactly 768px) gets the
   desktop layout -- the full row nav, not the burger. (`var()` is invalid inside
   `@media`, so container widths cannot double as breakpoints.)
+- Theme exception: `daylight` keeps its bottom tab bar up to `lg`, because its
+  header row (wordmark, icons, seven entries, user) needs ~1000px; tablets get
+  the tab bar instead of a wrapped header (`assets/styles/themes/_daylight.scss`).
 - `below-md` is only for mobile-only *polish* (e.g. a theme's burger-panel
   styling) -- never for layout structure.
 - `hover-capable` gates tint/lift hovers behind `(hover: hover)`: tap-triggered

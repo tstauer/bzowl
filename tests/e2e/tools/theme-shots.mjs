@@ -39,7 +39,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium, devices } from '@playwright/test';
 
-const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', 'dark', '42', '6x7'];
+const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', 'daylight', 'dark', '42', '6x7'];
 const base = process.env.THEME_SHOTS_BASE ?? 'http://nginx';
 const outDir = process.env.THEME_SHOTS_DIR ?? 'var/theme-shots';
 
