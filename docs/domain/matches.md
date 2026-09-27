@@ -227,7 +227,7 @@ paths go through `MatchRatingService`.
 Uses `AnonVoterTrait` and `AdminVoterTrait`.
 
 - **MATCH_VIEW**: granted via permission check (supports anonymous viewing).
-- **MATCH_CREATE / MATCH_EDIT / MATCH_DELETE**: requires a logged-in user. Admins get full bypass. Otherwise the user must hold the specific permission (typically referees and admins).
+- **MATCH_CREATE / MATCH_EDIT / MATCH_DELETE**: requires a logged-in user. Admins get full bypass. Otherwise the user must hold the specific permission: referees hold MATCH_CREATE and MATCH_EDIT, deleting a match is left to admins.
 - The permission-based approach means referees (`ROLE_REFEREE`) can create and edit matches when they hold the corresponding `allow_match_*` permissions.
 
 ## Related files

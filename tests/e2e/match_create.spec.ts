@@ -4,12 +4,12 @@ import { loginAs } from './helpers/auth';
 // Recording matches is the referee's core task and the fuel for the whole ELO
 // system: this spec walks the full GUI round trip — fill the two-team form,
 // land on the rated match page with the right winner and scoreline, then
-// delete the match again so the suite stays repeatable.
+// delete the match again (as admin) so the suite stays repeatable.
 //
 // The timestamp is deliberately in the future: the new match is then the
 // newest in the rating chain, so no existing rating is replayed while parallel
 // specs run. Deleting rebuilds the chain as if the match had never existed.
-test('A referee can record a two-team match with scores and delete it again', async ({ page }) => {
+test('A referee can record a two-team match with scores; an admin deletes it again', async ({ page }) => {
   await loginAs(page, 'referee');
   await page.goto('/matches/create');
 
@@ -38,8 +38,11 @@ test('A referee can record a two-team match with scores and delete it again', as
   const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
   expect(matchId, 'match show URL must contain the match id').toBeTruthy();
 
-  // Cleanup through the same GUI the referees use. The URL wait matters: the
-  // deletion POST must have landed before the spec may check for the 404.
+  // Cleanup through the GUI. Referees record and edit matches but may not
+  // delete them (no MATCH_DELETE in their group), so an admin removes it. The
+  // URL wait matters: the deletion POST must have landed before the spec may
+  // check for the 404.
+  await loginAs(page, 'admin');
   await page.goto(`/matches/${matchId}/delete`);
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(/\/matches$/);

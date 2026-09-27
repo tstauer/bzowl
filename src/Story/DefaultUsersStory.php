@@ -12,11 +12,46 @@ final class DefaultUsersStory extends Story
 {
     public function build(): void
     {
-        // 1. Create an admin user with a known password for manual testing
+        // 1. Create an admin user with a known password for manual testing.
+        // Real admins get their roles AND permissions from the GU-LEAGUE.ADMINS
+        // group ($groupConfiguration, config/services.yaml): ROLE_ADMIN alone
+        // only unlocks the voters' admin bypass, while view checks still ask
+        // for the permission itself. Pinned here like the E2E personas below.
         UserEntityFactory::createOne([
             'username' => 'admin',
             'password' => 'admin',
-            'roles' => [PermissionEnum::ROLE_ADMIN->value],
+            'roles' => [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_ADMIN->value],
+            'permissions' => [
+                PermissionEnum::NEWS_ADD->value,
+                PermissionEnum::SERVER_ADD->value,
+                PermissionEnum::SERVER_DELETE->value,
+                PermissionEnum::SERVER_EDIT->value,
+                PermissionEnum::SERVER_VIEW->value,
+                PermissionEnum::MATCH_VIEW->value,
+                PermissionEnum::MATCH_CREATE->value,
+                PermissionEnum::MATCH_EDIT->value,
+                PermissionEnum::MATCH_DELETE->value,
+                PermissionEnum::MESSAGE_VIEW->value,
+                PermissionEnum::MESSAGE_CREATE->value,
+                PermissionEnum::MESSAGE_DELETE->value,
+                PermissionEnum::TEAM_VIEW->value,
+                PermissionEnum::TEAM_CREATE->value,
+                PermissionEnum::TEAM_EDIT->value,
+                PermissionEnum::TEAM_JOIN->value,
+                PermissionEnum::TEAM_LEAVE->value,
+                PermissionEnum::TEAM_DEACTIVATE->value,
+                PermissionEnum::TEAM_DELETE->value,
+                PermissionEnum::TEAM_REACTIVATE->value,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                PermissionEnum::TEAM_INVITE_CREATE->value,
+                PermissionEnum::TEAM_INVITATION_REVOKE->value,
+                PermissionEnum::USER_VIEW->value,
+                PermissionEnum::USER_EDIT->value,
+                PermissionEnum::USER_DELETE->value,
+                PermissionEnum::USER_DISABLE->value,
+                PermissionEnum::USER_ENABLE->value,
+                PermissionEnum::USER_ADMIN_COMMENTS->value,
+            ],
         ]);
 
         // 2. Create a standard test user with a known password
@@ -43,7 +78,6 @@ final class DefaultUsersStory extends Story
             PermissionEnum::MATCH_VIEW->value,
             PermissionEnum::MATCH_CREATE->value,
             PermissionEnum::MATCH_EDIT->value,
-            PermissionEnum::MATCH_DELETE->value,
             PermissionEnum::MESSAGE_VIEW->value,
             PermissionEnum::MESSAGE_CREATE->value,
             PermissionEnum::MESSAGE_DELETE->value,

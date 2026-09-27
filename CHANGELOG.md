@@ -87,6 +87,9 @@ read-only under `web/` during the transition.
   (`tests/e2e/tools/theme-shots.mjs`).
 
 ### Changed
+- The `GU-LEAGUE.REFEREES` and `VERIFIED` permission groups are top-level groups
+  again (they were nested inside `GU-LEAGUE.ADMINS` in `config/services.yaml`).
+  Referees record and edit matches; deleting a match is left to admins.
 - Reimplemented the entire application on **PHP 8.4** and **Symfony 7.4**,
   with `declare(strict_types=1);` enforced in every file.
 - Theme accent colors lifted to WCAG AA (found by the new axe-core contrast

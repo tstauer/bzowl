@@ -61,51 +61,50 @@ services:
                         - !php/enum App\Enum\PermissionEnum::USER_DISABLE->value
                         - !php/enum App\Enum\PermissionEnum::USER_ENABLE->value
                         - !php/enum App\Enum\PermissionEnum::USER_ADMIN_COMMENTS->value
-                    'GU-LEAGUE.REFEREES':
-                        roles: [ 'ROLE_USER','ROLE_REFEREE' ]
-                        permissions:
-                            - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::MATCH_EDIT->value
-                            - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::MATCH_CREATE->value
-                            - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
-                            - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_EDIT->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_JOIN->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_LEAVE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_INVITE_CREATE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_REVOKE->value
-                            - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
-                            - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
-                    'VERIFIED':
-                        roles: [ 'ROLE_USER','ROLE_VERIFIED' ]
-                        permissions:
-                            - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
-                            - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_EDIT->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_JOIN->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_LEAVE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_INVITE_CREATE->value
-                            - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_REVOKE->value
-                            - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
-                            - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
-                            - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
+                'GU-LEAGUE.REFEREES':
+                    roles: [ 'ROLE_USER','ROLE_REFEREE' ]
+                    permissions:
+                        - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_JOIN->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_LEAVE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_INVITE_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_REVOKE->value
+                        - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
+                'VERIFIED':
+                    roles: [ 'ROLE_USER','ROLE_VERIFIED' ]
+                    permissions:
+                        - !php/enum App\Enum\PermissionEnum::SERVER_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MATCH_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_JOIN->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_LEAVE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_INVITE_CREATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_REVOKE->value
+                        - !php/enum App\Enum\PermissionEnum::USER_VIEW->value
+                        - !php/enum App\Enum\PermissionEnum::USER_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::USER_DELETE->value
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully qualified class name
