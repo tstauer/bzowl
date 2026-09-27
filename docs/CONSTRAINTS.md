@@ -130,6 +130,11 @@ touches the area, re-read the enforcing code/test and confirm it still passes.
 ## Testing
 
 - Run `make run-tests` after every change. Fix all failures before finishing.
+- **Every bugfix needs a test.** Write a regression test that reproduces the bug
+  first and confirm it fails for the reported reason (not an error in the test
+  itself), then fix the code until it passes. Test at the level where the bug is
+  visible (e.g. a page test in `tests/Application/` for a wrong badge), plus a unit
+  or repository test when the fix adds logic there.
 - Unit and integration tests live in `tests/` mirroring the `src/` structure.
 - E2E tests use Playwright and live in `tests/e2e/`.
 - Test factories use Zenstruck Foundry and live in `src/Factory/`.
@@ -156,6 +161,7 @@ If you hit a wall, prefer surfacing the problem to the user over taking destruct
 Before reporting a task complete, walk this checklist. The pattern docs add task-specific items on top of these.
 
 - [ ] `make run-tests` passes locally (PHPUnit + relevant integration tests).
+- [ ] Every bugfix comes with a regression test that failed before the fix.
 - [ ] `make install` was run after any SCSS change (recompiles the prod-served assets).
 - [ ] No new direct imports from `src/Integration/` in controllers or services.
 - [ ] Every new PHP file begins with `declare(strict_types=1);`.
