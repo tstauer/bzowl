@@ -16,10 +16,29 @@ class UserRepository extends ServiceEntityRepository
         parent::__construct($registry, UserEntity::class);
     }
 
-    public function findAllActive(): array
+    /**
+     * One page of the active players, oldest account first. The team is
+     * fetched in the same query (ManyToOne, so the limit stays row-exact) —
+     * the list shows it for every player.
+     *
+     * @return list<UserEntity>
+     */
+    public function findActivePage(int $limit, int $offset): array
     {
-        return $this->findBy([
-            'status' => UserStatusEnum::ACTIVE,
-        ], ['id' => 'ASC']);
+        return $this->createQueryBuilder('u')
+            ->leftJoin('u.team', 't')
+            ->addSelect('t')
+            ->where('u.status = :status')
+            ->setParameter('status', UserStatusEnum::ACTIVE)
+            ->orderBy('u.id', 'ASC')
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countActive(): int
+    {
+        return $this->count(['status' => UserStatusEnum::ACTIVE]);
     }
 }

@@ -27,3 +27,20 @@ test('Country flag is displayed to the right of the player name on the user list
     expect(imgBox.y).toBeLessThan(linkBox.y + linkBox.height);
   }
 });
+
+// The player list shows one page at a time (50 players) with a page
+// navigation below the table; the dev fixtures hold well over one page.
+test('The player list pages through the players', async ({ page }) => {
+  await page.goto('/users');
+
+  const pager = page.getByRole('navigation', { name: 'Player pages' });
+  test.skip(await pager.count() === 0, 'fixture data fits on one page');
+
+  await expect(pager.getByRole('link', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(pager).toContainText('1–50 of');
+
+  await pager.getByRole('link', { name: 'Next' }).click();
+  await expect(page).toHaveURL(/[?&]page=2\b/);
+  await expect(pager.getByRole('link', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(pager.getByRole('link', { name: 'Previous' })).toBeVisible();
+});

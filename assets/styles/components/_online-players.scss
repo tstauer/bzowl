@@ -1,0 +1,84 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
+// "Online now" above the player list (templates/components/online_players.html.twig).
+// A card with one compact entry per player: initial, callsign, team and how
+// long ago the browser last reported a visible tab. Neutral by default —
+// themes restyle it through the tokens or their own block (see _daylight.scss).
+.online-players {
+    margin-block-end: var(--space-6);
+    padding: var(--space-4) var(--space-5);
+    color: var(--color-on-surface);
+    background-color: var(--card-bg, var(--color-surface));
+    border: 1px solid var(--card-border-color, var(--color-border));
+    border-radius: var(--radius-lg);
+}
+
+.online-players__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+    font-size: var(--text-xl);
+    // Card ink, not the page heading colour: that one is light on dark
+    // page bands (6x7) and would vanish on the white card.
+    color: var(--card-heading-color, var(--color-on-surface));
+}
+
+// Decorative: the heading says "Online now" in words.
+.online-players__dot {
+    flex: none;
+    width: 0.65rem;
+    height: 0.65rem;
+    background-color: #1f9d55;
+    border-radius: 50%;
+}
+
+.online-players__empty {
+    margin: 0;
+    color: var(--color-on-surface);
+}
+
+.online-players__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.online-player {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.online-player__avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    font-weight: var(--font-bold);
+    color: var(--color-on-surface);
+    background-color: var(--color-surface-variant);
+    border-radius: 50%;
+}
+
+.online-player__text {
+    display: grid;
+    line-height: var(--leading-tight);
+}
+
+.online-player__name {
+    font-weight: var(--font-bold);
+}
+
+.online-player__meta {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface);
+}

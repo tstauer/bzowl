@@ -12,9 +12,11 @@ use App\Message\InviteUserToTeamMessage;
 use App\Repository\TeamInvitationRepository;
 use App\Service\AvatarManager;
 use App\Service\UserService;
+use DateTimeImmutable;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
@@ -30,11 +32,18 @@ final class UserController extends AbstractController
     #[Route('/users', name: 'app_user_list')]
     #[IsGranted(PermissionEnum::USER_VIEW->value)]
     public function list(
+        #[MapQueryParameter] int $page = 1,
     ): Response {
-        $activeUsers = $this->userService->getListViewData();
+        $list = $this->userService->getListPage($page);
+        if ($list === null) {
+            throw $this->createNotFoundException(sprintf('Player list page %d does not exist.', $page));
+        }
 
         return $this->render('pages/user/list.html.twig', [
-            'activeUsers' => $activeUsers,
+            'activeUsers' => $list['users'],
+            'pagination' => $list['pagination'],
+            // "Online now" heads the list, so only its first page shows it.
+            'onlineUsers' => $page === 1 ? $this->userService->getOnlineViewData(new DateTimeImmutable()) : null,
         ]);
     }
 

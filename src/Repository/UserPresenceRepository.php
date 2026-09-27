@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Entity\UserEntity;
+use App\Entity\UserPresenceEntity;
+use App\Enum\UserStatusEnum;
+use DateTimeImmutable;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * @extends ServiceEntityRepository<UserPresenceEntity>
+ */
+class UserPresenceRepository extends ServiceEntityRepository
+{
+    /** Several open tabs ping independently; one write per window is enough. */
+    public const int WRITE_THROTTLE_SECONDS = 30;
+
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, UserPresenceEntity::class);
+    }
+
+    /**
+     * Records a heartbeat. Writes only when the stored one is older than the
+     * throttle, so a burst of pings (several tabs, fast navigation) costs a
+     * single read.
+     */
+    public function touch(UserEntity $user, DateTimeImmutable $now): void
+    {
+        $presence = $this->findOneBy(['user' => $user]);
+        if ($presence === null) {
+            $this->getEntityManager()->persist(new UserPresenceEntity($user, $now));
+        } elseif ($presence->lastSeenAt <= $now->modify(sprintf('-%d seconds', self::WRITE_THROTTLE_SECONDS))) {
+            $presence->lastSeenAt = $now;
+        } else {
+            return;
+        }
+
+        try {
+            $this->getEntityManager()->flush();
+        } catch (UniqueConstraintViolationException) {
+            // Two first pings raced (two tabs opened at once): the other one
+            // already recorded the heartbeat — nothing left to do.
+        }
+    }
+
+    /**
+     * Active players with a heartbeat at or after $since, most recent first,
+     * teams fetched in the same query.
+     *
+     * @return list<UserPresenceEntity>
+     */
+    public function findOnline(DateTimeImmutable $since): array
+    {
+        return $this->createQueryBuilder('p')
+            ->join('p.user', 'u')
+            ->addSelect('u')
+            ->leftJoin('u.team', 't')
+            ->addSelect('t')
+            ->where('p.lastSeenAt >= :since')
+            ->andWhere('u.status = :status')
+            ->setParameter('since', $since)
+            ->setParameter('status', UserStatusEnum::ACTIVE)
+            ->orderBy('p.lastSeenAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countOnline(DateTimeImmutable $since): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.user)')
+            ->join('p.user', 'u')
+            ->where('p.lastSeenAt >= :since')
+            ->andWhere('u.status = :status')
+            ->setParameter('since', $since)
+            ->setParameter('status', UserStatusEnum::ACTIVE)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+}

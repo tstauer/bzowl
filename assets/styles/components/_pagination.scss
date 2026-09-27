@@ -1,0 +1,78 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
+// Page navigation below paginated lists (templates/components/pagination.html.twig).
+// Status left, page links right. Links are 44px touch targets; the current
+// page is filled with the primary colour. The control sits on the page band,
+// not on a card: links use the band ink (--color-on-background), which every
+// theme keeps readable — link colours are only guaranteed on surfaces (dark
+// bands like 6x7 would swallow them).
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    margin-block-start: var(--space-4);
+}
+
+.pagination__status {
+    margin: 0;
+    color: var(--color-on-background);
+}
+
+.pagination__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pagination__link {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    font-weight: var(--font-semibold);
+    color: var(--color-on-background);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    border-radius: var(--radius-md);
+
+    &[aria-current="page"] {
+        color: var(--color-on-primary);
+        text-decoration: none;
+        background-color: var(--color-primary);
+    }
+
+    // Plain text ink instead of the link colour marks "not a link"; no
+    // opacity, which would drop below AA on dark page bands (6x7, dark).
+    &.is-disabled {
+        font-weight: var(--font-normal);
+        text-decoration: none;
+    }
+
+    @include bp.hover-capable {
+        &:not(.is-disabled):not([aria-current]):hover {
+            text-decoration-thickness: 2px;
+        }
+    }
+}
+
+// Phones: Previous · current page · Next — the status line above names the
+// range, the page numbers would wrap onto a second line.
+@include bp.below-md {
+    .pagination__list li:has(> .pagination__gap),
+    .pagination__list li:has(> a.pagination__link:not([aria-current]):not([rel])) {
+        display: none;
+    }
+}
+
+.pagination__gap {
+    padding-inline: var(--space-1);
+    color: var(--color-on-background);
+}

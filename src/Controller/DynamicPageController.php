@@ -65,7 +65,8 @@ class DynamicPageController extends AbstractController
             ]),
             'newsSystem' => $this->forward('App\Controller\NewsController::index'),
             'pmSystem' => $this->render('pm/index.html.twig', ['title' => $title]),
-            'onlineUserSystem' => $this->render('users/online.html.twig', ['title' => $title]),
+            // "Online now" heads the player list now (presence heartbeat).
+            'onlineUserSystem' => $this->redirectToRoute('app_user_list'),
             'logoutSystem' => $this->redirectToRoute('app_logout'),
             default => $this->render('pages/generic.html.twig', [
                 'title' => $title,

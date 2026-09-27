@@ -85,6 +85,14 @@ read-only under `web/` during the transition.
   `THEME_SHOTS_VIEWPORTS`. The tool fails loudly when a tier width would
   leave its breakpoint range (mobile < `md`, desktop ≥ `md`)
   (`tests/e2e/tools/theme-shots.mjs`).
+- The player list is paginated (50 per page) with a reusable page navigation
+  (`src/Dto/PaginationViewData.php`, `templates/components/pagination.html.twig`);
+  on phones it shows Previous · current page · Next.
+- "Online now" on the player list: logged-in players whose browser sent a passive
+  presence heartbeat (Beacon API, only while the tab is visible) within the last
+  three minutes; new table `bzowl_user_presence` (migration
+  `Version20260927151446`), endpoint `POST /presence`
+  (`assets/controllers/presence_controller.js`, `src/Controller/PresenceController.php`).
 - Team match scores are validated as non-negative (`MatchResultType`); the
   fixtures no longer generate negative scores.
 - Theme screenshots include the single-message view (`player@/messages/*/show`,

@@ -6,6 +6,7 @@ namespace App\Tests\Service;
 
 use App\Entity\UserEntity;
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
+use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use App\Service\UserService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,6 +30,8 @@ class UserServiceTest extends TestCase
             $this->createStub(LoggerInterface::class),
             $this->createStub(UserRepository::class),
             $bzbbApiService,
+            $this->createStub(UserPresenceRepository::class),
+            'PT3M',
         );
     }
 

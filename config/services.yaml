@@ -15,6 +15,11 @@ parameters:
     elo.rating_divisor: 400.0
     elo.full_score_duration: 30
 
+    # A logged-in player counts as online while their browser sent a presence
+    # heartbeat within this window (ISO 8601 duration). The heartbeat runs every
+    # 60 seconds while a tab is visible, so the window tolerates missed beats.
+    presence.online_window: 'PT3M'
+
 services:
     # default configuration for services in *this* file
     _defaults:

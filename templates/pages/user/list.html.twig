@@ -3,6 +3,10 @@
 {% block title %}{{ 'player.label.players'|trans }}{% endblock %}
 
 {% block content %}
+    {% if onlineUsers is not null %}
+        {{ include('components/online_players.html.twig', {onlineUsers: onlineUsers}) }}
+    {% endif %}
+
     <div class="table-wrapper">
         <table class="table table--responsive table--striped">
             <caption>{{ 'player.title.active'|trans }}</caption>
@@ -45,4 +49,6 @@
             </tbody>
         </table>
     </div>
+
+    {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_user_list', label: 'player.label.pages'|trans}) }}
 {% endblock %}

@@ -1,0 +1,42 @@
+{#
+    Page navigation for a list. Expects:
+      pagination  App\Dto\PaginationViewData
+      route       route name of the list; other query parameters are kept
+      label       accessible name of the navigation (e.g. "Player pages")
+    Renders nothing for a single page.
+#}
+{% if pagination.pageCount > 1 %}
+    {% set query = app.request.query.all %}
+    <nav class="pagination" aria-label="{{ label }}">
+        <p class="pagination__status">
+            {{ 'common.pagination.status'|trans({from: pagination.from, to: pagination.to, total: pagination.total}) }}
+        </p>
+        <ul class="pagination__list">
+            <li>
+                {% if pagination.hasPrevious %}
+                    <a class="pagination__link" href="{{ path(route, query|merge({page: pagination.page - 1})) }}" rel="prev">{{ 'common.pagination.previous'|trans }}</a>
+                {% else %}
+                    <span class="pagination__link is-disabled" aria-disabled="true">{{ 'common.pagination.previous'|trans }}</span>
+                {% endif %}
+            </li>
+            {% for number in pagination.pages %}
+                <li>
+                    {% if number is null %}
+                        <span class="pagination__gap" aria-hidden="true">…</span>
+                    {% elseif number == pagination.page %}
+                        <a class="pagination__link" href="{{ path(route, query|merge({page: number})) }}" aria-current="page">{{ number }}</a>
+                    {% else %}
+                        <a class="pagination__link" href="{{ path(route, query|merge({page: number})) }}">{{ number }}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+            <li>
+                {% if pagination.hasNext %}
+                    <a class="pagination__link" href="{{ path(route, query|merge({page: pagination.page + 1})) }}" rel="next">{{ 'common.pagination.next'|trans }}</a>
+                {% else %}
+                    <span class="pagination__link is-disabled" aria-disabled="true">{{ 'common.pagination.next'|trans }}</span>
+                {% endif %}
+            </li>
+        </ul>
+    </nav>
+{% endif %}

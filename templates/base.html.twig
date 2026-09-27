@@ -15,7 +15,8 @@
         {% block importmap %}{{ importmap('app', {'nonce': csp_nonce('script')}) }}{% endblock %}
     {% endblock %}
 </head>
-<body>
+{# Logged-in players send a presence heartbeat while the tab is visible ("Online now"). #}
+<body{% if app.user %} data-controller="presence" data-presence-url-value="{{ path('app_presence_ping') }}"{% endif %}>
 {% block body %}
     <header class="site-header" data-controller="nav">
         <div class="container site-header__inner">

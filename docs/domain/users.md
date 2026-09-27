@@ -67,11 +67,36 @@ Each status maps to a required permission via `requiredPermission()`.
 
 | Route name          | Method   | Path                  | Permission            |
 |---------------------|----------|-----------------------|-----------------------|
-| app_user_list       | GET      | /users                | USER_VIEW             |
+| app_user_list       | GET      | /users?page=N         | USER_VIEW             |
 | app_user_show       | GET      | /users/{id}/show      | USER_VIEW (subject)   |
 | app_user_edit       | GET/POST | /users/{id}/edit      | USER_EDIT (subject)   |
 | app_user_delete     | GET/POST | /users/{id}/delete    | USER_DELETE (subject)  |
 | app_user_invite     | POST     | /users/{id}/invite    | IS_AUTHENTICATED + TEAM_INVITE_CREATE |
+
+The player list is paginated (`UserService::LIST_PAGE_SIZE` = 50 per page,
+`UserRepository::findActivePage()` / `countActive()`); pages outside the list answer 404.
+The page arithmetic lives in `src/Dto/PaginationViewData.php` and renders through the
+reusable `templates/components/pagination.html.twig` — reuse both for other long lists.
+
+### Presence ("Online now")
+
+Page 1 of the player list starts with "Online now": logged-in players whose browser
+sent a presence heartbeat within `presence.online_window` (`config/services.yaml`,
+default `PT3M`). The heartbeat is passive and independent of page caching:
+`assets/controllers/presence_controller.js` (on `<body>` for logged-in users only)
+sends a beacon to `POST /presence` (`src/Controller/PresenceController.php`) right away
+and every 60 s while the tab is visible, and stops while it is hidden.
+
+- Storage: `bzowl_user_presence` (`src/Entity/UserPresenceEntity.php`), one row per
+  player, deliberately outside `bzowl_user` (heartbeats write every minute, the user
+  row is read on every request). `UserPresenceRepository::touch()` writes at most every
+  30 s per player; `findOnline()` / `countOnline()` filter active players.
+- The endpoint accepts logged-in, same-origin requests only (`Sec-Fetch-Site`, else
+  `Origin`), answers `204` with `Cache-Control: no-store`.
+- Rendering: `templates/components/online_players.html.twig` (reusable, e.g. for a
+  home page block later). The legacy CMS add-on `onlineUserSystem` redirects to the
+  player list.
+- Not yet: an "appear offline" setting; players on game servers.
 
 The invite route dispatches an `InviteUserToTeamMessage` via Symfony Messenger for async processing.
 
