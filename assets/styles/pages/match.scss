@@ -47,8 +47,11 @@
 // need the band ink, not the muted surface gray (invisible on dark bands like
 // 6x7, below AA on colored bands like skyblue). The fallback keeps themes
 // without --color-on-background on the previous muted gray.
+// It reads as a sentence (type · date · duration), so no small caps here.
 .match-head__eyebrow {
     @extend %match-eyebrow;
+    letter-spacing: normal;
+    text-transform: none;
     color: var(--color-on-background, var(--color-on-surface-variant));
 }
 

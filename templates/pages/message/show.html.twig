@@ -4,15 +4,16 @@
 
 {% block content %}
 
-    <nav aria-label="Message controls" class="mb-4">
-        <a href="{{ path('app_message_folder', {folder: message.folder.value}) }}" class="btn btn--secondary">
-            {% if message.folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX %}
-                {{ 'message.action.back_to_inbox'|trans }}
-            {% else %}
-                {{ 'message.action.back_to_outbox'|trans }}
-            {% endif %}
-        </a>
-    </nav>
+    {# The folder this copy lives in: the sender's copy is in Sent, so the
+       crumb returns there (it used to dead-end in the inbox). #}
+    {% set inInbox = message.folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [{
+            label: inInbox ? 'message.title.inbox'|trans : 'common.label.sent'|trans,
+            url: path('app_message_folder', {folder: message.folder.value}),
+        }],
+        current: message.subject,
+    } only %}
 
     <article class="message-view card" aria-labelledby="message-subject">
         <header class="message-view__header">
@@ -61,7 +62,7 @@
         <footer class="message-view__footer">
             <a href="{{ path('app_message_reply', {id: message.id}) }}" class="btn btn--primary">{{ 'message.action.reply'|trans }}</a>
             {% if canDelete %}
-                <a class="btn btn--danger" href="{{ path('app_message_delete', {id: message.id}) }}">{{ 'common.action.delete'|trans }}</a>
+                {{ include('components/delete_button.html.twig', {url: path('app_message_delete', {id: message.id})}) }}
             {% endif %}
         </footer>
 

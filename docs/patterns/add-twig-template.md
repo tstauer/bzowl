@@ -83,6 +83,27 @@ automatically pick it up -- no per-template configuration needed.
 - No inline `style` attributes -- Content Security Policy is enforced.
 - No inline `<script>` tags -- use Stimulus controllers instead.
 
+### 7. Detail pages: breadcrumb and page actions
+
+Detail pages (a match, team, player, news entry, message) follow one layout:
+
+- **Breadcrumb instead of a back button.** Going back is navigation, not an action:
+  include `templates/components/breadcrumb.html.twig` with the parent pages as
+  `items` and this page as `current`. No "← Back to …" buttons.
+- **Actions beside the title.** Add `has-page-actions` to the header that holds the
+  title and put the buttons in a `div.page-actions` after it
+  (`assets/styles/components/_page-actions.scss`). They sit beside the title and move
+  below it on phones.
+- **One primary button per page** -- the page's main action (edit, or join/invite
+  where that is what a visitor comes for). Further actions are `btn--secondary`.
+- **Delete** is a filled `btn--danger` from `templates/components/delete_button.html.twig`
+  (trash icon + label), kept apart from the other actions. Red is only for deleting
+  and errors, never for other actions.
+- **Icons sparingly.** Buttons are text; the trash icon on delete is the exception
+  because it warns.
+
+Reference: `templates/pages/match/show.html.twig`.
+
 ## Verify
 
 ```bash

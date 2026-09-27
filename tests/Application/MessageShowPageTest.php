@@ -13,12 +13,13 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Back link on the message view page: it must return to the folder the message
- * occupies for the viewing user -- the inbox for a received message, the Sent
- * folder for the sender's own copy. (The pre-fix link hardcoded the inbox, so
- * the sender's post-send redirect dead-ended as "Back to Inbox".)
+ * Breadcrumb on the message view page: its folder link must return to the
+ * folder the message occupies for the viewing user -- the inbox for a received
+ * message, the Sent folder for the sender's own copy. (An earlier back link
+ * hardcoded the inbox, so the sender's post-send redirect dead-ended there.)
  */
 final class MessageShowPageTest extends WebTestCase
 {
@@ -43,7 +44,7 @@ final class MessageShowPageTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testBackLinkOnReceivedMessageReturnsToTheInbox(): void
+    public function testBreadcrumbOnReceivedMessageLeadsToTheInbox(): void
     {
         $player = $this->fixtureUser('player');
         $player2 = $this->fixtureUser('player2');
@@ -54,13 +55,14 @@ final class MessageShowPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
         self::assertResponseIsSuccessful();
-        $backLink = $crawler->filter('nav[aria-label="Message controls"] a.btn--secondary');
+        $backLink = $crawler->filter('nav.breadcrumb a');
         self::assertCount(1, $backLink);
         self::assertSame('/messages/folder/inbox', $backLink->attr('href'));
-        self::assertStringContainsString('Back to Inbox', $backLink->text());
+        self::assertSame('Inbox', $backLink->text());
+        self::assertSame('Back link page test', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
     }
 
-    public function testBackLinkOnSentMessageReturnsToTheSentFolder(): void
+    public function testBreadcrumbOnSentMessageLeadsToTheSentFolder(): void
     {
         $player = $this->fixtureUser('player');
         $player2 = $this->fixtureUser('player2');
@@ -71,10 +73,49 @@ final class MessageShowPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
         self::assertResponseIsSuccessful();
-        $backLink = $crawler->filter('nav[aria-label="Message controls"] a.btn--secondary');
+        $backLink = $crawler->filter('nav.breadcrumb a');
         self::assertCount(1, $backLink);
         self::assertSame('/messages/folder/outbox', $backLink->attr('href'));
-        self::assertStringContainsString('Back to Sent', $backLink->text());
+        self::assertSame('Sent', $backLink->text());
+        self::assertSame('Back link page test', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
+    }
+
+    public function testViewingAnUnreadMessageClearsItsNewBadgeInTheInbox(): void
+    {
+        $player = $this->fixtureUser('player');
+        $player2 = $this->fixtureUser('player2');
+        $message = $this->persistMessageWithFolderCopy(
+            $player2,
+            $player,
+            $player,
+            MessageFolderEnum::INBOX,
+            MessageStatusEnum::UNREAD,
+        );
+
+        $this->logInAsFixturePersona('player');
+
+        // Precondition: the unread message carries the "New" badge in the inbox.
+        $inboxItem = $this->inboxListItem($message);
+        self::assertStringContainsString('message-list-item--unread', (string) $inboxItem->attr('class'));
+        self::assertCount(1, $inboxItem->filter('.badge'));
+
+        $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
+        self::assertResponseIsSuccessful();
+
+        $inboxItem = $this->inboxListItem($message);
+        self::assertStringNotContainsString('message-list-item--unread', (string) $inboxItem->attr('class'));
+        self::assertCount(0, $inboxItem->filter('.badge'));
+    }
+
+    private function inboxListItem(MessageEntity $message): Crawler
+    {
+        $crawler = $this->client->request('GET', '/messages/folder/inbox');
+        self::assertResponseIsSuccessful();
+
+        $link = $crawler->filter(sprintf('article.message-list-item > a[href="/messages/%d/show"]', $message->id));
+        self::assertCount(1, $link, 'The message under test must be listed in the inbox.');
+
+        return $link->ancestors()->first();
     }
 
     /**
@@ -106,6 +147,7 @@ final class MessageShowPageTest extends WebTestCase
         UserEntity $addressedUser,
         UserEntity $copyOwner,
         MessageFolderEnum $folder,
+        MessageStatusEnum $status = MessageStatusEnum::READ,
     ): MessageEntity {
         $message = new MessageEntity();
         $message->sender = $sender;
@@ -116,7 +158,7 @@ final class MessageShowPageTest extends WebTestCase
         $copy = new MessageRecipientEntity();
         $copy->user = $copyOwner;
         $copy->folder = $folder;
-        $copy->status = MessageStatusEnum::READ;
+        $copy->status = $status;
         $message->addRecipient($copy);
 
         $this->entityManager->persist($message);

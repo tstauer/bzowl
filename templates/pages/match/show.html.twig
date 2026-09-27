@@ -16,28 +16,49 @@
 {% endblock %}
 
 {% block content %}
-    <div class="flex gap-3 mb-6">
-        <a href="{{ path('app_match_list') }}" class="btn btn--secondary">{{ 'match.action.back_to_list'|trans }}</a>
-        {% if canEdit %}
-            <a class="btn btn--secondary" href="{{ path('app_match_edit', {id: match.id}) }}">{{ 'common.action.edit'|trans }}</a>
-        {% endif %}
-        {% if canDelete %}
-            <a class="btn btn--danger" href="{{ path('app_match_delete', {id: match.id}) }}">{{ 'common.action.delete'|trans }}</a>
-        {% endif %}
-    </div>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [{label: 'match.title.list'|trans, url: path('app_match_list')}],
+        current: matchNumber,
+    } only %}
 
-    <header class="match-head">
-        {% if titleByTeams %}
-            <p class="match-head__eyebrow">{{ matchNumber }}</p>
-            <h1>
-                {%- for result in rankedResults -%}
-                    {{ result.teamName }}
-                    {%- if not loop.last %} <span class="match-head__vs">{{ 'match.label.vs'|trans }}</span> {% endif -%}
-                {%- endfor -%}
-            </h1>
-        {% else %}
-            <p class="match-head__eyebrow">{{ 'match.label.team_count'|trans({count: teamCount}) }}</p>
-            <h1>{{ matchNumber }}</h1>
+    {% set hasActions = canEdit or canDelete %}
+    <header class="match-head{{ hasActions ? ' has-page-actions' }}">
+        <div class="match-head__title">
+            {# What kind of match and when – the match number lives in the breadcrumb.
+               Larger matches lead with the team count, their title is the number. #}
+            <p class="match-head__eyebrow">
+                {%- if not titleByTeams -%}
+                    {{ 'match.label.team_count'|trans({count: teamCount}) }}<span aria-hidden="true"> · </span>
+                {%- endif -%}
+                {{- ('match.type.' ~ match.type.value)|trans }}<span aria-hidden="true"> · </span>
+                {#- One line: whitespace inside <time> would show up in its text. -#}
+                <time datetime="{{ match.timestamp|date('c', 'UTC') }}">{{ match.timestamp|format_datetime('medium', 'none', timezone='UTC') }}, {{ match.timestamp|date('H:i', 'UTC') }} UTC</time><span aria-hidden="true"> · </span>
+                {%- if match.duration.h > 0 -%}
+                    {{ 'match.label.duration_hours_minutes'|trans({hours: match.duration.h, minutes: match.duration.i}) }}
+                {%- else -%}
+                    {{ 'match.label.duration_minutes'|trans({count: match.duration.i}) }}
+                {%- endif -%}
+            </p>
+            {% if titleByTeams %}
+                <h1>
+                    {%- for result in rankedResults -%}
+                        {{ result.teamName }}
+                        {%- if not loop.last %} <span class="match-head__vs">{{ 'match.label.vs'|trans }}</span> {% endif -%}
+                    {%- endfor -%}
+                </h1>
+            {% else %}
+                <h1>{{ matchNumber }}</h1>
+            {% endif %}
+        </div>
+        {% if hasActions %}
+            <div class="page-actions">
+                {% if canEdit %}
+                    <a class="btn btn--primary" href="{{ path('app_match_edit', {id: match.id}) }}">{{ 'common.action.edit'|trans }}</a>
+                {% endif %}
+                {% if canDelete %}
+                    {{ include('components/delete_button.html.twig', {url: path('app_match_delete', {id: match.id})}) }}
+                {% endif %}
+            </div>
         {% endif %}
     </header>
 

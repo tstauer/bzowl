@@ -25,6 +25,22 @@ final class UserFormPageTest extends WebTestCase
         $this->client = static::createClient();
     }
 
+    public function testOwnProfileHasBreadcrumbAndEditAsPrimaryAction(): void
+    {
+        $referee = $this->fixturePersona('referee');
+
+        $this->logInAsFixturePersona('referee');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $referee->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/users', $crawler->filter('nav.breadcrumb a')->attr('href'));
+        self::assertSame('referee', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
+        $primary = $crawler->filter('.card__header.has-page-actions .page-actions .btn--primary');
+        self::assertCount(1, $primary, 'one primary action per page');
+        self::assertSame(sprintf('/users/%d/edit', $referee->id), $primary->attr('href'));
+    }
+
     public function testCancelOnProfileEditReturnsToProfile(): void
     {
         $referee = $this->fixturePersona('referee');

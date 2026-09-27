@@ -1,0 +1,33 @@
+// Management actions beside a page title (edit, join, invite, delete …).
+// The header that holds title and actions gets .has-page-actions: the title
+// takes the room it needs, the actions sit beside it and wrap below it when
+// the row gets narrow (phones). One primary button per page — the page's main
+// action; delete stays a filled danger button, set apart from the others so
+// it is not hit by accident.
+.has-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+
+    > :first-child {
+        flex: 1 1 20rem;
+        min-width: 0;
+    }
+}
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+
+    > form {
+        margin: 0;
+    }
+
+    > :not(.btn--danger) + .btn--danger {
+        margin-inline-start: var(--space-3);
+    }
+}

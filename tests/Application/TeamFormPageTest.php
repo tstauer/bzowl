@@ -44,6 +44,29 @@ final class TeamFormPageTest extends WebTestCase
         parent::tearDown();
     }
 
+    /**
+     * The persisted team's leader is not a member of it, so joining is the
+     * page's main action and editing steps back to secondary.
+     */
+    public function testTeamShowHasBreadcrumbAndOnePrimaryAction(): void
+    {
+        $team = $this->persistTeamOwnedBy('teamleader');
+
+        $this->logInAsFixturePersona('teamleader');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+
+        self::assertResponseIsSuccessful();
+        $crumb = $crawler->filter('nav.breadcrumb a');
+        self::assertSame('/teams', $crumb->attr('href'));
+        self::assertSame($team->name, $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
+        $primary = $crawler->filter('.card__header.has-page-actions .page-actions .btn--primary');
+        self::assertCount(1, $primary, 'one primary action per page');
+        self::assertSame(sprintf('/teams/%d/join', $team->id), $primary->attr('href'));
+        $edit = $crawler->filter(sprintf('.page-actions a[href="/teams/%d/edit"]', $team->id));
+        self::assertStringContainsString('btn--secondary', (string) $edit->attr('class'));
+    }
+
     public function testCancelOnTeamEditReturnsToTeamShow(): void
     {
         $team = $this->persistTeamOwnedBy('teamleader');

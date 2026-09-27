@@ -94,6 +94,15 @@ read-only under `web/` during the transition.
   `MessageRecipientRepository::countUnreadInbox()`). Badges read
   `--badge-primary-bg`, so themes with a vivid primary (6x7, fabulous) keep
   their text at AA.
+- Detail pages (match, team, player, news, message) show a breadcrumb instead of
+  the "← Back to …" buttons (`templates/components/breadcrumb.html.twig`), and
+  their actions sit beside the title (`.has-page-actions`/`.page-actions`):
+  editing is the primary button unless joining or inviting is the page's main
+  action, delete is a filled danger button with a trash icon
+  (`templates/components/delete_button.html.twig`). Pattern documented in
+  `docs/patterns/add-twig-template.md`. The line above the match title now
+  reads type · date and time (UTC) · duration; the match number moved into the
+  breadcrumb.
 
 ### Changed
 - The `GU-LEAGUE.REFEREES` and `VERIFIED` permission groups are top-level groups

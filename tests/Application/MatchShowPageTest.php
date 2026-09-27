@@ -40,7 +40,8 @@ class MatchShowPageTest extends WebTestCase
 
         // Exactly one h1 – accessibility heading hierarchy starts at the top.
         $this->assertCount(1, $crawler->filter('h1'));
-        $this->assertSame(sprintf('Match #%d', $match->id), trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertSame(sprintf('Match #%d', $match->id), trim($crawler->filter('nav.breadcrumb [aria-current="page"]')->text()));
+        $this->assertMatchesRegularExpression('/^(Official|Fun) match · .+ UTC · .+$/u', trim($crawler->filter('.match-head__eyebrow')->text()));
 
         // The old "Match Information" card is gone; the summary card carries when + duration.
         $this->assertStringNotContainsString('Match Information', (string) $client->getResponse()->getContent());
@@ -121,6 +122,37 @@ class MatchShowPageTest extends WebTestCase
         $this->assertLessThan(500, $client->getResponse()->getStatusCode());
     }
 
+    public function testBreadcrumbLeadsBackToTheMatchList(): void
+    {
+        $crawler = $this->renderShow($this->twoTeamMatch());
+
+        $link = $crawler->filter('nav.breadcrumb a');
+        $this->assertCount(1, $link);
+        $this->assertSame('/matches', $link->attr('href'));
+        $this->assertSame('Matches', trim($link->text()));
+        $this->assertSame('Match #20', trim($crawler->filter('nav.breadcrumb [aria-current="page"]')->text()));
+    }
+
+    public function testManagersGetEditAsPrimaryActionAndDeleteBesideTheTitle(): void
+    {
+        $crawler = $this->renderShow($this->twoTeamMatch(), canManage: true);
+
+        $actions = $crawler->filter('header.match-head.has-page-actions > .page-actions');
+        $this->assertCount(1, $actions);
+        $this->assertSame(['Edit'], $actions->filter('.btn--primary')->each(static fn(Crawler $a): string => trim($a->text())));
+        $delete = $actions->filter('a.btn--danger');
+        $this->assertSame('Delete', trim($delete->text()));
+        $this->assertSame('/matches/20/delete', $delete->attr('href'));
+        $this->assertSame('true', $delete->filter('svg')->attr('aria-hidden'), 'the trash icon is decorative');
+    }
+
+    public function testVisitorsSeeNoActions(): void
+    {
+        $crawler = $this->renderShow($this->twoTeamMatch());
+
+        $this->assertCount(0, $crawler->filter('.page-actions, .has-page-actions'));
+    }
+
     public function testTwoTeamsShowWinnerWithPlayersAndRealMinusSign(): void
     {
         $crawler = $this->renderShow(new MatchViewData(
@@ -137,7 +169,8 @@ class MatchShowPageTest extends WebTestCase
         // Title and h1 list the teams in rank order (winner first).
         $this->assertSame('Fay PLC vs Howe-Ernser', trim($crawler->filter('title')->text()));
         $this->assertSame('Fay PLC vs Howe-Ernser', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
-        $this->assertSame('Match #20', trim($crawler->filter('.match-head__eyebrow')->text()));
+        // Type · date and time (UTC) · duration; the number lives in the breadcrumb.
+        $this->assertSame('Official match · Jul 15, 2026, 15:01 UTC · 21 minutes', trim($crawler->filter('.match-head__eyebrow')->text()));
 
         $this->assertSame('Winner', trim($crawler->filter('.match-summary__label')->text()));
         $this->assertSame('Fay PLC', trim($crawler->filter('.match-summary__name')->text()));
@@ -177,7 +210,7 @@ class MatchShowPageTest extends WebTestCase
 
         $this->assertSame('Match #99', trim($crawler->filter('title')->text()));
         $this->assertSame('Match #99', trim($crawler->filter('h1')->text()));
-        $this->assertSame('4 teams', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertSame('4 teams · Official match · Jul 15, 2026, 17:01 UTC · 1h 5m', trim($crawler->filter('.match-head__eyebrow')->text()));
 
         $this->assertSame('Winners (shared)', trim($crawler->filter('.match-summary__label')->text()));
         $this->assertSame('Bravo & Delta', preg_replace('/\s+/', ' ', trim($crawler->filter('.match-summary__name')->text())));
@@ -479,7 +512,7 @@ class MatchShowPageTest extends WebTestCase
         $this->fail('The test database must contain at least one match with two or more results.');
     }
 
-    private function renderShow(MatchViewData $match): Crawler
+    private function renderShow(MatchViewData $match, bool $canManage = false): Crawler
     {
         static::bootKernel();
         $container = static::getContainer();
@@ -492,11 +525,24 @@ class MatchShowPageTest extends WebTestCase
 
         $html = $container->get('twig')->render('pages/match/show.html.twig', [
             'match' => $match,
-            'canEdit' => false,
-            'canDelete' => false,
+            'canEdit' => $canManage,
+            'canDelete' => $canManage,
         ]);
 
         return new Crawler($html);
+    }
+
+    private function twoTeamMatch(): MatchViewData
+    {
+        $winner = $this->teamResult(1, 'Fay PLC', 1, 'green', rank: 1, isWinner: true);
+
+        return new MatchViewData(
+            20,
+            new DateTimeImmutable('2026-07-15 17:01:38', new DateTimeZone('Europe/Berlin')),
+            new DateInterval('PT21M'),
+            [$this->teamResult(9, 'Howe-Ernser', 0, 'red', rank: 2, isWinner: false), $winner],
+            winners: [$winner],
+        );
     }
 
     /** @param list<string> $players */

@@ -3,31 +3,37 @@
 {% block title %}Team: {{ team.name }}{% endblock %}
 
 {% block content %}
-    <div class="flex gap-3 mb-6">
-        <a href="{{ path('app_team_list') }}" class="btn btn--secondary">{{ 'team.action.back_to_list'|trans }}</a>
-        {% if canJoin %}
-            <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">{{ 'team.action.join'|trans }}</a>
-        {% endif %}
-        {% if canLeave %}
-            <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">{{ 'team.action.leave'|trans }}</a>
-        {% endif %}
-        {% if team.canEdit %}
-            <a class="btn btn--secondary" href="{{ path('app_team_edit', {id: team.id}) }}">{{ 'common.action.edit'|trans }}</a>
-        {% endif %}
-        {% if team.hasMatches %}
-            {% if team.canDeactivate %}
-                <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>
-            {% endif %}
-        {% else %}
-            {% if team.canDelete %}
-                <a class="btn btn--danger" href="{{ path('app_team_delete', {id: team.id}) }}">{{ 'common.action.delete'|trans }}</a>
-            {% endif %}
-        {% endif %}
-    </div>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [{label: 'team.title.list'|trans, url: path('app_team_list')}],
+        current: team.name,
+    } only %}
 
+    {# A team with matches can only be deactivated (its results stay), one
+       without can be deleted. One primary action: joining for outsiders,
+       otherwise editing. #}
+    {% set canRemove = team.hasMatches ? team.canDeactivate : team.canDelete %}
+    {% set hasActions = canJoin or canLeave or team.canEdit or canRemove %}
     <div class="card">
-        <div class="card__header">
+        <div class="card__header{{ hasActions ? ' has-page-actions' }}">
             <h1 class="card__title">{{ team.name }}</h1>
+            {% if hasActions %}
+                <div class="page-actions">
+                    {% if canJoin %}
+                        <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">{{ 'team.action.join'|trans }}</a>
+                    {% endif %}
+                    {% if canLeave %}
+                        <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">{{ 'team.action.leave'|trans }}</a>
+                    {% endif %}
+                    {% if team.canEdit %}
+                        <a class="btn {{ canJoin ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_team_edit', {id: team.id}) }}">{{ 'common.action.edit'|trans }}</a>
+                    {% endif %}
+                    {% if team.hasMatches and team.canDeactivate %}
+                        <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>
+                    {% elseif not team.hasMatches and team.canDelete %}
+                        {{ include('components/delete_button.html.twig', {url: path('app_team_delete', {id: team.id})}) }}
+                    {% endif %}
+                </div>
+            {% endif %}
         </div>
         <div class="card__body">
             {% set avatar = avatar_url(team) %}

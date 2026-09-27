@@ -1,0 +1,12 @@
+{#
+    Entry to a delete confirmation page: a filled danger button. The trash
+    icon is the one icon plain action buttons carry: it warns, so the
+    meaning does not rest on the red alone.
+
+    Parameters:
+      url – the confirmation page
+#}
+<a class="btn btn--danger" href="{{ url }}">
+    {{- ux_icon('lucide:trash-2', {ariaHidden: 'true', height: '18', width: '18'}) -}}
+    <span>{{ 'common.action.delete'|trans }}</span>
+</a>

@@ -81,7 +81,8 @@ const expectMatchPageLayout = async (page: Page, fixture: Fixture) => {
   const h1 = page.locator('h1');
   await expect(h1).toHaveCount(1);
   await expect(h1).not.toBeEmpty();
-  await expect(page.locator('.match-head__eyebrow')).toHaveText(/Match #\d+/);
+  await expect(page.locator('.breadcrumb [aria-current="page"]')).toHaveText(/Match #\d+/);
+  await expect(page.locator('.match-head__eyebrow')).toHaveText(/(Official|Fun) match · .+ UTC · /);
 
   // Summary card: facts column to the right of the winner block on wide viewports.
   const summary = page.locator('section.match-summary');

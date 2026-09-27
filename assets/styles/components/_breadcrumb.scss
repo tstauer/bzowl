@@ -1,0 +1,54 @@
+// Breadcrumb above a detail page (templates/components/breadcrumb.html.twig).
+// It sits on the page band like the pagination, so text and links use the
+// band ink (--color-on-background): link colours are only guaranteed on
+// surfaces (dark bands like 6x7 would swallow them). Links stay underlined,
+// so they are recognisable without colour.
+.breadcrumb {
+    margin-block-end: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-on-background);
+}
+
+.breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.breadcrumb__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+
+    // Decorative separator; the list structure already tells assistive tech
+    // where one level ends. The second declaration hides it from them where
+    // alt text for generated content is supported.
+    & + &::before {
+        content: "/";
+        content: "/" / "";
+        opacity: 0.7;
+    }
+}
+
+// Padding makes the links comfortable touch targets without growing the text.
+.breadcrumb__link {
+    display: inline-block;
+    padding-block: var(--space-2);
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    &:hover {
+        text-decoration-thickness: 2px;
+    }
+}
+
+.breadcrumb__current {
+    font-weight: var(--font-semibold);
+    overflow-wrap: anywhere;
+}
