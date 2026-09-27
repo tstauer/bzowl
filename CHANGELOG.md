@@ -99,6 +99,8 @@ read-only under `web/` during the transition.
   (`assets/controllers/presence_controller.js`, `src/Controller/PresenceController.php`).
 - Team match scores are validated as non-negative (`MatchResultType`); the
   fixtures no longer generate negative scores.
+- Home page shows a fixed welcome hero (`home.hero.*` translations) until the
+  CMS gets editable blocks.
 - Theme screenshots include the single-message view (`player@/messages/*/show`,
   fixture conversation in the `player` inbox).
 - Opening a message marks the viewer's own copy as read, and the Inbox folder

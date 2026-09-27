@@ -1,3 +1,12 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {# Fixed welcome until the home page gets editable CMS blocks; the text
+       lives in translations, so it can change without touching the template. #}
+    <section class="home-hero" aria-labelledby="home-hero-title">
+        <h1 class="home-hero__title" id="home-hero-title">{{ 'home.hero.title'|trans }}</h1>
+        <p class="home-hero__text">{{ 'home.hero.text'|trans }}</p>
+    </section>
+{% endblock %}

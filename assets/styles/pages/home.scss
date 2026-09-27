@@ -1,0 +1,16 @@
+// Home page: the fixed welcome hero (templates/pages/home.html.twig).
+// Deliberately plain; themes add their own treatment (see _daylight.scss).
+.home-hero {
+    padding-block: var(--space-6);
+}
+
+.home-hero__title {
+    margin-block-end: var(--space-3);
+}
+
+.home-hero__text {
+    max-width: 55ch;
+    margin: 0;
+    font-size: var(--text-lg);
+    color: var(--color-on-background);
+}

@@ -15,6 +15,8 @@
     "player.message.nobody_online": "Nobody is online right now.",
     "player.label.no_team": "no team",
     "player.label.seen_ago": "{minutes, plural, =0 {active just now} one {active # min ago} other {active # min ago}}",
+    "home.hero.title": "Welcome to BZOWL",
+    "home.hero.text": "A league website for BZFlag teams: find a team, arrange your matches and keep score.",
     "match.action.edit": "Edit Match",
     "team.action.remove": "Remove Team",
     "team.action.add": "Add Team",
