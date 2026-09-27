@@ -52,13 +52,17 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - A user can only belong to ONE active team at a time.
 - A user cannot create a new team while already on a team.
 - Team owners (captains) cannot leave their own team.
+- Only the captain (or an admin) can remove ("Remove from team") another member. The
+  captain can never be removed, and the removed member gets a private message from the
+  remover. Legacy bz-owl called this "kick"; the UI avoids that word because `/kick` in
+  BZFlag disconnects a player from a game server.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
 - Only admins can reactivate deactivated teams.
 - Invitations expire after 7 days.
 - Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
 - Public teams can be joined freely by any teamless user.
-- Deactivated teams cannot be joined, left, or edited.
+- Deactivated teams cannot be joined, left, edited, or have members removed.
 
 ## Service layer
 
@@ -72,6 +76,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - `deleteTeam(UserEntity $editor, TeamEntity)` -- hard-deletes team (no match history)
 - `joinTeam(UserEntity, TeamEntity)` -- adds user to team
 - `leaveTeam(UserEntity, TeamEntity)` -- removes user from team
+- `removeMember(UserEntity $actor, TeamEntity, UserEntity $member)` -- captain removes a
+  member; throws `LogicException` for the captain or a non-member, then dispatches
+  `TeamMemberRemovedEvent`
 - `reactivateTeam(UserEntity $admin, TeamEntity, UserEntity $newOwner)` -- admin-only reactivation
 - `hasDeactivatedTeams()` -- checks if any deactivated teams exist
 
@@ -83,6 +90,14 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 - `AcceptTeamInvitationMessage` (`src/Message/AcceptTeamInvitationMessage.php`)
 - `DeclineTeamInvitationMessage` (`src/Message/DeclineTeamInvitationMessage.php`)
 - `RevokeTeamInvitationMessage` (`src/Message/RevokeTeamInvitationMessage.php`)
+
+### Domain events
+
+- `TeamMemberRemovedEvent` (`src/Event/TeamMemberRemovedEvent.php`) is dispatched
+  synchronously by `TeamService::removeMember()` (not from a Messenger handler, so the
+  roster is up to date on the redirect). `TeamMemberNotificationSubscriber`
+  (`src/Subscriber/TeamMemberNotificationSubscriber.php`) sends the removed member a
+  private message via `MessageService::createMessage()`, with the remover as sender.
 
 ## Controller routes
 
@@ -98,6 +113,7 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 | app_team_delete                 | GET/POST | /teams/{id}/delete                 | TEAM_DELETE (subject)          |
 | app_team_join                   | GET/POST | /teams/{id}/join                   | TEAM_JOIN (subject)            |
 | app_team_leave                  | GET/POST | /teams/{id}/leave                  | TEAM_LEAVE (subject)           |
+| app_team_member_remove          | GET/POST | /teams/{id}/members/{memberId}/remove | TEAM_CAPTAIN_REMOVE_MEMBER (subject) |
 | app_team_reactivate             | GET/POST | /teams/reactivate                  | TEAM_REACTIVATE                |
 | app_team_invitation_list        | GET      | /teams/invitations                 | IS_AUTHENTICATED               |
 | app_team_invitation_accept      | POST     | /teams/invitations/{id}/accept     | TEAM_INVITATION_ACCEPT (subject)|
@@ -105,6 +121,8 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 | app_team_invitation_revoke      | POST     | /teams/invitations/{id}/revoke     | TEAM_INVITATION_REVOKE (subject)|
 
 The deactivate route redirects to delete when the team has no matches, and vice versa.
+The member remove route answers 404 when the member is the captain, not on this team, or
+the team is deactivated.
 
 ## Voter rules
 
@@ -118,6 +136,8 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - **TEAM_LEAVE**: denied if user is the owner or not a member. Deactivated teams block leaving.
 - **TEAM_EDIT / TEAM_DELETE / TEAM_DEACTIVATE**: owner always granted; otherwise checks permission.
 - **TEAM_INVITE_CREATE / TEAM_INVITATION_VIEW / TEAM_INVITATION_REVOKE**: owner always granted; team members can view invitations; other actions check permission.
+- **TEAM_CAPTAIN_REMOVE_MEMBER**: only the team's captain; the permission string alone
+  grants nothing, and it is not assigned to BZBB groups. Denied on deactivated teams.
 - **TEAM_REACTIVATE**: admin-only (always denied for non-admins).
 - **Admins**: full bypass for all operations except join/leave (which have their own logic).
 
@@ -145,11 +165,14 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Form/Type/TeamDeleteType.php`
 - `src/Form/Type/TeamJoinType.php`
 - `src/Form/Type/TeamLeaveType.php`
+- `src/Form/Type/TeamMemberRemoveType.php`
 - `src/Form/Type/TeamReactivateType.php`
 - `src/Message/InviteUserToTeamMessage.php`
 - `src/Message/AcceptTeamInvitationMessage.php`
 - `src/Message/DeclineTeamInvitationMessage.php`
 - `src/Message/RevokeTeamInvitationMessage.php`
+- `src/Event/TeamMemberRemovedEvent.php`
+- `src/Subscriber/TeamMemberNotificationSubscriber.php`
 
 ## See also
 

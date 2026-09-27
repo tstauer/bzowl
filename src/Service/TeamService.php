@@ -9,6 +9,7 @@ use App\Dto\TeamViewData;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
 use DateInterval;
@@ -18,6 +19,7 @@ use LogicException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class TeamService
 {
@@ -30,6 +32,7 @@ final readonly class TeamService
         private MatchResultRepository $matchResultRepository,
         private TeamRepository $repository,
         private Security $security,
+        private EventDispatcherInterface $eventDispatcher,
     ) {
     }
 
@@ -119,6 +122,31 @@ final readonly class TeamService
         ]);
     }
 
+    public function removeMember(UserEntity $actor, TeamEntity $teamEntity, UserEntity $member): void
+    {
+        if (!$member->isMember($teamEntity)) {
+            throw new LogicException('Only members of the team can be removed from it.');
+        }
+        if ($member->isTeamOwner($teamEntity)) {
+            throw new LogicException('The team captain cannot be removed from the team.');
+        }
+
+        $member->team = null;
+        $teamEntity->members->removeElement($member);
+
+        $this->entityManager->flush();
+        $this->logger->notice('User {userName} removed from team {teamName} by {actorName}', [
+            'userName' => $member->getUserIdentifier(),
+            'userId' => $member->id,
+            'teamName' => $teamEntity->name,
+            'teamId' => $teamEntity->id,
+            'actorName' => $actor->getUserIdentifier(),
+            'actorId' => $actor->id,
+        ]);
+
+        $this->eventDispatcher->dispatch(new TeamMemberRemovedEvent($teamEntity, $member, $actor));
+    }
+
     public function reactivateTeam(UserEntity $actor, TeamEntity $teamEntity, UserEntity $newOwner): void
     {
         if (!$teamEntity->isDeactivated) {
@@ -194,11 +222,16 @@ final readonly class TeamService
         $members = null;
         if ($includeRoster) {
             $members = [];
+            $canRemoveMembers = $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value, $teamEntity);
             foreach ($teamEntity->members as $member) {
+                $isOwner = $member === $teamEntity->owner;
                 $members[] = new TeamMemberViewData(
                     $member->id,
                     $member->username,
-                    $member === $teamEntity->owner,
+                    $isOwner,
+                    $member->location,
+                    $member->lastLoginAt,
+                    $canRemoveMembers && !$isOwner,
                 );
             }
         }

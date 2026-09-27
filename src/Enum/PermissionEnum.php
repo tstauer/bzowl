@@ -36,6 +36,8 @@ enum PermissionEnum: string
     case TEAM_INVITATION_ACCEPT = 'allow_team_invitation_accept';
     case TEAM_INVITATION_DECLINE = 'allow_team_invitation_decline';
     case TEAM_INVITATION_REVOKE = 'allow_team_invitation_revoke';
+    // granted to the team captain only (and admins), never via BZBB groups
+    case TEAM_CAPTAIN_REMOVE_MEMBER = 'allow_team_captain_remove_member';
 
     // user permissions
     case USER_VIEW = 'allow_user_view';

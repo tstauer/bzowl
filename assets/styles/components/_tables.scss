@@ -154,6 +154,17 @@
                 border-bottom: none;
             }
 
+            // A cell without content (e.g. a row without actions) would stack
+            // into a bare label line — hide it. The last visible cell then
+            // drops its separator, so the row card's edge is not doubled.
+            &:empty {
+                display: none;
+            }
+
+            &:not(:has(~ td:not(:empty))) {
+                border-bottom: none;
+            }
+
             &::before {
                 content: attr(data-label);
                 font-weight: var(--font-semibold);
@@ -214,6 +225,11 @@
                 text-align: start;
                 border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
                 border-bottom: none;
+
+                // empty cells keep their place in the classic grid
+                &:empty {
+                    display: table-cell;
+                }
 
                 &::before {
                     content: none;

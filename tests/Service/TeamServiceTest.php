@@ -6,6 +6,8 @@ namespace App\Tests\Service;
 
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use App\Enum\PermissionEnum;
+use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
@@ -17,6 +19,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class TeamServiceTest extends TestCase
 {
@@ -46,7 +49,7 @@ class TeamServiceTest extends TestCase
             ->method('flush');
 
         // 4. Execute
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security);
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class));
         $service->deactivateTeam($owner, $team);
 
         // 5. Assert: The member should no longer be in the team
@@ -80,7 +83,7 @@ class TeamServiceTest extends TestCase
             ->method('flush');
 
         // 3. Service
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $teamRepository, $security);
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $teamRepository, $security, $this->createStub(EventDispatcherInterface::class));
 
         // 4. Act
         $service->deactivateTeam($owner, $team);
@@ -126,7 +129,7 @@ class TeamServiceTest extends TestCase
             ->method('flush');
 
         // 4. Execute
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security);
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class));
         $service->deleteTeam($owner, $team);
 
         // 5. Assert: The member should no longer be in the team
@@ -159,10 +162,115 @@ class TeamServiceTest extends TestCase
             ->willThrowException(new \Exception('Should not be called'));
 
         // 3. Execute
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security);
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class));
 
         $this->expectException(\LogicException::class);
         $service->deleteTeam($owner, $team);
+    }
+
+    public function testRemoveMemberDetachesMemberAndDispatchesEvent(): void
+    {
+        $captain = new UserEntity();
+        $captain->id = 1;
+        $team = new TeamEntity($captain);
+        $team->members->add($captain);
+        $member = new UserEntity();
+        $member->id = 2;
+        $member->team = $team;
+        $team->members->add($member);
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->once())->method('flush');
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->once())
+            ->method('dispatch')
+            ->with($this->callback(static fn(TeamMemberRemovedEvent $event): bool =>
+                $event->team === $team && $event->member === $member && $event->removedBy === $captain
+            ))
+            ->willReturnArgument(0);
+
+        $service = $this->buildService(entityManager: $entityManager, eventDispatcher: $eventDispatcher);
+        $service->removeMember($captain, $team, $member);
+
+        $this->assertNull($member->team, 'Removed member must be teamless');
+        $this->assertFalse($team->members->contains($member), 'Removed member must leave the roster');
+        $this->assertTrue($team->members->contains($captain), 'The captain stays on the roster');
+    }
+
+    public function testRemoveMemberRefusesToRemoveTheCaptain(): void
+    {
+        $captain = new UserEntity();
+        $captain->id = 1;
+        $team = new TeamEntity($captain);
+        $captain->team = $team;
+        $team->members->add($captain);
+
+        $service = $this->buildService();
+
+        $this->expectException(\LogicException::class);
+        $service->removeMember($captain, $team, $captain);
+    }
+
+    public function testRemoveMemberRefusesUserOfAnotherTeam(): void
+    {
+        $captain = new UserEntity();
+        $captain->id = 1;
+        $team = new TeamEntity($captain);
+        $team->members->add($captain);
+
+        $outsider = new UserEntity();
+        $outsider->id = 2;
+        $otherTeam = new TeamEntity(new UserEntity());
+        $outsider->team = $otherTeam;
+        $otherTeam->members->add($outsider);
+
+        $service = $this->buildService();
+
+        try {
+            $service->removeMember($captain, $team, $outsider);
+            $this->fail('Removing a user of another team must throw');
+        } catch (\LogicException) {
+            $this->assertSame($otherTeam, $outsider->team, 'The outsider keeps their own team');
+        }
+    }
+
+    public function testGetViewDataRosterCarriesLocationAndLastLogin(): void
+    {
+        $team = $this->buildTeam(1, 'Alpha');
+        $member = new UserEntity();
+        $member->id = 7;
+        $member->username = 'roster-member';
+        $member->location = 'Germany';
+        $member->lastLoginAt = new \DateTimeImmutable('2026-09-01 12:00:00');
+        $team->members->add($member);
+
+        $viewData = $this->buildService()->getViewData($team, true);
+
+        $this->assertCount(1, $viewData->members);
+        $this->assertSame('Germany', $viewData->members[0]->location);
+        $this->assertSame($member->lastLoginAt, $viewData->members[0]->lastLoginAt);
+        $this->assertFalse($viewData->members[0]->isOwner);
+    }
+
+    public function testGetViewDataMarksMembersRemovableForTheCaptainOnly(): void
+    {
+        $team = $this->buildTeam(1, 'Alpha');
+        $team->owner->id = 1;
+        $team->members->add($team->owner);
+        $member = new UserEntity();
+        $member->id = 2;
+        $member->username = 'roster-member';
+        $team->members->add($member);
+
+        $captainView = $this->createStub(Security::class);
+        $captainView->method('isGranted')->willReturnCallback(
+            static fn(string $attribute): bool => $attribute === PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value
+        );
+        $members = $this->buildService(security: $captainView)->getViewData($team, true)->members;
+        $this->assertSame([false, true], array_map(static fn($m): bool => $m->canBeRemoved, $members));
+
+        $members = $this->buildService()->getViewData($team, true)->members;
+        $this->assertSame([false, false], array_map(static fn($m): bool => $m->canBeRemoved, $members));
     }
 
     public function testGetViewDataDerivesScoreFromLatestMatchResult(): void
@@ -228,14 +336,18 @@ class TeamServiceTest extends TestCase
     private function buildService(
         ?TeamRepository $teamRepository = null,
         ?MatchResultRepository $matchResultRepository = null,
+        ?EntityManagerInterface $entityManager = null,
+        ?EventDispatcherInterface $eventDispatcher = null,
+        ?Security $security = null,
     ): TeamService {
         return new TeamService(
-            $this->createStub(EntityManagerInterface::class),
+            $entityManager ?? $this->createStub(EntityManagerInterface::class),
             $this->createStub(LoggerInterface::class),
             new EloCalculator(new EloParameters()),
             $matchResultRepository ?? $this->createStub(MatchResultRepository::class),
             $teamRepository ?? $this->createStub(TeamRepository::class),
-            $this->createStub(Security::class),
+            $security ?? $this->createStub(Security::class),
+            $eventDispatcher ?? $this->createStub(EventDispatcherInterface::class),
         );
     }
 }

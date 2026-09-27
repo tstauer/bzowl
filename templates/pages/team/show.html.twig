@@ -81,18 +81,68 @@
             <div class="card__header">
                 <h2 class="card__title">Roster ({{ team.memberCount }})</h2>
             </div>
-            <div class="card__body">
-                <ul class="list-disc pl-5">
-                    {% set sortedMembers = team.members|sort((a, b) => b.isOwner <=> a.isOwner) %}
-                    {% for member in sortedMembers %}
-                        <li>
-                            <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
-                            {% if member.isOwner %}
-                                <span class="badge badge--primary ml-2">{{ 'team.label.captain'|trans }}</span>
+            {# The actions column exists when at least one member has an action;
+               each member carries its own flags, the template adds no rules. #}
+            {% set showActions = team.members|filter(m => m.canBeRemoved) is not empty %}
+            <div class="card__body card__body--flush">
+                <table class="table table--responsive roster">
+                    <thead>
+                        <tr>
+                            <th>{{ 'common.label.name'|trans }}</th>
+                            <th>{{ 'team.label.location'|trans }}</th>
+                            <th>{{ 'team.label.role'|trans }}</th>
+                            <th>{{ 'auth.label.last_login'|trans }}</th>
+                            {% if showActions %}
+                                <th>{{ 'common.label.actions'|trans }}</th>
                             {% endif %}
-                        </li>
-                    {% endfor %}
-                </ul>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# the captain row comes first #}
+                        {% set sortedMembers = team.members|sort((a, b) => b.isOwner <=> a.isOwner) %}
+                        {% for member in sortedMembers %}
+                            <tr>
+                                <td data-label="{{ 'common.label.name'|trans }}">
+                                    <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
+                                </td>
+                                <td data-label="{{ 'team.label.location'|trans }}">
+                                    {% if member.location %}
+                                        <span class="inline-flex items-center gap-2">
+                                            {% set flagUrl = country_flag_url(member.location) %}
+                                            {% if flagUrl %}
+                                                <img src="{{ flagUrl }}" alt="" class="country-flag">
+                                            {% endif %}
+                                            {{ member.location }}
+                                        </span>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td data-label="{{ 'team.label.role'|trans }}">
+                                    {% if member.isOwner %}
+                                        <span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>
+                                    {% else %}
+                                        {{ 'team.label.member'|trans }}
+                                    {% endif %}
+                                </td>
+                                <td data-label="{{ 'auth.label.last_login'|trans }}">{{ member.lastLoginAt ? member.lastLoginAt|date : '(never)' }}</td>
+                                {# Whitespace control keeps a cell without actions truly
+                                   :empty, which hides it in the stacked mobile layout. #}
+                                {% if showActions %}
+                                    <td data-label="{{ 'common.label.actions'|trans }}">
+                                        {%- if member.canBeRemoved -%}
+                                            <div class="table__actions">
+                                                <a class="btn btn--secondary btn--sm"
+                                                   href="{{ path('app_team_member_remove', {id: team.id, memberId: member.id}) }}"
+                                                   aria-label="{{ 'team.action.remove_named_member'|trans({username: member.username}) }}">{{ 'team.action.remove_member'|trans }}</a>
+                                            </div>
+                                        {%- endif -%}
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
         </div>
     {% endif %}

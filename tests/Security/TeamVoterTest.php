@@ -428,6 +428,53 @@ class TeamVoterTest extends TestCase
         ];
     }
 
+    public static function provideRemoveMemberDecisions(): array
+    {
+        $captain = new UserEntity();
+        $captain->id = 10;
+        $team = new TeamEntity($captain);
+        $team->members->add($captain);
+
+        $member = new UserEntity();
+        $member->id = 20;
+        $team->members->add($member);
+
+        // the permission string alone does not make a member a captain
+        $memberWithPermission = new UserEntity();
+        $memberWithPermission->id = 30;
+        $memberWithPermission->setPermissions([PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value]);
+        $team->members->add($memberWithPermission);
+
+        $nonMember = new UserEntity();
+        $nonMember->id = 40;
+
+        $otherCaptain = new UserEntity();
+        $otherCaptain->id = 50;
+        $otherTeam = new TeamEntity($otherCaptain);
+        $otherTeam->members->add($otherCaptain);
+
+        $deactivatedCaptain = new UserEntity();
+        $deactivatedCaptain->id = 60;
+        $deactivatedTeam = new TeamEntity($deactivatedCaptain);
+        $deactivatedTeam->members->add($deactivatedCaptain);
+        $deactivatedTeam->isDeactivated = true;
+
+        $admin = new UserEntity();
+        $admin->id = 70;
+        $admin->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+
+        return [
+            'anonymous denied' => [null, $team, VoterInterface::ACCESS_DENIED],
+            'captain granted' => [$captain, $team, VoterInterface::ACCESS_GRANTED],
+            'member denied' => [$member, $team, VoterInterface::ACCESS_DENIED],
+            'member with permission denied' => [$memberWithPermission, $team, VoterInterface::ACCESS_DENIED],
+            'non-member denied' => [$nonMember, $team, VoterInterface::ACCESS_DENIED],
+            'captain of another team denied' => [$otherCaptain, $team, VoterInterface::ACCESS_DENIED],
+            'captain of deactivated team denied' => [$deactivatedCaptain, $deactivatedTeam, VoterInterface::ACCESS_DENIED],
+            'admin granted' => [$admin, $team, VoterInterface::ACCESS_GRANTED],
+        ];
+    }
+
     public function testVoteAbstainsWhenSubjectIsNotTeam(): void
     {
         $voter = new TeamVoter([PermissionEnum::TEAM_VIEW->value], $this->makeInvitationRepository());
@@ -503,6 +550,17 @@ class TeamVoterTest extends TestCase
         $token = $this->makeToken($user);
 
         $result = $voter->vote($token, $team, [PermissionEnum::TEAM_LEAVE->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
+    #[DataProvider('provideRemoveMemberDecisions')]
+    public function testRemoveMemberDecisions(?UserEntity $user, TeamEntity $team, int $expected): void
+    {
+        $voter = new TeamVoter([], $this->makeInvitationRepository());
+        $token = $this->makeToken($user);
+
+        $result = $voter->vote($token, $team, [PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value]);
 
         $this->assertSame($expected, $result);
     }

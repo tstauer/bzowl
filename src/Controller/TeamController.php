@@ -13,6 +13,7 @@ use App\Form\Type\TeamDeleteType;
 use App\Form\Type\TeamEditType;
 use App\Form\Type\TeamJoinType;
 use App\Form\Type\TeamLeaveType;
+use App\Form\Type\TeamMemberRemoveType;
 use App\Form\Type\TeamReactivateType;
 use App\Message\AcceptTeamInvitationMessage;
 use App\Message\DeclineTeamInvitationMessage;
@@ -20,6 +21,7 @@ use App\Message\RevokeTeamInvitationMessage;
 use App\Repository\TeamInvitationRepository;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -249,6 +251,34 @@ final class TeamController extends AbstractController
         return $this->render('pages/team/leave.html.twig', [
             'form' => $form,
             'team' => $this->teamService->getViewData($teamEntity, false),
+        ]);
+    }
+
+    #[Route('/teams/{id}/members/{memberId}/remove', name: 'app_team_member_remove', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value, subject: 'teamEntity')]
+    public function removeMember(
+        Request $request,
+        TeamEntity $teamEntity,
+        #[MapEntity(id: 'memberId')] UserEntity $member,
+        #[CurrentUser] UserEntity $user,
+    ): Response {
+        // the captain stays, and only this team's roster can be edited here
+        if ($teamEntity->isDeactivated || !$member->isMember($teamEntity) || $member->isTeamOwner($teamEntity)) {
+            throw $this->createNotFoundException('Team member not found.');
+        }
+
+        $form = $this->createForm(TeamMemberRemoveType::class, $teamEntity);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->teamService->removeMember($user, $teamEntity, $member);
+
+            return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
+        }
+
+        return $this->render('pages/team/member_remove.html.twig', [
+            'form' => $form,
+            'team' => $this->teamService->getViewData($teamEntity, false),
+            'member' => $member,
         ]);
     }
 

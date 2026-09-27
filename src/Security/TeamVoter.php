@@ -39,7 +39,8 @@ final class TeamVoter extends Voter
             PermissionEnum::TEAM_REACTIVATE->value,
             PermissionEnum::TEAM_INVITE_CREATE->value,
             PermissionEnum::TEAM_INVITATION_VIEW->value,
-            PermissionEnum::TEAM_INVITATION_REVOKE->value => true,
+            PermissionEnum::TEAM_INVITATION_REVOKE->value,
+            PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value => true,
             default => false,
         };
     }
@@ -78,6 +79,7 @@ final class TeamVoter extends Voter
             PermissionEnum::TEAM_INVITE_CREATE->value,
             PermissionEnum::TEAM_INVITATION_VIEW->value,
             PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canInvite($user, $subject, $attribute),
+            PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value => $this->canRemoveMember($user, $subject),
             PermissionEnum::TEAM_REACTIVATE->value => false, # only admins can reactivate teams
             default => false,
         };
@@ -133,6 +135,16 @@ final class TeamVoter extends Voter
         }
 
         return true;
+    }
+
+    private function canRemoveMember(UserEntity $user, TeamEntity $team): bool
+    {
+        if ($team->isDeactivated) {
+            return false;
+        }
+
+        // only the captain manages the roster, a permission alone is not enough
+        return $user->isTeamOwner($team);
     }
 
     private function canInvite(UserEntity $user, TeamEntity $team, string $attribute): bool
