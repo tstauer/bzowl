@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application;
+
+use App\Entity\NewsEntity;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * News content is user-written HTML (rendered from Markdown). It must sit in a
+ * .user-content wrapper, or the global list reset strips bullets and
+ * indentation from its lists.
+ */
+final class NewsPageTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        // One kernel (and DBAL connection) across requests: the entry created
+        // below lives only inside the transaction rolled back on teardown.
+        $this->client->disableReboot();
+        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->entityManager->rollback();
+        $this->entityManager->close();
+        parent::tearDown();
+    }
+
+    public function testNewsListWrapsEntryContentInUserContent(): void
+    {
+        $news = $this->persistNewsWithList();
+
+        $crawler = $this->client->request('GET', '/news');
+
+        self::assertResponseIsSuccessful();
+        $link = $crawler->filter(sprintf('.card__title a[href="/news/%d"]', $news->id));
+        self::assertCount(1, $link);
+        $list = $link->closest('article')->filter('.user-content ul li');
+        self::assertSame(['Register your team', 'Schedule your matches'], $list->each(static fn($li): string => $li->text()));
+    }
+
+    public function testNewsDetailWrapsContentInUserContent(): void
+    {
+        $news = $this->persistNewsWithList();
+
+        $crawler = $this->client->request('GET', sprintf('/news/%d', $news->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('.card__body.user-content ul li'));
+    }
+
+    private function persistNewsWithList(): NewsEntity
+    {
+        $news = new NewsEntity();
+        $news->title = 'news-page-test-' . bin2hex(random_bytes(6));
+        $news->rawContent = "The new season starts next week.\n\n- Register your team\n- Schedule your matches\n";
+
+        $this->entityManager->persist($news);
+        $this->entityManager->flush();
+
+        return $news;
+    }
+}

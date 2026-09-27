@@ -85,6 +85,9 @@ read-only under `web/` during the transition.
   `THEME_SHOTS_VIEWPORTS`. The tool fails loudly when a tier width would
   leave its breakpoint range (mobile < `md`, desktop ≥ `md`)
   (`tests/e2e/tools/theme-shots.mjs`).
+- News entries render their lists with bullets again (`.user-content` on the
+  news list and detail); "Online now" drops its count badge when nobody is
+  online.
 - Optional theme hooks in the layout, hidden by default so existing themes are
   unchanged: wordmark (`.site-brand`), header actions (`.site-header__actions`),
   nav icons (`.nav__icon`, `menu_item(..., icon)`), primary nav entries
