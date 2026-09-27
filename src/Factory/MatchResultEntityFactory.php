@@ -25,7 +25,7 @@ final class MatchResultEntityFactory extends PersistentObjectFactory
             'match' => MatchEntityFactory::new(),
             'newRating' => self::faker()->numberBetween(1000, 1500),
             'oldRating' => self::faker()->numberBetween(1000, 1500),
-            'score' => self::faker()->numberBetween(-10, 10),
+            'score' => self::faker()->numberBetween(0, 10),
             'team' => TeamEntityFactory::new(),
             'teamColor' => self::faker()->randomElement(['red', 'green', 'blue', 'purple']),
         ];

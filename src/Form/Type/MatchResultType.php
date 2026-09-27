@@ -13,6 +13,7 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\PositiveOrZero;
 
 final class MatchResultType extends AbstractType
 {
@@ -31,9 +32,13 @@ final class MatchResultType extends AbstractType
                 'choice_label' => 'name',
                 'label' => 'Team',
             ])
+            // A team's match score cannot go below zero in BZFlag (individual
+            // player scores can); `min` only guides the browser, the constraint
+            // is the server-side rule.
             ->add('score', IntegerType::class, [
                 'label' => 'Score',
                 'attr' => ['min' => 0],
+                'constraints' => [new PositiveOrZero()],
             ])
             ->add('teamColor', TextType::class, [
                 'label' => 'Team Color',

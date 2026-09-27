@@ -110,6 +110,26 @@ final class MatchResultTypeTest extends KernelTestCase
         self::assertSame([], $result->getParticipants());
     }
 
+    public function testSubmitRejectsNegativeScore(): void
+    {
+        // Team match scores cannot be negative in BZFlag; the browser `min`
+        // attribute alone would let a crafted request through.
+        $team = $this->persistTeam();
+
+        $result = new MatchResultEntity();
+        $form = $this->formFactory->create(MatchResultType::class, $result, ['csrf_protection' => false]);
+        $form->submit([
+            'team' => (string) $team->id,
+            'score' => '-7',
+            'teamColor' => 'red',
+            'participants' => [],
+        ]);
+
+        self::assertTrue($form->isSynchronized());
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('score')->getErrors());
+    }
+
     private function persistTeam(): TeamEntity
     {
         $team = new TeamEntity(null);

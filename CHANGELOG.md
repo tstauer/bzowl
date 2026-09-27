@@ -85,6 +85,8 @@ read-only under `web/` during the transition.
   `THEME_SHOTS_VIEWPORTS`. The tool fails loudly when a tier width would
   leave its breakpoint range (mobile < `md`, desktop ≥ `md`)
   (`tests/e2e/tools/theme-shots.mjs`).
+- Team match scores are validated as non-negative (`MatchResultType`); the
+  fixtures no longer generate negative scores.
 
 ### Changed
 - The `GU-LEAGUE.REFEREES` and `VERIFIED` permission groups are top-level groups
