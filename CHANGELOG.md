@@ -85,6 +85,10 @@ read-only under `web/` during the transition.
   `THEME_SHOTS_VIEWPORTS`. The tool fails loudly when a tier width would
   leave its breakpoint range (mobile < `md`, desktop ≥ `md`)
   (`tests/e2e/tools/theme-shots.mjs`).
+- Optional theme hooks in the layout, hidden by default so existing themes are
+  unchanged: wordmark (`.site-brand`), header actions (`.site-header__actions`),
+  nav icons (`.nav__icon`, `menu_item(..., icon)`), primary nav entries
+  (`.nav__item--primary`) and a visible toggle label (`.nav__toggle-label`).
 - The player list is paginated (50 per page) with a reusable page navigation
   (`src/Dto/PaginationViewData.php`, `templates/components/pagination.html.twig`);
   on phones it shows Previous · current page · Next.

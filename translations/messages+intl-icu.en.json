@@ -4,6 +4,8 @@
     "common.label.welcome": "Welcome!",
     "common.label.theme": "Theme",
     "common.label.static": "static",
+    "common.label.site_name": "BZOWL",
+    "common.label.menu": "Menu",
     "common.label.breadcrumb": "Breadcrumb",
     "common.pagination.previous": "Previous",
     "common.pagination.next": "Next",

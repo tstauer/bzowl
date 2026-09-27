@@ -20,10 +20,20 @@
 {% block body %}
     <header class="site-header" data-controller="nav">
         <div class="container site-header__inner">
+            {# Brand and header actions are hidden by default; themes that carry a
+               wordmark and a header call to action (daylight) reveal them. #}
+            <a class="site-brand" href="{{ path('app_home') }}">
+                <img class="site-brand__mark" src="{{ asset('images/owl-favicon.svg') }}" alt="" width="32" height="32">
+                <span class="site-brand__name">{{ 'common.label.site_name'|trans }}</span>
+            </a>
+
             <button type="button" class="nav__toggle" data-nav-target="toggle" data-action="click->nav#toggle"
                     aria-expanded="false" aria-controls="main-navigation-menu"
                     aria-label="{{ 'common.action.toggle_menu'|trans }}">
                 {{ ux_icon('lucide:menu', {ariaHidden: 'true', height: '20', width: '20'}) }}
+                {# Visible label for themes that show one; it stays part of the
+                   accessible name ("Toggle menu" contains "Menu"). #}
+                <span class="nav__toggle-label" aria-hidden="true">{{ 'common.label.menu'|trans }}</span>
             </button>
 
             {% block navigation %}
@@ -31,13 +41,13 @@
 
             <nav class="nav nav--mobile-collapse" aria-label="Main navigation">
                 <ul id="main-navigation-menu" data-nav-target="menu">
-                    {{ nav.menu_item('Home', 'app_home') }}
-                    {{ nav.menu_item('News', 'app_news_list', null, ['app_news_show', 'app_news_add', 'app_news_edit', 'app_news_delete']) }}
-                    {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value, ['app_message_folder', 'app_message_show', 'app_message_create', 'app_message_delete']) }}
-                    {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value, ['app_team_show', 'app_team_create', 'app_team_edit', 'app_team_deactivate', 'app_team_delete', 'app_team_join', 'app_team_leave', 'app_team_reactivate']) }}
-                    {{ nav.menu_item('Matches', 'app_match_list', enum('App\\Enum\\PermissionEnum').MATCH_VIEW.value, ['app_match_show', 'app_match_create', 'app_match_edit', 'app_match_delete']) }}
-                    {{ nav.menu_item('Players', 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value, ['app_user_show', 'app_user_edit', 'app_user_delete']) }}
-                    {{ nav.menu_item('Server Tracker', 'app_server_list', enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value, ['app_server_list_add', 'app_server_list_edit', 'app_server_list_delete']) }}
+                    {{ nav.menu_item('Home', 'app_home', null, [], 'house') }}
+                    {{ nav.menu_item('News', 'app_news_list', null, ['app_news_show', 'app_news_add', 'app_news_edit', 'app_news_delete'], 'newspaper', true) }}
+                    {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value, ['app_message_folder', 'app_message_show', 'app_message_create', 'app_message_delete'], 'mail') }}
+                    {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value, ['app_team_show', 'app_team_create', 'app_team_edit', 'app_team_deactivate', 'app_team_delete', 'app_team_join', 'app_team_leave', 'app_team_reactivate'], 'users', true) }}
+                    {{ nav.menu_item('Matches', 'app_match_list', enum('App\\Enum\\PermissionEnum').MATCH_VIEW.value, ['app_match_show', 'app_match_create', 'app_match_edit', 'app_match_delete'], 'swords', true) }}
+                    {{ nav.menu_item('Players', 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value, ['app_user_show', 'app_user_edit', 'app_user_delete'], 'user', true) }}
+                    {{ nav.menu_item('Server Tracker', 'app_server_list', enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value, ['app_server_list_add', 'app_server_list_edit', 'app_server_list_delete'], 'server') }}
                     {% block login %}
                         <li class="nav__user">
                             {% if app.user %}
@@ -53,6 +63,21 @@
                 </ul>
             </nav>
             {% endblock %}
+
+            <div class="site-header__actions">
+                {% if app.user %}
+                    {% if is_granted(enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value) %}
+                        <a class="site-header__inbox" href="{{ path('app_message_list') }}" aria-label="{{ 'message.title.inbox'|trans }}">
+                            {{ ux_icon('lucide:mail', {ariaHidden: 'true', height: '22', width: '22'}) }}
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a class="btn btn--primary site-header__login" href="{{ path('app_login') }}">
+                        {{ ux_icon('lucide:log-in', {ariaHidden: 'true', height: '20', width: '20'}) }}
+                        <span>{{ 'auth.action.login'|trans }}</span>
+                    </a>
+                {% endif %}
+            </div>
         </div>
     </header>
 

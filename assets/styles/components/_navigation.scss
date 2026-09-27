@@ -1,5 +1,16 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
+// Theme hooks in the header markup, hidden by default: a wordmark, header
+// actions (login call to action / inbox), a visible label on the burger
+// toggle and nav icons. Themes that use them (daylight) reveal them; every
+// other theme renders exactly as before.
+.site-brand,
+.site-header__actions,
+.nav__toggle-label,
+.nav .nav__icon {
+    display: none;
+}
+
 // Site header: full-width chrome band containing the nav.
 // The band background/border span the viewport; content stays container-aligned.
 .site-header {

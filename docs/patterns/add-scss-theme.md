@@ -97,6 +97,24 @@ app serves prod-compiled assets, and the composer scripts triggered by `make ins
 re-run `sass:build` and `asset-map:compile`. Without it, the site keeps serving the
 stale compiled stylesheet and your changes appear to have no effect.
 
+## Optional layout hooks
+
+`templates/base.html.twig` renders a few elements that are hidden by default
+(`assets/styles/components/_navigation.scss`) and can be revealed by a theme.
+`daylight` (`assets/styles/themes/_daylight.scss`) is the reference:
+
+| Hook | Content |
+|------|---------|
+| `.site-brand` | Owl mark + `common.label.site_name` wordmark, links home |
+| `.site-header__actions` | Header call to action: login button (logged out) or inbox link |
+| `.nav__icon` | Lucide icon per nav entry (`menu_item(label, route, permission, active_routes, icon, primary)`) |
+| `.nav__item--primary` | Entries a compact navigation keeps visible (daylight's tab bar) |
+| `.nav__toggle-label` | Visible "Menu" label on the toggle; stays part of its accessible name |
+
+When a theme duplicates an element through these hooks (e.g. the login link),
+only one copy may be visible at a time — hide the other with `display: none`,
+which also removes it from the accessibility tree.
+
 ## Checklist
 
 - [ ] New case added to `ThemeEnum` with a kebab-case string value
