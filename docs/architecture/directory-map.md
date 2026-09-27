@@ -151,6 +151,16 @@ Isolated from core logic per project constraints.
 - `assets/styles/pages/` -- page-specific styles
 - `assets/styles/themes/` -- theme variants (light/dark)
 - `assets/styles/utilities/` -- utility classes
+- `assets/fonts/` -- self-hosted fonts (Atkinson Hyperlegible, used by the `daylight` theme)
+
+## `design/`
+
+Reference mockup of the adopted Daylight design system (target state, not app code).
+Rules: [design/daylight.md](../design/daylight.md).
+
+- `design/_tools/` -- generator (`build.py`), demo data, shared mockup CSS, Playwright shots
+- `design/daylight/` -- `system.json`, `css/system.css`, README (decision log), REVIEW;
+  pages, specimen, fonts and shots are generated and git-ignored
 
 ## `tests/`
 

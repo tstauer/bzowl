@@ -1,0 +1,53 @@
+{
+  "id": "daylight",
+  "theme_value": "daylight",
+  "name": "Daylight",
+  "tagline": "Klartext bei Tageslicht: eine Schrift, die für Lesbarkeit gebaut wurde, zwei Komplementärfarben mit fester Bedeutung und eine Navigation, die der Daumen erreicht.",
+  "idea": [
+    "Daylight ist der freundlichste und zugänglichste der Vorschläge. Die Grundlage ist <strong>Atkinson Hyperlegible Next</strong>, die das Braille Institute für Menschen mit Sehschwäche entworfen hat: eindeutige Formen für I/l/1, 0/O, offene Punzen. Zahlen setzt die Mono-Schwester, damit Wertungen und Scores sauber untereinanderstehen.",
+    "Farbe kommt als <strong>Komplementärpaar</strong>: Ultramarin und Mandarine. Beide haben eine feste Aufgabe. Ultramarin ist Struktur und Orientierung (Kopf, Navigation, Links, Info), Mandarine ist Handlung und „du“ (Primär-Buttons, Login, Sieger, Neues). Wo Mandarine auftaucht, kann man etwas tun oder es betrifft einen selbst.",
+    "Mobile first heißt hier wörtlich: Auf dem Handy wandert die Navigation in eine <strong>Tab-Leiste am unteren Rand</strong>, in Daumenreichweite, mit Icon und Beschriftung. Login bleibt oben als Button sichtbar. Mehr als fünf Einträge verträgt die Leiste nicht – das passt zur Vorgabe „höchstens sieben, Rest in den Footer“.",
+    "Rang-Abzeichen tragen einen <strong>Buchstaben</strong> (A–D, N für neu) in unterschiedlichen Formen. Farbe und Form helfen beim Überfliegen, der Buchstabe trägt die Bedeutung."
+  ],
+  "principles": [
+    "<strong>Blau orientiert, Orange heißt „du / hier / handeln“.</strong> Ultramarin für Struktur und Links; Mandarine für die Hauptaktion einer Ansicht, den aktiven Ort (Navigation), Neues und alles, was „dich“ betrifft (etwa ungelesene Nachrichten). Andere Zähler bleiben neutral.",
+    "<strong>Eine Hauptaktion pro Ansicht.</strong> Sie ist Mandarine (Reply, Save result, auf Detailseiten Edit). Weitere Aktionen sind blau umrandet (Reply to all), Abbrechen ist ein Link. Rot heißt ausschließlich Löschen oder Fehler – nie für andere Aktionen.",
+    "<strong>Symbole sparsam.</strong> Buttons sind Text. Ein Symbol nur, wenn es etwas sagt, das der Text nicht sagt: Papierkorb bei Löschen (Warnung), Log in im Kopfband. Zum Wiedererkennen tragen außerdem Navigation (Kopfband und Tab-Leiste), die Ordner Inbox/Sent und „Winner“ (Pokal) ein Symbol.",
+    "<strong>Zurück ist Navigation.</strong> Jede Unterseite hat eine Brotkrumen-Zeile („Matches / Match #20“) statt eines „← Back to …“-Buttons. Aktionen (Edit, Delete) stehen im Seitenkopf neben dem Titel, mobil darunter. Ausnahme Nachricht: erst lesen, dann antworten – Reply, Reply to all und Delete stehen unter dem Text. Delete hält immer Abstand.",
+    "<strong>Lesbarkeit vor Stil.</strong> Mindestens 17 px Text, 1,6 Zeilenhöhe, 48 px Touch-Ziele, Mono-Ziffern für jede Zahl, die man vergleicht. Datum immer mit dem Tag zuerst: „Sat, 26 Sep 2026“, kurz „26 Sep“.",
+    "<strong>Status spricht in Worten.</strong> Ungelesen heißt „New“, Sieger heißt „Winner“, Fehler nennen Feld und Lösung. Icons und Farbe verstärken nur.",
+    "<strong>Karten nur für Dinge.</strong> Ein Match, eine Nachricht, ein Widget darf eine Karte sein. Listen und Tabellen sind Listen und Tabellen – eine Fläche, Zeilen darin.",
+    "<strong>Tönungen nur für Status.</strong> Helle Hintergrundtöne gibt es ausschließlich für Hinweise (Info, Erfolg, Warnung, Fehler) und Auswahl – nie als Dekoration."
+  ],
+  "palette": [
+    {"token": "--c-blue", "name": "Ultramarin", "hex": "#2d3ec9", "role": "Kopfband, Links, Info"},
+    {"token": "--c-blue-deep", "name": "Ultramarin tief", "hex": "#1f2c99", "role": "Hover, Fokusring"},
+    {"token": "--c-tangerine", "name": "Mandarine", "hex": "#ff8c24", "role": "Hauptaktion (Primär-Button), Login, Sieger, Neu – immer mit dunkler Schrift"},
+    {"token": "--c-tangerine-edge", "name": "Mandarine Kante", "hex": "#b35400", "role": "Rand für Mandarine-Flächen auf Weiß (3:1)"},
+    {"token": "--c-ink", "name": "Nachtblau", "hex": "#171a2b", "role": "Text"},
+    {"token": "--c-muted", "name": "Schiefer", "hex": "#4e5470", "role": "Sekundärtext"},
+    {"token": "--c-page", "name": "Morgenluft", "hex": "#f4f6fc", "role": "Seitenhintergrund"},
+    {"token": "--c-surface", "name": "Weiß", "hex": "#ffffff", "role": "Flächen für Listen, Karten, Formulare"},
+    {"token": "--c-sky", "name": "Himmel", "hex": "#e6eaff", "role": "Auswahl, Info-Hinweis"},
+    {"token": "--c-control", "name": "Kontur", "hex": "#6b7190", "role": "Formularrahmen"},
+    {"token": "--c-danger", "name": "Signalrot", "hex": "#c42b2b", "role": "Fehler, Löschen"}
+  ],
+  "contrast": [
+    ["--c-ink", "--c-page", "Fließtext auf Seite", "text"],
+    ["--c-muted", "--c-page", "Sekundärtext", "text"],
+    ["--c-blue", "--c-surface", "Links auf Weiß", "text"],
+    ["--c-surface", "--c-blue", "Schrift im Kopfband", "text"],
+    ["--c-ink", "--c-tangerine", "Schrift auf Mandarine", "text"],
+    ["--c-blue", "--c-sky", "Blau auf Auswahl-Ton", "text"],
+    ["--c-surface", "--c-danger", "Lösch-Button", "text"],
+    ["--c-tangerine", "--c-blue", "Login-Button im Kopfband (Kante)", "ui"],
+    ["--c-tangerine-edge", "--c-surface", "Kante der Mandarine-Buttons auf Weiß", "ui"],
+    ["--c-control", "--c-surface", "Formularrahmen", "ui"],
+    ["--c-blue-deep", "--c-surface", "Fokusring", "ui"],
+    ["--c-tangerine", "--c-surface", "Mandarine ohne Kante – deshalb nie ohne Rand/Schrift", "ui"]
+  ],
+  "fonts": [
+    {"family": "Atkinson Hyperlegible Next", "role": "alle Texte, Überschriften, Bedienelemente", "axes": "variabel: wght 200–800, normal + kursiv · 4 Dateien, 111 kB"},
+    {"family": "Atkinson Hyperlegible Mono", "role": "alle Zahlen, die man vergleicht: Wertung, Score, Aktivität, Rang", "axes": "variabel: wght 200–800 · 2 Dateien, 28 kB"}
+  ]
+}

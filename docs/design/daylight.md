@@ -1,0 +1,70 @@
+# Daylight Design System
+
+Daylight is the adopted design system of BZOWL: plain talk in daylight, navigation in
+thumb reach. This file holds the binding rules. The implementation is the theme
+`daylight` in `assets/styles/themes/_daylight.scss`; the reference mockup (target
+state, specimen, decision log) lives in `design/daylight/` — see
+[`design/README.md`](../../design/README.md).
+
+Read this before changing templates, components or the `daylight` theme. When a rule
+and the mockup disagree, this file wins; update the mockup afterwards.
+
+## Rules
+
+| Rule | Meaning |
+|---|---|
+| Ultramarine orients, tangerine means "you / here / act" | Ultramarine: header band, links, info, structure. Tangerine: the one main action of a view, the current place (active nav entry), "New", the winner and everything that concerns the viewer. Counts are tangerine only when they concern the viewer (unread); other tallies stay neutral. |
+| One main action per view | It is tangerine (Reply, Save result, Edit on detail pages). Further actions are ultramarine outlines, Cancel is a link. Red means delete or error only. |
+| Symbols sparingly | Buttons are text. A symbol only where it says more than the text (trash on Delete, Log in in the header band) or helps recognition: navigation (header band and tab bar), the Inbox/Sent folders, the trophy on "Winner". |
+| Back is navigation | Every sub page has a breadcrumb instead of a "← Back to …" button. Edit and Delete sit in the page head beside the title (below it on phones); Delete keeps extra distance. Exception: a message puts Reply, Reply to all and Delete below its text. |
+| Legibility before style | At least 17 px body text (18 px from `md`), 1.6 line height, small print not below 14 px, 44–48 px touch targets. Reading text stops at 65 characters. |
+| Mono digits for compared numbers | Ratings, scores, activity, ranks use Atkinson Hyperlegible Mono. Times and dates do not. |
+| Status in words | Unread is a "New" label, the winner is "Winner", errors name the field and the fix. Colour and icons only reinforce. Rating changes carry arrow, sign and colour together. |
+| Dates day first | "Sat, 26 Sep 2026, 19:30 UTC", short "26 Sep" — everywhere the same, never "Sep 26" or ISO in the UI. |
+| Cards only for things | A match, a message, a widget, a form section may be a card. Lists and tables are one surface with rows — no stripes. |
+| Tints only for status | Light background tints exist only for notices (info, success, warning, error) and selection, never as decoration. |
+
+## Colour
+
+| Token | Hex | Role |
+|---|---|---|
+| Ultramarine | `#2d3ec9` | Header band, links, info |
+| Ultramarine deep | `#1f2c99` | Hover, focus ring |
+| Tangerine | `#ff8c24` | Main action, login, winner, "New" — always with dark ink |
+| Tangerine edge | `#b35400` | Border of tangerine surfaces on white (≥ 3:1) |
+| Night blue (ink) | `#171a2b` | Text |
+| Slate (muted) | `#4e5470` | Secondary text |
+| Morning air (page) | `#f4f6fc` | Page background |
+| White (surface) | `#ffffff` | Lists, cards, forms |
+| Sky | `#e6eaff` | Selection, info notice, neutral counts |
+| Control | `#6b7190` | Form borders |
+| Signal red | `#c42b2b` | Errors, delete |
+
+Tangerine is 2.3:1 on white: it never carries text itself and always gets ink and the
+darker edge. All text pairs reach WCAG AA or better; the theme file lists the ratios.
+
+## Typography
+
+- **Atkinson Hyperlegible Next** (variable, `wght` 200–800, normal and italic) for
+  everything; **Atkinson Hyperlegible Mono** for compared numbers.
+- Self-hosted in `assets/fonts/` (SIL OFL 1.1), so the CSP needs no change.
+- The header navigation keeps a fixed 16 px so seven entries fit one row from `lg`.
+
+## Mobile
+
+- Header band: logo and Log in (tangerine), signed in: inbox and avatar.
+- Below `lg` a bottom tab bar with icon and label; the active entry has a tangerine
+  bar and bold label. At most five slots — the fifth ("Menu") opens the rest.
+- Buttons stand at the end of a form; no sticky action bar above the tab bar.
+
+## Rank badges (not yet in the app)
+
+A letter in a shape: A (tangerine hexagon), B (ultramarine circle), C (ultramarine
+outlined square), D (grey square), N (dashed circle, no official match yet). The letter
+carries the meaning; shape and colour help scanning. Thresholds are relative to the
+configured default rating (A ≥ +50, B ≥ +20, C ≥ −20, D below).
+
+## Related
+
+- Theme mechanics and hooks: [patterns/add-scss-theme.md](../patterns/add-scss-theme.md)
+- Template conventions (breadcrumb, page actions): [patterns/add-twig-template.md](../patterns/add-twig-template.md)

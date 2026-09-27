@@ -1,0 +1,201 @@
+"""Demo content shared by all design-system mockups.
+
+Team names and ratings mirror the Foundry fixtures (the same data the theme
+shots in var/theme-shots render), so proposals stay comparable with the
+current themes. Callsigns, messages and the CMS copy are invented.
+
+The mockups are "seen" on Sun 27 Sep 2026, around 20:00 UTC: relative times
+("2 h ago", "yesterday") and dates must agree with that moment. Dates read
+day first ("26 Sep", "Sat, 26 Sep 2026"), the same everywhere.
+"""
+
+LEAGUE = 'Owl League'
+DEFAULT_RATING = 1200
+
+# (name, rating, activity, members, has_official_matches)
+TEAMS = [
+    ('Treutel-Olson', 1260, 7.87, 8, True),
+    ('Wilkinson, Swift and Fadel', 1259, 13.13, 4, True),
+    ('Leffler-Stark', 1244, 11.27, 9, True),
+    ('Corwin Ltd', 1237, 4.33, 2, True),
+    ('Win Team A', 1225, 2.00, 16, True),
+    ('Draw Team A', 1200, 2.00, 9, True),
+    ('Draw Team B', 1200, 2.00, 12, True),
+    ('Fun Team A', 1200, 2.00, 8, True),
+    ('Fun Team B', 1200, 2.00, 3, True),
+    ('Test User Team', 1200, 0.00, 6, False),
+    ('TS User Team', 1200, 0.00, 12, False),
+    ('Abbott, Dach and Marquardt', 1186, 10.20, 12, True),
+    ('Kub-Rempel', 1181, 3.40, 7, True),
+    ('Win Team B', 1175, 2.00, 16, True),
+    ('Johnston-Hand', 1173, 2.67, 6, True),
+    ('Runte-Fadel', 1169, 2.60, 15, True),
+    ('Halvorson-Gulgowski', 1158, 5.33, 2, True),
+    ('Koelpin-Batz', 1139, 5.20, 10, True),
+]
+
+# Rating tiers (proposal): thresholds relative to the configured default
+# rating, so a league that tunes elo.default_rating keeps sensible badges.
+# Tier 0 = no official match yet ("new"), never "worst".
+TIERS = [
+    (4, 'A', DEFAULT_RATING + 50, 'Tier A'),
+    (3, 'B', DEFAULT_RATING + 20, 'Tier B'),
+    (2, 'C', DEFAULT_RATING - 20, 'Tier C'),
+    (1, 'D', -10**9, 'Tier D'),
+]
+
+
+def tier_of(rating: int, rated: bool) -> tuple[int, str, str]:
+    if not rated:
+        return 0, 'N', 'New team, no official match yet'
+    for level, letter, threshold, label in TIERS:
+        if rating >= threshold:
+            limit = f'{threshold}+' if threshold > 0 else f'below {DEFAULT_RATING - 20}'
+            return level, letter, f'{label}, rating {limit}'
+    raise AssertionError
+
+
+# (callsign, team, country, joined, last seen, online)
+PLAYERS = [
+    ('candido.herzog', 'Treutel-Olson', 'DE', 'Mar 2019', '2 min ago', True),
+    ('vhackett', 'Treutel-Olson', 'US', 'Jan 2021', '5 min ago', True),
+    ('Løkke', 'Leffler-Stark', 'DK', 'Jun 2016', '6 min ago', True),
+    ('randi.borer', 'Halvorson-Gulgowski', 'CA', 'Oct 2022', '9 min ago', True),
+    ('Zoë_K', 'Wilkinson, Swift and Fadel', 'NL', 'Feb 2020', '11 min ago', True),
+    ('referee', None, 'DE', 'Sep 2026', '12 min ago', True),
+    ('Ştefan.P', 'Corwin Ltd', 'RO', 'Aug 2018', '14 min ago', True),
+    ('player', 'Treutel-Olson', 'DE', 'Sep 2026', 'online', True),
+    ('player2', 'Halvorson-Gulgowski', 'GB', 'Sep 2026', '1 h ago', False),
+    ('Mirabelle', 'Leffler-Stark', 'FR', 'May 2015', '3 h ago', False),
+    ('nth_degree', 'Kub-Rempel', 'AU', 'Dec 2012', 'yesterday', False),
+    ('blinkfast', None, 'SE', 'Apr 2024', 'yesterday', False),
+    ('Kreuzfeuer', 'Abbott, Dach and Marquardt', 'AT', 'Jul 2011', '2 days ago', False),
+    ('tankgirl', 'Win Team A', 'IE', 'Nov 2017', '3 days ago', False),
+    ('Łukasz.W', 'Runte-Fadel', 'PL', 'Jan 2014', '5 days ago', False),
+    ('admin', None, 'DE', 'Sep 2026', '1 week ago', False),
+]
+
+SERVERS_ONLINE = [
+    ('league.bzflag.example:5154', 'League 1', 3),
+    ('league.bzflag.example:5155', 'League 2', 0),
+    ('practice.example.org:5154', 'Practice', 1),
+]
+
+# Match detail (match #20)
+MATCH = {
+    'id': 20,
+    'type': 'official',
+    'when': 'Sat, 26 Sep 2026',
+    'time': '19:30 UTC',
+    'duration': 30,
+    'edited_by': 'referee',
+    'edited_at': 'Sat, 26 Sep 2026, 20:35 UTC',
+    'sides': [
+        {
+            'team': 'Treutel-Olson', 'score': 5, 'color': 'red', 'color_label': 'Red',
+            'old': 1246, 'new': 1260,
+            'players': [('candido.herzog', 1231, 1240), ('vhackett', 1198, 1209), ('player', 1180, 1192)],
+        },
+        {
+            'team': 'Leffler-Stark', 'score': 3, 'color': 'green', 'color_label': 'Green',
+            'old': 1258, 'new': 1244,
+            'players': [('Løkke', 1262, 1251), ('Mirabelle', 1214, 1204)],
+        },
+    ],
+}
+
+# Compact results for widgets: (id, date, team a, score a, score b, team b, type)
+RESULTS = [
+    (20, '26 Sep', 'Treutel-Olson', 5, 3, 'Leffler-Stark', 'official'),
+    (19, '24 Sep', 'Wilkinson, Swift and Fadel', 4, 4, 'Corwin Ltd', 'official'),
+    (18, '23 Sep', 'Abbott, Dach and Marquardt', 3, 0, 'Halvorson-Gulgowski', 'official'),
+    (17, '21 Sep', 'Fun Team A', 6, 2, 'Fun Team B', 'fun'),
+]
+
+NEWS = [
+    ('Season 12 starts on 3 October', '27 Sep', 'admin',
+     'Registration for the new season is open. Captains, please confirm your rosters by Friday.'),
+    ('New server: Practice', '18 Sep', 'Løkke',
+     'A practice server is online for warm-ups and try-outs. It does not count towards the rating.'),
+]
+
+# The news page lists more than the home teaser shows.
+NEWS_ARCHIVE = NEWS + [
+    ('Ratings now count match length', '12 Sep', 'admin',
+     'A 45-minute match moves the rating 1.5 times as much as a 30-minute one. Short matches count less.'),
+    ('Summer cup results', '30 Aug', 'Mirabelle',
+     'Treutel-Olson won the summer cup ahead of Leffler-Stark. Thanks to everyone who played and refereed!'),
+]
+
+# Inbox for persona "player": (from, subject, snippet, when, unread, to_team)
+INBOX = [
+    ('Løkke', 'Re: Rematch', 'Good game on Saturday! Same map next week, 30 minutes, and we bring…', '2 h ago', True, None),
+    ('candido.herzog', 'Roster for season 12', 'I added you to the list. Please check your timezone in…', 'yesterday', True, 'Treutel-Olson'),
+    ('referee', 'Match on Saturday?', 'Can both captains confirm 19:30 UTC on League 1? I will…', '25 Sep', False, 'Treutel-Olson'),
+    ('admin', 'Welcome to Owl League', 'Nice to have you! Here are a few things to get started…', '20 Sep', False, None),
+]
+
+MESSAGE = {
+    'subject': 'Match on Saturday?',
+    'from': 'referee',
+    'to_users': ['Løkke'],
+    'to_teams': ['Treutel-Olson'],
+    'sent': 'Fri, 25 Sep 2026, 17:48 UTC',
+    'body': [
+        'Hi both,',
+        'can both captains confirm Saturday, 19:30 UTC on League 1? Standard rules, 30 minutes, official match.',
+        'If one of you needs a later slot, reply here — I can move it to 20:30 UTC.',
+        'Cheers, referee',
+    ],
+    'thread': [
+        ('Løkke', 'Rematch?', '24 Sep', 'Hey, fancy a rematch this weekend? We are free on Saturday evening.'),
+    ],
+}
+
+TEAM_MEMBERS = {
+    'Treutel-Olson': ['candido.herzog', 'vhackett', 'player', 'tankgirl'],
+    'Leffler-Stark': ['Løkke', 'Mirabelle', 'blinkfast'],
+}
+
+
+# ---- Daylight variants ---------------------------------------------------
+
+COUNTRIES = {
+    'DE': ('Germany', 'Germany'), 'US': ('United States', 'United_States'), 'DK': ('Denmark', 'Denmark'),
+    'CA': ('Canada', 'Canada'), 'NL': ('Netherlands', 'Netherlands'), 'RO': ('Romania', 'Romania'),
+    'GB': ('United Kingdom', 'United_Kingdom'), 'FR': ('France', 'France'), 'AU': ('Australia', 'Australia'),
+    'SE': ('Sweden', 'Sweden'), 'AT': ('Austria', 'Austria'), 'IE': ('Ireland', 'Ireland'), 'PL': ('Poland', 'Poland'),
+}
+
+
+# The rank images (assets/images/ranks) are absolute 100-point steps from
+# 700 to 1900. The fixtures only span 1139–1260, which would show two icons;
+# this spread mirrors the archived GU league table (1735 … 1060) so the
+# variant can be judged. Same team names, same order.
+TEAMS_WIDE = [
+    (name, rating, act, members, rated)
+    for (name, _, act, members, rated), rating in zip(TEAMS, [
+        1735, 1571, 1426, 1413, 1354, 1336, 1322, 1269, 1251, 1200, 1200, 1216, 1164, 1163, 1132, 1109, 1089, 1060,
+    ])
+]
+TEAMS_WIDE.sort(key=lambda t: (-t[1], t[0]))
+
+# A three-team match (the league considers it for the future). Rated
+# matches are two-team only today, so it is shown as "not rated yet".
+MATCH3 = {
+    'id': 21,
+    'type': 'official',
+    'when': 'Sun, 27 Sep 2026',
+    'time': '18:00 UTC',
+    'duration': 30,
+    'edited_by': 'referee',
+    'edited_at': 'Sun, 27 Sep 2026, 18:52 UTC',
+    'sides': [
+        {'team': 'Treutel-Olson', 'score': 6, 'color': 'red', 'color_label': 'Red',
+         'players': ['candido.herzog', 'vhackett', 'player']},
+        {'team': 'Corwin Ltd', 'score': 4, 'color': 'blue', 'color_label': 'Blue',
+         'players': ['Ştefan.P', 'Zoë_K']},
+        {'team': 'Leffler-Stark', 'score': 1, 'color': 'green', 'color_label': 'Green',
+         'players': ['Løkke', 'Mirabelle']},
+    ],
+}

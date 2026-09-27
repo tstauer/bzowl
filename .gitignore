@@ -52,3 +52,14 @@ vendor
 
 # Agent tooling
 /.junie/
+
+# Design reference mockup: only sources are tracked; build.py and shots.mjs
+# regenerate the rest (see design/README.md)
+/design/*/index.html
+/design/*/pages/
+/design/*/css/base.css
+/design/*/css/specimen-swatches.css
+/design/*/fonts/
+/design/*/img/
+/design/*/js/
+/design/*/shots/

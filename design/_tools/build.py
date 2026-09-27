@@ -1,0 +1,957 @@
+#!/usr/bin/env python3
+"""Generates the mockup pages for every design system.
+
+One shared, semantic markup (the proposed Twig structure) is rendered once per
+design system; each system only contributes its own `system.json`, stylesheet
+and fonts. That mirrors how BZOWL themes work: one markup, `data-theme` decides
+the look.
+
+Usage:  python3 design/_tools/build.py [system-id ...]
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import data as d  # noqa: E402
+from contrast import grade, ratio  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / '_tools'
+# Only Daylight was adopted; the feature switches below stay so that other
+# systems can be rebuilt next to it.
+SYSTEMS = ['daylight']
+
+# Feature switches of the system being built (system.json "features"); the
+# four original systems have none, so their markup stays unchanged.
+FEAT: set[str] = set()
+
+
+def teams():
+    return d.TEAMS_WIDE if 'wide_ratings' in FEAT else d.TEAMS
+
+e = html.escape
+
+
+# --------------------------------------------------------------------------
+# Small helpers
+# --------------------------------------------------------------------------
+
+_icon_cache: dict[str, str] = {}
+
+
+def icon(name: str, cls: str = 'icon') -> str:
+    if name not in _icon_cache:
+        raw = (TOOLS / 'icons' / f'{name}.svg').read_text()
+        raw = re.sub(r'<!--.*?-->', '', raw, flags=re.S).strip()
+        raw = re.sub(r'\s*class="[^"]*"', '', raw)
+        raw = re.sub(r'\s*(width|height)="24"', '', raw)
+        raw = re.sub(r'\s+', ' ', raw)
+        _icon_cache[name] = raw
+    return _icon_cache[name].replace('<svg ', f'<svg class="{cls}" aria-hidden="true" focusable="false" ', 1)
+
+
+def num(n: int) -> str:
+    """Typographic minus for negative numbers."""
+    return f'−{abs(n)}' if n < 0 else str(n)
+
+
+def delta(old: int, new: int) -> str:
+    diff = new - old
+    if diff > 0:
+        return f'<span class="delta delta--up">{icon("arrow-up", "delta__icon")}<span class="visually-hidden">up </span>+{diff}</span>'
+    if diff < 0:
+        return f'<span class="delta delta--down">{icon("arrow-down", "delta__icon")}<span class="visually-hidden">down </span>−{abs(diff)}</span>'
+    return '<span class="delta delta--zero">±0</span>'
+
+
+def avatar(name: str) -> str:
+    initial = name.strip('_.')[0].upper()
+    hue = sum(ord(c) for c in name) % 6
+    return f'<span class="avatar" data-hue="{hue}" aria-hidden="true">{e(initial)}</span>'
+
+
+def tier_badge(rating: int, rated: bool) -> str:
+    if 'rank_images' in FEAT and rated:
+        step = max(700, min(1900, rating // 100 * 100))
+        label = f'Rank {step}' + ('+' if step == 1900 else f'–{step + 99}') if step > 700 else 'Rank below 800'
+        return (f'<span class="tier tier--image" title="{e(label)}"><img class="rank-img" src="../img/ranks/{step}.png" '
+                f'width="19" height="19" alt="{e(label)}"></span>')
+    level, letter, label = d.tier_of(rating, rated)
+    pips = ''.join(f'<i class="tier__pip{" is-on" if i < level else ""}"></i>' for i in range(4))
+    return (f'<span class="tier" data-tier="{level}" title="{e(label)}">'
+            f'<span class="tier__pips" aria-hidden="true">{pips}</span>'
+            f'<b class="tier__letter" aria-hidden="true">{letter}</b>'
+            f'<span class="visually-hidden">{e(label)}</span></span>')
+
+
+def swatch(color: str, label: str) -> str:
+    return f'<span class="team-color"><i class="swatch" data-color="{color}" aria-hidden="true"></i>{e(label)}</span>'
+
+
+def type_tag(kind: str) -> str:
+    if kind == 'fun':
+        return '<span class="tag tag--fun">Fun match · unrated</span>'
+    return '<span class="tag tag--official">Official</span>'
+
+
+BRAND_MARK = (
+    '<svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'
+    '<path class="brand__head" d="M4 11 7.5 2.5 13 7.5h6l5.5-5L28 11v12a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7Z"/>'
+    '<circle class="brand__eye" cx="11" cy="17" r="5"/><circle class="brand__eye" cx="21" cy="17" r="5"/>'
+    '<circle class="brand__pupil" cx="11.6" cy="17.4" r="2.2"/><circle class="brand__pupil" cx="21.6" cy="17.4" r="2.2"/>'
+    '</svg>'
+)
+
+
+# --------------------------------------------------------------------------
+# Layout
+# --------------------------------------------------------------------------
+
+NAV = [
+    ('news', 'News', 'newspaper', 'news.html', 'latest: 27 Sep'),
+    ('teams', 'Teams', 'users', 'teams.html', '18 active'),
+    ('matches', 'Matches', 'swords', 'match.html', 'last: yesterday'),
+    ('players', 'Players', 'user', 'players.html', '8 online'),
+    ('servers', 'Servers', 'server', 'players.html#servers', '4 playing'),
+]
+
+
+# Priority order for the variants: seeing other players and arranging
+# matches come first, results second, news last (product brief).
+PRIORITY_NAV = ['players', 'matches', 'teams', 'news', 'servers']
+LEGACY_ICONS = {'players', 'matches', 'teams', 'news', 'servers', 'more'}
+
+
+def nav_icon(key: str, lucide: str) -> str:
+    if 'legacy_icons' in FEAT and key in LEGACY_ICONS:
+        return f'<span class="site-nav__icon legacy-icon legacy-icon--{key}" aria-hidden="true"></span>'
+    return icon(lucide, 'site-nav__icon')
+
+
+def more_panel(persona: str | None) -> str:
+    account = (f'<li><a href="#profile">{icon("user", "more-panel__icon")}My profile</a></li>'
+               f'<li><a href="#logout">{icon("log-in", "more-panel__icon")}Log out</a></li>') if persona else ''
+    return f'''<div class="more-panel" id="more-panel" hidden>
+        <div class="more-panel__group more-panel__group--servers"><h2 class="more-panel__title">Play</h2><ul>
+          <li><a href="players.html#servers">{icon("server", "more-panel__icon")}Servers <span class="more-panel__meta">4 playing</span></a></li></ul></div>
+        <div class="more-panel__group"><h2 class="more-panel__title">League</h2><ul>
+          <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li></ul></div>
+        <div class="more-panel__group"><h2 class="more-panel__title">Community</h2><ul>
+          <li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li>
+          <li><a href="#forum">BZFlag forum {icon("external-link", "more-panel__ext")}<span class="visually-hidden"> (external)</span></a></li></ul></div>
+        {f'<div class="more-panel__group"><h2 class="more-panel__title">Account</h2><ul>{account}</ul></div>' if account else ''}
+      </div>'''
+
+
+def header(active: str | None, persona: str | None, unread: int = 2) -> str:
+    items = []
+    nav = NAV
+    if 'priority_nav' in FEAT:
+        nav = sorted(NAV, key=lambda n: PRIORITY_NAV.index(n[0]))
+    for key, label, ico, href, meta in nav:
+        current = ' aria-current="page"' if key == active else ''
+        meta_html = f'<span class="site-nav__meta">{e(meta)}</span>' if meta else ''
+        secondary = ' site-nav__item--secondary' if 'priority_nav' in FEAT and key == 'servers' else ''
+        items.append(
+            f'<li class="site-nav__item{secondary}"><a class="site-nav__link" href="{href}"{current}>'
+            f'{nav_icon(key, ico)}<span class="site-nav__label">{label}</span>{meta_html}</a></li>'
+        )
+    panel = ''
+    if 'priority_nav' in FEAT:
+        items.append(
+            '<li class="site-nav__item site-nav__item--more"><button class="site-nav__link site-nav__more" type="button" '
+            'aria-expanded="false" aria-controls="more-panel">'
+            f'{nav_icon("more", "ellipsis")}<span class="site-nav__label">More</span></button></li>')
+        panel = more_panel(persona)
+    if persona:
+        account = (
+            f'<a class="account__inbox" href="messages.html" aria-label="Messages, {unread} unread">'
+            f'{icon("mail", "account__icon")}<span class="account__count" aria-hidden="true">{unread}</span></a>'
+            f'<a class="account__user" href="#profile">{avatar(persona)}<span class="account__name">{e(persona)}</span></a>'
+        )
+    else:
+        # Navigates to the BZBB login (GET), so semantically a link — styled
+        # and treated as the page's call to action.
+        account = f'<a class="btn btn--cta account__login" href="#login">{icon("log-in", "btn__icon")}<span>Log in</span></a>'
+
+    return f'''<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="home.html">{BRAND_MARK}<span class="brand__name">{e(d.LEAGUE)}</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-list">{icon("menu", "site-nav__toggle-icon")}<span class="site-nav__toggle-label">Menu</span></button>
+      <ul class="site-nav__list" id="site-nav-list">
+        {"".join(items)}
+      </ul>
+      {panel}
+    </nav>
+    <div class="account">{account}</div>
+  </div>
+  <div class="status-strip">
+    <p class="status-strip__inner"><span class="status-strip__item"><span class="live-dot" aria-hidden="true"></span><strong>8</strong> online</span><span class="status-strip__item"><strong>4</strong> playing on 2 servers</span><span class="status-strip__item status-strip__last">Last result: <a href="match.html">Treutel-Olson 5:3 Leffler-Stark</a></span></p>
+  </div>
+</header>'''
+
+
+def footer(persona: str | None, system: dict) -> str:
+    signed = (f'<p class="footer-meta__session">Signed in as <strong>{e(persona)}</strong> · <a href="#logout">Log out</a></p>'
+              if persona else '')
+    if 'priority_nav' in FEAT:
+        links = f'''<nav class="footer-links footer-links--groups" aria-label="Footer">
+      <div class="footer-links__group"><h2 class="footer-links__title">League</h2>
+        <ul><li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li></ul></div>
+      <div class="footer-links__group"><h2 class="footer-links__title">Community</h2>
+        <ul><li><a href="players.html#servers">Server tracker</a></li><li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li><li><a href="#forum">BZFlag forum</a></li></ul></div>
+    </nav>'''
+    else:
+        links = ''
+    return f'''<footer class="site-footer">
+  <div class="site-footer__inner">
+    {links}
+    <nav class="footer-links" aria-label="League"{' hidden' if links else ''}>
+      <h2 class="footer-links__title">League</h2>
+      <ul>
+        <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li>
+        <li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="footer-meta">
+      {signed}
+      <label class="theme-picker"><span class="theme-picker__label">Theme</span>
+        <select class="select select--small"><option>{e(system["name"])}</option><option>Dark</option><option>Classic 42</option></select>
+      </label>
+      <p class="footer-meta__powered">{e(d.LEAGUE)} · powered by BZOWL</p>
+    </div>
+  </div>
+</footer>'''
+
+
+def page(system: dict, filename: str, title: str, body: str, *, active: str | None = None,
+         persona: str | None = None, page_class: str = '') -> tuple[str, str]:
+    doc = f'''<!DOCTYPE html>
+<html lang="en" data-theme="{system.get("theme_attr", system["id"])}" data-variant="{system["id"]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)} · {e(d.LEAGUE)}</title>
+<link rel="stylesheet" href="../css/system.css">
+<script src="../js/menu.js" defer></script>
+</head>
+<body class="page page--{page_class or filename.removesuffix(".html")}">
+{header(active, persona)}
+<main id="main" class="site-main" tabindex="-1">
+{body}
+</main>
+{footer(persona, system)}
+</body>
+</html>
+'''
+    return filename, doc
+
+
+def page_head(title: str, *, kicker: str | None = None, lede: str | None = None, actions: str = '') -> str:
+    k = f'<p class="page-head__kicker">{kicker}</p>' if kicker else ''
+    l = f'<p class="page-head__lede">{lede}</p>' if lede else ''
+    a = f'<div class="page-head__actions">{actions}</div>' if actions else ''
+    return f'<header class="page-head">{k}<h1 class="page-head__title">{title}</h1>{l}{a}</header>'
+
+
+# --------------------------------------------------------------------------
+# Pages
+# --------------------------------------------------------------------------
+
+def result_row(r) -> str:
+    mid, date, a, sa, sb, b, kind = r
+    a_win, b_win = sa > sb, sb > sa
+    draw = sa == sb
+    outcome = 'Draw' if draw else f'{a if a_win else b} won'
+    fun = ' <span class="tag tag--fun tag--small">Fun</span>' if kind == 'fun' else ''
+    return f'''<li class="result">
+  <a class="result__link" href="match.html" aria-label="{e(a)} {num(sa)}, {e(b)} {num(sb)} — {e(outcome)}, {date}">
+    <span class="result__date">{date}{fun}</span>
+    <span class="result__team result__team--a{" is-winner" if a_win else ""}">{e(a)}</span>
+    <span class="result__score"><span class="result__num{" is-winner" if a_win else ""}">{num(sa)}</span><span class="result__sep">:</span><span class="result__num{" is-winner" if b_win else ""}">{num(sb)}</span></span>
+    <span class="result__team result__team--b{" is-winner" if b_win else ""}">{e(b)}</span>
+  </a>
+</li>'''
+
+
+def ranked_teams():
+    rows = teams()
+    counts = {}
+    for t in rows:
+        counts[t[1]] = counts.get(t[1], 0) + 1
+    rank, prev = 0, None
+    for i, t in enumerate(rows):
+        if t[1] != prev:
+            rank = i + 1
+            prev = t[1]
+        yield rank, t, counts[t[1]] > 1
+
+
+def rank_cell(rank: int, tied: bool) -> str:
+    """Tied ranks read "=6" (sports-table convention) and say so to screen readers."""
+    if not tied:
+        return str(rank)
+    return f'<span aria-hidden="true">={rank}</span><span class="visually-hidden">{rank}, tied</span>'
+
+
+def page_home(s):
+    top = list(ranked_teams())[:5]
+    top_rows = ''.join(
+        f'<li class="mini-standing"><span class="mini-standing__rank">{rank_cell(r, tied)}</span>{tier_badge(t[1], t[4])}'
+        f'<a class="mini-standing__team" href="#team">{e(t[0])}</a><span class="mini-standing__rating num">{t[1]}</span></li>'
+        for r, t, tied in top)
+    online = [p for p in d.PLAYERS if p[5]][:6]
+    chips = ''.join(f'<li><a class="player-chip" href="#u">{avatar(p[0])}<span class="player-chip__name">{e(p[0])}</span></a></li>' for p in online)
+    news = ''.join(
+        f'<article class="news-teaser"><h3 class="news-teaser__title"><a href="news.html">{e(t)}</a></h3>'
+        f'<p class="news-teaser__meta"><time>{date}</time> · {e(author)}</p><p class="news-teaser__text">{e(text)}</p></article>'
+        for t, date, author, text in d.NEWS)
+    body = f'''
+<section class="cms-hero cms-block" aria-labelledby="hero-title">
+  {'<img class="cms-hero__art" src="../img/owl-mascot-tank.svg" alt="" width="220" height="150">' if 'mascots' in FEAT else ''}
+  <h1 class="cms-hero__title" id="hero-title">Welcome to {e(d.LEAGUE)}</h1>
+  <p class="cms-hero__text">A league website for BZFlag teams: find a team, arrange your matches and keep score.</p>
+  <div class="cms-hero__actions">
+    <a class="btn btn--primary" href="teams.html">Browse teams</a>
+    <a class="btn btn--secondary" href="#rules">Read the rules</a>
+  </div>
+</section>
+
+<aside class="cms-notice cms-block alert alert--info" aria-label="Announcement">
+  {icon("info", "alert__icon")}
+  <div class="alert__body"><p class="alert__title">Season 12 starts on 3 October</p><p>Captains: please confirm your rosters by Friday, 2 October, 20:00 UTC.</p></div>
+</aside>
+
+<div class="home-grid">
+  <section class="widget widget--results" aria-labelledby="w-results">
+    <header class="widget__head"><h2 class="widget__title" id="w-results">Latest results</h2><a class="widget__more" href="match.html">All matches</a></header>
+    <ol class="result-list">{"".join(result_row(r) for r in d.RESULTS[:3])}</ol>
+  </section>
+  <section class="widget widget--standings" aria-labelledby="w-top">
+    <header class="widget__head"><h2 class="widget__title" id="w-top">Top teams</h2><a class="widget__more" href="teams.html">Full table</a></header>
+    <ol class="mini-standings">{top_rows}</ol>
+  </section>
+  <section class="widget widget--online" aria-labelledby="w-online">
+    <header class="widget__head"><h2 class="widget__title" id="w-online"><span class="live-dot" aria-hidden="true"></span>Online now</h2><a class="widget__more" href="players.html">8 players</a></header>
+    <ul class="chip-list">{chips}<li><a class="player-chip player-chip--more" href="players.html">+{sum(1 for p in d.PLAYERS if p[5]) - len(online)} more</a></li></ul>
+    <p class="widget__note">4 players on 2 game servers</p>
+  </section>
+  <section class="widget widget--news" aria-labelledby="w-news">
+    <header class="widget__head"><h2 class="widget__title" id="w-news">News</h2><a class="widget__more" href="news.html">All news</a></header>
+    {news}
+  </section>
+</div>
+
+<section class="cms-text cms-block" aria-labelledby="how">
+  <h2 id="how">How the league works</h2>
+  <p>Every team plays <strong>official matches</strong> against other teams. Each official match moves both teams' rating — beating a stronger team moves it more. <em>Fun matches</em> are just for fun and never touch the rating.</p>
+  <ul>
+    <li>Arrange your match with the other captain via private message.</li>
+    <li>A referee enters the result after the match.</li>
+    <li>Ratings update immediately and the table re-sorts.</li>
+  </ul>
+  <p>New here? <a href="players.html">See who is online</a> and ask around — most teams are happy to take on new players.</p>
+</section>'''
+    return page(s, 'home.html', 'Home', body, active=None)
+
+
+def page_teams(s):
+    rows = []
+    for rank, (name, rating, act, members, rated), tied in ranked_teams():
+        rows.append(f'''<tr class="standings__row" data-tier="{d.tier_of(rating, rated)[0]}">
+  <td class="col-rank">{rank_cell(rank, tied)}</td>
+  <th scope="row" class="col-team"><span class="team-cell">{tier_badge(rating, rated)}<span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{members} members · activity <span class="num">{act:.2f}</span></span></span></span></th>
+  <td class="col-num col-rating">{rating}</td>
+  <td class="col-num col-wide">{act:.2f}</td>
+  <td class="col-num col-wide">{members}</td>
+</tr>''')
+    legend = ''.join(
+        f'<li>{tier_badge(r, True)}<span>{e(lbl)} — rating {thr}+</span></li>' if thr > 0 else
+        f'<li>{tier_badge(r, True)}<span>{e(lbl)} — below {d.DEFAULT_RATING - 20}</span></li>'
+        for r, (lvl, _, thr, lbl) in zip([1260, 1225, 1190, 1150], d.TIERS))
+    legend += f'<li>{tier_badge(1200, False)}<span>New — no official match yet</span></li>'
+    if 'rank_images' in FEAT:
+        legend = ''.join(f'<li>{tier_badge(r, True)}<span>Rating {r if r > 700 else "below 800"}{"+" if r == 1900 else ("–" + str(r + 99) if r > 700 else "")}</span></li>'
+                         for r in range(1900, 600, -100))
+        legend += f'<li>{tier_badge(1200, False)}<span>New — no official match yet</span></li>'
+    body = f'''
+{page_head("Teams", kicker="League table", lede="18 active teams, ranked by rating. Every official match moves the rating of both teams.")}
+<div class="table-wrap">
+<table class="data-table standings">
+  <caption class="visually-hidden">Active teams ranked by rating</caption>
+  <thead><tr>
+    <th scope="col" class="col-rank"><abbr title="Rank">#</abbr></th>
+    <th scope="col" class="col-team">Team</th>
+    <th scope="col" class="col-num col-rating">Rating</th>
+    <th scope="col" class="col-num col-wide">Activity</th>
+    <th scope="col" class="col-num col-wide">Members</th>
+  </tr></thead>
+  <tbody>
+{"".join(rows)}
+  </tbody>
+</table>
+</div>
+<details class="legend"{" open" if "rank_images" in FEAT else ""}>
+  <summary class="legend__summary">What do the badges mean?</summary>
+  <ul class="legend__list">{legend}</ul>
+</details>
+<p class="page-foot"><a href="#deactivated">Show deactivated teams</a></p>'''
+    return page(s, 'teams.html', 'Teams', body, active='teams')
+
+
+def country(code: str) -> str:
+    if 'flags' not in FEAT:
+        return f'<span class="country">{code}</span>'
+    name, file = d.COUNTRIES[code]
+    return (f'<span class="country country--flag"><img class="flag" src="../img/flags/{file}.png" width="28" height="17" alt="">'
+            f'<abbr title="{e(name)}">{code}</abbr></span>')
+
+
+def page_players(s):
+    online = [p for p in d.PLAYERS if p[5]]
+    chips = ''.join(
+        f'<li><a class="player-chip" href="#u">{avatar(n)}<span class="player-chip__name">{e(n)}</span>'
+        f'<span class="player-chip__team">{e(t) if t else "no team"}</span></a></li>'
+        for n, t, *_ in online)
+    servers = ''.join(
+        f'<li class="server-row{" is-empty" if c == 0 else ""}"><span class="server-row__name">{e(name)}</span>'
+        f'<span class="server-row__host">{e(host)}</span>'
+        f'<span class="server-row__count"><strong>{c}</strong> {"player" if c == 1 else "players"}</span></li>'
+        for host, name, c in d.SERVERS_ONLINE)
+    rows = ''.join(f'''<tr{' class="is-online"' if on else ''}>
+  <th scope="row" class="col-player"><span class="player-cell">{avatar(n)}<span class="player-cell__text"><a class="player-cell__name" href="#u">{e(n)}</a><span class="row-meta">{e(t) if t else "No team"} · {c}</span></span></span></th>
+  <td class="col-wide">{f'<a href="#team">{e(t)}</a>' if t else '<span class="muted">—</span>'}</td>
+  <td class="col-wide">{country(c)}</td>
+  <td class="col-wide">{j}</td>
+  <td class="col-seen">{'<span class="presence"><span class="live-dot" aria-hidden="true"></span>online</span>' if on else e(seen)}</td>
+</tr>''' for n, t, c, j, seen, on in d.PLAYERS)
+    body = f'''
+{page_head("Players", kicker="Community", lede="112 registered players. See who is around and send them a message to arrange a match.")}
+<section class="online" aria-labelledby="online-title">
+  <h2 class="online__title section-title" id="online-title"><span class="live-dot" aria-hidden="true"></span>Online now</h2>
+  <div class="online__groups">
+    <div class="online__group">
+      <h3 class="online__subtitle">On this website <span class="count count--neutral">{len(online)}</span></h3>
+      <ul class="chip-list">{chips}</ul>
+    </div>
+    <div class="online__group" id="servers">
+      <h3 class="online__subtitle">On game servers <span class="count count--neutral">4</span></h3>
+      <ul class="server-list">{servers}</ul>
+      <p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="all-players">
+  <h2 class="section-title" id="all-players">All players</h2>
+  <div class="table-wrap">
+  <table class="data-table players-table">
+    <caption class="visually-hidden">All players, most recently seen first</caption>
+    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Team</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-wide">Joined</th><th scope="col" class="col-seen">Last seen</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table>
+  </div>
+  <nav class="pagination" aria-label="Player pages">
+    <p class="pagination__status">Players 1–16 of 112</p>
+    <ul class="pagination__list">
+      <li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>
+      <li><a class="pagination__link" href="#p1" aria-current="page">1</a></li>
+      <li><a class="pagination__link" href="#p2">2</a></li>
+      <li><a class="pagination__link" href="#p3">3</a></li>
+      <li><span class="pagination__gap" aria-hidden="true">…</span></li>
+      <li><a class="pagination__link" href="#p7">7</a></li>
+      <li><a class="pagination__link" href="#p2">Next</a></li>
+    </ul>
+  </nav>
+</section>'''
+    return page(s, 'players.html', 'Players', body, active='players', persona='player')
+
+
+def page_match(s, *, filename: str = 'match.html', persona: str | None = None, head_actions: str = ''):
+    """Match detail. head_actions holds management actions (edit, delete)
+    for those allowed to use them; guests see none."""
+    m = d.MATCH
+    a, b = m['sides']
+    winner = a if a['score'] > b['score'] else b if b['score'] > a['score'] else None
+    loser = b if winner is a else a
+    headline = (f'{e(winner["team"])} beat {e(loser["team"])} {num(winner["score"])}–{num(loser["score"])}'
+                if winner else f'{e(a["team"])} and {e(b["team"])} drew {num(a["score"])}–{num(b["score"])}')
+
+    def side(x, pos):
+        win = x is winner
+        players = ''.join(
+            f'<li class="lineup__player"><a href="#u">{e(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
+            for n, old, new in x['players'])
+        return f'''<section class="side side--{pos}{" side--winner" if win else ""}" aria-label="{e(x["team"])}">
+  <p class="side__outcome">{icon("trophy", "side__outcome-icon") + "Winner" if win else "Defeated"}</p>
+  <h2 class="side__team"><a href="#team">{e(x["team"])}</a></h2>
+  <p class="side__score"><span class="visually-hidden">Score: </span>{num(x["score"])}</p>
+  <p class="side__color">{swatch(x["color"], x["color_label"])}</p>
+  <p class="side__rating"><span class="side__rating-label">Rating</span> <span class="num">{x["new"]}</span> {delta(x["old"], x["new"])} <span class="side__rating-from">from {x["old"]}</span></p>
+  <div class="lineup"><h3 class="lineup__title">Players</h3><ul class="lineup__list">{players}</ul></div>
+</section>'''
+
+    head_mod = ' match__head--with-actions' if head_actions else ''
+    actions = f'\n    <div class="match__actions">{head_actions}</div>' if head_actions else ''
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="match.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
+<article class="match">
+  <header class="match__head{head_mod}">
+    <p class="match__meta">{type_tag(m["type"])} <time datetime="2026-09-26T19:30Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span></p>
+    <h1 class="match__headline">{headline}</h1>{actions}
+  </header>
+  <div class="scoreboard">
+    {side(a, "a")}
+    <span class="scoreboard__sep" aria-hidden="true">:</span>
+    {side(b, "b")}
+  </div>
+  <dl class="facts">
+    <div class="facts__item"><dt>Played</dt><dd>{m["when"]}, {m["time"]}</dd></div>
+    <div class="facts__item"><dt>Duration</dt><dd>{m["duration"]} minutes</dd></div>
+    <div class="facts__item"><dt>Type</dt><dd>Official — counts toward the rating</dd></div>
+    <div class="facts__item"><dt>Rating change</dt><dd>±14 for a full 30-minute match</dd></div>
+  </dl>
+  <p class="footnote">Last edited by <a href="#u">{m["edited_by"]}</a> · {m["edited_at"]}</p>
+</article>
+<section class="more-results" aria-labelledby="more">
+  <h2 class="section-title" id="more">Recent matches</h2>
+  <ol class="result-list">{"".join(result_row(r) for r in d.RESULTS)}</ol>
+</section>'''
+    return page(s, filename, f'Match #{m["id"]}', body, active='matches', persona=persona,
+                page_class='match')
+
+
+def page_match_referee(s):
+    """Match detail as a referee sees it: editing is the page's main action
+    (Mandarine, text only). Referees may not delete matches."""
+    return page_match(s, filename='match-referee.html', persona='referee', head_actions=(
+        '<a class="btn btn--primary" href="match-create.html">Edit</a>'))
+
+
+def page_match_admin(s):
+    """Match detail as an admin sees it: Edit stays the main action; delete is a
+    danger button with its warning icon, kept at a distance."""
+    return page_match(s, filename='match-admin.html', persona='admin', head_actions=(
+        '<a class="btn btn--primary" href="match-create.html">Edit</a>'
+        f'<a class="btn btn--danger" href="#delete">{icon("trash-2", "btn__icon")}<span>Delete</span></a>'))
+
+
+def add_team_row() -> str:
+    if 'multi_team' not in FEAT:
+        return ''
+    return ('<div class="add-team"><button class="btn btn--secondary" type="button">Add a team</button>'
+            '<p class="field__hint">Matches with more than two teams are not rated yet.</p></div>')
+
+
+def page_match_create(s):
+    teams = [t[0] for t in d.TEAMS]
+
+    def team_options(sel):
+        return ''.join(f'<option{" selected" if t == sel else ""}>{e(t)}</option>' for t in teams)
+
+    colors = [('red', 'Red'), ('green', 'Green'), ('blue', 'Blue'), ('purple', 'Purple'), ('rogue', 'Rogue')]
+
+    def color_radios(n, sel):
+        return ''.join(
+            f'<label class="color-choice"><input type="radio" name="color{n}" value="{c}"{" checked" if c == sel else ""}>'
+            f'<i class="swatch" data-color="{c}" aria-hidden="true"></i><span>{lbl}</span></label>' for c, lbl in colors)
+
+    def players(n, team, checked):
+        members = d.TEAM_MEMBERS[team]
+        others = [p[0] for p in d.PLAYERS if p[0] not in members][:4]
+        box = lambda p: f'<label class="check"><input type="checkbox" name="p{n}"{" checked" if p in checked else ""}><span>{e(p)}</span></label>'
+        return (f'<p class="checklist__group">Members of {e(team)}</p>' + ''.join(box(p) for p in members) +
+                '<p class="checklist__group">Other players</p>' + ''.join(box(p) for p in others))
+
+    def side_form(n, team, score, color, checked, error=None):
+        err_cls = ' has-error' if error else ''
+        err = (f'<p class="field__error" id="team{n}-error">{icon("circle-alert", "field__error-icon")}{error}</p>' if error else '')
+        described = f' aria-describedby="team{n}-error" aria-invalid="true"' if error else ''
+        return f'''<fieldset class="side-form">
+  <legend class="side-form__legend">Team {n}</legend>
+  <div class="side-form__row">
+    <div class="field field--grow{err_cls}"><label class="field__label" for="team{n}">Team</label>
+      <select class="select" id="team{n}"{described}>{team_options(team)}</select>{err}</div>
+    <div class="field field--score"><label class="field__label" for="score{n}">Score</label>
+      <input class="input input--num" id="score{n}" type="number" inputmode="numeric" value="{score}"></div>
+  </div>
+  <fieldset class="field choice-row"><legend class="field__label">Team color</legend><div class="color-choices">{color_radios(n, color)}</div></fieldset>
+  <fieldset class="field checklist"><legend class="field__label">Players <span class="field__optional">optional</span></legend>
+    <p class="field__hint">Only needed for player ratings and disputes.</p>
+    <div class="checklist__box">{players(n, team, checked)}</div>
+  </fieldset>
+</fieldset>'''
+
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="match.html">Matches</a></li><li><span aria-current="page">New match</span></li></ol></nav>
+{page_head("Enter a match result")}
+<form class="form" action="#" novalidate>
+  <div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">1 problem needs your attention</p><p><a href="#team2">Team 2: choose a team other than team 1</a></p></div></div>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">When</legend>
+    <div class="form-row">
+      <div class="field field--grow"><label class="field__label" for="when">Date and time <span class="field__unit">UTC</span></label>
+        <input class="input" id="when" type="datetime-local" value="2026-09-26T19:30"></div>
+      <div class="field"><label class="field__label" for="duration">Duration</label>
+        <select class="select" id="duration"><option>15 minutes</option><option>20 minutes</option><option selected>30 minutes</option><option>45 minutes</option></select></div>
+    </div>
+  </fieldset>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">Type</legend>
+    <div class="choice-cards">
+      <label class="choice-card"><input type="radio" name="type" checked><span class="choice-card__title">Official match</span><span class="choice-card__text">Counts toward the team and player ratings.</span></label>
+      <label class="choice-card"><input type="radio" name="type"><span class="choice-card__title">Fun match</span><span class="choice-card__text">Just for fun — ratings stay untouched.</span></label>
+    </div>
+    <p class="field__hint">Changing the type of an existing match recalculates all later ratings.</p>
+  </fieldset>
+  <div class="sides-form">
+    {side_form(1, "Treutel-Olson", 5, "red", ["candido.herzog", "vhackett", "player"])}
+    {side_form(2, "Treutel-Olson", 3, "green", [], error="Choose a team other than team 1.")}
+  </div>
+  {add_team_row()}
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">Save result</button>
+    <a class="btn btn--quiet" href="match.html">Cancel</a>
+  </div>
+</form>'''
+    return page(s, 'match-create.html', 'Enter a match result', body, active='matches', persona='referee')
+
+
+def page_messages(s):
+    items = ''.join(f'''<li class="message-item{" is-unread" if unread else ""}">
+  <a class="message-item__link" href="message.html">
+    {avatar(frm)}
+    <span class="message-item__main">
+      <span class="message-item__top"><span class="message-item__from">{e(frm)}</span>{f'<span class="message-item__to">to team {e(team)}</span>' if team else ''}<time class="message-item__time">{when}</time></span>
+      <span class="message-item__subject">{'<span class="unread-dot" aria-hidden="true"></span><span class="visually-hidden">Unread: </span>' if unread else ''}{e(subj)}</span>
+      <span class="message-item__snippet">{e(snip)}</span>
+    </span>
+  </a>
+</li>''' for frm, subj, snip, when, unread, team in d.INBOX)
+    body = f'''
+{page_head("Messages", actions='<a class="btn btn--primary" href="#compose">New message</a>')}
+<nav class="folder-tabs" aria-label="Folders">
+  <a class="folder-tab" href="messages.html" aria-current="page">{icon("inbox", "folder-tab__icon")}Inbox <span class="count">2<span class="visually-hidden"> unread</span></span></a>
+  <a class="folder-tab" href="#sent">{icon("send", "folder-tab__icon")}Sent</a>
+</nav>
+<ul class="message-list">{items}</ul>'''
+    return page(s, 'messages.html', 'Messages', body, active=None, persona='player')
+
+
+def page_message(s):
+    m = d.MESSAGE
+    to = ''.join(f'<li><a class="recipient" href="#u">{avatar(u)}{e(u)}</a></li>' for u in m['to_users'])
+    to += ''.join(f'<li><a class="recipient recipient--team" href="#team">{icon("users", "recipient__icon")}{e(t)} <span class="recipient__kind">team</span></a></li>' for t in m['to_teams'])
+    thread = ''.join(f'''<li class="thread-item"><a class="thread-item__link" href="#m">
+      <span class="thread-item__from">{avatar(f)}{e(f)}</span><span class="thread-item__subject">{e(subj)}</span><time class="thread-item__time">{when}</time>
+      <span class="thread-item__snippet">{e(txt)}</span></a></li>''' for f, subj, when, txt in m['thread'])
+    paras = ''.join(f'<p>{e(p)}</p>' for p in m['body'])
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="messages.html">Messages</a></li><li><a href="messages.html">Inbox</a></li><li><span aria-current="page">{e(m["subject"])}</span></li></ol></nav>
+<article class="message">
+  <header class="message__head">
+    <h1 class="message__subject">{e(m["subject"])}</h1>
+    <dl class="message__meta">
+      <div><dt>From</dt><dd><a class="recipient" href="#u">{avatar(m["from"])}{e(m["from"])}</a></dd></div>
+      <div><dt>To</dt><dd><ul class="recipient-list">{to}</ul></dd></div>
+      <div><dt>Sent</dt><dd><time>{m["sent"]}</time></dd></div>
+    </dl>
+  </header>
+  <div class="message__body user-content">{paras}</div>
+  <div class="message__actions">
+    <a class="btn btn--primary" href="#reply">Reply</a>
+    <a class="btn btn--secondary" href="#reply-all">Reply to all</a>
+    <a class="btn btn--danger" href="#delete">{icon("trash-2", "btn__icon")}<span>Delete</span></a>
+  </div>
+</article>
+<section class="thread" aria-labelledby="thread-title">
+  <h2 class="section-title" id="thread-title">Earlier in this conversation</h2>
+  <ol class="thread__list">{thread}</ol>
+</section>'''
+    return page(s, 'message.html', m['subject'], body, active=None, persona='player')
+
+
+def page_news(s):
+    items = ''.join(f'''<article class="news-item">
+  <header><h2 class="news-item__title"><a href="#n">{e(t)}</a></h2><p class="news-item__meta"><time>{date} 2026</time> · by {e(a)}</p></header>
+  <div class="user-content"><p>{e(txt)}</p></div>
+</article>''' for t, date, a, txt in d.NEWS_ARCHIVE)
+    body = f'''{page_head("News", lede="Announcements from the league council.")}<div class="news-list">{items}</div>'''
+    return page(s, 'news.html', 'News', body, active='news')
+
+
+ORDINAL = {1: '1st', 2: '2nd', 3: '3rd'}
+
+
+def team_name(name: str) -> str:
+    """A team name for running text: never breaks at its own hyphen ("Leffler-/Stark")."""
+    return ' '.join(f'<span class="nobr">{e(w)}</span>' if '-' in w else e(w) for w in name.split(' '))
+
+
+def headline(sides) -> str:
+    """The result as a sentence, for any number of teams (mirrors MatchRanking)."""
+    ranked = sorted(sides, key=lambda x: -x['score'])
+    scores = '–'.join(num(x['score']) for x in ranked)
+    top = [x for x in ranked if x['score'] == ranked[0]['score']]
+    names = [team_name(x['team']) for x in ranked]
+    if len(top) == len(ranked):
+        return f'{" and ".join(names)} drew {scores}'
+    if len(top) > 1:
+        return f'{" and ".join(team_name(x["team"]) for x in top)} shared the win ({scores})'
+    if len(ranked) == 2:
+        return f'{names[0]} beat {names[1]} {scores}'
+    return f'{names[0]} won ahead of {", ".join(names[1:-1])} and {names[-1]} ({scores})'
+
+
+def result_row_multi(m) -> str:
+    ranked = sorted(m['sides'], key=lambda x: -x['score'])
+    entries = ''.join(
+        f'<li class="result__entry{" is-winner" if i == 0 else ""}"><span class="result__place">{ORDINAL[i + 1]}</span>'
+        f'<span class="result__team">{e(x["team"])}</span><span class="result__num">{num(x["score"])}</span></li>'
+        for i, x in enumerate(ranked))
+    label = ', '.join(f'{ORDINAL[i + 1]} {x["team"]} {num(x["score"])}' for i, x in enumerate(ranked))
+    return f"""<li class="result result--multi">
+  <a class="result__link" href="match-3.html" aria-label="{e(label)}, 27 Sep">
+    <span class="result__date">27 Sep</span>
+    <ol class="result__ranking" aria-hidden="true">{entries}</ol>
+  </a>
+</li>"""
+
+
+def page_match3(s):
+    m = d.MATCH3
+    ranked = sorted(m['sides'], key=lambda x: -x['score'])
+
+    def side(x, place):
+        win = place == 1
+        players = ''.join(f'<li class="lineup__player"><a href="#u">{e(n)}</a></li>' for n in x['players'])
+        outcome = icon('trophy', 'side__outcome-icon') + 'Winner' if win else f'{ORDINAL[place]} place'
+        return f"""<li class="side{" side--winner" if win else ""}" data-place="{place}">
+  <p class="side__outcome">{outcome}</p>
+  <h2 class="side__team"><a href="#team">{e(x["team"])}</a></h2>
+  <p class="side__score"><span class="visually-hidden">Score: </span>{num(x["score"])}</p>
+  <p class="side__color">{swatch(x["color"], x["color_label"])}</p>
+  <div class="lineup"><h3 class="lineup__title">Players</h3><ul class="lineup__list">{players}</ul></div>
+</li>"""
+
+    body = f"""
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="match.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
+<article class="match">
+  <header class="match__head">
+    <p class="match__meta">{type_tag(m["type"])} <span class="tag">3 teams</span> <time datetime="2026-09-27T18:00Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span></p>
+    <h1 class="match__headline">{headline(m["sides"])}</h1>
+  </header>
+  <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">Not rated yet</p><p>Ratings are only calculated for matches between two teams. The league decides later how three-team matches count.</p></div></div>
+  <ol class="scoreboard scoreboard--multi">
+    {"".join(side(x, i + 1) for i, x in enumerate(ranked))}
+  </ol>
+  <dl class="facts">
+    <div class="facts__item"><dt>Played</dt><dd>{m["when"]}, {m["time"]}</dd></div>
+    <div class="facts__item"><dt>Duration</dt><dd>{m["duration"]} minutes</dd></div>
+    <div class="facts__item"><dt>Teams</dt><dd>3 — ranked by score</dd></div>
+  </dl>
+  <p class="footnote">Last edited by <a href="#u">{m["edited_by"]}</a> · {m["edited_at"]}</p>
+</article>
+<section class="more-results" aria-labelledby="more">
+  <h2 class="section-title" id="more">Recent matches</h2>
+  <ol class="result-list">{result_row_multi(m)}{"".join(result_row(r) for r in d.RESULTS)}</ol>
+</section>"""
+    return page(s, 'match-3.html', f'Match #{m["id"]}', body, active='matches')
+
+
+PAGES = [page_home, page_teams, page_players, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_news]
+PAGE_TITLES = {
+    'home': 'Startseite (CMS-Blöcke)', 'teams': 'Teams / Rangliste', 'players': 'Spieler + Online',
+    'match': 'Match-Detail', 'match-create': 'Match eintragen (Formular)', 'messages': 'Posteingang',
+    'message': 'Einzelne Nachricht', 'news': 'News',
+    'match-3': 'Match mit 3 Teams',
+    'match-referee': 'Match-Detail als Referee (Bearbeiten)',
+    'match-admin': 'Match-Detail als Admin (Bearbeiten, Löschen)',
+}
+
+
+# --------------------------------------------------------------------------
+# Specimen (design-system overview, German — it is for the reviewer)
+# --------------------------------------------------------------------------
+
+def specimen(s: dict) -> str:
+    pal = {p['token']: p for p in s['palette']}
+    swatches = ''.join(f'''<li class="ds-swatch">
+  <span class="ds-swatch__chip" style-token="{p["token"]}"></span>
+  <span class="ds-swatch__name">{e(p["name"])}</span><code>{p["hex"]}</code><code>{p["token"]}</code>
+  <span class="ds-swatch__role">{e(p["role"])}</span></li>''' for p in s['palette'])
+    rows = ''
+    for fg, bg, label, kind in s['contrast']:
+        r = ratio(pal[fg]['hex'], pal[bg]['hex'])
+        g = grade(r, kind)
+        rows += (f'<tr><td>{e(label)}</td><td><code>{pal[fg]["name"]}</code> auf <code>{pal[bg]["name"]}</code></td>'
+                 f'<td class="num">{r:.2f}:1</td><td>{g}{" (Text)" if kind == "text" else " (UI)" if kind == "ui" else " (groß)"}</td></tr>')
+    fonts = ''.join(f'<li><strong>{e(f["family"])}</strong> — {e(f["role"])} <span class="muted">({e(f["axes"])})</span></li>' for f in s['fonts'])
+    principles = ''.join(f'<li>{p}</li>' for p in s['principles'])
+    idea = ''.join(f'<p>{p}</p>' for p in s['idea'])
+    pages = ''.join(
+        f'<li class="ds-page"><a href="pages/{k}.html">{e(v)}</a> '
+        f'<span class="muted">· Shots: <a href="shots/mobile/{k}.png">mobil</a> / <a href="shots/desktop/{k}.png">Desktop</a></span></li>'
+        for k, v in PAGE_TITLES.items() if (ROOT / s['id'] / 'pages' / f'{k}.html').exists())
+    tiers = ''.join(f'<li>{tier_badge(r, rated)}<span>{e(d.tier_of(r, rated)[2])}</span></li>'
+                    for r, rated in [(1260, True), (1225, True), (1190, True), (1150, True), (1200, False)])
+    swatch_css = ''.join(f'[style-token="{p["token"]}"]{{background:var({p["token"]})}}' for p in s['palette'])
+    (ROOT / s['id'] / 'css' / 'specimen-swatches.css').write_text(swatch_css + '\n')
+
+    return f'''<!DOCTYPE html>
+<html lang="de" data-theme="{s.get("theme_attr", s["id"])}" data-variant="{s["id"]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(s["name"])} · Design-System</title>
+<link rel="stylesheet" href="css/system.css">
+<link rel="stylesheet" href="css/specimen-swatches.css">
+<script src="js/menu.js" defer></script>
+</head>
+<body class="page page--specimen">
+{header(None, None).replace('href="home.html"', 'href="pages/home.html"').replace('href="teams.html"', 'href="pages/teams.html"').replace('href="news.html"', 'href="pages/news.html"').replace('href="match.html"', 'href="pages/match.html"').replace('href="players.html', 'href="pages/players.html')}
+<main id="main" class="site-main ds">
+<header class="page-head">
+  <p class="page-head__kicker">Design-System-Vorschlag · Theme <code>{s["theme_value"]}</code></p>
+  <h1 class="page-head__title">{e(s["name"])}</h1>
+  <p class="page-head__lede">{s["tagline"]}</p>
+</header>
+
+<section class="ds-section"><h2 class="section-title">Idee</h2><div class="cms-text">{idea}</div>
+<h3>Prinzipien</h3><ol class="ds-principles">{principles}</ol></section>
+
+<section class="ds-section"><h2 class="section-title">Beispielseiten</h2><ul class="ds-pages">{pages}</ul></section>
+
+<section class="ds-section"><h2 class="section-title">Farbe</h2><ul class="ds-swatches">{swatches}</ul>
+<h3>Kontraste (berechnet, WCAG 2.2)</h3>
+<div class="table-wrap"><table class="data-table ds-contrast"><thead><tr><th scope="col">Verwendung</th><th scope="col">Paar</th><th scope="col" class="col-num">Kontrast</th><th scope="col">Stufe</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+
+<section class="ds-section"><h2 class="section-title">Typografie</h2><ul class="ds-fonts">{fonts}</ul>
+<div class="ds-type">
+  <p class="ds-type__label">Display / Hero</p><p class="cms-hero__title">Welcome to Owl League</p>
+  <p class="ds-type__label">H1</p><p class="page-head__title">Wilkinson, Swift and Fadel</p>
+  <p class="ds-type__label">H2</p><p class="section-title">Online now</p>
+  <p class="ds-type__label">Fließtext</p><p>Every official match moves the rating of both teams. Łukasz, Ştefan, Zoë und Løkke haben alle ihre Umlaute und Sonderzeichen.</p>
+  <p class="ds-type__label">Zahlen (tabellarisch)</p><p class="ds-numbers num">1260 1259 1244 1237 −7 +14 ±0</p>
+  <p class="ds-type__label">Score</p><p class="side__score">5</p>
+</div></section>
+
+<section class="ds-section"><h2 class="section-title">Komponenten</h2>
+<h3>Buttons</h3>
+<div class="ds-row">
+  <a class="btn btn--cta" href="#">{icon("log-in", "btn__icon")}<span>Log in</span></a>
+  <button class="btn btn--primary" type="button">Save result</button>
+  <button class="btn btn--secondary" type="button">Reply to all</button>
+  <button class="btn btn--quiet" type="button">Cancel</button>
+  <button class="btn btn--danger" type="button">Delete team</button>
+  <button class="btn btn--primary" type="button" disabled>Disabled</button>
+  <button class="btn btn--primary is-focus-demo" type="button">Fokus</button>
+</div>
+<h3>Links &amp; Fokus</h3>
+<p>Ein <a href="#">normaler Link</a> im Text, ein <a href="#" class="is-focus-demo">fokussierter Link</a>.</p>
+<h3>Tags, Deltas, Zähler</h3>
+<div class="ds-row">{type_tag("official")} {type_tag("fun")} {delta(1246, 1260)} {delta(1258, 1244)} {delta(1200, 1200)} <span class="count">2</span> <span class="count count--neutral">8</span></div>
+<h3>Rang-Abzeichen</h3>
+<ul class="legend__list">{tiers}</ul>
+<h3>Hinweise</h3>
+<div class="ds-stack">
+  <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">Info</p><p>Season 12 starts on 3 October.</p></div></div>
+  <div class="alert alert--success">{icon("circle-check", "alert__icon")}<div class="alert__body"><p class="alert__title">Saved</p><p>The match result has been saved and ratings were updated.</p></div></div>
+  <div class="alert alert--warning">{icon("triangle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">Heads up</p><p>This invitation expires in 2 days.</p></div></div>
+  <div class="alert alert--error">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">Could not save</p><p>Choose a team other than team 1.</p></div></div>
+</div>
+<h3>Formular</h3>
+<div class="ds-form">
+  <div class="field"><label class="field__label" for="ds1">Team name</label><input class="input" id="ds1" value="Night Owls"><p class="field__hint">Up to 30 characters.</p></div>
+  <div class="field has-error"><label class="field__label" for="ds2">Score</label><input class="input input--num" id="ds2" value="abc" aria-invalid="true" aria-describedby="ds2e"><p class="field__error" id="ds2e">{icon("circle-alert", "field__error-icon")}Enter a whole number.</p></div>
+  <div class="field"><label class="field__label" for="ds3">Duration</label><select class="select" id="ds3"><option>30 minutes</option></select></div>
+  <div class="field"><label class="field__label" for="ds4">Fokus-Zustand</label><input class="input is-focus-demo" id="ds4" value="focused"></div>
+</div>
+<h3>Spieler-Chips</h3>
+<ul class="chip-list">{"".join(f'<li><a class="player-chip" href="#">{avatar(p[0])}<span class="player-chip__name">{e(p[0])}</span><span class="player-chip__team">{e(p[1] or "no team")}</span></a></li>' for p in d.PLAYERS[:4])}</ul>
+</section>
+</main>
+{footer(None, s)}
+</body>
+</html>
+'''
+
+
+# --------------------------------------------------------------------------
+
+def load_system(system_id: str) -> dict:
+    s = json.loads((ROOT / system_id / 'system.json').read_text())
+    if 'extends' in s:
+        parent = load_system(s['extends'])
+        for key in ('palette', 'contrast', 'fonts'):
+            s[key] = parent[key] + s.get(f'{key}_add', [])
+        for key in ('theme_attr',):
+            s.setdefault(key, parent.get(key, parent['id']))
+    return s
+
+
+REPO = ROOT.parent
+ASSET_COPIES = {
+    'rank_images': [(REPO / 'assets/images/ranks', 'img/ranks')],
+    'legacy_icons': [(REPO / 'web/themes/Simple orange/img', 'img/legacy'), (TOOLS / 'legacy', 'img/legacy')],
+    'mascots': [(REPO / 'assets/images/owl-mascot-tank.svg', 'img/owl-mascot-tank.svg'),
+                (REPO / 'assets/images/owl-mascot-busy.svg', 'img/owl-mascot-busy.svg'),
+                (TOOLS / 'bzflag/world.svg', 'img/world.svg')],
+}
+
+
+def copy_assets(sdir: Path) -> None:
+    for feature, copies in ASSET_COPIES.items():
+        if feature not in FEAT:
+            continue
+        for src, dest in copies:
+            target = sdir / dest
+            if src.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                for f in src.iterdir():
+                    if f.suffix in ('.png', '.svg'):
+                        shutil.copy(f, target / f.name)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(src, target)
+    if 'flags' in FEAT:
+        (sdir / 'img/flags').mkdir(parents=True, exist_ok=True)
+        for _, file in d.COUNTRIES.values():
+            shutil.copy(REPO / f'assets/images/flags/Flag_of_{file}.png', sdir / f'img/flags/{file}.png')
+
+
+def build(system_id: str) -> None:
+    global FEAT
+    sdir = ROOT / system_id
+    s = load_system(system_id)
+    FEAT = set(s.get('features', []))
+    copy_assets(sdir)
+    (sdir / 'pages').mkdir(exist_ok=True)
+    (sdir / 'js').mkdir(exist_ok=True)
+    shutil.copy(TOOLS / 'menu.js', sdir / 'js' / 'menu.js')
+    (sdir / 'css').mkdir(exist_ok=True)
+    shutil.copy(TOOLS / 'base.css', sdir / 'css' / 'base.css')
+    # The fonts are the app's own (assets/fonts), so the mockup never drifts.
+    (sdir / 'fonts').mkdir(exist_ok=True)
+    for f in (REPO / 'assets/fonts').iterdir():
+        shutil.copy(f, sdir / 'fonts' / f.name)
+    pages = list(PAGES) + ([page_match3] if 'multi_team' in FEAT else [])
+    for fn in pages:
+        name, doc = fn(s)
+        (sdir / 'pages' / name).write_text(doc)
+    (sdir / 'index.html').write_text(specimen(s))
+    print(f'built {system_id}')
+
+
+if __name__ == '__main__':
+    for sid in sys.argv[1:] or SYSTEMS:
+        build(sid)
