@@ -8,6 +8,7 @@ use App\Entity\MessageEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\PermissionEnum;
+use App\Form\Type\MessageDeleteType;
 use App\Form\Type\MessageEditType;
 use App\Service\MessageService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -59,9 +60,37 @@ final class MessageController extends AbstractController
 
         return $this->render('pages/message/show.html.twig', [
             'message' => $message,
+            'canDelete' => $this->isGranted(PermissionEnum::MESSAGE_DELETE->value, $messageEntity),
         ]);
     }
 
+    #[Route('/messages/{id}/delete', name: 'app_message_delete', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::MESSAGE_DELETE->value, subject: 'messageEntity')]
+    public function delete(
+        Request $request,
+        #[CurrentUser] UserEntity $user,
+        MessageEntity $messageEntity,
+        MessageService $messageService,
+    ): Response {
+        $message = $messageService->getViewDataByUser($user, $messageEntity);
+        if (!$message) {
+            throw $this->createNotFoundException('Message not found.');
+        }
+
+        $form = $this->createForm(MessageDeleteType::class, $messageEntity);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $messageService->deleteForUser($user, $messageEntity);
+
+            return $this->redirectToRoute('app_message_folder', ['folder' => $message->folder->value]);
+        }
+
+        return $this->render('pages/message/delete.html.twig', [
+            'form' => $form,
+            'message' => $message,
+        ]);
+    }
 
     #[Route('/messages/create', name: 'app_message_create')]
     #[IsGranted(PermissionEnum::MESSAGE_CREATE->value)]

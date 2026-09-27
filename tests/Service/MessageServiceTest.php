@@ -7,10 +7,12 @@ namespace App\Tests\Service;
 use App\Entity\MessageEntity;
 use App\Entity\MessageRecipientEntity;
 use App\Entity\UserEntity;
+use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
 use App\Repository\MessageRecipientRepository;
 use App\Service\MessageService;
 use DateTimeImmutable;
+use LogicException;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -51,5 +53,60 @@ class MessageServiceTest extends TestCase
         $this->assertNull($viewData->sender->bzbbProfileUrl);
         $this->assertSame([], $viewData->addressedUsers);
         $this->assertSame([], $viewData->addressedTeams);
+    }
+
+    public function testDeleteForUserSoftDeletesOnlyTheViewersCopy(): void
+    {
+        $user = new UserEntity();
+        $message = new MessageEntity();
+        $copy = new MessageRecipientEntity();
+        $copy->user = $user;
+        $copy->message = $message;
+        $copy->folder = MessageFolderEnum::OUTBOX;
+
+        $repository = $this->createMock(MessageRecipientRepository::class);
+        $repository->expects($this->once())
+            ->method('findOneBy')
+            ->with(['user' => $user, 'message' => $message, 'isDeleted' => false])
+            ->willReturn($copy);
+
+        // Per-recipient soft delete: the message row (and every other
+        // recipient's copy) stays; only this copy is flagged.
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->never())->method('remove');
+        $entityManager->expects($this->once())->method('flush');
+
+        $service = new MessageService($entityManager, $repository);
+        $service->deleteForUser($user, $message);
+
+        $this->assertTrue($copy->isDeleted);
+        $this->assertSame(MessageFolderEnum::OUTBOX, $copy->folder);
+    }
+
+    public function testDeleteForUserRejectsAMessageWithoutAnActiveCopy(): void
+    {
+        $repository = $this->createStub(MessageRecipientRepository::class);
+        $repository->method('findOneBy')->willReturn(null);
+
+        $service = new MessageService($this->createStub(EntityManagerInterface::class), $repository);
+
+        $this->expectException(LogicException::class);
+        $service->deleteForUser(new UserEntity(), new MessageEntity());
+    }
+
+    public function testGetViewDataByUserIgnoresSoftDeletedCopies(): void
+    {
+        $user = new UserEntity();
+        $message = new MessageEntity();
+
+        $repository = $this->createMock(MessageRecipientRepository::class);
+        $repository->expects($this->once())
+            ->method('findOneBy')
+            ->with(['user' => $user, 'message' => $message, 'isDeleted' => false])
+            ->willReturn(null);
+
+        $service = new MessageService($this->createStub(EntityManagerInterface::class), $repository);
+
+        $this->assertNull($service->getViewDataByUser($user, $message));
     }
 }

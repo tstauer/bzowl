@@ -31,6 +31,8 @@ class MessageRecipientRepository extends ServiceEntityRepository
         $qb->andWhere('mr.folder = :folder');
         $qb->setParameter('folder', $folder);
 
+        $qb->andWhere('mr.isDeleted = false');
+
         $qb->orderBy('m.id', 'DESC');
 
         return $qb->getQuery()->getResult();

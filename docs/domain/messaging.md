@@ -51,6 +51,8 @@ READ, UNREAD.
 - De-duplication is required when a user is both a direct recipient and a member of an addressed team.
 - **Admins CANNOT read other users' private messages.** Privacy is enforced in the voter -- there is no admin bypass.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
+  A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
+  deleted again by that user; every other participant keeps their copy. There is no trash folder.
 - Threading is achieved via the `parent` self-reference. Replies auto-prepend "Re: " to the subject (avoiding duplication).
 - Reply pre-populates addressedUsers from the original message and adds the original sender.
 - Messages are organized into folders (INBOX, OUTBOX) per recipient.
@@ -63,6 +65,9 @@ READ, UNREAD.
 - `getListViewData(UserEntity, MessageFolderEnum)` -- messages for a user in a given folder
 - `getViewDataByUser(UserEntity, MessageEntity)` -- single message detail, scoped to user; returns null if user is not a recipient
 - `createMessage(UserEntity $sender, MessageEntity)` -- creates the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication
+- `deleteForUser(UserEntity, MessageEntity)` -- soft-deletes the user's own copy (sets `isDeleted`); throws `LogicException` if the user holds no active copy
+
+List and detail lookups only consider copies with `isDeleted = false`.
 
 ## Controller routes
 
@@ -77,6 +82,12 @@ Entire controller requires `IS_AUTHENTICATED`.
 | app_message_create   | GET/POST | /messages/create            | MESSAGE_CREATE              |
 | app_message_folder   | GET      | /messages/folder/{folder}   | MESSAGE_VIEW                |
 | app_message_reply    | GET/POST | /messages/{id}/reply        | MESSAGE_VIEW + MESSAGE_CREATE|
+| app_message_delete   | GET/POST | /messages/{id}/delete       | MESSAGE_DELETE (subject)    |
+
+`app_message_delete` renders a confirmation page with the fieldless, CSRF-protected
+`MessageDeleteType` form; on submit it soft-deletes the viewer's copy and redirects to the
+folder that copy was in (`app_message_folder`). The show page only links to it when the
+viewer is granted `MESSAGE_DELETE` on the message.
 
 ## Voter rules
 
@@ -86,7 +97,7 @@ This voter intentionally has NO admin bypass for privacy.
 
 - Requires a logged-in user (no anonymous access).
 - The user must hold the requested permission (`MESSAGE_VIEW`, `MESSAGE_CREATE`, `MESSAGE_DELETE`).
-- **MESSAGE_VIEW / MESSAGE_DELETE**: additionally verifies the user is an actual recipient of the specific message by checking `MessageRecipientRepository`.
+- **MESSAGE_VIEW / MESSAGE_DELETE**: additionally verifies the user is an actual recipient of the specific message by checking `MessageRecipientRepository` for a copy that is not soft-deleted.
 - **MESSAGE_CREATE**: only checks the permission, no subject-level check.
 
 This means even admins must be recipients to view or delete a specific message.
@@ -104,6 +115,7 @@ This means even admins must be recipients to view or delete a specific message.
 - `src/Repository/MessageRepository.php`
 - `src/Repository/MessageRecipientRepository.php`
 - `src/Form/Type/MessageEditType.php`
+- `src/Form/Type/MessageDeleteType.php`
 
 ## See also
 

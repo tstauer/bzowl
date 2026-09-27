@@ -60,7 +60,9 @@
 
         <footer class="message-view__footer">
             <a href="{{ path('app_message_reply', {id: message.id}) }}" class="btn btn--primary">{{ 'message.action.reply'|trans }}</a>
-            <button type="button" class="btn btn--danger">{{ 'common.action.delete'|trans }}</button>
+            {% if canDelete %}
+                <a class="btn btn--danger" href="{{ path('app_message_delete', {id: message.id}) }}">{{ 'common.action.delete'|trans }}</a>
+            {% endif %}
         </footer>
 
     </article>

@@ -49,3 +49,37 @@ test('A player can send a private message and the recipient can read it', async 
   await expect(recipientBackLink).toHaveText('← Back to Inbox');
   await expect(recipientBackLink).toHaveAttribute('href', '/messages/folder/inbox');
 });
+
+// Deleting is a per-recipient soft delete: the recipient's inbox copy goes
+// away through the CSRF-protected confirmation page, while the sender's copy
+// in the Sent folder is untouched.
+test('A recipient can delete a message without touching the sender copy', async ({ page }) => {
+  const subject = `E2E delete message ${Date.now()}`;
+
+  await loginAs(page, 'player');
+  await page.goto('/messages/create');
+  await page.fill('#message_edit_subject', subject);
+  await page.fill('#message_edit_content', 'Written by the Playwright E2E suite to be deleted.');
+  await page.selectOption('#message_edit_addressedUsers', { label: 'player2' });
+  await page.getByRole('button', { name: 'Create a message' }).click();
+  await expect(page.locator('.message-view__subject')).toContainText(subject);
+
+  // Recipient: open the message and delete it via the confirmation page.
+  await loginAs(page, 'player2');
+  await page.goto('/messages');
+  await page.locator('.message-list-item', { hasText: subject }).locator('.message-list-item__link').click();
+  await page.locator('.message-view__footer').getByRole('link', { name: 'Delete' }).click();
+
+  await expect(page.locator('h1')).toHaveText('Delete Message');
+  await expect(page.locator('.card__body')).toContainText(subject);
+  await page.getByRole('button', { name: 'Delete Message' }).click();
+
+  // Back in the folder the copy lived in, without the deleted message.
+  await expect(page).toHaveURL('/messages/folder/inbox');
+  await expect(page.locator('.message-list-item', { hasText: subject })).toHaveCount(0);
+
+  // Sender: the Sent copy survives the recipient's delete.
+  await loginAs(page, 'player');
+  await page.goto('/messages/folder/outbox');
+  await expect(page.locator('.message-list-item', { hasText: subject })).toBeVisible();
+});

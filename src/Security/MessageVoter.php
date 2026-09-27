@@ -38,10 +38,12 @@ final class MessageVoter extends Voter
         }
 
         // For viewing or deleting a specific message, verify the user is a recipient
+        // whose copy has not been (soft-)deleted
         return match ($attribute) {
             PermissionEnum::MESSAGE_VIEW->value, PermissionEnum::MESSAGE_DELETE->value => $this->recipientRepository->findOneBy([
                 'user' => $user,
                 'message' => $subject,
+                'isDeleted' => false,
             ]) !== null,
             default => true,
         };

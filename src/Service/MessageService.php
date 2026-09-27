@@ -17,6 +17,7 @@ use App\Repository\MessageRecipientRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
 
 final readonly class MessageService
 {
@@ -173,15 +174,37 @@ final readonly class MessageService
 
     public function getViewDataByUser(UserEntity $user, MessageEntity $messageEntity): ?MessageViewData
     {
-        $recipient = $this->recipientRepository->findOneBy([
-            'user' => $user,
-            'message' => $messageEntity,
-        ]);
+        $recipient = $this->findActiveCopy($user, $messageEntity);
 
         if (null === $recipient) {
             return null;
         }
 
         return $this->getViewData($messageEntity, $recipient);
+    }
+
+    /**
+     * Per-recipient soft delete: only the user's own folder copy is flagged,
+     * the message and every other recipient's copy stay untouched.
+     */
+    public function deleteForUser(UserEntity $user, MessageEntity $messageEntity): void
+    {
+        $recipient = $this->findActiveCopy($user, $messageEntity);
+
+        if (null === $recipient) {
+            throw new LogicException('Only a message the user still holds a copy of can be deleted.');
+        }
+
+        $recipient->isDeleted = true;
+        $this->entityManager->flush();
+    }
+
+    private function findActiveCopy(UserEntity $user, MessageEntity $messageEntity): ?MessageRecipientEntity
+    {
+        return $this->recipientRepository->findOneBy([
+            'user' => $user,
+            'message' => $messageEntity,
+            'isDeleted' => false,
+        ]);
     }
 }

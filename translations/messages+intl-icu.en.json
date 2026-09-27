@@ -60,6 +60,8 @@
     "message.action.back_to_outbox": "← Back to Sent",
     "common.label.to": "To:",
     "message.action.reply": "Reply",
+    "message.action.delete": "Delete Message",
+    "message.message.delete_confirm": "Delete this message from your mailbox? Other participants keep their copy.",
     "message.action.view": "View message",
     "message.title.private": "Private Messages",
     "common.action.create_new": "Create a new",

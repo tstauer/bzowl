@@ -36,6 +36,21 @@ class MessageVoterTest extends TestCase
         return $repository;
     }
 
+    /**
+     * Emulates the DB lookup for a single stored copy: criteria that exclude
+     * soft-deleted rows do not match a copy the user already deleted.
+     */
+    private function makeRecipientRepositoryWithCopy(MessageRecipientEntity $copy): MessageRecipientRepository
+    {
+        $repository = $this->createStub(MessageRecipientRepository::class);
+        $repository->method('findOneBy')->willReturnCallback(
+            static fn(array $criteria): ?MessageRecipientEntity => array_key_exists('isDeleted', $criteria)
+                && $criteria['isDeleted'] !== $copy->isDeleted ? null : $copy
+        );
+
+        return $repository;
+    }
+
     public function testVoteAbstainsWhenSubjectIsNotMessage(): void
     {
         $voter = new MessageVoter($this->makeRecipientRepository());
@@ -145,6 +160,38 @@ class MessageVoterTest extends TestCase
         $result = $voter->vote($token, new MessageEntity(), [PermissionEnum::MESSAGE_DELETE->value]);
 
         $this->assertSame($expected, $result);
+    }
+
+    public static function provideRecipientBoundAttributes(): array
+    {
+        return [
+            'view' => [PermissionEnum::MESSAGE_VIEW->value],
+            'delete' => [PermissionEnum::MESSAGE_DELETE->value],
+        ];
+    }
+
+    #[DataProvider('provideRecipientBoundAttributes')]
+    public function testSoftDeletedCopyNoLongerGrantsAccess(string $attribute): void
+    {
+        $copy = new MessageRecipientEntity();
+        $copy->isDeleted = true;
+        $voter = new MessageVoter($this->makeRecipientRepositoryWithCopy($copy));
+        $token = $this->makeToken((new UserEntity())->setPermissions([$attribute]));
+
+        $result = $voter->vote($token, new MessageEntity(), [$attribute]);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+    }
+
+    #[DataProvider('provideRecipientBoundAttributes')]
+    public function testActiveCopyGrantsAccess(string $attribute): void
+    {
+        $voter = new MessageVoter($this->makeRecipientRepositoryWithCopy(new MessageRecipientEntity()));
+        $token = $this->makeToken((new UserEntity())->setPermissions([$attribute]));
+
+        $result = $voter->vote($token, new MessageEntity(), [$attribute]);
+
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
     }
 
     public static function provideCreateDecisions(): array
