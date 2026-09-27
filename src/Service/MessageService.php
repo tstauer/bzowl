@@ -199,6 +199,27 @@ final readonly class MessageService
         $this->entityManager->flush();
     }
 
+    /**
+     * Read state is tracked per recipient, so only the viewing user's copy
+     * changes; already-read copies are left alone to avoid a pointless write.
+     */
+    public function markAsRead(UserEntity $user, MessageEntity $messageEntity): void
+    {
+        $recipient = $this->findActiveCopy($user, $messageEntity);
+
+        if (null === $recipient || $recipient->status === MessageStatusEnum::READ) {
+            return;
+        }
+
+        $recipient->status = MessageStatusEnum::READ;
+        $this->entityManager->flush();
+    }
+
+    public function countUnreadInbox(UserEntity $user): int
+    {
+        return $this->recipientRepository->countUnreadInbox($user);
+    }
+
     private function findActiveCopy(UserEntity $user, MessageEntity $messageEntity): ?MessageRecipientEntity
     {
         return $this->recipientRepository->findOneBy([

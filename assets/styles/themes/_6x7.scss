@@ -7,8 +7,12 @@
     --color-surface-variant: #f5f5f5;   // Slightly gray surfaces
     --color-on-surface-variant: #555;   // Dark text on variant surfaces
     --color-primary: #4a9eff;
-    --color-on-primary: white;
+    // Text on the sky-blue fill (only the primary badges use it): white is
+    // 2.75:1, dark ink 6.26:1 — the same light-fill + dark-ink pattern as the
+    // buttons. The badge hover lightens instead of darkening (8.31:1).
+    --color-on-primary: #0b1b33;
     --color-primary-hover: #2b7fd9;
+    --badge-primary-hover-bg: #7ab8ff;
 
     // Accent text on the tinted match surfaces (winner chip / winner row):
     // the sky-blue #4a9eff is 2.52:1 on the #f5f5f5 tint. #0369a1 matches the

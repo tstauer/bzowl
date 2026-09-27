@@ -7,6 +7,7 @@ namespace App\Story;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\MessageStatusEnum;
 use App\Factory\MatchEntityFactory;
 use App\Factory\MatchResultEntityFactory;
 use App\Factory\MessageEntityFactory;
@@ -193,8 +194,41 @@ final class DemoDataStory extends Story
             'sender' => $tsUser,
             'addressedUsers' => new ArrayCollection([$originalMessage->sender, $testUser]),
             'parent' => $originalMessage,
-            'subject' => 'Re: Re: Discussing tactics',
+            'subject' => 'Re: Discussing tactics',
         ]);
+
+        // 4e. A conversation in the 'player' persona's inbox, so the theme
+        // shots cover a populated inbox and the single-message view (read and
+        // unread, direct and threaded) instead of the empty state only. The
+        // factory randomizes the read status; this thread pins it instead.
+        $player = $this->findPersona('player');
+        $player2 = $this->findPersona('player2');
+        $referee = $this->findPersona('referee');
+
+        $matchQuestion = MessageEntityFactory::createOne([
+            'sender' => $referee,
+            'addressedUsers' => new ArrayCollection([$player, $player2]),
+            'subject' => 'Match on Saturday?',
+            'content' => "Hi both,\n\ncan you confirm Saturday, 19:30 UTC on League 1? Standard rules, 30 minutes, official match.\n\nIf you need a later slot, reply here and I will move it to 20:30 UTC.",
+            'sentAt' => new DateTimeImmutable('-2 days'),
+        ]);
+
+        $matchReply = MessageEntityFactory::createOne([
+            'sender' => $player2,
+            'addressedUsers' => new ArrayCollection([$referee, $player]),
+            'parent' => $matchQuestion,
+            'subject' => 'Re: Match on Saturday?',
+            'content' => "19:30 UTC works for us. We will bring three players.\n\nSee you on League 1!",
+            'sentAt' => new DateTimeImmutable('-1 day'),
+        ]);
+
+        foreach ([[$matchQuestion, MessageStatusEnum::READ], [$matchReply, MessageStatusEnum::UNREAD]] as [$message, $status]) {
+            foreach ($message->recipients as $recipient) {
+                if ($recipient->user === $player) {
+                    $recipient->status = $status;
+                }
+            }
+        }
 
         // 5. Create News entries
         // 5a. Random news entries by random users, spread over the past weeks
@@ -220,6 +254,16 @@ final class DemoDataStory extends Story
         ]);
 
         $this->entityManager->flush();
+    }
+
+    private function findPersona(string $username): UserEntity
+    {
+        $user = UserEntityFactory::repository()->findOneBy(['username' => $username]);
+        if (!$user) {
+            throw new RuntimeException(sprintf('%s persona not found.', $username));
+        }
+
+        return $user;
     }
 
     /**

@@ -16,7 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -31,18 +30,22 @@ final class MessageController extends AbstractController
     ): Response {
         $messages = $messageService->getListViewData($user, MessageFolderEnum::INBOX);
 
-        return $this->renderList($user, $messages, MessageFolderEnum::INBOX);
+        return $this->renderList($user, $messages, MessageFolderEnum::INBOX, $messageService);
     }
 
-    private function renderList(UserInterface $user, array $messages, MessageFolderEnum $folder): Response
-    {
+    private function renderList(
+        UserEntity $user,
+        array $messages,
+        MessageFolderEnum $folder,
+        MessageService $messageService,
+    ): Response {
         $canCreateMessage = $this->isGranted(PermissionEnum::MESSAGE_CREATE->value, $user);
 
         return $this->render('pages/message/list.html.twig', [
             'canCreateMessage' => $canCreateMessage,
             'messages' => $messages,
             'currentFolder' => $folder->value,
-            'unreadInboxCount' => 0,
+            'unreadInboxCount' => $messageService->countUnreadInbox($user),
         ]);
     }
 
@@ -57,6 +60,8 @@ final class MessageController extends AbstractController
         if (!$message) {
             throw $this->createNotFoundException('Message not found.');
         }
+
+        $messageService->markAsRead($user, $messageEntity);
 
         return $this->render('pages/message/show.html.twig', [
             'message' => $message,
@@ -124,7 +129,7 @@ final class MessageController extends AbstractController
     ): Response {
         $messages = $messageService->getListViewData($user, $folder);
 
-        return $this->renderList($user, $messages, $folder);
+        return $this->renderList($user, $messages, $folder, $messageService);
     }
 
     #[Route('/messages/{id}/reply', name: 'app_message_reply')]

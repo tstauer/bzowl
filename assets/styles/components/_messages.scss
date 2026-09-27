@@ -154,13 +154,16 @@
     text-decoration: none;
     transition: background-color 0.2s ease;
 
+    // --badge-primary-*: themes whose vivid primary cannot carry text
+    // (unread "New" badge, unread count) pick an AA pair without touching
+    // the primary used by every other component.
     &--primary {
-        background-color: var(--color-primary);
+        background-color: var(--badge-primary-bg, var(--color-primary));
         color: var(--color-on-primary);
 
         @include bp.hover-capable {
             &:hover {
-                background-color: var(--color-primary-hover);
+                background-color: var(--badge-primary-hover-bg, var(--color-primary-hover));
                 color: var(--color-on-primary);
             }
         }

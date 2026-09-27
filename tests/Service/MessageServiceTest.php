@@ -109,4 +109,49 @@ class MessageServiceTest extends TestCase
 
         $this->assertNull($service->getViewDataByUser($user, $message));
     }
+
+    public function testMarkAsReadFlipsTheViewersUnreadCopyToRead(): void
+    {
+        $recipient = new MessageRecipientEntity();
+        $recipient->status = MessageStatusEnum::UNREAD;
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->once())->method('flush');
+
+        $this->serviceFindingRecipient($entityManager, $recipient)->markAsRead(new UserEntity(), new MessageEntity());
+
+        $this->assertSame(MessageStatusEnum::READ, $recipient->status);
+    }
+
+    public function testMarkAsReadSkipsTheWriteForAnAlreadyReadCopy(): void
+    {
+        $recipient = new MessageRecipientEntity();
+        $recipient->status = MessageStatusEnum::READ;
+
+        // Re-opening a read message must not cost a database write.
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->never())->method('flush');
+
+        $this->serviceFindingRecipient($entityManager, $recipient)->markAsRead(new UserEntity(), new MessageEntity());
+
+        $this->assertSame(MessageStatusEnum::READ, $recipient->status);
+    }
+
+    public function testMarkAsReadIgnoresUsersWithoutACopy(): void
+    {
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->never())->method('flush');
+
+        $this->serviceFindingRecipient($entityManager, null)->markAsRead(new UserEntity(), new MessageEntity());
+    }
+
+    private function serviceFindingRecipient(
+        EntityManagerInterface $entityManager,
+        ?MessageRecipientEntity $recipient,
+    ): MessageService {
+        $repository = $this->createStub(MessageRecipientRepository::class);
+        $repository->method('findOneBy')->willReturn($recipient);
+
+        return new MessageService($entityManager, $repository);
+    }
 }

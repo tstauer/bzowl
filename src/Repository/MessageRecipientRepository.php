@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\MessageRecipientEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
+use App\Enum\MessageStatusEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -36,5 +37,23 @@ class MessageRecipientRepository extends ServiceEntityRepository
         $qb->orderBy('m.id', 'DESC');
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Unread messages in the user's inbox, as shown on the Inbox folder badge.
+     */
+    public function countUnreadInbox(UserEntity $user): int
+    {
+        return (int) $this->createQueryBuilder('mr')
+            ->select('COUNT(mr.id)')
+            ->where('mr.user = :user')
+            ->andWhere('mr.folder = :folder')
+            ->andWhere('mr.status = :status')
+            ->andWhere('mr.isDeleted = false')
+            ->setParameter('user', $user)
+            ->setParameter('folder', MessageFolderEnum::INBOX)
+            ->setParameter('status', MessageStatusEnum::UNREAD)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

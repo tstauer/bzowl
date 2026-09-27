@@ -112,6 +112,7 @@ const defaultPaths = [
     '/matches/*/show',
     '/users',
     'player@/messages',
+    'player@/messages/*/show',
     'player@/teams/create',
     'referee@/matches/create',
     'admin@/servers',
@@ -152,6 +153,11 @@ if (wildcards.length > 0) {
         const [prefix, suffix] = page.url.split('*');
         const pattern = `^${escapeRegex(prefix.slice(base.length))}[^/]+${escapeRegex(suffix)}$`;
 
+        // Gated lists (e.g. `player@/messages/*/show`) only link their
+        // details for the persona that owns them, so discover as that persona.
+        if (page.persona) {
+            await discoveryPage.goto(`${base}/login/test/${page.persona}`);
+        }
         await discoveryPage.goto(prefix, { waitUntil: 'networkidle' });
         const href = await discoveryPage.evaluate((source) => {
             const regex = new RegExp(source);

@@ -64,6 +64,8 @@ READ, UNREAD.
 
 - `getListViewData(UserEntity, MessageFolderEnum)` -- messages for a user in a given folder
 - `getViewDataByUser(UserEntity, MessageEntity)` -- single message detail, scoped to user; returns null if user is not a recipient
+- `markAsRead(UserEntity, MessageEntity)` -- flips the viewing user's own recipient copy from UNREAD to READ (no write if already read); `app_message_show` calls it, which clears the "New" badge in the inbox list
+- `countUnreadInbox(UserEntity)` -- unread, not-deleted INBOX copies of the user (via `MessageRecipientRepository::countUnreadInbox()`); feeds the counter badge on the Inbox folder tab of every message list page
 - `createMessage(UserEntity $sender, MessageEntity)` -- creates the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication
 - `deleteForUser(UserEntity, MessageEntity)` -- soft-deletes the user's own copy (sets `isDeleted`); throws `LogicException` if the user holds no active copy
 

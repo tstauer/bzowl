@@ -87,6 +87,13 @@ read-only under `web/` during the transition.
   (`tests/e2e/tools/theme-shots.mjs`).
 - Team match scores are validated as non-negative (`MatchResultType`); the
   fixtures no longer generate negative scores.
+- Theme screenshots include the single-message view (`player@/messages/*/show`,
+  fixture conversation in the `player` inbox).
+- Opening a message marks the viewer's own copy as read, and the Inbox folder
+  shows the unread count (`MessageService::markAsRead()`,
+  `MessageRecipientRepository::countUnreadInbox()`). Badges read
+  `--badge-primary-bg`, so themes with a vivid primary (6x7, fabulous) keep
+  their text at AA.
 
 ### Changed
 - The `GU-LEAGUE.REFEREES` and `VERIFIED` permission groups are top-level groups
