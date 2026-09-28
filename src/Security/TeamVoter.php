@@ -31,11 +31,11 @@ final class TeamVoter extends Voter
         return match ($attribute) {
             PermissionEnum::TEAM_VIEW->value,
             PermissionEnum::TEAM_CREATE->value,
-            PermissionEnum::TEAM_EDIT->value,
+            PermissionEnum::TEAM_CAPTAIN_EDIT->value,
             PermissionEnum::TEAM_JOIN->value,
             PermissionEnum::TEAM_LEAVE->value,
-            PermissionEnum::TEAM_DEACTIVATE->value,
-            PermissionEnum::TEAM_DELETE->value,
+            PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value,
+            PermissionEnum::TEAM_CAPTAIN_DELETE->value,
             PermissionEnum::TEAM_REACTIVATE->value,
             PermissionEnum::TEAM_INVITE_CREATE->value,
             PermissionEnum::TEAM_INVITATION_VIEW->value,
@@ -73,9 +73,9 @@ final class TeamVoter extends Voter
 
         return match ($attribute) {
             PermissionEnum::TEAM_CREATE->value => $this->canCreate($user, $attribute),
-            PermissionEnum::TEAM_EDIT->value,
-            PermissionEnum::TEAM_DELETE->value,
-            PermissionEnum::TEAM_DEACTIVATE->value => $this->canManage($user, $subject, $attribute),
+            PermissionEnum::TEAM_CAPTAIN_EDIT->value,
+            PermissionEnum::TEAM_CAPTAIN_DELETE->value,
+            PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value => $this->canManage($user, $subject, $attribute),
             PermissionEnum::TEAM_INVITE_CREATE->value,
             PermissionEnum::TEAM_INVITATION_VIEW->value,
             PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canInvite($user, $subject, $attribute),
@@ -168,11 +168,16 @@ final class TeamVoter extends Voter
 
     private function canManage(UserEntity $user, TeamEntity $team, string $attribute): bool
     {
-        // team owners can delete or deactivate their team by default
-        if ($user->isTeamOwner($team)) {
+        $anyTeamPermission = match ($attribute) {
+            PermissionEnum::TEAM_CAPTAIN_EDIT->value => PermissionEnum::TEAM_ANY_EDIT,
+            PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value => PermissionEnum::TEAM_ANY_DEACTIVATE,
+            PermissionEnum::TEAM_CAPTAIN_DELETE->value => PermissionEnum::TEAM_ANY_DELETE,
+        };
+
+        if ($user->hasPermission($anyTeamPermission->value)) {
             return true;
         }
 
-        return $user->hasPermission($attribute);
+        return $user->isTeamOwner($team) && $user->hasPermission($attribute);
     }
 }

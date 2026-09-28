@@ -8,6 +8,7 @@ use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 
 /**
  * The presence heartbeat endpoint behind "Online now": logged-in players only,
@@ -43,7 +44,27 @@ final class PresencePingTest extends WebTestCase
     {
         $this->client->request('POST', '/presence', server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
 
-        self::assertNotSame(204, $this->client->getResponse()->getStatusCode());
+        // A plain 401, not the firewall's redirect to the BZBB login.
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testStaleSessionHeartbeatLeavesTheSessionCookieAlone(): void
+    {
+        // A beacon queued just before a login switch arrives late, carrying the
+        // previous (already migrated and destroyed) session cookie. Any
+        // Set-Cookie on its response, be it a fresh id or a deletion, would
+        // overwrite the browser's new session cookie and log the player out.
+        $this->logInAsFixturePersona('player');
+        $staleSessionCookie = $this->sessionCookie();
+        $this->logInAsFixturePersona('player2');
+        self::assertNotSame($staleSessionCookie->getValue(), $this->sessionCookie()->getValue());
+        $this->client->getCookieJar()->set($staleSessionCookie);
+
+        $this->client->request('POST', '/presence', server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+
+        $response = $this->client->getResponse();
+        self::assertFalse($response->isRedirection(), 'A stale heartbeat must not start the login flow.');
+        self::assertFalse($response->headers->has('Set-Cookie'), 'A stale heartbeat must not touch the session cookie.');
     }
 
     public function testCrossSiteHeartbeatIsForbidden(): void
@@ -80,5 +101,14 @@ final class PresencePingTest extends WebTestCase
         $this->client->request('GET', '/login/test/' . $username);
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
+    }
+
+    private function sessionCookie(): Cookie
+    {
+        $sessionName = static::getContainer()->get('session.factory')->createSession()->getName();
+        $cookie = $this->client->getCookieJar()->get($sessionName);
+        self::assertNotNull($cookie, 'The login should have set a session cookie.');
+
+        return $cookie;
     }
 }

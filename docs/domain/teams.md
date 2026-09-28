@@ -56,6 +56,10 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   captain can never be removed, and the removed member gets a private message from the
   remover. Legacy bz-owl called this "kick"; the UI avoids that word because `/kick` in
   BZFlag disconnects a player from a game server.
+- Only the captain can edit, deactivate, or delete their team (`TEAM_CAPTAIN_*`,
+  which every verified player holds). Admins hold `TEAM_ANY_*` and can do this to every
+  team. A captain without `TEAM_CAPTAIN_*` (for example an unverified member made
+  captain) cannot manage the team.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
 - Only admins can reactivate deactivated teams.
@@ -108,9 +112,9 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 | app_team_list                   | GET      | /teams                             | TEAM_VIEW                      |
 | app_team_show                   | GET      | /teams/{id}/show                   | TEAM_VIEW (subject)            |
 | app_team_create                 | GET/POST | /teams/create                      | TEAM_CREATE (subject)          |
-| app_team_edit                   | GET/POST | /teams/{id}/edit                   | TEAM_EDIT (subject)            |
-| app_team_deactivate             | GET/POST | /teams/{id}/deactivate             | TEAM_DEACTIVATE (subject)      |
-| app_team_delete                 | GET/POST | /teams/{id}/delete                 | TEAM_DELETE (subject)          |
+| app_team_edit                   | GET/POST | /teams/{id}/edit                   | TEAM_CAPTAIN_EDIT (subject)    |
+| app_team_deactivate             | GET/POST | /teams/{id}/deactivate             | TEAM_CAPTAIN_DEACTIVATE (subject) |
+| app_team_delete                 | GET/POST | /teams/{id}/delete                 | TEAM_CAPTAIN_DELETE (subject)  |
 | app_team_join                   | GET/POST | /teams/{id}/join                   | TEAM_JOIN (subject)            |
 | app_team_leave                  | GET/POST | /teams/{id}/leave                  | TEAM_LEAVE (subject)           |
 | app_team_member_remove          | GET/POST | /teams/{id}/members/{memberId}/remove | TEAM_CAPTAIN_REMOVE_MEMBER (subject) |
@@ -134,7 +138,9 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - **TEAM_CREATE**: denied if user is already on a team; otherwise checks permission.
 - **TEAM_JOIN**: denied if already a member, team is deactivated, or user is on another team. Public teams check permission; non-public teams require a pending invitation.
 - **TEAM_LEAVE**: denied if user is the owner or not a member. Deactivated teams block leaving.
-- **TEAM_EDIT / TEAM_DELETE / TEAM_DEACTIVATE**: owner always granted; otherwise checks permission.
+- **TEAM_CAPTAIN_EDIT / TEAM_CAPTAIN_DEACTIVATE / TEAM_CAPTAIN_DELETE**: granted to the
+  captain holding that permission, or to anyone holding the matching `TEAM_ANY_*`
+  permission (`GU-LEAGUE.ADMINS`).
 - **TEAM_INVITE_CREATE / TEAM_INVITATION_VIEW / TEAM_INVITATION_REVOKE**: owner always granted; team members can view invitations; other actions check permission.
 - **TEAM_CAPTAIN_REMOVE_MEMBER**: only the team's captain; the permission string alone
   grants nothing, and it is not assigned to BZBB groups. Denied on deactivated teams.

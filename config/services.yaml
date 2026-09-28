@@ -37,7 +37,7 @@ services:
                 'GU-LEAGUE.ADMINS':
                     roles: [ 'ROLE_USER', 'ROLE_ADMIN' ]
                     permissions:
-                        - 'allow_add_news'
+                        - !php/enum App\Enum\PermissionEnum::NEWS_ADD->value
                         - !php/enum App\Enum\PermissionEnum::SERVER_ADD->value
                         - !php/enum App\Enum\PermissionEnum::SERVER_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::SERVER_EDIT->value
@@ -51,11 +51,14 @@ services:
                         - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_EDIT->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_JOIN->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_LEAVE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_ANY_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_ANY_DEACTIVATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_ANY_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_REACTIVATE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITE_CREATE->value
@@ -78,11 +81,11 @@ services:
                         - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_EDIT->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_JOIN->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_LEAVE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITE_CREATE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_REVOKE->value
@@ -99,11 +102,11 @@ services:
                         - !php/enum App\Enum\PermissionEnum::MESSAGE_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_CREATE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_EDIT->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_EDIT->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_JOIN->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_LEAVE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_DEACTIVATE->value
-                        - !php/enum App\Enum\PermissionEnum::TEAM_DELETE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value
+                        - !php/enum App\Enum\PermissionEnum::TEAM_CAPTAIN_DELETE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_VIEW->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITE_CREATE->value
                         - !php/enum App\Enum\PermissionEnum::TEAM_INVITATION_REVOKE->value

@@ -93,6 +93,12 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   30 s per player; `findOnline()` / `countOnline()` filter active players.
 - The endpoint accepts logged-in, same-origin requests only (`Sec-Fetch-Site`, else
   `Origin`), answers `204` with `Cache-Control: no-store`.
+- A beacon can outlive its page and arrive after a login switch, still carrying the old,
+  destroyed session cookie. So anonymous pings get a plain `401` (no `#[IsGranted]`, no
+  redirect to the BZBB login), and `src/Subscriber/PresenceSessionCookieSubscriber.php`
+  strips the session `Set-Cookie` from every `/presence` response. Without that, Symfony's
+  SessionListener would delete the cookie for the empty session, which also wipes the
+  browser's new session.
 - Rendering: `templates/components/online_players.html.twig` (reusable, e.g. for a
   home page block later). The legacy CMS add-on `onlineUserSystem` redirects to the
   player list.

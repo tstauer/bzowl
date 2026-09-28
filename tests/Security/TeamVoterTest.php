@@ -100,32 +100,126 @@ class TeamVoterTest extends TestCase
         $member->team = $otherTeam;
         $otherTeam->members->add($member);
 
-        $userWithPermission = new UserEntity()->setPermissions([PermissionEnum::TEAM_EDIT->value]);
+        // every verified player holds these (BZBB group VERIFIED)
+        $managePermissions = [
+            PermissionEnum::TEAM_CAPTAIN_EDIT->value,
+            PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value,
+            PermissionEnum::TEAM_CAPTAIN_DELETE->value,
+        ];
+        $userWithPermission = new UserEntity()->setPermissions($managePermissions);
+
+        $ownerWithPermission = new UserEntity()->setPermissions($managePermissions);
+        $ownerWithPermission->id = 50;
+        $teamOfOwnerWithPermission = new TeamEntity($ownerWithPermission);
+
+        $userWithEditAny = new UserEntity()->setPermissions([PermissionEnum::TEAM_ANY_EDIT->value]);
+        $userWithEditAny->id = 60;
+        $userWithDeleteAny = new UserEntity()->setPermissions([PermissionEnum::TEAM_ANY_DELETE->value]);
+        $userWithDeleteAny->id = 70;
+        $userWithDeactivateAny = new UserEntity()->setPermissions([PermissionEnum::TEAM_ANY_DEACTIVATE->value]);
+        $userWithDeactivateAny->id = 80;
+
+        $memberWithPermission = new UserEntity()->setPermissions($managePermissions);
+        $memberWithPermission->id = 40;
+        $memberWithPermission->team = $otherTeam;
+        $otherTeam->members->add($memberWithPermission);
 
         return [
             'admin can delete' => [
                 new UserEntity()->setRoles([PermissionEnum::ROLE_ADMIN->value]),
                 new TeamEntity(new UserEntity()),
-                PermissionEnum::TEAM_DELETE->value,
+                PermissionEnum::TEAM_CAPTAIN_DELETE->value,
                 VoterInterface::ACCESS_GRANTED,
             ],
-            'owner can deactivate' => [
+            'owner without permission cannot deactivate' => [
                 $owner,
                 $ownedTeam,
-                PermissionEnum::TEAM_DEACTIVATE->value,
+                PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'owner with permission can edit' => [
+                $ownerWithPermission,
+                $teamOfOwnerWithPermission,
+                PermissionEnum::TEAM_CAPTAIN_EDIT->value,
                 VoterInterface::ACCESS_GRANTED,
+            ],
+            'owner with permission can deactivate' => [
+                $ownerWithPermission,
+                $teamOfOwnerWithPermission,
+                PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'owner with permission can delete' => [
+                $ownerWithPermission,
+                $teamOfOwnerWithPermission,
+                PermissionEnum::TEAM_CAPTAIN_DELETE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'non-owner with edit-any permission can edit' => [
+                $userWithEditAny,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_EDIT->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'edit-any permission does not grant delete' => [
+                $userWithEditAny,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_DELETE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'non-owner with delete-any permission can delete' => [
+                $userWithDeleteAny,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_DELETE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'delete-any permission does not grant deactivate' => [
+                $userWithDeleteAny,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'non-owner with deactivate-any permission can deactivate' => [
+                $userWithDeactivateAny,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'delete-any permission does not grant edit' => [
+                $userWithDeleteAny,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_EDIT->value,
+                VoterInterface::ACCESS_DENIED,
             ],
             'non-owner without permission denied' => [
                 new UserEntity(),
                 $otherTeam,
-                PermissionEnum::TEAM_EDIT->value,
+                PermissionEnum::TEAM_CAPTAIN_EDIT->value,
                 VoterInterface::ACCESS_DENIED,
             ],
-            'non-owner with permission granted' => [
+            'non-owner with edit permission denied' => [
                 $userWithPermission,
                 $otherTeam,
-                PermissionEnum::TEAM_EDIT->value,
-                VoterInterface::ACCESS_GRANTED,
+                PermissionEnum::TEAM_CAPTAIN_EDIT->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'non-owner with deactivate permission denied' => [
+                $userWithPermission,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'non-owner with delete permission denied' => [
+                $userWithPermission,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_DELETE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'team member with permission cannot delete' => [
+                $memberWithPermission,
+                $otherTeam,
+                PermissionEnum::TEAM_CAPTAIN_DELETE->value,
+                VoterInterface::ACCESS_DENIED,
             ],
             'team member can view invitations' => [
                 $member,

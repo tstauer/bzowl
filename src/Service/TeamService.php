@@ -271,9 +271,9 @@ final readonly class TeamService
             $members,
             $teamEntity->isPubliclyJoinable,
             $this->hasMatches($teamEntity),
-            $this->security->isGranted(PermissionEnum::TEAM_EDIT->value, $teamEntity),
-            $this->security->isGranted(PermissionEnum::TEAM_DEACTIVATE->value, $teamEntity),
-            $this->security->isGranted(PermissionEnum::TEAM_DELETE->value, $teamEntity),
+            $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_EDIT->value, $teamEntity),
+            $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value, $teamEntity),
+            $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_DELETE->value, $teamEntity),
         );
     }
 

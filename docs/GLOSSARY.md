@@ -43,7 +43,7 @@ classes/fields may evolve.
 | **Theme** | A SCSS skin selectable by the user. Sources under `assets/styles/themes/`; selection persisted via `src/Subscriber/ThemeSubscriber.php` and `assets/controllers/theme_controller.js`. |
 | **Stimulus controller** | A small JS behavior class under `assets/controllers/`, attached to DOM via `data-controller=`. The frontend stack is Asset Mapper + Stimulus + Turbo. |
 | **Turbo Frame / Drive** | Hotwire-style progressive enhancement that lets server-rendered Twig pages feel SPA-like. Provided by Symfony UX Turbo. |
-| **Permission** | A capability name on `PermissionEnum` (e.g. `allow_team_edit`). Always referenced as `PermissionEnum::TEAM_EDIT->value` in `#[IsGranted]`. |
+| **Permission** | A capability name on `PermissionEnum` (e.g. `allow_team_captain_edit`). Always referenced as `PermissionEnum::TEAM_CAPTAIN_EDIT->value` in `#[IsGranted]`. |
 | **Role** | A Symfony security role (e.g. `ROLE_ADMIN`). Coarse-grained; per-object access is enforced by voters, not roles. |
 | **Anon permissions** | The whitelist of permissions granted to logged-out visitors. Configured in `config/services.yaml` under `$anonPermissions` and consumed by `AnonVoterTrait`. |
 | **Tech debt (BZFlag direct imports)** | Existing places where controllers/services import from `src/Integration/BZFlag/…` directly instead of through an application-owned interface. Documented as legacy in [AGENTS.md](../AGENTS.md). Do not add more. |

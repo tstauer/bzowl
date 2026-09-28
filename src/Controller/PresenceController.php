@@ -11,24 +11,33 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Presence heartbeat: assets/controllers/presence_controller.js sends a beacon
  * every minute while a logged-in player's tab is visible. Independent of page
  * caching — a cached page still runs the script.
+ *
+ * A beacon can outlive its page and arrive after a login switch with the old,
+ * already destroyed session cookie. So anonymous callers get a plain 401
+ * instead of the firewall's login redirect, and the response never carries a
+ * session cookie (see App\Subscriber\PresenceSessionCookieSubscriber), which
+ * would otherwise overwrite the browser's new session.
  */
 final class PresenceController extends AbstractController
 {
-    #[Route('/presence', name: 'app_presence_ping', methods: ['POST'])]
-    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    public const string ROUTE = 'app_presence_ping';
+
+    #[Route('/presence', name: self::ROUTE, methods: ['POST'])]
     public function ping(
         Request $request,
-        #[CurrentUser] UserEntity $user,
+        #[CurrentUser] ?UserEntity $user,
         UserPresenceRepository $presenceRepository,
     ): Response {
+        if ($user === null) {
+            return new Response(null, Response::HTTP_UNAUTHORIZED);
+        }
+
         // The endpoint can only mark the caller as online, so a forged request
         // could do little harm; still, only our own pages may send it.
         // SameSite session cookies cover older browsers without Fetch Metadata.

@@ -80,8 +80,8 @@ public function testVoterDecision(string $attribute, int $expected): void
 
 public static function permissionCases(): iterable
 {
-    yield 'can edit own team' => ['TEAM_EDIT', VoterInterface::ACCESS_GRANTED];
-    yield 'cannot delete other team' => ['TEAM_DELETE', VoterInterface::ACCESS_DENIED];
+    yield 'can edit own team' => ['TEAM_CAPTAIN_EDIT', VoterInterface::ACCESS_GRANTED];
+    yield 'cannot delete other team' => ['TEAM_CAPTAIN_DELETE', VoterInterface::ACCESS_DENIED];
 }
 ```
 

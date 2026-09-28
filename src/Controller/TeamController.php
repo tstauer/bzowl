@@ -118,7 +118,7 @@ final class TeamController extends AbstractController
     }
 
     #[Route('/teams/{id}/edit', name: 'app_team_edit')]
-    #[IsGranted(PermissionEnum::TEAM_EDIT->value, subject: 'teamEntity')]
+    #[IsGranted(PermissionEnum::TEAM_CAPTAIN_EDIT->value, subject: 'teamEntity')]
     public function edit(
         Request $request,
         TeamEntity $teamEntity,
@@ -153,7 +153,7 @@ final class TeamController extends AbstractController
     }
 
     #[Route('/teams/{id}/deactivate', name: 'app_team_deactivate')]
-    #[IsGranted(PermissionEnum::TEAM_DEACTIVATE->value, subject: 'teamEntity')]
+    #[IsGranted(PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value, subject: 'teamEntity')]
     public function deactivate(
         Request $request,
         TeamEntity $teamEntity,
@@ -183,7 +183,7 @@ final class TeamController extends AbstractController
     }
 
     #[Route('/teams/{id}/delete', name: 'app_team_delete')]
-    #[IsGranted(PermissionEnum::TEAM_DELETE->value, subject: 'teamEntity')]
+    #[IsGranted(PermissionEnum::TEAM_CAPTAIN_DELETE->value, subject: 'teamEntity')]
     public function delete(
         Request $request,
         TeamEntity $teamEntity,

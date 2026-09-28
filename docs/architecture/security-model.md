@@ -88,8 +88,12 @@ enum. Categories:
 | Category           | Permissions                                                            |
 |--------------------|------------------------------------------------------------------------|
 | **Server**         | `SERVER_ADD`, `SERVER_DELETE`, `SERVER_EDIT`, `SERVER_VIEW`             |
-| **Team**           | `TEAM_VIEW`, `TEAM_CREATE`, `TEAM_EDIT`, `TEAM_JOIN`, `TEAM_LEAVE`,   |
-|                    | `TEAM_DEACTIVATE`, `TEAM_DELETE`, `TEAM_REACTIVATE`                    |
+| **Team**           | `TEAM_VIEW`, `TEAM_CREATE`, `TEAM_JOIN`, `TEAM_LEAVE`,                 |
+|                    | `TEAM_REACTIVATE`                                                      |
+| **Team (captain)** | `TEAM_CAPTAIN_EDIT`, `TEAM_CAPTAIN_DEACTIVATE`, `TEAM_CAPTAIN_DELETE`, |
+|                    | `TEAM_CAPTAIN_REMOVE_MEMBER` -- only on the team the user captains     |
+| **Team (any)**     | `TEAM_ANY_EDIT`, `TEAM_ANY_DEACTIVATE`, `TEAM_ANY_DELETE` -- on every  |
+|                    | team                                                                   |
 | **Team Invitation**| `TEAM_INVITE_CREATE`, `TEAM_INVITATION_VIEW`,                          |
 |                    | `TEAM_INVITATION_ACCEPT`, `TEAM_INVITATION_DECLINE`,                   |
 |                    | `TEAM_INVITATION_REVOKE`                                               |

@@ -25,19 +25,24 @@ enum PermissionEnum: string
     // team permissions
     case TEAM_VIEW = 'allow_team_view';
     case TEAM_CREATE = 'allow_team_create';
-    case TEAM_EDIT = 'allow_team_edit';
     case TEAM_JOIN = 'allow_team_join';
     case TEAM_LEAVE = 'allow_team_leave';
-    case TEAM_DEACTIVATE = 'allow_team_deactivate';
-    case TEAM_DELETE = 'allow_team_delete';
     case TEAM_REACTIVATE = 'allow_team_reactivate';
     case TEAM_INVITE_CREATE = 'allow_team_invite_create';
     case TEAM_INVITATION_VIEW = 'allow_team_invitation_view';
     case TEAM_INVITATION_ACCEPT = 'allow_team_invitation_accept';
     case TEAM_INVITATION_DECLINE = 'allow_team_invitation_decline';
     case TEAM_INVITATION_REVOKE = 'allow_team_invitation_revoke';
-    // granted to the team captain only (and admins), never via BZBB groups
+    // on the team the user captains
+    case TEAM_CAPTAIN_EDIT = 'allow_team_captain_edit';
+    case TEAM_CAPTAIN_DEACTIVATE = 'allow_team_captain_deactivate';
+    case TEAM_CAPTAIN_DELETE = 'allow_team_captain_delete';
+    // the captain always may, the permission alone grants nothing
     case TEAM_CAPTAIN_REMOVE_MEMBER = 'allow_team_captain_remove_member';
+    // on every team
+    case TEAM_ANY_EDIT = 'allow_team_any_edit';
+    case TEAM_ANY_DEACTIVATE = 'allow_team_any_deactivate';
+    case TEAM_ANY_DELETE = 'allow_team_any_delete';
 
     // user permissions
     case USER_VIEW = 'allow_user_view';
