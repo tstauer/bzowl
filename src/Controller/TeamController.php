@@ -129,6 +129,9 @@ final class TeamController extends AbstractController
             throw $this->createNotFoundException('Team not found.');
         }
 
+        // the form maps a new captain onto the team, remember the current one
+        $previousCaptain = $teamEntity->owner;
+
         $form = $this->createForm(TeamEditType::class, $teamEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
@@ -141,7 +144,7 @@ final class TeamController extends AbstractController
                 $avatarManager->uploadAvatar($avatarFile, $teamEntity);
             }
 
-            $this->teamService->updateTeam($user, $form->getData());
+            $this->teamService->updateTeam($user, $form->getData(), $previousCaptain);
 
             return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
         }

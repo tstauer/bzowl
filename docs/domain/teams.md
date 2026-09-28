@@ -51,7 +51,10 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 
 - A user can only belong to ONE active team at a time.
 - A user cannot create a new team while already on a team.
-- Team owners (captains) cannot leave their own team.
+- Team owners (captains) cannot leave their own team. A team always has a captain from its
+  own roster: the captain hands the captaincy to another member with the "Captain" field
+  on the team edit page (`TeamEditType`, `NotNull` and limited to members), then leaves
+  as a plain member. Everyone involved except whoever made the change gets a private message.
 - Only the captain (or an admin) can remove ("Remove from team") another member. The
   captain can never be removed, and the removed member gets a private message from the
   remover. Legacy bz-owl called this "kick"; the UI avoids that word because `/kick` in
@@ -60,6 +63,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   which every verified player holds). Admins hold `TEAM_ANY_*` and can do this to every
   team. A captain without `TEAM_CAPTAIN_*` (for example an unverified member made
   captain) cannot manage the team.
+- The team description is optional on create and edit, as in legacy bz-owl (stored as `''`).
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
 - Only admins can reactivate deactivated teams.
@@ -75,7 +79,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - `getListViewData()` -- active teams for list display, sorted by current rating (derived from match history; equal ratings fall back to alphabetical)
 - `getViewData(TeamEntity, bool)` -- team detail view data; `score` is the team's latest match rating (default 1200 without matches), not the `bzowl_team.score` column
 - `createTeam(UserEntity $owner, TeamEntity)` -- creates team, assigns owner and membership
-- `updateTeam(UserEntity $editor, TeamEntity)` -- persists team edits
+- `updateTeam(UserEntity $editor, TeamEntity, ?UserEntity $previousCaptain)` -- persists team
+  edits; when the edit form changed the captain, dispatches `TeamCaptainChangedEvent`
 - `deactivateTeam(UserEntity $editor, TeamEntity)` -- soft-deletes team (has match history)
 - `deleteTeam(UserEntity $editor, TeamEntity)` -- hard-deletes team (no match history)
 - `joinTeam(UserEntity, TeamEntity)` -- adds user to team
@@ -102,6 +107,11 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
   roster is up to date on the redirect). `TeamMemberNotificationSubscriber`
   (`src/Subscriber/TeamMemberNotificationSubscriber.php`) sends the removed member a
   private message via `MessageService::createMessage()`, with the remover as sender.
+- `TeamCaptainChangedEvent` (`src/Event/TeamCaptainChangedEvent.php`) is dispatched
+  synchronously by `TeamService::updateTeam()` when the captain changed. The same
+  subscriber sends one private message from whoever made the change to the new and the
+  previous captain, leaving out the sender (a captain handing over only messages the new
+  captain; an admin messages both).
 
 ## Controller routes
 
@@ -178,6 +188,7 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Message/DeclineTeamInvitationMessage.php`
 - `src/Message/RevokeTeamInvitationMessage.php`
 - `src/Event/TeamMemberRemovedEvent.php`
+- `src/Event/TeamCaptainChangedEvent.php`
 - `src/Subscriber/TeamMemberNotificationSubscriber.php`
 
 ## See also

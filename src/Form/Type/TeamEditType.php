@@ -17,6 +17,7 @@ use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\NotNull;
 
 final class TeamEditType extends AbstractType
 {
@@ -35,10 +36,15 @@ final class TeamEditType extends AbstractType
 
         /** @var TeamEntity $team */
         $team = $options['data'];
+        // handing over the captaincy: a team always keeps a captain from its roster
         $builder->add('owner', EntityType::class, [
+            'label' => 'team.label.captain',
+            'help' => 'The previous captain stays on the team as a member.',
             'class' => UserEntity::class,
             'choice_label' => 'username',
-            'placeholder' => 'Select a captain',
+            'constraints' => [
+                new NotNull(message: 'A team must have a captain.'),
+            ],
             'query_builder' => function (EntityRepository $er) use ($team) {
                 return $er->createQueryBuilder('u')
                     ->where('u.team = :team')
@@ -62,7 +68,7 @@ final class TeamEditType extends AbstractType
                             'image/webp',
                         ],
                         mimeTypesMessage: 'Please upload a valid image (JPEG, PNG, WEBP)',
-                    )
+                    ),
                 ],
             ])
             ->add('removeAvatar', CheckboxType::class, [
@@ -73,6 +79,8 @@ final class TeamEditType extends AbstractType
             ->add('isPubliclyJoinable', CheckboxType::class)
             ->add('rawDescription', TextareaType::class, [
                 'attr' => ['maxlength' => 5000],
+                'required' => false,
+                'empty_data' => '',
                 'help' => 'Markdown formatting is supported: **bold**, *italic*, `code`, lists, headings, blockquotes, and images.',
             ]);
     }

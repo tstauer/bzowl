@@ -63,6 +63,8 @@ final class TeamCreateType extends AbstractType
             ->add('isPubliclyJoinable', CheckboxType::class)
             ->add('rawDescription', TextareaType::class, [
                 'attr' => ['maxlength' => 5000],
+                'required' => false,
+                'empty_data' => '',
                 'help' => 'Markdown formatting is supported: **bold**, *italic*, `code`, lists, headings, blockquotes, and images.',
             ]);
     }

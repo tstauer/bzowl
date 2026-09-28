@@ -7,6 +7,7 @@ namespace App\Tests\Service;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Event\TeamCaptainChangedEvent;
 use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
@@ -232,6 +233,51 @@ class TeamServiceTest extends TestCase
         } catch (\LogicException) {
             $this->assertSame($otherTeam, $outsider->team, 'The outsider keeps their own team');
         }
+    }
+
+    public function testUpdateTeamDispatchesEventWhenCaptainChanges(): void
+    {
+        $captain = new UserEntity();
+        $captain->id = 1;
+        $team = new TeamEntity($captain);
+        $team->members->add($captain);
+        $member = new UserEntity();
+        $member->id = 2;
+        $member->team = $team;
+        $team->members->add($member);
+
+        // the edit form has mapped the new captain onto the team
+        $team->owner = $member;
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->once())->method('flush');
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->once())
+            ->method('dispatch')
+            ->with($this->callback(static fn(TeamCaptainChangedEvent $event): bool =>
+                $event->team === $team
+                && $event->newCaptain === $member
+                && $event->previousCaptain === $captain
+                && $event->changedBy === $captain
+            ))
+            ->willReturnArgument(0);
+
+        $service = $this->buildService(entityManager: $entityManager, eventDispatcher: $eventDispatcher);
+        $service->updateTeam($captain, $team, $captain);
+    }
+
+    public function testUpdateTeamDispatchesNoEventWhenCaptainIsUnchanged(): void
+    {
+        $captain = new UserEntity();
+        $captain->id = 1;
+        $team = new TeamEntity($captain);
+        $team->members->add($captain);
+
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+
+        $service = $this->buildService(eventDispatcher: $eventDispatcher);
+        $service->updateTeam($captain, $team, $captain);
     }
 
     public function testGetViewDataRosterCarriesLocationAndLastLogin(): void

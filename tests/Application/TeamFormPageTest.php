@@ -8,6 +8,7 @@ use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -116,6 +117,53 @@ final class TeamFormPageTest extends WebTestCase
         $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
         self::assertCount(1, $cancelLink);
         self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
+    }
+
+    /**
+     * Legacy bz-owl stored whatever description was posted, empty included.
+     * Symfony fields are required by default, so the textarea carried the HTML
+     * required attribute and a team without a description could not be saved
+     * from the browser, not even to hand over its captaincy.
+     */
+    public function testTeamDescriptionIsOptionalOnCreateAndEdit(): void
+    {
+        $team = $this->persistTeamOwnedBy('teamleader');
+
+        $this->logInAsFixturePersona('teamleader');
+
+        $crawler = $this->client->request('GET', '/teams/create');
+        self::assertResponseIsSuccessful();
+        self::assertNull($crawler->filter('textarea#team_create_rawDescription')->attr('required'));
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
+        self::assertResponseIsSuccessful();
+        self::assertNull($crawler->filter('textarea#team_edit_rawDescription')->attr('required'));
+    }
+
+    /**
+     * Regression: an empty description reverse-transforms to null, which the
+     * non-nullable TeamEntity::$rawDescription rejected with a 500.
+     */
+    public function testTeamCanBeCreatedWithoutDescription(): void
+    {
+        $captain = $this->fixturePersona('teamleader');
+        $name = 'team-form-page-test-' . bin2hex(random_bytes(6));
+
+        $this->logInAsFixturePersona('teamleader');
+
+        $crawler = $this->client->request('GET', '/teams/create');
+        self::assertResponseIsSuccessful();
+
+        $form = $crawler->selectButton('Create team')->form();
+        $form['team_create[name]'] = $name;
+        $form['team_create[owner]']->select((string) $captain->id);
+        $form['team_create[rawDescription]'] = '';
+        $this->client->submit($form);
+
+        $team = static::getContainer()->get(TeamRepository::class)->findOneBy(['name' => $name]);
+        self::assertNotNull($team, 'The team must be created');
+        self::assertResponseRedirects(sprintf('/teams/%d/show', $team->id));
+        self::assertSame('', $team->rawDescription);
     }
 
     private function persistTeamOwnedBy(string $personaName): TeamEntity

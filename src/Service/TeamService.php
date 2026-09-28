@@ -9,6 +9,7 @@ use App\Dto\TeamViewData;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Event\TeamCaptainChangedEvent;
 use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
@@ -52,7 +53,10 @@ final readonly class TeamService
     }
 
 
-    public function updateTeam(UserInterface $user, TeamEntity $teamEntity): void
+    /**
+     * @param UserEntity|null $previousCaptain the captain before the edit form was submitted
+     */
+    public function updateTeam(UserInterface $user, TeamEntity $teamEntity, ?UserEntity $previousCaptain = null): void
     {
         $this->entityManager->persist($teamEntity);
         $this->entityManager->flush();
@@ -61,6 +65,24 @@ final readonly class TeamService
             'teamName' => $teamEntity->name,
             'userId' => $user instanceof UserEntity ? $user->id : null,
         ]);
+
+        $newCaptain = $teamEntity->owner;
+        if (!$previousCaptain || !$newCaptain || $newCaptain->id === $previousCaptain->id || !$user instanceof UserEntity) {
+            return;
+        }
+
+        $this->logger->notice('Captain of team {teamName} changed from {previousCaptainName} to {newCaptainName} by {actorName}', [
+            'teamName' => $teamEntity->name,
+            'teamId' => $teamEntity->id,
+            'previousCaptainName' => $previousCaptain->getUserIdentifier(),
+            'previousCaptainId' => $previousCaptain->id,
+            'newCaptainName' => $newCaptain->getUserIdentifier(),
+            'newCaptainId' => $newCaptain->id,
+            'actorName' => $user->getUserIdentifier(),
+            'actorId' => $user->id,
+        ]);
+
+        $this->eventDispatcher->dispatch(new TeamCaptainChangedEvent($teamEntity, $newCaptain, $previousCaptain, $user));
     }
 
     public function deactivateTeam(UserInterface $user, TeamEntity $teamEntity): void
