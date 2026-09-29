@@ -71,6 +71,50 @@ The project provides custom Twig functions:
 - `avatar_url(filename)` -- generates the URL for an avatar image
 - `theme_current()` -- returns the active theme name
 - `theme_choices()` -- returns all available theme values
+- `time_tag(date, style)` -- shows a date or time; see "Dates and times" below
+
+#### Dates and times
+
+Players arrange matches across time zones, so a misread time means a missed match.
+Show every date with `time_tag()` (`src/Twig/Extension/DateTimeExtension.php`),
+never with `|date` or `|format_datetime` (`tests/Twig/TemplateDateUsageTest.php`
+fails on them):
+
+```twig
+{{ time_tag(match.timestamp, 'datetime') }}
+```
+
+| Style | Server writes (UTC) | Viewer in Berlin sees | Use for |
+|---|---|---|---|
+| `full` (default) | Sat, 26 Sep 2026, 23:30 UTC | Sun, 27 Sep 2026, 01:30 UTC+2 | one moment: match played, message sent, last edited |
+| `datetime` | Sat 26 Sep 2026, 23:30 UTC | Sun 27 Sep, 01:30 UTC+2 | lists, above all of matches |
+| `short` | 26 Sep 2026 | 27 Sep | the day is enough: inbox, last login |
+| `month` | Sep 2026 | Sep 2026 | coarse: joined |
+
+- **Where the zone is shown:** every clock time carries its zone as UTC±n ("UTC",
+  "UTC+2", "UTC−4", "UTC+5:30", with a real minus sign), never an abbreviation
+  ("CST" is three different zones). Bare dates (`short`, `month`) and relative
+  times ("active 1 min ago") carry none: a relative time is the same in every
+  zone, and the footer names the zone of the page ("Times in Europe/Berlin
+  (UTC+2)"). A match list uses `datetime`, not `short`: players refer to matches by
+  day, and the clock time shows why a day may differ from UTC.
+- **Who converts:** the server always writes UTC, so the HTML is the same for every
+  visitor and can be cached (`src/Service/DateTimeFormatter.php`). The `when`
+  Stimulus controller shows it in the viewer's zone: the profile zone of a
+  logged-in player (`<html data-user-timezone>`), else the browser's
+  (`assets/lib/local_time.js`, `assets/controllers/when_controller.js`). Without
+  JavaScript the UTC text stays, labelled "UTC".
+- **The UTC time stays at hand:** hover, tap, or Enter on a converted date opens a
+  tooltip with the full UTC time; it is also part of the button text for screen
+  readers. Inside a link (a button there is invalid HTML) the date gets a `title`
+  instead. Viewers whose offset is zero get no tooltip.
+- **Emails** have no browser to convert them: write them with
+  `DateTimeFormatter::format()` in the recipient's profile zone (UTC when unset).
+- **Form input** of a time is in UTC and says so in its label; pin the field with
+  `model_timezone` and `view_timezone` set to `UTC` (`src/Form/Type/MatchEditType.php`).
+- Tests: `tests/Service/DateTimeFormatterTest.php` and
+  `tests/e2e/local_time.spec.ts` check day boundaries, daylight-saving switches,
+  and that no `<time>` shows a clock time without its zone.
 
 ### 5. Apply form theming (for forms)
 

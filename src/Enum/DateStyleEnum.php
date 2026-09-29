@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enum;
+
+/**
+ * How much of a date the UI shows. Always day first ("Sat, 26 Sep 2026, 19:30 UTC"),
+ * never "Sep 26" or ISO. The same styles exist in assets/lib/local_time.js, which
+ * turns the UTC text into the viewer's local time; keep both in step.
+ */
+enum DateStyleEnum: string
+{
+    // "Sat, 26 Sep 2026, 19:30 UTC" – a single moment: match played, message sent.
+    case FULL = 'full';
+    // "Sat 26 Sep 2026, 19:30 UTC" – compact for lists. The browser drops the year
+    // when it is the viewer's current year.
+    case DATETIME = 'datetime';
+    // "26 Sep 2026" – the day is enough. The browser drops the current year, too.
+    case SHORT = 'short';
+    // "Mar 2019" – coarse, e.g. when a player joined.
+    case MONTH = 'month';
+
+    /** PHP date() pattern, without the time zone label. */
+    public function pattern(): string
+    {
+        return match ($this) {
+            self::FULL => 'D, j M Y, H:i',
+            self::DATETIME => 'D j M Y, H:i',
+            self::SHORT => 'j M Y',
+            self::MONTH => 'M Y',
+        };
+    }
+
+    /** A time of day is only meaningful together with its time zone label. */
+    public function hasTime(): bool
+    {
+        return match ($this) {
+            self::FULL, self::DATETIME => true,
+            self::SHORT, self::MONTH => false,
+        };
+    }
+}

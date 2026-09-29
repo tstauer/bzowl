@@ -147,9 +147,18 @@ is pursued at the configuration level, not by abstraction.
   ("Scores level"): the phrase describes the scoreline, not team strength, so it stays
   accurate when ELO moves unequally after a draw — and no count/plural variant is needed.
   Pinned by `MatchShowPageTest` (3-team draw) and `match_show.spec.ts` (2-team fixture).
-- [ ] Time display is intentionally UTC (players are spread across time zones). The
-  `<time datetime="…">` attribute in `templates/pages/match/_match.html.twig` is the hook for an
-  optional client-side conversion to the browser's time zone (Stimulus controller).
+- [x] **Show times in the viewer's time zone.** (2026-09)
+  Was: time display intentionally UTC, with the `<time datetime="…">` attribute as the hook for
+  a client-side conversion. Done for every date on the site, not only the match page: templates
+  write UTC through `time_tag()` (`src/Twig/Extension/DateTimeExtension.php`,
+  `src/Service/DateTimeFormatter.php`), so the HTML stays the same for every visitor (cacheable);
+  `assets/controllers/when_controller.js` shows it in the profile zone of a logged-in player,
+  else the browser's, with the UTC time in a tooltip on hover or tap. Every clock time carries
+  its zone as UTC±n; the footer names the page's zone; the match form stays UTC and says so.
+  Rules in `docs/patterns/add-twig-template.md` ("Dates and times"). Pinned by
+  `DateTimeFormatterTest`, `TemplateDateUsageTest`, `LayoutTimezoneTest`, `MatchEditTypeTest`,
+  `ServerListPageTest`, and `tests/e2e/local_time.spec.ts` (day boundaries, daylight-saving
+  switches, and no clock time without its zone in Berlin, New York, and UTC).
 - [x] The E2E test `tests/e2e/match_show.spec.ts` only exercises the draw branch if the fixture
   match happens to be a draw; consider a dedicated fixture match with a draw score. (2026-09)
   Done: `DemoDataStory` seeds `Draw Team A/B` (5:5, no editor) and `Win Team A/B` (7:2, with

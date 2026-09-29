@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ theme_current()|escape('html_attr') }}">
+{# data-user-timezone: a logged-in player's profile zone wins over the browser's
+   (assets/lib/local_time.js). Pages for logged-in players are never shared from a
+   cache, so this per-user attribute is fine; everything else stays the same for all. #}
+<html lang="en" data-theme="{{ theme_current()|escape('html_attr') }}"
+      {%- if app.user and app.user.timezone %} data-user-timezone="{{ app.user.timezone|escape('html_attr') }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -89,6 +93,15 @@
 
     <footer class="site-footer">
         <div class="container">
+            {# The zone every converted time on the page is shown in. The server says
+               UTC (true without JavaScript); the timezone controller names the
+               viewer's zone. #}
+            <p class="site-footer__timezone">
+                {{ 'common.label.times_in'|trans }} <span data-controller="timezone">UTC</span>
+                {%- if app.user and is_granted(enum('App\\Enum\\PermissionEnum').USER_EDIT.value, app.user) %}
+                    · <a href="{{ path('app_user_edit', {id: app.user.id}) }}">{{ 'common.action.change'|trans }}</a>
+                {%- endif %}
+            </p>
             {% block theme %}
                 {{ include('components/theme_switcher.html.twig') }}
             {% endblock %}

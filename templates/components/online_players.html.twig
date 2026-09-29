@@ -22,7 +22,7 @@
                         <a class="online-player__name" href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
                         <span class="online-player__meta">
                             {{ user.teamName ?? 'player.label.no_team'|trans }} ·
-                            <time datetime="{{ online.lastSeenAt|date('c') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
+                            <time datetime="{{ online.lastSeenAt|date('c', 'UTC') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
                         </span>
                     </span>
                 </li>

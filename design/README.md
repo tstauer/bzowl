@@ -67,7 +67,7 @@ das Theme allein kann sie nicht herstellen.
 | 9 | Nachrichten: Ungelesen in Worten, Empfänger als Chips, Thread | teilweise |
 | 10 | Startseite aus CMS-Blöcken mit Widgets | offen (fester Hero ist drin) |
 | 11 | Seitenkopf mit `<h1>` und Einleitung auf jeder Liste (Teams, Matches, Players) | offen – heute fehlt dort das `<h1>` |
-| 12 | Ein Datumsformat (Tag zuerst) über einen gemeinsamen Twig-Filter | offen |
+| 12 | Ein Datumsformat (Tag zuerst) über einen gemeinsamen Twig-Filter | erledigt (`time_tag()`, Anzeige in der Zeitzone des Betrachters, UTC±n) |
 
 ## Herkunft
 

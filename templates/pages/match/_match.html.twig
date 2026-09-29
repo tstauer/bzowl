@@ -91,12 +91,8 @@
         <div class="match-summary__fact">
             <dt>{{ 'match.label.when'|trans }}</dt>
             <dd>
-                {# Shown in UTC on purpose: players are spread across time zones.
-                   The machine-readable datetime attribute is the hook for a later client-side conversion. #}
-                <time datetime="{{ match.timestamp|date('c', 'UTC') }}">
-                    {{ match.timestamp|format_datetime('long', 'none', timezone='UTC') }}
-                    <small>{{ match.timestamp|date('H:i', 'UTC') }} UTC</small>
-                </time>
+                {# UTC from the server; the browser shows the viewer's time with the UTC time on hover or tap. #}
+                {{ time_tag(match.timestamp, 'full') }}
             </dd>
         </div>
         <div class="match-summary__fact">
@@ -179,5 +175,5 @@
    client-side conversion; the display stays in UTC like the "when" fact. #}
 {% if match.lastModifiedBy is not null %}
     {# Deliberately one line: the note reads as a single sentence, no stray whitespace. #}
-    <p class="match-note">{{ 'match.label.last_edited_by'|trans }} <a href="{{ path('app_user_show', {id: match.lastModifiedBy.id}) }}">{{ match.lastModifiedBy.name }}</a>{% if match.lastModifiedAt is not null %} &middot; <time datetime="{{ match.lastModifiedAt|date('c', 'UTC') }}">{{ match.lastModifiedAt|format_datetime('medium', 'none', timezone='UTC') }}, {{ match.lastModifiedAt|date('H:i', 'UTC') }} UTC</time>{% endif %}</p>
+    <p class="match-note">{{ 'match.label.last_edited_by'|trans }} <a href="{{ path('app_user_show', {id: match.lastModifiedBy.id}) }}">{{ match.lastModifiedBy.name }}</a>{% if match.lastModifiedAt is not null %} &middot; {{ time_tag(match.lastModifiedAt, 'full') }}{% endif %}</p>
 {% endif %}

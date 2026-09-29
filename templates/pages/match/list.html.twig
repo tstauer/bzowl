@@ -25,7 +25,7 @@
                     <tr>
                         {# Table convention (like team/user lists): the row's identifier —
                            here the timestamp — links to the detail page; no View button. #}
-                        <td data-label="Date"><a href="{{ path('app_match_show', {'id': match.id}) }}">{{ match.timestamp|date('Y-m-d H:i') }}</a></td>
+                        <td data-label="Date"><a href="{{ path('app_match_show', {'id': match.id}) }}">{{ time_tag(match.timestamp, 'datetime') }}</a></td>
                         <td data-label="Teams">
                             {% for result in match.matchResults %}
                                 <a href="{{ path('app_team_show', {'id': result.teamId}) }}">

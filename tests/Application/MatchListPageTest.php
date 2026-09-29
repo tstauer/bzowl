@@ -67,7 +67,7 @@ final class MatchListPageTest extends WebTestCase
     }
 
     /**
-     * @return array<string, string> match show URL => listed "Y-m-d H:i" timestamp, in list order
+     * @return array<string, string> match show URL => the listed moment (UTC, ISO 8601), in list order
      */
     private function listedMatches(KernelBrowser $client, int $page): array
     {
@@ -77,7 +77,8 @@ final class MatchListPageTest extends WebTestCase
         $matches = [];
         $crawler->filter('table tbody td[data-label="Date"] a')->each(
             static function ($link) use (&$matches): void {
-                $matches[$link->attr('href')] = $link->text();
+                // All in UTC with the same offset, so string order is time order.
+                $matches[$link->attr('href')] = $link->filter('time')->attr('datetime');
             },
         );
 

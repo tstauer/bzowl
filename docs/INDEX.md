@@ -60,6 +60,7 @@ Use this sequence for agentic coding tasks:
 | Add frontend interactivity (JS)           | [patterns/add-stimulus-controller.md](patterns/add-stimulus-controller.md), [infrastructure/frontend-stack.md](infrastructure/frontend-stack.md) |
 | Add or modify a theme                     | [patterns/add-scss-theme.md](patterns/add-scss-theme.md)                  |
 | Change UI, templates, or components       | [design/daylight.md](design/daylight.md) (design rules), [patterns/add-twig-template.md](patterns/add-twig-template.md) |
+| Show a date or time                       | [patterns/add-twig-template.md](patterns/add-twig-template.md#dates-and-times) |
 | Change theme switching behavior           | `assets/controllers/theme_controller.js` + `src/Subscriber/ThemeSubscriber.php` |
 | Write or run tests                        | [patterns/add-test.md](patterns/add-test.md), [infrastructure/testing-guide.md](infrastructure/testing-guide.md) |
 | Add a translation string                  | [patterns/add-translation.md](patterns/add-translation.md)                |

@@ -73,7 +73,10 @@ public DateTimeImmutable $createdAt;
 - Query parameters are not inferred from the column: pass the type explicitly
   whenever a date is compared in DQL, e.g.
   `->setParameter('since', $since, Types::DATETIME_UTC_IMMUTABLE)`.
-- Convert to a viewer's timezone only for display or form input.
+- Convert to a viewer's timezone only for display: pages carry UTC and the
+  browser converts it (`time_tag()`, see
+  [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times)).
+  Form input stays in UTC and says so.
 - Guarded by `tests/Entity/DateTimeMappingTest.php`.
 
 ### Collections

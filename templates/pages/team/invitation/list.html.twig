@@ -34,8 +34,8 @@
                                         {{ invitation.inviter.username }}
                                     </a>
                                 </td>
-                                <td>{{ invitation.createdAt|date('Y-m-d H:i') }}</td>
-                                <td>{{ invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                                <td>{{ time_tag(invitation.createdAt, 'datetime') }}</td>
+                                <td>{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
                                 <td>
                                     <div class="flex gap-2">
                                         <form method="post" action="{{ path('app_team_invitation_accept', {id: invitation.id}) }}">
@@ -85,8 +85,8 @@
                                         {{ invitation.invitedUser.username }}
                                     </a>
                                 </td>
-                                <td>{{ invitation.createdAt|date('Y-m-d H:i') }}</td>
-                                <td>{{ invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                                <td>{{ time_tag(invitation.createdAt, 'datetime') }}</td>
+                                <td>{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
                                 <td>
                                     <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('revoke' ~ invitation.id) }}">

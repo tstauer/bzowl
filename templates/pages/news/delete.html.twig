@@ -19,7 +19,7 @@
                 </div>
                 <div class="card__footer">
                     <small class="text-muted">
-                        {{ 'news.label.posted_by'|trans({'author': entry.authorName, 'date': entry.createdAt|date('Y-m-d H:i')}) }}
+                        {{ 'news.label.posted_by'|trans({'author': entry.authorName|e, 'date': time_tag(entry.createdAt, 'full')})|raw }}
                     </small>
                 </div>
             </article>

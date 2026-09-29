@@ -36,7 +36,7 @@
                         <td data-label="Owner">{{ server.owner }}</td>
                         <td data-label="Server">{{ server.host }}:{{ server.port }}</td>
                         <td data-label="Players">{{ server.currentPlayers }}</td>
-                        <td data-label="Last Update">{{ server.lastPlayerUpdate ?? 'Never' }}</td>
+                        <td data-label="Last Update">{{ server.lastPlayerUpdate ? time_tag(server.lastPlayerUpdate, 'datetime') : 'common.label.never'|trans }}</td>
                         {% if canEdit or canDelete %}
                             <td data-label="Actions">
                                 <div class="table__actions">

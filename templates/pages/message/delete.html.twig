@@ -17,7 +17,7 @@
                 <div class="card__footer">
                     <small class="text-muted">
                         {{ 'common.label.from'|trans }} {{ message.sender.username }} ·
-                        <time datetime="{{ message.sentAt|date('c') }}">{{ message.sentAt|date('Y-m-d H:i') }}</time>
+                        {{ time_tag(message.sentAt, 'full') }}
                     </small>
                 </div>
             </article>

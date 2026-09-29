@@ -20,7 +20,7 @@ and the mockup disagree, this file wins; update the mockup afterwards.
 | Legibility before style | At least 17 px body text (18 px from `md`), 1.6 line height, small print not below 14 px, 44–48 px touch targets. Reading text stops at 65 characters. |
 | Mono digits for compared numbers | Ratings, scores, activity, ranks use Atkinson Hyperlegible Mono. Times and dates do not. |
 | Status in words | Unread is a "New" label, the winner is "Winner", errors name the field and the fix. Colour and icons only reinforce. Rating changes carry arrow, sign, and colour together. |
-| Dates day first | "Sat, 26 Sep 2026, 19:30 UTC", short "26 Sep" — everywhere the same, never "Sep 26" or ISO in the UI. |
+| Dates day first, in the viewer's zone | "Sun, 27 Sep 2026, 01:30 UTC+2", short "27 Sep" — everywhere the same, never "Sep 26" or ISO in the UI. Every clock time carries its zone as UTC±n ("UTC", "UTC+2", "UTC−4", "UTC+5:30"); relative times ("1 min ago") and bare dates do not. The UTC time is one hover or tap away. Details: [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times). |
 | Cards only for things | A match, a message, a widget, a form section may be a card. Lists and tables are one surface with rows — no stripes. |
 | Tints only for status | Light background tints exist only for notices (info, success, warning, error) and selection, never as decoration. |
 

@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service;
+
+use App\Enum\DateStyleEnum;
+use App\Service\DateTimeFormatter;
+use App\Tests\Repository\DefaultTimezoneTrait;
+use DateTimeImmutable;
+use DateTimeZone;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A wrong time in a match arrangement means a missed match, so every expectation
+ * below is written out by hand instead of being computed the way the code does.
+ * The same moments are checked in the browser by tests/e2e/local_time.spec.ts.
+ */
+final class DateTimeFormatterTest extends TestCase
+{
+    use DefaultTimezoneTrait;
+
+    // U+2212, the minus the UI uses for negative offsets (and rating changes).
+    private const string MINUS = "\u{2212}";
+
+    private DateTimeFormatter $formatter;
+
+    protected function setUp(): void
+    {
+        $this->formatter = new DateTimeFormatter();
+    }
+
+    /** @return iterable<string, array{DateStyleEnum, string}> */
+    public static function webStyles(): iterable
+    {
+        yield 'full' => [DateStyleEnum::FULL, 'Sat, 26 Sep 2026, 23:30 UTC'];
+        yield 'datetime' => [DateStyleEnum::DATETIME, 'Sat 26 Sep 2026, 23:30 UTC'];
+        yield 'short, no zone without a clock time' => [DateStyleEnum::SHORT, '26 Sep 2026'];
+        yield 'month' => [DateStyleEnum::MONTH, 'Sep 2026'];
+    }
+
+    #[DataProvider('webStyles')]
+    public function testWebPagesGetUtcDayFirst(DateStyleEnum $style, string $expected): void
+    {
+        self::assertSame($expected, $this->formatter->format($this->lateSaturdayUtc(), $style));
+    }
+
+    /**
+     * 23:30 UTC on a Saturday is already Sunday east of UTC: the day must move
+     * together with the clock, never on its own.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function viewerZones(): iterable
+    {
+        yield 'Berlin, summer time: next day' => ['Europe/Berlin', 'Sun, 27 Sep 2026, 01:30 UTC+2'];
+        yield 'New York: same day, negative offset' => ['America/New_York', 'Sat, 26 Sep 2026, 19:30 UTC' . self::MINUS . '4'];
+        yield 'Tokyo' => ['Asia/Tokyo', 'Sun, 27 Sep 2026, 08:30 UTC+9'];
+        yield 'Kolkata: half-hour offset' => ['Asia/Kolkata', 'Sun, 27 Sep 2026, 05:00 UTC+5:30'];
+        yield "St. John's: negative half-hour offset" => ['America/St_Johns', 'Sat, 26 Sep 2026, 21:00 UTC' . self::MINUS . '2:30'];
+        yield 'Kiritimati: UTC+14, next day' => ['Pacific/Kiritimati', 'Sun, 27 Sep 2026, 13:30 UTC+14'];
+        yield 'Etc/UTC is UTC' => ['Etc/UTC', 'Sat, 26 Sep 2026, 23:30 UTC'];
+    }
+
+    #[DataProvider('viewerZones')]
+    public function testEveryClockTimeCarriesTheOffsetOfItsZone(string $zone, string $expected): void
+    {
+        self::assertSame($expected, $this->formatter->format($this->lateSaturdayUtc(), DateStyleEnum::FULL, $zone));
+    }
+
+    /**
+     * When summer time ends, Berlin shows 02:30 twice. Only the offset tells the
+     * two moments apart, which is why it is always printed.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function daylightSavingSwitches(): iterable
+    {
+        yield 'Berlin, autumn: first 02:30' => ['2026-10-25T00:30:00Z', 'Europe/Berlin', 'Sun, 25 Oct 2026, 02:30 UTC+2'];
+        yield 'Berlin, autumn: second 02:30' => ['2026-10-25T01:30:00Z', 'Europe/Berlin', 'Sun, 25 Oct 2026, 02:30 UTC+1'];
+        yield 'Berlin, spring: last minute before the gap' => ['2026-03-29T00:59:00Z', 'Europe/Berlin', 'Sun, 29 Mar 2026, 01:59 UTC+1'];
+        yield 'Berlin, spring: 02:00 does not exist' => ['2026-03-29T01:00:00Z', 'Europe/Berlin', 'Sun, 29 Mar 2026, 03:00 UTC+2'];
+        yield 'New York, autumn: first 01:30' => ['2026-11-01T05:30:00Z', 'America/New_York', 'Sun, 1 Nov 2026, 01:30 UTC' . self::MINUS . '4'];
+        yield 'New York, autumn: second 01:30' => ['2026-11-01T06:30:00Z', 'America/New_York', 'Sun, 1 Nov 2026, 01:30 UTC' . self::MINUS . '5'];
+        yield 'London, winter: zero offset reads UTC' => ['2026-12-01T12:00:00Z', 'Europe/London', 'Tue, 1 Dec 2026, 12:00 UTC'];
+        yield 'London, summer' => ['2026-07-01T12:00:00Z', 'Europe/London', 'Wed, 1 Jul 2026, 13:00 UTC+1'];
+    }
+
+    #[DataProvider('daylightSavingSwitches')]
+    public function testDaylightSavingSwitchesKeepEveryMomentDistinct(string $utc, string $zone, string $expected): void
+    {
+        self::assertSame($expected, $this->formatter->format(new DateTimeImmutable($utc), DateStyleEnum::FULL, $zone));
+    }
+
+    public function testNewYearsEveMovesTheYearTogetherWithTheDay(): void
+    {
+        $value = new DateTimeImmutable('2026-12-31T23:30:00Z');
+
+        self::assertSame('31 Dec 2026', $this->formatter->format($value, DateStyleEnum::SHORT));
+        self::assertSame('1 Jan 2027', $this->formatter->format($value, DateStyleEnum::SHORT, 'Europe/Berlin'));
+        self::assertSame('Jan 2027', $this->formatter->format($value, DateStyleEnum::MONTH, 'Europe/Berlin'));
+    }
+
+    public function testTheZoneOfTheInputObjectDoesNotLeakIntoTheOutput(): void
+    {
+        // The same moment as lateSaturdayUtc(), created as Berlin wall-clock time.
+        $berlin = new DateTimeImmutable('2026-09-27 01:30:00', new DateTimeZone('Europe/Berlin'));
+
+        self::assertSame('Sat, 26 Sep 2026, 23:30 UTC', $this->formatter->format($berlin, DateStyleEnum::FULL));
+        self::assertSame('2026-09-26T23:30:00+00:00', $this->formatter->isoUtc($berlin));
+    }
+
+    public function testThePhpDefaultTimezoneDoesNotMatter(): void
+    {
+        $this->useDefaultTimezone(self::FAR_FROM_UTC);
+
+        self::assertSame('Sat, 26 Sep 2026, 23:30 UTC', $this->formatter->format($this->lateSaturdayUtc(), DateStyleEnum::FULL));
+        self::assertSame('2026-09-26T23:30:00+00:00', $this->formatter->isoUtc($this->lateSaturdayUtc()));
+    }
+
+    /** @return iterable<string, array{string|null}> */
+    public static function unusableZones(): iterable
+    {
+        yield 'no profile zone' => [null];
+        yield 'empty' => [''];
+        yield 'unknown name' => ['Mars/Olympus_Mons'];
+    }
+
+    #[DataProvider('unusableZones')]
+    public function testUnusableZonesFallBackToLabelledUtc(?string $zone): void
+    {
+        self::assertSame(
+            'Sat, 26 Sep 2026, 23:30 UTC',
+            $this->formatter->format($this->lateSaturdayUtc(), DateStyleEnum::FULL, $zone),
+        );
+    }
+
+    public function testOnlyStylesWithAClockTimeCarryAZone(): void
+    {
+        foreach (DateStyleEnum::cases() as $style) {
+            $text = $this->formatter->format($this->lateSaturdayUtc(), $style, 'Europe/Berlin');
+            $hasClock = preg_match('/\d{2}:\d{2}/', $text) === 1;
+
+            self::assertSame($style->hasTime(), $hasClock, $style->value);
+            self::assertSame($hasClock, str_contains($text, 'UTC'), $style->value . ': ' . $text);
+        }
+    }
+
+    private function lateSaturdayUtc(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('2026-09-26T23:30:00Z');
+    }
+}

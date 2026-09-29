@@ -31,8 +31,7 @@
                     {{ 'match.label.team_count'|trans({count: teamCount}) }}<span aria-hidden="true"> · </span>
                 {%- endif -%}
                 {{- ('match.type.' ~ match.type.value)|trans }}<span aria-hidden="true"> · </span>
-                {#- One line: whitespace inside <time> would show up in its text. -#}
-                <time datetime="{{ match.timestamp|date('c', 'UTC') }}">{{ match.timestamp|format_datetime('medium', 'none', timezone='UTC') }}, {{ match.timestamp|date('H:i', 'UTC') }} UTC</time><span aria-hidden="true"> · </span>
+                {{- time_tag(match.timestamp, 'full') }}<span aria-hidden="true"> · </span>
                 {%- if match.duration.h > 0 -%}
                     {{ 'match.label.duration_hours_minutes'|trans({hours: match.duration.h, minutes: match.duration.i}) }}
                 {%- else -%}

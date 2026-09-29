@@ -1,0 +1,127 @@
+/*
+ * Turns UTC instants into the viewer's local time, day first.
+ *
+ * The server writes every date in UTC (src/Service/DateTimeFormatter.php), so the
+ * HTML is the same for all visitors and can be cached. This module writes the same
+ * styles in the viewer's zone. Keep both in step:
+ *
+ *   full      "Sun, 27 Sep 2026, 01:30 UTC+2"
+ *   datetime  "Sun 27 Sep, 01:30 UTC+2"   (year only when it is not this year)
+ *   short     "27 Sep"                    (year only when it is not this year)
+ *   month     "Sep 2026"
+ *
+ * Every clock time carries its zone as UTC±n ("UTC", "UTC+2", "UTC−4", "UTC+5:30"),
+ * never an abbreviation: "CST" can mean China, Cuba, or Central Standard Time. The
+ * minus is U+2212, like the rating changes.
+ */
+
+// Names that all mean UTC itself.
+const UTC_NAMES = /^(?:Etc\/)?(?:UTC|UCT|Universal|Zulu|Greenwich|GMT(?:[+-]?0)?)$/;
+
+export function isUtc(zone) {
+    return UTC_NAMES.test(zone);
+}
+
+export function isValidZone(zone) {
+    try {
+        new Intl.DateTimeFormat('en-US', { timeZone: zone });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * The zone to show times in: the one a logged-in player chose in their profile
+ * (<html data-user-timezone>), else the browser's, else UTC.
+ */
+export function viewerTimeZone(root = document.documentElement) {
+    let browserZone;
+    try {
+        browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+        browserZone = undefined;
+    }
+
+    for (const zone of [root.dataset.userTimezone, browserZone]) {
+        if (zone && isValidZone(zone)) {
+            return zone;
+        }
+    }
+
+    return 'UTC';
+}
+
+const formatters = new Map();
+
+// Every part of one moment in one zone, e.g. { weekday: 'Sun', day: '27', ... }.
+// en-US spells months and weekdays like PHP ("Sep", not the British "Sept").
+function partsOf(date, zone) {
+    let formatter = formatters.get(zone);
+    if (!formatter) {
+        formatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: zone,
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+            timeZoneName: 'shortOffset',
+        });
+        formatters.set(zone, formatter);
+    }
+
+    const parts = {};
+    for (const { type, value } of formatter.formatToParts(date)) {
+        parts[type] = value;
+    }
+
+    // Some engines wrote midnight as "24"; always two digits, 00 to 23.
+    parts.hour = parts.hour === '24' ? '00' : parts.hour.padStart(2, '0');
+    parts.minute = parts.minute.padStart(2, '0');
+
+    return parts;
+}
+
+/**
+ * The zone's offset at that moment as UTC±n: "UTC+2" in a Berlin summer, "UTC+1" in
+ * its winter, and plain "UTC" whenever the offset is zero.
+ */
+export function zoneLabel(zone, date = new Date()) {
+    // The browser writes "GMT", "GMT+2", "GMT-4", or "GMT+5:30".
+    const offset = partsOf(date, zone).timeZoneName.replace(/^GMT/, '');
+    if (offset === '' || /^[+\-\u2212]0(?::00)?$/.test(offset)) {
+        return 'UTC';
+    }
+
+    return `UTC${offset.replace('-', '\u2212')}`;
+}
+
+/**
+ * @param {Date} date the moment to show
+ * @param {string} style full, datetime, short, or month
+ * @param {string} zone an IANA zone such as "Europe/Berlin"
+ * @param {Date} now decides whether the year is needed – in the viewer's zone,
+ *                   so a date on 1 January is "this year" by the viewer's calendar
+ * @returns {string|null} null for an unknown style
+ */
+export function formatLocal(date, style, zone, now = new Date()) {
+    const p = partsOf(date, zone);
+    const year = p.year !== partsOf(now, zone).year ? ` ${p.year}` : '';
+    const time = `${p.hour}:${p.minute} ${zoneLabel(zone, date)}`;
+
+    switch (style) {
+        case 'full':
+            return `${p.weekday}, ${p.day} ${p.month} ${p.year}, ${time}`;
+        case 'datetime':
+            return `${p.weekday} ${p.day} ${p.month}${year}, ${time}`;
+        case 'short':
+            return `${p.day} ${p.month}${year}`;
+        case 'month':
+            return `${p.month} ${p.year}`;
+        default:
+            return null;
+    }
+}

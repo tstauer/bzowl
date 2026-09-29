@@ -51,10 +51,11 @@ class MatchShowPageTest extends WebTestCase
         $factLabels = $crawler->filter('.match-summary__fact dt')->each(static fn(Crawler $dt): string => trim($dt->text()));
         $this->assertSame(['When', 'Duration'], $factLabels);
 
-        // Times stay in UTC on purpose (players are spread across time zones).
+        // The server writes UTC, labelled as such; the browser converts it for the viewer.
         $time = $crawler->filter('.match-summary__fact time')->first();
         $this->assertSame($match->timestamp->setTimezone(new DateTimeZone('UTC'))->format('c'), $time->attr('datetime'));
-        $this->assertStringEndsWith('UTC', trim($time->filter('small')->text()));
+        $this->assertSame('when', $time->attr('data-controller'));
+        $this->assertStringEndsWith(' UTC', trim($time->text()));
 
         // The "Last edited" footnote appears exactly when the match knows its editor,
         // and lives below the results card, not inside the summary facts.
@@ -172,7 +173,7 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame('Fay PLC vs Howe-Ernser', trim($crawler->filter('title')->text()));
         $this->assertSame('Fay PLC vs Howe-Ernser', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
         // Type · date and time (UTC) · duration; the number lives in the breadcrumb.
-        $this->assertSame('Official match · Jul 15, 2026, 15:01 UTC · 21 minutes', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertSame('Official match · Wed, 15 Jul 2026, 15:01 UTC · 21 minutes', trim($crawler->filter('.match-head__eyebrow')->text()));
 
         $this->assertSame('Winner', trim($crawler->filter('.match-summary__label')->text()));
         $this->assertSame('Fay PLC', trim($crawler->filter('.match-summary__name')->text()));
@@ -184,7 +185,7 @@ class MatchShowPageTest extends WebTestCase
         // Local time zone of the value is irrelevant – output is normalised to UTC.
         $time = $crawler->filter('.match-summary__fact time');
         $this->assertSame('2026-07-15T15:01:38+00:00', $time->attr('datetime'));
-        $this->assertSame('15:01 UTC', trim($time->filter('small')->text()));
+        $this->assertSame('Wed, 15 Jul 2026, 15:01 UTC', trim($time->text()));
         $this->assertSame('21 minutes', trim($crawler->filter('.match-summary__fact dd')->last()->text()));
 
         $rows = $crawler->filter('table.match-results tbody tr');
@@ -212,7 +213,7 @@ class MatchShowPageTest extends WebTestCase
 
         $this->assertSame('Match #99', trim($crawler->filter('title')->text()));
         $this->assertSame('Match #99', trim($crawler->filter('h1')->text()));
-        $this->assertSame('4 teams · Official match · Jul 15, 2026, 17:01 UTC · 1h 5m', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertSame('4 teams · Official match · Wed, 15 Jul 2026, 17:01 UTC · 1h 5m', trim($crawler->filter('.match-head__eyebrow')->text()));
 
         $this->assertSame('Winners (shared)', trim($crawler->filter('.match-summary__label')->text()));
         $this->assertSame('Bravo & Delta', preg_replace('/\s+/', ' ', trim($crawler->filter('.match-summary__name')->text())));
@@ -280,12 +281,10 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame('/users/7/show', $link->attr('href'));
 
         // Local time zone of the value is irrelevant – output is normalised to UTC,
-        // rendered in the compact (medium) date format of a footnote.
+        // day first, and says so; the browser converts it for the viewer.
         $time = $note->filter('time');
         $this->assertSame('2026-07-16T08:30:00+00:00', $time->attr('datetime'));
-        $timeText = preg_replace('/\s+/', ' ', trim($time->text()));
-        $this->assertStringContainsString('Jul 16, 2026', $timeText);
-        $this->assertStringEndsWith('08:30 UTC', $timeText);
+        $this->assertSame('Thu, 16 Jul 2026, 08:30 UTC', trim($time->text()));
     }
 
     public function testLastEditedFootnoteIsHiddenForMatchesWithoutEditor(): void

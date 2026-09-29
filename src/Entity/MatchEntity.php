@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Enum\MatchTypeEnum;
 use DateInterval;
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -48,7 +49,9 @@ class MatchEntity
 
     public function __construct()
     {
-        $this->timestamp = new DateTimeImmutable();
+        // In UTC like every stored date: the match form is pinned to UTC and refuses
+        // a default in the server's own zone.
+        $this->timestamp = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         // default is 30 minutes
         $this->duration = new DateInterval('PT30M');

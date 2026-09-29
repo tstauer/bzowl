@@ -33,7 +33,12 @@ final class MatchEditType extends AbstractType
         $builder
             ->add('timestamp', DateTimeType::class, [
                 'widget' => 'single_text',
-                'label' => 'Match Date & Time',
+                // Referees enter the league time, UTC – pinned here so the stored
+                // moment never depends on the server's default time zone.
+                'model_timezone' => 'UTC',
+                'view_timezone' => 'UTC',
+                'label' => 'match.label.date_time_utc',
+                'help' => 'match.help.date_time_utc',
                 'constraints' => [
                     new NotBlank(),
                 ],

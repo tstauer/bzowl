@@ -48,9 +48,7 @@
                 </div>
 
                 <div class="message-view__date">
-                    <time datetime="{{ message.sentAt|date('c') }}" title="{{ message.sentAt|date('Y-m-d H:i') }}">
-                        {{ message.sentAt|date('F j, Y, g:i a') }}
-                    </time>
+                    {{ time_tag(message.sentAt, 'full') }}
                 </div>
             </div>
         </header>

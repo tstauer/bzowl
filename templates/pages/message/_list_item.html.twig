@@ -19,9 +19,7 @@
             <p class="message-list-item__sender">
                 <strong>{{ 'common.label.from'|trans }}</strong> {{ message.sender.username }}
             </p>
-            <time class="message-list-item__date" datetime="{{ message.sentAt|date('c') }}">
-                {{ message.sentAt|date('M d, Y') }}
-            </time>
+            <span class="message-list-item__date">{{ time_tag(message.sentAt, 'short') }}</span>
         </div>
     </a>
 </article>

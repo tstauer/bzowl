@@ -95,8 +95,6 @@ In der App nachgezogen (`assets/styles/themes/_daylight.scss`):
 
 Noch offen:
 
-- Datumsformate uneinheitlich („Sep 26, 2026“, „September 26, 2026“, ISO) – braucht
-  einen gemeinsamen Twig-Filter (betrifft alle Themes, eigene Entscheidung).
 - Kopfband für Admins (sieben Einträge) bricht bei 1024 px in zwei Zeilen um –
   bestand schon vorher.
 - Copy: „Login“ statt „Log in“; „Home“ in der Navigation (im Entwurf ist das Logo Home).

@@ -121,6 +121,12 @@ Notable controllers:
 | `nav_controller.js`             | Mobile burger menu toggle          |
 | `collection_controller.js`      | Dynamic form collection management |
 | `csrf_protection_controller.js` | CSRF token injection               |
+| `when_controller.js`            | Shows a UTC `<time>` in the viewer's zone, UTC in a tooltip |
+| `timezone_controller.js`        | Names the viewer's zone in the footer |
+
+Shared modules that are not controllers live in `assets/lib/` and are imported by
+relative path (e.g. `assets/lib/local_time.js`). Dates and times are covered in
+[patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times).
 
 ## Turbo (Hotwired)
 

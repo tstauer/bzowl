@@ -99,7 +99,8 @@ const expectMatchPageLayout = async (page: Page, fixture: Fixture) => {
   expect(factLabels).toEqual(['When', 'Duration']);
   // Official matches stay clean: no type badge in the summary card.
   await expect(summary.locator('.badge')).toHaveCount(0);
-  await expect(facts.locator('time small')).toHaveText(/\d{2}:\d{2} UTC$/);
+  // Converted to the viewer's zone, which every clock time names (tests/e2e/local_time.spec.ts).
+  await expect(facts.locator('time')).toHaveText(/\d{2}:\d{2} UTC(?:[+\u2212]\d{1,2}(?::\d{2})?)?/);
   await expect(facts.locator('time').first()).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
 
   // Results table is flush: no body padding, the table head starts right below the card header.

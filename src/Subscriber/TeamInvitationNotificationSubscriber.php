@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Subscriber;
 
 use App\Entity\TeamInvitationEntity;
+use App\Enum\DateStyleEnum;
 use App\Event\TeamInvitationAcceptedEvent;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Event\TeamInvitationDeclinedEvent;
+use App\Service\DateTimeFormatter;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
@@ -16,6 +18,7 @@ final readonly class TeamInvitationNotificationSubscriber
 {
     public function __construct(
         private MailerInterface $mailer,
+        private DateTimeFormatter $dateTimeFormatter,
     ) {
     }
 
@@ -49,7 +52,8 @@ final readonly class TeamInvitationNotificationSubscriber
                     $invitation->invitedUser->username,
                     $invitation->inviter->username,
                     $invitation->team->name,
-                    $invitation->expiresAt->format('Y-m-d H:i')
+                    // No browser converts an email: write it in the recipient's zone, and say which.
+                    $this->dateTimeFormatter->format($invitation->expiresAt, DateStyleEnum::FULL, $invitation->invitedUser->timezone),
                 )
             );
 

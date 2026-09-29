@@ -125,7 +125,7 @@
                                         {{ 'team.label.member'|trans }}
                                     {% endif %}
                                 </td>
-                                <td data-label="{{ 'auth.label.last_login'|trans }}">{{ member.lastLoginAt ? member.lastLoginAt|date : '(never)' }}</td>
+                                <td data-label="{{ 'auth.label.last_login'|trans }}">{{ member.lastLoginAt ? time_tag(member.lastLoginAt, 'short') : 'common.label.never'|trans }}</td>
                                 {# Whitespace control keeps a cell without actions truly
                                    :empty, which hides it in the stacked mobile layout. #}
                                 {% if showActions %}
@@ -178,8 +178,8 @@
                                         {{ invitation.inviter.username }}
                                     </a>
                                 </td>
-                                <td data-label="Date Sent">{{ invitation.createdAt|date('Y-m-d H:i') }}</td>
-                                <td data-label="Expires">{{ invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                                <td data-label="Date Sent">{{ time_tag(invitation.createdAt, 'datetime') }}</td>
+                                <td data-label="Expires">{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
                                 {% if canInvite %}
                                     <td data-label="Actions">
                                         <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}" class="inline">

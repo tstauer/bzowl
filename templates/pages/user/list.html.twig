@@ -42,8 +42,8 @@
                             {{ user.teamName|default('(teamless)') }}
                         {% endif %}
                     </td>
-                    <td data-label="Joined">{{ user.createdAt|date }}</td>
-                    <td data-label="Last Login">{{ user.lastLoginAt ? user.lastLoginAt|date : '(never)' }}</td>
+                    <td data-label="Joined">{{ time_tag(user.createdAt, 'month') }}</td>
+                    <td data-label="Last Login">{{ user.lastLoginAt ? time_tag(user.lastLoginAt, 'short') : 'common.label.never'|trans }}</td>
                 </tr>
             {% endfor %}
             </tbody>

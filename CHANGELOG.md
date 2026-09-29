@@ -130,8 +130,19 @@ read-only under `web/` during the transition.
   `docs/patterns/add-twig-template.md`. The line above the match title now
   reads type · date and time (UTC) · duration; the match number moved into the
   breadcrumb.
+- Dates and times in the viewer's time zone: the profile zone of a logged-in
+  player, else the browser's. Pages still carry UTC, so the HTML is the same for
+  every visitor; the browser converts it and keeps the UTC time one hover or tap
+  away (`time_tag()`, `src/Service/DateTimeFormatter.php`,
+  `assets/controllers/when_controller.js`). Every clock time carries its zone as
+  UTC±n, every date is day first, and the footer names the page's zone. The
+  invitation email writes its expiry in the recipient's zone.
 
 ### Changed
+- One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing
+  a mix of "2026-09-26 19:30", "Sep 26, 2026", and 12-hour times without a zone.
+- The match form's date and time field is pinned to UTC and says so, so the stored
+  moment no longer depends on the server's default time zone.
 - The `GU-LEAGUE.REFEREES` and `VERIFIED` permission groups are top-level groups
   again (they were nested inside `GU-LEAGUE.ADMINS` in `config/services.yaml`).
   Referees record and edit matches; deleting a match is left to admins.

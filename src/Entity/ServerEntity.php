@@ -79,7 +79,8 @@ class ServerEntity
             'host' => $this->host,
             'port' => $this->port,
             'currentPlayers' => $this->currentPlayers,
-            'lastPlayerUpdate' => $this->lastPlayerUpdate?->format('Y-m-d H:i:s'),
+            // The date itself: templates format it (time_tag), with its time zone.
+            'lastPlayerUpdate' => $this->lastPlayerUpdate,
         ];
     }
 }

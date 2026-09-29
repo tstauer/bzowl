@@ -172,5 +172,10 @@
     "team.label.location": "Location",
     "team.label.role": "Role",
     "team.label.member": "Member",
-    "team.action.remove_named_member": "Remove {username} from team"
+    "team.action.remove_named_member": "Remove {username} from team",
+    "common.label.times_in": "Times in",
+    "common.label.never": "Never",
+    "common.action.change": "Change",
+    "match.label.date_time_utc": "Date and time (UTC)",
+    "match.help.date_time_utc": "Enter the time in UTC. Players see it in their own time zone."
 }

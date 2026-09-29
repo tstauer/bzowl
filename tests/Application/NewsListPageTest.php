@@ -61,9 +61,10 @@ final class NewsListPageTest extends WebTestCase
             self::assertResponseIsSuccessful();
             $crawler->filter('article.card .card__footer')->each(
                 static function (Crawler $footer) use (&$dates): void {
-                    self::assertMatchesRegularExpression('/on (\d{4}-\d{2}-\d{2} \d{2}:\d{2})/', $footer->text());
-                    preg_match('/on (\d{4}-\d{2}-\d{2} \d{2}:\d{2})/', $footer->text(), $match);
-                    $dates[] = $match[1];
+                    // The date is a UTC <time>: labelled for people, ISO 8601 for machines.
+                    self::assertMatchesRegularExpression('/ on .+ \d{2}:\d{2} UTC$/', trim($footer->text()));
+                    // All in UTC with the same offset, so string order is time order.
+                    $dates[] = $footer->filter('time')->attr('datetime');
                 },
             );
         }
