@@ -24,6 +24,10 @@ use Zenstruck\Foundry\Story;
 
 final class DemoDataStory extends Story
 {
+    /** Random match history — a league site holds hundreds to thousands of matches. */
+    public const int MATCH_COUNT = 500;
+    private const int MATCHES_PER_DAY = 2;
+
     public function __construct(
         private readonly MatchRatingService $matchRatingService,
         private readonly EntityManagerInterface $entityManager
@@ -35,16 +39,6 @@ final class DemoDataStory extends Story
         // Require DefaultUsersStory so testuser exists
         DefaultUsersStory::load();
 
-        $testUser = UserEntityFactory::repository()->findOneBy(['username' => 'testuser']);
-        if (!$testUser) {
-            throw new RuntimeException('testuser not found.');
-        }
-
-        $tsUser = UserEntityFactory::repository()->findOneBy(['username' => 'ts']);
-        if (!$tsUser) {
-            throw new RuntimeException('ts test user not found.');
-        }
-
         // 1. Create 10 random Teams
         // Our customized TeamEntityFactory automatically creates an owner for each team.
         TeamEntityFactory::createMany(10);
@@ -52,12 +46,17 @@ final class DemoDataStory extends Story
         // 2. Create 30 random users
         UserEntityFactory::createMany(30);
 
-        // 3. Create 20 random Matches with 2 Match Results each
-        // Generate sequentially to properly compute ELO scores
-        for ($i = 0; $i < 20; $i++) {
+        // 3. Create a league-sized history of random Matches with 2 Match Results each,
+        // enough for several pages of the match list (tests/e2e/match_list.spec.ts).
+        // Generate sequentially to properly compute ELO scores: MATCHES_PER_DAY
+        // matches per day, one hour apart, the latest ones yesterday.
+        for ($i = 0; $i < self::MATCH_COUNT; $i++) {
             $teams = TeamEntityFactory::randomSet(2);
-            $matchEntity = MatchEntityFactory::createOne();
-            $matchEntity->timestamp = new DateTimeImmutable('-' . (20 - $i) . ' days');
+            $daysAgo = (int) ceil((self::MATCH_COUNT - $i) / self::MATCHES_PER_DAY);
+            $matchEntity = MatchEntityFactory::createOne([
+                'timestamp' => (new DateTimeImmutable('-' . $daysAgo . ' days'))
+                    ->modify('+' . ($i % self::MATCHES_PER_DAY) . ' hours'),
+            ]);
 
             // Roughly every seventh match is a fun match: consequence-free on
             // purpose, so the fixtures exercise the unrated path too.
@@ -106,13 +105,32 @@ final class DemoDataStory extends Story
             // Team ratings are derived from the match history, nothing to write back
             $this->entityManager->persist($matchEntity);
             $this->entityManager->flush();
+
+            // Every flush diffs all managed entities: detach the written history
+            // now and then, or the loop slows down quadratically. Nothing above
+            // holds on to an entity across iterations.
+            if (($i + 1) % 50 === 0) {
+                $this->entityManager->clear();
+            }
+        }
+
+        // Looked up after the loop: clearing the entity manager detaches earlier instances.
+        $testUser = UserEntityFactory::repository()->findOneBy(['username' => 'testuser']);
+        if (!$testUser) {
+            throw new RuntimeException('testuser not found.');
+        }
+
+        $tsUser = UserEntityFactory::repository()->findOneBy(['username' => 'ts']);
+        if (!$tsUser) {
+            throw new RuntimeException('ts test user not found.');
         }
 
         // 3b. Two dedicated fixture matches pin the summary states for the E2E match-view
         // tests (tests/e2e/match_show.spec.ts): the random matches above rarely produce a
         // draw, so the draw presentation would otherwise almost never be exercised. Fixed
         // team names (unique) and scores let the tests open each state deterministically;
-        // the timestamps sit between the loop's whole-day offsets so the list order stays clean.
+        // the timestamps sit between the loop's hourly slots so the list order stays clean,
+        // and they are recent enough to stay on the first page of the match list.
         $this->createFixtureMatch(
             ['Draw Team A', 'Draw Team B'],
             [5, 5],

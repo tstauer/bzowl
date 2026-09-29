@@ -16,6 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -27,15 +28,21 @@ final class MatchController extends AbstractController
     ) {
     }
 
-    #[Route("matches")]
+    #[Route("matches", name: "app_match_list")]
     #[IsGranted(PermissionEnum::MATCH_VIEW->value)]
-    public function list(): Response
-    {
-        $matches = $this->matchService->getListViewData();
+    public function list(
+        #[MapQueryParameter] int $page = 1,
+    ): Response {
+        $list = $this->matchService->getListPage($page);
+        if ($list === null) {
+            throw $this->createNotFoundException(sprintf('Match list page %d does not exist.', $page));
+        }
+
         $canCreateMatch = $this->isGranted(PermissionEnum::MATCH_CREATE->value);
 
         return $this->render('pages/match/list.html.twig', [
-            'matches' => $matches,
+            'matches' => $list['matches'],
+            'pagination' => $list['pagination'],
             'canCreateMatch' => $canCreateMatch,
         ]);
     }

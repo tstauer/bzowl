@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Dto\MatchResultViewData;
 use App\Dto\MatchViewData;
+use App\Dto\PaginationViewData;
 use App\Dto\ParticipantViewData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
@@ -13,6 +14,9 @@ use App\Repository\MatchRepository;
 
 final readonly class MatchService
 {
+    /** Matches per page on the match list — a league holds thousands of matches. */
+    public const int LIST_PAGE_SIZE = 50;
+
     public function __construct(
         private MatchRanking $matchRanking,
         private MatchRepository $repository,
@@ -71,14 +75,26 @@ final readonly class MatchService
         );
     }
 
-    public function getListViewData(): array
+    /**
+     * One page of the match list, newest first, or null when the page does not
+     * exist (the controller answers 404).
+     *
+     * @return array{matches: list<MatchViewData>, pagination: PaginationViewData}|null
+     */
+    public function getListPage(int $page): ?array
     {
-        $matchResults = $this->repository->getMatches(50, 0);
+        $pagination = new PaginationViewData($page, self::LIST_PAGE_SIZE, $this->repository->countListed());
+        if ($pagination->isOutOfRange()) {
+            return null;
+        }
 
-        return array_map(
-            fn(MatchEntity $match) => $this->getViewData($match),
-            $matchResults
-        );
+        return [
+            'matches' => array_map(
+                fn(MatchEntity $match) => $this->getViewData($match),
+                $this->repository->findListPage($pagination->perPage, $pagination->offset()),
+            ),
+            'pagination' => $pagination,
+        ];
     }
 
     // Rating application and chain replay live in MatchRatingService: this

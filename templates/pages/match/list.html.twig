@@ -46,6 +46,8 @@
                 </tbody>
             </table>
         </div>
+
+        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans}) }}
     {% else %}
         <p>{{ 'match.message.not_found'|trans }}</p>
     {% endif %}

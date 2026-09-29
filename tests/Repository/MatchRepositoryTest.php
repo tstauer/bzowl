@@ -70,6 +70,36 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame([$official->id, $fun->id], $windowIds);
     }
 
+    public function testFindListPageLimitsMatchesNotJoinedResultRows(): void
+    {
+        // Far in the future, so our probes head the newest-first list.
+        $older = $this->createMatch('2999-01-01 12:00:00', resultCount: 2);
+        $newer = $this->createMatch('2999-01-02 12:00:00', resultCount: 2);
+        $sameTimeLater = $this->createMatch('2999-01-02 12:00:00', resultCount: 2);
+        $this->entityManager->clear();
+
+        $page = $this->repository->findListPage(2, 0);
+
+        // A LIMIT on the joined rows would return a single match here. Equal
+        // kickoff times fall back to the recording order (newest id first).
+        $this->assertSame([$sameTimeLater->id, $newer->id], array_map(static fn(MatchEntity $m): int => $m->id, $page));
+        foreach ($page as $match) {
+            $this->assertCount(2, $match->results);
+        }
+
+        $this->assertSame($older->id, $this->repository->findListPage(2, 2)[0]->id);
+    }
+
+    public function testCountListedCountsMatchesNotResultRows(): void
+    {
+        $before = $this->repository->countListed();
+
+        $this->createMatch('2999-01-01 12:00:00', resultCount: 2);
+        $this->createMatch('2999-01-02 12:00:00', resultCount: 3);
+
+        $this->assertSame($before + 2, $this->repository->countListed());
+    }
+
     /**
      * @param list<int> $probeIds
      * @return list<int> our probe ids in the order the window returns them
@@ -84,19 +114,24 @@ class MatchRepositoryTest extends KernelTestCase
         return array_values(array_intersect($windowIds, $probeIds));
     }
 
-    private function createMatch(string $playedAt, MatchTypeEnum $type = MatchTypeEnum::OFFICIAL): MatchEntity
-    {
-        $team = new TeamEntity(null);
-        $team->name = 'match-repo-test-' . bin2hex(random_bytes(6));
-        $this->entityManager->persist($team);
-
+    private function createMatch(
+        string $playedAt,
+        MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
+        int $resultCount = 1,
+    ): MatchEntity {
         $match = new MatchEntity();
         $match->timestamp = new DateTimeImmutable($playedAt);
         $match->type = $type;
 
-        $result = new MatchResultEntity();
-        $result->team = $team;
-        $match->addResult($result);
+        for ($i = 0; $i < $resultCount; $i++) {
+            $team = new TeamEntity(null);
+            $team->name = 'match-repo-test-' . bin2hex(random_bytes(6));
+            $this->entityManager->persist($team);
+
+            $result = new MatchResultEntity();
+            $result->team = $team;
+            $match->addResult($result);
+        }
 
         $this->entityManager->persist($match);
         $this->entityManager->flush();

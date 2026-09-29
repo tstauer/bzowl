@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\MatchEntity;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 class MatchRepository extends ServiceEntityRepository
@@ -16,20 +17,41 @@ class MatchRepository extends ServiceEntityRepository
         parent::__construct($registry, MatchEntity::class);
     }
 
-    public function getMatches(int $amount, int $offset): array
+    /**
+     * One page of the match list, newest first. Ties on the kickoff time fall
+     * back to the recording order, so page boundaries are stable.
+     *
+     * @return list<MatchEntity>
+     */
+    public function findListPage(int $limit, int $offset): array
     {
-        $qb = $this->createQueryBuilder('m');
+        $query = $this->createQueryBuilder('m')
+            // fetch-join everything the list view data reads (avoid n+1 queries)
+            ->addSelect('r', 't', 'p', 'u', 'e')
+            ->join('m.results', 'r')
+            ->join('r.team', 't')
+            ->leftJoin('r.participations', 'p')
+            ->leftJoin('p.user', 'u')
+            ->leftJoin('m.lastModifiedBy', 'e')
+            ->orderBy('m.timestamp', 'DESC')
+            ->addOrderBy('m.id', 'DESC')
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery();
 
-        // make sure the match results are not lazy-loaded (avoid n+1 queries)
-        $qb->addSelect('r');
+        // A plain LIMIT would count joined rows, not matches: the paginator
+        // selects the page's match ids first, then hydrates them in full.
+        return iterator_to_array(new Paginator($query, fetchJoinCollection: true), false);
+    }
 
-        $qb->join('m.results', 'r');
-        $qb->orderBy('m.timestamp', 'DESC');
-
-        $qb->setFirstResult($offset);
-        $qb->setMaxResults($amount);
-
-        return $qb->getQuery()->getResult();
+    /** Matches the list can show (a match without results is not listed). */
+    public function countListed(): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(DISTINCT m.id)')
+            ->join('m.results', 'r')
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     /**

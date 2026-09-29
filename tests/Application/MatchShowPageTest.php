@@ -11,6 +11,7 @@ use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchRepository;
+use App\Service\MatchService;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -503,7 +504,7 @@ class MatchShowPageTest extends WebTestCase
 
     private function anyMatchWithResults(): MatchEntity
     {
-        foreach (static::getContainer()->get(MatchRepository::class)->getMatches(50, 0) as $match) {
+        foreach (static::getContainer()->get(MatchRepository::class)->findListPage(MatchService::LIST_PAGE_SIZE, 0) as $match) {
             if (count($match->results) >= 2) {
                 return $match;
             }

@@ -66,6 +66,7 @@
     "match.label.vs": "vs",
     "match.message.not_found": "No matches were found. Be the first to play a match!",
     "match.label.matches": "Matches",
+    "match.label.pages": "Match pages",
     "match.action.create_new": "Create a new Match",
     "common.label.new": "New",
     "common.label.from": "From:",
