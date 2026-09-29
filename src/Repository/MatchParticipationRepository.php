@@ -8,6 +8,7 @@ use App\Entity\MatchParticipationEntity;
 use App\Enum\MatchTypeEnum;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -48,7 +49,7 @@ class MatchParticipationRepository extends ServiceEntityRepository
 
         if ($before !== null) {
             $qb->andWhere('m.timestamp < :before')
-                ->setParameter('before', $before);
+                ->setParameter('before', $before, Types::DATETIME_UTC_IMMUTABLE);
         }
 
         $rating = $qb->getQuery()->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);

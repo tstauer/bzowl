@@ -34,7 +34,7 @@ class StaticPagesEntity
     #[ORM\Column(name: 'raw_content', type: Types::TEXT)]
     private string $rawContent = '';
 
-    #[ORM\Column(name: 'last_modified', type: Types::DATETIME_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    #[ORM\Column(name: 'last_modified', type: Types::DATETIME_UTC_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private DateTimeImmutable $lastModified;
 
     public function getId(): ?int

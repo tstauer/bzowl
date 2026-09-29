@@ -15,12 +15,12 @@ players share one rule set and one replay mechanism.
 | Field          | Type / Mapping                                | Notes                                  |
 |----------------|-----------------------------------------------|----------------------------------------|
 | id             | int, auto-generated                           | Primary key                            |
-| timestamp      | DateTimeImmutable                             | When the match was played              |
+| timestamp      | DateTimeImmutable, UTC instant                | When the match was played              |
 | duration       | DateInterval, default PT30M                   | Match length (default 30 minutes)      |
 | type           | MatchTypeEnum (string(10), default `official`)| `official` counts toward the rating, `fun` is consequence-free |
 | results        | OneToMany -> MatchResultEntity                | Cascade persist + remove, orphanRemoval|
 | lastModifiedBy | ManyToOne -> UserEntity (private, nullable)   | User who entered or last edited the match |
-| lastModifiedAt | DateTimeImmutable, nullable                   | When the match was entered or last edited |
+| lastModifiedAt | DateTimeImmutable, UTC instant, nullable      | When the match was entered or last edited |
 
 Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 

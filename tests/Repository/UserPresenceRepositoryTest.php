@@ -90,6 +90,21 @@ final class UserPresenceRepositoryTest extends KernelTestCase
         self::assertSame(2, $this->repository->countOnline($since));
     }
 
+    public function testOnlineWindowComparesInstantsNotWallClockTimes(): void
+    {
+        $recent = $this->createUser();
+        $stale = $this->createUser();
+        $this->repository->touch($recent, new DateTimeImmutable('2030-01-01T12:00:00Z'));
+        $this->repository->touch($stale, new DateTimeImmutable('2030-01-01T11:59:59Z'));
+
+        // 13:00 at +01:00 is 12:00 UTC.
+        $since = new DateTimeImmutable('2030-01-01T13:00:00+01:00');
+        $online = array_map(static fn(UserPresenceEntity $p): ?int => $p->user->id, $this->repository->findOnline($since));
+
+        self::assertSame([$recent->id], $online);
+        self::assertSame(1, $this->repository->countOnline($since));
+    }
+
     private function createUser(UserStatusEnum $status = UserStatusEnum::ACTIVE): UserEntity
     {
         $user = new UserEntity();

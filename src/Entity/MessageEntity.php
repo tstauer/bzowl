@@ -30,7 +30,7 @@ class MessageEntity
     #[ORM\Column(type: Types::TEXT, length: 65535)]
     public string $content = '';
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     public DateTimeImmutable $sentAt;
 
     /**

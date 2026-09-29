@@ -46,7 +46,7 @@ class XxxEntity
     #[ORM\Column(type: Types::STRING, length: 100)]
     public string $name = '';
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     public ?DateTimeImmutable $created = null;
 
     #[ORM\OneToMany(targetEntity: RelatedEntity::class, mappedBy: 'xxx')]
@@ -63,7 +63,8 @@ class XxxEntity
 Key conventions from the project:
 - Table names are prefixed with `bzowl_` (e.g. `bzowl_team`, `bzowl_match`).
 - `?int $id = null` for the auto-increment primary key.
-- Use `Types::DATETIMETZ_IMMUTABLE` for timestamps.
+- Use `Types::DATETIME_UTC_IMMUTABLE` for timestamps (UTC instants; see
+  [database-and-migrations.md](../architecture/database-and-migrations.md#date-fields)).
 - Boolean flags default to a sensible value (e.g. `public bool $isActive = true;`).
 
 ### 2. Create the repository

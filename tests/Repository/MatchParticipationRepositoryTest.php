@@ -62,6 +62,19 @@ class MatchParticipationRepositoryTest extends KernelTestCase
         );
     }
 
+    public function testFindLatestRatingForUserBoundaryIsAnInstant(): void
+    {
+        $user = $this->createUser();
+        $this->recordParticipation($user, '2026-01-10T12:00:00Z', 1150);
+        $this->recordParticipation($user, '2026-01-10T13:00:00Z', 1175);
+
+        // 13:30 at +01:00 is 12:30 UTC: only the first match lies before it.
+        $this->assertSame(
+            1150,
+            $this->repository->findLatestRatingForUser($user->id, new DateTimeImmutable('2026-01-10T13:30:00+01:00')),
+        );
+    }
+
     public function testFindLatestRatingForUserReturnsNullWithoutParticipations(): void
     {
         $user = $this->createUser();

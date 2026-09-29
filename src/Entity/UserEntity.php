@@ -28,10 +28,10 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'username', type: Types::STRING, length: 180, unique: true)]
     public ?string $username = null;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     public ?DateTimeImmutable $createdAt = null;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     public ?DateTimeImmutable $lastLoginAt = null;
 
     // We don't necessarily need a password if BZBB handles it,

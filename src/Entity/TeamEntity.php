@@ -48,7 +48,7 @@ class TeamEntity
     #[ORM\Column()]
     public bool $isPubliclyJoinable = true;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     public ?DateTimeImmutable $created = null;
 
     #[ORM\Column()]

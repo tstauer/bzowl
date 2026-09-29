@@ -38,13 +38,13 @@ class TeamInvitationEntity
     #[ORM\Column(type: Types::STRING, enumType: InvitationStatusEnum::class)]
     public InvitationStatusEnum $status = InvitationStatusEnum::PENDING;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     public DateTimeImmutable $createdAt;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     public DateTimeImmutable $expiresAt;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     public ?DateTimeImmutable $respondedAt = null;
 
     public function __construct()

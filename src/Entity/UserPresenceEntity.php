@@ -26,7 +26,7 @@ class UserPresenceEntity
         #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'CASCADE')]
         public UserEntity $user,
 
-        #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+        #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
         public DateTimeImmutable $lastSeenAt,
     ) {
     }

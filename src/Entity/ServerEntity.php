@@ -62,7 +62,7 @@ class ServerEntity
         }
     }
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     public ?DateTimeImmutable $lastPlayerUpdate = null;
 
     public function __construct()

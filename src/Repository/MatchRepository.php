@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\MatchEntity;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -69,7 +70,7 @@ class MatchRepository extends ServiceEntityRepository
             ->join('m.results', 'r')
             ->join('r.team', 't')
             ->andWhere('m.timestamp >= :from')
-            ->setParameter('from', $from)
+            ->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('m.timestamp', 'ASC')
             ->addOrderBy('m.id', 'ASC')
             ->getQuery()

@@ -58,12 +58,23 @@ class TeamEntity
 
 ### Date Fields
 
-All date/time fields use `DateTimeImmutable` with the timezone-aware type:
+All date/time fields are `DateTimeImmutable` stored as UTC instants:
 
 ```php
-#[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+#[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
 public DateTimeImmutable $createdAt;
 ```
+
+- The type converts every value to UTC before writing and hands it back in UTC,
+  so the stored instant never depends on the PHP default timezone or on the
+  offset a value was created with. `DATETIMETZ_IMMUTABLE` does not do this on
+  MySQL or SQLite: both store a plain `DATETIME`, the offset is dropped, and the
+  hour that repeats when daylight saving time ends collapses two instants into one.
+- Query parameters are not inferred from the column: pass the type explicitly
+  whenever a date is compared in DQL, e.g.
+  `->setParameter('since', $since, Types::DATETIME_UTC_IMMUTABLE)`.
+- Convert to a viewer's timezone only for display or form input.
+- Guarded by `tests/Entity/DateTimeMappingTest.php`.
 
 ### Collections
 

@@ -10,6 +10,7 @@ use App\Enum\UserStatusEnum;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -64,7 +65,7 @@ class UserPresenceRepository extends ServiceEntityRepository
             ->addSelect('t')
             ->where('p.lastSeenAt >= :since')
             ->andWhere('u.status = :status')
-            ->setParameter('since', $since)
+            ->setParameter('since', $since, Types::DATETIME_UTC_IMMUTABLE)
             ->setParameter('status', UserStatusEnum::ACTIVE)
             ->orderBy('p.lastSeenAt', 'DESC')
             ->getQuery()
@@ -78,7 +79,7 @@ class UserPresenceRepository extends ServiceEntityRepository
             ->join('p.user', 'u')
             ->where('p.lastSeenAt >= :since')
             ->andWhere('u.status = :status')
-            ->setParameter('since', $since)
+            ->setParameter('since', $since, Types::DATETIME_UTC_IMMUTABLE)
             ->setParameter('status', UserStatusEnum::ACTIVE)
             ->getQuery()
             ->getSingleScalarResult();

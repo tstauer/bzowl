@@ -21,7 +21,7 @@ class MatchEntity
     #[ORM\Column]
     public ?int $id = null;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     public DateTimeImmutable $timestamp;
 
     #[ORM\Column(type: Types::DATEINTERVAL)]
@@ -43,7 +43,7 @@ class MatchEntity
     private ?UserEntity $lastModifiedBy = null;
 
     // Nullable: legacy matches only know who entered them (userid import), never when.
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     private ?DateTimeImmutable $lastModifiedAt = null;
 
     public function __construct()

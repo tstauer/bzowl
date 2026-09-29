@@ -99,6 +99,49 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame(2, $this->listPage(1, 50)->pagination->total);
     }
 
+    public function testKickoffIsStoredAsUtcInstant(): void
+    {
+        $match = $this->createMatch('2999-10-27T02:30:00+02:00');
+        $this->entityManager->clear();
+
+        $reloaded = $this->repository->find($match->id)->timestamp;
+
+        // Same instant, handed back in UTC — whatever offset it was entered with.
+        $this->assertEquals(new DateTimeImmutable('2999-10-27T00:30:00Z'), $reloaded);
+        $this->assertSame('+00:00', $reloaded->format('P'));
+    }
+
+    public function testRepeatedDaylightSavingHourKeepsChronologicalOrder(): void
+    {
+        // When DST ends, 02:30 happens twice (+02:00, then +01:00). The later
+        // match is recorded first, so only the real instants give this order.
+        $second = $this->createMatch('2999-10-27T02:30:00+01:00', resultCount: 2);
+        $first = $this->createMatch('2999-10-27T02:30:00+02:00', resultCount: 2);
+        $this->entityManager->clear();
+
+        $listed = array_map(static fn(MatchEntity $m): int => $m->id, $this->listPage(1, 50)->items);
+        $this->assertSame([$second->id, $first->id], $listed);
+
+        $this->assertSame(
+            [$first->id, $second->id],
+            $this->windowIds(new DateTimeImmutable('2999-10-27T00:00:00Z'), [$first->id, $second->id]),
+        );
+    }
+
+    public function testFindPlayedFromComparesInstantsNotWallClockTimes(): void
+    {
+        $before = $this->createMatch('2026-03-01T11:00:00Z');
+        $at = $this->createMatch('2026-03-01T12:00:00Z');
+
+        // 13:00 at +01:00 is 12:00 UTC: the boundary includes $at but not $before.
+        $windowIds = $this->windowIds(
+            new DateTimeImmutable('2026-03-01T13:00:00+01:00'),
+            [$before->id, $at->id],
+        );
+
+        $this->assertSame([$at->id], $windowIds);
+    }
+
     /**
      * A page of the match list, restricted to the probes (played in 2999) so
      * the fixture history does not interfere.

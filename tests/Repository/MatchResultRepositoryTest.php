@@ -9,7 +9,9 @@ use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchResultRepository;
+use DateInterval;
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -20,6 +22,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 class MatchResultRepositoryTest extends KernelTestCase
 {
+    use DefaultTimezoneTrait;
+
     private EntityManagerInterface $entityManager;
     private MatchResultRepository $repository;
 
@@ -57,6 +61,33 @@ class MatchResultRepositoryTest extends KernelTestCase
             1150,
             $this->repository->findLatestRatingForTeam($team->id, new DateTimeImmutable('2026-01-15 00:00:00')),
         );
+    }
+
+    public function testFindLatestRatingForTeamBoundaryIsAnInstant(): void
+    {
+        $team = $this->createTeam();
+        $this->recordResult($team, '2026-01-10T12:00:00Z', 1150);
+        $this->recordResult($team, '2026-01-10T13:00:00Z', 1175);
+
+        // 13:30 at +01:00 is 12:30 UTC: only the first match lies before it.
+        $this->assertSame(
+            1150,
+            $this->repository->findLatestRatingForTeam($team->id, new DateTimeImmutable('2026-01-10T13:30:00+01:00')),
+        );
+    }
+
+    public function testGetRecentMatchesWindowDoesNotDependOnDefaultTimezone(): void
+    {
+        $team = $this->createTeam();
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->recordResult($team, $now->modify('-12 hours')->format('c'), 1150);
+        $this->recordResult($team, $now->modify('-36 hours')->format('c'), 1175);
+
+        // A server running in UTC+14 must still see exactly the last 24 hours.
+        $this->useDefaultTimezone(self::FAR_FROM_UTC);
+        $results = $this->repository->getRecentMatches($team->id, new DateInterval('PT24H'));
+
+        $this->assertSame([1150], array_map(static fn(MatchResultEntity $r): ?int => $r->newRating, $results));
     }
 
     public function testFindLatestRatingForTeamReturnsNullWithoutMatches(): void

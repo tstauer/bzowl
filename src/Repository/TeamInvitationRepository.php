@@ -10,6 +10,7 @@ use App\Entity\UserEntity;
 use App\Enum\InvitationStatusEnum;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -35,7 +36,7 @@ class TeamInvitationRepository extends ServiceEntityRepository
             ->andWhere('i.expiresAt > :now')
             ->setParameter('user', $user)
             ->setParameter('status', InvitationStatusEnum::PENDING)
-            ->setParameter('now', new DateTimeImmutable())
+            ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('i.createdAt', 'DESC')
             ->getResult();
     }
@@ -53,7 +54,7 @@ class TeamInvitationRepository extends ServiceEntityRepository
             ->andWhere('i.expiresAt > :now')
             ->setParameter('team', $team)
             ->setParameter('status', InvitationStatusEnum::PENDING)
-            ->setParameter('now', new DateTimeImmutable())
+            ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('i.createdAt', 'DESC')
             ->getQuery()
             ->getResult();
@@ -73,7 +74,7 @@ class TeamInvitationRepository extends ServiceEntityRepository
             ->setParameter('team', $team)
             ->setParameter('user', $user)
             ->setParameter('status', InvitationStatusEnum::PENDING)
-            ->setParameter('now', new DateTimeImmutable())
+            ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_UTC_IMMUTABLE)
             ->getQuery()
             ->getSingleScalarResult() > 0;
     }
@@ -96,7 +97,7 @@ class TeamInvitationRepository extends ServiceEntityRepository
             ->where('i.status = :status')
             ->andWhere('i.expiresAt < :now')
             ->setParameter('status', InvitationStatusEnum::PENDING)
-            ->setParameter('now', new DateTimeImmutable())
+            ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_UTC_IMMUTABLE)
             ->getQuery()
             ->execute();
     }

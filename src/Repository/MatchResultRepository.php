@@ -9,6 +9,7 @@ use App\Enum\MatchTypeEnum;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -36,7 +37,7 @@ class MatchResultRepository extends ServiceEntityRepository
 
         $qb->join('r.match', 'm');
         $qb->andWhere('m.timestamp > :since');
-        $qb->setParameter('since', $since);
+        $qb->setParameter('since', $since, Types::DATETIME_UTC_IMMUTABLE);
 
         return $qb->getQuery()->getResult();
     }
@@ -62,7 +63,7 @@ class MatchResultRepository extends ServiceEntityRepository
 
         if ($before !== null) {
             $qb->andWhere('m.timestamp < :before')
-                ->setParameter('before', $before);
+                ->setParameter('before', $before, Types::DATETIME_UTC_IMMUTABLE);
         }
 
         $rating = $qb->getQuery()->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);

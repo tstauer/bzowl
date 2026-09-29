@@ -42,7 +42,7 @@ class NewsEntity
     #[ORM\Column(type: Types::STRING, length: 100)]
     public string $page = 'news';
 
-    #[ORM\Column(name: 'created_at', type: Types::DATETIMETZ_IMMUTABLE)]
+    #[ORM\Column(name: 'created_at', type: Types::DATETIME_UTC_IMMUTABLE)]
     public ?DateTimeImmutable $createdAt = null;
 
     public function __construct()
