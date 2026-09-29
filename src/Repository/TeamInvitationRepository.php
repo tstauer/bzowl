@@ -38,6 +38,7 @@ class TeamInvitationRepository extends ServiceEntityRepository
             ->setParameter('status', InvitationStatusEnum::PENDING)
             ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('i.createdAt', 'DESC')
+            ->getQuery()
             ->getResult();
     }
 

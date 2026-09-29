@@ -7,6 +7,7 @@ namespace App\Tests\Repository;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
 use App\Repository\TeamInvitationRepository;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -34,10 +35,7 @@ final class TeamInvitationRepositoryTest extends KernelTestCase
         $this->repository = $this->entityManager->getRepository(TeamInvitationEntity::class);
         $this->entityManager->beginTransaction();
 
-        $this->team = new TeamEntity($this->createUser());
-        $this->team->name = 'invitation-test-' . bin2hex(random_bytes(6));
-        $this->entityManager->persist($this->team);
-        $this->entityManager->flush();
+        $this->team = $this->createTeam();
     }
 
     protected function tearDown(): void
@@ -84,20 +82,49 @@ final class TeamInvitationRepositoryTest extends KernelTestCase
         self::assertNull($this->repository->find($expiredId));
     }
 
+    public function testPendingInvitationsForUserListsOnlyOpenOnesNewestFirst(): void
+    {
+        $user = $this->createUser();
+        $older = $this->invite('+1 hour', $user, $this->createTeam());
+        $older->createdAt = new DateTimeImmutable('-2 days');
+        $newer = $this->invite('+1 hour', $user, $this->createTeam());
+        $newer->createdAt = new DateTimeImmutable('-1 day');
+        $this->invite('-1 hour', $user, $this->createTeam());
+        $declined = $this->invite('+1 hour', $user, $this->createTeam());
+        $declined->status = InvitationStatusEnum::DECLINED;
+        $this->invite('+1 hour');
+        $this->entityManager->flush();
+
+        $pending = $this->repository->findPendingInvitationsForUser($user);
+
+        self::assertSame([$newer->id, $older->id], array_map(static fn(TeamInvitationEntity $i): ?int => $i->id, $pending));
+    }
+
     /**
      * An invitation written by a process running in UTC, expiring relative to now.
      */
-    private function invite(string $expiresIn): TeamInvitationEntity
+    private function invite(string $expiresIn, ?UserEntity $invitedUser = null, ?TeamEntity $team = null): TeamInvitationEntity
     {
+        $team ??= $this->team;
         $invitation = new TeamInvitationEntity();
-        $invitation->team = $this->team;
-        $invitation->inviter = $this->team->owner;
-        $invitation->invitedUser = $this->createUser();
+        $invitation->team = $team;
+        $invitation->inviter = $team->owner;
+        $invitation->invitedUser = $invitedUser ?? $this->createUser();
         $invitation->expiresAt = new DateTimeImmutable($expiresIn, new DateTimeZone('UTC'));
         $this->entityManager->persist($invitation);
         $this->entityManager->flush();
 
         return $invitation;
+    }
+
+    private function createTeam(): TeamEntity
+    {
+        $team = new TeamEntity($this->createUser());
+        $team->name = 'invitation-test-' . bin2hex(random_bytes(6));
+        $this->entityManager->persist($team);
+        $this->entityManager->flush();
+
+        return $team;
     }
 
     private function createUser(): UserEntity
