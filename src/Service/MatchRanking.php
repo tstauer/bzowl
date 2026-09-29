@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 /**
- * Single source of truth for "who won": derives standings, draw state and winners
+ * Single source of truth for "who won": derives standings, draw state, and winners
  * from a list of match scores. Pure and dependency-free, so every consumer
  * (match views today, team statistics tomorrow) shares the same rules.
  *

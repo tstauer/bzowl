@@ -34,7 +34,7 @@ Located in `src/Story/`. Stories compose multiple factory calls into reusable sc
   (`/login/test/{username}`): `referee`, `player`, `player2`, `teamleader`.
   See the persona table in
   [testing-guide.md](testing-guide.md). |
-| `DemoDataStory`    | Generates a full demo dataset for dev: 10+ teams, 30 random users, a league-sized match history (`MATCH_COUNT` = 500 random matches, two per day, so the match list spans many pages), three fixed E2E anchor matches, messages and news |
+| `DemoDataStory`    | Generates a full demo dataset for dev: 10+ teams, 30 random users, a league-sized match history (`MATCH_COUNT` = 500 random matches, two per day, so the match list spans many pages), three fixed E2E anchor matches, messages, and news (`NEWS_COUNT` = 30 random entries plus curated ones) |
 
 ## Fixtures Entry Point
 

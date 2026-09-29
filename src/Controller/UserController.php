@@ -40,8 +40,8 @@ final class UserController extends AbstractController
         }
 
         return $this->render('pages/user/list.html.twig', [
-            'activeUsers' => $list['users'],
-            'pagination' => $list['pagination'],
+            'activeUsers' => $list->items,
+            'pagination' => $list->pagination,
             // "Online now" heads the list, so only its first page shows it.
             'onlineUsers' => $page === 1 ? $this->userService->getOnlineViewData(new DateTimeImmutable()) : null,
         ]);

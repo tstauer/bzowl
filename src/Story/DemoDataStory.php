@@ -28,6 +28,9 @@ final class DemoDataStory extends Story
     public const int MATCH_COUNT = 500;
     private const int MATCHES_PER_DAY = 2;
 
+    /** Random news history — fewer than matches, but still more than one page. */
+    public const int NEWS_COUNT = 30;
+
     public function __construct(
         private readonly MatchRatingService $matchRatingService,
         private readonly EntityManagerInterface $entityManager
@@ -249,12 +252,13 @@ final class DemoDataStory extends Story
         }
 
         // 5. Create News entries
-        // 5a. Random news entries by random users, spread over the past weeks
-        for ($i = 0; $i < 8; $i++) {
+        // 5a. Random news entries by random users, one per week, enough for
+        // several pages of the news list (tests/e2e/news_list.spec.ts)
+        for ($i = 0; $i < self::NEWS_COUNT; $i++) {
             $newsEntity = NewsEntityFactory::createOne([
                 'author' => UserEntityFactory::random(),
             ]);
-            $newsEntity->createdAt = new DateTimeImmutable('-' . (8 - $i) . ' weeks');
+            $newsEntity->createdAt = new DateTimeImmutable('-' . (self::NEWS_COUNT - $i) . ' weeks');
         }
 
         // 5b. News entries authored by the test users

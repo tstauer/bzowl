@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { describePaginatedList } from './helpers/pagination';
 
 test('Country flag is displayed to the right of the player name on the user list', async ({ page }) => {
   await page.goto('/users');
@@ -29,18 +30,12 @@ test('Country flag is displayed to the right of the player name on the user list
 });
 
 // The player list shows one page at a time (50 players) with a page
-// navigation below the table; the dev fixtures hold well over one page.
-test('The player list pages through the players', async ({ page }) => {
-  await page.goto('/users');
-
-  const pager = page.getByRole('navigation', { name: 'Player pages' });
-  test.skip(await pager.count() === 0, 'fixture data fits on one page');
-
-  await expect(pager.getByRole('link', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(pager).toContainText('1–50 of');
-
-  await pager.getByRole('link', { name: 'Next' }).click();
-  await expect(page).toHaveURL(/[?&]page=2\b/);
-  await expect(pager.getByRole('link', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(pager.getByRole('link', { name: 'Previous' })).toBeVisible();
+// navigation below the table; the demo teams bring enough members for
+// several pages.
+describePaginatedList({
+  name: 'player list',
+  path: '/users',
+  pagerLabel: 'Player pages',
+  perPage: 50,
+  itemLinks: 'table tbody tr td[data-label="Name"] a',
 });

@@ -11,34 +11,36 @@ use DateTimeImmutable;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * The player list is paginated: at most one page of players per request,
- * a page navigation when there is more than one page, and 404 for pages
- * that do not exist (instead of an empty table).
+ * The player list is paginated; the shared pagination contract comes from
+ * PaginatedListPageTestTrait. "Online now" heads the first page only.
  */
 final class UserListPageTest extends WebTestCase
 {
-    public function testFirstPageShowsAtMostOnePageOfPlayers(): void
-    {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/users');
+    use PaginatedListPageTestTrait;
 
-        self::assertResponseIsSuccessful();
-        $total = static::getContainer()->get(UserRepository::class)->countActive();
-        self::assertCount(min($total, UserService::LIST_PAGE_SIZE), $crawler->filter('table tbody tr td[data-label="Name"]'));
-        self::assertCount($total > UserService::LIST_PAGE_SIZE ? 1 : 0, $crawler->filter('nav.pagination'));
+    protected static function listPath(): string
+    {
+        return '/users';
     }
 
-    public function testLastPageIsReachable(): void
+    protected static function pagerLabel(): string
     {
-        $client = static::createClient();
-        $total = static::getContainer()->get(UserRepository::class)->countActive();
-        $lastPage = max(1, (int) ceil($total / UserService::LIST_PAGE_SIZE));
+        return 'Player pages';
+    }
 
-        $crawler = $client->request('GET', '/users?page=' . $lastPage);
+    protected static function perPage(): int
+    {
+        return UserService::LIST_PAGE_SIZE;
+    }
 
-        self::assertResponseIsSuccessful();
-        $expectedRows = $total === 0 ? 0 : $total - ($lastPage - 1) * UserService::LIST_PAGE_SIZE;
-        self::assertCount($expectedRows, $crawler->filter('table tbody tr td[data-label="Name"]'));
+    protected static function itemSelector(): string
+    {
+        return 'table tbody tr td[data-label="Name"]';
+    }
+
+    protected function expectedTotal(): int
+    {
+        return static::getContainer()->get(UserRepository::class)->countActive();
     }
 
     public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void
@@ -64,23 +66,5 @@ final class UserListPageTest extends WebTestCase
             $crawler = $client->request('GET', '/users?page=2');
             self::assertCount(0, $crawler->filter('section.online-players'));
         }
-    }
-
-    /** @return iterable<string, array{string}> */
-    public static function provideMissingPages(): iterable
-    {
-        yield 'page zero' => ['0'];
-        yield 'negative page' => ['-1'];
-        yield 'far beyond the last page' => ['9999'];
-        yield 'not a number' => ['abc'];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('provideMissingPages')]
-    public function testMissingPagesAnswerNotFound(string $page): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/users?page=' . $page);
-
-        self::assertResponseStatusCodeSame(404);
     }
 }

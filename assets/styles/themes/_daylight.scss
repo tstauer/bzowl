@@ -269,7 +269,7 @@
         border-radius: var(--radius-sm);
     }
 
-    // Rating changes: arrow, sign and colour together — never colour alone.
+    // Rating changes: arrow, sign, and colour together — never colour alone.
     // The arrow is decoration for sighted readers (empty alt text); the
     // sign already carries the direction.
     .rating-cell--up .rating-change,
@@ -472,7 +472,7 @@
 
     // ---- Phones and tablets: tab bar in thumb reach ------------------------
     // Deliberate deviation from the md convention: seven entries, the user
-    // entry and the wordmark need ~1000px in one row, so the header nav only
+    // entry, and the wordmark need ~1000px in one row, so the header nav only
     // starts at lg; below, a bottom tab bar carries the primary entries and
     // the toggle ("Menu") opens everything else as a sheet.
 

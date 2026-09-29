@@ -7,7 +7,7 @@ namespace App\Repository;
 use App\Entity\MatchEntity;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\Tools\Pagination\Paginator;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 class MatchRepository extends ServiceEntityRepository
@@ -18,14 +18,14 @@ class MatchRepository extends ServiceEntityRepository
     }
 
     /**
-     * One page of the match list, newest first. Ties on the kickoff time fall
-     * back to the recording order, so page boundaries are stable.
-     *
-     * @return list<MatchEntity>
+     * The match list, newest first; paginated by App\Service\ListPaginator
+     * (with fetchJoinCollection: the results are a to-many join). Ties on the
+     * kickoff time fall back to the recording order, so page boundaries are
+     * stable. Matches without results are not listed.
      */
-    public function findListPage(int $limit, int $offset): array
+    public function createListQueryBuilder(): QueryBuilder
     {
-        $query = $this->createQueryBuilder('m')
+        return $this->createQueryBuilder('m')
             // fetch-join everything the list view data reads (avoid n+1 queries)
             ->addSelect('r', 't', 'p', 'u', 'e')
             ->join('m.results', 'r')
@@ -34,24 +34,7 @@ class MatchRepository extends ServiceEntityRepository
             ->leftJoin('p.user', 'u')
             ->leftJoin('m.lastModifiedBy', 'e')
             ->orderBy('m.timestamp', 'DESC')
-            ->addOrderBy('m.id', 'DESC')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
-            ->getQuery();
-
-        // A plain LIMIT would count joined rows, not matches: the paginator
-        // selects the page's match ids first, then hydrates them in full.
-        return iterator_to_array(new Paginator($query, fetchJoinCollection: true), false);
-    }
-
-    /** Matches the list can show (a match without results is not listed). */
-    public function countListed(): int
-    {
-        return (int) $this->createQueryBuilder('m')
-            ->select('COUNT(DISTINCT m.id)')
-            ->join('m.results', 'r')
-            ->getQuery()
-            ->getSingleScalarResult();
+            ->addOrderBy('m.id', 'DESC');
     }
 
     /**

@@ -100,6 +100,24 @@ touches the area, re-read the enforcing code/test and confirm it still passes.
 - Inject `Psr\Log\LoggerInterface` for logging in services — use structured context arrays.
 - Throw specific domain exceptions within the service layer rather than generic `\Exception`.
 
+## Writing Style (Comments, Docs, UI Text)
+
+Applies to code comments, `docs/`, `CHANGELOG.md`, and translation strings. Not to the
+legacy `web/` and `Documentation/` folders, and not to generated files such as
+`config/reference.php`.
+
+- Write in English, even when the conversation with the user is in another language.
+- Keep comments plain and easy to read: short sentences, everyday words, and a concrete
+  example instead of jargon (e.g. "each match together with its two results" rather
+  than "fetch-joins a to-many association"). Say *why* the code does something, not
+  what each line does.
+- Use the serial (Oxford) comma: in a list of three or more items, put a comma before
+  the final "and"/"or" ("counts the items, checks the page number, and loads the
+  page"). This follows the Google and Microsoft developer style guides.
+- Watch for sentences a reader (or a grammar checker) can misparse. If a sentence
+  needs a second read, restructure it rather than adding commas.
+- Write ranges in words ("page 1 to the last page"), not as `1..n`.
+
 ## Architecture Rules
 
 - **Thin controllers.** Delegate all business logic to `src/Service/`. Controllers handle HTTP concerns only (form binding, authorization checks, redirects, rendering).
@@ -171,6 +189,7 @@ Before reporting a task complete, walk this checklist. The pattern docs add task
 - [ ] New routes/voters use `PermissionEnum` values, not string literals.
 - [ ] No inline `style=` or `<script>` attributes were introduced (CSP).
 - [ ] No `web/` or `Documentation/` files were modified.
+- [ ] New or edited comments, docs, and UI text follow the Writing Style rules above.
 - [ ] Docs in `docs/` reflect the change if architecture, routing, or constraints shifted.
 - [ ] `make lint-docs` passes if any docs, `AGENTS.md`, or `CLAUDE.md` were edited.
 

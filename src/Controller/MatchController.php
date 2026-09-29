@@ -41,8 +41,8 @@ final class MatchController extends AbstractController
         $canCreateMatch = $this->isGranted(PermissionEnum::MATCH_CREATE->value);
 
         return $this->render('pages/match/list.html.twig', [
-            'matches' => $list['matches'],
-            'pagination' => $list['pagination'],
+            'matches' => $list->items,
+            'pagination' => $list->pagination,
             'canCreateMatch' => $canCreateMatch,
         ]);
     }

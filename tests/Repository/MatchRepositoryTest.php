@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Repository;
 
+use App\Dto\ListPageViewData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchRepository;
+use App\Service\ListPaginator;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * DB-backed coverage for the replay window query: it feeds the rating replay,
- * so boundary inclusiveness, chronological order and tie-breaking all matter.
+ * so boundary inclusiveness, chronological order, and tie-breaking all matter.
  * Each test runs in a transaction that is rolled back on teardown.
  */
 class MatchRepositoryTest extends KernelTestCase
@@ -70,34 +72,49 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame([$official->id, $fun->id], $windowIds);
     }
 
-    public function testFindListPageLimitsMatchesNotJoinedResultRows(): void
+    public function testListQueryPagesWholeMatchesNewestFirst(): void
     {
-        // Far in the future, so our probes head the newest-first list.
         $older = $this->createMatch('2999-01-01 12:00:00', resultCount: 2);
         $newer = $this->createMatch('2999-01-02 12:00:00', resultCount: 2);
         $sameTimeLater = $this->createMatch('2999-01-02 12:00:00', resultCount: 2);
         $this->entityManager->clear();
 
-        $page = $this->repository->findListPage(2, 0);
+        $page = $this->listPage(1, 2);
 
         // A LIMIT on the joined rows would return a single match here. Equal
         // kickoff times fall back to the recording order (newest id first).
-        $this->assertSame([$sameTimeLater->id, $newer->id], array_map(static fn(MatchEntity $m): int => $m->id, $page));
-        foreach ($page as $match) {
+        $this->assertSame([$sameTimeLater->id, $newer->id], array_map(static fn(MatchEntity $m): int => $m->id, $page->items));
+        foreach ($page->items as $match) {
             $this->assertCount(2, $match->results);
         }
 
-        $this->assertSame($older->id, $this->repository->findListPage(2, 2)[0]->id);
+        $this->assertSame([$older->id], array_map(static fn(MatchEntity $m): int => $m->id, $this->listPage(2, 2)->items));
     }
 
-    public function testCountListedCountsMatchesNotResultRows(): void
+    public function testListQueryCountsMatchesNotResultRows(): void
     {
-        $before = $this->repository->countListed();
-
         $this->createMatch('2999-01-01 12:00:00', resultCount: 2);
         $this->createMatch('2999-01-02 12:00:00', resultCount: 3);
 
-        $this->assertSame($before + 2, $this->repository->countListed());
+        $this->assertSame(2, $this->listPage(1, 50)->pagination->total);
+    }
+
+    /**
+     * A page of the match list, restricted to the probes (played in 2999) so
+     * the fixture history does not interfere.
+     *
+     * @return ListPageViewData<MatchEntity>
+     */
+    private function listPage(int $page, int $perPage): ListPageViewData
+    {
+        $queryBuilder = $this->repository->createListQueryBuilder()
+            ->andWhere('m.timestamp >= :probesFrom')
+            ->setParameter('probesFrom', new DateTimeImmutable('2999-01-01 00:00:00'));
+
+        $listPage = (new ListPaginator())->paginate($queryBuilder, $page, $perPage, fetchJoinCollection: true);
+        $this->assertNotNull($listPage);
+
+        return $listPage;
     }
 
     /**

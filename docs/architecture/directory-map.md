@@ -45,6 +45,7 @@ All entities use the `*Entity.php` suffix. Tables are prefixed with `bzowl_`.
 
 Read-only data transfer objects passed from services to Twig templates.
 
+- `ListPageViewData.php`, `PaginationViewData.php` -- one page of a paginated list
 - `MatchViewData.php`, `MatchResultViewData.php`
 - `MessageViewData.php`, `MessageTeamViewData.php`
 - `TeamViewData.php`, `TeamMemberViewData.php`
@@ -58,6 +59,7 @@ Final readonly service classes containing all business logic.
 - `EloCalculator.php` -- Elo rating computation for teams
 - `EloParameters.php` -- league rule parameters for the ELO system (container-wired)
 - `MatchRanking.php` -- single source of truth for rank/draw/winner rules
+- `ListPaginator.php` -- the shared paginator behind every list page
 - `MatchService.php` -- match creation, editing, result recording
 - `MessageService.php` -- private message sending and retrieval
 - `ServerListService.php` -- BZFlag server list fetching
@@ -160,7 +162,7 @@ Rules: [design/daylight.md](../design/daylight.md).
 
 - `design/_tools/` -- generator (`build.py`), demo data, shared mockup CSS, Playwright shots
 - `design/daylight/` -- `system.json`, `css/system.css`, README (decision log), REVIEW;
-  pages, specimen, fonts and shots are generated and git-ignored
+  pages, specimen, fonts, and shots are generated and git-ignored
 
 ## `tests/`
 

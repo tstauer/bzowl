@@ -11,6 +11,7 @@ use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchRepository;
+use App\Service\ListPaginator;
 use App\Service\MatchService;
 use DateInterval;
 use DateTimeImmutable;
@@ -23,7 +24,7 @@ use Symfony\Component\HttpFoundation\Request;
  * Match detail page: summary card (winner · when · duration) + results table.
  *
  * The HTTP tests run against a real match from the test database; the template tests
- * render synthetic view data so that n >= 3, shared wins and draws are covered without
+ * render synthetic view data so that n >= 3, shared wins, and draws are covered without
  * depending on fixture content.
  */
 class MatchShowPageTest extends WebTestCase
@@ -504,7 +505,7 @@ class MatchShowPageTest extends WebTestCase
 
     private function anyMatchWithResults(): MatchEntity
     {
-        foreach (static::getContainer()->get(MatchRepository::class)->findListPage(MatchService::LIST_PAGE_SIZE, 0) as $match) {
+        foreach ((new ListPaginator())->paginate(static::getContainer()->get(MatchRepository::class)->createListQueryBuilder(), 1, MatchService::LIST_PAGE_SIZE, fetchJoinCollection: true)->items as $match) {
             if (count($match->results) >= 2) {
                 return $match;
             }

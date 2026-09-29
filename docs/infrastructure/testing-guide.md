@@ -59,6 +59,7 @@ When in doubt about test shape, read one of these first instead of inventing a s
 | Integration test against an external service       | `tests/Integration/BZFlag/Bzbb/BzbbAuthenticatorTest.php` |
 | Application smoke test                             | `tests/Application/SmokeTest.php`                |
 | Page test: real route + template rendered with synthetic ViewData (`WebTestCase`, DomCrawler assertions) | [`tests/Application/MatchShowPageTest.php`](../../tests/Application/MatchShowPageTest.php) |
+| Paginated list page (shared contract via `PaginatedListPageTestTrait`; E2E via `describePaginatedList()` in `tests/e2e/helpers/pagination.ts`) | [`tests/Application/MatchListPageTest.php`](../../tests/Application/MatchListPageTest.php) |
 | E2E layout test (bounding boxes, computed styles, desktop vs. 390px) | [`tests/e2e/match_show.spec.ts`](../../tests/e2e/match_show.spec.ts) |
 
 The service-test pattern in `MessageServiceTest` is the project default: build entities by

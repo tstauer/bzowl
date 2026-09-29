@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Dto\ListPageViewData;
 use App\Dto\OnlineUserViewData;
-use App\Dto\PaginationViewData;
 use App\Dto\UserViewData;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
@@ -29,6 +29,7 @@ final readonly class UserService
         private UserPresenceRepository $presenceRepository,
         #[Autowire('%presence.online_window%')]
         private string $onlineWindow,
+        private ListPaginator $listPaginator,
     ) {
 
     }
@@ -85,22 +86,13 @@ final readonly class UserService
      * One page of the active players, or null when the page does not exist
      * (the controller answers 404).
      *
-     * @return array{users: list<UserViewData>, pagination: PaginationViewData}|null
+     * @return ListPageViewData<UserViewData>|null
      */
-    public function getListPage(int $page): ?array
+    public function getListPage(int $page): ?ListPageViewData
     {
-        $pagination = new PaginationViewData($page, self::LIST_PAGE_SIZE, $this->repository->countActive());
-        if ($pagination->isOutOfRange()) {
-            return null;
-        }
-
-        return [
-            'users' => array_map(
-                fn(UserEntity $user) => $this->getViewData($user, false),
-                $this->repository->findActivePage($pagination->perPage, $pagination->offset()),
-            ),
-            'pagination' => $pagination,
-        ];
+        return $this->listPaginator
+            ->paginate($this->repository->createActiveListQueryBuilder(), $page, self::LIST_PAGE_SIZE)
+            ?->map(fn(UserEntity $user) => $this->getViewData($user, false));
     }
 
     public function updateUser(UserEntity $editorUser, UserEntity $editedUser): void

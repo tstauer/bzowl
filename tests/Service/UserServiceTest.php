@@ -8,6 +8,7 @@ use App\Entity\UserEntity;
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
+use App\Service\ListPaginator;
 use App\Service\UserService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +33,7 @@ class UserServiceTest extends TestCase
             $bzbbApiService,
             $this->createStub(UserPresenceRepository::class),
             'PT3M',
+            new ListPaginator(),
         );
     }
 

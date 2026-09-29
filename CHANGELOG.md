@@ -93,7 +93,7 @@ read-only under `web/` during the transition.
   reference mockup in `design/`).
   Body text is 17px (18px from `md`) at 1.6 line height, tables have no
   stripes, reading text stops at 65 characters, "Winner" is a tangerine badge
-  and rating changes carry arrow, sign and colour. Templates expose the hooks
+  and rating changes carry arrow, sign, and colour. Templates expose the hooks
   for it (`.match-summary__outcome`, `.rating-cell--up`/`--down`).
 - News entries render their lists with bullets again (`.user-content` on the
   news list and detail); "Online now" drops its count badge when nobody is

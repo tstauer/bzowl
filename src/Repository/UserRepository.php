@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 class UserRepository extends ServiceEntityRepository
@@ -17,24 +18,19 @@ class UserRepository extends ServiceEntityRepository
     }
 
     /**
-     * One page of the active players, oldest account first. The team is
-     * fetched in the same query (ManyToOne, so the limit stays row-exact) —
-     * the list shows it for every player.
-     *
-     * @return list<UserEntity>
+     * The player list: active players, oldest account first; paginated by
+     * App\Service\ListPaginator. The team is fetched in the same query
+     * (ManyToOne, so no fetchJoinCollection needed) — the list shows it for
+     * every player.
      */
-    public function findActivePage(int $limit, int $offset): array
+    public function createActiveListQueryBuilder(): QueryBuilder
     {
         return $this->createQueryBuilder('u')
             ->leftJoin('u.team', 't')
             ->addSelect('t')
             ->where('u.status = :status')
             ->setParameter('status', UserStatusEnum::ACTIVE)
-            ->orderBy('u.id', 'ASC')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->orderBy('u.id', 'ASC');
     }
 
     public function countActive(): int

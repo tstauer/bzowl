@@ -73,10 +73,10 @@ Each status maps to a required permission via `requiredPermission()`.
 | app_user_delete     | GET/POST | /users/{id}/delete    | USER_DELETE (subject)  |
 | app_user_invite     | POST     | /users/{id}/invite    | IS_AUTHENTICATED + TEAM_INVITE_CREATE |
 
-The player list is paginated (`UserService::LIST_PAGE_SIZE` = 50 per page,
-`UserRepository::findActivePage()` / `countActive()`); pages outside the list answer 404.
-The page arithmetic lives in `src/Dto/PaginationViewData.php` and renders through the
-reusable `templates/components/pagination.html.twig` — reuse both for other long lists.
+The player list is paginated (`UserService::LIST_PAGE_SIZE` = 50 per page, over
+`UserRepository::createActiveListQueryBuilder()`); pages outside the list answer 404.
+It uses the shared `ListPaginator` — see
+[patterns/add-paginated-list.md](../patterns/add-paginated-list.md).
 
 ### Presence ("Online now")
 

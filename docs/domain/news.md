@@ -35,11 +35,18 @@ Navigation: the main nav in `templates/base.html.twig` includes a public "News" 
 
 | Route                | Name              | Permission (`PermissionEnum`)          |
 |----------------------|-------------------|----------------------------------------|
-| `GET /news`          | `app_news_list`   | public                                 |
+| `GET /news?page={n}` | `app_news_list`   | public                                 |
 | `GET /news/{id}`     | `app_news_show`   | public (`{id}` constrained to `\d+`)   |
 | `/news/add`          | `app_news_add`    | `NEWS_ADD` (`allow_add_news`)          |
 | `/news/{id}/edit`    | `app_news_edit`   | `NEWS_EDIT` (`allow_edit_news`)        |
 | `/news/{id}/delete`  | `app_news_delete` | `NEWS_DELETE` (`allow_delete_news`)    |
+
+The list shows entries in full, newest first, `NewsController::LIST_PAGE_SIZE` (10)
+per page through the shared `ListPaginator` over
+`NewsRepository::createLatestListQueryBuilder()` (see
+[patterns/add-paginated-list.md](../patterns/add-paginated-list.md)); pages outside
+the list answer 404. Pagination links always point at `/news`, also when the list is
+reached through the legacy `newsSystem` CMS path.
 
 The show page is the entry's permalink: list titles link to it, it carries a
 self-referencing `<link rel="canonical">` (via the `meta` block in `base.html.twig`),
@@ -71,6 +78,7 @@ pre-rendered HTML.
 ## Tests and fixtures
 
 - `tests/EntityListener/NewsEntityListenerTest.php`
-- `/news` covered by `tests/Application/SmokeTest.php`
+- `/news` covered by `tests/Application/SmokeTest.php`, `tests/Application/NewsPageTest.php`
+- Pagination: `tests/Application/NewsListPageTest.php`, `tests/e2e/news_list.spec.ts`
 - `src/Factory/NewsEntityFactory.php` (Foundry)
-- `src/Story/DemoDataStory.php` seeds demo news entries (random authors plus curated entries by the test users, one with an author override)
+- `src/Story/DemoDataStory.php` seeds demo news entries (`NEWS_COUNT` = 30 weekly entries by random authors — several list pages — plus curated entries by the test users, one with an author override)

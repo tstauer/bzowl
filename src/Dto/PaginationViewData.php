@@ -23,7 +23,10 @@ final readonly class PaginationViewData
         return max(1, (int) ceil($this->total / $this->perPage));
     }
 
-    /** An empty list still has page 1; anything else outside 1..pageCount is not a page. */
+    /**
+     * True when the page number is below 1 or above the last page. An empty
+     * list still counts as having page 1 (shown with no items).
+     */
     public function isOutOfRange(): bool
     {
         return $this->page < 1 || $this->page > $this->pageCount();
@@ -56,7 +59,7 @@ final readonly class PaginationViewData
     }
 
     /**
-     * Page numbers to link: first, last and the current page with its
+     * Page numbers to link: first, last, and the current page with its
      * neighbours; null marks a gap ("…"). A gap of a single page shows that
      * page instead — "…" would take the same room. Keeps the control short
      * on phones.

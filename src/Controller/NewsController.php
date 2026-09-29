@@ -10,10 +10,12 @@ use App\Enum\PermissionEnum;
 use App\Form\Type\NewsDeleteType;
 use App\Form\Type\NewsEditType;
 use App\Repository\NewsRepository;
+use App\Service\ListPaginator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -21,11 +23,27 @@ final class NewsController extends AbstractController
 {
     private const string DEFAULT_PAGE = 'news';
 
+    /** Entries per page on the news list — each entry is shown in full. */
+    public const int LIST_PAGE_SIZE = 10;
+
     #[Route('/news', name: 'app_news_list', methods: ['GET'])]
-    public function index(NewsRepository $newsRepository): Response
-    {
+    public function index(
+        NewsRepository $newsRepository,
+        ListPaginator $listPaginator,
+        #[MapQueryParameter] int $page = 1,
+    ): Response {
+        $list = $listPaginator->paginate(
+            $newsRepository->createLatestListQueryBuilder(self::DEFAULT_PAGE),
+            $page,
+            self::LIST_PAGE_SIZE,
+        );
+        if ($list === null) {
+            throw $this->createNotFoundException(sprintf('News list page %d does not exist.', $page));
+        }
+
         return $this->render('pages/news/list.html.twig', [
-            'entries' => $newsRepository->findLatestByPage(self::DEFAULT_PAGE),
+            'entries' => $list->items,
+            'pagination' => $list->pagination,
             'canAdd' => $this->isGranted(PermissionEnum::NEWS_ADD->value),
         ]);
     }

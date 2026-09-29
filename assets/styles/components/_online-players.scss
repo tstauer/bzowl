@@ -1,7 +1,7 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
 // "Online now" above the player list (templates/components/online_players.html.twig).
-// A card with one compact entry per player: initial, callsign, team and how
+// A card with one compact entry per player: initial, callsign, team, and how
 // long ago the browser last reported a visible tab. Neutral by default —
 // themes restyle it through the tokens or their own block (see _daylight.scss).
 .online-players {

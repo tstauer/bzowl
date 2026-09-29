@@ -24,7 +24,7 @@ See `docs/domain/matches.md` for the current semantics.
   A dedicated `tests/Service/EloCalculatorTest.php` exists now as well (there was none when
   this item was written).
 - [x] **Add the classic 2-team draw as named test cases.** (2026-09)
-  `[0, 0]`, `[2, 2]` and `[-3, -3]` are covered by data providers in `MatchRankingTest`
+  `[0, 0]`, `[2, 2]`, and `[-3, -3]` are covered by data providers in `MatchRankingTest`
   and `MatchServiceTest::provideTwoTeamDraws`.
 - [x] **Close the n = 1 gap.** (2026-09)
   `MatchRanking::winnerIndexes()` returns `[]` for fewer than two teams, so `isWinner` and

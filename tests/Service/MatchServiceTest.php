@@ -10,6 +10,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchRepository;
+use App\Service\ListPaginator;
 use App\Service\MatchRanking;
 use App\Service\MatchService;
 use DateTimeImmutable;
@@ -54,7 +55,7 @@ class MatchServiceTest extends TestCase
         $match->addResult($resultBlue);
 
         // 3. Execute
-        $service = new MatchService(new MatchRanking(), $matchRepository);
+        $service = new MatchService(new MatchRanking(), $matchRepository, new ListPaginator());
         $viewData = $service->getViewData($match);
 
         // 4. Assert: participants are optional and mapped per team side
@@ -192,6 +193,7 @@ class MatchServiceTest extends TestCase
         return new MatchService(
             new MatchRanking(),
             $this->createStub(MatchRepository::class),
+            new ListPaginator(),
         );
     }
 

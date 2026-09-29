@@ -56,9 +56,10 @@ Use this sequence for agentic coding tasks:
 | Add or modify a domain event / subscriber | [patterns/add-async-command.md](patterns/add-async-command.md) (events section), real examples in `src/Event/` and `src/Subscriber/` |
 | Add or modify a Doctrine entity listener  | `src/EntityListener/TeamEntityListener.php` as the canonical example, [architecture/database-and-migrations.md](architecture/database-and-migrations.md) |
 | Add a view data DTO                       | [patterns/add-dto.md](patterns/add-dto.md)                                |
+| Paginate a list                           | [patterns/add-paginated-list.md](patterns/add-paginated-list.md)          |
 | Add frontend interactivity (JS)           | [patterns/add-stimulus-controller.md](patterns/add-stimulus-controller.md), [infrastructure/frontend-stack.md](infrastructure/frontend-stack.md) |
 | Add or modify a theme                     | [patterns/add-scss-theme.md](patterns/add-scss-theme.md)                  |
-| Change UI, templates or components        | [design/daylight.md](design/daylight.md) (design rules), [patterns/add-twig-template.md](patterns/add-twig-template.md) |
+| Change UI, templates, or components       | [design/daylight.md](design/daylight.md) (design rules), [patterns/add-twig-template.md](patterns/add-twig-template.md) |
 | Change theme switching behavior           | `assets/controllers/theme_controller.js` + `src/Subscriber/ThemeSubscriber.php` |
 | Write or run tests                        | [patterns/add-test.md](patterns/add-test.md), [infrastructure/testing-guide.md](infrastructure/testing-guide.md) |
 | Add a translation string                  | [patterns/add-translation.md](patterns/add-translation.md)                |
@@ -117,6 +118,7 @@ verify it with `ls` or `rg` before relying on it.
 - [patterns/add-service.md](patterns/add-service.md) -- New service class
 - [patterns/add-async-command.md](patterns/add-async-command.md) -- New Message + MessageHandler pair
 - [patterns/add-dto.md](patterns/add-dto.md) -- New view data DTO
+- [patterns/add-paginated-list.md](patterns/add-paginated-list.md) -- Paginated list with the shared `ListPaginator`
 - [patterns/add-twig-template.md](patterns/add-twig-template.md) -- New page or component template
 - [patterns/add-stimulus-controller.md](patterns/add-stimulus-controller.md) -- New Stimulus JS controller
 - [patterns/add-scss-theme.md](patterns/add-scss-theme.md) -- New UI theme

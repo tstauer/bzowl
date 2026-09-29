@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Dto\ListPageViewData;
 use App\Dto\MatchResultViewData;
 use App\Dto\MatchViewData;
-use App\Dto\PaginationViewData;
 use App\Dto\ParticipantViewData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
@@ -20,6 +20,7 @@ final readonly class MatchService
     public function __construct(
         private MatchRanking $matchRanking,
         private MatchRepository $repository,
+        private ListPaginator $listPaginator,
     ) {
     }
 
@@ -28,7 +29,7 @@ final readonly class MatchService
         $resultEntities = $matchEntity->results->toArray();
         $scores = array_map(static fn(MatchResultEntity $result): int => $result->score, $resultEntities);
 
-        // Standing, draw state and winners share one rule set with the ELO ratings
+        // Standing, draw state, and winners share one rule set with the ELO ratings
         // via MatchRanking / MatchOutcomeEnum, so the two cannot drift apart.
         $ranks = $this->matchRanking->ranks($scores);
         $isDraw = $this->matchRanking->isDraw($scores);
@@ -79,22 +80,13 @@ final readonly class MatchService
      * One page of the match list, newest first, or null when the page does not
      * exist (the controller answers 404).
      *
-     * @return array{matches: list<MatchViewData>, pagination: PaginationViewData}|null
+     * @return ListPageViewData<MatchViewData>|null
      */
-    public function getListPage(int $page): ?array
+    public function getListPage(int $page): ?ListPageViewData
     {
-        $pagination = new PaginationViewData($page, self::LIST_PAGE_SIZE, $this->repository->countListed());
-        if ($pagination->isOutOfRange()) {
-            return null;
-        }
-
-        return [
-            'matches' => array_map(
-                fn(MatchEntity $match) => $this->getViewData($match),
-                $this->repository->findListPage($pagination->perPage, $pagination->offset()),
-            ),
-            'pagination' => $pagination,
-        ];
+        return $this->listPaginator
+            ->paginate($this->repository->createListQueryBuilder(), $page, self::LIST_PAGE_SIZE, fetchJoinCollection: true)
+            ?->map(fn(MatchEntity $match) => $this->getViewData($match));
     }
 
     // Rating application and chain replay live in MatchRatingService: this
