@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
 class TeamInvitationVoterTest extends TestCase
@@ -229,5 +230,27 @@ class TeamInvitationVoterTest extends TestCase
         $result = $voter->vote($token, $invitation, [PermissionEnum::TEAM_INVITATION_REVOKE->value]);
 
         $this->assertSame($expected, $result);
+    }
+
+    public function testDenyExplainsTheReason(): void
+    {
+        $invitedUser = new UserEntity();
+        $invitedUser->id = 1;
+        $otherUser = new UserEntity();
+        $otherUser->id = 2;
+
+        $voter = new TeamInvitationVoter();
+        $token = $this->makeToken($otherUser);
+        $vote = new Vote();
+
+        $result = $voter->vote(
+            $token,
+            self::makePendingInvitation($invitedUser, new TeamEntity(new UserEntity())),
+            [PermissionEnum::TEAM_INVITATION_ACCEPT->value],
+            $vote
+        );
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+        $this->assertSame(['Only the invited user can respond to this invitation.'], $vote->reasons);
     }
 }

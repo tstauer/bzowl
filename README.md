@@ -15,7 +15,7 @@ This is **version 2.0**, a complete reimplementation of the original
 ## Tech Stack
 
 - **PHP 8.4** with `declare(strict_types=1);` enforced everywhere
-- **Symfony 7.4** (server-rendered Twig, no REST/GraphQL API)
+- **Symfony 8.1** (server-rendered Twig, no REST/GraphQL API)
 - **Doctrine ORM 3** on **MySQL 8.0** (tables prefixed `bzowl_`)
 - **Asset Mapper + Stimulus + Turbo** frontend (no Webpack, no npm for the app)
 - **Symfony Messenger** with Doctrine transport for async work

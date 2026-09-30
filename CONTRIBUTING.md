@@ -12,7 +12,7 @@ the project, start at [`README.md`](README.md) for the elevator pitch and a
 
 You'll be most effective if you're comfortable with:
 
-- Symfony 7.x (controllers, forms, voters, messenger, events)
+- Symfony 8.x (controllers, forms, voters, messenger, events)
 - Doctrine ORM 3 (attribute mapping, repositories, migrations)
 - Twig and Stimulus (server-rendered HTML enhanced with small JS controllers)
 - PHPUnit (the project uses 12+, with data providers and stubs)

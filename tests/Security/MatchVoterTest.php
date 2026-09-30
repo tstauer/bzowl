@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
 class MatchVoterTest extends TestCase
@@ -136,5 +137,17 @@ class MatchVoterTest extends TestCase
         $result = $voter->vote($token, new MatchEntity(), [$attribute]);
 
         $this->assertSame($expected, $result);
+    }
+
+    public function testDenyExplainsTheReason(): void
+    {
+        $voter = new MatchVoter([]);
+        $token = $this->makeToken(null);
+        $vote = new Vote();
+
+        $result = $voter->vote($token, new MatchEntity(), [PermissionEnum::MATCH_EDIT->value], $vote);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+        $this->assertSame(['The user is not logged in.'], $vote->reasons);
     }
 }

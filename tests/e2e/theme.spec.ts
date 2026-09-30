@@ -48,6 +48,13 @@ test('Fabulous uses muted dividers and outlined secondary buttons with visible k
 
   await page.mouse.move(0, 0);
   await button.focus();
+  // The Symfony web debug toolbar is injected as the last element of <body>, which puts
+  // it right before the fixture. Since Symfony 8.1 its panels also open on keyboard focus,
+  // so tabbing back would land inside the toolbar instead of the fixture. Drop the toolbar
+  // so the keyboard round trip only walks through page content.
+  await page.evaluate(() => {
+    document.querySelectorAll('[id^="sfwdt"]').forEach((toolbar) => toolbar.remove());
+  });
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(button).toBeFocused();

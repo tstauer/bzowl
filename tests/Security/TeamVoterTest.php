@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
 class TeamVoterTest extends TestCase
@@ -668,5 +669,17 @@ class TeamVoterTest extends TestCase
         $result = $voter->vote($token, $team, [$attribute]);
 
         $this->assertSame($expected, $result);
+    }
+
+    public function testDenyExplainsTheReason(): void
+    {
+        $voter = new TeamVoter([], $this->makeInvitationRepository());
+        $token = $this->makeToken(null);
+        $vote = new Vote();
+
+        $result = $voter->vote($token, new TeamEntity(new UserEntity()), [PermissionEnum::TEAM_JOIN->value], $vote);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+        $this->assertSame(['The user is not logged in.'], $vote->reasons);
     }
 }

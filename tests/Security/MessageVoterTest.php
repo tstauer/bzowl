@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
 class MessageVoterTest extends TestCase
@@ -217,5 +218,17 @@ class MessageVoterTest extends TestCase
         $result = $voter->vote($token, new MessageEntity(), [PermissionEnum::MESSAGE_CREATE->value]);
 
         $this->assertSame($expected, $result);
+    }
+
+    public function testDenyExplainsTheReason(): void
+    {
+        $voter = new MessageVoter($this->makeRecipientRepository(false));
+        $token = $this->makeToken((new UserEntity())->setPermissions([PermissionEnum::MESSAGE_VIEW->value]));
+        $vote = new Vote();
+
+        $result = $voter->vote($token, new MessageEntity(), [PermissionEnum::MESSAGE_VIEW->value], $vote);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+        $this->assertSame(['The user is not a recipient of this message, or the copy was deleted.'], $vote->reasons);
     }
 }

@@ -7,7 +7,7 @@ Versions and dependencies for the BZOWL league management platform.
 | Component       | Version       | Notes                                              |
 |-----------------|---------------|----------------------------------------------------|
 | PHP             | 8.4+          | `declare(strict_types=1)` enforced in every file   |
-| Symfony         | 7.4.*         | Full-stack framework, server-rendered with Twig     |
+| Symfony         | 8.1.*         | Full-stack framework, server-rendered with Twig     |
 | Doctrine ORM    | 3.6.2+        | Entity mapping via attributes                      |
 | Doctrine DBAL   | 3 or 4        | Database abstraction layer                         |
 | MySQL           | 8.0           | Primary database engine                            |

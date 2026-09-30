@@ -7,6 +7,7 @@ namespace App\Security;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class UserVoter extends Voter
@@ -23,13 +24,19 @@ final class UserVoter extends Voter
         return $subject instanceof UserEntity;
     }
 
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $currentUser = $token->getUser();
         $targetUser = $subject;
 
         if ($attribute === PermissionEnum::USER_VIEW->value) {
-            return $this->hasPermission($currentUser, $attribute);
+            if (!$this->hasPermission($currentUser, $attribute)) {
+                $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
+
+                return false;
+            }
+
+            return true;
         }
 
         // no-op, the check is there so the ID recognizes the type
@@ -39,6 +46,8 @@ final class UserVoter extends Voter
 
         // user changes require a logged-in user
         if (!$currentUser instanceof UserEntity) {
+            $vote?->addReason('The user is not logged in.');
+
             return false;
         }
 
@@ -53,9 +62,17 @@ final class UserVoter extends Voter
                 PermissionEnum::USER_DELETE->value,
             ], true)) {
 
+            $vote?->addReason('Users can only edit or delete their own account.');
+
             return false;
         }
 
-        return $currentUser->hasPermission($attribute);
+        if (!$currentUser->hasPermission($attribute)) {
+            $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
+
+            return false;
+        }
+
+        return true;
     }
 }

@@ -11,6 +11,7 @@ use App\Security\PermissionVoter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
 class PermissionVoterTest extends TestCase
@@ -94,5 +95,19 @@ class PermissionVoterTest extends TestCase
         $result = $voter->vote($token, null, [$attribute]);
 
         $this->assertSame($expected, $result);
+    }
+
+    public function testDenyExplainsTheReason(): void
+    {
+        $voter = new PermissionVoter([]);
+        $token = $this->makeToken(new UserEntity());
+        $vote = new Vote();
+
+        $result = $voter->vote($token, null, [PermissionEnum::TEAM_CREATE->value], $vote);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+        $this->assertSame([
+            sprintf('The user does not have the "%s" permission.', PermissionEnum::TEAM_CREATE->value),
+        ], $vote->reasons);
     }
 }

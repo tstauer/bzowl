@@ -54,6 +54,7 @@ use App\Entity\XxxEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class XxxVoter extends Voter
@@ -84,16 +85,25 @@ final class XxxVoter extends Voter
         string $attribute,
         mixed $subject,
         TokenInterface $token,
+        ?Vote $vote = null,
     ): bool {
         $user = $token->getUser();
 
         // View: check anon + user permissions via the trait
         if ($attribute === PermissionEnum::XXX_VIEW->value) {
-            return $this->hasPermission($user, $attribute);
+            if (!$this->hasPermission($user, $attribute)) {
+                $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
+
+                return false;
+            }
+
+            return true;
         }
 
         // Write operations require a logged-in user
         if (!$user instanceof UserEntity) {
+            $vote?->addReason('The user is not logged in.');
+
             return false;
         }
 
@@ -105,18 +115,42 @@ final class XxxVoter extends Voter
         // Entity-specific authorization logic
         return match ($attribute) {
             PermissionEnum::XXX_EDIT->value,
-            PermissionEnum::XXX_DELETE->value => $this->canManage($user, $subject),
+            PermissionEnum::XXX_DELETE->value => $this->canManage($user, $subject, $vote),
             default => false,
         };
     }
 
-    private function canManage(UserEntity $user, XxxEntity $xxx): bool
+    private function canManage(UserEntity $user, XxxEntity $xxx, ?Vote $vote): bool
     {
         // Example: only the owner can manage
-        return $xxx->owner?->id === $user->id;
+        if ($xxx->owner?->id !== $user->id) {
+            $vote?->addReason('Only the owner can manage this entity.');
+
+            return false;
+        }
+
+        return true;
     }
 }
 ```
+
+### Explaining deny decisions
+
+Since Symfony 8, `voteOnAttribute()` receives an optional `Vote` object. Call
+`$vote?->addReason('...')` on every deny path, right before the `return false`, and pass
+`$vote` into private helpers so each branch can name its own reason. The reasons show up
+in the profiler's security panel and in `Access Denied.` exception messages, which makes
+debugging failed checks much faster.
+
+Rules of thumb:
+
+- Always call it nullsafe (`$vote?->`) — the framework always passes a `Vote`, but unit
+  tests that call `vote()` directly do not.
+- Deny paths get reasons; grants stay silent.
+- Use plain third-person sentences ("The user is not logged in.") and never include
+  sensitive data — reasons can surface in logs and exception messages.
+- Never write to `$vote->result` or `$vote->voter`; the base class and the access
+  decision manager own those fields. The returned boolean stays the only decision.
 
 ### 3. Configure anonymous permissions (if needed)
 
@@ -158,6 +192,7 @@ docker compose exec php bash -c './bin/phpunit tests/Security/' && make run-test
 - [ ] `supports()` checks both subject type and attribute
 - [ ] View permissions allow anonymous access via `hasPermission()`
 - [ ] Admin bypass is in place before entity-specific logic
+- [ ] Every deny path adds a reason via `$vote?->addReason()`
 - [ ] Anonymous permissions added to `config/services.yaml` if needed
 - [ ] Controller actions use `#[IsGranted]` with the new permissions
 

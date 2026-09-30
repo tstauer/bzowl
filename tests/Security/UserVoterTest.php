@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
 class UserVoterTest extends TestCase
@@ -173,5 +174,22 @@ class UserVoterTest extends TestCase
         $result = $voter->vote($token, $targetUser, [PermissionEnum::USER_DELETE->value]);
 
         $this->assertSame($expected, $result);
+    }
+
+    public function testDenyExplainsTheReason(): void
+    {
+        $currentUser = new UserEntity();
+        $currentUser->id = 10;
+        $targetUser = new UserEntity();
+        $targetUser->id = 20;
+
+        $voter = new UserVoter([]);
+        $token = $this->makeToken($currentUser);
+        $vote = new Vote();
+
+        $result = $voter->vote($token, $targetUser, [PermissionEnum::USER_EDIT->value], $vote);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
+        $this->assertSame(['Users can only edit or delete their own account.'], $vote->reasons);
     }
 }

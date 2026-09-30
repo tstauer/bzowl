@@ -218,6 +218,14 @@ read-only under `web/` during the transition.
   greeting to be attached instead of visible, because the mobile tier keeps
   the nav hidden behind the burger toggle.
 
+- Upgraded the framework to **Symfony 8.1** (`8.1.*`), together with
+  `doctrine/doctrine-migrations-bundle` 4.0, which that upgrade requires. The security
+  voters now take the extra `Vote` argument Symfony 8 passes to `voteOnAttribute()`, the
+  unused `UserEntity::eraseCredentials()` is gone (`UserInterface` no longer declares it),
+  and one keyboard-focus E2E spec drops the web debug toolbar, whose panels now open on
+  focus. Voters also explain their deny decisions through `Vote::addReason()`, so the
+  profiler and `Access Denied.` messages now say why a check failed.
+
 ### Removed
 - SVN, `register_globals` / `magic_quotes_gpc` assumptions, Smarty, and the
   add-on loader. See `Documentation/INSTALL` and `Documentation/DEVINFO` for

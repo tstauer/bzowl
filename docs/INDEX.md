@@ -11,7 +11,7 @@ constraints first, then only the task-specific files you need.
 
 ## Project Facts
 
-> PHP 8.4 · Symfony 7.4 · MySQL (`bzowl_` table prefix) · Asset Mapper + Stimulus + Turbo (no npm build)
+> PHP 8.4 · Symfony 8.1 · MySQL (`bzowl_` table prefix) · Asset Mapper + Stimulus + Turbo (no npm build)
 > Tests: `make run-tests` (PHPUnit + Playwright E2E in `tests/e2e/`) · Fixtures: Zenstruck Foundry
 > Docs lint: `make lint-docs` · Full stack details: [architecture/tech-stack.md](architecture/tech-stack.md)
 
@@ -92,7 +92,7 @@ verify it with `ls` or `rg` before relying on it.
 - [GLOSSARY.md](GLOSSARY.md) -- Domain vocabulary (BZFlag/BZBB/ELO/voter/story/...)
 
 ### Architecture
-- [architecture/tech-stack.md](architecture/tech-stack.md) -- PHP 8.4, Symfony 7.4, Doctrine, and what is NOT used
+- [architecture/tech-stack.md](architecture/tech-stack.md) -- PHP 8.4, Symfony 8.1, Doctrine, and what is NOT used
 - [architecture/directory-map.md](architecture/directory-map.md) -- Every directory and its contents
 - [architecture/request-lifecycle.md](architecture/request-lifecycle.md) -- HTTP request flow through the stack
 - [architecture/security-model.md](architecture/security-model.md) -- Authentication, roles, permissions, voters

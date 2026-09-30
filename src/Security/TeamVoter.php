@@ -9,6 +9,7 @@ use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Repository\TeamInvitationRepository;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class TeamVoter extends Voter
@@ -45,115 +46,163 @@ final class TeamVoter extends Voter
         };
     }
 
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
 
         if ($attribute === PermissionEnum::TEAM_VIEW->value) {
-            return $this->hasPermission($user, $attribute);
+            if (!$this->hasPermission($user, $attribute)) {
+                $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
+
+                return false;
+            }
+
+            return true;
         }
 
         // team changes require a logged-in user
         if (!$user instanceof UserEntity) {
+            $vote?->addReason('The user is not logged in.');
+
             return false;
         }
 
         // team leaving requires a user not to be captain
         if ($attribute === PermissionEnum::TEAM_LEAVE->value) {
-            return $this->canLeave($user, $subject);
+            return $this->canLeave($user, $subject, $vote);
         }
 
         if ($attribute === PermissionEnum::TEAM_JOIN->value) {
-            return $this->canJoin($user, $subject);
+            return $this->canJoin($user, $subject, $vote);
         }
 
         if ($this->isAdmin($user)) {
             return true;
         }
 
+        // only admins can reactivate teams
+        if ($attribute === PermissionEnum::TEAM_REACTIVATE->value) {
+            $vote?->addReason('Only admins can reactivate teams.');
+
+            return false;
+        }
+
         return match ($attribute) {
-            PermissionEnum::TEAM_CREATE->value => $this->canCreate($user, $attribute),
+            PermissionEnum::TEAM_CREATE->value => $this->canCreate($user, $attribute, $vote),
             PermissionEnum::TEAM_CAPTAIN_EDIT->value,
             PermissionEnum::TEAM_CAPTAIN_DELETE->value,
-            PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value => $this->canManage($user, $subject, $attribute),
+            PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value => $this->canManage($user, $subject, $attribute, $vote),
             PermissionEnum::TEAM_INVITE_CREATE->value,
             PermissionEnum::TEAM_INVITATION_VIEW->value,
-            PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canInvite($user, $subject, $attribute),
-            PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value => $this->canRemoveMember($user, $subject),
-            PermissionEnum::TEAM_REACTIVATE->value => false, # only admins can reactivate teams
+            PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canInvite($user, $subject, $attribute, $vote),
+            PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value => $this->canRemoveMember($user, $subject, $vote),
             default => false,
         };
     }
 
-    private function canCreate(UserEntity $user, string $attribute): bool
+    private function canCreate(UserEntity $user, string $attribute, ?Vote $vote): bool
     {
         // cannot create a team while being in a team
         if ($user->team) {
+            $vote?->addReason('The user cannot create a team while belonging to another team.');
+
             return false;
         }
 
-        return $user->hasPermission($attribute);
-    }
+        if (!$user->hasPermission($attribute)) {
+            $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
 
-    private function canJoin(UserEntity $user, TeamEntity $team): bool
-    {
-        if ($user->isMember($team)) {
-            return false;
-        }
-
-        if ($team->isDeactivated) {
-            return false;
-        }
-
-        if ($user->team) {
-            return false;
-        }
-
-        if ($team->isPubliclyJoinable) {
-            return $this->hasPermission($user, PermissionEnum::TEAM_JOIN->value);
-        }
-
-        if ($this->teamInvitationRepository->hasPendingInvitation($team, $user)) {
-            return $this->hasPermission($user, PermissionEnum::TEAM_JOIN->value);
-        }
-
-        return false;
-    }
-
-    private function canLeave(UserEntity $user, TeamEntity $team): bool
-    {
-        if ($team->isDeactivated) {
-            return false;
-        }
-
-        if (!$user->isMember($team)) {
-            return false;
-        }
-
-        if ($user->isTeamOwner($team)) {
             return false;
         }
 
         return true;
     }
 
-    private function canRemoveMember(UserEntity $user, TeamEntity $team): bool
+    private function canJoin(UserEntity $user, TeamEntity $team, ?Vote $vote): bool
+    {
+        if ($user->isMember($team)) {
+            $vote?->addReason('The user is already a member of this team.');
+
+            return false;
+        }
+
+        if ($team->isDeactivated) {
+            $vote?->addReason('The team is deactivated.');
+
+            return false;
+        }
+
+        if ($user->team) {
+            $vote?->addReason('The user cannot join a team while belonging to another team.');
+
+            return false;
+        }
+
+        if (!$team->isPubliclyJoinable && !$this->teamInvitationRepository->hasPendingInvitation($team, $user)) {
+            $vote?->addReason('The team is not publicly joinable and the user has no pending invitation.');
+
+            return false;
+        }
+
+        if (!$this->hasPermission($user, PermissionEnum::TEAM_JOIN->value)) {
+            $vote?->addReason(sprintf('The user does not have the "%s" permission.', PermissionEnum::TEAM_JOIN->value));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function canLeave(UserEntity $user, TeamEntity $team, ?Vote $vote): bool
     {
         if ($team->isDeactivated) {
+            $vote?->addReason('The team is deactivated.');
+
+            return false;
+        }
+
+        if (!$user->isMember($team)) {
+            $vote?->addReason('The user is not a member of this team.');
+
+            return false;
+        }
+
+        if ($user->isTeamOwner($team)) {
+            $vote?->addReason('The team captain cannot leave the team.');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function canRemoveMember(UserEntity $user, TeamEntity $team, ?Vote $vote): bool
+    {
+        if ($team->isDeactivated) {
+            $vote?->addReason('The team is deactivated.');
+
             return false;
         }
 
         // only the captain manages the roster, a permission alone is not enough
-        return $user->isTeamOwner($team);
+        if (!$user->isTeamOwner($team)) {
+            $vote?->addReason('Only the team captain can remove members.');
+
+            return false;
+        }
+
+        return true;
     }
 
-    private function canInvite(UserEntity $user, TeamEntity $team, string $attribute): bool
+    private function canInvite(UserEntity $user, TeamEntity $team, string $attribute, ?Vote $vote): bool
     {
         if ($user->isTeamOwner($team)) {
             return true;
         }
 
         if (!$user->isMember($team)) {
+            $vote?->addReason('Only team members can manage invitations.');
+
             return false;
         }
 
@@ -162,11 +211,17 @@ final class TeamVoter extends Voter
             return true;
         }
 
-        return $user->hasPermission($attribute);
+        if (!$user->hasPermission($attribute)) {
+            $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
+
+            return false;
+        }
+
+        return true;
     }
 
 
-    private function canManage(UserEntity $user, TeamEntity $team, string $attribute): bool
+    private function canManage(UserEntity $user, TeamEntity $team, string $attribute, ?Vote $vote): bool
     {
         $anyTeamPermission = match ($attribute) {
             PermissionEnum::TEAM_CAPTAIN_EDIT->value => PermissionEnum::TEAM_ANY_EDIT,
@@ -178,6 +233,18 @@ final class TeamVoter extends Voter
             return true;
         }
 
-        return $user->isTeamOwner($team) && $user->hasPermission($attribute);
+        if (!$user->isTeamOwner($team)) {
+            $vote?->addReason('Only the team captain can manage this team.');
+
+            return false;
+        }
+
+        if (!$user->hasPermission($attribute)) {
+            $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
+
+            return false;
+        }
+
+        return true;
     }
 }

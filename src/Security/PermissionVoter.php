@@ -7,6 +7,7 @@ namespace App\Security;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class PermissionVoter extends Voter
@@ -28,7 +29,7 @@ final class PermissionVoter extends Voter
         return PermissionEnum::tryFrom($attribute) !== null;
     }
 
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
 
@@ -36,6 +37,12 @@ final class PermissionVoter extends Voter
             return true;
         }
 
-        return $this->hasPermission($user, $attribute);
+        if (!$this->hasPermission($user, $attribute)) {
+            $vote?->addReason(sprintf('The user does not have the "%s" permission.', $attribute));
+
+            return false;
+        }
+
+        return true;
     }
 }

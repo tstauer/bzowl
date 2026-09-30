@@ -8,6 +8,7 @@ use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class TeamInvitationVoter extends Voter
@@ -28,11 +29,13 @@ final class TeamInvitationVoter extends Voter
         };
     }
 
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
 
         if (!$user instanceof UserEntity) {
+            $vote?->addReason('The user is not logged in.');
+
             return false;
         }
 
@@ -42,20 +45,34 @@ final class TeamInvitationVoter extends Voter
 
         return match ($attribute) {
             PermissionEnum::TEAM_INVITATION_ACCEPT->value,
-            PermissionEnum::TEAM_INVITATION_DECLINE->value => $this->canRespond($user, $subject),
-            PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canRevoke($user, $subject),
+            PermissionEnum::TEAM_INVITATION_DECLINE->value => $this->canRespond($user, $subject, $vote),
+            PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canRevoke($user, $subject, $vote),
             default => false,
         };
     }
 
-    private function canRespond(UserEntity $user, TeamInvitationEntity $invitation): bool
+    private function canRespond(UserEntity $user, TeamInvitationEntity $invitation, ?Vote $vote): bool
     {
-        return $invitation->invitedUser->id === $user->id && $invitation->isPending();
+        if ($invitation->invitedUser->id !== $user->id) {
+            $vote?->addReason('Only the invited user can respond to this invitation.');
+
+            return false;
+        }
+
+        if (!$invitation->isPending()) {
+            $vote?->addReason('The invitation is no longer pending.');
+
+            return false;
+        }
+
+        return true;
     }
 
-    private function canRevoke(UserEntity $user, TeamInvitationEntity $invitation): bool
+    private function canRevoke(UserEntity $user, TeamInvitationEntity $invitation, ?Vote $vote): bool
     {
         if (!$invitation->isPending()) {
+            $vote?->addReason('The invitation is no longer pending.');
+
             return false;
         }
 
@@ -63,6 +80,12 @@ final class TeamInvitationVoter extends Voter
             return true;
         }
 
-        return $user->isMember($invitation->team) && $user->hasPermission(PermissionEnum::TEAM_INVITATION_REVOKE->value);
+        if (!$user->isMember($invitation->team) || !$user->hasPermission(PermissionEnum::TEAM_INVITATION_REVOKE->value)) {
+            $vote?->addReason('Only the team captain or a team member with the revoke permission can revoke this invitation.');
+
+            return false;
+        }
+
+        return true;
     }
 }
