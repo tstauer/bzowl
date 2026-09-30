@@ -8,8 +8,9 @@
         current: user.username,
     } only %}
 
-    {# One primary action: inviting for team leaders, otherwise editing. #}
-    {% set hasActions = canInvite or canEdit or canDelete %}
+    {# One primary action: inviting for team leaders, otherwise editing,
+       otherwise sending a message. #}
+    {% set hasActions = canInvite or canEdit or canDelete or canMessage %}
     <div class="card">
         <div class="card__header{{ hasActions ? ' has-page-actions' }}">
             <h1 class="card__title m-0 flex items-center gap-3">
@@ -29,6 +30,9 @@
                     {% endif %}
                     {% if canEdit %}
                         <a class="btn {{ canInvite ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_user_edit', {id: user.id}) }}">{{ 'common.action.edit'|trans }}</a>
+                    {% endif %}
+                    {% if canMessage %}
+                        <a class="btn {{ canInvite or canEdit ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_message_create', {user: user.id}) }}">{{ 'message.action.send_message'|trans }}</a>
                     {% endif %}
                     {% if canDelete %}
                         {{ include('components/delete_button.html.twig', {url: path('app_user_delete', {id: user.id})}) }}

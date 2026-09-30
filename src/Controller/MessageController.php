@@ -105,6 +105,12 @@ final class MessageController extends AbstractController
         #[CurrentUser] UserEntity $user,
     ): Response {
         $messageEntity = new MessageEntity();
+        $messageService->prefillRecipients(
+            $messageEntity,
+            $request->query->filter('user', null, FILTER_VALIDATE_INT, ['flags' => FILTER_NULL_ON_FAILURE]),
+            $request->query->filter('team', null, FILTER_VALIDATE_INT, ['flags' => FILTER_NULL_ON_FAILURE]),
+            $user,
+        );
 
         $form = $this->createForm(MessageEditType::class, $messageEntity);
         $form->handleRequest($request);
@@ -147,14 +153,7 @@ final class MessageController extends AbstractController
             ? $originalMessage->subject
             : 'Re: ' . $originalMessage->subject;
 
-        foreach ($originalMessage->addressedUsers as $addressedUser) {
-            $replyMessage->addressedUsers->add($addressedUser);
-        }
-        $replyMessage->addressedUsers->add($originalMessage->sender);
-
-        foreach ($originalMessage->addressedTeams as $team) {
-            $replyMessage->addressedTeams->add($team);
-        }
+        $messageService->addressReply($replyMessage, $originalMessage, $user);
 
         $form = $this->createForm(MessageEditType::class, $replyMessage);
         $form->handleRequest($request);

@@ -565,14 +565,20 @@ def page_match_create(s):
             f'<label class="color-choice"><input type="radio" name="color{n}" value="{c}"{" checked" if c == sel else ""}>'
             f'<i class="swatch" data-color="{c}" aria-hidden="true"></i><span>{lbl}</span></label>' for c, lbl in colors)
 
-    def players(n, team, checked):
-        members = d.TEAM_MEMBERS[team]
-        others = [p[0] for p in d.PLAYERS if p[0] not in members][:4]
-        box = lambda p: f'<label class="check"><input type="checkbox" name="p{n}"{" checked" if p in checked else ""}><span>{e(p)}</span></label>'
-        return (f'<p class="checklist__group">Members of {e(team)}</p>' + ''.join(box(p) for p in members) +
-                '<p class="checklist__group">Other players</p>' + ''.join(box(p) for p in others))
+    def players(n, team, chosen, query=None):
+        """The player picker: with the field open, members of the chosen team
+        come first; everyone else is found by typing."""
+        if query is None:
+            return picker(f'players{n}', 'Players', chosen, hint='Only needed for player ratings and disputes.',
+                          optional=True)
+        members = d.TEAM_MEMBERS.get(team, [])
+        hits = picker_search(query, exclude=chosen)
+        groups = [(f'Members of {team}', [h for h in hits if h in members]),
+                  ('Other players', [h for h in hits if h not in members][:4])]
+        return picker(f'players{n}', 'Players', chosen, query=query, groups=groups,
+                      hint='Only needed for player ratings and disputes.', optional=True)
 
-    def side_form(n, team, score, color, checked, error=None):
+    def side_form(n, team, score, color, checked, error=None, query=None):
         err_cls = ' has-error' if error else ''
         err = (f'<p class="field__error" id="team{n}-error">{icon("circle-alert", "field__error-icon")}{error}</p>' if error else '')
         described = f' aria-describedby="team{n}-error" aria-invalid="true"' if error else ''
@@ -580,15 +586,12 @@ def page_match_create(s):
   <legend class="side-form__legend">Team {n}</legend>
   <div class="side-form__row">
     <div class="field field--grow{err_cls}"><label class="field__label" for="team{n}">Team</label>
-      <select class="select" id="team{n}"{described}>{team_options(team)}</select>{err}</div>
+      <select class="select" id="team{n}" required{described}>{team_options(team)}</select>{err}</div>
     <div class="field field--score"><label class="field__label" for="score{n}">Score</label>
-      <input class="input input--num" id="score{n}" type="number" inputmode="numeric" value="{score}"></div>
+      <input class="input input--num" id="score{n}" type="number" required inputmode="numeric" value="{score}"></div>
   </div>
-  <fieldset class="field choice-row"><legend class="field__label">Team color</legend><div class="color-choices">{color_radios(n, color)}</div></fieldset>
-  <fieldset class="field checklist"><legend class="field__label">Players <span class="field__optional">optional</span></legend>
-    <p class="field__hint">Only needed for player ratings and disputes.</p>
-    <div class="checklist__box">{players(n, team, checked)}</div>
-  </fieldset>
+  <fieldset class="field choice-row"><legend class="field__label">Team color <span class="field__optional">optional</span></legend><div class="color-choices">{color_radios(n, color)}</div></fieldset>
+  {players(n, team, checked, query)}
 </fieldset>'''
 
     body = f'''
@@ -600,9 +603,9 @@ def page_match_create(s):
     <legend class="form-section__legend">When</legend>
     <div class="form-row">
       <div class="field field--grow"><label class="field__label" for="when">Date and time <span class="field__unit">UTC</span></label>
-        <input class="input" id="when" type="datetime-local" value="2026-09-26T19:30"></div>
+        <input class="input" id="when" type="datetime-local" required value="2026-09-26T19:30"></div>
       <div class="field"><label class="field__label" for="duration">Duration</label>
-        <select class="select" id="duration"><option>15 minutes</option><option>20 minutes</option><option selected>30 minutes</option><option>45 minutes</option></select></div>
+        <select class="select" id="duration" required><option>15 minutes</option><option>20 minutes</option><option selected>30 minutes</option><option>45 minutes</option></select></div>
     </div>
   </fieldset>
   <fieldset class="form-section">
@@ -614,7 +617,7 @@ def page_match_create(s):
     <p class="field__hint">Changing the type of an existing match recalculates all later ratings.</p>
   </fieldset>
   <div class="sides-form">
-    {side_form(1, "Treutel-Olson", 5, "red", ["candido.herzog", "vhackett", "player"])}
+    {side_form(1, "Treutel-Olson", 5, "red", ["candido.herzog", "vhackett", "player"], query="t")}
     {side_form(2, "Treutel-Olson", 3, "green", [], error="Choose a team other than team 1.")}
   </div>
   {add_team_row()}
@@ -638,7 +641,7 @@ def page_messages(s):
   </a>
 </li>''' for frm, subj, snip, when, unread, team in d.INBOX)
     body = f'''
-{page_head("Messages", actions='<a class="btn btn--primary" href="#compose">New message</a>')}
+{page_head("Messages", actions='<a class="btn btn--primary" href="message-compose.html">New message</a>')}
 <nav class="folder-tabs" aria-label="Folders">
   <a class="folder-tab" href="messages.html" aria-current="page">{icon("inbox", "folder-tab__icon")}Inbox <span class="count">2<span class="visually-hidden"> unread</span></span></a>
   <a class="folder-tab" href="#sent">{icon("send", "folder-tab__icon")}Sent</a>
@@ -668,8 +671,8 @@ def page_message(s):
   </header>
   <div class="message__body user-content">{paras}</div>
   <div class="message__actions">
-    <a class="btn btn--primary" href="#reply">Reply</a>
-    <a class="btn btn--secondary" href="#reply-all">Reply to all</a>
+    <a class="btn btn--primary" href="message-reply.html">Reply</a>
+    <a class="btn btn--secondary" href="message-reply.html">Reply to all</a>
     <a class="btn btn--danger" href="#delete">{icon("trash-2", "btn__icon")}<span>Delete</span></a>
   </div>
 </article>
@@ -678,6 +681,183 @@ def page_message(s):
   <ol class="thread__list">{thread}</ol>
 </section>'''
     return page(s, 'message.html', m['subject'], body, active=None, persona='player')
+
+
+# --------------------------------------------------------------------------
+# Picker: choose players or teams (message recipients, match participants)
+# --------------------------------------------------------------------------
+# The markup uses the DOM classes of Tom Select (symfony/ux-autocomplete), so the
+# CSS can move to the app unchanged: .ts-wrapper > .ts-control (chips + input)
+# and .ts-dropdown > .ts-dropdown-content (listbox). picker__* classes style
+# what goes inside a chip or an option.
+
+PLAYER_TEAM = {p[0]: p[1] for p in d.PLAYERS}
+PLAYER_HINT = 'Type a callsign. You can add several players.'
+TO_HINT = 'Type a callsign or a team name. Every member of a chosen team gets their own copy.'
+
+
+def team_search(query: str, exclude=()) -> list:
+    q = query.casefold()
+    hits = [t[0] for t in d.TEAMS if q in t[0].casefold() and t[0] not in exclude]
+    return sorted(hits, key=lambda n: (n.casefold() != q, not n.casefold().startswith(q), n.casefold()))
+
+
+def to_groups(query: str, chosen=()) -> list:
+    """Suggestions of the "To" picker: players first, then teams."""
+    return [('Players', picker_search(query, exclude=chosen)[:4], 'player'),
+            ('Teams', team_search(query, exclude=chosen)[:3], 'team')]
+
+
+def _highlight(name: str, query: str) -> str:
+    i = name.casefold().find(query.casefold()) if query else -1
+    if i < 0:
+        return e(name)
+    end = i + len(query)
+    return f'{e(name[:i])}<span class="highlight">{e(name[i:end])}</span>{e(name[end:])}'
+
+
+def picker_search(query: str, exclude=(), among=None) -> list:
+    """Players matching the query: the exact callsign first, then those starting
+    with it, then those containing it; alphabetical within each step."""
+    q = query.casefold()
+    names = [p[0] for p in d.PLAYERS] if among is None else list(among)
+    hits = [n for n in names if q in n.casefold() and n not in exclude]
+    return sorted(hits, key=lambda n: (n.casefold() != q, not n.casefold().startswith(q), n.casefold()))
+
+
+def picker_chip(name: str, kind: str = 'player') -> str:
+    lead = avatar(name) if kind == 'player' else icon('users', 'picker__team-icon')
+    extra = '<span class="picker__kind">team</span>' if kind == 'team' else ''
+    remove = f'<button class="remove" type="button" tabindex="-1" aria-label="Remove {e(name)}">{icon("x", "remove__icon")}</button>'
+    return f'<div class="item" data-ts-item>{lead}<span class="picker__name">{e(name)}</span>{extra}{remove}</div>'
+
+
+def picker_option(name: str, query: str, pid: str, *, kind: str = 'player', active: bool = False) -> str:
+    if kind == 'player':
+        lead, meta = avatar(name), e(PLAYER_TEAM.get(name) or 'no team')
+    else:
+        lead, meta = icon('users', 'picker__team-icon'), f'{d.TEAM_SIZES.get(name, 0)} members'
+    cls = 'option active' if active else 'option'
+    selected = 'true' if active else 'false'
+    return (f'<div class="{cls}" role="option" id="{pid}" aria-selected="{selected}" data-selectable>'
+            f'{lead}<span class="picker__text"><span class="picker__name">{_highlight(name, query)}</span>'
+            f'<span class="picker__meta">{meta}</span></span></div>')
+
+
+def picker(fid: str, label: str, chips=(), *, kind: str = 'player', query: str = '', groups=None,
+           status: str = '', hint: str = '', error: str = '', optional: bool = False, focused: bool = False) -> str:
+    """One picker field. `groups` is a list of (header or None, [names]); passing
+    it opens the listbox. `status` adds a line below the options, such as
+    "Searching…" or "No player matches …"."""
+    is_open = groups is not None or bool(status)
+    wrap = ['ts-wrapper', 'multi', 'plugin-remove_button']
+    if chips:
+        wrap.append('has-items')
+    if focused or is_open:
+        wrap += ['focus', 'input-active']
+    if is_open:
+        wrap.append('dropdown-active')
+
+    active_id = ''
+    dropdown = ''
+    if is_open:
+        body = ''
+        n = 0
+        for group in groups or []:
+            header, names = group[0], group[1]
+            group_kind = group[2] if len(group) > 2 else kind
+            opts = ''
+            for name in names:
+                pid = f'{fid}-opt-{n}'
+                active_id = active_id or pid
+                opts += picker_option(name, query, pid, kind=group_kind, active=pid == active_id)
+                n += 1
+            if header:
+                gid = f'{fid}-grp-{n}'
+                body += (f'<div class="optgroup" role="group" aria-labelledby="{gid}">'
+                         f'<div class="optgroup-header" id="{gid}">{e(header)}</div>{opts}</div>')
+            else:
+                body += opts
+        if status:
+            cls = 'no-results' if status.startswith('No ') else 'loading'
+            body += f'<div class="{cls}" role="status">{e(status)}</div>'
+        dropdown = (f'<div class="ts-dropdown multi plugin-remove_button">'
+                    f'<div class="ts-dropdown-content" role="listbox" id="{fid}-listbox" '
+                    f'aria-labelledby="{fid}-label">{body}</div></div>')
+
+    attrs = [f'aria-expanded="{"true" if is_open else "false"}"', f'aria-controls="{fid}-listbox"',
+             f'aria-labelledby="{fid}-label"']
+    if active_id:
+        attrs.append(f'aria-activedescendant="{active_id}"')
+    described = ' '.join(x for x in (f'{fid}-error' if error else '', f'{fid}-hint' if hint else '') if x)
+    if described:
+        attrs.append(f'aria-describedby="{described}"')
+    if not optional:
+        attrs.append('aria-required="true"')
+    if error:
+        attrs.append('aria-invalid="true"')
+    combo = (f'<input class="ts-input" id="{fid}" type="text" autocomplete="off" enterkeyhint="done" '
+             f'role="combobox" aria-haspopup="listbox" {" ".join(attrs)} value="{e(query)}">')
+    items = ''.join(picker_chip(*c) if isinstance(c, tuple) else picker_chip(c, kind) for c in chips)
+    opt = ' <span class="field__optional">optional</span>' if optional else ''
+    err = f'<p class="field__error" id="{fid}-error">{icon("circle-alert", "field__error-icon")}{error}</p>' if error else ''
+    h = f'<p class="field__hint" id="{fid}-hint">{hint}</p>' if hint else ''
+    return (f'<div class="field picker{" has-error" if error else ""}">'
+            f'<label class="field__label" id="{fid}-label" for="{fid}">{label}{opt}</label>'
+            f'<div class="{" ".join(wrap)}"><div class="ts-control">{items}{combo}</div>{dropdown}</div>'
+            f'{err}{h}</div>')
+
+
+def page_message_compose(s, *, reply: bool = False):
+    """New message, or a reply with its recipients filled in. One "To" field
+    takes players and teams; suggestions come in two groups."""
+    m = d.MESSAGE
+    if reply:
+        viewer = 'player'
+        chosen = [p for p in [m['from'], *m['to_users']] if p != viewer] + [(t, 'team') for t in m['to_teams']]
+        to_field = picker('to', 'To', chosen, hint=TO_HINT)
+        subject = f'Re: {m["subject"]}'
+        crumbs = ('<li><a href="messages.html">Messages</a></li><li><a href="messages.html">Inbox</a></li>'
+                  f'<li><a href="message.html">{e(m["subject"])}</a></li><li><span aria-current="page">Reply</span></li>')
+        title = 'Reply'
+        paras = ''.join(f'<p>{e(p)}</p>' for p in m['body'])
+        quoted = f'''<details class="quoted">
+  <summary class="quoted__summary"><span class="quoted__label">Replying to</span><span class="quoted__from">{avatar(m["from"])}{e(m["from"])}</span><span class="quoted__subject">{e(m["subject"])}</span>{icon("chevron-down", "quoted__toggle")}</summary>
+  <div class="quoted__body"><p class="quoted__meta"><time>{m["sent"]}</time></p><div class="user-content">{paras}</div></div>
+</details>'''
+        cancel = 'message.html'
+    else:
+        query = 'k'
+        chosen = ['Løkke']
+        to_field = picker('to', 'To', chosen, query=query, groups=to_groups(query, chosen), hint=TO_HINT)
+        subject = 'Rematch on Saturday?'
+        crumbs = '<li><a href="messages.html">Messages</a></li><li><span aria-current="page">New message</span></li>'
+        title = 'New message'
+        quoted = ''
+        cancel = 'messages.html'
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol>{crumbs}</ol></nav>
+{page_head(title)}
+{quoted}
+<form class="form compose" action="#" novalidate>
+  <div class="form-section">
+    {to_field}
+    <div class="field"><label class="field__label" for="subject">Subject</label>
+      <input class="input" id="subject" maxlength="255" required value="{e(subject)}"></div>
+    <div class="field"><label class="field__label" for="content">Text</label>
+      <textarea class="input input--area" id="content" rows="10" required></textarea></div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">Send</button>
+    <a class="btn btn--quiet" href="{cancel}">Cancel</a>
+  </div>
+</form>'''
+    name = 'message-reply.html' if reply else 'message-compose.html'
+    return page(s, name, title, body, active=None, persona='player', page_class='message-compose')
+
+
+def page_message_reply(s):
+    return page_message_compose(s, reply=True)
 
 
 def page_news(s):
@@ -768,11 +948,12 @@ def page_match3(s):
     return page(s, 'match-3.html', f'Match #{m["id"]}', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_players, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_news]
+PAGES = [page_home, page_teams, page_players, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Startseite (CMS-Blöcke)', 'teams': 'Teams / Rangliste', 'players': 'Spieler + Online',
     'match': 'Match-Detail', 'match-create': 'Match eintragen (Formular)', 'messages': 'Posteingang',
-    'message': 'Einzelne Nachricht', 'news': 'News',
+    'message': 'Einzelne Nachricht', 'message-compose': 'Neue Nachricht („To“ offen, gruppiert)',
+    'message-reply': 'Antworten (Empfänger vorbelegt)', 'news': 'News',
     'match-3': 'Match mit 3 Teams',
     'match-referee': 'Match-Detail als Referee (Bearbeiten)',
     'match-admin': 'Match-Detail als Admin (Bearbeiten, Löschen)',
@@ -873,8 +1054,23 @@ def specimen(s: dict) -> str:
 <div class="ds-form">
   <div class="field"><label class="field__label" for="ds1">Team name</label><input class="input" id="ds1" value="Night Owls"><p class="field__hint">Up to 30 characters.</p></div>
   <div class="field has-error"><label class="field__label" for="ds2">Score</label><input class="input input--num" id="ds2" value="abc" aria-invalid="true" aria-describedby="ds2e"><p class="field__error" id="ds2e">{icon("circle-alert", "field__error-icon")}Enter a whole number.</p></div>
+  <div class="field"><label class="field__label" for="ds5">Location <span class="field__optional">optional</span></label><input class="input" id="ds5" value=""><p class="field__hint">Pflichtfelder bleiben unmarkiert (und tragen <code>required</code>); nur optionale Felder sagen „optional“.</p></div>
   <div class="field"><label class="field__label" for="ds3">Duration</label><select class="select" id="ds3"><option>30 minutes</option></select></div>
   <div class="field"><label class="field__label" for="ds4">Fokus-Zustand</label><input class="input is-focus-demo" id="ds4" value="focused"></div>
+</div>
+<h3>Auswahl von Spielern und Teams (Picker)</h3>
+<p>Ein Widget für Empfänger einer Nachricht („To“: Spieler und Teams in einem Feld, Vorschläge gruppiert) und Teilnehmer eines Matches (nur Spieler). Tom-Select-Markup. Suche ab 1 Zeichen: exakter Treffer, dann Anfang, dann „enthält“ – je Gruppe.</p>
+<div class="ds-pickers">
+  <div><p class="ds-type__label">Leer</p>{picker("dsp1", "Players", hint=PLAYER_HINT)}</div>
+  <div><p class="ds-type__label">Befüllt</p>{picker("dsp2", "Players", ["candido.herzog", "vhackett", "Zoë_K"], hint=PLAYER_HINT)}</div>
+  <div><p class="ds-type__label">Offen mit Treffern („k“)</p>{picker("dsp3", "Players", ["Løkke"], query="k", groups=[(None, picker_search("k", exclude=["Løkke"])[:4])])}</div>
+  <div><p class="ds-type__label">Offen mit Gruppen (Match, Team gewählt, Feld leer)</p>{picker("dsp4", "Players", ["candido.herzog"], groups=[("Members of Treutel-Olson", ["player", "tankgirl", "vhackett"])], status="Type a callsign to find other players.")}</div>
+  <div><p class="ds-type__label">Sucht</p>{picker("dsp5", "Players", query="bli", status="Searching…")}</div>
+  <div><p class="ds-type__label">Keine Treffer</p>{picker("dsp6", "Players", query="xq", status="No player matches “xq”.")}</div>
+  <div><p class="ds-type__label">„To“ einer Nachricht: Spieler und Teams, gruppiert („le“)</p>{picker("dsp7", "To", ["vhackett", ("Treutel-Olson", "team")], query="le", groups=to_groups("le", ["vhackett", "Treutel-Olson"]), hint=TO_HINT)}</div>
+  <div><p class="ds-type__label">Fehler (mit Zusammenfassung oben)</p>
+    <div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">1 problem needs your attention</p><p><a href="#dsp8">To: add at least one player or team</a></p></div></div>
+    {picker("dsp8", "To", error="Add at least one player or team.", hint=TO_HINT)}</div>
 </div>
 <h3>Spieler-Chips</h3>
 <ul class="chip-list">{"".join(f'<li><a class="player-chip" href="#">{avatar(p[0])}<span class="player-chip__name">{e(p[0])}</span><span class="player-chip__team">{e(p[1] or "no team")}</span></a></li>' for p in d.PLAYERS[:4])}</ul>

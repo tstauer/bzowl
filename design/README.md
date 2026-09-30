@@ -63,8 +63,9 @@ das Theme allein kann sie nicht herstellen.
 | 5 | Teams-Rangliste mit Rangspalte, Rang-Abzeichen, mobil als echte Tabelle | offen |
 | 6 | „Online now“ oben auf der Spielerseite (Website und Game-Server) | teilweise (nur Website) |
 | 7 | Match-Seite: Ergebnis als Satz, Scoreboard, Aufstellungen mit Wertungsänderung | offen |
-| 8 | Match-Formular: Fieldsets, Typ als Auswahlkarten, Teamfarbe als Radio-Gruppe, Spieler als Checkboxen, Fehlerzusammenfassung | offen |
+| 8 | Match-Formular: Fieldsets, Typ als Auswahlkarten, Teamfarbe als Radio-Gruppe, Spieler per Picker (Mitglieder des Teams zuerst), Fehlerzusammenfassung | offen |
 | 9 | Nachrichten: Ungelesen in Worten, Empfänger als Chips, Thread | teilweise |
+| 13 | Formular „New message“ / „Reply“: ein Feld „To“ für Spieler und Teams (Vorschläge gruppiert), Einstieg „Send message“ auf Spieler- und Teamseite | erledigt (Picker, Einstiege, Antwort mit Original; Karten-Layout der App bleibt) |
 | 10 | Startseite aus CMS-Blöcken mit Widgets | offen (fester Hero ist drin) |
 | 11 | Seitenkopf mit `<h1>` und Einleitung auf jeder Liste (Teams, Matches, Players) | offen – heute fehlt dort das `<h1>` |
 | 12 | Ein Datumsformat (Tag zuerst) über einen gemeinsamen Twig-Filter | erledigt (`time_tag()`, Anzeige in der Zeitzone des Betrachters, UTC±n) |

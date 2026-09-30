@@ -191,6 +191,14 @@
     --input-error-ring-color: rgb(196 43 43 / 0.2);
     --input-disabled-bg: #e4e7f0;
     --input-placeholder-color: #6b7190;
+
+    // Picker (docs/design/daylight.md#pickers): chips and the highlighted
+    // suggestion are a selection, so they get the sky tint.
+    --picker-chip-bg: #e6eaff;
+    --picker-chip-border: #c5cdfb;
+    --picker-active-bg: #e6eaff;
+    --picker-active-bar: #2d3ec9;
+    --picker-icon-color: #2d3ec9;
     --label-color: #171a2b;
     --help-text-color: #4e5470;
     --error-text-color: #b42323;

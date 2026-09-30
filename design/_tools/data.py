@@ -70,7 +70,7 @@ PLAYERS = [
     ('nth_degree', 'Kub-Rempel', 'AU', 'Dec 2012', 'yesterday', False),
     ('blinkfast', None, 'SE', 'Apr 2024', 'yesterday', False),
     ('Kreuzfeuer', 'Abbott, Dach and Marquardt', 'AT', 'Jul 2011', '2 days ago', False),
-    ('tankgirl', 'Win Team A', 'IE', 'Nov 2017', '3 days ago', False),
+    ('tankgirl', 'Treutel-Olson', 'IE', 'Nov 2017', '3 days ago', False),
     ('Łukasz.W', 'Runte-Fadel', 'PL', 'Jan 2014', '5 days ago', False),
     ('admin', None, 'DE', 'Sep 2026', '1 week ago', False),
 ]
@@ -199,3 +199,9 @@ MATCH3 = {
          'players': ['Løkke', 'Mirabelle']},
     ],
 }
+
+
+# ---- Pickers (message compose, match form) ---------------------------------
+
+# Member counts shown as meta line in the team picker.
+TEAM_SIZES = {t[0]: t[3] for t in TEAMS}

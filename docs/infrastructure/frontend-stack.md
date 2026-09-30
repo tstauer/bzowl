@@ -128,6 +128,23 @@ Shared modules that are not controllers live in `assets/lib/` and are imported b
 relative path (e.g. `assets/lib/local_time.js`). Dates and times are covered in
 [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times).
 
+## Autocomplete (pickers)
+
+- Bundle: `symfony/ux-autocomplete` (Tom Select from the import map), controller
+  loaded lazily (`assets/controllers.json`)
+- Tom Select's own stylesheets are **not** imported; the complete look is
+  `assets/styles/components/_picker.scss`, tuned per theme through `--picker-*`
+  variables
+- `assets/picker.js` renders chips and suggestions (avatar or team icon, name, meta
+  line), labels the remove buttons, and announces changes to screen readers. It hooks
+  into the `autocomplete:pre-connect` and `autocomplete:connect` events of every
+  field with `data-picker`.
+- Fields: `src/Form/Type/RecipientAutocompleteType.php` (message "To": players and
+  teams, endpoint `/autocomplete/recipient` from `src/Form/Autocomplete/RecipientAutocompleter.php`),
+  `src/Form/Type/PlayerAutocompleteType.php` (match participants, `/autocomplete/player`);
+  routes in `config/routes/ux_autocomplete.yaml`
+- Design rules: [design/daylight.md](../design/daylight.md#pickers)
+
 ## Turbo (Hotwired)
 
 - Bundle: `symfony/ux-turbo` 2.32+

@@ -6,6 +6,7 @@ namespace App\Tests\Service;
 
 use App\Entity\MessageEntity;
 use App\Entity\MessageRecipientEntity;
+use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
@@ -143,6 +144,50 @@ class MessageServiceTest extends TestCase
         $entityManager->expects($this->never())->method('flush');
 
         $this->serviceFindingRecipient($entityManager, null)->markAsRead(new UserEntity(), new MessageEntity());
+    }
+
+    /**
+     * A player who is addressed directly and also through a team gets the
+     * message once. The sender keeps one copy in the Sent folder and no copy
+     * in the inbox, even as a member of an addressed team.
+     */
+    public function testCreateMessageGivesEveryRecipientExactlyOneCopy(): void
+    {
+        $sender = $this->player(1, 'sender');
+        $direct = $this->player(2, 'direct');
+        $teammate = $this->player(3, 'teammate');
+
+        $team = new TeamEntity();
+        $team->id = 7;
+        foreach ([$sender, $direct, $teammate] as $member) {
+            $team->members->add($member);
+        }
+
+        $message = new MessageEntity();
+        $message->addressedUsers->add($direct);
+        $message->addressedTeams->add($team);
+
+        $service = new MessageService(
+            $this->createStub(EntityManagerInterface::class),
+            $this->createStub(MessageRecipientRepository::class),
+        );
+        $service->createMessage($sender, $message);
+
+        $copies = array_map(
+            static fn(MessageRecipientEntity $copy): string => $copy->folder->value . ':' . $copy->user->username,
+            $message->recipients->toArray(),
+        );
+        sort($copies);
+        $this->assertSame(['inbox:direct', 'inbox:teammate', 'outbox:sender'], $copies);
+    }
+
+    private function player(int $id, string $username): UserEntity
+    {
+        $player = new UserEntity();
+        $player->id = $id;
+        $player->username = $username;
+
+        return $player;
     }
 
     private function serviceFindingRecipient(

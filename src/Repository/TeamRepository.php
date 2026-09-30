@@ -8,6 +8,7 @@ use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 class TeamRepository extends ServiceEntityRepository
@@ -22,6 +23,36 @@ class TeamRepository extends ServiceEntityRepository
         // Alphabetical base order; TeamService re-sorts by the derived current
         // rating (the score column is no longer read from the team table).
         return $this->findBy(['isDeactivated' => false], ['name' => 'ASC']);
+    }
+
+    /**
+     * Teams a message can go to: not deactivated, and with at least one
+     * member (a team without members would reach nobody).
+     */
+    public function createRecipientQueryBuilder(string $alias = 't'): QueryBuilder
+    {
+        return $this->createQueryBuilder($alias)
+            ->andWhere($alias . '.isDeactivated = :deactivated')
+            ->andWhere('SIZE(' . $alias . '.members) > 0')
+            ->setParameter('deactivated', false);
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<TeamEntity>
+     */
+    public function findRecipientsByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->createRecipientQueryBuilder()
+            ->andWhere('t.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
     }
 
     public function findAllDeactivated(): array

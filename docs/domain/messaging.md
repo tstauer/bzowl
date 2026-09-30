@@ -48,13 +48,19 @@ READ, UNREAD.
 
 - Recipients can be individual users AND/OR teams.
 - When a team is addressed, each team member gets an individual `MessageRecipientEntity` record.
-- De-duplication is required when a user is both a direct recipient and a member of an addressed team.
+- De-duplication is required when a user is both a direct recipient and a member of an addressed team
+  (covered by `MessageServiceTest::testCreateMessageGivesEveryRecipientExactlyOneCopy`).
+- Only who can receive a message can be a recipient: active players other than the sender, and teams
+  that are not deactivated and have members (`UserRepository::createRecipientQueryBuilder()`,
+  `TeamRepository::createRecipientQueryBuilder()`). The same rule drives the suggestions, the accepted
+  form values, the `?user=` / `?team=` links, and the reply.
 - **Admins CANNOT read other users' private messages.** Privacy is enforced in the voter -- there is no admin bypass.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
   A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
   deleted again by that user; every other participant keeps their copy. There is no trash folder.
 - Threading is achieved via the `parent` self-reference. Replies auto-prepend "Re: " to the subject (avoiding duplication).
-- Reply pre-populates addressedUsers from the original message and adds the original sender.
+- Reply pre-populates the recipients from the original message (players, teams, and the original sender),
+  leaving out the person replying and anyone who can no longer receive it (`MessageService::addressReply()`).
 - Messages are organized into folders (INBOX, OUTBOX) per recipient.
 - Folder-based browsing is supported via `/messages/folder/{folder}`.
 
@@ -85,6 +91,20 @@ Entire controller requires `IS_AUTHENTICATED`.
 | app_message_folder   | GET      | /messages/folder/{folder}   | MESSAGE_VIEW                |
 | app_message_reply    | GET/POST | /messages/{id}/reply        | MESSAGE_VIEW + MESSAGE_CREATE|
 | app_message_delete   | GET/POST | /messages/{id}/delete       | MESSAGE_DELETE (subject)    |
+
+`app_message_create` and `app_message_reply` share `MessageEditType` and
+`templates/pages/message/create.html.twig`. Recipients are one picker, "To", for
+players and teams (`RecipientAutocompleteType`; see
+[design/daylight.md](../design/daylight.md#pickers)). The page only carries the chosen
+entries (values `player:12`, `team:3`); suggestions come from the ux-autocomplete
+endpoint `/autocomplete/recipient` (`src/Form/Autocomplete/RecipientAutocompleter.php`)
+while the user types, grouped into players and teams. `MessageEditType` copies the
+field into `addressedUsers` and `addressedTeams`; at least one recipient is required. `?user=ID` and `?team=ID`
+start the form with that player or team chosen (`MessageService::prefillRecipients()`;
+anyone who cannot be a recipient, and unknown ids, are ignored). The player page
+links there as "Send message", the team page as "Message the team" (only for teams with
+members). A reply shows the
+original message folded above the form.
 
 `app_message_delete` renders a confirmation page with the fieldless, CSRF-protected
 `MessageDeleteType` form; on submit it soft-deletes the viewer's copy and redirects to the
@@ -117,6 +137,7 @@ This means even admins must be recipients to view or delete a specific message.
 - `src/Repository/MessageRepository.php`
 - `src/Repository/MessageRecipientRepository.php`
 - `src/Form/Type/MessageEditType.php`
+- `src/Form/Type/RecipientAutocompleteType.php`, `src/Form/Autocomplete/` (the "To" picker)
 - `src/Form/Type/MessageDeleteType.php`
 
 ## See also

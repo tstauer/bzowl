@@ -98,3 +98,25 @@ Noch offen:
 - Kopfband für Admins (sieben Einträge) bricht bei 1024 px in zwei Zeilen um –
   bestand schon vorher.
 - Copy: „Login“ statt „Log in“; „Home“ in der Navigation (im Entwurf ist das Logo Home).
+
+## Spieler-Auswahl und Nachrichtenformular (2026-09-30)
+
+| Punkt | Entscheidung |
+|---|---|
+| Ein Widget für Spieler | Empfänger einer Nachricht und Teilnehmer eines Matches wählt man mit demselben Picker (Chips + Suche). Technik: symfony/ux-autocomplete (Tom Select); der Entwurf nutzt dessen Klassennamen. |
+| Spieler und Teams | Ein Feld „To“ für beide (2026-09-30 revidiert; zuerst zwei Felder wie in Legacy). Mit einem Feld ist die Pflichtangabe eine normale Regel am Feld statt „beide optional, aber eins muss“. Vorschläge in zwei Gruppen, „Players“ vor „Teams“. Das Match-Formular nutzt dasselbe Widget nur für Spieler. |
+| Suche | Ab dem ersten Zeichen; exakt, dann Anfang, dann „enthält“. |
+| Liste im Fluss | Die Vorschläge schieben das Formular nach unten, statt es zu überdecken – auf dem Handy liegt so nichts unter der Tab-Leiste. |
+| Match | Checkbox-Listen ersetzt; „Members of {Team}“ zuerst, andere Spieler per Suche. |
+| Neue Nachricht, Antwort | Neue Seiten `message-compose` und `message-reply`. Die Antwort zeigt das Original eingeklappt („Replying to …“) über dem Formular. |
+| Vorschau | Kein Vorschau-Schritt wie in Legacy: die gesendete Nachricht ist sofort sichtbar. |
+| Mockup-Daten | `tankgirl` gehört jetzt auch in der Spielerliste zu Treutel-Olson (passt zu `TEAM_MEMBERS`). |
+
+## Pflichtfelder (2026-09-30)
+
+| Punkt | Entscheidung |
+|---|---|
+| Kennzeichnung | Daylight bleibt bei seiner Konvention: Pflicht ist der Normalfall und bleibt unmarkiert (im Markup `required` bzw. `aria-required`), optionale Felder sagen „optional“ hinter dem Label. Keine Sternchen. Als Regel in `docs/design/daylight.md` aufgenommen. |
+| Entwurf nachgezogen | „Team color“ im Match-Formular ist optional (wie in der App) und jetzt so beschriftet; alle Pflichtfelder in Match- und Nachrichtenformular tragen `required`. Spezimen zeigt ein optionales Feld. |
+| Vorschläge | Jeder Vorschlag kennzeichnet Pflichtfelder in seiner eigenen Sprache, immer mit dem Wort „required“: Overprint mit einem purpurnen Kontrollkreis („ein Posten auf deiner Route“), Playbill in der roten Zweitfarbe, Stickerbook mit einem Sunshine-Etikett (nur beschrieben, Formular-Mockup steht noch aus). |
+

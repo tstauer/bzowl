@@ -104,6 +104,19 @@ $builder->add('owner', EntityType::class, [
 ]);
 ```
 
+To choose players or teams, do not build an `EntityType` with a full list: use the
+picker (see [design/daylight.md](../design/daylight.md#pickers)).
+`PlayerAutocompleteType` chooses players; `RecipientAutocompleteType` chooses players
+and teams in one field (its data is a list of `UserEntity` and `TeamEntity`). Both only
+accept active players and teams and load suggestions while the user types.
+
+```php
+$builder->add('participants', PlayerAutocompleteType::class, [
+    'label' => 'match.label.players',
+    'help' => 'picker.player.hint',
+]);
+```
+
 ### 4. Handle the form in the controller
 
 ```php

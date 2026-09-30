@@ -10,9 +10,9 @@
 
     {# A team with matches can only be deactivated (its results stay), one
        without can be deleted. One primary action: joining for outsiders,
-       otherwise editing. #}
+       otherwise editing, otherwise messaging the team. #}
     {% set canRemove = team.hasMatches ? team.canDeactivate : team.canDelete %}
-    {% set hasActions = canJoin or canLeave or team.canEdit or canRemove %}
+    {% set hasActions = canJoin or canLeave or team.canEdit or canRemove or canMessage %}
     <div class="card">
         <div class="card__header{{ hasActions ? ' has-page-actions' }}">
             <h1 class="card__title">{{ team.name }}</h1>
@@ -26,6 +26,9 @@
                     {% endif %}
                     {% if team.canEdit %}
                         <a class="btn {{ canJoin ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_team_edit', {id: team.id}) }}">{{ 'common.action.edit'|trans }}</a>
+                    {% endif %}
+                    {% if canMessage %}
+                        <a class="btn {{ canJoin or team.canEdit ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_message_create', {team: team.id}) }}">{{ 'message.action.message_team'|trans }}</a>
                     {% endif %}
                     {% if team.hasMatches and team.canDeactivate %}
                         <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>

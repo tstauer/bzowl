@@ -80,8 +80,15 @@ final class TeamController extends AbstractController
             $pendingInvitations = $this->teamInvitationRepository->findPendingInvitationsForTeam($teamEntity);
         }
 
+        // "Message the team" opens the form with this team already chosen;
+        // a team without members would reach nobody.
+        $canMessage = $this->getUser() instanceof UserEntity
+            && !$teamEntity->members->isEmpty()
+            && $this->isGranted(PermissionEnum::MESSAGE_CREATE->value);
+
         return $this->render('pages/team/show.html.twig', [
             'team' => $team,
+            'canMessage' => $canMessage,
             'canJoin' => $canJoin,
             'canLeave' => $canLeave,
             'canInvite' => $canInvite,

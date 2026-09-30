@@ -282,10 +282,91 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .choice-card__text { color: var(--c-muted); font-size: var(--text-sm); }
 .color-choice { border: 2px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface); }
 .color-choice:has(input:checked) { border-color: var(--c-blue); background: var(--c-sky); font-weight: 700; }
-.checklist__box { background: var(--c-page); border-radius: var(--r-md); padding: 0 1rem 0.5rem; }
-.checklist__group { font-weight: 700; }
-.check:has(input:checked) span { font-weight: 700; }
 .form-actions { padding-block: 0.5rem; }
+/* Two sides of different height: keep each side's fields at the top. */
+.side-form { align-content: start; }
+.input--area { min-height: 12rem; resize: vertical; line-height: var(--leading); }
+
+/* ---- Picker ------------------------------------------------------------
+ * Choose players or teams: chips plus a text field, suggestions below.
+ * Class names are Tom Select's (symfony/ux-autocomplete), so this block moves
+ * to the app as it is. Chips and the highlighted suggestion use the sky tint
+ * because they are a selection. The list sits in the page flow and pushes the
+ * form down, so on phones it never hides under the tab bar. */
+
+.ts-control {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+    min-height: 48px; padding: 0.35rem 0.45rem;
+    background: var(--input-bg); color: var(--input-fg);
+    border: 2px solid var(--input-border); border-radius: var(--input-radius); cursor: text;
+}
+.ts-control:hover { border-color: var(--c-ink); }
+.ts-wrapper.focus .ts-control, .ts-control:focus-within { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.ts-input {
+    flex: 1 0 4rem; min-width: 4rem; min-height: 2.25rem; padding: 0 0.35rem;
+    border: 0; background: transparent; font-size: var(--text-base);
+}
+.ts-input:focus-visible { outline: none; }
+.has-error .ts-control { border-color: var(--c-danger); border-width: 3px; background-color: #fff8f8; }
+
+.ts-control .item {
+    display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%;
+    min-height: 2.25rem; padding: 0.15rem 0.15rem 0.15rem 0.2rem;
+    background: var(--c-sky); border: 1px solid #c5cdfb; border-radius: 999px; font-weight: 700;
+}
+.item .avatar { --avatar: 1.75rem; font-size: 0.85rem; background: var(--c-surface); }
+.item .picker__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .picker__team-icon { width: 1.15rem; height: 1.15rem; margin-inline-start: 0.4rem; color: var(--c-blue); }
+.picker__kind { font-weight: 400; color: var(--c-muted); font-size: 0.85rem; }
+/* The remove button looks small but reaches 44 px through its ::after. */
+.item .remove {
+    position: relative; display: grid; place-items: center; flex: none;
+    width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: var(--c-blue); cursor: pointer;
+}
+.item .remove::after { content: ""; position: absolute; inset: -0.5rem; }
+@media (hover: hover) { .item .remove:hover { background: var(--c-surface); color: var(--c-blue-deep); } }
+.remove__icon { width: 1.1rem; height: 1.1rem; }
+
+.ts-dropdown {
+    margin-block-start: 0.35rem; background: var(--c-surface); border: 1px solid var(--c-line);
+    border-radius: var(--r-md); box-shadow: 0 8px 24px rgb(23 26 43 / 0.12); overflow: hidden;
+}
+.ts-dropdown-content { max-height: 32rem; overflow-y: auto; overscroll-behavior: contain; padding-block: 0.25rem; }
+.ts-dropdown .option { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; padding: 0.35rem 0.9rem; cursor: pointer; }
+.ts-dropdown .option.active { background: var(--c-sky); box-shadow: inset 4px 0 0 var(--c-blue); }
+.option .avatar, .option .picker__team-icon { background: var(--c-sky); }
+.option.active .avatar, .option.active .picker__team-icon { background: var(--c-surface); }
+.option .picker__team-icon { width: 2.25rem; height: 2.25rem; padding: 0.5rem; border-radius: 50%; color: var(--c-blue); flex: none; }
+.picker__text { display: grid; min-width: 0; line-height: 1.3; }
+.option .picker__name { font-weight: 500; overflow-wrap: anywhere; }
+.option .highlight { font-weight: 800; }
+.picker__meta { font-size: var(--text-sm); color: var(--c-muted); }
+.optgroup-header { padding: 0.6rem 0.9rem 0.2rem; font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); }
+.optgroup + .optgroup { border-block-start: 1px solid var(--c-line); margin-block-start: 0.25rem; }
+.ts-dropdown .no-results, .ts-dropdown .loading { padding: 0.75rem 0.9rem; color: var(--c-muted); }
+
+/* ---- Compose and reply ----------------------------------------------- */
+
+.compose, .quoted { max-width: 48rem; }
+.compose .input--area { max-width: 100%; }
+.quoted { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
+.quoted__summary {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem;
+    min-height: 48px; padding: 0.6rem 1.25rem; cursor: pointer;
+}
+.quoted__summary { list-style: none; }
+.quoted__summary::-webkit-details-marker { display: none; }
+.quoted__toggle { margin-inline-start: auto; width: 1.25rem; height: 1.25rem; color: var(--c-blue); transition: rotate 0.15s; }
+.quoted[open] .quoted__toggle { rotate: 180deg; }
+.quoted__label { color: var(--c-muted); font-size: var(--text-sm); font-weight: 700; }
+.quoted__from { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
+.quoted__from .avatar { --avatar: 1.7rem; font-size: 0.85rem; }
+.quoted__subject { color: var(--c-muted); }
+.quoted__body { display: grid; gap: 0.75rem; padding: 0.75rem 1.25rem 1.25rem; border-block-start: 1px solid var(--c-line); }
+.quoted__meta { color: var(--c-muted); font-size: var(--text-sm); }
+.quoted .user-content { max-width: 65ch; }
+.quoted .user-content > * + * { margin-block-start: 0.75em; }
 
 /* ---- Alerts ---------------------------------------------------------- */
 
@@ -365,6 +446,9 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .news-item__title { font-size: 1.5rem; }
 
 .ds-numbers { font-size: 1.75rem; }
+.ds-pickers { display: grid; gap: 2rem; max-width: 64rem; }
+@media (min-width: 48em) { .ds-pickers { grid-template-columns: 1fr 1fr; align-items: start; } }
+.ds-pickers > div { display: grid; gap: 0.75rem; }
 
 /* ======================================================================
  * Components used by the Daylight variants (daylight-*). The base Daylight

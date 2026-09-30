@@ -6,9 +6,12 @@ namespace App\Tests\Application;
 
 use App\Entity\MessageEntity;
 use App\Entity\MessageRecipientEntity;
+use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
+use App\Enum\UserStatusEnum;
+use App\Repository\MessageRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -84,6 +87,256 @@ final class MessageCreatePageTest extends WebTestCase
     }
 
     /**
+     * The pickers load suggestions while typing: the page itself must not
+     * carry every player and team of the league any more.
+     */
+    public function testComposeFormCarriesNoFullPlayerOrTeamList(): void
+    {
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', '/messages/create');
+
+        self::assertResponseIsSuccessful();
+        $select = $crawler->filter('select[name="message_edit[recipients][]"]');
+        self::assertSame('recipient', $select->attr('data-picker'));
+        self::assertCount(0, $select->filter('option'));
+    }
+
+    public function testUserParameterStartsTheFormWithThatPlayer(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/create?user=%d', $player2->id));
+
+        self::assertResponseIsSuccessful();
+        $chosen = $crawler->filter('select[name="message_edit[recipients][]"] option[selected]');
+        self::assertCount(1, $chosen);
+        self::assertSame('player2', $chosen->text());
+        self::assertSame(sprintf('player:%d', $player2->id), $chosen->attr('value'));
+    }
+
+    public function testTeamParameterStartsTheFormWithThatTeam(): void
+    {
+        $team = $this->persistTeam(false);
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/create?team=%d', $team->id));
+
+        self::assertResponseIsSuccessful();
+        $chosen = $crawler->filter('select[name="message_edit[recipients][]"] option[selected]');
+        self::assertCount(1, $chosen);
+        self::assertSame($team->name, $chosen->text());
+        self::assertSame(sprintf('team:%d', $team->id), $chosen->attr('value'));
+    }
+
+    /**
+     * A link to an inactive player, a deactivated team, or an id that does not
+     * exist simply opens an empty form.
+     */
+    public function testInvalidPrefillParametersAreIgnored(): void
+    {
+        $gone = new UserEntity();
+        $gone->username = 'message-create-gone-' . bin2hex(random_bytes(4));
+        $gone->status = UserStatusEnum::DELETED;
+        $this->entityManager->persist($gone);
+        $this->entityManager->flush();
+        $team = $this->persistTeam(true);
+        $this->logInAsFixturePersona('player');
+
+        foreach ([
+            sprintf('/messages/create?user=%d&team=%d', $gone->id, $team->id),
+            '/messages/create?user=999999999&team=999999999',
+            '/messages/create?user=abc&team=',
+        ] as $url) {
+            $crawler = $this->client->request('GET', $url);
+
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('select[data-picker] option'), $url);
+        }
+    }
+
+    public function testMessageWithoutRecipientsIsRejected(): void
+    {
+        $this->logInAsFixturePersona('player');
+        $crawler = $this->client->request('GET', '/messages/create');
+
+        $this->client->submit($crawler->filter('form.compose')->form(), [
+            'message_edit[subject]' => 'Nobody will read this',
+            'message_edit[content]' => 'No recipients.',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'Add at least one player or team.');
+        self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'Nobody will read this']));
+    }
+
+    /**
+     * A forged value (a deactivated team, an unknown kind) is not a valid
+     * choice: the form is rejected, nothing is sent.
+     */
+    public function testRecipientsThatCannotBeChosenAreRejected(): void
+    {
+        $team = $this->persistTeam(true);
+        $this->logInAsFixturePersona('player');
+        $crawler = $this->client->request('GET', '/messages/create');
+
+        foreach ([sprintf('team:%d', $team->id), 'admin:1', '1'] as $forged) {
+            $values = $crawler->filter('form.compose')->form()->getPhpValues();
+            $values['message_edit']['subject'] = 'Forged recipient';
+            $values['message_edit']['content'] = 'Should not be sent.';
+            $values['message_edit']['recipients'] = [$forged];
+            $this->client->request('POST', '/messages/create', $values);
+
+            self::assertResponseStatusCodeSame(422, $forged);
+            self::assertSelectorTextContains('.form-error', 'Choose each recipient from the suggestions.');
+        }
+        self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'Forged recipient']));
+    }
+
+    /**
+     * Writing to oneself would reach nobody (the sender keeps only the Sent
+     * copy), so the viewer is never a recipient: not from a link, not in a
+     * reply, not as a submitted value.
+     */
+    public function testUserParameterForTheViewerIsIgnored(): void
+    {
+        $player = $this->fixturePersona('player');
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/create?user=%d', $player->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->chosenRecipients($crawler));
+    }
+
+    public function testViewerCannotBeARecipient(): void
+    {
+        $player = $this->fixturePersona('player');
+        $this->logInAsFixturePersona('player');
+
+        $this->postRecipients('To myself', [sprintf('player:%d', $player->id)]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'Choose each recipient from the suggestions.');
+        self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'To myself']));
+    }
+
+    public function testReplyToAnIncomingMessageLeavesOutTheViewer(): void
+    {
+        $player = $this->fixturePersona('player');
+        $player2 = $this->fixturePersona('player2');
+        $admin = $this->fixturePersona('admin');
+        $message = $this->persistMessage($player2, [$player, $admin], [], $player, MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+
+        self::assertResponseIsSuccessful();
+        $expected = [sprintf('player:%d', $admin->id), sprintf('player:%d', $player2->id)];
+        sort($expected);
+        self::assertSame($expected, $this->chosenRecipients($crawler));
+    }
+
+    public function testReplyToOwnSentMessageLeavesOutTheViewer(): void
+    {
+        $player = $this->fixturePersona('player');
+        $player2 = $this->fixturePersona('player2');
+        $message = $this->persistMessage($player, [$player2], [], $player, MessageFolderEnum::OUTBOX);
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([sprintf('player:%d', $player2->id)], $this->chosenRecipients($crawler));
+    }
+
+    /**
+     * A reply only starts with recipients that can still be chosen: a team
+     * that was deactivated or has no members any more is left out, so the
+     * form does not open with an error.
+     */
+    public function testReplyLeavesOutTeamsThatCannotBeChosenAnyMore(): void
+    {
+        $player = $this->fixturePersona('player');
+        $player2 = $this->fixturePersona('player2');
+        $alive = $this->persistTeam(false);
+        $deactivated = $this->persistTeam(true);
+        $empty = $this->persistTeam(false, 0);
+        $message = $this->persistMessage($player2, [$player], [$alive, $deactivated, $empty], $player, MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+
+        self::assertResponseIsSuccessful();
+        $expected = [sprintf('player:%d', $player2->id), sprintf('team:%d', $alive->id)];
+        sort($expected);
+        self::assertSame($expected, $this->chosenRecipients($crawler));
+    }
+
+    /**
+     * A team without members would reach nobody: it is neither offered nor
+     * accepted.
+     */
+    public function testTeamWithoutMembersCannotBeARecipient(): void
+    {
+        $empty = $this->persistTeam(false, 0);
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/create?team=%d', $empty->id));
+        self::assertSame([], $this->chosenRecipients($crawler));
+
+        $this->postRecipients('To an empty team', [sprintf('team:%d', $empty->id)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'To an empty team']));
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $empty->id));
+        self::assertCount(0, $crawler->filter('.page-actions a[href^="/messages/create"]'));
+    }
+
+    public function testMessageToAPlayerAndATeamIsSent(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $team = $this->persistTeam(false);
+        $this->logInAsFixturePersona('player');
+        $crawler = $this->client->request('GET', '/messages/create');
+
+        // The picker posts the chosen entries like a plain multi-select would.
+        $values = $crawler->filter('form.compose')->form()->getPhpValues();
+        $values['message_edit']['subject'] = 'Picker round trip';
+        $values['message_edit']['content'] = 'To a player and a team.';
+        $values['message_edit']['recipients'] = [sprintf('player:%d', $player2->id), sprintf('team:%d', $team->id)];
+        $this->client->request('POST', '/messages/create', $values);
+
+        $message = static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'Picker round trip']);
+        self::assertNotNull($message);
+        self::assertResponseRedirects(sprintf('/messages/%d/show', $message->id));
+        self::assertSame(['player2'], $message->addressedUsers->map(static fn(UserEntity $user) => $user->username)->getValues());
+        self::assertSame([$team->name], $message->addressedTeams->map(static fn(TeamEntity $addressed) => $addressed->name)->getValues());
+    }
+
+    /**
+     * "Send message" on a profile and "Message the team" on a team page lead
+     * to the form with the recipient chosen; not on one's own profile.
+     */
+    public function testProfileAndTeamPagesLinkToTheForm(): void
+    {
+        $player = $this->fixturePersona('player');
+        $player2 = $this->fixturePersona('player2');
+        $team = $this->persistTeam(false);
+        $this->logInAsFixturePersona('player');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player2->id));
+        self::assertCount(1, $crawler->filter(sprintf('.page-actions a[href="/messages/create?user=%d"]', $player2->id)));
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player->id));
+        self::assertCount(0, $crawler->filter('.page-actions a[href^="/messages/create"]'));
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+        self::assertCount(1, $crawler->filter(sprintf('.page-actions a[href="/messages/create?team=%d"]', $team->id)));
+    }
+
+    /**
      * Deterministic login through the test-only route (TestLoginAuthenticator):
      * unknown personas fail visibly instead of being created implicitly.
      */
@@ -117,5 +370,96 @@ final class MessageCreatePageTest extends WebTestCase
         $this->entityManager->flush();
 
         return $message;
+    }
+
+    private function fixturePersona(string $username): UserEntity
+    {
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => $username]);
+        self::assertNotNull($user, sprintf('The test database must contain the fixture persona "%s" (DefaultUsersStory).', $username));
+
+        return $user;
+    }
+
+    private function persistTeam(bool $deactivated, int $members = 1): TeamEntity
+    {
+        // A player owns at most one team, so every test team gets its own owner.
+        $team = new TeamEntity($this->persistPlayer('message-create-owner-' . bin2hex(random_bytes(4))));
+        $team->name = 'message-create-team-' . bin2hex(random_bytes(4));
+        $team->isDeactivated = $deactivated;
+        $this->entityManager->persist($team);
+        for ($i = 0; $i < $members; ++$i) {
+            $member = $this->persistPlayer('message-create-member-' . bin2hex(random_bytes(4)));
+            $member->team = $team;
+            $team->members->add($member);
+        }
+        $this->entityManager->flush();
+
+        return $team;
+    }
+
+    private function persistPlayer(string $username, UserStatusEnum $status = UserStatusEnum::ACTIVE): UserEntity
+    {
+        $player = new UserEntity();
+        $player->username = $username;
+        $player->status = $status;
+        $this->entityManager->persist($player);
+        $this->entityManager->flush();
+
+        return $player;
+    }
+
+    /**
+     * Persists a message as it would be after sending, with one copy for
+     * $holder in $folder (the copy the reply route checks).
+     *
+     * @param list<UserEntity> $to
+     * @param list<TeamEntity> $teams
+     */
+    private function persistMessage(UserEntity $sender, array $to, array $teams, UserEntity $holder, MessageFolderEnum $folder): MessageEntity
+    {
+        $message = new MessageEntity();
+        $message->sender = $sender;
+        $message->subject = 'Reply recipients test';
+        $message->content = 'Original message.';
+        foreach ($to as $user) {
+            $message->addressedUsers->add($user);
+        }
+        foreach ($teams as $team) {
+            $message->addressedTeams->add($team);
+        }
+
+        $copy = new MessageRecipientEntity();
+        $copy->user = $holder;
+        $copy->folder = $folder;
+        $copy->status = MessageStatusEnum::READ;
+        $message->addRecipient($copy);
+
+        $this->entityManager->persist($message);
+        $this->entityManager->flush();
+
+        return $message;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function chosenRecipients(\Symfony\Component\DomCrawler\Crawler $crawler): array
+    {
+        $values = $crawler->filter('select[name="message_edit[recipients][]"] option[selected]')->each(
+            static fn(\Symfony\Component\DomCrawler\Crawler $option): string => (string) $option->attr('value'),
+        );
+        sort($values);
+
+        return $values;
+    }
+
+    private function postRecipients(string $subject, array $recipients): void
+    {
+        $crawler = $this->client->request('GET', '/messages/create');
+        $values = $crawler->filter('form.compose')->form()->getPhpValues();
+        $values['message_edit']['subject'] = $subject;
+        $values['message_edit']['content'] = 'Recipient rules test.';
+        $values['message_edit']['recipients'] = $recipients;
+        $this->client->request('POST', '/messages/create', $values);
     }
 }
