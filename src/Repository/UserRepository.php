@@ -33,6 +33,48 @@ class UserRepository extends ServiceEntityRepository
             ->orderBy('u.id', 'ASC');
     }
 
+    /**
+     * Players who can still log in and be addressed: the base of the pickers.
+     */
+    public function createActiveQueryBuilder(string $alias = 'u'): QueryBuilder
+    {
+        return $this->createQueryBuilder($alias)
+            ->andWhere($alias . '.status = :activeStatus')
+            ->setParameter('activeStatus', UserStatusEnum::ACTIVE);
+    }
+
+    /**
+     * Players a message can go to: active, and not the sender (a message to
+     * oneself would reach nobody, the sender only keeps the Sent copy).
+     */
+    public function createRecipientQueryBuilder(?UserEntity $sender, string $alias = 'u'): QueryBuilder
+    {
+        $queryBuilder = $this->createActiveQueryBuilder($alias);
+        if ($sender !== null) {
+            $queryBuilder->andWhere($alias . ' != :sender')->setParameter('sender', $sender);
+        }
+
+        return $queryBuilder;
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<UserEntity>
+     */
+    public function findRecipientsByIds(array $ids, ?UserEntity $sender): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->createRecipientQueryBuilder($sender)
+            ->andWhere('u.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function countActive(): int
     {
         return $this->count(['status' => UserStatusEnum::ACTIVE]);

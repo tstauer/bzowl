@@ -7,14 +7,12 @@ namespace App\Form\Type;
 use App\Entity\MessageEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
-use App\Enum\UserStatusEnum;
-use App\Repository\TeamRepository;
-use App\Repository\UserRepository;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class MessageEditType extends AbstractType
@@ -28,34 +26,50 @@ final class MessageEditType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // One "To" field for players and teams. The message keeps them apart
+        // (addressedUsers, addressedTeams), so the field is not mapped
+        // directly: the listeners below copy between the two.
         $builder
-            ->add('subject', TextType::class, ['attr' => ['maxlength' => 255]])
-            ->add('content', TextareaType::class, ['attr' => ['maxlength' => 65535]])
-            ->add('addressedTeams', EntityType::class, [
-                'class' => TeamEntity::class,
-                'choice_label' => 'name',
-                'multiple' => true,
-                'required' => false,
-                'label' => 'Recipients (Teams)',
-                'query_builder' => function (TeamRepository $er) {
-                    return $er->createQueryBuilder('t')
-                        ->where('t.isDeactivated = :isDeactivated')
-                        ->setParameter('isDeactivated', false)
-                        ->orderBy('t.name', 'ASC');
-                },
+            ->add('recipients', RecipientAutocompleteType::class, [
+                'label' => 'message.label.to',
+                'help' => 'picker.recipient.hint',
+                'mapped' => false,
             ])
-            ->add('addressedUsers', EntityType::class, [
-                'class' => UserEntity::class,
-                'choice_label' => 'username',
-                'multiple' => true,
-                'required' => false,
-                'label' => 'Recipients (Users)',
-                'query_builder' => function (UserRepository $er) {
-                    return $er->createQueryBuilder('u')
-                        ->where('u.status = :status')
-                        ->setParameter('status', UserStatusEnum::ACTIVE)
-                        ->orderBy('u.username', 'ASC');
-                },
+            ->add('subject', TextType::class, [
+                'label' => 'message.label.subject',
+                'attr' => ['maxlength' => 255],
+            ])
+            ->add('content', TextareaType::class, [
+                'label' => 'message.label.text',
+                'attr' => ['maxlength' => 65535, 'rows' => 10],
             ]);
+
+        // Chosen before the form opens (a reply, a "Send message" link).
+        $builder->addEventListener(FormEvents::POST_SET_DATA, static function (FormEvent $event): void {
+            $message = $event->getData();
+            if ($message instanceof MessageEntity) {
+                $event->getForm()->get('recipients')->setData([
+                    ...$message->addressedUsers->getValues(),
+                    ...$message->addressedTeams->getValues(),
+                ]);
+            }
+        });
+
+        // Chosen in the form.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event): void {
+            $message = $event->getData();
+            if (!$message instanceof MessageEntity) {
+                return;
+            }
+
+            $message->addressedUsers->clear();
+            $message->addressedTeams->clear();
+            foreach ($event->getForm()->get('recipients')->getData() ?? [] as $recipient) {
+                match (true) {
+                    $recipient instanceof UserEntity => $message->addressedUsers->add($recipient),
+                    $recipient instanceof TeamEntity => $message->addressedTeams->add($recipient),
+                };
+            }
+        });
     }
 }

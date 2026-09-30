@@ -137,6 +137,18 @@ read-only under `web/` during the transition.
   `assets/controllers/when_controller.js`). Every clock time carries its zone as
   UTC±n, every date is day first, and the footer names the page's zone. The
   invitation email writes its expiry in the recipient's zone.
+- Picker for players and teams: chips plus a search field instead of a long
+  multi-select list. Suggestions come from the server while typing (exact name
+  first, then names that start with the text, then the rest). Message recipients
+  are one "To" field for players and teams, suggested in two groups; the page no
+  longer carries every player of
+  the league (`symfony/ux-autocomplete`, `src/Form/Type/RecipientAutocompleteType.php`,
+  `assets/picker.js`, `assets/styles/components/_picker.scss`).
+- "Send message" on a player page and "Message the team" on a team page open the
+  message form with that recipient chosen (`/messages/create?user=…`, `?team=…`).
+  A reply shows the original message folded above the form, and a message needs
+  at least one recipient. Nobody can address a message to themselves or to a team
+  without members (it would reach nobody); a reply leaves both out.
 
 ### Changed
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing

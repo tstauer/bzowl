@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from './helpers/auth';
+import { chips, pick } from './helpers/picker';
 
 // Private messages are the league's lifeline when something else breaks: this
 // spec pins the full send/read round trip between two fixture personas, so a
@@ -18,8 +19,8 @@ test('A player can send a private message and the recipient can read it', async 
 
   await page.fill('#message_edit_subject', subject);
   await page.fill('#message_edit_content', content);
-  await page.selectOption('#message_edit_addressedUsers', { label: 'player2' });
-  await page.getByRole('button', { name: 'Create a message' }).click();
+  await pick(page, 'To', 'player2');
+  await page.getByRole('button', { name: 'Send' }).click();
 
   // Sending redirects to the message view page with the fresh content.
   await expect(page.locator('.message-view__subject')).toContainText(subject);
@@ -60,8 +61,8 @@ test('A recipient can delete a message without touching the sender copy', async 
   await page.goto('/messages/create');
   await page.fill('#message_edit_subject', subject);
   await page.fill('#message_edit_content', 'Written by the Playwright E2E suite to be deleted.');
-  await page.selectOption('#message_edit_addressedUsers', { label: 'player2' });
-  await page.getByRole('button', { name: 'Create a message' }).click();
+  await pick(page, 'To', 'player2');
+  await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.message-view__subject')).toContainText(subject);
 
   // Recipient: open the message and delete it via the confirmation page.
@@ -85,4 +86,47 @@ test('A recipient can delete a message without touching the sender copy', async 
   await loginAs(page, 'player');
   await page.goto('/messages/folder/outbox');
   await expect(page.locator('.message-list-item', { hasText: subject })).toBeVisible();
+});
+
+// The "To" picker: players and teams in one field, suggestions from the
+// server in two groups, chips that can be removed with the × or with
+// Backspace, and a profile link that starts the form with the player chosen.
+test('Recipients are chosen and removed in the picker', async ({ page }) => {
+  await loginAs(page, 'player');
+  await page.goto('/messages/create');
+
+  const to = page.getByRole('combobox', { name: 'To', exact: true });
+  await to.fill('draw team');
+  await expect(page.locator('.ts-dropdown .optgroup-header')).toContainText(['Teams']);
+
+  await pick(page, 'To', 'player2');
+  await pick(page, 'To', 'admin');
+  await pick(page, 'To', 'Draw Team A');
+  await expect(chips(page, 'To')).toHaveText(['player2', 'admin', 'Draw Team A']);
+  await expect(page.locator('.ts-control > .item', { hasText: 'Draw Team A' }).locator('.picker__kind')).toHaveText('team');
+
+  // The × removes exactly its own chip ...
+  await page.getByRole('button', { name: 'Remove player2' }).click();
+  await expect(chips(page, 'To')).toHaveText(['admin', 'Draw Team A']);
+
+  // ... and Backspace in the empty field removes the last one.
+  await to.press('Backspace');
+  await expect(chips(page, 'To')).toHaveText(['admin']);
+
+  // A name nobody has says so instead of showing an empty list.
+  await to.fill('zz-nobody-zz');
+  await expect(page.locator('.ts-dropdown .no-results')).toHaveText(['No player or team matches “zz-nobody-zz”.']);
+});
+
+test('"Send message" on a profile starts the form with that player', async ({ page }) => {
+  await loginAs(page, 'player');
+  // The player list is paginated; the picker's own search finds the id.
+  const search = await page.request.get('/autocomplete/recipient?query=player2');
+  const { results } = await search.json();
+  await page.goto(`/users/${results.options[0].value.replace('player:', '')}/show`);
+
+  await page.locator('.page-actions').getByRole('link', { name: 'Send message' }).click();
+
+  await expect(page).toHaveURL(/\/messages\/create\?user=\d+$/);
+  await expect(chips(page, 'To')).toHaveText(['player2']);
 });

@@ -1,0 +1,168 @@
+/*
+ * Picker: the look and feel of the player and team fields
+ * (docs/design/daylight.md#pickers).
+ *
+ * The fields are ux-autocomplete fields, which build a Tom Select. Two of its
+ * events let us step in: "autocomplete:pre-connect" hands over the options
+ * before Tom Select starts, "autocomplete:connect" the finished Tom Select.
+ * Only fields marked with data-picker (PickerAttributes.php) are touched.
+ *
+ * The texts come translated from the server as data attributes; "%name%" and
+ * "%query%" are filled in here.
+ */
+
+// Lucide icons (ISC), the same set the templates use via ux_icon().
+const ICON_X = '<svg class="picker__remove-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6 6 18M6 6l12 12"/></svg>';
+const ICON_TEAM = '<svg class="picker__team-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></g></svg>';
+
+function fill(template, values) {
+    return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`%${key}%`, value), template ?? '');
+}
+
+// The avatar shows the first letter of the callsign, skipping leading
+// punctuation ("_Q" shows "Q").
+function avatar(name, escape) {
+    const initial = (name.replace(/^[^\p{L}\p{N}]+/u, '') || name).charAt(0).toUpperCase();
+
+    return `<span class="picker__avatar" aria-hidden="true">${escape(initial)}</span>`;
+}
+
+// Makes the typed part of a name bold: "k" in "tankgirl" → tan<b>k</b>girl.
+// Only the name, not the meta line below it.
+function highlight(name, query, escape) {
+    const index = query ? name.toLocaleLowerCase().indexOf(query.toLocaleLowerCase()) : -1;
+    if (index < 0) {
+        return escape(name);
+    }
+    const end = index + query.length;
+
+    return `${escape(name.slice(0, index))}<span class="highlight">${escape(name.slice(index, end))}</span>${escape(name.slice(end))}`;
+}
+
+document.addEventListener('autocomplete:pre-connect', (event) => {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement) || !select.dataset.picker) {
+        return;
+    }
+
+    const { options } = event.detail;
+    const text = select.dataset;
+    // The "To" picker mixes players and teams; each entry says which it is.
+    const isTeam = (item) => item.kind === 'team';
+    const lead = (item, escape) => (isTeam(item) ? ICON_TEAM : avatar(item.text, escape));
+
+    // Chosen entries are read from the page with kind and meta line: the
+    // JSON in each option's data-data attribute (Tom Select wants the dataset
+    // key, "data").
+    options.dataAttr = 'data';
+    // We highlight the name ourselves; Tom Select would also mark the meta line.
+    options.highlight = false;
+    options.hideSelected = true;
+    // The server has already filtered and ranked; an empty field shows no list
+    // (not the leftovers of the last search).
+    options.score = (query) => () => (query.trim() === '' ? 0 : 1);
+    options.closeAfterSelect = false;
+    // Our chips bring their own remove button with a proper label.
+    options.plugins = { ...options.plugins };
+    delete options.plugins.remove_button;
+
+    // Remember which search the server has answered (see no_results).
+    const load = options.load;
+    options.load = function (query, callback) {
+        load.call(this, query, (...results) => {
+            this.pickerAnswered = query;
+            callback(...results);
+        });
+    };
+
+    options.render = {
+        ...options.render,
+        option(item, escape) {
+            return `<div>${lead(item, escape)}<span class="picker__text">`
+                + `<span class="picker__name">${highlight(item.text, this.lastQuery, escape)}</span>`
+                + `<span class="picker__meta">${escape(item.meta ?? '')}</span></span></div>`;
+        },
+        item(item, escape) {
+            const kind = isTeam(item) ? `<span class="picker__kind">${escape(text.pickerKindLabel)}</span>` : '';
+            const label = escape(fill(text.pickerRemove, { name: item.text }));
+
+            return `<div>${lead(item, escape)}<span class="picker__name">${escape(item.text)}</span>${kind}`
+                + `<button type="button" class="remove" tabindex="-1" aria-label="${label}">${ICON_X}</button></div>`;
+        },
+        // The end of a long list needs no notice.
+        no_more_results() {
+            return '';
+        },
+        loading(data, escape) {
+            return `<div class="loading">${escape(text.pickerSearching)}</div>`;
+        },
+        no_results(data, escape) {
+            // After a choice the field is empty again, while Tom Select still
+            // hands over the last search: then there is nothing to say.
+            const query = this.inputValue();
+            if (query.trim() === '' || query !== data.input) {
+                return '';
+            }
+            // Tom Select waits a moment after each key before it asks the
+            // server; until the answer is in, it is not "no match" but "searching".
+            if (this.loading || this.pickerAnswered !== data.input) {
+                return `<div class="loading">${escape(text.pickerSearching)}</div>`;
+            }
+
+            return `<div class="no-results">${escape(fill(text.pickerNoResults, { query: data.input }))}</div>`;
+        },
+    };
+});
+
+document.addEventListener('autocomplete:connect', (event) => {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement) || !select.dataset.picker) {
+        return;
+    }
+
+    const { tomSelect } = event.detail;
+    const text = select.dataset;
+
+    tomSelect.control_input.setAttribute('enterkeyhint', 'done');
+    // The original <select> only carries the value for the form; screen
+    // readers use the field and its chips instead.
+    select.setAttribute('aria-hidden', 'true');
+
+    // The × on a chip. Caught before Tom Select sees the press, which would
+    // otherwise select the chip instead of removing it.
+    tomSelect.control.addEventListener('mousedown', (pressEvent) => {
+        if (pressEvent.target.closest('.remove')) {
+            pressEvent.preventDefault();
+            pressEvent.stopPropagation();
+        }
+    }, true);
+    tomSelect.control.addEventListener('click', (clickEvent) => {
+        const button = clickEvent.target.closest('.remove');
+        if (!button || tomSelect.isLocked) {
+            return;
+        }
+        clickEvent.preventDefault();
+        clickEvent.stopPropagation();
+        tomSelect.removeItem(button.closest('[data-value]').dataset.value);
+        tomSelect.refreshOptions(false);
+        tomSelect.inputState();
+    }, true);
+
+    // Screen readers hear what changed: "vhackett added." The list of chips
+    // itself is not announced by Tom Select.
+    const live = document.createElement('p');
+    live.className = 'picker__live';
+    live.setAttribute('role', 'status');
+    tomSelect.wrapper.after(live);
+    const say = (template, value) => {
+        const option = tomSelect.options[value];
+        live.textContent = fill(template, { name: option ? option.text : value });
+    };
+    tomSelect.on('item_add', (value) => {
+        say(text.pickerAdded, value);
+        // Tom Select empties the field only after it has redrawn the list for
+        // the old text; redraw once more so no stale "no match" line stays.
+        window.setTimeout(() => tomSelect.refreshOptions(false));
+    });
+    tomSelect.on('item_remove', (value) => say(text.pickerRemoved, value));
+});

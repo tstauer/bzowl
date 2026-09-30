@@ -277,3 +277,75 @@
         gap: var(--space-3);
     }
 }
+
+// The message being answered, folded above the reply form.
+.quoted {
+    margin-block-end: var(--space-5);
+    color: var(--color-on-surface, var(--text-color));
+    background-color: var(--color-surface, white);
+    border: 1px solid var(--color-border, #d1d5db);
+    border-radius: var(--radius-lg);
+}
+
+.quoted__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    min-block-size: 48px;
+    padding: var(--space-2) var(--space-4);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.quoted__label,
+.quoted__meta {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
+}
+
+.quoted__label {
+    font-weight: var(--font-bold);
+}
+
+.quoted__from {
+    font-weight: var(--font-bold);
+}
+
+.quoted__subject {
+    color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
+}
+
+.quoted__toggle {
+    margin-inline-start: auto;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--color-primary, var(--primary-color));
+    transition: rotate var(--transition-fast, 0.15s);
+
+    .quoted[open] & {
+        rotate: 180deg;
+    }
+}
+
+.quoted__body {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-block-start: 1px solid var(--color-border, #d1d5db);
+}
+
+.quoted__meta {
+    margin: 0;
+}
+
+.quoted__text {
+    max-inline-size: 65ch;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}
+

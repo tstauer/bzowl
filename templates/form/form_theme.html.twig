@@ -29,7 +29,10 @@
 {%- endblock textarea_widget -%}
 
 {%- block choice_widget_collapsed -%}
-    {% if multiple -%}
+    {# Pickers (PickerAttributes.php) style themselves: Tom Select copies the
+       select's classes onto its own box, so a listbox class would stretch it. #}
+    {% if attr['data-picker'] is defined -%}
+    {%- elseif multiple -%}
         {% set attr = attr|merge({'class': (attr.class|default('') ~ ' form-multiselect')|trim}) %}
     {%- else -%}
         {% set attr = attr|merge({'class': (attr.class|default('') ~ ' form-select')|trim}) %}

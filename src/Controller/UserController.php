@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Enum\UserStatusEnum;
 use App\Form\Type\UserDeleteType;
 use App\Form\Type\UserEditType;
 use App\Message\InviteUserToTeamMessage;
@@ -71,11 +72,19 @@ final class UserController extends AbstractController
             $canInvite = !$invitationRepository->hasPendingInvitation($currentUser->team, $userEntity);
         }
 
+        // "Send message" opens the form with this player already chosen; not
+        // on one's own profile, and not for players who can no longer log in.
+        $canMessage = $currentUser instanceof UserEntity
+            && $currentUser->id !== $userEntity->id
+            && $userEntity->status === UserStatusEnum::ACTIVE
+            && $this->isGranted(PermissionEnum::MESSAGE_CREATE->value);
+
         return $this->render('pages/user/show.html.twig', [
             'user' => $user,
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,
             'canInvite' => $canInvite,
+            'canMessage' => $canMessage,
         ]);
     }
 

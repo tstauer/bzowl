@@ -1,0 +1,258 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
+// Picker: choose players or teams (docs/design/daylight.md#pickers).
+//
+// A ux-autocomplete field, which builds a Tom Select; the class names below
+// are Tom Select's. Its own stylesheet is not loaded (assets/controllers.json),
+// so this is the complete look. assets/picker.js renders the chips and
+// suggestions. Themes tune it through the --picker-* variables; without them
+// it falls back to the form and surface colours every theme sets.
+//
+// The suggestion list sits in the page flow and pushes the form down instead
+// of covering it, so on phones it never hides under a bottom tab bar.
+
+// Before the script runs, the <select> only holds the chosen entries.
+select[data-picker] {
+    block-size: auto;
+}
+
+// Tom Select keeps the original <select> for the form, out of sight.
+.ts-hidden-accessible {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+}
+
+.ts-wrapper {
+    position: relative;
+}
+
+// The field: chips, then the typing cursor.
+.ts-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 48px;
+    padding: 0.35rem var(--space-2);
+    color: var(--input-text-color, var(--color-on-surface, var(--text-color)));
+    background-color: var(--input-bg, var(--color-surface, white));
+    border: var(--picker-border-width, 1px) solid var(--input-border-color, var(--color-border, #d1d5db));
+    border-radius: var(--picker-radius, var(--radius-md));
+    cursor: text;
+
+    .ts-wrapper.focus & {
+        border-color: var(--input-focus-border-color, var(--primary-color, #3b82f6));
+        box-shadow: 0 0 0 3px var(--input-focus-ring-color, rgba(59, 130, 246, 0.1));
+    }
+
+    .form-group:has(.form-error) & {
+        border-color: var(--input-error-border-color, #dc2626);
+    }
+
+    // The typing field, as wide as what is left of the row.
+    > input {
+        flex: 1 0 4rem;
+        min-inline-size: 4rem;
+        min-block-size: 2.25rem;
+        padding: 0 var(--space-1);
+        font: inherit;
+        font-size: var(--text-base);
+        color: inherit;
+        background: transparent;
+        border: 0;
+        outline: none;
+        box-shadow: none;
+    }
+}
+
+// A chosen entry.
+.ts-control > .item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-inline-size: 100%;
+    min-block-size: 2.25rem;
+    padding: 0.15rem;
+    font-weight: var(--font-bold);
+    background-color: var(--picker-chip-bg, var(--color-surface-variant, #eef1f6));
+    border: 1px solid var(--picker-chip-border, var(--color-border, #d1d5db));
+    border-radius: var(--radius-full);
+
+    .picker__avatar {
+        --picker-avatar-size: 1.75rem;
+        background-color: var(--input-bg, var(--color-surface, white));
+    }
+
+    .picker__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .picker__team-icon {
+        inline-size: 1.15rem;
+        block-size: 1.15rem;
+        margin-inline-start: 0.4rem;
+        color: var(--picker-icon-color, var(--color-primary, var(--primary-color)));
+    }
+}
+
+.picker__kind {
+    font-size: var(--text-sm);
+    font-weight: var(--font-normal);
+    color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
+}
+
+// The × looks small but reaches 44 px through its ::after.
+.ts-control .remove {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    color: var(--picker-icon-color, var(--color-primary, var(--primary-color)));
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-full);
+    cursor: pointer;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -0.5rem;
+    }
+
+    @include bp.hover-capable {
+        &:hover {
+            color: var(--color-primary-hover, var(--primary-hover-color));
+            background-color: var(--input-bg, var(--color-surface, white));
+        }
+    }
+}
+
+.picker__remove-icon {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+}
+
+// The initial in a circle; the same neutral avatar as in the player lists.
+.picker__avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--picker-avatar-size, 2.25rem);
+    block-size: var(--picker-avatar-size, 2.25rem);
+    font-size: 0.85em;
+    font-weight: var(--font-bold);
+    line-height: 1;
+    color: var(--picker-icon-color, var(--color-primary, var(--primary-color)));
+    background-color: var(--picker-chip-bg, var(--color-surface-variant, #eef1f6));
+    border-radius: var(--radius-full);
+}
+
+// The suggestions.
+.ts-dropdown {
+    margin-block-start: var(--space-1);
+    overflow: hidden;
+    color: var(--color-on-surface, var(--text-color));
+    background-color: var(--color-surface, white);
+    border: 1px solid var(--color-border, #d1d5db);
+    border-radius: var(--picker-radius, var(--radius-md));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+// Open but with nothing to show (empty field): no empty box under the field.
+.ts-dropdown:has(> .ts-dropdown-content:empty) {
+    display: none !important;
+}
+
+.ts-dropdown-content {
+    max-block-size: 32rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-block: var(--space-1);
+}
+
+.ts-dropdown .option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: 48px;
+    padding: 0.35rem var(--space-4);
+    cursor: pointer;
+
+    &.active {
+        background-color: var(--picker-active-bg, var(--color-surface-variant, #eef1f6));
+        box-shadow: inset 4px 0 0 var(--picker-active-bar, var(--color-primary, var(--primary-color)));
+
+        .picker__avatar,
+        .picker__team-icon {
+            background-color: var(--color-surface, white);
+        }
+    }
+
+    .picker__team-icon {
+        flex: none;
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+        padding: var(--space-2);
+        color: var(--picker-icon-color, var(--color-primary, var(--primary-color)));
+        background-color: var(--picker-chip-bg, var(--color-surface-variant, #eef1f6));
+        border-radius: var(--radius-full);
+    }
+}
+
+.picker__text {
+    display: grid;
+    min-inline-size: 0;
+    line-height: 1.3;
+}
+
+.ts-dropdown .picker__name {
+    overflow-wrap: anywhere;
+}
+
+.ts-dropdown .highlight {
+    font-weight: var(--font-bold);
+}
+
+.picker__meta {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
+}
+
+.ts-dropdown .optgroup-header {
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--font-bold);
+    color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
+}
+
+.ts-dropdown .optgroup + .optgroup {
+    margin-block-start: var(--space-1);
+    border-block-start: 1px solid var(--color-border, #d1d5db);
+}
+
+.ts-dropdown .no-results,
+.ts-dropdown .loading,
+.ts-dropdown .loading-more-results,
+.ts-dropdown .no-more-results {
+    padding: var(--space-3) var(--space-4);
+    color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
+}
+
+// Announces "vhackett added." to screen readers only.
+.picker__live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

@@ -14,6 +14,8 @@ use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
 use App\Repository\MessageRecipientRepository;
+use App\Repository\TeamRepository;
+use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,6 +27,61 @@ final readonly class MessageService
         private EntityManagerInterface $entityManager,
         private MessageRecipientRepository $recipientRepository,
     ) {
+    }
+
+    /**
+     * Fills in the recipient a "Send message" link asks for
+     * (/messages/create?user=12 or ?team=3). Whoever cannot receive the
+     * message (see addRecipients()) is left out quietly: the form then simply
+     * starts empty.
+     */
+    public function prefillRecipients(MessageEntity $messageEntity, ?int $userId, ?int $teamId, UserEntity $sender): void
+    {
+        $this->addRecipients(
+            $messageEntity,
+            $userId !== null ? [$userId] : [],
+            $teamId !== null ? [$teamId] : [],
+            $sender,
+        );
+    }
+
+    /**
+     * Addresses a reply to everyone in the conversation: the original sender,
+     * the players, and the teams of the original message, minus the person
+     * replying and anyone who cannot receive it any more.
+     */
+    public function addressReply(MessageEntity $reply, MessageEntity $original, UserEntity $sender): void
+    {
+        $userIds = $original->addressedUsers->map(static fn(UserEntity $user): ?int => $user->id)->getValues();
+        if ($original->sender !== null) {
+            $userIds[] = $original->sender->id;
+        }
+        $teamIds = $original->addressedTeams->map(static fn(TeamEntity $team): ?int => $team->id)->getValues();
+
+        $this->addRecipients($reply, array_values(array_filter($userIds)), array_values(array_filter($teamIds)), $sender);
+    }
+
+    /**
+     * Adds only who can receive the message: active players other than the
+     * sender, and teams that are not deactivated and have members (the same
+     * rule as the "To" picker, see UserRepository and TeamRepository).
+     *
+     * @param list<int> $userIds
+     * @param list<int> $teamIds
+     */
+    private function addRecipients(MessageEntity $messageEntity, array $userIds, array $teamIds, UserEntity $sender): void
+    {
+        /** @var UserRepository $userRepository */
+        $userRepository = $this->entityManager->getRepository(UserEntity::class);
+        foreach ($userRepository->findRecipientsByIds($userIds, $sender) as $player) {
+            $messageEntity->addressedUsers->add($player);
+        }
+
+        /** @var TeamRepository $teamRepository */
+        $teamRepository = $this->entityManager->getRepository(TeamEntity::class);
+        foreach ($teamRepository->findRecipientsByIds($teamIds) as $team) {
+            $messageEntity->addressedTeams->add($team);
+        }
     }
 
     public function createMessage(
