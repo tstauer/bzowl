@@ -161,10 +161,10 @@ TEAM_MEMBERS = {
 # ---- Daylight variants ---------------------------------------------------
 
 COUNTRIES = {
-    'DE': ('Germany', 'Germany'), 'US': ('United States', 'United_States'), 'DK': ('Denmark', 'Denmark'),
-    'CA': ('Canada', 'Canada'), 'NL': ('Netherlands', 'Netherlands'), 'RO': ('Romania', 'Romania'),
-    'GB': ('United Kingdom', 'United_Kingdom'), 'FR': ('France', 'France'), 'AU': ('Australia', 'Australia'),
-    'SE': ('Sweden', 'Sweden'), 'AT': ('Austria', 'Austria'), 'IE': ('Ireland', 'Ireland'), 'PL': ('Poland', 'Poland'),
+    'DE': 'Germany', 'US': 'United States', 'DK': 'Denmark',
+    'CA': 'Canada', 'NL': 'Netherlands', 'RO': 'Romania',
+    'GB': 'United Kingdom', 'FR': 'France', 'AU': 'Australia',
+    'SE': 'Sweden', 'AT': 'Austria', 'IE': 'Ireland', 'PL': 'Poland',
 }
 
 

@@ -2,7 +2,9 @@ framework:
     asset_mapper:
         # The paths to make available to the asset mapper.
         paths:
-            - assets/
+            assets/: ''
+            # Country flags from the lipis/flag-icons Composer package, e.g. flags/dk.svg
+            vendor/lipis/flag-icons/flags/4x3/: flags
         missing_import_mode: strict
         excluded_patterns:
             - '**/assets/styles/**/_*.scss'

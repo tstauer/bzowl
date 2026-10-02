@@ -15,9 +15,9 @@
         <div class="card__header{{ hasActions ? ' has-page-actions' }}">
             <h1 class="card__title m-0 flex items-center gap-3">
                 {{ user.username }}
-                {% set flagUrl = country_flag_url(user.location) %}
+                {% set flagUrl = country_flag_url(user.country) %}
                 {% if flagUrl %}
-                    <img src="{{ flagUrl }}" alt="{{ user.location }} flag" title="{{ user.location }}" class="country-flag">
+                    <img src="{{ flagUrl }}" alt="{{ user.country|country_name }} flag" title="{{ user.country|country_name }}" class="country-flag">
                 {% endif %}
             </h1>
             {% if hasActions %}
@@ -57,9 +57,9 @@
                     {% endif %}
                 </dd>
 
-                {% if user.location %}
-                    <dt>{{ 'common.label.location'|trans }}</dt>
-                    <dd>{{ user.location }}</dd>
+                {% if user.country %}
+                    <dt>{{ 'common.label.country'|trans }}</dt>
+                    <dd>{{ user.country|country_name }}</dd>
                 {% endif %}
 
                 {% if user.timezone %}

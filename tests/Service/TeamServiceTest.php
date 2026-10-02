@@ -280,20 +280,20 @@ class TeamServiceTest extends TestCase
         $service->updateTeam($captain, $team, $captain);
     }
 
-    public function testGetViewDataRosterCarriesLocationAndLastLogin(): void
+    public function testGetViewDataRosterCarriesCountryAndLastLogin(): void
     {
         $team = $this->buildTeam(1, 'Alpha');
         $member = new UserEntity();
         $member->id = 7;
         $member->username = 'roster-member';
-        $member->location = 'Germany';
+        $member->country = 'DE';
         $member->lastLoginAt = new \DateTimeImmutable('2026-09-01 12:00:00');
         $team->members->add($member);
 
         $viewData = $this->buildService()->getViewData($team, true);
 
         $this->assertCount(1, $viewData->members);
-        $this->assertSame('Germany', $viewData->members[0]->location);
+        $this->assertSame('DE', $viewData->members[0]->country);
         $this->assertSame($member->lastLoginAt, $viewData->members[0]->lastLoginAt);
         $this->assertFalse($viewData->members[0]->isOwner);
     }

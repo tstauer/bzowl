@@ -57,7 +57,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
     }
 
     /**
-     * The roster is a table like the legacy one (name, location, role, last
+     * The roster is a table like the legacy one (name, country, role, last
      * login); only the captain gets the actions column, and each remove
      * button names its member for screen readers.
      */
@@ -75,7 +75,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
         $roster = $crawler->filter('table.roster');
         self::assertCount(1, $roster);
         self::assertSame(
-            ['Name', 'Location', 'Role', 'Last Login', 'Actions'],
+            ['Name', 'Country', 'Role', 'Last Login', 'Actions'],
             $roster->filter('thead th')->each(static fn($th): string => trim($th->text())),
         );
         foreach ($roster->filter('tbody tr') as $row) {
@@ -101,7 +101,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['Name', 'Location', 'Role', 'Last Login'],
+            ['Name', 'Country', 'Role', 'Last Login'],
             $crawler->filter('table.roster thead th')->each(static fn($th): string => trim($th->text())),
         );
     }
@@ -116,7 +116,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['Name', 'Location', 'Role', 'Last Login'],
+            ['Name', 'Country', 'Role', 'Last Login'],
             $crawler->filter('table.roster thead th')->each(static fn($th): string => trim($th->text())),
         );
     }

@@ -12,7 +12,7 @@ final readonly class TeamMemberViewData
         public int $id,
         public string $username,
         public bool $isOwner,
-        public ?string $location = null,
+        public ?string $country = null,
         public ?DateTimeImmutable $lastLoginAt = null,
         public bool $canBeRemoved = false,
     ) {

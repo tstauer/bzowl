@@ -251,7 +251,7 @@ final readonly class TeamService
                     $member->id,
                     $member->username,
                     $isOwner,
-                    $member->location,
+                    $member->country,
                     $member->lastLoginAt,
                     $canRemoveMembers && !$isOwner,
                 );

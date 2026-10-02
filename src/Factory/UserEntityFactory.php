@@ -7,6 +7,7 @@ namespace App\Factory;
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
 use DateTimeImmutable;
+use Symfony\Component\Intl\Countries;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -41,7 +42,7 @@ final class UserEntityFactory extends PersistentObjectFactory
             'permissions' => [],
             'roles' => [],
             'status' => UserStatusEnum::ACTIVE,
-            'location' => self::faker()->country(),
+            'country' => self::faker()->randomElement(Countries::getCountryCodes()),
             'timezone' => self::faker()->timezone(),
         ];
     }

@@ -11,6 +11,7 @@ use LogicException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\CountryType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -57,9 +58,12 @@ final class UserEditType extends AbstractType
             ]);
         }
 
-        $builder->add('location', TextType::class, [
+        $builder->add('country', CountryType::class, [
             'required' => false,
-            'label' => 'Location',
+            'label' => 'player.label.country',
+            // The empty choice stores NULL. Its text ("Here be dragons", as on
+            // the legacy site) lives in the translations, so it can be changed.
+            'placeholder' => 'player.label.no_country',
         ]);
         $builder->add('timezone', TimezoneType::class, [
             'required' => false,

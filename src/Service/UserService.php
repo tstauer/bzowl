@@ -49,7 +49,7 @@ final readonly class UserService
             $userEntity->team?->id,
             $userEntity->createdAt,
             $userEntity->lastLoginAt,
-            $userEntity->location,
+            $userEntity->country,
             $userEntity->timezone,
             $userEntity->description,
             $includeAdminComments ? $userEntity->adminComments: null,

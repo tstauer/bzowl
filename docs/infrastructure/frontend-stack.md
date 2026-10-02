@@ -13,6 +13,14 @@ production assets. Node/npm is only present in the Playwright container for E2E 
 AssetMapper resolves ES module imports at deploy time and writes a JSON import map into
 the HTML `<head>`. No bundler is involved.
 
+## Country flags
+
+Flags come from the `lipis/flag-icons` Composer package (the same release as the npm
+package `flag-icons`, without npm). `asset_mapper.yaml` maps its
+`flags/4x3/` folder to `flags/`, so Denmark is `flags/dk.svg`. The Twig function
+`country_flag_url(user.country)` in `src/Twig/Extension/CountryExtension.php` returns
+its URL, or null for no country. To update the flags, run `composer update lipis/flag-icons`.
+
 ## SCSS
 
 Provided by `symfonycasts/sass-bundle`.

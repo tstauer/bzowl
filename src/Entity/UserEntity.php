@@ -56,8 +56,16 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(targetEntity: TeamEntity::class, inversedBy: 'members')]
     public ?TeamEntity $team = null;
 
+    /**
+     * Free text from before players picked a country from a list. Kept until
+     * the values the country migration could not match have been reviewed.
+     */
     #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
     public ?string $location = null;
+
+    /** Two-letter ISO country code, e.g. "DK" for Denmark. */
+    #[ORM\Column(type: Types::STRING, length: 2, nullable: true, options: ['fixed' => true])]
+    public ?string $country = null;
 
     #[ORM\Column(type: Types::STRING, length: 50, nullable: true)]
     public ?string $timezone = null;

@@ -92,7 +92,7 @@
                     <thead>
                         <tr>
                             <th>{{ 'common.label.name'|trans }}</th>
-                            <th>{{ 'team.label.location'|trans }}</th>
+                            <th>{{ 'team.label.country'|trans }}</th>
                             <th>{{ 'team.label.role'|trans }}</th>
                             <th>{{ 'auth.label.last_login'|trans }}</th>
                             {% if showActions %}
@@ -108,14 +108,14 @@
                                 <td data-label="{{ 'common.label.name'|trans }}">
                                     <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
                                 </td>
-                                <td data-label="{{ 'team.label.location'|trans }}">
-                                    {% if member.location %}
+                                <td data-label="{{ 'team.label.country'|trans }}">
+                                    {% if member.country %}
                                         <span class="inline-flex items-center gap-2">
-                                            {% set flagUrl = country_flag_url(member.location) %}
+                                            {% set flagUrl = country_flag_url(member.country) %}
                                             {% if flagUrl %}
                                                 <img src="{{ flagUrl }}" alt="" class="country-flag">
                                             {% endif %}
-                                            {{ member.location }}
+                                            {{ member.country|country_name }}
                                         </span>
                                     {% else %}
                                         —

@@ -19,7 +19,8 @@ Implements `UserInterface` and `PasswordAuthenticatedUserInterface`.
 | username         | string(180), unique                     | Player callsign                             |
 | status           | UserStatusEnum                          | ACTIVE, LOGIN_DISABLED, DELETED             |
 | team             | ManyToOne -> TeamEntity                 | Current team (null if teamless)             |
-| location         | string(255), nullable                   |                                             |
+| location         | string(255), nullable                   | Old free text; no longer shown or edited. Kept until unmatched values are reviewed |
+| country          | char(2), nullable                       | ISO code, e.g. `DK`; NULL is "Here be dragons" (`player.label.no_country`) |
 | timezone         | string(50), nullable                    |                                             |
 | description      | text, default ''                        | Profile bio                                 |
 | adminComments    | text, default ''                        | Internal notes, restricted visibility       |

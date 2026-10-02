@@ -412,8 +412,8 @@ def page_teams(s):
 def country(code: str) -> str:
     if 'flags' not in FEAT:
         return f'<span class="country">{code}</span>'
-    name, file = d.COUNTRIES[code]
-    return (f'<span class="country country--flag"><img class="flag" src="../img/flags/{file}.png" width="28" height="17" alt="">'
+    name = d.COUNTRIES[code]
+    return (f'<span class="country country--flag"><img class="flag" src="../img/flags/{code.lower()}.svg" width="28" height="21" alt="">'
             f'<abbr title="{e(name)}">{code}</abbr></span>')
 
 
@@ -1121,8 +1121,9 @@ def copy_assets(sdir: Path) -> None:
                 shutil.copy(src, target)
     if 'flags' in FEAT:
         (sdir / 'img/flags').mkdir(parents=True, exist_ok=True)
-        for _, file in d.COUNTRIES.values():
-            shutil.copy(REPO / f'assets/images/flags/Flag_of_{file}.png', sdir / f'img/flags/{file}.png')
+        # Same flags as the app: the lipis/flag-icons Composer package.
+        for code in d.COUNTRIES:
+            shutil.copy(REPO / f'vendor/lipis/flag-icons/flags/4x3/{code.lower()}.svg', sdir / f'img/flags/{code.lower()}.svg')
 
 
 def build(system_id: str) -> None:
