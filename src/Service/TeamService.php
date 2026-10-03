@@ -231,7 +231,9 @@ final readonly class TeamService
 
             $now = new DateTimeImmutable();
             $end = $now->add($match->duration);
-            $durationInMinutes = $now->diff($end)->i;
+            // Count the full time span. The interval's minute field alone leaves out
+            // the hours, e.g. 30 instead of 90 for a match of 1 hour 30 minutes.
+            $durationInMinutes = ($end->getTimestamp() - $now->getTimestamp()) / 60;
 
             $activityPoints += $durationInMinutes / self::ACTIVITY_BASELINE_MINUTES;
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use DateInterval;
+use DateTimeImmutable;
 
 /**
  * League rules for the ELO rating system. Values are wired from container
@@ -30,11 +31,15 @@ final readonly class EloParameters
 
     /**
      * Rating-change multiplier for a match duration: minutes / full-score
-     * duration, uncapped. Zero-length matches score nothing.
+     * duration, uncapped. The whole duration counts, days and seconds included;
+     * the match form decides how precisely referees can enter it. Zero-length
+     * matches score nothing.
      */
     public function durationFactor(DateInterval $duration): float
     {
-        $minutes = ($duration->h * 60) + $duration->i;
+        // Measure from a fixed UTC moment, so the result never depends on the current date or on daylight saving time.
+        $start = new DateTimeImmutable('@0');
+        $minutes = ($start->add($duration)->getTimestamp() - $start->getTimestamp()) / 60;
         if ($minutes <= 0) {
             return 0.0;
         }

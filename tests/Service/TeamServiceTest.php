@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
@@ -17,6 +19,7 @@ use App\Service\EloParameters;
 use App\Service\TeamService;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -339,6 +342,35 @@ class TeamServiceTest extends TestCase
         $viewData = $service->getViewData($this->buildTeam(1, 'Alpha'), false);
 
         $this->assertSame(1200, $viewData->score);
+    }
+
+    /**
+     * Activity earns one point per 15 minutes of match time, and the hours of a
+     * match count as well: a one-hour match earns 4 points, not 0.
+     */
+    #[DataProvider('provideMatchDurations')]
+    public function testGetViewDataWeighsActivityByMatchDuration(string $duration, float $expectedActivity): void
+    {
+        $match = new MatchEntity();
+        $match->duration = new \DateInterval($duration);
+        $matchResult = new MatchResultEntity();
+        $matchResult->match = $match;
+
+        $matchResultRepository = $this->createStub(MatchResultRepository::class);
+        $matchResultRepository->method('getRecentMatches')->willReturn([$matchResult]);
+
+        $service = $this->buildService(matchResultRepository: $matchResultRepository);
+        $viewData = $service->getViewData($this->buildTeam(1, 'Alpha'), false);
+
+        $this->assertEqualsWithDelta($expectedActivity, $viewData->activity, 0.0001);
+    }
+
+    public static function provideMatchDurations(): iterable
+    {
+        yield '30 minutes earn 2 points' => ['PT30M', 2.0];
+        yield '60 minutes earn 4 points' => ['PT1H', 4.0];
+        yield '90 minutes earn 6 points' => ['PT1H30M', 6.0];
+        yield '90 minutes given as minutes only earn 6 points' => ['PT90M', 6.0];
     }
 
     public function testGetListViewDataSortsByDerivedScore(): void

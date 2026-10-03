@@ -31,6 +31,10 @@ class EloParametersTest extends TestCase
         yield '15 minutes earn half' => ['PT15M', 0.5];
         yield 'longer matches score proportionally more' => ['PT45M', 1.5];
         yield 'one hour doubles' => ['PT1H', 2.0];
+        yield '90 minutes triple' => ['PT1H30M', 3.0];
+        yield '90 minutes given as minutes only triple' => ['PT90M', 3.0];
+        yield 'seconds count as part of a minute' => ['PT30M30S', 30.5 / 30];
+        yield 'a whole day counts in full' => ['P1D', 48.0];
         yield 'zero-length match scores nothing' => ['PT0M', 0.0];
     }
 
