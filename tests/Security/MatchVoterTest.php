@@ -67,7 +67,7 @@ class MatchVoterTest extends TestCase
         $voter = new MatchVoter($anonPermissions);
         $token = $this->makeToken($user);
 
-        $result = $voter->vote($token, new MatchEntity(), [PermissionEnum::MATCH_VIEW->value]);
+        $result = $voter->vote($token, new MatchEntity(new UserEntity()), [PermissionEnum::MATCH_VIEW->value]);
 
         $this->assertSame($expected, $result);
     }
@@ -134,7 +134,7 @@ class MatchVoterTest extends TestCase
         $voter = new MatchVoter([]);
         $token = $this->makeToken($user);
 
-        $result = $voter->vote($token, new MatchEntity(), [$attribute]);
+        $result = $voter->vote($token, new MatchEntity(new UserEntity()), [$attribute]);
 
         $this->assertSame($expected, $result);
     }
@@ -145,7 +145,7 @@ class MatchVoterTest extends TestCase
         $token = $this->makeToken(null);
         $vote = new Vote();
 
-        $result = $voter->vote($token, new MatchEntity(), [PermissionEnum::MATCH_EDIT->value], $vote);
+        $result = $voter->vote($token, new MatchEntity(new UserEntity()), [PermissionEnum::MATCH_EDIT->value], $vote);
 
         $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
         $this->assertSame(['The user is not logged in.'], $vote->reasons);

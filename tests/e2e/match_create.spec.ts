@@ -3,13 +3,14 @@ import { loginAs } from './helpers/auth';
 
 // Recording matches is the referee's core task and the fuel for the whole ELO
 // system: this spec walks the full GUI round trip — fill the two-team form,
-// land on the rated match page with the right winner and scoreline, then
-// delete the match again (as admin) so the suite stays repeatable.
+// land on the rated match page with the right winner and scoreline, check that
+// a correction by an admin keeps who entered the match, then delete the match
+// again (as admin) so the suite stays repeatable.
 //
 // The timestamp is deliberately in the future: the new match is then the
 // newest in the rating chain, so no existing rating is replayed while parallel
 // specs run. Deleting rebuilds the chain as if the match had never existed.
-test('A referee can record a two-team match with scores; an admin deletes it again', async ({ page }) => {
+test('A referee can record a two-team match with scores; an admin corrects and deletes it', async ({ page }) => {
   await loginAs(page, 'referee1');
   await page.goto('/matches/create');
 
@@ -38,11 +39,30 @@ test('A referee can record a two-team match with scores; an admin deletes it aga
   const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
   expect(matchId, 'match show URL must contain the match id').toBeTruthy();
 
+  // The footnote names who entered the match, and nothing else yet.
+  const notes = page.locator('.match-note');
+  await expect(notes).toHaveCount(1);
+  // \s+, not a space: toHaveText does not collapse whitespace for a regex.
+  await expect(notes).toHaveText(/^Entered by\s+referee1\s+· /);
+  // The browser shows the time in each viewer's zone; the instant is the attribute.
+  const enteredAt = await notes.locator('time').getAttribute('datetime');
+  expect(enteredAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
+
+  // A later correction by an admin keeps the entry and adds "Last modified".
+  await loginAs(page, 'admin1');
+  await page.goto(`/matches/${matchId}/edit`);
+  await page.fill('#match_edit_results_1_score', '3');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.locator('.match-summary__score-value')).toContainText('7:3');
+  await expect(notes).toHaveCount(2);
+  await expect(notes.first()).toHaveText(/^Entered by\s+referee1\s+· /);
+  await expect(notes.first().locator('time')).toHaveAttribute('datetime', enteredAt ?? '');
+  await expect(notes.nth(1)).toHaveText(/^Last modified by\s+admin1\s+· /);
+
   // Cleanup through the GUI. Referees record and edit matches but may not
   // delete them (no MATCH_DELETE in their group), so an admin removes it. The
   // URL wait matters: the deletion POST must have landed before the spec may
   // check for the 404.
-  await loginAs(page, 'admin1');
   await page.goto(`/matches/${matchId}/delete`);
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(/\/matches$/);

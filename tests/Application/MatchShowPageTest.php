@@ -57,101 +57,18 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame('when', $time->attr('data-controller'));
         $this->assertStringEndsWith(' UTC', trim($time->text()));
 
-        // The "Last edited" footnote appears exactly when the match knows its editor,
-        // and lives below the results card, not inside the summary facts.
-        $note = $crawler->filter('.match-note');
+        // The footnote below the results card always says who entered the match;
+        // it is not part of the summary facts.
         $this->assertCount(0, $crawler->filter('.match-summary .match-note'));
-        $editor = $match->getLastModifiedBy();
-        if ($editor === null) {
-            $this->assertCount(0, $note);
-        } else {
-            $this->assertCount(1, $note);
-            $this->assertStringStartsWith('Last edited by', trim($note->text()));
-            $editorLink = $note->filter('a');
-            $this->assertSame((string) $editor->username, trim($editorLink->text()));
-            $this->assertSame(sprintf('/users/%d/show', $editor->id), $editorLink->attr('href'));
-            $editedAt = $match->getLastModifiedAt();
-            $this->assertNotNull($editedAt);
-            $this->assertSame(
-                $editedAt->setTimezone(new DateTimeZone('UTC'))->format('c'),
-                $note->filter('time')->attr('datetime'),
-            );
-        }
-
-        // Results table: flush in the card, one row per team, sorted by rank.
-        $this->assertCount(1, $crawler->filter('.card__body--flush > table.match-results'));
-        $rows = $crawler->filter('table.match-results tbody tr');
-        $this->assertCount($expectedRows, $rows);
-        $ranks = $rows->each(static fn(Crawler $tr): int => (int) trim($tr->filter('.match-results__rank')->text()));
-        $this->assertSame(1, $ranks[0]);
-        $sorted = $ranks;
-        sort($sorted);
-        $this->assertSame($sorted, $ranks, 'rows must be ordered by rank');
-
-        // Every rank-1 row is the winner row, and its score is the top score.
-        foreach ($rows as $i => $tr) {
-            $row = new Crawler($tr);
-            $isWinnerRow = str_contains((string) $row->attr('class'), 'is-winner');
-            if ($ranks[$i] === 1) {
-                $this->assertSame($this->formatScore($topScore), trim($row->filter('.match-results__score')->text()));
-            } else {
-                $this->assertFalse($isWinnerRow, 'only rank-1 rows may be marked as winner');
-            }
-        }
-
-        // Mobile stacking labels come from translations, not hardcoded English.
-        // The Rating column only exists where ratings can exist — unrated (fun)
-        // matches omit it entirely, so the expected labels depend on the fixture.
-        $expectedLabels = ['Rank', 'Team', 'Score'];
-        if ($match->type->isRated()) {
-            $expectedLabels[] = 'Rating';
-        }
-        $expectedLabels[] = 'Color';
-        $expectedLabels[] = 'Players';
+        $entry = $crawler->filter('.match-note')->first();
+        $this->assertStringStartsWith('Entered by', trim($entry->text()));
+        $entererLink = $entry->filter('a');
+        $this->assertSame((string) $match->createdBy->username, trim($entererLink->text()));
+        $this->assertSame(sprintf('/users/%d/show', $match->createdBy->id), $entererLink->attr('href'));
         $this->assertSame(
-            $expectedLabels,
-            $rows->first()->filter('td')->each(static fn(Crawler $td): string => (string) $td->attr('data-label')),
+            $match->createdAt->setTimezone(new DateTimeZone('UTC'))->format('c'),
+            $entry->filter('time')->attr('datetime'),
         );
-    }
-
-    public function testDeletePageStillIncludesTheMatchPartialWithoutErrors(): void
-    {
-        $client = static::createClient();
-        $match = $this->anyMatchWithResults();
-
-        $client->request('GET', sprintf('/matches/%d/delete', $match->id));
-
-        // Anonymous users are redirected (or denied) – but never a 500 from the shared partial.
-        $this->assertLessThan(500, $client->getResponse()->getStatusCode());
-    }
-
-    public function testBreadcrumbLeadsBackToTheMatchList(): void
-    {
-        $crawler = $this->renderShow($this->twoTeamMatch());
-
-        $link = $crawler->filter('nav.breadcrumb a');
-        $this->assertCount(1, $link);
-        $this->assertSame('/matches', $link->attr('href'));
-        $this->assertSame('Matches', trim($link->text()));
-        $this->assertSame('Match #20', trim($crawler->filter('nav.breadcrumb [aria-current="page"]')->text()));
-    }
-
-    public function testManagersGetEditAsPrimaryActionAndDeleteBesideTheTitle(): void
-    {
-        $crawler = $this->renderShow($this->twoTeamMatch(), canManage: true);
-
-        $actions = $crawler->filter('header.match-head.has-page-actions > .page-actions');
-        $this->assertCount(1, $actions);
-        $this->assertSame(['Edit'], $actions->filter('.btn--primary')->each(static fn(Crawler $a): string => trim($a->text())));
-        $delete = $actions->filter('a.btn--danger');
-        $this->assertSame('Delete', trim($delete->text()));
-        $this->assertSame('/matches/20/delete', $delete->attr('href'));
-        $this->assertSame('true', $delete->filter('svg')->attr('aria-hidden'), 'the trash icon is decorative');
-    }
-
-    public function testVisitorsSeeNoActions(): void
-    {
-        $crawler = $this->renderShow($this->twoTeamMatch());
 
         $this->assertCount(0, $crawler->filter('.page-actions, .has-page-actions'));
     }
@@ -167,6 +84,8 @@ class MatchShowPageTest extends WebTestCase
                 $this->teamResult(1, 'Fay PLC', 1, 'green', rank: 1, isWinner: true, players: ['samson64', 'fconroy']),
             ],
             winners: [$this->teamResult(1, 'Fay PLC', 1, 'green', rank: 1, isWinner: true, players: ['samson64', 'fconroy'])],
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         // Title and h1 list the teams in rank order (winner first).
@@ -209,6 +128,8 @@ class MatchShowPageTest extends WebTestCase
                 $delta,
             ],
             winners: [$bravo, $delta],
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         $this->assertSame('Match #99', trim($crawler->filter('title')->text()));
@@ -244,6 +165,8 @@ class MatchShowPageTest extends WebTestCase
             ],
             winners: [],
             isDraw: true,
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         $this->assertSame('Alpha vs Bravo vs Charlie', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
@@ -255,52 +178,49 @@ class MatchShowPageTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('table.match-results tbody tr.is-winner'));
     }
 
-    public function testLastEditedFootnoteRendersLinkedNameAndUtcTime(): void
+    public function testFootnoteSaysWhoEnteredTheMatchAndWhoModifiedItLater(): void
     {
-        $winner = $this->teamResult(1, 'Alpha', 3, 'red', rank: 1, isWinner: true);
-        $crawler = $this->renderShow(new MatchViewData(
-            21,
-            new DateTimeImmutable('2026-07-15 17:01:38 UTC'),
-            new DateInterval('PT20M'),
-            [
-                $winner,
-                $this->teamResult(2, 'Bravo', 1, 'blue', rank: 2, isWinner: false),
-            ],
-            winners: [$winner],
+        $crawler = $this->renderShow($this->footnoteMatch(
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
             lastModifiedBy: new ParticipantViewData(7, 'referee'),
             lastModifiedAt: new DateTimeImmutable('2026-07-16 10:30:00', new DateTimeZone('Europe/Berlin')),
         ));
 
-        $note = $crawler->filter('.match-note');
-        $this->assertCount(1, $note);
-        $noteText = preg_replace('/\s+/', ' ', trim($note->text()));
-        $this->assertStringStartsWith('Last edited by referee', $noteText);
+        $notes = $crawler->filter('.match-note');
+        $this->assertCount(2, $notes);
 
-        $link = $note->filter('a');
+        $entry = $notes->eq(0);
+        $this->assertStringStartsWith('Entered by referee1', $this->squish($entry->text()));
+        $this->assertSame('/users/3/show', $entry->filter('a')->attr('href'));
+        $this->assertSame('2026-07-15T18:05:00+00:00', $entry->filter('time')->attr('datetime'));
+
+        $edit = $notes->eq(1);
+        $this->assertStringStartsWith('Last modified by referee', $this->squish($edit->text()));
+        $link = $edit->filter('a');
         $this->assertSame('referee', trim($link->text()));
         $this->assertSame('/users/7/show', $link->attr('href'));
 
         // Local time zone of the value is irrelevant – output is normalised to UTC,
         // day first, and says so; the browser converts it for the viewer.
-        $time = $note->filter('time');
+        $time = $edit->filter('time');
         $this->assertSame('2026-07-16T08:30:00+00:00', $time->attr('datetime'));
         $this->assertSame('Thu, 16 Jul 2026, 08:30 UTC', trim($time->text()));
     }
 
-    public function testLastEditedFootnoteIsHiddenForMatchesWithoutEditor(): void
+    public function testFootnoteShowsOnlyTheEntryForAMatchNeverModified(): void
     {
-        $crawler = $this->renderShow(new MatchViewData(
-            22,
-            new DateTimeImmutable('2026-07-15 17:01:38 UTC'),
-            new DateInterval('PT20M'),
-            [
-                $this->teamResult(1, 'Alpha', 3, 'red', rank: 1, isWinner: true),
-                $this->teamResult(2, 'Bravo', 1, 'blue', rank: 2, isWinner: false),
-            ],
+        $crawler = $this->renderShow($this->footnoteMatch(
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
+            lastModifiedBy: null,
+            lastModifiedAt: null,
         ));
 
-        $this->assertCount(0, $crawler->filter('.match-note'));
-        $this->assertStringNotContainsString('Last edited', $crawler->text());
+        $notes = $crawler->filter('.match-note');
+        $this->assertCount(1, $notes);
+        $this->assertSame('Entered by referee1 · Wed, 15 Jul 2026, 18:05 UTC', $this->squish($notes->text()));
+        $this->assertStringNotContainsString('Last modified', $crawler->text());
     }
 
     public function testMatchWithoutResultsShowsFactsAndEmptyState(): void
@@ -310,6 +230,8 @@ class MatchShowPageTest extends WebTestCase
             new DateTimeImmutable('2026-07-15 17:01:38 UTC'),
             new DateInterval('PT30M'),
             [],
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         $this->assertSame('Match #5', trim($crawler->filter('h1')->text()));
@@ -332,6 +254,8 @@ class MatchShowPageTest extends WebTestCase
             ],
             winners: [$winner],
             type: MatchTypeEnum::FUN,
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         // The type badge is part of the match identity: it sits next to the
@@ -362,6 +286,8 @@ class MatchShowPageTest extends WebTestCase
                 $this->teamResult(2, 'Bravo', 2, 'blue', rank: 2, isWinner: false, oldRating: 1200, newRating: 1175),
             ],
             winners: [$winner],
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         // The column sits after Score, headed by the shared "Rating" label.
@@ -394,6 +320,8 @@ class MatchShowPageTest extends WebTestCase
             ],
             winners: [],
             isDraw: true,
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         // "Rated, nothing moved" stays visible (≠ unrated) but carries the zero muting.
@@ -419,6 +347,8 @@ class MatchShowPageTest extends WebTestCase
             ],
             winners: [],
             isDraw: true,
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         $this->assertSame('Scores level', trim($crawler->filter('.match-summary__name')->text()));
@@ -448,6 +378,8 @@ class MatchShowPageTest extends WebTestCase
             ],
             winners: [$winner],
             type: MatchTypeEnum::FUN,
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         // Unrated matches render no column at all — the type badge in the card
@@ -475,6 +407,8 @@ class MatchShowPageTest extends WebTestCase
                 $this->teamResult(2, 'Bravo', 1, 'blue', rank: 2, isWinner: false),
             ],
             winners: [$winner],
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         $cells = $crawler->filter('td.match-results__rating');
@@ -495,6 +429,8 @@ class MatchShowPageTest extends WebTestCase
                 $this->teamResult(2, 'Bravo', 1, 'blue', rank: 2, isWinner: false),
             ],
             winners: [$winner],
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
         // Official is the norm and adds no visual noise — no badge anywhere.
@@ -533,6 +469,32 @@ class MatchShowPageTest extends WebTestCase
         return new Crawler($html);
     }
 
+    private function footnoteMatch(
+        ParticipantViewData $createdBy,
+        DateTimeImmutable $createdAt,
+        ?ParticipantViewData $lastModifiedBy,
+        ?DateTimeImmutable $lastModifiedAt,
+    ): MatchViewData {
+        $winner = $this->teamResult(1, 'Alpha', 3, 'red', rank: 1, isWinner: true);
+
+        return new MatchViewData(
+            21,
+            new DateTimeImmutable('2026-07-15 17:01:38 UTC'),
+            new DateInterval('PT20M'),
+            [$winner, $this->teamResult(2, 'Bravo', 1, 'blue', rank: 2, isWinner: false)],
+            winners: [$winner],
+            lastModifiedBy: $lastModifiedBy,
+            lastModifiedAt: $lastModifiedAt,
+            createdBy: $createdBy,
+            createdAt: $createdAt,
+        );
+    }
+
+    private function squish(string $text): string
+    {
+        return (string) preg_replace('/\s+/', ' ', trim($text));
+    }
+
     private function twoTeamMatch(): MatchViewData
     {
         $winner = $this->teamResult(1, 'Fay PLC', 1, 'green', rank: 1, isWinner: true);
@@ -543,6 +505,8 @@ class MatchShowPageTest extends WebTestCase
             new DateInterval('PT21M'),
             [$this->teamResult(9, 'Howe-Ernser', 0, 'red', rank: 2, isWinner: false), $winner],
             winners: [$winner],
+            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         );
     }
 

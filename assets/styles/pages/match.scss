@@ -291,10 +291,10 @@
     }
 }
 
-// "Last edited" audit footnote (Wikipedia-style): it only matters in the rare
-// dispute case, so it sits below the record as small, muted text instead of
-// competing with the when/duration facts. Like the match head it renders on
-// the page band, so both the text and its user links need band-safe ink.
+// "Entered by" and "Last modified by" footnote: it only
+// matters in the rare dispute case, so it sits below the record as small, muted
+// text instead of competing with the when/duration facts. Like the match head it
+// renders on the page band, so both the text and its user links need band-safe ink.
 .match-note {
     margin: var(--space-2) var(--space-1) 0;
     font-size: var(--text-sm);

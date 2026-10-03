@@ -1,9 +1,10 @@
-{# Match detail body: summary card (winner · when · duration) followed by the results table
-   and a muted "last edited" audit footnote. Works for any number of teams (n >= 2):
-   ranks, shared wins, and draws come from MatchViewData. #}
+{# The body of a match page: a summary card (who won, when, and for how long), the
+   results table, and a small note on who entered the match and who changed it later.
+   It works for any number of teams. Ranks, shared wins, and draws arrive ready-made
+   in MatchViewData, so nothing here works them out again. #}
 {% import _self as match_ui %}
 
-{# Real minus sign instead of a hyphen, tabular digits do the rest. #}
+{# A real minus sign, because a hyphen looks too short next to the digits. #}
 {% macro score(value) %}{% if value < 0 %}&minus;{{ value|abs }}{% else %}{{ value }}{% endif %}{% endmacro %}
 
 {% macro team_dot(color) %}{% if color %}<span class="team-dot" data-color="{{ color|lower }}" aria-hidden="true"></span>{% endif %}{% endmacro %}
@@ -18,12 +19,12 @@
     {%- endif -%}
 {% endmacro %}
 
-{# Rating cell: bold after-state value over a muted "delta · from old" subline.
-   Zero change stays explicit but steps back visually (rated, nothing moved —
-   not to be confused with unrated); missing data (legacy rows) gets a dash.
-   The --up/--down modifier lets a theme add direction cues (arrow, colour). 
-   The signed delta uses literal characters, not entities: it passes through
-   trans() parameter escaping on its way into the subline message. #}
+{# The rating cell shows the new rating in bold, with "+12 · from 1188" below it.
+   A change of zero is still shown, just quieter: the match was rated and nothing
+   moved, which is not the same as unrated. Old matches without ratings get a dash.
+   The --up, --down, and --zero classes let a theme add arrows or colour.
+   The sign is a plain character, not an HTML entity: trans() escapes its
+   parameters, so "&minus;" would show up as text. #}
 {% macro rating(result) %}
     {%- set change = result.ratingChange -%}
     {%- if change is not null -%}
@@ -46,7 +47,7 @@
     {% if match.matchResults is not empty %}
         <div class="match-summary__winner{% if match.isDraw %} match-summary__winner--draw{% endif %}">
             <p class="match-summary__label">
-                {#- The outcome word on its own, so a theme can style it as a badge. -#}
+                {#- The outcome word sits in its own span, so a theme can turn it into a badge. -#}
                 <span class="match-summary__outcome">
                     {%- if match.isDraw -%}
                         {{ 'match.label.draw'|trans }}
@@ -56,9 +57,8 @@
                         {{ 'match.label.winner'|trans }}
                     {%- endif -%}
                 </span>
-                {# Unrated (fun) matches: the badge belongs to the match identity —
-                   read with the outcome, not buried in the table chrome. It also
-                   explains the omitted Rating column one glance above the table. #}
+                {# Fun matches get their badge right next to the outcome, where people look
+                   first. It also explains why the table below has no Rating column. #}
                 {% if not match.rated %}<span class="badge badge--info">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
             </p>
             <div class="match-summary__team">
@@ -91,7 +91,7 @@
         <div class="match-summary__fact">
             <dt>{{ 'match.label.when'|trans }}</dt>
             <dd>
-                {# UTC from the server; the browser shows the viewer's time with the UTC time on hover or tap. #}
+                {# The server writes UTC. The browser shows the viewer's own time and keeps UTC for hover or tap. #}
                 {{ time_tag(match.timestamp, 'full') }}
             </dd>
         </div>
@@ -119,9 +119,8 @@
                     <col class="match-results__col-rank">
                     <col class="match-results__col-team">
                     <col class="match-results__col-score">
-                    {# The rating column exists only where ratings can exist: unrated
-                       (fun) matches omit it entirely — the type badge in the card
-                       header already explains why. #}
+                    {# Fun matches have no ratings, so they get no Rating column at all.
+                       The badge in the summary card says why. #}
                     {% if match.rated %}<col class="match-results__col-rating">{% endif %}
                     <col class="match-results__col-color">
                     <col>
@@ -169,11 +168,14 @@
     {% endif %}
 </div>
 
-{# Audit footnote, Wikipedia-style: only relevant in the rare dispute case, so it lives
-   below the record instead of competing with the facts. Hidden entirely for legacy or
-   API-entered matches (no editor known). The datetime attribute is the hook for a later
-   client-side conversion; the display stays in UTC like the "when" fact. #}
+{# This is only important for seldom disputes. #}
+<p class="match-note">{{ 'match.label.entered_by'|trans }}
+    <a href="{{ path('app_user_show', {id: match.createdBy.id}) }}">{{ match.createdBy.name }}</a>
+    &middot; {{ time_tag(match.createdAt, 'full') }}
+</p>
 {% if match.lastModifiedBy is not null %}
-    {# Deliberately one line: the note reads as a single sentence, no stray whitespace. #}
-    <p class="match-note">{{ 'match.label.last_edited_by'|trans }} <a href="{{ path('app_user_show', {id: match.lastModifiedBy.id}) }}">{{ match.lastModifiedBy.name }}</a>{% if match.lastModifiedAt is not null %} &middot; {{ time_tag(match.lastModifiedAt, 'full') }}{% endif %}</p>
+    <p class="match-note">{{ 'match.label.last_modified_by'|trans }}
+        <a href="{{ path('app_user_show', {id: match.lastModifiedBy.id}) }}">{{ match.lastModifiedBy.name }}</a>
+        {% if match.lastModifiedAt is not null %} &middot; {{ time_tag(match.lastModifiedAt, 'full') }}{% endif %}
+    </p>
 {% endif %}

@@ -318,7 +318,7 @@ class MatchRatingServiceTest extends TestCase
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
         array $playersByTeamId = [],
     ): MatchEntity {
-        $match = new MatchEntity();
+        $match = new MatchEntity(new UserEntity());
         $match->id = $id;
         $match->timestamp = new DateTimeImmutable($playedAt);
         $match->duration = new DateInterval('PT30M');

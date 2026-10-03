@@ -149,6 +149,15 @@ read-only under `web/` during the transition.
   A reply shows the original message folded above the form, and a message needs
   at least one recipient. Nobody can address a message to themselves or to a team
   without members (it would reach nobody); a reply leaves both out.
+- Every match records who entered it and when (`MatchEntity::$createdBy`,
+  `$createdAt`). Both are set once and survive every edit, so a match entered
+  long after it was played stays visible. The match page says "Entered by …" and
+  adds "Last modified by …" only after a correction; the rating replay that
+  follows a correction no longer marks later matches as modified. Existing
+  matches take their last change as their entry (migration
+  `Version20261003114450`). Legacy matches never recorded when they were
+  entered, so they get the end of the match as their entry time (migration
+  `Version20261003180442`).
 
 ### Changed
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing

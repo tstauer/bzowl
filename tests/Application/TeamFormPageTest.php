@@ -183,7 +183,7 @@ final class TeamFormPageTest extends WebTestCase
      */
     private function persistMatchFor(TeamEntity $team): void
     {
-        $match = new MatchEntity();
+        $match = new MatchEntity($this->fixturePersona('referee1'));
         $result = new MatchResultEntity();
         $result->team = $team;
         $match->addResult($result);

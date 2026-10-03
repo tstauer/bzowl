@@ -7,6 +7,7 @@ namespace App\Tests\Repository;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchResultRepository;
 use DateInterval;
@@ -155,7 +156,7 @@ class MatchResultRepositoryTest extends KernelTestCase
         ?int $newRating,
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
     ): void {
-        $match = new MatchEntity();
+        $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
         $match->timestamp = new DateTimeImmutable($playedAt);
         $match->type = $type;
 

@@ -4,13 +4,14 @@ import { test, expect, Page, Locator } from '@playwright/test';
 // results table sitting flush inside its card. Both presentations are pinned by
 // dedicated demo fixtures — "Draw Team A/B" play a 5:5 draw, "Win Team A/B" a
 // clear 7:2 win — so each branch runs on every fixture load instead of only when
-// a random match happens to be a draw. The win fixture carries an editor (audit
-// footnote), the draw fixture mimics legacy rows without one. Both fixtures pin
-// a 30-minute duration (= fullScoreDuration), so their ELO deltas are
-// deterministic too: both teams start at 1200, hence ±25 after the win and ±0
-// after the equal-rating draw. A third fixture — "Fun Team A/B" (3:1, unrated)
-// — pins the other side of the rule: fun matches show their type badge next to
-// the outcome label in the summary card, and no Rating column in the table.
+// a random match happens to be a draw. The draw fixture was corrected after it
+// was entered, the win never was, so together they cover both states of the
+// audit footnote. Both fixtures pin a 30-minute duration (= fullScoreDuration),
+// so their ELO deltas are deterministic too: both teams start at 1200, hence
+// ±25 after the win and ±0 after the equal-rating draw. A third fixture — "Fun
+// Team A/B" (3:1, unrated) — pins the other side of the rule: fun matches show
+// their type badge next to the outcome label in the summary card, and no Rating
+// column in the table.
 
 interface Fixture {
   label: string;
@@ -20,7 +21,9 @@ interface Fixture {
   ratingValues: [string, string];
   ratingChanges: [string, string];
   ratingZero: boolean;
-  hasNote: boolean;
+  // Who entered the anchor match, and who edited it later (null: never edited).
+  enteredBy: string;
+  editedBy: string | null;
 }
 
 const DRAW_FIXTURE: Fixture = {
@@ -30,7 +33,8 @@ const DRAW_FIXTURE: Fixture = {
   ratingValues: ['1200', '1200'],
   ratingChanges: ['±0 · from 1200', '±0 · from 1200'],
   ratingZero: true,
-  hasNote: false,
+  enteredBy: 'referee1',
+  editedBy: 'admin1',
 };
 
 const WIN_FIXTURE: Fixture = {
@@ -40,7 +44,8 @@ const WIN_FIXTURE: Fixture = {
   ratingValues: ['1225', '1175'],
   ratingChanges: ['+25 · from 1200', '−25 · from 1200'],
   ratingZero: false,
-  hasNote: true,
+  enteredBy: 'testuser',
+  editedBy: null,
 };
 
 const box = async (locator: Locator) => {
@@ -113,20 +118,23 @@ const expectMatchPageLayout = async (page: Page, fixture: Fixture) => {
   expect(Math.abs(theadBox.y - (headerBox.y + headerBox.height))).toBeLessThan(2);
   expect(Math.abs(theadBox.width - headerBox.width)).toBeLessThan(2);
 
-  // "Last edited" footnote (Wikipedia-style): a small one-liner below the results
-  // card, not a box inside the summary. Pinned to the fixture's editor state.
+  // Audit footnote: small lines below the results card, not a
+  // box inside the summary. It always says who entered the match, and adds
+  // "Last modified" only when someone changed it afterwards.
   await expect(summary.locator('.match-note')).toHaveCount(0);
-  const note = page.locator('.match-note');
-  if (fixture.hasNote) {
-    await expect(note).toHaveCount(1);
-    await expect(note).toHaveText(/^Last edited by /);
-    await expect(note.locator('a')).toHaveAttribute('href', /\/users\/\d+\/show$/);
-    await expect(note.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
-    const [noteBox, cardBox] = await Promise.all([box(note), box(resultsCard)]);
-    expect(noteBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 1);
-  } else {
-    await expect(note).toHaveCount(0);
+  const notes = page.locator('.match-note');
+  await expect(notes).toHaveCount(fixture.editedBy === null ? 1 : 2);
+  const entry = notes.first();
+  // \s+, not a space: the template spreads the line over several source lines,
+  // and toHaveText does not collapse whitespace when it is given a regex.
+  await expect(entry).toHaveText(new RegExp(`^Entered by\\s+${fixture.enteredBy}\\s+· `));
+  await expect(entry.locator('a')).toHaveAttribute('href', /\/users\/\d+\/show$/);
+  await expect(entry.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
+  if (fixture.editedBy !== null) {
+    await expect(notes.nth(1)).toHaveText(new RegExp(`^Last modified by\\s+${fixture.editedBy}\\s+· `));
   }
+  const [noteBox, cardBox] = await Promise.all([box(entry), box(resultsCard)]);
+  expect(noteBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 1);
 
   // Fixed column layout: rank narrow, score right-aligned with a real minus sign
   // where negative. Every fixture is a 2-team match, so the columns are exact.
@@ -259,18 +267,16 @@ test.describe('Mobile (390px)', () => {
       expect(durationBox.x).toBeGreaterThan(whenBox.x + whenBox.width - 2);
       expect(Math.abs(durationBox.y - whenBox.y)).toBeLessThan(2);
 
-      // The summary keeps exactly two facts; the "last edited" footnote (pinned to
-      // the fixture's editor state) sits below the results card instead.
+      // The summary keeps exactly two facts; the audit footnote (pinned to the
+      // fixture's entry and edit) sits below the results card instead.
       await expect(summary.locator('.match-summary__fact')).toHaveCount(2);
-      const note = page.locator('.match-note');
-      await expect(note).toHaveCount(fixture.hasNote ? 1 : 0);
-      if (fixture.hasNote) {
-        const [noteBox, cardBox] = await Promise.all([
-          box(note),
-          box(page.locator('.card:has(table.match-results)')),
-        ]);
-        expect(noteBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 1);
-      }
+      const notes = page.locator('.match-note');
+      await expect(notes).toHaveCount(fixture.editedBy === null ? 1 : 2);
+      const [noteBox, cardBox] = await Promise.all([
+        box(notes.first()),
+        box(page.locator('.card:has(table.match-results)')),
+      ]);
+      expect(noteBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 1);
 
       // Stacked rows: every cell carries its translated label; body padding returns.
       const firstRow = page.locator('table.match-results tbody tr').first();

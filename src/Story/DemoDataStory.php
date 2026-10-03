@@ -55,23 +55,22 @@ final class DemoDataStory extends Story
         for ($i = 0; $i < self::MATCH_COUNT; $i++) {
             $teams = TeamEntityFactory::randomSet(2);
             $daysAgo = (int) ceil((self::MATCH_COUNT - $i) / self::MATCHES_PER_DAY);
+            $timestamp = (new DateTimeImmutable('-' . $daysAgo . ' days'))
+                ->modify('+' . ($i % self::MATCHES_PER_DAY) . ' hours');
+            // Every match knows who entered it, shortly after it was played, and
+            // nobody changed it since.
+            $enteredBy = UserEntityFactory::random();
+            $enteredAt = $timestamp->modify('+2 hours');
             $matchEntity = MatchEntityFactory::createOne([
-                'timestamp' => (new DateTimeImmutable('-' . $daysAgo . ' days'))
-                    ->modify('+' . ($i % self::MATCHES_PER_DAY) . ' hours'),
+                'timestamp' => $timestamp,
+                'createdBy' => $enteredBy,
+                'createdAt' => $enteredAt,
             ]);
 
             // Roughly every seventh match is a fun match: consequence-free on
             // purpose, so the fixtures exercise the unrated path too.
             if ($i % 7 === 3) {
                 $matchEntity->type = MatchTypeEnum::FUN;
-            }
-
-            // Record who entered the match; every fifth stays null to mirror legacy data
-            // that predates the last_modified_by column being populated.
-            if ($i % 5 !== 0) {
-                $matchEntity->setLastModifiedBy(UserEntityFactory::random());
-                // Entered shortly after the match was played.
-                $matchEntity->setLastModifiedAt($matchEntity->timestamp->modify('+2 hours'));
             }
 
             $result1 = MatchResultEntityFactory::createOne([
@@ -133,10 +132,16 @@ final class DemoDataStory extends Story
         // team names (unique) and scores let the tests open each state deterministically;
         // the timestamps sit between the loop's hourly slots so the list order stays clean,
         // and they are recent enough to stay on the first page of the match list.
+        // The draw was corrected after it was entered (referee1 typed 5:4, admin1 fixed
+        // it to 5:5), the win never was: together they pin both states of the audit
+        // footnote below the results.
         $this->createFixtureMatch(
             ['Draw Team A', 'Draw Team B'],
-            [5, 5],
+            [5, 4],
             (new DateTimeImmutable('-3 days'))->modify('+2 hours'),
+            $this->findPersona('referee1'),
+            correctedBy: $this->findPersona('admin1'),
+            correctedScores: [5, 5],
         );
         $this->createFixtureMatch(
             ['Win Team A', 'Win Team B'],
@@ -151,6 +156,7 @@ final class DemoDataStory extends Story
             ['Fun Team A', 'Fun Team B'],
             [3, 1],
             (new DateTimeImmutable('-4 days'))->modify('+2 hours'),
+            $this->findPersona('referee1'),
             type: MatchTypeEnum::FUN,
         );
 
@@ -290,20 +296,29 @@ final class DemoDataStory extends Story
     /**
      * Creates a 2-team match with fixed teams and scores — the deterministic E2E
      * anchors, mirroring the random-match loop above without the random parts.
-     * The optional editor pins the "last edited" footnote state; the type pins
+     * The match is entered two hours after it was played. An optional correction
+     * changes the scores a day later, the same way the edit form does, which pins
+     * the "last modified" footnote. The type pins
      * rated (official, default) vs. unrated (fun — no ratings are recorded,
      * so the match page shows its type badge instead of the Rating column).
      *
-     * @param list<string> $teamNames
-     * @param list<int>    $scores
+     * @param list<string>   $teamNames
+     * @param list<int>      $scores          as entered
+     * @param list<int>|null $correctedScores what $correctedBy changes the scores to
      */
     private function createFixtureMatch(
         array $teamNames,
         array $scores,
         DateTimeImmutable $timestamp,
-        ?UserEntity $editor = null,
+        UserEntity $enteredBy,
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
+        ?UserEntity $correctedBy = null,
+        ?array $correctedScores = null,
     ): void {
+        if (($correctedBy === null) !== ($correctedScores === null)) {
+            throw new RuntimeException('A correction needs both who made it and the new scores.');
+        }
+
         [$teamA, $teamB] = array_map(
             static fn(string $name) => TeamEntityFactory::createOne(['name' => $name]),
             $teamNames,
@@ -313,17 +328,15 @@ final class DemoDataStory extends Story
         // deltas shown on the match page scale with duration, so the E2E anchors
         // only stay deterministic if the duration is pinned too (1200 vs 1200
         // at factor 1 -> +25/−25 for the 7:2 win, ±0 for the 5:5 draw).
+        // Entered shortly after the match was played, like the random matches.
+        $enteredAt = $timestamp->modify('+2 hours');
         $matchEntity = MatchEntityFactory::createOne([
             'timestamp' => $timestamp,
             'duration' => new DateInterval('PT30M'),
+            'createdBy' => $enteredBy,
+            'createdAt' => $enteredAt,
         ]);
         $matchEntity->type = $type;
-
-        if ($editor !== null) {
-            $matchEntity->setLastModifiedBy($editor);
-            // Entered shortly after the match was played, like the random matches.
-            $matchEntity->setLastModifiedAt($timestamp->modify('+2 hours'));
-        }
 
         $result1 = MatchResultEntityFactory::createOne([
             'match' => $matchEntity,
@@ -348,6 +361,20 @@ final class DemoDataStory extends Story
         $this->matchRatingService->applyRatings($matchEntity);
 
         $this->entityManager->persist($matchEntity);
+        $this->entityManager->flush();
+
+        if ($correctedBy === null) {
+            return;
+        }
+
+        // Like MatchController::edit(): change the scores, then replay the ratings.
+        // The listener only stamps the editor when someone is logged in, and
+        // fixtures load without a user, so the story stamps it itself.
+        $result1->score = $correctedScores[0];
+        $result2->score = $correctedScores[1];
+        $this->matchRatingService->applyRatings($matchEntity);
+        $matchEntity->setLastModifiedBy($correctedBy);
+        $matchEntity->setLastModifiedAt($enteredAt->modify('+1 day'));
         $this->entityManager->flush();
     }
 }

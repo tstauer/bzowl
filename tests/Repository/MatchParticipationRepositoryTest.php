@@ -124,7 +124,7 @@ class MatchParticipationRepositoryTest extends KernelTestCase
         $team->name = 'repo-test-' . bin2hex(random_bytes(6));
         $this->entityManager->persist($team);
 
-        $match = new MatchEntity();
+        $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
         $match->timestamp = new DateTimeImmutable($playedAt);
         $match->type = $type;
 

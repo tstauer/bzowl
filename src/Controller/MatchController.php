@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
+use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Form\Type\MatchCreateType;
 use App\Form\Type\MatchDeleteType;
@@ -18,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class MatchController extends AbstractController
@@ -69,8 +71,9 @@ final class MatchController extends AbstractController
     public function create(
         EntityManagerInterface $entityManager,
         Request $request,
+        #[CurrentUser] UserEntity $currentUser,
     ): Response {
-        $match = new MatchEntity();
+        $match = new MatchEntity($currentUser);
 
         // Pre-populate with 2 empty match results
         for ($i = 0; $i < MatchEditType::MIN_TEAMS; $i++) {

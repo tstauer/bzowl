@@ -68,6 +68,8 @@ final readonly class MatchService
             $matchEntity->timestamp,
             $matchEntity->duration,
             $matchResults,
+            new ParticipantViewData($matchEntity->createdBy->id, (string) $matchEntity->createdBy->username),
+            $matchEntity->createdAt,
             $winners,
             $isDraw,
             $editor !== null ? new ParticipantViewData($editor->id, (string) $editor->username) : null,

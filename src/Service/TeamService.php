@@ -224,7 +224,7 @@ final readonly class TeamService
         $activityPoints = 0.0;
         foreach ($recentMatchResults as $matchResult) {
             $match = $matchResult->match;
-            // this should never happen, add it for type safety
+            // the match field is nullable, add this check to quell the type warning
             if (!$match) {
                 continue;
             }

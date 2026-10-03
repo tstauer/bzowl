@@ -163,7 +163,7 @@ final class TeamManageAccessPageTest extends WebTestCase
      */
     private function persistMatchFor(TeamEntity $team): void
     {
-        $match = new MatchEntity();
+        $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
         $result = new MatchResultEntity();
         $result->team = $team;
         $match->addResult($result);

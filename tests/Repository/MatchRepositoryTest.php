@@ -8,6 +8,7 @@ use App\Dto\ListPageViewData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchRepository;
 use App\Service\ListPaginator;
@@ -99,6 +100,22 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame(2, $this->listPage(1, 50)->pagination->total);
     }
 
+    public function testListQueryLoadsWhoEnteredEachMatchUpFront(): void
+    {
+        // The list builds the footnote data for every row; a lazy user per row
+        // would cost one extra query per match.
+        $match = $this->createMatch('2026-03-01 12:00:00');
+        $this->entityManager->clear();
+
+        $loaded = $this->repository->createListQueryBuilder()
+            ->andWhere('m.id = :id')
+            ->setParameter('id', $match->id)
+            ->getQuery()
+            ->getSingleResult();
+
+        $this->assertFalse($this->entityManager->isUninitializedObject($loaded->createdBy));
+    }
+
     public function testKickoffIsStoredAsUtcInstant(): void
     {
         $match = $this->createMatch('2999-10-27T02:30:00+02:00');
@@ -179,7 +196,7 @@ class MatchRepositoryTest extends KernelTestCase
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
         int $resultCount = 1,
     ): MatchEntity {
-        $match = new MatchEntity();
+        $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
         $match->timestamp = new DateTimeImmutable($playedAt);
         $match->type = $type;
 

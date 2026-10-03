@@ -351,7 +351,7 @@ class TeamServiceTest extends TestCase
     #[DataProvider('provideMatchDurations')]
     public function testGetViewDataWeighsActivityByMatchDuration(string $duration, float $expectedActivity): void
     {
-        $match = new MatchEntity();
+        $match = new MatchEntity(new UserEntity());
         $match->duration = new \DateInterval($duration);
         $matchResult = new MatchResultEntity();
         $matchResult->match = $match;

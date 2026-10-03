@@ -28,11 +28,12 @@ class MatchRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('m')
             // fetch-join everything the list view data reads (avoid n+1 queries)
-            ->addSelect('r', 't', 'p', 'u', 'e')
+            ->addSelect('r', 't', 'p', 'u', 'c', 'e')
             ->join('m.results', 'r')
             ->join('r.team', 't')
             ->leftJoin('r.participations', 'p')
             ->leftJoin('p.user', 'u')
+            ->join('m.createdBy', 'c')
             ->leftJoin('m.lastModifiedBy', 'e')
             ->orderBy('m.timestamp', 'DESC')
             ->addOrderBy('m.id', 'DESC');

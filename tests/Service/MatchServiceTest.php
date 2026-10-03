@@ -39,7 +39,10 @@ class MatchServiceTest extends TestCase
         $teamBlue->id = 2;
         $teamBlue->name = 'Blue Team';
 
-        $match = new MatchEntity();
+        $referee = new UserEntity();
+        $referee->id = 3;
+        $referee->username = 'referee1';
+        $match = new MatchEntity($referee);
         $match->id = 42;
 
         $resultRed = new MatchResultEntity();
@@ -160,6 +163,20 @@ class MatchServiceTest extends TestCase
         $this->assertSame($editedAt, $viewData->lastModifiedAt);
     }
 
+    public function testGetViewDataExposesWhoEnteredTheMatchAndWhen(): void
+    {
+        $enteredAt = new DateTimeImmutable('2026-09-27 19:41:00 UTC');
+        $enterer = new UserEntity();
+        $enterer->id = 9;
+        $enterer->username = 'nth_degree';
+
+        $viewData = $this->buildService()->getViewData($this->buildMatch([3, 1], enterer: $enterer, enteredAt: $enteredAt));
+
+        $this->assertSame(9, $viewData->createdBy->id);
+        $this->assertSame('nth_degree', $viewData->createdBy->name);
+        $this->assertSame($enteredAt, $viewData->createdAt);
+    }
+
     public function testGetViewDataWithoutEditorExposesNullEditorAndTime(): void
     {
         // Legacy or API-entered matches know no editor.
@@ -198,9 +215,16 @@ class MatchServiceTest extends TestCase
     }
 
     /** @param list<int> $scores one entry per team, in recorded order */
-    private function buildMatch(array $scores, MatchTypeEnum $type = MatchTypeEnum::OFFICIAL): MatchEntity
-    {
-        $match = new MatchEntity();
+    private function buildMatch(
+        array $scores,
+        MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
+        ?UserEntity $enterer = null,
+        ?DateTimeImmutable $enteredAt = null,
+    ): MatchEntity {
+        $enterer ??= new UserEntity();
+        $enterer->id ??= 3;
+        $enterer->username ??= 'referee1';
+        $match = new MatchEntity($enterer, $enteredAt ?? new DateTimeImmutable('2026-07-15 18:00:00 UTC'));
         $match->id = 7;
         $match->type = $type;
 

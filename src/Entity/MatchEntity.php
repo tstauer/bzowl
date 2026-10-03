@@ -36,6 +36,17 @@ class MatchEntity
     #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'match', cascade: ['persist', 'remove'], orphanRemoval: true)]
     public Collection $results;
 
+    // Who entered the match and when, set once and never changed: a match entered weeks
+    // after it was played still rewrites every later rating, so the entry must stay
+    // visible after any correction. Readonly, so no form or edit can overwrite it.
+    // Unidirectional for the same reason as lastModifiedBy below.
+    #[ORM\ManyToOne(targetEntity: UserEntity::class)]
+    #[ORM\JoinColumn(name: 'created_by', referencedColumnName: 'id', nullable: false)]
+    public readonly UserEntity $createdBy;
+
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
+    public readonly DateTimeImmutable $createdAt;
+
     // Many matches point at the same editor; a unique constraint here would break the
     // second edit by the same user. Deliberately unidirectional: UserEntity must not
     // grow a lazy-loaded collection of every match someone ever touched.
@@ -47,8 +58,19 @@ class MatchEntity
     #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     private ?DateTimeImmutable $lastModifiedAt = null;
 
-    public function __construct()
-    {
+    /**
+     * @param UserEntity             $createdBy who enters the match: a logged-in user, or the
+     *                                          technical user of an API client
+     * @param DateTimeImmutable      $createdAt when it was entered; now by default, an earlier
+     *                                          time for fixtures
+     */
+    public function __construct(
+        UserEntity $createdBy,
+        DateTimeImmutable $createdAt = new DateTimeImmutable('now', new DateTimeZone('UTC')),
+    ) {
+        $this->createdBy = $createdBy;
+        $this->createdAt = $createdAt;
+
         // In UTC like every stored date: the match form is pinned to UTC and refuses
         // a default in the server's own zone.
         $this->timestamp = new DateTimeImmutable('now', new DateTimeZone('UTC'));

@@ -19,9 +19,12 @@ players share one rule set and one replay mechanism.
 | duration       | DateInterval, default PT30M                   | Match length (default 30 minutes)      |
 | type           | MatchTypeEnum (string(10), default `official`)| `official` counts toward the rating, `fun` is consequence-free |
 | results        | OneToMany -> MatchResultEntity                | Cascade persist + remove, orphanRemoval|
-| lastModifiedBy | ManyToOne -> UserEntity (private, nullable)   | User who entered or last edited the match |
-| lastModifiedAt | DateTimeImmutable, UTC instant, nullable      | When the match was entered or last edited |
+| createdBy      | ManyToOne -> UserEntity (public readonly, required) | Who entered the match; set in the constructor, never changed |
+| createdAt      | DateTimeImmutable, UTC instant, readonly, required | When the match was entered; legacy matches have the end of the match |
+| lastModifiedBy | ManyToOne -> UserEntity (private, nullable)   | Who last changed the match after it was entered; null until someone does |
+| lastModifiedAt | DateTimeImmutable, UTC instant, nullable      | When that change happened; null until someone changes the match |
 
+Constructor: `new MatchEntity(UserEntity $createdBy, DateTimeImmutable $createdAt = now)`.
 Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 
 ### MatchResultEntity (`src/Entity/MatchResultEntity.php`, table: `bzowl_match_result`)
@@ -77,19 +80,39 @@ team side.
 
 ## Audit trail
 
-`lastModifiedBy` / `lastModifiedAt` are stamped automatically by
-`src/EntityListener/MatchEntityListener.php` (Doctrine `onFlush`), not by controllers, so the
-invariant holds for every write path (GUI today, API tomorrow):
+**Who entered a match, and when** (`createdBy` / `createdAt`) is set once and never
+changes. A match entered weeks after it was played still rewrites every later rating
+through the replay, so the entry must stay visible after any correction:
 
-- **Update** (always a manual GUI edit): both fields are overwritten with the current user.
-- **Insert with user context** (GUI create): both fields are filled, unless seeded explicitly
-  (fixtures set historical editors for four in five demo matches).
-- **Insert without user context** (CLI fixtures, future API): fields stay untouched. How
-  API-created matches should be marked is decided with the API concept (options: technical
-  API user account, or an explicit `source` column).
-- Changes that only dirty a `MatchResultEntity` (score/team edits) or a
-  `MatchParticipationEntity` row (player edits, replay rating updates) stamp the parent
-  match as well. A match being deleted is never stamped.
+- Both are constructor arguments and `readonly`: no form, edit, or listener can change
+  them. A match cannot exist without the user who entered it.
+- The GUI passes the logged-in user (`MatchController::create()`). An API client will
+  use a technical "match API" user, so API entries need no special case.
+- The time defaults to now, in UTC, with or without a logged-in user. Fixtures pass an
+  earlier time. The migration `Version20261003114450` made every existing match's last
+  change its entry and then cleared `lastModifiedBy/At`: legacy matches get their one
+  user (bz-owl kept one per match) and no time, matches from the new app keep the time
+  of their last change. bz-owl never recorded when a match was entered, so
+  `Version20261003180442` then gave those legacy matches the end of the match
+  (`timestamp + duration`) and made the column required.
+
+**Who last modified a match, and when** (`lastModifiedBy` / `lastModifiedAt`) only
+records changes *after* the entry, so "modified" simply means "the field is set".
+The fields are stamped automatically by
+`src/EntityListener/MatchEntityListener.php` (Doctrine `onFlush`), not by controllers, so
+the invariant holds for every writing path (GUI today, API tomorrow):
+
+- **Entering a match** is not a modification: a new match, with its results and players,
+  keeps both fields empty.
+- **A change** to the match (time, duration, type), a result (score, team, colour, added
+  or removed), or a player row (added or removed) stamps the match with the current user.
+  Result and player rows only dirty their own row, so they stamp their parent match.
+- **The rating replay** is not a modification: a correction rewrites the ratings of every
+  later match, but rows whose only changes are `oldRating`/`newRating` leave their match
+  alone. Nobody changed those matches.
+- **Without user context** (CLI fixtures, future API): nothing is stamped. Fixtures set an
+  editor explicitly where they need one.
+- A match being deleted is never stamped.
 
 ## Service layer
 
@@ -152,8 +175,8 @@ cautionary example).
 
 ### MatchService (`src/Service/MatchService.php`)
 
-- `getListPage(int $page)` -- one page of the match list (`LIST_PAGE_SIZE` = 50, newest first, ties by id), or null for a page that does not exist (the controller answers 404). Paged through the shared `ListPaginator` (see [patterns/add-paginated-list.md](../patterns/add-paginated-list.md)) over `MatchRepository::createListQueryBuilder()`, which fetch-joins teams, participants and editors — hence `fetchJoinCollection: true`: a plain `LIMIT` on that query would count result rows, not matches.
-- `getViewData(MatchEntity)` -- single match detail view. Besides mapping results (in recorded order) it computes the standing for any number of teams via `MatchRanking`: each `MatchResultViewData` gets a `rank` (standard competition ranking, ties share a rank: 1, 1, 3, …) and `isWinner`; `MatchViewData` exposes `winners` (all rank-1 results) and `isDraw` (two or more teams, all scores equal → no winners). The detail template (`templates/pages/match/_match.html.twig`) renders these as the summary card (winner · when in UTC · duration) above the results table, followed by a muted "Last edited by" footnote (linked editor name + compact UTC time) below the results card. The footnote follows the Wikipedia pattern: it only matters in the rare dispute case, so it stays deliberately de-emphasised and is hidden entirely for matches without a known editor. It appears on the delete-confirmation page as well (same partial).
+- `getListPage(int $page)` -- one page of the match list (`LIST_PAGE_SIZE` = 50, newest first, ties by id), or null for a page that does not exist (the controller answers 404). Paged through the shared `ListPaginator` (see [patterns/add-paginated-list.md](../patterns/add-paginated-list.md)) over `MatchRepository::createListQueryBuilder()`, which fetch-joins teams, participants, and the users who entered and edited each match — hence `fetchJoinCollection: true`: a plain `LIMIT` on that query would count result rows, not matches.
+- `getViewData(MatchEntity)` -- single match detail view. Besides mapping results (in recorded order) it computes the standing for any number of teams via `MatchRanking`: each `MatchResultViewData` gets a `rank` (standard competition ranking, ties share a rank: 1, 1, 3, …) and `isWinner`; `MatchViewData` exposes `winners` (all rank-1 results) and `isDraw` (two or more teams, all scores equal → no winners). The detail template (`templates/pages/match/_match.html.twig`) renders these as the summary card (winner · when in UTC · duration) above the results table, followed by a muted audit footnote below the results card: "Entered by" (linked name + UTC time), plus a second line "Last modified by" only when `lastModifiedBy` is set, that is, when someone changed the match after it was entered. It only matters in the rare dispute case, so it stays deliberately de-emphasised. It appears on the delete-confirmation page as well (same partial).
 
 The results table carries a **Rating column** between Score and Color: `MatchResultViewData` also carries the stored `oldRating`/`newRating` (and derives the signed `ratingChange()`), rendered as the bold after-state value over a muted "+25 · from 1200" subline (real minus for losses, "±0" for zero change). Direction is carried by the sign, never by color, so every theme renders it safely. Three states are deliberate: zero change stays explicit but muted ("rated, nothing moved" ≠ "unrated"); rated matches without stored ratings (legacy rows) render a muted dash per row; unrated (fun) matches omit the column entirely — the type badge next to the outcome label in the summary card already explains why (a hairline outline pill: the filled variant was indistinguishable from the card surface, so users literally could not find it). The label is the shared `common.label.rating` ("Rating", not "Score" — the word "Score" stays reserved for match points, and the team pages use the same shared key for the current rating).
 A team's *current* rating is derived from the match history: `MatchResultRepository::findLatestRatingForTeam()` / `findLatestRatingsPerTeam()` return the latest `newRating` per team across **official** matches, falling back to the default rating. The legacy denormalized `bzowl_team.score` column was dropped (migration `Version20260919090910`).
@@ -259,5 +282,5 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 ## See also
 
 - [docs/domain/teams.md](teams.md) -- team ELO scores and match history affecting deletion
-- [docs/domain/users.md](users.md) -- lastModifiedBy tracks the editing user
+- [docs/domain/users.md](users.md) -- createdBy and lastModifiedBy point at users
 - [docs/patterns/](../patterns/) -- service layer patterns

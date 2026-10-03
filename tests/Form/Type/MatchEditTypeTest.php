@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Form\Type;
 
 use App\Entity\MatchEntity;
+use App\Entity\UserEntity;
 use App\Form\Type\MatchEditType;
 use App\Tests\Repository\DefaultTimezoneTrait;
 use DateTimeImmutable;
@@ -33,7 +34,7 @@ final class MatchEditTypeTest extends KernelTestCase
     {
         $this->useDefaultTimezone(self::FAR_FROM_UTC);
 
-        $match = new MatchEntity();
+        $match = new MatchEntity(new UserEntity());
         $form = $this->formFactory->create(MatchEditType::class, $match, ['csrf_protection' => false]);
         // Only the timestamp matters here; the other fields keep their defaults.
         $form->submit(['timestamp' => '2026-09-26T23:30'], false);
@@ -49,7 +50,7 @@ final class MatchEditTypeTest extends KernelTestCase
     {
         $this->useDefaultTimezone(self::FAR_FROM_UTC);
 
-        $match = new MatchEntity();
+        $match = new MatchEntity(new UserEntity());
         // Loaded dates come back in the zone named UTC (DATETIME_UTC_IMMUTABLE).
         $match->timestamp = new DateTimeImmutable('2026-09-26 23:30:00', new DateTimeZone('UTC'));
         $view = $this->formFactory->create(MatchEditType::class, $match, ['csrf_protection' => false])->createView();
@@ -59,7 +60,7 @@ final class MatchEditTypeTest extends KernelTestCase
 
     public function testTheFieldSaysItIsUtc(): void
     {
-        $view = $this->formFactory->create(MatchEditType::class, new MatchEntity(), ['csrf_protection' => false])->createView();
+        $view = $this->formFactory->create(MatchEditType::class, new MatchEntity(new UserEntity()), ['csrf_protection' => false])->createView();
         $translator = self::getContainer()->get('translator');
 
         self::assertSame('Date and time (UTC)', $translator->trans($view['timestamp']->vars['label']));
