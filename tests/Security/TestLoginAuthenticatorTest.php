@@ -92,6 +92,8 @@ final class TestLoginAuthenticatorTest extends TestCase
         );
 
         self::assertSame(403, $response->getStatusCode());
+        self::assertSame('Test login failed: An authentication exception occurred.', $response->getContent());
+        self::assertStringNotContainsString('unknown user', $response->getContent());
     }
 
     private function authenticator(string $environment, bool $flag): TestLoginAuthenticator

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\BZFlag\Bzbb;
 
+use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -14,9 +15,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class BzbbApiService
 {
-    // Configure these in your .env file in a real scenario
     private const string BZBB_LOGIN_URL = 'https://my.bzflag.org/weblogin.php';
-    private const string BZBB_DB_URL = 'http://my.bzflag.org/db/';
+    private const string BZBB_DB_URL = 'https://my.bzflag.org/db/';
     private const string BZBB_PROFILE_URL = 'https://forums.bzflag.org/memberlist.php';
 
     public function __construct(
@@ -33,16 +33,13 @@ final readonly class BzbbApiService
 
     public function getAuthorizationUrl(): string
     {
-        // 1. Generate the absolute URL to your check route
         $callbackUrl = $this->router->generate('app_login_check', [], UrlGeneratorInterface::ABSOLUTE_URL);
 
-        // 2. Append the placeholders required by BZBB.
-        // IMPORTANT: These must be part of the URL that BZBB redirects *to*.
+        // BZBB replaces these placeholders in the URL it redirects back to.
         $callbackUrlWithParams = $callbackUrl.'?token=%TOKEN%&username=%USERNAME%';
 
-        // 3. Construct the final URL. The 'url' param must be encoded.
         $url = self::BZBB_LOGIN_URL.'?action=weblogin&url='.urlencode($callbackUrlWithParams);
-        $this->logger->debug('Authorization URL: '.$url);
+        $this->logger->debug('Authorization URL: {url}', ['url' => $url]);
 
         return $url;
     }
@@ -50,8 +47,11 @@ final readonly class BzbbApiService
     /**
      * Validates the token against the BZBB database.
      * Ported from legacy checkToken.php
+     *
+     * @param string|null $clientIp IP of the browser that obtained the token; BZBB
+     *                              rejects the token if it was issued to another IP
      */
-    public function validateToken(?string $token, ?string $username, string $serverIp, array $groupsToCheck): ?array
+    public function validateToken(?string $token, ?string $username, ?string $clientIp, array $groupsToCheck): ?array
     {
         if (empty($token) || empty($username)) {
             return null;
@@ -60,8 +60,8 @@ final readonly class BzbbApiService
         $checkTokensParam = urlencode($username);
 
         // private IP addresses can *not* be validated via the API
-        if (!IpUtils::isPrivateIp($serverIp)) {
-            $checkTokensParam .= '@'.$serverIp;
+        if ($clientIp !== null && !IpUtils::isPrivateIp($clientIp)) {
+            $checkTokensParam .= '@'.$clientIp;
         }
 
         $checkTokensParam .= '%3D'.$token;
@@ -72,11 +72,15 @@ final readonly class BzbbApiService
 
         $url = self::BZBB_DB_URL.'?action=CHECKTOKENS&checktokens='.$checkTokensParam;
         try {
-            $this->logger->debug('Validating login by BZBB', ['url' => $url]);
+            // Log without the URL: it contains the user's login token.
+            $this->logger->debug('Validating login of {username} by BZBB', [
+                'username' => $username,
+                'clientIp' => $clientIp,
+            ]);
             $response = $this->httpClient->request('GET', $url);
             $content = $response->getContent();
-        } catch (\Exception $e) {
-            $this->logger->error('Error while fetching token from BZBB: '.$e->getMessage());
+        } catch (Exception $e) {
+            $this->logger->error('Error while fetching token from BZBB', ['exception' => $e]);
 
             return null;
         }

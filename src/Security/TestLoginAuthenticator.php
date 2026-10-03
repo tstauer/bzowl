@@ -59,7 +59,7 @@ final class TestLoginAuthenticator extends AbstractAuthenticator
     {
         $username = (string) $request->attributes->get('username', '');
 
-        $this->logger->info('Test login used for user %username%', [
+        $this->logger->info('Test login used for user {username}', [
             'username' => $username,
         ]);
 
@@ -77,7 +77,11 @@ final class TestLoginAuthenticator extends AbstractAuthenticator
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
-        return new Response('Test login failed: '.$exception->getMessage(), 403);
+        // Same as the BZBB authenticator: show the message key, not getMessage(),
+        // which may carry internal details.
+        $message = strtr($exception->getMessageKey(), $exception->getMessageData());
+
+        return new Response('Test login failed: '.$message, 403);
     }
 
     private function isEnabled(): bool

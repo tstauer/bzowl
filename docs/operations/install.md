@@ -143,7 +143,14 @@ Make sure your proxy sets:
 
 - `X-Forwarded-Proto: https`
 - `X-Forwarded-Host` to the public hostname
+- `X-Forwarded-For` to the client IP
 - A `Host` header matching `DEFAULT_URI`
+
+Symfony only reads these headers from trusted proxies. Set
+`SYMFONY_TRUSTED_PROXIES` to the proxy's address (or `private_ranges` when the
+proxy reaches the container over a private network). Without it, the BZBB login
+sees the proxy's IP instead of the player's and cannot bind the login token to
+the player's IP.
 
 ## Verifying the install
 

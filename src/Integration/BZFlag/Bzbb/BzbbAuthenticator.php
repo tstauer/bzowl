@@ -51,21 +51,19 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
         $token = $request->query->get('token');
         $username = $request->query->get('username');
 
-        $serverIp = $request->server->get('SERVER_ADDR');
-        if ($request->server->has('X-Forwarded-For')) {
-            $serverIp = $request->server->get('X-Forwarded-For');
-        }
+        // BZBB binds the token to the IP of the browser that logged in. Behind a
+        // reverse proxy this resolves X-Forwarded-For only for trusted proxies
+        // (SYMFONY_TRUSTED_PROXIES), so clients cannot spoof it.
+        $clientIp = $request->getClientIp();
 
         $groups = array_keys($this->groupConfiguration);
 
-        // 1. Verify token via the Service (best practice)
-        $userData = $this->bzbbApi->validateToken($token, $username, $serverIp, $groups);
+        $userData = $this->bzbbApi->validateToken($token, $username, $clientIp, $groups);
 
         if (!$userData) {
-            $this->logger->info('Failed login attempt for user %username%', [
+            $this->logger->info('Failed login attempt for user {username}', [
                 'username' => $username,
             ]);
-            // This exception stops authentication and triggers onAuthenticationFailure
             throw new CustomUserMessageAuthenticationException(
                 'Validation failed. Invalid token or IP address mismatch.'
             );
@@ -73,7 +71,6 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
 
         $bzbbId = (string)$userData['bzid'];
 
-        // 2. Define how to load/create the user
         $userBadge = new UserBadge($bzbbId, function (string $userIdentifier) use ($userData) {
             $userRepo = $this->entityManager->getRepository(UserEntity::class);
             $now = new DateTimeImmutable();
@@ -81,7 +78,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
             // Try to find the user by their external BZBB ID
             $user = $userRepo->findOneBy(['bzbbId' => $userIdentifier]);
 
-            // If the user doesn't exist, create him
+            // First login: create the user
             if (!$user) {
                 $user = new UserEntity();
                 $user->bzbbId = $userIdentifier;
@@ -91,7 +88,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
 
             if ($user->status === UserStatusEnum::LOGIN_DISABLED) {
                 $this->logger->info(
-                    'User "%username%" tried to login but got rejected due to login disabled for user',
+                    'User "{username}" tried to login but got rejected due to login disabled for user',
                     [
                         'username' => $user->username,
                     ]
@@ -124,8 +121,8 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
             return $user;
         });
 
-        $this->logger->info('Login successful for user %username%', [
-            'username' => $username,
+        $this->logger->info('BZBB accepted the login token of {username}', [
+            'username' => $userData['username'] ?? $username,
         ]);
 
         return new SelfValidatingPassport($userBadge);
@@ -133,14 +130,21 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-        // Redirect to homepage after success
+        $user = $token->getUser();
+        $this->logger->info('Login successful for user {username}', [
+            'username' => $user instanceof UserEntity ? $user->username : $token->getUserIdentifier(),
+        ]);
+
         return new RedirectResponse($this->router->generate('app_home'));
     }
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
-        // For debugging, or redirect to an error page
-        return new Response('Authentication Failed: '.$exception->getMessage(), 403);
+        // The message key is safe to show; getMessage() may carry internal details
+        // of exceptions that are not CustomUserMessageAuthenticationExceptions.
+        $message = strtr($exception->getMessageKey(), $exception->getMessageData());
+
+        return new Response('Authentication Failed: '.$message, 403);
     }
 
     public function start(Request $request, ?AuthenticationException $authException = null): Response
