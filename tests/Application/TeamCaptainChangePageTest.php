@@ -44,14 +44,14 @@ final class TeamCaptainChangePageTest extends WebTestCase
 
     public function testCaptainHandsCaptaincyToMemberAndMemberIsNotified(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
         $recipientRepository = static::getContainer()->get(MessageRecipientRepository::class);
         $memberUnreadBefore = $recipientRepository->countUnreadInbox($member);
         $captainUnreadBefore = $recipientRepository->countUnreadInbox($captain);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', $this->editPath($team));
         self::assertResponseIsSuccessful();
@@ -82,11 +82,11 @@ final class TeamCaptainChangePageTest extends WebTestCase
      */
     public function testCaptainCannotBeCleared(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $this->submitEditFormWithOwner($team, '');
 
@@ -96,12 +96,12 @@ final class TeamCaptainChangePageTest extends WebTestCase
 
     public function testOnlyMembersCanBeMadeCaptain(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
-        $outsider = $this->fixturePersona('player');
+        $outsider = $this->fixturePersona('player1');
         $team = $this->persistTeam($captain, $member);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $this->submitEditFormWithOwner($team, (string) $outsider->id);
 
@@ -116,11 +116,11 @@ final class TeamCaptainChangePageTest extends WebTestCase
      */
     public function testTeamWithoutDescriptionCanBeSaved(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $team = $this->persistTeam($captain);
         self::assertSame('', $team->rawDescription);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $this->submitEditFormWithOwner($team, (string) $captain->id);
 
@@ -130,13 +130,13 @@ final class TeamCaptainChangePageTest extends WebTestCase
 
     public function testSavingWithoutChangingCaptainSendsNoMessage(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
         $recipientRepository = static::getContainer()->get(MessageRecipientRepository::class);
         $memberUnreadBefore = $recipientRepository->countUnreadInbox($member);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $this->submitEditFormWithOwner($team, (string) $captain->id);
 

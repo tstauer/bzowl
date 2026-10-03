@@ -365,7 +365,7 @@ for (const zone of ['Europe/Berlin', 'America/New_York', 'UTC']) {
 
     test('pages of a logged-in player', async ({ page }) => {
       await page.clock.setFixedTime(NOW);
-      await loginAs(page, 'player');
+      await loginAs(page, 'player1');
 
       await checkPage(page, '/messages', false);
       await checkPage(page, await firstLink(page, '/messages', 'a.message-list-item__link'), true);
@@ -374,7 +374,7 @@ for (const zone of ['Europe/Berlin', 'America/New_York', 'UTC']) {
 
     test('pages of an admin', async ({ page }) => {
       await page.clock.setFixedTime(NOW);
-      await loginAs(page, 'admin');
+      await loginAs(page, 'admin1');
 
       await checkPage(page, '/servers', false);
     });

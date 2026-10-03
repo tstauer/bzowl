@@ -44,12 +44,12 @@ final class MessageListPageTest extends WebTestCase
 
     public function testInboxBadgeCountsUnreadMessagesAndDropsWhenOneIsRead(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $before = $this->inboxBadgeCount('/messages');
 
         // Loaded after the requests above: each request resets the entity
         // manager, which would detach users fetched earlier.
-        $player = $this->fixtureUser('player');
+        $player = $this->fixtureUser('player1');
         $player2 = $this->fixtureUser('player2');
 
         $unread = $this->persistInboxCopy($player2, $player, MessageStatusEnum::UNREAD);

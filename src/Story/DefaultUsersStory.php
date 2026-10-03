@@ -18,7 +18,7 @@ final class DefaultUsersStory extends Story
         // only unlocks the voters' admin bypass, while view checks still ask
         // for the permission itself. Pinned here like the E2E personas below.
         UserEntityFactory::createOne([
-            'username' => 'admin',
+            'username' => 'admin1',
             'password' => 'admin',
             'roles' => [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_ADMIN->value],
             'permissions' => [
@@ -76,7 +76,7 @@ final class DefaultUsersStory extends Story
         // what each persona can do instead of deriving them from
         // $groupConfiguration (config/services.yaml): E2E specs must stay
         // stable when the BZBB group mapping is re-tuned.
-        self::createPersona('referee', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_REFEREE->value], [
+        self::createPersona('referee1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_REFEREE->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
             PermissionEnum::MATCH_CREATE->value,
@@ -99,7 +99,7 @@ final class DefaultUsersStory extends Story
             PermissionEnum::USER_DELETE->value,
         ]);
 
-        self::createPersona('player', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+        self::createPersona('player1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
             PermissionEnum::MESSAGE_VIEW->value,
@@ -122,7 +122,7 @@ final class DefaultUsersStory extends Story
         // specs through the same persona: while this user briefly owns a team,
         // team-creation 403s and message lists hit stale team references.
         // Every other persona stays mutation-free.
-        self::createPersona('teamleader', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+        self::createPersona('teamleader1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
             PermissionEnum::MESSAGE_VIEW->value,
@@ -137,7 +137,7 @@ final class DefaultUsersStory extends Story
         ]);
 
         // Second verified player so message flows have a real sender/recipient
-        // pair; both roles mirror the 'player' persona.
+        // pair; both roles mirror the 'player1' persona.
         self::createPersona('player2', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,

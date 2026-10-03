@@ -29,9 +29,9 @@ Located in `src/Story/`. Stories compose multiple factory calls into reusable sc
 
 | Story              | Purpose                                |
 |--------------------|----------------------------------------|
-| `DefaultUsersStory`| Named users for manual testing (`admin`,
+| `DefaultUsersStory`| Named users for manual testing (`admin1`,
   `testuser`, `ts`) plus the E2E personas for the test-only login
-  (`/login/test/{username}`): `referee`, `player`, `player2`, `teamleader`.
+  (`/login/test/{username}`): `referee1`, `player1`, `player2`, `teamleader1`.
   See the persona table in
   [testing-guide.md](testing-guide.md). |
 | `DemoDataStory`    | Generates a full demo dataset for dev: 10+ teams, 30 random users, a league-sized match history (`MATCH_COUNT` = 500 random matches, two per day, so the match list spans many pages), three fixed E2E anchor matches, messages, and news (`NEWS_COUNT` = 30 random entries plus curated ones) |

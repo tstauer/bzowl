@@ -34,7 +34,7 @@ test('A form that fails validation shows its errors and keeps the input', async 
   const subject = `E2E message without recipients ${Date.now()}`;
   const content = 'Written by the Playwright E2E suite and never sent.';
 
-  await loginAs(page, 'player');
+  await loginAs(page, 'player1');
   await page.goto('/messages/create');
   await watchForInPlaceRender(page);
 
@@ -63,7 +63,7 @@ test('A form that fails validation shows its errors and keeps the input', async 
 });
 
 test('A link visit renders the next page without a full reload', async ({ page }) => {
-  await loginAs(page, 'admin');
+  await loginAs(page, 'admin1');
   await page.goto('/news/add');
   await watchForInPlaceRender(page);
 

@@ -25,7 +25,7 @@ final class PresencePingTest extends WebTestCase
 
     public function testLoggedInPlayerHeartbeatIsRecorded(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         // Another test may have pinged moments ago; within the write throttle
         // the stored heartbeat stays, so "recent" is all we can assert.
         $recent = new \DateTimeImmutable(sprintf('-%d seconds', UserPresenceRepository::WRITE_THROTTLE_SECONDS + 5));
@@ -34,7 +34,7 @@ final class PresencePingTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(204);
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
-        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player']);
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player1']);
         $presence = static::getContainer()->get(UserPresenceRepository::class)->findOneBy(['user' => $player->id]);
         self::assertNotNull($presence);
         self::assertGreaterThanOrEqual($recent, $presence->lastSeenAt);
@@ -54,7 +54,7 @@ final class PresencePingTest extends WebTestCase
         // previous (already migrated and destroyed) session cookie. Any
         // Set-Cookie on its response, be it a fresh id or a deletion, would
         // overwrite the browser's new session cookie and log the player out.
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $staleSessionCookie = $this->sessionCookie();
         $this->logInAsFixturePersona('player2');
         self::assertNotSame($staleSessionCookie->getValue(), $this->sessionCookie()->getValue());
@@ -69,7 +69,7 @@ final class PresencePingTest extends WebTestCase
 
     public function testCrossSiteHeartbeatIsForbidden(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $this->client->request('POST', '/presence', server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
 
@@ -78,7 +78,7 @@ final class PresencePingTest extends WebTestCase
 
     public function testForeignOriginIsForbiddenWithoutFetchMetadata(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $this->client->request('POST', '/presence', server: ['HTTP_ORIGIN' => 'https://evil.example']);
 
@@ -87,7 +87,7 @@ final class PresencePingTest extends WebTestCase
 
     public function testGetIsNotAHeartbeat(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $this->client->request('GET', '/presence');
 

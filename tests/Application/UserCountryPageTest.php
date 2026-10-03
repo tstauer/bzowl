@@ -40,8 +40,8 @@ final class UserCountryPageTest extends WebTestCase
 
     public function testTheNoCountryChoiceIsHereBeDragons(): void
     {
-        $referee = $this->fixturePersona('referee');
-        $this->logInAsFixturePersona('referee');
+        $referee = $this->fixturePersona('referee1');
+        $this->logInAsFixturePersona('referee1');
 
         $crawler = $this->client->request('GET', sprintf('/users/%d/edit', $referee->id));
 
@@ -53,12 +53,12 @@ final class UserCountryPageTest extends WebTestCase
 
     public function testPickingDenmarkShowsTheDanishFlagOnTheProfile(): void
     {
-        $referee = $this->fixturePersona('referee');
-        $this->logInAsFixturePersona('referee');
+        $referee = $this->fixturePersona('referee1');
+        $this->logInAsFixturePersona('referee1');
 
         $this->saveCountry($referee, 'DK');
 
-        self::assertSame('DK', $this->fixturePersona('referee')->country);
+        self::assertSame('DK', $this->fixturePersona('referee1')->country);
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $referee->id));
         $flag = $crawler->filter('h1 img.country-flag');
         self::assertCount(1, $flag);
@@ -69,15 +69,15 @@ final class UserCountryPageTest extends WebTestCase
 
     public function testHereBeDragonsStoresNoCountry(): void
     {
-        $referee = $this->fixturePersona('referee');
+        $referee = $this->fixturePersona('referee1');
         $referee->country = 'DK';
         $this->entityManager->flush();
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         $this->saveCountry($referee, '');
 
         $this->entityManager->clear();
-        self::assertNull($this->fixturePersona('referee')->country);
+        self::assertNull($this->fixturePersona('referee1')->country);
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $referee->id));
         self::assertCount(0, $crawler->filter('img.country-flag'));
         self::assertCount(0, $crawler->filter('dt:contains("Country:")'));
@@ -85,7 +85,7 @@ final class UserCountryPageTest extends WebTestCase
 
     public function testTheRosterShowsTheMembersFlagAndCountryName(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $captain->country = 'DK';
         $team = new TeamEntity($captain);
         $team->name = 'country-test-' . bin2hex(random_bytes(6));
@@ -93,7 +93,7 @@ final class UserCountryPageTest extends WebTestCase
         $team->members->add($captain);
         $this->entityManager->persist($team);
         $this->entityManager->flush();
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
 

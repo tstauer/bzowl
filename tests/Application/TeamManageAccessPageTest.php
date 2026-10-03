@@ -47,7 +47,7 @@ final class TeamManageAccessPageTest extends WebTestCase
 
     public function testVerifiedOutsiderCannotEditAnotherTeam(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
         $this->logInAsVerifiedOutsider();
 
         $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
@@ -57,7 +57,7 @@ final class TeamManageAccessPageTest extends WebTestCase
 
     public function testVerifiedOutsiderCannotDeleteAnotherTeam(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
         $teamId = $team->id;
         $this->logInAsVerifiedOutsider();
 
@@ -71,7 +71,7 @@ final class TeamManageAccessPageTest extends WebTestCase
 
     public function testVerifiedOutsiderCannotDeactivateAnotherTeam(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
         $this->persistMatchFor($team);
         $this->logInAsVerifiedOutsider();
 
@@ -85,7 +85,7 @@ final class TeamManageAccessPageTest extends WebTestCase
      */
     public function testVerifiedOutsiderSeesNoManageActionsOnAnotherTeam(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
         $this->logInAsVerifiedOutsider();
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
@@ -98,8 +98,8 @@ final class TeamManageAccessPageTest extends WebTestCase
 
     public function testCaptainCanStillManageTheirTeam(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
-        $this->logInAs('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
+        $this->logInAs('teamleader1');
 
         $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
         self::assertResponseIsSuccessful();
@@ -110,8 +110,8 @@ final class TeamManageAccessPageTest extends WebTestCase
 
     public function testAdminCanStillManageAnyTeam(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
-        $this->logInAs('admin');
+        $team = $this->persistTeamOwnedBy('teamleader1');
+        $this->logInAs('admin1');
 
         $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
         self::assertResponseIsSuccessful();

@@ -27,15 +27,15 @@ final class UserFormPageTest extends WebTestCase
 
     public function testOwnProfileHasBreadcrumbAndEditAsPrimaryAction(): void
     {
-        $referee = $this->fixturePersona('referee');
+        $referee = $this->fixturePersona('referee1');
 
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $referee->id));
 
         self::assertResponseIsSuccessful();
         self::assertSame('/users', $crawler->filter('nav.breadcrumb a')->attr('href'));
-        self::assertSame('referee', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
+        self::assertSame('referee1', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
         $primary = $crawler->filter('.card__header.has-page-actions .page-actions .btn--primary');
         self::assertCount(1, $primary, 'one primary action per page');
         self::assertSame(sprintf('/users/%d/edit', $referee->id), $primary->attr('href'));
@@ -43,9 +43,9 @@ final class UserFormPageTest extends WebTestCase
 
     public function testCancelOnProfileEditReturnsToProfile(): void
     {
-        $referee = $this->fixturePersona('referee');
+        $referee = $this->fixturePersona('referee1');
 
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         $crawler = $this->client->request('GET', sprintf('/users/%d/edit', $referee->id));
 
@@ -57,9 +57,9 @@ final class UserFormPageTest extends WebTestCase
 
     public function testCancelOnProfileDeleteReturnsToProfile(): void
     {
-        $referee = $this->fixturePersona('referee');
+        $referee = $this->fixturePersona('referee1');
 
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         $crawler = $this->client->request('GET', sprintf('/users/%d/delete', $referee->id));
 

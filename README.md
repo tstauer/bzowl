@@ -45,7 +45,7 @@ account, the fixture seeds these users:
 
 | Username    | Password | Role          |
 |-------------|----------|---------------|
-| `admin`     | `admin`  | `ROLE_ADMIN`  |
+| `admin1`    | `admin`  | `ROLE_ADMIN`  |
 | `testuser`  | `test`   | regular user  |
 | `ts`        | `test`   | regular user, linked to BZBB id 1194 |
 

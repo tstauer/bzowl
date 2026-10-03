@@ -16,8 +16,8 @@ const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange'
 const surfaces: Array<{ label: string; path: string; persona?: string; followFirstMatch?: boolean }> = [
     { label: 'home', path: '/' },
     { label: 'users', path: '/users' },
-    { label: 'team-create', path: '/teams/create', persona: 'player' },
-    { label: 'messages', path: '/messages', persona: 'player' },
+    { label: 'team-create', path: '/teams/create', persona: 'player1' },
+    { label: 'messages', path: '/messages', persona: 'player1' },
     // The match detail page is the densest styled surface in the app (summary
     // card, ranked results, rating column). Its id depends on fixture data, so
     // every theme follows the first match link (the linked timestamp) from the

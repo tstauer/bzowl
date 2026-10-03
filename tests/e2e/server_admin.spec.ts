@@ -5,7 +5,7 @@ import { loginAs } from './helpers/auth';
 // server through the GUI and remove it again — and that plain users never see
 // those controls (the list renders without action buttons for them).
 test('An admin can add a server and delete it again', async ({ page }) => {
-  await loginAs(page, 'admin');
+  await loginAs(page, 'admin1');
   await page.goto('/servers/add');
 
   await expect(page.locator('.card__title')).toContainText('Add server');
@@ -30,7 +30,7 @@ test('An admin can add a server and delete it again', async ({ page }) => {
 });
 
 test('A plain player never sees server admin controls', async ({ page }) => {
-  await loginAs(page, 'player');
+  await loginAs(page, 'player1');
   await page.goto('/servers');
 
   // Read-only view: the action column (edit/delete links) must not exist for

@@ -136,26 +136,26 @@ shared helper:
 ```ts
 import { loginAs } from './helpers/auth';
 
-await loginAs(page, 'player'); // asserts the greeting as proof of success
+await loginAs(page, 'player1'); // asserts the greeting as proof of success
 ```
 
 Available personas come from `src/Story/DefaultUsersStory.php`:
 
-| Persona     | Grants                                                      | Use for |
-|-------------|-------------------------------------------------------------|---------|
-| `admin`     | `ROLE_ADMIN` (voters grant admins everything)               | admin-only GUI |
-| `referee`   | match create/edit/delete, server view, messaging             | match forms |
-| `player`    | verified player set: messaging, invitations, team read       | read-heavy specs (never mutated) |
-| `player2`   | same as `player`                                            | message recipient |
-| `teamleader`| team create/edit/delete (mutation-dedicated)               | team-create spec |
+| Persona       | Grants                                                      | Use for |
+|---------------|-------------------------------------------------------------|---------|
+| `admin1`      | `ROLE_ADMIN` (voters grant admins everything)               | admin-only GUI |
+| `referee1`    | match create/edit/delete, server view, messaging            | match forms |
+| `player1`     | verified player set: messaging, invitations, team read      | read-heavy specs (never mutated) |
+| `player2`     | same as `player1`                                           | message recipient |
+| `teamleader1` | team create/edit/delete (mutation-dedicated)                | team-create spec |
 
 **Rules of thumb:**
 
 - Specs that *mutate* shared dev-DB state get a dedicated persona — the suite
   runs parallel workers against one persistent database, and while
-  `teamleader` briefly owns a team, no other spec may read team or message
+  `teamleader1` briefly owns a team, no other spec may read team or message
   pages through the same user (403s and stale lazy team references otherwise).
-- Read-only specs share `player`/`player2`.
+- Read-only specs share `player1`/`player2`.
 
 ### Text Contrast (Readability)
 
@@ -197,8 +197,8 @@ breakpoints file.
 By default it captures the public pages, the match detail page, and
 permission-gated pages, logging in as a fixture persona for the latter:
 `/news`, `/teams`, `/matches`, `/matches/*/show`, `/users`,
-`player@/messages`, `player@/teams/create`, `referee@/matches/create`,
-`admin@/servers`. Override the list with `THEME_SHOTS_PATHS`
+`player1@/messages`, `player1@/teams/create`, `referee1@/matches/create`,
+`admin1@/servers`. Override the list with `THEME_SHOTS_PATHS`
 (`persona@/path` entries log in as that persona; entries without `@` stay
 anonymous), a single URL with `THEME_SHOTS_URL`, the output directory with
 `THEME_SHOTS_DIR` (default `var/theme-shots/`), the tiers with

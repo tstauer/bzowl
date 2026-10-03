@@ -6,7 +6,7 @@ import { loginAs } from './helpers/auth';
 // player — form, submit, redirect to the new team, presence in the list.
 //
 // The suite runs in parallel workers against the persistent dev database, so
-// this spec logs in as the mutation-dedicated 'teamleader' persona: while it
+// this spec logs in as the mutation-dedicated 'teamleader1' persona: while it
 // briefly owns a team, no other spec may hit team- or message pages through
 // the same user. It also deletes the team at the end — the domain forbids
 // creating a team while already being in one, so a leftover team would 403
@@ -15,7 +15,7 @@ test('A teamless player can create a team and it appears in the team list', asyn
   const teamName = `E2E Team ${Date.now()}`;
   const description = 'Created by the Playwright E2E suite.';
 
-  await loginAs(page, 'teamleader');
+  await loginAs(page, 'teamleader1');
   await page.goto('/teams/create');
 
   await expect(page.locator('.card__title')).toContainText('Create team');

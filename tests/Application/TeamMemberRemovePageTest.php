@@ -43,11 +43,11 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
     public function testCaptainSeesRemoveActionOnMemberRowsOnly(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
 
@@ -63,11 +63,11 @@ final class TeamMemberRemovePageTest extends WebTestCase
      */
     public function testRosterIsATableWithNamedRemoveActions(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
 
@@ -81,7 +81,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
         foreach ($roster->filter('tbody tr') as $row) {
             self::assertSame(5, $row->getElementsByTagName('td')->length, 'every row has one cell per column');
         }
-        $captainRow = $roster->filter('tbody tr')->reduce(static fn($row): bool => str_contains($row->text(), 'teamleader'));
+        $captainRow = $roster->filter('tbody tr')->reduce(static fn($row): bool => str_contains($row->text(), 'teamleader1'));
         self::assertStringContainsString('Captain', $captainRow->text());
         self::assertSame('', $captainRow->filter('td')->last()->html(), 'the captain has no action, the cell stays empty');
         $removeLink = $roster->filter(sprintf('a[href="%s"]', $this->removePath($team, $member)));
@@ -91,7 +91,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
     public function testRosterHasNoActionsColumnForPlainMembers(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
 
@@ -108,9 +108,9 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
     public function testRosterHasNoActionsColumnWithoutRemovableMembers(): void
     {
-        $team = $this->persistTeam($this->fixturePersona('teamleader'));
+        $team = $this->persistTeam($this->fixturePersona('teamleader1'));
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
 
@@ -123,13 +123,13 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
     public function testCaptainRemovesMemberAndMemberIsNotified(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
         $recipientRepository = static::getContainer()->get(MessageRecipientRepository::class);
         $unreadBefore = $recipientRepository->countUnreadInbox($member);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', $this->removePath($team, $member));
         self::assertResponseIsSuccessful();
@@ -147,12 +147,12 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
     public function testPlainMemberCannotRemoveOtherMembers(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
-        $otherMember = $this->fixturePersona('player');
+        $otherMember = $this->fixturePersona('player1');
         $team = $this->persistTeam($captain, $member, $otherMember);
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
         self::assertResponseIsSuccessful();
@@ -165,10 +165,10 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
     public function testCaptainCannotBeRemoved(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $team = $this->persistTeam($captain);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $this->client->request('GET', $this->removePath($team, $captain));
         self::assertResponseStatusCodeSame(404);
@@ -176,11 +176,11 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
     public function testUserOutsideTheTeamCannotBeRemoved(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $outsider = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $this->client->request('GET', $this->removePath($team, $outsider));
         self::assertResponseStatusCodeSame(404);

@@ -14,7 +14,7 @@ test('A player can send a private message and the recipient can read it', async 
   const content = 'Written by the Playwright E2E suite.\nWith a second line rendered as typed.';
 
   // Sender: compose and send the message.
-  await loginAs(page, 'player');
+  await loginAs(page, 'player1');
   await page.goto('/messages/create');
 
   await page.fill('#message_edit_subject', subject);
@@ -41,7 +41,7 @@ test('A player can send a private message and the recipient can read it', async 
 
   await arrivedItem.locator('.message-list-item__link').click();
   await expect(page.locator('.message-view__subject')).toContainText(subject);
-  await expect(page.locator('.message-view__author')).toContainText('player');
+  await expect(page.locator('.message-view__author')).toContainText('player1');
   await expect(page.locator('.message-view__recipient-list')).toContainText('player2');
   expect(await page.locator('.message-view__body').innerText()).toBe(content);
 
@@ -57,7 +57,7 @@ test('A player can send a private message and the recipient can read it', async 
 test('A recipient can delete a message without touching the sender copy', async ({ page }) => {
   const subject = `E2E delete message ${Date.now()}`;
 
-  await loginAs(page, 'player');
+  await loginAs(page, 'player1');
   await page.goto('/messages/create');
   await page.fill('#message_edit_subject', subject);
   await page.fill('#message_edit_content', 'Written by the Playwright E2E suite to be deleted.');
@@ -83,7 +83,7 @@ test('A recipient can delete a message without touching the sender copy', async 
   await expect(page.locator('.message-list-item', { hasText: subject })).toHaveCount(0);
 
   // Sender: the Sent copy survives the recipient's delete.
-  await loginAs(page, 'player');
+  await loginAs(page, 'player1');
   await page.goto('/messages/folder/outbox');
   await expect(page.locator('.message-list-item', { hasText: subject })).toBeVisible();
 });
@@ -92,7 +92,7 @@ test('A recipient can delete a message without touching the sender copy', async 
 // server in two groups, chips that can be removed with the × or with
 // Backspace, and a profile link that starts the form with the player chosen.
 test('Recipients are chosen and removed in the picker', async ({ page }) => {
-  await loginAs(page, 'player');
+  await loginAs(page, 'player1');
   await page.goto('/messages/create');
 
   const to = page.getByRole('combobox', { name: 'To', exact: true });
@@ -100,18 +100,18 @@ test('Recipients are chosen and removed in the picker', async ({ page }) => {
   await expect(page.locator('.ts-dropdown .optgroup-header')).toContainText(['Teams']);
 
   await pick(page, 'To', 'player2');
-  await pick(page, 'To', 'admin');
+  await pick(page, 'To', 'admin1');
   await pick(page, 'To', 'Draw Team A');
-  await expect(chips(page, 'To')).toHaveText(['player2', 'admin', 'Draw Team A']);
+  await expect(chips(page, 'To')).toHaveText(['player2', 'admin1', 'Draw Team A']);
   await expect(page.locator('.ts-control > .item', { hasText: 'Draw Team A' }).locator('.picker__kind')).toHaveText('team');
 
   // The × removes exactly its own chip ...
   await page.getByRole('button', { name: 'Remove player2' }).click();
-  await expect(chips(page, 'To')).toHaveText(['admin', 'Draw Team A']);
+  await expect(chips(page, 'To')).toHaveText(['admin1', 'Draw Team A']);
 
   // ... and Backspace in the empty field removes the last one.
   await to.press('Backspace');
-  await expect(chips(page, 'To')).toHaveText(['admin']);
+  await expect(chips(page, 'To')).toHaveText(['admin1']);
 
   // A name nobody has says so instead of showing an empty list.
   await to.fill('zz-nobody-zz');
@@ -119,7 +119,7 @@ test('Recipients are chosen and removed in the picker', async ({ page }) => {
 });
 
 test('"Send message" on a profile starts the form with that player', async ({ page }) => {
-  await loginAs(page, 'player');
+  await loginAs(page, 'player1');
   // The player list is paginated; the picker's own search finds the id.
   const search = await page.request.get('/autocomplete/recipient?query=player2');
   const { results } = await search.json();

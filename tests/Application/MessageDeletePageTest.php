@@ -44,9 +44,9 @@ final class MessageDeletePageTest extends WebTestCase
 
     public function testShowPageLinksToTheDeleteConfirmation(): void
     {
-        [$message] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player'));
+        [$message] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player1'));
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
         self::assertResponseIsSuccessful();
@@ -59,9 +59,9 @@ final class MessageDeletePageTest extends WebTestCase
     public function testShowPageHidesDeleteWithoutDeletePermission(): void
     {
         // The teamleader persona holds MESSAGE_VIEW but not MESSAGE_DELETE.
-        [$message] = $this->persistMessage($this->fixtureUser('player'), $this->fixtureUser('teamleader'));
+        [$message] = $this->persistMessage($this->fixtureUser('player1'), $this->fixtureUser('teamleader1'));
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
         self::assertResponseIsSuccessful();
@@ -70,9 +70,9 @@ final class MessageDeletePageTest extends WebTestCase
 
     public function testConfirmationPageRendersACsrfProtectedForm(): void
     {
-        [$message] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player'));
+        [$message] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player1'));
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $crawler = $this->client->request('GET', sprintf('/messages/%d/delete', $message->id));
 
         self::assertResponseIsSuccessful();
@@ -97,13 +97,13 @@ final class MessageDeletePageTest extends WebTestCase
     #[DataProvider('provideFolders')]
     public function testConfirmingSoftDeletesOnlyTheViewersCopy(MessageFolderEnum $folder): void
     {
-        $player = $this->fixtureUser('player');
+        $player = $this->fixtureUser('player1');
         $player2 = $this->fixtureUser('player2');
         [$message, $ownCopy, $otherCopy] = $folder === MessageFolderEnum::INBOX
             ? $this->persistMessage($player2, $player)
             : $this->persistMessage($player, $player2, ownerIsSender: true);
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $crawler = $this->client->request('GET', sprintf('/messages/%d/delete', $message->id));
         $this->client->submit($crawler->selectButton('Delete Message')->form());
 
@@ -120,11 +120,11 @@ final class MessageDeletePageTest extends WebTestCase
 
     public function testDeletedCopyCanNoLongerBeOpened(): void
     {
-        [$message, $ownCopy] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player'));
+        [$message, $ownCopy] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player1'));
         $ownCopy->isDeleted = true;
         $this->entityManager->flush();
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
         self::assertResponseStatusCodeSame(403);
@@ -135,9 +135,9 @@ final class MessageDeletePageTest extends WebTestCase
 
     public function testInvalidCsrfTokenDoesNotDelete(): void
     {
-        [$message, $ownCopy] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player'));
+        [$message, $ownCopy] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player1'));
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $this->client->request(
             'POST',
             sprintf('/messages/%d/delete', $message->id),
@@ -151,10 +151,10 @@ final class MessageDeletePageTest extends WebTestCase
 
     public function testNonRecipientIsDenied(): void
     {
-        [$message, $ownCopy] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player'));
+        [$message, $ownCopy] = $this->persistMessage($this->fixtureUser('player2'), $this->fixtureUser('player1'));
 
         // The referee holds MESSAGE_DELETE but has no copy of this message.
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         $this->client->request('GET', sprintf('/messages/%d/delete', $message->id));
         self::assertResponseStatusCodeSame(403);

@@ -52,7 +52,7 @@ final class PickerAutocompleteTest extends WebTestCase
      */
     public function testPlayerSearchIsForMatchEditorsOnly(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $this->client->request('GET', '/autocomplete/player?query=player');
 
@@ -65,7 +65,7 @@ final class PickerAutocompleteTest extends WebTestCase
         $this->persistPlayer('xqpick');
         $this->persistPlayer('qpickaxe');
         $this->persistPlayer('aqpick');
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         self::assertSame(['qpick', 'qpickaxe', 'aqpick', 'xqpick'], $this->playerNames('qpick'));
     }
@@ -75,7 +75,7 @@ final class PickerAutocompleteTest extends WebTestCase
         $this->persistPlayer('qgone', UserStatusEnum::DELETED);
         $this->persistPlayer('qlocked', UserStatusEnum::LOGIN_DISABLED);
         $this->persistPlayer('qhere');
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         self::assertSame(['qhere'], array_values(array_filter(
             $this->playerNames('q'),
@@ -89,7 +89,7 @@ final class PickerAutocompleteTest extends WebTestCase
         // find "qqax".
         $this->persistPlayer('qq_x');
         $this->persistPlayer('qqax');
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         self::assertSame(['qq_x'], $this->playerNames('qq_'));
     }
@@ -101,7 +101,7 @@ final class PickerAutocompleteTest extends WebTestCase
         $member->team = $team;
         $this->persistPlayer('qloner');
         $this->entityManager->flush();
-        $this->logInAsFixturePersona('referee');
+        $this->logInAsFixturePersona('referee1');
 
         $results = $this->results('/autocomplete/player?query=qmember');
         self::assertSame('Picker Test Squad', $results[0]['meta']);
@@ -122,7 +122,7 @@ final class PickerAutocompleteTest extends WebTestCase
         $this->persistTeam('Qrecipient Gone')->isDeactivated = true;
         $this->persistTeam('Qrecipient');
         $this->entityManager->flush();
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $this->client->request('GET', '/autocomplete/recipient?query=qrecipient');
         self::assertResponseIsSuccessful();
@@ -149,19 +149,19 @@ final class PickerAutocompleteTest extends WebTestCase
 
     public function testViewerIsNotSuggestedAsRecipient(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $names = array_column($this->recipientOptions('player'), 'text');
 
         self::assertContains('player2', $names);
-        self::assertNotContains('player', $names);
+        self::assertNotContains('player1', $names);
     }
 
     public function testTeamsWithoutMembersAreNotSuggested(): void
     {
         $this->persistTeam('Qhollow Crew', 0);
         $this->persistTeam('Qhollow Band');
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         self::assertSame(['Qhollow Band'], array_column($this->recipientOptions('Qhollow'), 'text'));
     }

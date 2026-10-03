@@ -50,8 +50,8 @@ final class UserListPageTest extends WebTestCase
         $users = $container->get(UserRepository::class);
         $presence = $container->get(UserPresenceRepository::class);
         // referee: heartbeat just now; teamleader: an hour ago, outside the window.
-        $presence->touch($users->findOneBy(['username' => 'referee']), new DateTimeImmutable());
-        $presence->touch($users->findOneBy(['username' => 'teamleader']), new DateTimeImmutable('-1 hour'));
+        $presence->touch($users->findOneBy(['username' => 'referee1']), new DateTimeImmutable());
+        $presence->touch($users->findOneBy(['username' => 'teamleader1']), new DateTimeImmutable('-1 hour'));
 
         $crawler = $client->request('GET', '/users');
 
@@ -59,8 +59,8 @@ final class UserListPageTest extends WebTestCase
         $block = $crawler->filter('section.online-players');
         self::assertCount(1, $block);
         $names = $block->filter('.online-player__name')->each(static fn($node): string => $node->text());
-        self::assertContains('referee', $names);
-        self::assertNotContains('teamleader', $names);
+        self::assertContains('referee1', $names);
+        self::assertNotContains('teamleader1', $names);
 
         if ($users->countActive() > UserService::LIST_PAGE_SIZE) {
             $crawler = $client->request('GET', '/users?page=2');

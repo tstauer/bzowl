@@ -6,7 +6,7 @@
 // Permission-gated pages are covered too: prefix a page with a fixture persona
 // from DefaultUsersStory and the tool logs in as that persona first via the
 // test-only login route (src/Security/TestLoginAuthenticator.php), e.g.
-// `player@/teams/create`. Without this, a broken team-create form would never
+// `player1@/teams/create`. Without this, a broken team-create form would never
 // show up in the shots, because anonymous visitors never see it.
 // Stores a full-page screenshot per theme and page, plus a composite grid
 // image per theme when multiple pages are captured. Useful for quick visual QA
@@ -111,11 +111,11 @@ const defaultPaths = [
     '/matches',
     '/matches/*/show',
     '/users',
-    'player@/messages',
-    'player@/messages/*/show',
-    'player@/teams/create',
-    'referee@/matches/create',
-    'admin@/servers',
+    'player1@/messages',
+    'player1@/messages/*/show',
+    'player1@/teams/create',
+    'referee1@/matches/create',
+    'admin1@/servers',
 ];
 
 const pages = process.env.THEME_SHOTS_URL
@@ -153,7 +153,7 @@ if (wildcards.length > 0) {
         const [prefix, suffix] = page.url.split('*');
         const pattern = `^${escapeRegex(prefix.slice(base.length))}[^/]+${escapeRegex(suffix)}$`;
 
-        // Gated lists (e.g. `player@/messages/*/show`) only link their
+        // Gated lists (e.g. `player1@/messages/*/show`) only link their
         // details for the persona that owns them, so discover as that persona.
         if (page.persona) {
             await discoveryPage.goto(`${base}/login/test/${page.persona}`);
@@ -181,7 +181,7 @@ if (wildcards.length > 0) {
 }
 
 // Anonymous pages and every persona run in separate contexts: session state
-// must never leak between them — a "player" shot must not show admin controls,
+// must never leak between them — a "player1" shot must not show admin controls,
 // and public pages must stay truly anonymous.
 const groups = new Map();
 for (const page of pages) {

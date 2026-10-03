@@ -29,7 +29,7 @@ final class LayoutTimezoneTest extends WebTestCase
     {
         // The test database is shared: put the persona's zone back.
         if ($this->changedUser !== null) {
-            $this->setProfileTimezone('referee', $this->originalTimezone);
+            $this->setProfileTimezone('referee1', $this->originalTimezone);
         }
         parent::tearDown();
     }
@@ -48,8 +48,8 @@ final class LayoutTimezoneTest extends WebTestCase
 
     public function testTheProfileZoneIsHandedToTheBrowser(): void
     {
-        $this->setProfileTimezone('referee', 'Asia/Tokyo');
-        $this->logIn('referee');
+        $this->setProfileTimezone('referee1', 'Asia/Tokyo');
+        $this->logIn('referee1');
 
         $crawler = $this->client->request('GET', '/news');
 
@@ -60,8 +60,8 @@ final class LayoutTimezoneTest extends WebTestCase
 
     public function testWithoutAProfileZoneTheBrowserDecides(): void
     {
-        $this->setProfileTimezone('referee', null);
-        $this->logIn('referee');
+        $this->setProfileTimezone('referee1', null);
+        $this->logIn('referee1');
 
         $crawler = $this->client->request('GET', '/news');
 

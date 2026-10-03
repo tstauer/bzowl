@@ -51,9 +51,9 @@ final class TeamFormPageTest extends WebTestCase
      */
     public function testTeamShowHasBreadcrumbAndOnePrimaryAction(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
 
@@ -70,9 +70,9 @@ final class TeamFormPageTest extends WebTestCase
 
     public function testCancelOnTeamEditReturnsToTeamShow(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
 
@@ -84,9 +84,9 @@ final class TeamFormPageTest extends WebTestCase
 
     public function testCancelOnTeamDeleteReturnsToTeamShow(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/delete', $team->id));
 
@@ -102,10 +102,10 @@ final class TeamFormPageTest extends WebTestCase
 
     public function testTeamDeactivatePageCarriesDeactivateCopy(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
         $this->persistMatchFor($team);
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/deactivate', $team->id));
 
@@ -127,9 +127,9 @@ final class TeamFormPageTest extends WebTestCase
      */
     public function testTeamDescriptionIsOptionalOnCreateAndEdit(): void
     {
-        $team = $this->persistTeamOwnedBy('teamleader');
+        $team = $this->persistTeamOwnedBy('teamleader1');
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', '/teams/create');
         self::assertResponseIsSuccessful();
@@ -146,10 +146,10 @@ final class TeamFormPageTest extends WebTestCase
      */
     public function testTeamCanBeCreatedWithoutDescription(): void
     {
-        $captain = $this->fixturePersona('teamleader');
+        $captain = $this->fixturePersona('teamleader1');
         $name = 'team-form-page-test-' . bin2hex(random_bytes(6));
 
-        $this->logInAsFixturePersona('teamleader');
+        $this->logInAsFixturePersona('teamleader1');
 
         $crawler = $this->client->request('GET', '/teams/create');
         self::assertResponseIsSuccessful();

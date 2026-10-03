@@ -51,13 +51,13 @@ final class TestLoginAuthenticatorTest extends TestCase
 
         $request = new Request();
         $request->attributes->set('_route', 'app_login_test');
-        $request->attributes->set('username', 'admin');
+        $request->attributes->set('username', 'admin1');
 
         $passport = $authenticator->authenticate($request);
 
         $badge = $passport->getBadge(UserBadge::class);
         self::assertNotNull($badge);
-        self::assertSame('admin', $badge->getUserIdentifier());
+        self::assertSame('admin1', $badge->getUserIdentifier());
     }
 
     public function testSuccessRedirectsToHomeLikeTheBzbbFlow(): void

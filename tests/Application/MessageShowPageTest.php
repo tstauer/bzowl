@@ -46,11 +46,11 @@ final class MessageShowPageTest extends WebTestCase
 
     public function testBreadcrumbOnReceivedMessageLeadsToTheInbox(): void
     {
-        $player = $this->fixtureUser('player');
+        $player = $this->fixtureUser('player1');
         $player2 = $this->fixtureUser('player2');
         $message = $this->persistMessageWithFolderCopy($player2, $player, $player, MessageFolderEnum::INBOX);
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
@@ -64,11 +64,11 @@ final class MessageShowPageTest extends WebTestCase
 
     public function testBreadcrumbOnSentMessageLeadsToTheSentFolder(): void
     {
-        $player = $this->fixtureUser('player');
+        $player = $this->fixtureUser('player1');
         $player2 = $this->fixtureUser('player2');
         $message = $this->persistMessageWithFolderCopy($player, $player2, $player, MessageFolderEnum::OUTBOX);
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
@@ -82,7 +82,7 @@ final class MessageShowPageTest extends WebTestCase
 
     public function testViewingAnUnreadMessageClearsItsNewBadgeInTheInbox(): void
     {
-        $player = $this->fixtureUser('player');
+        $player = $this->fixtureUser('player1');
         $player2 = $this->fixtureUser('player2');
         $message = $this->persistMessageWithFolderCopy(
             $player2,
@@ -92,7 +92,7 @@ final class MessageShowPageTest extends WebTestCase
             MessageStatusEnum::UNREAD,
         );
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         // Precondition: the unread message carries the "New" badge in the inbox.
         $inboxItem = $this->inboxListItem($message);

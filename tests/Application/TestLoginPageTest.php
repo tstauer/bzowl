@@ -20,10 +20,10 @@ final class TestLoginPageTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin']);
-        self::assertNotNull($user, 'The test database must contain the fixture user "admin" (DefaultUsersStory).');
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']);
+        self::assertNotNull($user, 'The test database must contain the fixture user "admin1" (DefaultUsersStory).');
 
-        $client->request('GET', '/login/test/admin');
+        $client->request('GET', '/login/test/admin1');
 
         self::assertResponseRedirects('/');
         $client->followRedirect();
@@ -32,7 +32,7 @@ final class TestLoginPageTest extends WebTestCase
         // The base layout greets authenticated users and offers logout, while
         // anonymous visitors see the BZBB login link instead.
         $content = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('Hello admin!', $content);
+        self::assertStringContainsString('Hello admin1!', $content);
         self::assertStringContainsString('logout', $content);
     }
 

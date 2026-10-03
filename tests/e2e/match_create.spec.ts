@@ -10,7 +10,7 @@ import { loginAs } from './helpers/auth';
 // newest in the rating chain, so no existing rating is replayed while parallel
 // specs run. Deleting rebuilds the chain as if the match had never existed.
 test('A referee can record a two-team match with scores; an admin deletes it again', async ({ page }) => {
-  await loginAs(page, 'referee');
+  await loginAs(page, 'referee1');
   await page.goto('/matches/create');
 
   await expect(page.locator('.card__title')).toContainText('Create a new Match');
@@ -42,7 +42,7 @@ test('A referee can record a two-team match with scores; an admin deletes it aga
   // delete them (no MATCH_DELETE in their group), so an admin removes it. The
   // URL wait matters: the deletion POST must have landed before the spec may
   // check for the 404.
-  await loginAs(page, 'admin');
+  await loginAs(page, 'admin1');
   await page.goto(`/matches/${matchId}/delete`);
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(/\/matches$/);

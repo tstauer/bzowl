@@ -53,7 +53,7 @@ final class MessageCreatePageTest extends WebTestCase
 
     public function testCancelOnComposeReturnsToTheInbox(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', '/messages/create');
 
@@ -66,14 +66,14 @@ final class MessageCreatePageTest extends WebTestCase
     public function testCancelOnReplyReturnsToTheOriginalMessage(): void
     {
         $userRepository = static::getContainer()->get(UserRepository::class);
-        $player = $userRepository->findOneBy(['username' => 'player']);
-        self::assertNotNull($player, 'The test database must contain the fixture persona "player" (DefaultUsersStory).');
+        $player = $userRepository->findOneBy(['username' => 'player1']);
+        self::assertNotNull($player, 'The test database must contain the fixture persona "player1" (DefaultUsersStory).');
         $player2 = $userRepository->findOneBy(['username' => 'player2']);
         self::assertNotNull($player2, 'The test database must contain the fixture persona "player2" (DefaultUsersStory).');
 
         $message = $this->persistIncomingMessageFrom($player2, $player);
 
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
 
@@ -92,7 +92,7 @@ final class MessageCreatePageTest extends WebTestCase
      */
     public function testComposeFormCarriesNoFullPlayerOrTeamList(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', '/messages/create');
 
@@ -105,7 +105,7 @@ final class MessageCreatePageTest extends WebTestCase
     public function testUserParameterStartsTheFormWithThatPlayer(): void
     {
         $player2 = $this->fixturePersona('player2');
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/create?user=%d', $player2->id));
 
@@ -119,7 +119,7 @@ final class MessageCreatePageTest extends WebTestCase
     public function testTeamParameterStartsTheFormWithThatTeam(): void
     {
         $team = $this->persistTeam(false);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/create?team=%d', $team->id));
 
@@ -142,7 +142,7 @@ final class MessageCreatePageTest extends WebTestCase
         $this->entityManager->persist($gone);
         $this->entityManager->flush();
         $team = $this->persistTeam(true);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         foreach ([
             sprintf('/messages/create?user=%d&team=%d', $gone->id, $team->id),
@@ -158,7 +158,7 @@ final class MessageCreatePageTest extends WebTestCase
 
     public function testMessageWithoutRecipientsIsRejected(): void
     {
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $crawler = $this->client->request('GET', '/messages/create');
 
         $this->client->submit($crawler->filter('form.compose')->form(), [
@@ -178,7 +178,7 @@ final class MessageCreatePageTest extends WebTestCase
     public function testRecipientsThatCannotBeChosenAreRejected(): void
     {
         $team = $this->persistTeam(true);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $crawler = $this->client->request('GET', '/messages/create');
 
         foreach ([sprintf('team:%d', $team->id), 'admin:1', '1'] as $forged) {
@@ -201,8 +201,8 @@ final class MessageCreatePageTest extends WebTestCase
      */
     public function testUserParameterForTheViewerIsIgnored(): void
     {
-        $player = $this->fixturePersona('player');
-        $this->logInAsFixturePersona('player');
+        $player = $this->fixturePersona('player1');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/create?user=%d', $player->id));
 
@@ -212,8 +212,8 @@ final class MessageCreatePageTest extends WebTestCase
 
     public function testViewerCannotBeARecipient(): void
     {
-        $player = $this->fixturePersona('player');
-        $this->logInAsFixturePersona('player');
+        $player = $this->fixturePersona('player1');
+        $this->logInAsFixturePersona('player1');
 
         $this->postRecipients('To myself', [sprintf('player:%d', $player->id)]);
 
@@ -224,11 +224,11 @@ final class MessageCreatePageTest extends WebTestCase
 
     public function testReplyToAnIncomingMessageLeavesOutTheViewer(): void
     {
-        $player = $this->fixturePersona('player');
+        $player = $this->fixturePersona('player1');
         $player2 = $this->fixturePersona('player2');
-        $admin = $this->fixturePersona('admin');
+        $admin = $this->fixturePersona('admin1');
         $message = $this->persistMessage($player2, [$player, $admin], [], $player, MessageFolderEnum::INBOX);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
 
@@ -240,10 +240,10 @@ final class MessageCreatePageTest extends WebTestCase
 
     public function testReplyToOwnSentMessageLeavesOutTheViewer(): void
     {
-        $player = $this->fixturePersona('player');
+        $player = $this->fixturePersona('player1');
         $player2 = $this->fixturePersona('player2');
         $message = $this->persistMessage($player, [$player2], [], $player, MessageFolderEnum::OUTBOX);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
 
@@ -258,13 +258,13 @@ final class MessageCreatePageTest extends WebTestCase
      */
     public function testReplyLeavesOutTeamsThatCannotBeChosenAnyMore(): void
     {
-        $player = $this->fixturePersona('player');
+        $player = $this->fixturePersona('player1');
         $player2 = $this->fixturePersona('player2');
         $alive = $this->persistTeam(false);
         $deactivated = $this->persistTeam(true);
         $empty = $this->persistTeam(false, 0);
         $message = $this->persistMessage($player2, [$player], [$alive, $deactivated, $empty], $player, MessageFolderEnum::INBOX);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
 
@@ -281,7 +281,7 @@ final class MessageCreatePageTest extends WebTestCase
     public function testTeamWithoutMembersCannotBeARecipient(): void
     {
         $empty = $this->persistTeam(false, 0);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/messages/create?team=%d', $empty->id));
         self::assertSame([], $this->chosenRecipients($crawler));
@@ -298,7 +298,7 @@ final class MessageCreatePageTest extends WebTestCase
     {
         $player2 = $this->fixturePersona('player2');
         $team = $this->persistTeam(false);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
         $crawler = $this->client->request('GET', '/messages/create');
 
         // The picker posts the chosen entries like a plain multi-select would.
@@ -321,10 +321,10 @@ final class MessageCreatePageTest extends WebTestCase
      */
     public function testProfileAndTeamPagesLinkToTheForm(): void
     {
-        $player = $this->fixturePersona('player');
+        $player = $this->fixturePersona('player1');
         $player2 = $this->fixturePersona('player2');
         $team = $this->persistTeam(false);
-        $this->logInAsFixturePersona('player');
+        $this->logInAsFixturePersona('player1');
 
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player2->id));
         self::assertCount(1, $crawler->filter(sprintf('.page-actions a[href="/messages/create?user=%d"]', $player2->id)));
