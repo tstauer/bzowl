@@ -10,6 +10,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
+use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use App\Repository\MessageRepository;
 use App\Repository\UserRepository;
@@ -334,6 +335,115 @@ final class MessageCreatePageTest extends WebTestCase
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
         self::assertCount(1, $crawler->filter(sprintf('.page-actions a[href="/messages/create?team=%d"]', $team->id)));
+    }
+
+    /**
+     * Profiles are public, but writing a message needs an account. A visitor
+     * who is not logged in is not offered "Send message": the button would
+     * only send them to the login.
+     */
+    public function testVisitorWhoIsNotLoggedInIsNotOfferedToSendAMessage(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player2->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter($this->sendMessageLink($player2)));
+    }
+
+    /**
+     * A player who can no longer log in (deleted, or login disabled) would
+     * never read the message, and the form does not accept them as a
+     * recipient. Their profile offers no "Send message" that would only open
+     * an empty form.
+     */
+    public function testInactivePlayerCannotBeMessagedFromTheirProfile(): void
+    {
+        $deleted = $this->persistPlayer('message-target-deleted-' . bin2hex(random_bytes(4)), UserStatusEnum::DELETED);
+        $disabled = $this->persistPlayer('message-target-disabled-' . bin2hex(random_bytes(4)), UserStatusEnum::LOGIN_DISABLED);
+        $this->logInAsFixturePersona('player1');
+
+        foreach ([$deleted, $disabled] as $inactive) {
+            $crawler = $this->client->request('GET', sprintf('/users/%d/show', $inactive->id));
+
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter($this->sendMessageLink($inactive)), sprintf('Profile of %s', $inactive->username));
+        }
+    }
+
+    /**
+     * Writing messages is a permission of its own. A logged-in player without
+     * it is not offered a form that would turn them away.
+     */
+    public function testPlayerWhoMayNotWriteMessagesIsNotOfferedToSendOne(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        // The persona's pinned permissions leave messaging out
+        // (DefaultUsersStory); the test means nothing if that changes.
+        self::assertFalse(
+            $this->fixturePersona('teamleader1')->hasPermission(PermissionEnum::MESSAGE_CREATE->value),
+            'The fixture persona "teamleader1" must not be allowed to write messages.',
+        );
+        $this->logInAsFixturePersona('teamleader1');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player2->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter($this->sendMessageLink($player2)));
+    }
+
+    /**
+     * A message to oneself would reach nobody, so an admin is not offered
+     * "Send message" on their own profile either, although they may do
+     * everything else there. (The same for a player is part of
+     * testProfileAndTeamPagesLinkToTheForm.)
+     */
+    public function testAdminIsNotOfferedToWriteToThemselves(): void
+    {
+        $admin = $this->fixturePersona('admin1');
+        $this->logInAsFixturePersona('admin1');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $admin->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter($this->sendMessageLink($admin)));
+    }
+
+    /**
+     * Most people who open someone else's profile want to write to them, so
+     * "Send message" is the main button there. An admin usually comes to
+     * edit the profile: "Edit" is the main button, and "Send message" comes
+     * second.
+     */
+    public function testSendMessageIsTheMainActionUnlessTheViewerCanEdit(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        // Someone who can invite player2 into their team gets "Invite to Team"
+        // as the main button instead; neither viewer here leads a team.
+        foreach (['player1', 'admin1'] as $username) {
+            self::assertNull($this->fixturePersona($username)->team, sprintf('The fixture persona "%s" must not be in a team.', $username));
+        }
+        $link = '.page-actions ' . $this->sendMessageLink($player2);
+
+        $this->logInAsFixturePersona('player1');
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player2->id));
+        self::assertCount(1, $crawler->filter($link . '.btn--primary'));
+
+        $this->logInAsFixturePersona('admin1');
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player2->id));
+        self::assertCount(1, $crawler->filter(sprintf('.page-actions a[href="/users/%d/edit"].btn--primary', $player2->id)));
+        self::assertCount(1, $crawler->filter($link . '.btn--secondary'));
+    }
+
+    /**
+     * The profile's "Send message" for this player, wherever it is on the
+     * page; other links to the form (for example a general "New message")
+     * do not count.
+     */
+    private function sendMessageLink(UserEntity $player): string
+    {
+        return sprintf('a[href="/messages/create?user=%d"]', $player->id);
     }
 
     /**

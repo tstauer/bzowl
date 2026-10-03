@@ -103,7 +103,10 @@ field into `addressedUsers` and `addressedTeams`; at least one recipient is requ
 start the form with that player or team chosen (`MessageService::prefillRecipients()`;
 anyone who cannot be a recipient, and unknown ids, are ignored). The player page
 links there as "Send message", the team page as "Message the team" (only for teams with
-members). A reply shows the
+members). "Send message" appears only when the viewer is logged in, may write messages
+(`MESSAGE_CREATE`), and the player can be a recipient: active, and not the viewer, so
+nobody (an admin included) is offered to write to themselves. It is the main button,
+unless the viewer can invite or edit the player (`UserController::show()`). A reply shows the
 original message folded above the form.
 
 `app_message_delete` renders a confirmation page with the fieldless, CSRF-protected
