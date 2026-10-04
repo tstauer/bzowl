@@ -234,6 +234,11 @@ read-only under `web/` during the transition.
   and one keyboard-focus E2E spec drops the web debug toolbar, whose panels now open on
   focus. Voters also explain their deny decisions through `Vote::addReason()`, so the
   profiler and `Access Denied.` messages now say why a check failed.
+- The dark theme's diagonal background lines come from an SVG tile now
+  (`assets/images/bg-dark-tile.svg`) instead of the PNG. On high-resolution
+  screens and zoomed pages, the browser smoothed the PNG into a faint blur; the
+  SVG keeps every line pixel sharp, and on screens with one screen pixel per CSS
+  pixel it matches the PNG pixel for pixel.
 
 ### Removed
 - SVN, `register_globals` / `magic_quotes_gpc` assumptions, Smarty, and the

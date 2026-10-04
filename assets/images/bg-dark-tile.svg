@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+    <!-- Vector redraw of bg-dark-tile.png: 1 px dark pinstripes (#1C1C1C) every 4 px on a #282828
+         background, running from bottom-left to top-right. Stroke width 1/sqrt(2) keeps the ink
+         coverage at 25%, matching the original pixel tile, and antialiasing keeps every stripe
+         the same width at any zoom level. Square line caps extend each stroke fractionally past
+         the tile edge, so the clipped result equals the infinite stripe pattern intersected with
+         the tile box: no sub-pixel notches at edge crossings. The tile is 60 px (15 repeats of
+         the 4 px motif): divisible by 3, 4, and 5, so the tile pitch stays a whole number of
+         device pixels at the usual zoom steps (90%, 110%, 125%, 150%, 175%, 200%). -->
+    <rect width="60" height="60" fill="#282828"/>
+    <path fill="none" stroke="#1C1C1C" stroke-width="0.7071" stroke-linecap="square"
+          d="M4 0L0 4 M8 0L0 8 M12 0L0 12 M16 0L0 16 M20 0L0 20 M24 0L0 24 M28 0L0 28 M32 0L0 32 M36 0L0 36 M40 0L0 40 M44 0L0 44 M48 0L0 48 M52 0L0 52 M56 0L0 56 M60 0L0 60 M60 4L4 60 M60 8L8 60 M60 12L12 60 M60 16L16 60 M60 20L20 60 M60 24L24 60 M60 28L28 60 M60 32L32 60 M60 36L36 60 M60 40L40 60 M60 44L44 60 M60 48L48 60 M60 52L52 60 M60 56L56 60"/>
+</svg>
