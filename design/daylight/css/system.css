@@ -164,15 +164,28 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .swatch { border-radius: 50%; width: 0.95em; height: 0.95em; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
 .live-dot { box-shadow: 0 0 0 3px #d9f2e3; }
 
-/* Rank badge: letter carries the meaning, shape and colour help skimming. */
-.tier { width: 2rem; height: 2rem; justify-content: center; font-weight: 800; font-size: 0.95rem; }
-.tier__pips { display: none; }
-.tier__letter { display: block; line-height: 1; }
-.tier[data-tier="4"] { background: var(--c-tangerine); color: var(--c-ink); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); width: 2.2rem; }
-.tier[data-tier="3"] { background: var(--c-blue); color: #fff; border-radius: 50%; }
-.tier[data-tier="2"] { background: var(--c-surface); color: var(--c-blue); border: 2px solid var(--c-blue); border-radius: 7px; }
-.tier[data-tier="1"] { background: var(--c-surface); color: var(--c-muted); border: 2px solid var(--c-control); border-radius: 3px; }
-.tier[data-tier="0"] { background: var(--c-surface); color: var(--c-muted); border: 2px dashed var(--c-control); border-radius: 50%; }
+/* Rank images (as in the app, templates/components/rating.html.twig): the
+ * league's SVGs as a mask in ink, one per 100 points, beside the number. A team
+ * without an official match shows the starting rating and its image. Without
+ * mask support nothing is painted; the number stays. */
+.rating { display: inline-flex; align-items: center; gap: 0.45em; white-space: nowrap; }
+.rank { display: inline-block; flex: none; width: 1.2em; height: 1.2em; }
+@supports ((-webkit-mask-image: url("")) or (mask-image: url(""))) {
+.rank[data-rank] { background-color: var(--c-ink); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.rank[data-rank="700"] { -webkit-mask-image: url("../img/ranks/700.svg"); mask-image: url("../img/ranks/700.svg"); }
+.rank[data-rank="800"] { -webkit-mask-image: url("../img/ranks/800.svg"); mask-image: url("../img/ranks/800.svg"); }
+.rank[data-rank="900"] { -webkit-mask-image: url("../img/ranks/900.svg"); mask-image: url("../img/ranks/900.svg"); }
+.rank[data-rank="1000"] { -webkit-mask-image: url("../img/ranks/1000.svg"); mask-image: url("../img/ranks/1000.svg"); }
+.rank[data-rank="1100"] { -webkit-mask-image: url("../img/ranks/1100.svg"); mask-image: url("../img/ranks/1100.svg"); }
+.rank[data-rank="1200"] { -webkit-mask-image: url("../img/ranks/1200.svg"); mask-image: url("../img/ranks/1200.svg"); }
+.rank[data-rank="1300"] { -webkit-mask-image: url("../img/ranks/1300.svg"); mask-image: url("../img/ranks/1300.svg"); }
+.rank[data-rank="1400"] { -webkit-mask-image: url("../img/ranks/1400.svg"); mask-image: url("../img/ranks/1400.svg"); }
+.rank[data-rank="1500"] { -webkit-mask-image: url("../img/ranks/1500.svg"); mask-image: url("../img/ranks/1500.svg"); }
+.rank[data-rank="1600"] { -webkit-mask-image: url("../img/ranks/1600.svg"); mask-image: url("../img/ranks/1600.svg"); }
+.rank[data-rank="1700"] { -webkit-mask-image: url("../img/ranks/1700.svg"); mask-image: url("../img/ranks/1700.svg"); }
+.rank[data-rank="1800"] { -webkit-mask-image: url("../img/ranks/1800.svg"); mask-image: url("../img/ranks/1800.svg"); }
+.rank[data-rank="1900"] { -webkit-mask-image: url("../img/ranks/1900.svg"); mask-image: url("../img/ranks/1900.svg"); }
+}
 
 /* ---- Panels ---------------------------------------------------------- */
 
@@ -534,3 +547,5 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .home-grid .result__score > .result__num:last-child { grid-area: sb; }
 .home-grid .result__sep { display: none; }
 .home-grid .result__team--a { text-align: start; }
+/* Home's top teams with a rank image: rank, team, then rating with its image. */
+.mini-standing--rank { grid-template-columns: 1.75rem 1fr auto; }

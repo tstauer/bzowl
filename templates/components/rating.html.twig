@@ -1,0 +1,18 @@
+{#
+    A rating as the league shows it: its rank image next to the number.
+    The number carries the value; the rank image only helps scanning, so it is
+    hidden from screen readers.
+
+    The rank images (assets/images/ranks/{step}.svg) come in steps of 100
+    points: 1200 to 1299 shows 1200.svg. Ratings below 800 share 700.svg,
+    and 1900 and above share 1900.svg. Each theme colours them through
+    --color-rank (components/_rank.scss).
+
+    Parameters:
+      score – the rating; a team without an official match has the default
+              rating every team starts with, and shows its image like any other
+#}
+<span class="rating">
+    <span class="rank" data-rank="{{ max(700, min(1900, score // 100 * 100)) }}" aria-hidden="true"></span>
+    <span class="rating__num">{{ score }}</span>
+</span>

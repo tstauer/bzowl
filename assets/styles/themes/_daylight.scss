@@ -74,6 +74,8 @@
     // reach 4.8:1, the tangerine button edge (#b35400) 5.0:1.
     --color-background: #f4f6fc;
     --color-on-background: #171a2b;
+    // Rank images in ink, like the text (components/_rank.scss).
+    --color-rank: #171a2b;
     --color-surface: #ffffff;
     --color-on-surface: #171a2b;
     --color-surface-variant: #eef1fb;
@@ -237,6 +239,7 @@
     td.match-results__score,
     td.match-results__rating,
     .rating-value,
+    .rating__num,
     .match-score {
         font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
     }

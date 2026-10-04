@@ -78,12 +78,24 @@ def avatar(name: str) -> str:
     return f'<span class="avatar" data-hue="{hue}" aria-hidden="true">{e(initial)}</span>'
 
 
+def rank_image(rating: int) -> str:
+    """The league's rank image as the app draws it (templates/components/
+    rating.html.twig): a CSS mask over img/ranks/{step}.svg, one step per 100
+    points. A team without an official match has the starting rating and shows
+    its image like any other. It only helps scanning; the number beside it
+    carries the value."""
+    step = max(700, min(1900, rating // 100 * 100))
+    return f'<span class="rank" data-rank="{step}" aria-hidden="true"></span>'
+
+
+def rating_with_rank(rating: int) -> str:
+    """Image and number together, as the app's rating component renders them."""
+    return f'<span class="rating">{rank_image(rating)}<span class="rating__num num">{rating}</span></span>'
+
+
 def tier_badge(rating: int, rated: bool) -> str:
-    if 'rank_images' in FEAT and rated:
-        step = max(700, min(1900, rating // 100 * 100))
-        label = f'Rank {step}' + ('+' if step == 1900 else f'–{step + 99}') if step > 700 else 'Rank below 800'
-        return (f'<span class="tier tier--image" title="{e(label)}"><img class="rank-img" src="../img/ranks/{step}.png" '
-                f'width="19" height="19" alt="{e(label)}"></span>')
+    if 'rank_images' in FEAT:
+        return rank_image(rating)
     level, letter, label = d.tier_of(rating, rated)
     pips = ''.join(f'<i class="tier__pip{" is-on" if i < level else ""}"></i>' for i in range(4))
     return (f'<span class="tier" data-tier="{level}" title="{e(label)}">'
@@ -307,8 +319,11 @@ def rank_cell(rank: int, tied: bool) -> str:
 def page_home(s):
     top = list(ranked_teams())[:5]
     top_rows = ''.join(
-        f'<li class="mini-standing"><span class="mini-standing__rank">{rank_cell(r, tied)}</span>{tier_badge(t[1], t[4])}'
-        f'<a class="mini-standing__team" href="#team">{e(t[0])}</a><span class="mini-standing__rating num">{t[1]}</span></li>'
+        (f'<li class="mini-standing mini-standing--rank"><span class="mini-standing__rank">{rank_cell(r, tied)}</span>'
+         f'<a class="mini-standing__team" href="#team">{e(t[0])}</a><span class="mini-standing__rating">{rating_with_rank(t[1])}</span></li>'
+         if 'rank_images' in FEAT else
+         f'<li class="mini-standing"><span class="mini-standing__rank">{rank_cell(r, tied)}</span>{tier_badge(t[1], t[4])}'
+         f'<a class="mini-standing__team" href="#team">{e(t[0])}</a><span class="mini-standing__rating num">{t[1]}</span></li>')
         for r, t, tied in top)
     online = [p for p in d.PLAYERS if p[5]][:6]
     chips = ''.join(f'<li><a class="player-chip" href="#u">{avatar(p[0])}<span class="player-chip__name">{e(p[0])}</span></a></li>' for p in online)
@@ -370,8 +385,8 @@ def page_teams(s):
     for rank, (name, rating, act, members, rated), tied in ranked_teams():
         rows.append(f'''<tr class="standings__row" data-tier="{d.tier_of(rating, rated)[0]}">
   <td class="col-rank">{rank_cell(rank, tied)}</td>
-  <th scope="row" class="col-team"><span class="team-cell">{tier_badge(rating, rated)}<span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{members} members · activity <span class="num">{act:.2f}</span></span></span></span></th>
-  <td class="col-num col-rating">{rating}</td>
+  <th scope="row" class="col-team"><span class="team-cell">{'' if 'rank_images' in FEAT else tier_badge(rating, rated)}<span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{members} members · activity <span class="num">{act:.2f}</span></span></span></span></th>
+  <td class="col-num col-rating">{rating_with_rank(rating) if 'rank_images' in FEAT else rating}</td>
   <td class="col-num col-wide">{act:.2f}</td>
   <td class="col-num col-wide">{members}</td>
 </tr>''')
@@ -383,7 +398,6 @@ def page_teams(s):
     if 'rank_images' in FEAT:
         legend = ''.join(f'<li>{tier_badge(r, True)}<span>Rating {r if r > 700 else "below 800"}{"+" if r == 1900 else ("–" + str(r + 99) if r > 700 else "")}</span></li>'
                          for r in range(1900, 600, -100))
-        legend += f'<li>{tier_badge(1200, False)}<span>New — no official match yet</span></li>'
     body = f'''
 {page_head("Teams", kicker="League table", lede="18 active teams, ranked by rating. Every official match moves the rating of both teams.")}
 <div class="table-wrap">
@@ -402,7 +416,7 @@ def page_teams(s):
 </table>
 </div>
 <details class="legend"{" open" if "rank_images" in FEAT else ""}>
-  <summary class="legend__summary">What do the badges mean?</summary>
+  <summary class="legend__summary">{"What do the rank images mean?" if "rank_images" in FEAT else "What do the badges mean?"}</summary>
   <ul class="legend__list">{legend}</ul>
 </details>
 <p class="page-foot"><a href="#deactivated">Show deactivated teams</a></p>'''
@@ -985,6 +999,10 @@ def specimen(s: dict) -> str:
         for k, v in PAGE_TITLES.items() if (ROOT / s['id'] / 'pages' / f'{k}.html').exists())
     tiers = ''.join(f'<li>{tier_badge(r, rated)}<span>{e(d.tier_of(r, rated)[2])}</span></li>'
                     for r, rated in [(1260, True), (1225, True), (1190, True), (1150, True), (1200, False)])
+    if 'rank_images' in FEAT:
+        tiers = ''.join(f'<li>{rating_with_rank(r)}<span>Rating {r if r > 700 else "below 800"}'
+                        f'{"+" if r == 1900 else ("–" + str(r + 99) if r > 700 else "")}</span></li>'
+                        for r in range(1900, 600, -100))
     swatch_css = ''.join(f'[style-token="{p["token"]}"]{{background:var({p["token"]})}}' for p in s['palette'])
     (ROOT / s['id'] / 'css' / 'specimen-swatches.css').write_text(swatch_css + '\n')
 
@@ -1041,7 +1059,7 @@ def specimen(s: dict) -> str:
 <p>Ein <a href="#">normaler Link</a> im Text, ein <a href="#" class="is-focus-demo">fokussierter Link</a>.</p>
 <h3>Tags, Deltas, Zähler</h3>
 <div class="ds-row">{type_tag("official")} {type_tag("fun")} {delta(1246, 1260)} {delta(1258, 1244)} {delta(1200, 1200)} <span class="count">2</span> <span class="count count--neutral">8</span></div>
-<h3>Rang-Abzeichen</h3>
+<h3>{"Rang-Bilder" if "rank_images" in FEAT else "Rang-Abzeichen"}</h3>
 <ul class="legend__list">{tiers}</ul>
 <h3>Hinweise</h3>
 <div class="ds-stack">

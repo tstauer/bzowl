@@ -160,6 +160,12 @@ read-only under `web/` during the transition.
   `Version20261003180442`).
 - A "Skip to content" link is the first stop for keyboard users: it shows
   while focused and jumps past the header to the page content.
+- A team's rating shows the league's rank image next to the number, one image per
+  100 points (`templates/components/rating.html.twig`). The images are redrawn as
+  SVG (`assets/images/ranks/*.svg`), so they stay sharp at any size; the original
+  PNGs remain beside them. Each theme can colour them through `--color-rank`
+  (Daylight: ink). A team without an official match shows the starting rating
+  and its image.
 
 ### Changed
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing

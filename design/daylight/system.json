@@ -7,8 +7,9 @@
     "Daylight ist der freundlichste und zugänglichste der Vorschläge. Die Grundlage ist <strong>Atkinson Hyperlegible Next</strong>, die das Braille Institute für Menschen mit Sehschwäche entworfen hat: eindeutige Formen für I/l/1, 0/O, offene Punzen. Zahlen setzt die Mono-Schwester, damit Wertungen und Scores sauber untereinanderstehen.",
     "Farbe kommt als <strong>Komplementärpaar</strong>: Ultramarin und Mandarine. Beide haben eine feste Aufgabe. Ultramarin ist Struktur und Orientierung (Kopf, Navigation, Links, Info), Mandarine ist Handlung und „du“ (Primär-Buttons, Login, Sieger, Neues). Wo Mandarine auftaucht, kann man etwas tun oder es betrifft einen selbst.",
     "Mobile first heißt hier wörtlich: Auf dem Handy wandert die Navigation in eine <strong>Tab-Leiste am unteren Rand</strong>, in Daumenreichweite, mit Icon und Beschriftung. Login bleibt oben als Button sichtbar. Mehr als fünf Einträge verträgt die Leiste nicht – das passt zur Vorgabe „höchstens sieben, Rest in den Footer“.",
-    "Rang-Abzeichen tragen einen <strong>Buchstaben</strong> (A–D, N für neu) in unterschiedlichen Formen. Farbe und Form helfen beim Überfliegen, der Buchstabe trägt die Bedeutung."
+    "Neben jeder Wertung steht das <strong>Rang-Bild der Liga</strong>: eines je 100 Punkte, von 700 bis 1900, als Vektor neu gezeichnet. Die Zahl trägt die Bedeutung, das Bild hilft beim Überfliegen. In Daylight ist es nachtblau wie der Text. Ein Team ohne offizielles Match zeigt den Startwert 1200 mit seinem Bild, wie jede andere Wertung."
   ],
+  "features": ["rank_images"],
   "principles": [
     "<strong>Blau orientiert, Orange heißt „du / hier / handeln“.</strong> Ultramarin für Struktur und Links; Mandarine für die Hauptaktion einer Ansicht, den aktiven Ort (Navigation), Neues und alles, was „dich“ betrifft (etwa ungelesene Nachrichten). Andere Zähler bleiben neutral.",
     "<strong>Eine Hauptaktion pro Ansicht.</strong> Sie ist Mandarine (Reply, Save result, auf Detailseiten Edit). Weitere Aktionen sind blau umrandet (Reply to all), Abbrechen ist ein Link. Rot heißt ausschließlich Löschen oder Fehler – nie für andere Aktionen.",

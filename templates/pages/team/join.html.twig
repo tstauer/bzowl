@@ -22,7 +22,7 @@
                     <tbody>
                         <tr>
                             <td>{{ team.name }}</td>
-                            <td>{{ team.score }}</td>
+                            <td>{{ include('components/rating.html.twig', {score: team.score}) }}</td>
                             <td>{{ team.memberCount }}</td>
                         </tr>
                     </tbody>

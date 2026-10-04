@@ -77,12 +77,22 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   bar and bold label. At most five slots — the fifth ("Menu") opens the rest.
 - Buttons stand at the end of a form; no sticky action bar above the tab bar.
 
-## Rank badges (not yet in the app)
+## Rank images
 
-A letter in a shape: A (tangerine hexagon), B (ultramarine circle), C (ultramarine
-outlined square), D (grey square), N (dashed circle, no official match yet). The letter
-carries the meaning; shape and colour help scanning. Thresholds are relative to the
-configured default rating (A ≥ +50, B ≥ +20, C ≥ −20, D below).
+A rating shows the league's rank image next to the number
+([`templates/components/rating.html.twig`](../../templates/components/rating.html.twig)):
+one image per 100 points, from 700 (below 800) to 1900 (1900 and above). The number
+carries the value; the image only helps scanning and is hidden from screen readers.
+
+- **Files:** `assets/images/ranks/{step}.svg`, vectors redrawn from the original PNGs,
+  which stay next to them as the source artwork.
+- **Colour per theme:** the images are a CSS mask
+  ([`assets/styles/components/_rank.scss`](../../assets/styles/components/_rank.scss))
+  that lets `--color-rank` show through. It is the text colour unless a theme sets its
+  own; Daylight uses ink. Browsers without masks paint nothing, and the number stays.
+- **No official match yet:** the team has the default rating every team starts with
+  (1200) and shows its image like any other rating. There is no separate "not rated"
+  state: one path in the template, no extra flag to carry and test.
 
 ## Related
 

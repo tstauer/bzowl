@@ -16,7 +16,7 @@ Sieger, „New“). Auf dem Handy liegt die Navigation als **Tab-Leiste unten**.
 ## Regeln
 
 Die verbindlichen Regeln (Farben und ihre Bedeutung, Aktionen, Symbole, Typografie,
-Datum, Mobile, Rang-Abzeichen) stehen in
+Datum, Mobile, Rang-Bilder) stehen in
 [`docs/design/daylight.md`](../../docs/design/daylight.md). Dieses README hält fest,
 wie es dazu kam.
 
@@ -33,9 +33,14 @@ wie es dazu kam.
 
 Umgesetzt in `assets/styles/themes/_daylight.scss` mit optionalen Layout-Hooks
 (Logo, Kopf-Aktionen, Nav-Icons, primäre Einträge; beschrieben in
-`docs/patterns/add-scss-theme.md`). Noch nicht in der App: Rang-Abzeichen,
-Ergebnis als Satz, Formular-Verbesserungen, Footer-Gruppen. („Online now“ und die
-Pagination der Spielerliste sind inzwischen drin.)
+`docs/patterns/add-scss-theme.md`). Noch nicht in der App: Ergebnis als Satz,
+Formular-Verbesserungen, Footer-Gruppen. („Online now“, die Pagination der
+Spielerliste und die Rang-Bilder sind inzwischen drin.)
+
+Die Rang-Bilder ersetzen die früheren Buchstaben-Abzeichen (A–D, N). Es sind die
+Bilder der Liga, als SVG neu gezeichnet (`assets/images/ranks/*.svg`, aus dem Vorschlag
+`design/proposals/daylight-data-2`), und sie stehen neben der Zahl. Die PNG-Vorlagen
+bleiben daneben liegen.
 
 ## Entscheidungen aus dem Review (2026-09-27)
 
@@ -120,3 +125,11 @@ Noch offen:
 | Entwurf nachgezogen | „Team color“ im Match-Formular ist optional (wie in der App) und jetzt so beschriftet; alle Pflichtfelder in Match- und Nachrichtenformular tragen `required`. Spezimen zeigt ein optionales Feld. |
 | Vorschläge | Jeder Vorschlag kennzeichnet Pflichtfelder in seiner eigenen Sprache, immer mit dem Wort „required“: Overprint mit einem purpurnen Kontrollkreis („ein Posten auf deiner Route“), Playbill in der roten Zweitfarbe, Stickerbook mit einem Sunshine-Etikett (nur beschrieben, Formular-Mockup steht noch aus). |
 
+## Wertung ohne offizielles Match (2026-10-04)
+
+| Punkt | Entscheidung |
+|---|---|
+| Anzeige | Kein eigener Zustand „nicht bewertet“: Ein Team ohne offizielles Match zeigt den Startwert 1200 mit dem Rang-Bild 1200, wie jede andere Wertung. |
+| Grund | Der Code soll möglichst einfach bleiben: ein Weg im Template (`templates/components/rating.html.twig` bekommt nur `score`), kein zusätzliches Flag im View-Modell, weniger Testaufwand. |
+| Verworfen | Gestrichelter leerer Kreis mit „not rated yet“ für Screenreader und die Zahl in Klammern, „(1200)“. Beides war kurz umgesetzt und ist wieder entfernt. |
+| Nachgezogen | `docs/design/daylight.md` (Abschnitt „Rank images“), Entwurf `design/daylight` (Teamliste, Legende, Spezimen) und Vorschlag `design/proposals/daylight-data-2`. |

@@ -1,0 +1,85 @@
+// Rank images next to a rating (templates/components/rating.html.twig).
+// The league's rank images are one colour with transparent cut-outs, so they
+// work as a CSS mask: the shape lets --color-rank show through. Every theme can
+// colour them without new files; by default they take the text colour, which
+// each theme already keeps readable. Browsers without masks paint nothing, and
+// the number beside the image still says everything.
+
+.rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    white-space: nowrap;
+}
+
+.rank {
+    display: inline-block;
+    flex: none;
+    width: 1.2em;
+    height: 1.2em;
+}
+
+@supports ((-webkit-mask-image: url("")) or (mask-image: url(""))) {
+    .rank[data-rank] {
+        background-color: var(--color-rank, currentColor);
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+    }
+
+    .rank[data-rank="700"] {
+        -webkit-mask-image: url("../images/ranks/700.svg");
+        mask-image: url("../images/ranks/700.svg");
+    }
+    .rank[data-rank="800"] {
+        -webkit-mask-image: url("../images/ranks/800.svg");
+        mask-image: url("../images/ranks/800.svg");
+    }
+    .rank[data-rank="900"] {
+        -webkit-mask-image: url("../images/ranks/900.svg");
+        mask-image: url("../images/ranks/900.svg");
+    }
+    .rank[data-rank="1000"] {
+        -webkit-mask-image: url("../images/ranks/1000.svg");
+        mask-image: url("../images/ranks/1000.svg");
+    }
+    .rank[data-rank="1100"] {
+        -webkit-mask-image: url("../images/ranks/1100.svg");
+        mask-image: url("../images/ranks/1100.svg");
+    }
+    .rank[data-rank="1200"] {
+        -webkit-mask-image: url("../images/ranks/1200.svg");
+        mask-image: url("../images/ranks/1200.svg");
+    }
+    .rank[data-rank="1300"] {
+        -webkit-mask-image: url("../images/ranks/1300.svg");
+        mask-image: url("../images/ranks/1300.svg");
+    }
+    .rank[data-rank="1400"] {
+        -webkit-mask-image: url("../images/ranks/1400.svg");
+        mask-image: url("../images/ranks/1400.svg");
+    }
+    .rank[data-rank="1500"] {
+        -webkit-mask-image: url("../images/ranks/1500.svg");
+        mask-image: url("../images/ranks/1500.svg");
+    }
+    .rank[data-rank="1600"] {
+        -webkit-mask-image: url("../images/ranks/1600.svg");
+        mask-image: url("../images/ranks/1600.svg");
+    }
+    .rank[data-rank="1700"] {
+        -webkit-mask-image: url("../images/ranks/1700.svg");
+        mask-image: url("../images/ranks/1700.svg");
+    }
+    .rank[data-rank="1800"] {
+        -webkit-mask-image: url("../images/ranks/1800.svg");
+        mask-image: url("../images/ranks/1800.svg");
+    }
+    .rank[data-rank="1900"] {
+        -webkit-mask-image: url("../images/ranks/1900.svg");
+        mask-image: url("../images/ranks/1900.svg");
+    }
+}

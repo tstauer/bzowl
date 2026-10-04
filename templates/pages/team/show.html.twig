@@ -56,7 +56,7 @@
                 </dd>
 
                 <dt>{{ 'common.label.rating'|trans }}</dt>
-                <dd>{{ team.score }}</dd>
+                <dd>{{ include('components/rating.html.twig', {score: team.score}) }}</dd>
 
                 <dt>{{ 'team.label.members'|trans }}</dt>
                 <dd>{{ team.memberCount }}</dd>
