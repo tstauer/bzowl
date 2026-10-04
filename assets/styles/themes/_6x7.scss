@@ -78,7 +78,9 @@
     --folder-link-active-color: #7dd3fc;
     --folder-link-hover-color: #0369a1;
 
-    // Tables — the caption sits on the light table surface, so it must use
-    // the dark on-surface text color, not the white --heading-color above.
+    // Tables — in the classic layout the caption sits on the light table
+    // surface, so it must use the dark on-surface text color, not the white
+    // --heading-color above. Stacked in narrow space (phones) it stands on the
+    // dark body and takes --heading-color (components/_tables.scss).
     --table-caption-color: #333;
 }

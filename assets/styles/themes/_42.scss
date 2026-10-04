@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 :root[data-theme="42"] {
     // Semantic color system (mixed theme: dark body, light components)
     --color-background: #323333;        // Dark body background
@@ -86,8 +88,10 @@
     --folder-link-active-color: #ffffff;
     --folder-link-hover-color: #a33311;
 
-    // Tables — the caption sits on the light table surface, so it must use
-    // the dark on-surface text color, not the white --heading-color above.
+    // Tables — in the classic layout the caption sits on the light table
+    // surface, so it must use the dark on-surface text color, not the white
+    // --heading-color above. Stacked in narrow space (phones) it stands on the
+    // dark body and takes --heading-color (components/_tables.scss).
     --table-caption-color: #333;
 
     // The thick orange line belongs to the gray nav bar itself (legacy motif),
@@ -105,5 +109,28 @@
 
     .nav {
         border-bottom: var(--nav-border-width, 4px) solid var(--nav-border-color);
+    }
+
+    // The brand takes the old logo banner's place: white on the dark body,
+    // and from md on in its own row above the gray bar, which keeps its full
+    // width. The brand row replaces most of the breathing room above the bar.
+    .site-brand {
+        color: var(--color-on-background);
+    }
+
+    // The burger sits on the dark body, not on the gray bar, so the bar's
+    // gray link color would fail contrast there.
+    .nav__toggle {
+        color: var(--color-on-background);
+    }
+
+    @include bp.md {
+        .site-header {
+            padding-block-start: var(--space-3);
+        }
+
+        .site-brand {
+            flex-basis: 100%;
+        }
     }
 }

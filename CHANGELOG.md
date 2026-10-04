@@ -158,6 +158,8 @@ read-only under `web/` during the transition.
   `Version20261003114450`). Legacy matches never recorded when they were
   entered, so they get the end of the match as their entry time (migration
   `Version20261003180442`).
+- A "Skip to content" link is the first stop for keyboard users: it shows
+  while focused and jumps past the header to the page content.
 
 ### Changed
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing
@@ -239,6 +241,16 @@ read-only under `web/` during the transition.
   screens and zoomed pages, the browser smoothed the PNG into a faint blur; the
   SVG keeps every line pixel sharp, and on screens with one screen pixel per CSS
   pixel it matches the PNG pixel for pixel.
+- The navigation has no "Home" entry anymore: the logo (the owl and "BZOWL") leads
+  home. Every theme shows it at the start of the header now; before, only daylight
+  did, so the other themes needed the entry.
+  On the home page the logo is marked as the current page for screen readers.
+- The menu labels, the menu's accessible name, and the greeting are translated
+  now.
+- On phones, table headings such as "Active teams" are readable in the dark
+  themes (42 and 6x7): they stand on the page background there, so they take the
+  page's heading color. In theme 42 the menu button on phones is white instead
+  of gray on the dark background.
 
 ### Removed
 - SVN, `register_globals` / `magic_quotes_gpc` assumptions, Smarty, and the

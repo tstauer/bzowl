@@ -105,7 +105,6 @@ stale compiled stylesheet and your changes appear to have no effect.
 
 | Hook | Content |
 |------|---------|
-| `.site-brand` | Owl mark + `common.label.site_name` wordmark, links home |
 | `.site-header__actions` | Header call to action: login button (logged out) or inbox link |
 | `.nav__icon` | Lucide icon per nav entry (`menu_item(label, route, permission, active_routes, icon, primary)`) |
 | `.nav__item--primary` | Entries a compact navigation keeps visible (daylight's tab bar) |
@@ -114,6 +113,10 @@ stale compiled stylesheet and your changes appear to have no effect.
 When a theme duplicates an element through these hooks (e.g. the login link),
 only one copy may be visible at a time — hide the other with `display: none`,
 which also removes it from the accessibility tree.
+
+The brand (`.site-brand`: the owl mark and the `common.label.site_name` wordmark)
+is not a hook: every theme shows it, because it is the way home and the navigation
+has no "Home" entry. A theme may restyle it but must keep it visible.
 
 ## Checklist
 

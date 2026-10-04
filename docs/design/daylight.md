@@ -67,11 +67,12 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - **Atkinson Hyperlegible Next** (variable, `wght` 200–800, normal and italic) for
   everything; **Atkinson Hyperlegible Mono** for compared numbers.
 - Self-hosted in `assets/fonts/` (SIL OFL 1.1), so the CSP needs no change.
-- The header navigation keeps a fixed 16 px so seven entries fit one row from `lg`.
+- The header navigation keeps a fixed 16 px so six entries fit one row from `lg`.
 
 ## Mobile
 
-- Header band: logo and Log in (tangerine), signed in: inbox and avatar.
+- Header band: logo and Login (tangerine), signed in: inbox and avatar. The logo is
+  the way home; the navigation has no "Home" entry.
 - Below `lg` a bottom tab bar with icon and label; the active entry has a tangerine
   bar and bold label. At most five slots — the fifth ("Menu") opens the rest.
 - Buttons stand at the end of a form; no sticky action bar above the tab bar.

@@ -11,6 +11,12 @@ test('Burger menu toggles the navigation on mobile viewports', async ({ page }) 
   await expect(menu).toBeHidden();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
+  // The brand is the way home in every theme; the menu has no "Home" entry.
+  await expect(page.locator('.site-brand')).toBeVisible();
+  await expect(page.locator('.site-brand')).toHaveAttribute('href', '/');
+  await expect(page.locator('.site-brand')).toHaveAttribute('aria-current', 'page');
+  await expect(menu.getByRole('link', { name: 'Home' })).toHaveCount(0);
+
   await toggle.click();
   await expect(menu).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -23,6 +29,25 @@ test('Burger menu toggles the navigation on mobile viewports', async ({ page }) 
   await expect(page.locator('.site-footer #theme-switcher')).toBeAttached();
 });
 
+test('The skip link is the first focus stop and jumps past the header', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/news');
+
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  // Hidden until focused: a 1px box, clipped.
+  expect((await skip.boundingBox())?.width).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  expect((await skip.boundingBox())?.width).toBeGreaterThan(40);
+
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#content$/);
+  // The next Tab lands in the content, not on the brand or the menu.
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.closest('#content') !== null)).toBe(true);
+});
+
 test('Navigation is always visible without a burger toggle on desktop viewports', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
@@ -30,9 +55,15 @@ test('Navigation is always visible without a burger toggle on desktop viewports'
   await expect(page.locator('.nav__toggle')).toBeHidden();
   await expect(page.locator('#main-navigation-menu')).toBeVisible();
   await expect(page.locator('#theme-switcher')).toBeVisible();
+  await expect(page.locator('.site-brand')).toBeVisible();
+  await expect(page.locator('#main-navigation-menu').getByRole('link', { name: 'Home' })).toHaveCount(0);
 
   // The header band must not cause horizontal overflow
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Only the home page marks the brand as the current page.
+  await page.goto('/news');
+  await expect(page.locator('.site-brand')).not.toHaveAttribute('aria-current');
 });
 
 // Daylight replaces the burger with a bottom tab bar below lg (1024px): the
@@ -60,14 +91,17 @@ test.describe('daylight theme navigation', () => {
 
     const menu = page.locator('#main-navigation-menu');
     await expect(menu.getByRole('link', { name: 'Teams' })).toBeVisible();
-    await expect(menu.getByRole('link', { name: 'Home' })).toBeHidden();
     await expect(page.locator('.site-header__login')).toBeVisible();
+    // The logo in the header band is the way home; there is no "Home" entry.
+    await expect(page.locator('.site-brand')).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Home' })).toHaveCount(0);
 
     const toggle = page.locator('.nav__toggle');
     await expect(toggle).toBeVisible();
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(menu.getByRole('link', { name: 'Home' })).toBeVisible();
+    await expect(menu).toHaveClass(/is-open/);
+    await expect(menu.getByRole('link', { name: 'News' })).toBeVisible();
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -89,7 +123,8 @@ test.describe('daylight theme navigation', () => {
 
     await expect(page.locator('.nav__toggle')).toBeHidden();
     await expect(page.locator('.site-header__actions')).toBeHidden();
-    await expect(page.locator('#main-navigation-menu').getByRole('link', { name: 'Home' })).toBeVisible();
+    await expect(page.locator('#main-navigation-menu').getByRole('link', { name: 'News' })).toBeVisible();
+    await expect(page.locator('#main-navigation-menu').getByRole('link', { name: 'Home' })).toHaveCount(0);
     await expect(page.locator('.nav__user--login')).toBeVisible();
     expect(await noHorizontalOverflow(page)).toBe(true);
   });

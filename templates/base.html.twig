@@ -22,11 +22,18 @@
 {# Logged-in players send a presence heartbeat while the tab is visible ("Online now"). #}
 <body{% if app.user %} data-controller="presence" data-presence-url-value="{{ path('app_presence_ping') }}"{% endif %}>
 {% block body %}
+    {# First stop for keyboard users: it skips the header and its links, and
+       only shows while it has focus. #}
+    <a class="skip-link btn btn--primary" href="#content">{{ 'common.action.skip_to_content'|trans }}</a>
+
     <header class="site-header" data-controller="nav">
         <div class="container site-header__inner">
-            {# Brand and header actions are hidden by default; themes that carry a
-               wordmark and a header call to action (daylight) reveal them. #}
-            <a class="site-brand" href="{{ path('app_home') }}">
+            {# The brand is the way home in every theme, so the navigation has no
+               "Home" entry. On the home page the brand carries aria-current, as
+               the menu entries do on theirs. Header actions are hidden by
+               default; themes with a header call to action (daylight) reveal them. #}
+            <a class="site-brand" href="{{ path('app_home') }}"
+               {%- if app.request.attributes.get('_route') == 'app_home' %} aria-current="page"{% endif %}>
                 <img class="site-brand__mark" src="{{ asset('images/owl-favicon.svg') }}" alt="" width="32" height="32">
                 <span class="site-brand__name">{{ 'common.label.site_name'|trans }}</span>
             </a>
@@ -43,19 +50,18 @@
             {% block navigation %}
             {% import 'macros/menu.html.twig' as nav %}
 
-            <nav class="nav nav--mobile-collapse" aria-label="Main navigation">
+            <nav class="nav nav--mobile-collapse" aria-label="{{ 'common.label.main_navigation'|trans }}">
                 <ul id="main-navigation-menu" data-nav-target="menu">
-                    {{ nav.menu_item('Home', 'app_home', null, [], 'house') }}
-                    {{ nav.menu_item('News', 'app_news_list', null, ['app_news_show', 'app_news_add', 'app_news_edit', 'app_news_delete'], 'newspaper', true) }}
-                    {{ nav.menu_item('PM', 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value, ['app_message_folder', 'app_message_show', 'app_message_create', 'app_message_reply', 'app_message_delete'], 'mail') }}
-                    {{ nav.menu_item('Teams', 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value, ['app_team_show', 'app_team_create', 'app_team_edit', 'app_team_deactivate', 'app_team_delete', 'app_team_join', 'app_team_leave', 'app_team_reactivate'], 'users', true) }}
-                    {{ nav.menu_item('Matches', 'app_match_list', enum('App\\Enum\\PermissionEnum').MATCH_VIEW.value, ['app_match_show', 'app_match_create', 'app_match_edit', 'app_match_delete'], 'swords', true) }}
-                    {{ nav.menu_item('Players', 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value, ['app_user_show', 'app_user_edit', 'app_user_delete'], 'user', true) }}
-                    {{ nav.menu_item('Server Tracker', 'app_server_list', enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value, ['app_server_list_add', 'app_server_list_edit', 'app_server_list_delete'], 'server') }}
+                    {{ nav.menu_item('news.title.list'|trans, 'app_news_list', null, ['app_news_show', 'app_news_add', 'app_news_edit', 'app_news_delete'], 'newspaper', true) }}
+                    {{ nav.menu_item('message.title.list'|trans, 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value, ['app_message_folder', 'app_message_show', 'app_message_create', 'app_message_reply', 'app_message_delete'], 'mail') }}
+                    {{ nav.menu_item('team.title.list'|trans, 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value, ['app_team_show', 'app_team_create', 'app_team_edit', 'app_team_deactivate', 'app_team_delete', 'app_team_join', 'app_team_leave', 'app_team_reactivate'], 'users', true) }}
+                    {{ nav.menu_item('match.title.list'|trans, 'app_match_list', enum('App\\Enum\\PermissionEnum').MATCH_VIEW.value, ['app_match_show', 'app_match_create', 'app_match_edit', 'app_match_delete'], 'swords', true) }}
+                    {{ nav.menu_item('player.title.list'|trans, 'app_user_list', enum('App\\Enum\\PermissionEnum').USER_VIEW.value, ['app_user_show', 'app_user_edit', 'app_user_delete'], 'user', true) }}
+                    {{ nav.menu_item('server.title.tracker'|trans, 'app_server_list', enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value, ['app_server_list_add', 'app_server_list_edit', 'app_server_list_delete'], 'server') }}
                     {% block login %}
                         <li class="nav__user">
                             {% if app.user %}
-                                Hello {{ app.user.userIdentifier }}! (<a href="{{ path('app_logout') }}">{{ 'auth.action.logout'|trans }}</a>)
+                                {{ 'auth.label.greeting'|trans({username: app.user.userIdentifier}) }} (<a href="{{ path('app_logout') }}">{{ 'auth.action.logout'|trans }}</a>)
                             {% else %}
                                 <a href="{{ path('app_login') }}" class="nav__user--login">
                                     {{ ux_icon('lucide:log-in', {ariaHidden: 'true', height: '20', width: '20'}) }}
@@ -86,7 +92,7 @@
     </header>
 
     <div class="container site-content">
-        <main>
+        <main id="content">
             {% block content %}{% endblock %}
         </main>
     </div>

@@ -1,14 +1,56 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// Theme hooks in the header markup, hidden by default: a wordmark, header
-// actions (login call to action / inbox), a visible label on the burger
-// toggle, and nav icons. Themes that use them (daylight) reveal them; every
-// other theme renders exactly as before.
-.site-brand,
+// Theme hooks in the header markup, hidden by default: header actions (login
+// call to action / inbox), a visible label on the burger toggle, and nav
+// icons. Themes that use them (daylight) reveal them.
 .site-header__actions,
 .nav__toggle-label,
 .nav .nav__icon {
     display: none;
+}
+
+// The brand (owl and site name) is the way home in every theme: the
+// navigation has no "Home" entry. Themes may restyle it (daylight sets it on
+// its header band).
+.site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    color: var(--nav-link-color, var(--text-color));
+    font-size: var(--text-lg);
+    font-weight: var(--font-bold);
+    text-decoration: none;
+}
+
+// The brown owl sits on a white disc, so it reads on light and dark headers.
+.site-brand__mark {
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    padding: 2px;
+    background: #ffffff;
+    border-radius: 50%;
+}
+
+// Skip link: the page's first focus stop. Hidden until focused, then it
+// shows as a primary button in the top start corner, above fixed bars
+// (daylight's tab bar and menu sheet).
+.skip-link {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    z-index: calc(var(--z-sticky, 1020) + 10);
+
+    &:not(:focus) {
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
 }
 
 // Site header: full-width chrome band containing the nav.
@@ -33,9 +75,13 @@
     align-items: center;
     gap: var(--space-3);
 
-    // Mobile (base): the burger toggle leads the row; the nav wraps onto
-    // its own full-width row below it.
+    // Mobile (base): the brand leads the row and the burger toggle sits at
+    // its end; the nav wraps onto its own full-width row below them.
     padding-block: var(--space-2);
+
+    .site-brand {
+        margin-inline-end: auto;
+    }
 
     .nav__toggle {
         order: 1;
@@ -51,6 +97,10 @@
     // natural flex basis, and the nav's own padding back.
     @include bp.md {
         padding-block: 0;
+
+        .site-brand {
+            margin-inline-end: 0;
+        }
 
         .nav__toggle {
             order: 0;

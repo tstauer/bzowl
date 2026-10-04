@@ -118,11 +118,19 @@
         background-color: transparent;
 
         // The caption becomes a plain section heading above the
-        // stacked row cards — no band, no divider.
+        // stacked row cards — no band, no divider. It then stands on the
+        // page background, not on the table surface, so it takes the page's
+        // heading color (light on dark themes). Inside a card it stays on
+        // the card surface and keeps the caption color.
         caption {
             padding-inline: 0;
+            color: var(--heading-color, var(--color-on-background, var(--text-color)));
             background-color: transparent;
             border-bottom: none;
+
+            .card & {
+                color: var(--table-caption-color, var(--heading-color, var(--color-on-surface, var(--text-color))));
+            }
         }
 
         thead {
@@ -198,6 +206,7 @@
 
             caption {
                 padding-inline: var(--space-4);
+                color: var(--table-caption-color, var(--heading-color, var(--color-on-surface, var(--text-color))));
                 background-color: var(--table-caption-bg, var(--card-bg, var(--color-surface, white)));
                 border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
             }

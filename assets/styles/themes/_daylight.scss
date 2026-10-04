@@ -479,10 +479,10 @@
     }
 
     // ---- Phones and tablets: tab bar in thumb reach ------------------------
-    // Deliberate deviation from the md convention: seven entries, the user
-    // entry, and the wordmark need ~1000px in one row, so the header nav only
-    // starts at lg; below, a bottom tab bar carries the primary entries and
-    // the toggle ("Menu") opens everything else as a sheet.
+    // Deliberate deviation from the md convention: six entries, the user
+    // entry, and the wordmark do not fit one row below lg, so the header nav
+    // only starts at lg; below, a bottom tab bar carries the primary entries
+    // and the toggle ("Menu") opens everything else as a sheet.
 
     body {
         padding-block-end: calc(4rem + env(safe-area-inset-bottom));
@@ -750,7 +750,7 @@
                 min-height: 0;
                 padding: 0 var(--space-3);
                 color: #ffffff;
-                // Fixed, not --text-base: the band must fit seven entries from
+                // Fixed, not --text-base: the band must fit six entries from
                 // lg on (bold white on ultramarine stays legible at 16px).
                 font-size: 1rem;
 
