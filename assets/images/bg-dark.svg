@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="5" height="800" viewBox="0 0 5 800">
+    <!-- Vector redraw of bg-dark.png: a vertical fade from #2E2E2E at the top through black at
+         the middle and back to #2E2E2E at the bottom, tiled as the fixed body background of the
+         "42" and "6x7" themes. The PNG quantises the ramp into 8-bit rows with a ±1 dither
+         wobble; the gradient renders the same ramp smoothly, and the tile keeps the original
+         5×800 size so it repeats at the same pitch and stays seamless at the edges (both ends
+         of the ramp are #2E2E2E). The PNG's left and right columns sit at alpha 237/255, which
+         lets a hint of the page background colour through every 5 px; painting the full tile at
+         fill-opacity 0.9294 and then the opaque centre columns reproduces that column-for-column. -->
+    <defs>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2E2E2E"/>
+            <stop offset="0.5" stop-color="#000000"/>
+            <stop offset="1" stop-color="#2E2E2E"/>
+        </linearGradient>
+    </defs>
+    <rect width="5" height="800" fill="url(#fade)" fill-opacity="0.9294"/>
+    <rect x="1" width="3" height="800" fill="url(#fade)"/>
+</svg>

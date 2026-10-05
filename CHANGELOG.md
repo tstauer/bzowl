@@ -247,6 +247,11 @@ read-only under `web/` during the transition.
   screens and zoomed pages, the browser smoothed the PNG into a faint blur; the
   SVG keeps every line pixel sharp, and on screens with one screen pixel per CSS
   pixel it matches the PNG pixel for pixel.
+- The vertical body fade of the "42" and "6x7" themes is an SVG gradient now
+  (`assets/images/bg-dark.svg`) instead of the PNG. The redraw reproduces the
+  original ramp (#2E2E2E at the top, black in the middle, and back) including
+  its slightly transparent edge columns; a pixel diff of the theme shots against
+  the PNG version stays within 3/255 per channel, so the pages look unchanged.
 - The navigation has no "Home" entry anymore: the logo (the owl and "BZOWL") leads
   home. Every theme shows it at the start of the header now; before, only daylight
   did, so the other themes needed the entry.
