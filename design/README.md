@@ -1,42 +1,42 @@
-# Design: Referenz-Entwurf
+# Design: reference mockup
 
-Hier liegt der **Referenz-Entwurf** des übernommenen Design-Systems **Daylight**:
-Beispielseiten, Spezimen und Renderings, erzeugt aus einem gemeinsamen Markup. Er zeigt
-den Zielzustand – die App ist noch nicht überall so weit.
+This is the **reference mockup** of the adopted design system **Daylight**: example
+pages, a specimen and renders, generated from shared markup. It shows the target state;
+the app is not there everywhere yet.
 
-| Was | Wo |
+| What | Where |
 |---|---|
-| Verbindliche Regeln (Farben, Typografie, Aktionen, Datum …) | [`docs/design/daylight.md`](../docs/design/daylight.md) |
-| Umsetzung in der App | `assets/styles/themes/_daylight.scss` (Theme `daylight`) |
-| Entwurf, Entscheidungen, Review | [`daylight/README.md`](daylight/README.md), [`daylight/REVIEW.md`](daylight/REVIEW.md) |
+| Binding rules (colours, typography, actions, dates …) | [`docs/design/daylight.md`](../docs/design/daylight.md) |
+| Implementation in the app | `assets/styles/themes/_daylight.scss` (theme `daylight`) |
+| Mockup, decisions, review | [`daylight/README.md`](daylight/README.md), [`daylight/REVIEW.md`](daylight/REVIEW.md) |
 
-Gibt es einen Widerspruch zwischen Entwurf und Regeln, gelten die Regeln; der Entwurf
-wird nachgezogen.
+If the mockup and the rules contradict each other, the rules apply, and the mockup is
+brought in line.
 
-## Aufbau
+## Layout
 
 ```
 design/
   _tools/
-    build.py     Generator: gemeinsames Markup → daylight/pages/*.html + Spezimen
-    data.py      Demo-Daten (Stichzeitpunkt So 27 Sep 2026, abends)
-    base.css     gemeinsame Struktur + A11y-Grundlagen (wird kopiert)
-    menu.js      Navigations-Disclosure
-    shots.mjs    Renderings via Playwright-Container
-    contrast.py  WCAG-Kontraste für die Spezimen-Tabelle
-    icons/       Lucide-Icons (dieselbe Bibliothek wie in der App)
+    build.py     generator: shared markup → daylight/pages/*.html + specimen
+    data.py      demo data (reference time Sun 27 Sep 2026, evening)
+    base.css     shared structure + accessibility basics (copied)
+    menu.js      navigation disclosure
+    shots.mjs    renders via the Playwright container
+    contrast.py  WCAG contrasts for the specimen table
+    icons/       Lucide icons (the same library as in the app)
   daylight/
-    system.json  Palette, Texte, Prinzipien
+    system.json  palette, texts, principles
     css/system.css
     README.md  REVIEW.md
 ```
 
-Im Repo liegen nur die Quellen. Erzeugt und von Git ignoriert werden
-`daylight/index.html` (Spezimen), `daylight/pages/`, `daylight/css/base.css`,
+Only the sources are in the repository. Generated and ignored by Git are
+`daylight/index.html` (specimen), `daylight/pages/`, `daylight/css/base.css`,
 `daylight/css/specimen-swatches.css`,
-`daylight/fonts/` (Kopie von `assets/fonts/`), `daylight/js/` und `daylight/shots/`.
+`daylight/fonts/` (a copy of `assets/fonts/`), `daylight/js/` and `daylight/shots/`.
 
-Erzeugen:
+Generate:
 
 ```bash
 python3 design/_tools/build.py
@@ -46,34 +46,33 @@ python3 design/_tools/build.py
 docker compose exec -T playwright node design/_tools/shots.mjs
 ```
 
-Danach `design/daylight/index.html` im Browser öffnen; Renderings liegen unter
-`design/daylight/shots/{mobile,desktop}/` (iPhone 14 @2x und 1280 px).
+Then open `design/daylight/index.html` in a browser; the renders are in
+`design/daylight/shots/{mobile,desktop}/` (iPhone 14 @2x and 1280 px).
 
-## Markup-Vorschläge: Stand in der App
+## Markup proposals: state in the app
 
-Die Beispielseiten nutzen ein verbessertes Markup. Diese Punkte gelten für alle Themes;
-das Theme allein kann sie nicht herstellen.
+The example pages use improved markup. These points apply to every theme; a theme alone
+cannot produce them.
 
-| # | Vorschlag | Stand |
+| # | Proposal | State |
 |---|---|---|
-| 1 | Login als Button im Kopf, mobil immer sichtbar; eingeloggt Posteingang + Avatar | erledigt (Daylight) |
-| 2 | Fünf Hauptpunkte; „Home“ ist das Logo, „PM“ im Kontobereich; CMS-Seiten im Footer | offen |
-| 3 | Footer mit Liga-Links, Theme-Auswahl, „Signed in as … · Log out“ | offen |
-| 4 | Brotkrumen statt „← Back to …“, Aktionen im Seitenkopf | erledigt |
-| 5 | Teams-Rangliste mit Rangspalte, Rang-Abzeichen, mobil als echte Tabelle | offen |
-| 6 | „Online now“ oben auf der Spielerseite (Website und Game-Server) | teilweise (nur Website) |
-| 7 | Match-Seite: Ergebnis als Satz, Scoreboard, Aufstellungen mit Wertungsänderung | offen |
-| 8 | Match-Formular: Fieldsets, Typ als Auswahlkarten, Teamfarbe als Radio-Gruppe, Spieler per Picker (Mitglieder des Teams zuerst), Fehlerzusammenfassung | offen |
-| 9 | Nachrichten: Ungelesen in Worten, Empfänger als Chips, Thread | teilweise |
-| 13 | Formular „New message“ / „Reply“: ein Feld „To“ für Spieler und Teams (Vorschläge gruppiert), Einstieg „Send message“ auf Spieler- und Teamseite | erledigt (Picker, Einstiege, Antwort mit Original; Karten-Layout der App bleibt) |
-| 10 | Startseite aus CMS-Blöcken mit Widgets | offen (fester Hero ist drin) |
-| 11 | Seitenkopf mit `<h1>` und Einleitung auf jeder Liste (Teams, Matches, Players) | offen – heute fehlt dort das `<h1>` |
-| 12 | Ein Datumsformat (Tag zuerst) über einen gemeinsamen Twig-Filter | erledigt (`time_tag()`, Anzeige in der Zeitzone des Betrachters, UTC±n) |
+| 1 | Login as a button in the header, always visible on phones; when logged in, inbox + avatar | done (Daylight) |
+| 2 | Five main entries; "Home" is the logo, "PM" in the account area; CMS pages in the footer | open |
+| 3 | Footer with league links, theme picker, "Signed in as … · Log out" | open |
+| 4 | Breadcrumbs instead of "← Back to …", actions in the page head | done |
+| 5 | Team table with a rank column, rank images, a real table on phones | partly (rank images next to the rating) |
+| 6 | "Online now" at the top of the players page (website and game servers) | partly (website only) |
+| 7 | Match page: result as a sentence, scoreboard, line-ups with rating changes | open |
+| 8 | Match form: fieldsets, type as choice cards, team colour as a radio group, players by picker (team members first), error summary | open |
+| 9 | Messages: unread in words, recipients as chips, thread | partly |
+| 13 | "New message" / "Reply" form: one "To" field for players and teams (suggestions grouped), "Send message" entry on the player and team pages | done (picker, entry points, reply with the original; the app's card layout stays) |
+| 10 | Home page from CMS blocks with widgets | open (a fixed hero is in) |
+| 11 | Page head with `<h1>` and an introduction on every list (Teams, Matches, Players) | open; today the `<h1>` is missing there |
+| 12 | One date format (day first) through a shared Twig filter | done (`time_tag()`, shown in the viewer's time zone, UTC±n) |
 
-## Herkunft
+## Origin
 
-Daylight wurde aus mehreren Vorschlägen gewählt. Übernommen aus den übrigen
-Entwürfen: Tab-Leiste bis 1024 px, „Menu“ als fünfter Tab, Rang-Bilder unter
-`assets/images/ranks/`.
+Daylight was chosen from several proposals. Taken over from the other mockups: the tab
+bar up to 1024 px, "Menu" as the fifth tab, the rank images in `assets/images/ranks/`.
 
-Schriften: SIL Open Font License 1.1 (Lizenztexte in `assets/fonts/`), Icons: ISC (Lucide).
+Fonts: SIL Open Font License 1.1 (licence texts in `assets/fonts/`); icons: ISC (Lucide).

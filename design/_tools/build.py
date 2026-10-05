@@ -964,18 +964,18 @@ def page_match3(s):
 
 PAGES = [page_home, page_teams, page_players, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Startseite (CMS-Blöcke)', 'teams': 'Teams / Rangliste', 'players': 'Spieler + Online',
-    'match': 'Match-Detail', 'match-create': 'Match eintragen (Formular)', 'messages': 'Posteingang',
-    'message': 'Einzelne Nachricht', 'message-compose': 'Neue Nachricht („To“ offen, gruppiert)',
-    'message-reply': 'Antworten (Empfänger vorbelegt)', 'news': 'News',
-    'match-3': 'Match mit 3 Teams',
-    'match-referee': 'Match-Detail als Referee (Bearbeiten)',
-    'match-admin': 'Match-Detail als Admin (Bearbeiten, Löschen)',
+    'home': 'Home page (CMS blocks)', 'teams': 'Teams / league table', 'players': 'Players + online',
+    'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
+    'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
+    'message-reply': 'Reply (recipients filled in)', 'news': 'News',
+    'match-3': 'Match with 3 teams',
+    'match-referee': 'Match detail as referee (edit)',
+    'match-admin': 'Match detail as admin (edit, delete)',
 }
 
 
 # --------------------------------------------------------------------------
-# Specimen (design-system overview, German — it is for the reviewer)
+# Specimen (design-system overview for the reviewer)
 # --------------------------------------------------------------------------
 
 def specimen(s: dict) -> str:
@@ -988,14 +988,14 @@ def specimen(s: dict) -> str:
     for fg, bg, label, kind in s['contrast']:
         r = ratio(pal[fg]['hex'], pal[bg]['hex'])
         g = grade(r, kind)
-        rows += (f'<tr><td>{e(label)}</td><td><code>{pal[fg]["name"]}</code> auf <code>{pal[bg]["name"]}</code></td>'
-                 f'<td class="num">{r:.2f}:1</td><td>{g}{" (Text)" if kind == "text" else " (UI)" if kind == "ui" else " (groß)"}</td></tr>')
+        rows += (f'<tr><td>{e(label)}</td><td><code>{pal[fg]["name"]}</code> on <code>{pal[bg]["name"]}</code></td>'
+                 f'<td class="num">{r:.2f}:1</td><td>{g}{" (Text)" if kind == "text" else " (UI)" if kind == "ui" else " (large)"}</td></tr>')
     fonts = ''.join(f'<li><strong>{e(f["family"])}</strong> — {e(f["role"])} <span class="muted">({e(f["axes"])})</span></li>' for f in s['fonts'])
     principles = ''.join(f'<li>{p}</li>' for p in s['principles'])
     idea = ''.join(f'<p>{p}</p>' for p in s['idea'])
     pages = ''.join(
         f'<li class="ds-page"><a href="pages/{k}.html">{e(v)}</a> '
-        f'<span class="muted">· Shots: <a href="shots/mobile/{k}.png">mobil</a> / <a href="shots/desktop/{k}.png">Desktop</a></span></li>'
+        f'<span class="muted">· Shots: <a href="shots/mobile/{k}.png">mobile</a> / <a href="shots/desktop/{k}.png">Desktop</a></span></li>'
         for k, v in PAGE_TITLES.items() if (ROOT / s['id'] / 'pages' / f'{k}.html').exists())
     tiers = ''.join(f'<li>{tier_badge(r, rated)}<span>{e(d.tier_of(r, rated)[2])}</span></li>'
                     for r, rated in [(1260, True), (1225, True), (1190, True), (1150, True), (1200, False)])
@@ -1007,11 +1007,11 @@ def specimen(s: dict) -> str:
     (ROOT / s['id'] / 'css' / 'specimen-swatches.css').write_text(swatch_css + '\n')
 
     return f'''<!DOCTYPE html>
-<html lang="de" data-theme="{s.get("theme_attr", s["id"])}" data-variant="{s["id"]}">
+<html lang="en" data-theme="{s.get("theme_attr", s["id"])}" data-variant="{s["id"]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(s["name"])} · Design-System</title>
+<title>{e(s["name"])} · Design system</title>
 <link rel="stylesheet" href="css/system.css">
 <link rel="stylesheet" href="css/specimen-swatches.css">
 <script src="js/menu.js" defer></script>
@@ -1020,31 +1020,31 @@ def specimen(s: dict) -> str:
 {header(None, None).replace('href="home.html"', 'href="pages/home.html"').replace('href="teams.html"', 'href="pages/teams.html"').replace('href="news.html"', 'href="pages/news.html"').replace('href="match.html"', 'href="pages/match.html"').replace('href="players.html', 'href="pages/players.html')}
 <main id="main" class="site-main ds">
 <header class="page-head">
-  <p class="page-head__kicker">Design-System-Vorschlag · Theme <code>{s["theme_value"]}</code></p>
+  <p class="page-head__kicker">Design system · theme <code>{s["theme_value"]}</code></p>
   <h1 class="page-head__title">{e(s["name"])}</h1>
   <p class="page-head__lede">{s["tagline"]}</p>
 </header>
 
-<section class="ds-section"><h2 class="section-title">Idee</h2><div class="cms-text">{idea}</div>
-<h3>Prinzipien</h3><ol class="ds-principles">{principles}</ol></section>
+<section class="ds-section"><h2 class="section-title">Idea</h2><div class="cms-text">{idea}</div>
+<h3>Principles</h3><ol class="ds-principles">{principles}</ol></section>
 
-<section class="ds-section"><h2 class="section-title">Beispielseiten</h2><ul class="ds-pages">{pages}</ul></section>
+<section class="ds-section"><h2 class="section-title">Example pages</h2><ul class="ds-pages">{pages}</ul></section>
 
-<section class="ds-section"><h2 class="section-title">Farbe</h2><ul class="ds-swatches">{swatches}</ul>
-<h3>Kontraste (berechnet, WCAG 2.2)</h3>
-<div class="table-wrap"><table class="data-table ds-contrast"><thead><tr><th scope="col">Verwendung</th><th scope="col">Paar</th><th scope="col" class="col-num">Kontrast</th><th scope="col">Stufe</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="ds-section"><h2 class="section-title">Colour</h2><ul class="ds-swatches">{swatches}</ul>
+<h3>Contrasts (calculated, WCAG 2.2)</h3>
+<div class="table-wrap"><table class="data-table ds-contrast"><thead><tr><th scope="col">Use</th><th scope="col">Pair</th><th scope="col" class="col-num">Contrast</th><th scope="col">Level</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 
-<section class="ds-section"><h2 class="section-title">Typografie</h2><ul class="ds-fonts">{fonts}</ul>
+<section class="ds-section"><h2 class="section-title">Typography</h2><ul class="ds-fonts">{fonts}</ul>
 <div class="ds-type">
   <p class="ds-type__label">Display / Hero</p><p class="cms-hero__title">Welcome to Owl League</p>
   <p class="ds-type__label">H1</p><p class="page-head__title">Wilkinson, Swift and Fadel</p>
   <p class="ds-type__label">H2</p><p class="section-title">Online now</p>
-  <p class="ds-type__label">Fließtext</p><p>Every official match moves the rating of both teams. Łukasz, Ştefan, Zoë und Løkke haben alle ihre Umlaute und Sonderzeichen.</p>
-  <p class="ds-type__label">Zahlen (tabellarisch)</p><p class="ds-numbers num">1260 1259 1244 1237 −7 +14 ±0</p>
+  <p class="ds-type__label">Body text</p><p>Every official match moves the rating of both teams. Łukasz, Ştefan, Zoë and Løkke all keep their diacritics.</p>
+  <p class="ds-type__label">Numbers (tabular)</p><p class="ds-numbers num">1260 1259 1244 1237 −7 +14 ±0</p>
   <p class="ds-type__label">Score</p><p class="side__score">5</p>
 </div></section>
 
-<section class="ds-section"><h2 class="section-title">Komponenten</h2>
+<section class="ds-section"><h2 class="section-title">Components</h2>
 <h3>Buttons</h3>
 <div class="ds-row">
   <a class="btn btn--cta" href="#">{icon("log-in", "btn__icon")}<span>Log in</span></a>
@@ -1053,44 +1053,44 @@ def specimen(s: dict) -> str:
   <button class="btn btn--quiet" type="button">Cancel</button>
   <button class="btn btn--danger" type="button">Delete team</button>
   <button class="btn btn--primary" type="button" disabled>Disabled</button>
-  <button class="btn btn--primary is-focus-demo" type="button">Fokus</button>
+  <button class="btn btn--primary is-focus-demo" type="button">Focus</button>
 </div>
-<h3>Links &amp; Fokus</h3>
-<p>Ein <a href="#">normaler Link</a> im Text, ein <a href="#" class="is-focus-demo">fokussierter Link</a>.</p>
-<h3>Tags, Deltas, Zähler</h3>
+<h3>Links &amp; focus</h3>
+<p>A <a href="#">normal link</a> in text, a <a href="#" class="is-focus-demo">focused link</a>.</p>
+<h3>Tags, deltas, counters</h3>
 <div class="ds-row">{type_tag("official")} {type_tag("fun")} {delta(1246, 1260)} {delta(1258, 1244)} {delta(1200, 1200)} <span class="count">2</span> <span class="count count--neutral">8</span></div>
-<h3>{"Rang-Bilder" if "rank_images" in FEAT else "Rang-Abzeichen"}</h3>
+<h3>{"Rank images" if "rank_images" in FEAT else "Rank badges"}</h3>
 <ul class="legend__list">{tiers}</ul>
-<h3>Hinweise</h3>
+<h3>Notices</h3>
 <div class="ds-stack">
   <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">Info</p><p>Season 12 starts on 3 October.</p></div></div>
   <div class="alert alert--success">{icon("circle-check", "alert__icon")}<div class="alert__body"><p class="alert__title">Saved</p><p>The match result has been saved and ratings were updated.</p></div></div>
   <div class="alert alert--warning">{icon("triangle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">Heads up</p><p>This invitation expires in 2 days.</p></div></div>
   <div class="alert alert--error">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">Could not save</p><p>Choose a team other than team 1.</p></div></div>
 </div>
-<h3>Formular</h3>
+<h3>Form</h3>
 <div class="ds-form">
   <div class="field"><label class="field__label" for="ds1">Team name</label><input class="input" id="ds1" value="Night Owls"><p class="field__hint">Up to 30 characters.</p></div>
   <div class="field has-error"><label class="field__label" for="ds2">Score</label><input class="input input--num" id="ds2" value="abc" aria-invalid="true" aria-describedby="ds2e"><p class="field__error" id="ds2e">{icon("circle-alert", "field__error-icon")}Enter a whole number.</p></div>
-  <div class="field"><label class="field__label" for="ds5">Location <span class="field__optional">optional</span></label><input class="input" id="ds5" value=""><p class="field__hint">Pflichtfelder bleiben unmarkiert (und tragen <code>required</code>); nur optionale Felder sagen „optional“.</p></div>
+  <div class="field"><label class="field__label" for="ds5">Location <span class="field__optional">optional</span></label><input class="input" id="ds5" value=""><p class="field__hint">Required fields stay unmarked (and carry <code>required</code>); only optional fields say “optional”.</p></div>
   <div class="field"><label class="field__label" for="ds3">Duration</label><select class="select" id="ds3"><option>30 minutes</option></select></div>
-  <div class="field"><label class="field__label" for="ds4">Fokus-Zustand</label><input class="input is-focus-demo" id="ds4" value="focused"></div>
+  <div class="field"><label class="field__label" for="ds4">Focus state</label><input class="input is-focus-demo" id="ds4" value="focused"></div>
 </div>
-<h3>Auswahl von Spielern und Teams (Picker)</h3>
-<p>Ein Widget für Empfänger einer Nachricht („To“: Spieler und Teams in einem Feld, Vorschläge gruppiert) und Teilnehmer eines Matches (nur Spieler). Tom-Select-Markup. Suche ab 1 Zeichen: exakter Treffer, dann Anfang, dann „enthält“ – je Gruppe.</p>
+<h3>Choosing players and teams (picker)</h3>
+<p>One widget for the recipients of a message (“To”: players and teams in one field, suggestions grouped) and the participants of a match (players only). Tom Select markup. Search from 1 character: exact match, then prefix, then “contains”, per group.</p>
 <div class="ds-pickers">
-  <div><p class="ds-type__label">Leer</p>{picker("dsp1", "Players", hint=PLAYER_HINT)}</div>
-  <div><p class="ds-type__label">Befüllt</p>{picker("dsp2", "Players", ["candido.herzog", "vhackett", "Zoë_K"], hint=PLAYER_HINT)}</div>
-  <div><p class="ds-type__label">Offen mit Treffern („k“)</p>{picker("dsp3", "Players", ["Løkke"], query="k", groups=[(None, picker_search("k", exclude=["Løkke"])[:4])])}</div>
-  <div><p class="ds-type__label">Offen mit Gruppen (Match, Team gewählt, Feld leer)</p>{picker("dsp4", "Players", ["candido.herzog"], groups=[("Members of Treutel-Olson", ["player", "tankgirl", "vhackett"])], status="Type a callsign to find other players.")}</div>
-  <div><p class="ds-type__label">Sucht</p>{picker("dsp5", "Players", query="bli", status="Searching…")}</div>
-  <div><p class="ds-type__label">Keine Treffer</p>{picker("dsp6", "Players", query="xq", status="No player matches “xq”.")}</div>
-  <div><p class="ds-type__label">„To“ einer Nachricht: Spieler und Teams, gruppiert („le“)</p>{picker("dsp7", "To", ["vhackett", ("Treutel-Olson", "team")], query="le", groups=to_groups("le", ["vhackett", "Treutel-Olson"]), hint=TO_HINT)}</div>
-  <div><p class="ds-type__label">Fehler (mit Zusammenfassung oben)</p>
+  <div><p class="ds-type__label">Empty</p>{picker("dsp1", "Players", hint=PLAYER_HINT)}</div>
+  <div><p class="ds-type__label">Filled</p>{picker("dsp2", "Players", ["candido.herzog", "vhackett", "Zoë_K"], hint=PLAYER_HINT)}</div>
+  <div><p class="ds-type__label">Open with matches (“k”)</p>{picker("dsp3", "Players", ["Løkke"], query="k", groups=[(None, picker_search("k", exclude=["Løkke"])[:4])])}</div>
+  <div><p class="ds-type__label">Open with groups (match, team chosen, field empty)</p>{picker("dsp4", "Players", ["candido.herzog"], groups=[("Members of Treutel-Olson", ["player", "tankgirl", "vhackett"])], status="Type a callsign to find other players.")}</div>
+  <div><p class="ds-type__label">Searching</p>{picker("dsp5", "Players", query="bli", status="Searching…")}</div>
+  <div><p class="ds-type__label">No matches</p>{picker("dsp6", "Players", query="xq", status="No player matches “xq”.")}</div>
+  <div><p class="ds-type__label">“To” of a message: players and teams, grouped (“le”)</p>{picker("dsp7", "To", ["vhackett", ("Treutel-Olson", "team")], query="le", groups=to_groups("le", ["vhackett", "Treutel-Olson"]), hint=TO_HINT)}</div>
+  <div><p class="ds-type__label">Error (with a summary at the top)</p>
     <div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">1 problem needs your attention</p><p><a href="#dsp8">To: add at least one player or team</a></p></div></div>
     {picker("dsp8", "To", error="Add at least one player or team.", hint=TO_HINT)}</div>
 </div>
-<h3>Spieler-Chips</h3>
+<h3>Player chips</h3>
 <ul class="chip-list">{"".join(f'<li><a class="player-chip" href="#">{avatar(p[0])}<span class="player-chip__name">{e(p[0])}</span><span class="player-chip__team">{e(p[1] or "no team")}</span></a></li>' for p in d.PLAYERS[:4])}</ul>
 </section>
 </main>

@@ -1,163 +1,164 @@
-# Review: Daylight-Screenshots
+# Review: Daylight screenshots
 
-Bewertet: alle 19 Shots unter [`shots/`](shots/) (9 Desktop, 10 Mobile) am 2026-09-27.
+Reviewed: all 19 shots in [`shots/`](shots/) (9 desktop, 10 mobile) on 2026-09-27.
 
-**Kurzfazit:** Kein „AI slop“ – ein diszipliniertes Design-System-Mockup mit echter
-Struktur. Es gibt jedoch eine Handvoll KI-/Mockup-Blemishes (v. a. Content-Duplikate
-und kleine Selbstverstöße gegen die eigenen Regeln), die vor einer Präsentation zu
-fixen sind. Substanz ist da, Content-Pflege fehlt an einzelnen Stellen.
-
----
-
-## 1. „AI slop“-Einschätzung
-
-Slop wäre: Gradienten-Matsch, Glassmorphism, acht Akzentfarben, generische Charts,
-Lorem ipsum, inkonsistente Radien. Davon ist hier nichts zu sehen.
-
-### Was gegen Slop spricht
-
-- **Die Zahlen stimmen.** 1246 + 14 = 1260 ✓, 1258 − 14 = 1244 ✓. Sechs Teams
-  gleichauf bei 1200 werden korrekt als `=6` geführt, danach folgt Rang 12
-  (Wettkampf-Ranking) ✓. Teamnamen und Ergebnisse sind seitenübergreifend konsistent
-  (Home → Match #20 → Tabelle).
-- **Fixtures statt Fantasiedaten:** „Treutel-Olson“, „Wilkinson, Swift and Fadel“ sind
-  Faker-Namen aus den echten Projekt-Fixtures – realistisch, nicht dekorativ generiert.
-- **Dokumentiertes System:** Das [Spezimen](shots/desktop/specimen.png) enthält eine
-  gemessene WCAG-Kontrast-Tabelle, Farb-Tokens mit Hex-Werten, Fehler- und
-  Fokus-Zustände. Das ist Sorgfalt, nicht Slop.
-- **Regeln werden (meist) eingehalten:** „Blau orientiert, Orange handelt“ zieht sich
-  durch – Login, Primär-Buttons, Winner-Badge, „New“-Labels in Mandarine, alles andere
-  Ultramarin.
-
-### Was trotzdem nach KI/Mockup riecht (die Tells)
-
-1. **Duplikate auf der News-Seite** ([desktop/news.png](shots/desktop/news.png)):
-   „Season 12 starts on 3 October“ und „New server: Practice“ erscheinen jeweils
-   **zweimal identisch**. Klassisches Füllmaterial-Versehen – der stärkste
-   Slop-Verdacht im Set.
-2. **Deko-Formen im Hero** ([desktop/home.png](shots/desktop/home.png)): orangener
-   Kreis + blaue Halbkugel sind die einzigen bedeutungslosen Elemente im sonst
-   semantisch strengen System – genau die geometrischen Blobs, die KI gern in
-   Hero-Sections streut.
-3. **Meta-Copy:** „Everything below this line is maintained by the league council.“
-   beschreibt die CMS-Architektur, statt dem Nutzer zu helfen.
-4. **Staccato-Headline:** „Find a team. Fix a date. Play the match.“ – funktioniert,
-   ist aber das KI-Copywriting-Muster schlechthin.
-5. **Score −7** bei „Abbott, Dach and Marquardt 2 : −7 Halvorson-Gulgowski“ –
-   negativer Match-Endstand ist fachlich fragwürdig (oder ein mutiger Edge-Case-Test
-   ohne Erklärung).
-6. **Kleinere Inkonsistenzen:** Home zeigt „8 players online“, aber nur 6 Chips ohne
-   „+2 more“; im Match-Formular taucht „referee“ als wählbarer Spieler auf.
+**In short:** not "AI slop", but a disciplined design-system mockup with real structure.
+There are, however, a handful of AI and mockup blemishes (mainly duplicated content and
+small breaches of its own rules) that need fixing before a presentation. The substance is
+there; the content needs care in a few places.
 
 ---
 
-## 2. UX-Bewertung
+## 1. "AI slop" assessment
 
-### Stärken
+Slop would be: muddy gradients, glassmorphism, eight accent colours, generic charts,
+lorem ipsum, inconsistent radii. None of that is here.
 
-- **Fehlerbehandlung vorbildlich** ([desktop/match-create.png](shots/desktop/match-create.png)):
-  Fehlerzusammenfassung oben („1 problem needs your attention“ mit Ankerlink) plus
-  Inline-Fehler, der Feld *und* Lösung nennt. Dazu die Warnung „Changing the type …
-  recalculates all later ratings“ – domänenrelevant, nicht generisch.
-- **Status nie nur über Farbe:** „Winner“/„Defeated“ als Worte, Rating-Deltas mit
-  Pfeil + Vorzeichen + Farbe (redundant kodiert, WCAG 1.4.1-konform), Rang-Badges als
-  Buchstabe *in* Form.
-- **Match-Detail** ([desktop/match.png](shots/desktop/match.png)): gespiegeltes
-  Winner/Loser-Layout mit großem Score, Audit-Zeile „Last edited by referee“,
-  Metadaten-Grid – sehr gut scanbar.
-- **Mobile:** Tab-Leiste unten mit Icon + Label, sichtbarer Fokus-Ring
-  ([mobile/focus.png](shots/mobile/focus.png)), 48-px-Ziele. Ein eigener Shot nur für
-  den Fokus-Zustand zeugt von A11y-Bewusstsein.
-- **Edge Cases durchdacht:** lange Teamnamen (Truncation „Wilkinson, S…“), Teams ohne
-  Zeile („—“), „Show deactivated teams“, „What do the badges mean?“-Erklärer.
+### What speaks against slop
 
-### Schwächen
+- **The numbers add up.** 1246 + 14 = 1260 ✓, 1258 − 14 = 1244 ✓. Six teams tied at 1200
+  are correctly listed as `=6`, followed by rank 12 (competition ranking) ✓. Team names
+  and results are consistent across pages (Home → Match #20 → table).
+- **Fixtures instead of made-up data:** "Treutel-Olson", "Wilkinson, Swift and Fadel" are
+  Faker names from the project's real fixtures: realistic, not generated for decoration.
+- **A documented system:** the [specimen](shots/desktop/specimen.png) contains a measured
+  WCAG contrast table, colour tokens with hex values, and error and focus states. That is
+  care, not slop.
+- **The rules are (mostly) kept:** "blue orients, orange acts" runs throughout: login,
+  primary buttons, the Winner badge and "New" labels in tangerine, everything else in
+  ultramarine.
 
-1. **Keine Pagination** auf [desktop/players.png](shots/desktop/players.png):
-   „112 registered players“, aber nur 16 Zeilen, dann der Footer.
-2. **„Create a team“ für Ausgeloggte** ([desktop/teams.png](shots/desktop/teams.png)):
-   Primär-Button sichtbar, obwohl oben „Log in“ steht – ausblenden oder als
-   „Log in to create a team“ umleiten.
-3. **Aktiv-Zustand inkonsistent über Breakpoints:** Desktop markiert den aktiven
-   Nav-Punkt **orange**, Mobile mit **blauem** Balken. Nach der eigenen Regel
-   („Orange handelt, Blau orientiert“) wäre „Du bist hier“ Orientierung → beide Male
-   blau. Desktop verstößt gegen das eigene System.
-4. **News-Seite zu leer:** Karten auf ~65 % Breite, rechts und unten tot. Eine volle
-   Listenfläche (eigene Regel: „Listen sind eine Fläche mit Zeilen“) wäre ehrlicher.
-5. **Avatar-Pastelltöne** (Rosa, Flieder, Mint, Gelb) brechen die Regel „Tönungen nur
-   für Status“ – praktisch hilfreich, aber ein unkommentierter Selbstverstoß.
-6. Kleinigkeiten: Breadcrumb „Match #20“ (interne ID statt sprechender Name); mobil
-   bricht „· 30 min“ mit führendem Punkt in die eigene Zeile; Datums-Input rendert
-   US-Format „09/26/2026“, während sonst überall „26 Sep 2026“ steht; in
-   [mobile/focus.png](shots/mobile/focus.png) schiebt sich die Tab-Leiste über den
-   Wert „13.13“ (Bottom-Padding prüfen).
+### What still smells of AI or mockup (the tells)
+
+1. **Duplicates on the news page** ([desktop/news.png](shots/desktop/news.png)):
+   "Season 12 starts on 3 October" and "New server: Practice" each appear **twice,
+   identically**. A classic filler slip, and the strongest sign of slop in the set.
+2. **Decorative shapes in the hero** ([desktop/home.png](shots/desktop/home.png)): an
+   orange circle and a blue half-sphere are the only meaningless elements in an otherwise
+   strictly semantic system: exactly the geometric blobs AI likes to scatter in hero
+   sections.
+3. **Meta copy:** "Everything below this line is maintained by the league council."
+   describes the CMS architecture instead of helping the user.
+4. **Staccato headline:** "Find a team. Fix a date. Play the match." It works, but it is
+   the AI copywriting pattern par excellence.
+5. **Score −7** in "Abbott, Dach and Marquardt 2 : −7 Halvorson-Gulgowski": a negative
+   final match score is questionable in the domain (or a bold edge-case test without an
+   explanation).
+6. **Smaller inconsistencies:** Home shows "8 players online" but only 6 chips, without
+   "+2 more"; in the match form "referee" appears as a selectable player.
 
 ---
 
-## 3. UI-Bewertung
+## 2. UX assessment
 
-- **Typografie ist die größte Stärke.** Atkinson Hyperlegible + Mono-Ziffern nur für
-  vergleichbare Zahlen ist eine kluge, dem Publikum (ältere BZFlag-Spieler)
-  angemessene Entscheidung. Klarer Scale, mutige Display-Größen.
-- **Farbe:** Das Komplementärpaar Ultramarin/Mandarine ist kräftig, aber durch die
-  feste Semantik diszipliniert statt laut. Kontraste wirken überall sauber (dunkler
-  Text auf Orange, nicht weiß).
-- **Flächen:** weiße Karten auf Lavendel-Grau, Border statt Schatten, mittlerer
-  Radius – sauber, aber (wie das [README](README.md) selbst einräumt) „nah am
-  generischen App-Look“. Eulen-Logo und Mono-Scores sind die einzigen
-  Identitäts-Anker. Soll das System mehr Persönlichkeit bekommen, müsste genau hier
-  nachgelegt werden – ohne die Strenge zu opfern.
+### Strengths
 
----
+- **Exemplary error handling** ([desktop/match-create.png](shots/desktop/match-create.png)):
+  an error summary at the top ("1 problem needs your attention", with an anchor link)
+  plus an inline error that names the field *and* the fix. On top of that the warning
+  "Changing the type … recalculates all later ratings": relevant to the domain, not
+  generic.
+- **Status never by colour alone:** "Winner"/"Defeated" as words, rating deltas with
+  arrow + sign + colour (redundantly coded, WCAG 1.4.1), rank badges as a letter *in* a
+  shape.
+- **Match detail** ([desktop/match.png](shots/desktop/match.png)): a mirrored
+  winner/loser layout with a large score, the audit line "Last edited by referee", a
+  metadata grid: very easy to scan.
+- **Mobile:** a tab bar at the bottom with icon + label, a visible focus ring
+  ([mobile/focus.png](shots/mobile/focus.png)), 48 px targets. A shot just for the focus
+  state shows awareness of accessibility.
+- **Edge cases thought through:** long team names (truncated "Wilkinson, S…"), teams
+  without a row ("—"), "Show deactivated teams", the "What do the badges mean?"
+  explainer.
 
-## 4. Checkliste: Fixes
+### Weaknesses
 
-### P1 – Content/Mockup-Blemishes (vor jeder Präsentation)
-
-- [x] News-Duplikate entfernen (je eine Karte „Season 12“ / „New server: Practice“)
-- [x] Hero-Meta-Satz streichen („Everything below this line …“)
-- [x] Deko-Formen im Hero hinterfragen (streichen oder mit Bedeutung aufladen)
-- [x] Score −7 erklären (Edge-Case) oder korrigieren
-- [x] „referee“ aus der Spieler-Auswahl im Match-Formular entfernen (oder als Feature begründen)
-- [x] Online-Chips auf Home: Anzahl und „8 players“-Count angleichen („+2 more“ oder alle zeigen)
-
-### P2 – UX-Lücken und Regelverstöße
-
-- [x] Pagination auf der Players-Seite ergänzen (112 Spieler, 16 Zeilen)
-- [x] „Create a team“ für anonyme Nutzer klären (ausblenden oder Login-Umleitung)
-- [x] Aktiv-Indikator Desktop auf Blau vereinheitlichen (oder Regel im README anpassen)
-- [x] News-Seite: volle Breite oder Listenfläche statt halb leerer Karten
-- [x] Avatar-Töne im README als bewusste Ausnahme deklarieren
-- [x] Tab-Leisten-Overlap auf Mobile prüfen (Wert „13.13“ in mobile/focus.png verdeckt)
-
-### P3 – Feinschliff
-
-- [x] Breadcrumb „Match #20“ durch sprechenden Namen ersetzen (oder ID bewusst lassen)
-- [x] Zeilenumbruch „· 30 min“ auf Mobile (führender Punkt) bereinigen
-- [x] Datums-Input-Locale mit Anzeigeformat abstimmen („09/26/2026“ vs. „26 Sep 2026“)
-- [ ] Identitäts-Anker ausbauen (Eule, Mono-Scores), ohne die Farb-/Tönungs-Regeln zu brechen
-
-Stand 2026-09-27: erledigt oder begründet entschieden, siehe
-[README → Entscheidungen aus dem Review](README.md#entscheidungen-aus-dem-review-2026-09-27).
+1. **No pagination** on [desktop/players.png](shots/desktop/players.png):
+   "112 registered players", but only 16 rows, then the footer.
+2. **"Create a team" for logged-out visitors** ([desktop/teams.png](shots/desktop/teams.png)):
+   the primary button is visible although "Log in" is shown at the top. Hide it, or
+   redirect as "Log in to create a team".
+3. **Active state inconsistent across breakpoints:** desktop marks the active nav item
+   **orange**, mobile with a **blue** bar. By the system's own rule ("orange acts, blue
+   orients"), "you are here" is orientation, so both should be blue. Desktop breaks its
+   own system.
+4. **News page too empty:** cards at ~65% width, dead space to the right and below. A
+   full list surface (its own rule: "lists are one surface with rows") would be more
+   honest.
+5. **Pastel avatar tints** (pink, lilac, mint, yellow) break the rule "tints only for
+   status": helpful in practice, but an uncommented breach of its own rules.
+6. Small things: the breadcrumb "Match #20" (an internal ID instead of a meaningful name);
+   on phones "· 30 min" breaks onto its own line with a leading dot; the date input
+   renders the US format "09/26/2026", while "26 Sep 2026" is used everywhere else; in
+   [mobile/focus.png](shots/mobile/focus.png) the tab bar covers the value "13.13" (check
+   the bottom padding).
 
 ---
 
-## 5. Checkliste: Review-Nachvollzug
+## 3. UI assessment
 
-- [ ] [desktop/home.png](shots/desktop/home.png) – Hero, Widgets, „How the league works“
-- [ ] [desktop/news.png](shots/desktop/news.png) – Duplikate, leere Fläche
-- [ ] [desktop/teams.png](shots/desktop/teams.png) – Tabelle, Badges, `=6`-Ränge, „Create a team“
-- [ ] [desktop/players.png](shots/desktop/players.png) – Online-Sektion, fehlende Pagination
-- [ ] [desktop/match.png](shots/desktop/match.png) – Scoreboard, Rating-Deltas, Audit-Zeile
-- [ ] [desktop/match-create.png](shots/desktop/match-create.png) – Fehlerzusammenfassung, Radio-Karten
-- [ ] [desktop/messages.png](shots/desktop/messages.png) – Inbox, „New“-Labels
-- [ ] [desktop/message.png](shots/desktop/message.png) – Empfänger-Chips, Thread-Kontext
-- [ ] [desktop/specimen.png](shots/desktop/specimen.png) – Tokens, Kontrast-Tabelle, Komponenten
-- [ ] [mobile/home.png](shots/mobile/home.png) – Hero-Umbruch, Widget-Stapelung
-- [ ] [mobile/match.png](shots/mobile/match.png) – Scoreboard gestapelt, „· 30 min“-Umbruch
-- [ ] [mobile/match-create.png](shots/mobile/match-create.png) – Formular-Abschnitte gestapelt
-- [ ] [mobile/focus.png](shots/mobile/focus.png) – Fokus-Ring, Tab-Leisten-Overlap
+- **Typography is the greatest strength.** Atkinson Hyperlegible, with mono digits only
+  for numbers that are compared, is a clever choice that suits the audience (older
+  BZFlag players). A clear scale, bold display sizes.
+- **Colour:** the complementary pair ultramarine/tangerine is strong, but its fixed
+  meanings make it disciplined rather than loud. Contrasts look clean everywhere (dark
+  text on orange, not white).
+- **Surfaces:** white cards on lavender grey, borders instead of shadows, a medium
+  radius: clean, but (as the [README](README.md) itself admits) "close to the generic app
+  look". The owl logo and the mono scores are the only anchors of identity. If the system
+  is to get more personality, this is exactly where to add it, without giving up the
+  strictness.
+
+---
+
+## 4. Checklist: fixes
+
+### P1: content and mockup blemishes (before any presentation)
+
+- [x] Remove the duplicate news (one card each for "Season 12" / "New server: Practice")
+- [x] Drop the meta sentence in the hero ("Everything below this line …")
+- [x] Question the decorative shapes in the hero (drop them, or give them a meaning)
+- [x] Explain score −7 (edge case) or correct it
+- [x] Remove "referee" from the player choice in the match form (or justify it as a feature)
+- [x] Online chips on Home: match the number of chips and the "8 players" count ("+2 more" or show all)
+
+### P2: UX gaps and rule breaches
+
+- [x] Add pagination to the players page (112 players, 16 rows)
+- [x] Settle "Create a team" for anonymous users (hide it, or redirect to login)
+- [x] Make the desktop active indicator blue (or adjust the rule in the README)
+- [x] News page: full width or a list surface instead of half-empty cards
+- [x] Declare the avatar tints in the README as a deliberate exception
+- [x] Check the tab bar overlap on mobile (value "13.13" covered in mobile/focus.png)
+
+### P3: polish
+
+- [x] Replace the breadcrumb "Match #20" with a meaningful name (or keep the ID on purpose)
+- [x] Fix the "· 30 min" line break on mobile (leading dot)
+- [x] Align the date input locale with the display format ("09/26/2026" vs. "26 Sep 2026")
+- [ ] Strengthen the anchors of identity (owl, mono scores) without breaking the colour and tint rules
+
+As of 2026-09-27: done, or decided with reasons; see
+[README → Decisions from the review](README.md#decisions-from-the-review-2026-09-27).
+
+---
+
+## 5. Checklist: tracing the review
+
+- [ ] [desktop/home.png](shots/desktop/home.png): hero, widgets, "How the league works"
+- [ ] [desktop/news.png](shots/desktop/news.png): duplicates, empty space
+- [ ] [desktop/teams.png](shots/desktop/teams.png): table, badges, `=6` ranks, "Create a team"
+- [ ] [desktop/players.png](shots/desktop/players.png): online section, missing pagination
+- [ ] [desktop/match.png](shots/desktop/match.png): scoreboard, rating deltas, audit line
+- [ ] [desktop/match-create.png](shots/desktop/match-create.png): error summary, radio cards
+- [ ] [desktop/messages.png](shots/desktop/messages.png): inbox, "New" labels
+- [ ] [desktop/message.png](shots/desktop/message.png): recipient chips, thread context
+- [ ] [desktop/specimen.png](shots/desktop/specimen.png): tokens, contrast table, components
+- [ ] [mobile/home.png](shots/mobile/home.png): hero line breaks, stacked widgets
+- [ ] [mobile/match.png](shots/mobile/match.png): stacked scoreboard, "· 30 min" line break
+- [ ] [mobile/match-create.png](shots/mobile/match-create.png): stacked form sections
+- [ ] [mobile/focus.png](shots/mobile/focus.png): focus ring, tab bar overlap
 - [ ] [mobile/messages.png](shots/mobile/messages.png), [mobile/message.png](shots/mobile/message.png),
       [mobile/news.png](shots/mobile/news.png), [mobile/players.png](shots/mobile/players.png),
-      [mobile/teams.png](shots/mobile/teams.png), [mobile/specimen.png](shots/mobile/specimen.png) –
-      keine weiteren Auffälligkeiten
+      [mobile/teams.png](shots/mobile/teams.png), [mobile/specimen.png](shots/mobile/specimen.png):
+      nothing else stands out

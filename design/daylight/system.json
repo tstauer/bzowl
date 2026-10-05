@@ -2,53 +2,53 @@
   "id": "daylight",
   "theme_value": "daylight",
   "name": "Daylight",
-  "tagline": "Klartext bei Tageslicht: eine Schrift, die für Lesbarkeit gebaut wurde, zwei Komplementärfarben mit fester Bedeutung und eine Navigation, die der Daumen erreicht.",
+  "tagline": "Plain text in daylight: a typeface built for legibility, two complementary colours with fixed meanings, and navigation your thumb can reach.",
   "idea": [
-    "Daylight ist der freundlichste und zugänglichste der Vorschläge. Die Grundlage ist <strong>Atkinson Hyperlegible Next</strong>, die das Braille Institute für Menschen mit Sehschwäche entworfen hat: eindeutige Formen für I/l/1, 0/O, offene Punzen. Zahlen setzt die Mono-Schwester, damit Wertungen und Scores sauber untereinanderstehen.",
-    "Farbe kommt als <strong>Komplementärpaar</strong>: Ultramarin und Mandarine. Beide haben eine feste Aufgabe. Ultramarin ist Struktur und Orientierung (Kopf, Navigation, Links, Info), Mandarine ist Handlung und „du“ (Primär-Buttons, Login, Sieger, Neues). Wo Mandarine auftaucht, kann man etwas tun oder es betrifft einen selbst.",
-    "Mobile first heißt hier wörtlich: Auf dem Handy wandert die Navigation in eine <strong>Tab-Leiste am unteren Rand</strong>, in Daumenreichweite, mit Icon und Beschriftung. Login bleibt oben als Button sichtbar. Mehr als fünf Einträge verträgt die Leiste nicht – das passt zur Vorgabe „höchstens sieben, Rest in den Footer“.",
-    "Neben jeder Wertung steht das <strong>Rang-Bild der Liga</strong>: eines je 100 Punkte, von 700 bis 1900, als Vektor neu gezeichnet. Die Zahl trägt die Bedeutung, das Bild hilft beim Überfliegen. In Daylight ist es nachtblau wie der Text. Ein Team ohne offizielles Match zeigt den Startwert 1200 mit seinem Bild, wie jede andere Wertung."
+    "Daylight is the friendliest and most accessible of the proposals. It is built on <strong>Atkinson Hyperlegible Next</strong>, which the Braille Institute designed for people with low vision: unambiguous shapes for I/l/1, 0/O, open counters. Numbers are set in its mono sibling, so ratings and scores line up cleanly.",
+    "Colour comes as a <strong>complementary pair</strong>: ultramarine and tangerine. Each has a fixed job. Ultramarine is structure and orientation (header, navigation, links, info); tangerine is action and “you” (primary buttons, login, winner, new items). Where tangerine appears, you can do something, or it concerns you.",
+    "Mobile first is meant literally here: on phones the navigation moves into a <strong>tab bar at the bottom edge</strong>, within thumb's reach, with icon and label. Login stays visible at the top as a button. The bar takes no more than five entries, which fits the guideline “at most seven, the rest in the footer”.",
+    "Every rating has the <strong>league's rank image</strong> beside it: one per 100 points, from 700 to 1900, redrawn as a vector. The number carries the meaning; the image helps scanning. In Daylight it is night blue like the text. A team without an official match shows the starting rating 1200 with its image, like any other rating."
   ],
   "features": ["rank_images"],
   "principles": [
-    "<strong>Blau orientiert, Orange heißt „du / hier / handeln“.</strong> Ultramarin für Struktur und Links; Mandarine für die Hauptaktion einer Ansicht, den aktiven Ort (Navigation), Neues und alles, was „dich“ betrifft (etwa ungelesene Nachrichten). Andere Zähler bleiben neutral.",
-    "<strong>Eine Hauptaktion pro Ansicht.</strong> Sie ist Mandarine (Reply, Save result, auf Detailseiten Edit). Weitere Aktionen sind blau umrandet (Reply to all), Abbrechen ist ein Link. Rot heißt ausschließlich Löschen oder Fehler – nie für andere Aktionen.",
-    "<strong>Symbole sparsam.</strong> Buttons sind Text. Ein Symbol nur, wenn es etwas sagt, das der Text nicht sagt: Papierkorb bei Löschen (Warnung), Log in im Kopfband. Zum Wiedererkennen tragen außerdem Navigation (Kopfband und Tab-Leiste), die Ordner Inbox/Sent und „Winner“ (Pokal) ein Symbol.",
-    "<strong>Zurück ist Navigation.</strong> Jede Unterseite hat eine Brotkrumen-Zeile („Matches / Match #20“) statt eines „← Back to …“-Buttons. Aktionen (Edit, Delete) stehen im Seitenkopf neben dem Titel, mobil darunter. Ausnahme Nachricht: erst lesen, dann antworten – Reply, Reply to all und Delete stehen unter dem Text. Delete hält immer Abstand.",
-    "<strong>Lesbarkeit vor Stil.</strong> Mindestens 17 px Text, 1,6 Zeilenhöhe, 48 px Touch-Ziele, Mono-Ziffern für jede Zahl, die man vergleicht. Datum immer mit dem Tag zuerst: „Sat, 26 Sep 2026“, kurz „26 Sep“.",
-    "<strong>Status spricht in Worten.</strong> Ungelesen heißt „New“, Sieger heißt „Winner“, Fehler nennen Feld und Lösung. Icons und Farbe verstärken nur.",
-    "<strong>Karten nur für Dinge.</strong> Ein Match, eine Nachricht, ein Widget darf eine Karte sein. Listen und Tabellen sind Listen und Tabellen – eine Fläche, Zeilen darin.",
-    "<strong>Tönungen nur für Status.</strong> Helle Hintergrundtöne gibt es ausschließlich für Hinweise (Info, Erfolg, Warnung, Fehler) und Auswahl – nie als Dekoration."
+    "<strong>Blue orients, orange means “you / here / act”.</strong> Ultramarine for structure and links; tangerine for the main action of a view, the active place (navigation), new items and everything that concerns “you” (such as unread messages). Other counters stay neutral.",
+    "<strong>One main action per view.</strong> It is tangerine (Reply, Save result, Edit on detail pages). Further actions have a blue outline (Reply to all); Cancel is a link. Red means delete or error only, never any other action.",
+    "<strong>Icons sparingly.</strong> Buttons are text. An icon only when it says something the text does not: the bin on Delete (a warning), Log in in the header band. For recognition, the navigation (header band and tab bar), the Inbox/Sent folders and “Winner” (trophy) carry an icon too.",
+    "<strong>Back is navigation.</strong> Every subpage has a breadcrumb line (“Matches / Match #20”) instead of a “← Back to …” button. Actions (Edit, Delete) sit in the page head beside the title, below it on phones. The exception is a message: read first, then reply, so Reply, Reply to all and Delete sit below the text. Delete always keeps its distance.",
+    "<strong>Legibility before style.</strong> At least 17 px text, 1.6 line height, 48 px touch targets, mono digits for every number that gets compared. Dates always day first: “Sat, 26 Sep 2026”, short “26 Sep”.",
+    "<strong>Status speaks in words.</strong> Unread says “New”, the winner says “Winner”, errors name the field and the fix. Icons and colour only reinforce.",
+    "<strong>Cards only for things.</strong> A match, a message, a widget may be a card. Lists and tables are lists and tables: one surface with rows in it.",
+    "<strong>Tints only for status.</strong> Light background tints are only for notices (info, success, warning, error) and selection, never for decoration."
   ],
   "palette": [
-    {"token": "--c-blue", "name": "Ultramarin", "hex": "#2d3ec9", "role": "Kopfband, Links, Info"},
-    {"token": "--c-blue-deep", "name": "Ultramarin tief", "hex": "#1f2c99", "role": "Hover, Fokusring"},
-    {"token": "--c-tangerine", "name": "Mandarine", "hex": "#ff8c24", "role": "Hauptaktion (Primär-Button), Login, Sieger, Neu – immer mit dunkler Schrift"},
-    {"token": "--c-tangerine-edge", "name": "Mandarine Kante", "hex": "#b35400", "role": "Rand für Mandarine-Flächen auf Weiß (3:1)"},
-    {"token": "--c-ink", "name": "Nachtblau", "hex": "#171a2b", "role": "Text"},
-    {"token": "--c-muted", "name": "Schiefer", "hex": "#4e5470", "role": "Sekundärtext"},
-    {"token": "--c-page", "name": "Morgenluft", "hex": "#f4f6fc", "role": "Seitenhintergrund"},
-    {"token": "--c-surface", "name": "Weiß", "hex": "#ffffff", "role": "Flächen für Listen, Karten, Formulare"},
-    {"token": "--c-sky", "name": "Himmel", "hex": "#e6eaff", "role": "Auswahl, Info-Hinweis"},
-    {"token": "--c-control", "name": "Kontur", "hex": "#6b7190", "role": "Formularrahmen"},
-    {"token": "--c-danger", "name": "Signalrot", "hex": "#c42b2b", "role": "Fehler, Löschen"}
+    {"token": "--c-blue", "name": "Ultramarine", "hex": "#2d3ec9", "role": "Header band, links, info"},
+    {"token": "--c-blue-deep", "name": "Deep ultramarine", "hex": "#1f2c99", "role": "Hover, focus ring"},
+    {"token": "--c-tangerine", "name": "Tangerine", "hex": "#ff8c24", "role": "Main action (primary button), login, winner, new; always with dark text"},
+    {"token": "--c-tangerine-edge", "name": "Tangerine edge", "hex": "#b35400", "role": "Border for tangerine surfaces on white (3:1)"},
+    {"token": "--c-ink", "name": "Night blue", "hex": "#171a2b", "role": "Text"},
+    {"token": "--c-muted", "name": "Slate", "hex": "#4e5470", "role": "Secondary text"},
+    {"token": "--c-page", "name": "Morning air", "hex": "#f4f6fc", "role": "Page background"},
+    {"token": "--c-surface", "name": "White", "hex": "#ffffff", "role": "Surfaces for lists, cards, forms"},
+    {"token": "--c-sky", "name": "Sky", "hex": "#e6eaff", "role": "Selection, info notice"},
+    {"token": "--c-control", "name": "Control", "hex": "#6b7190", "role": "Form borders"},
+    {"token": "--c-danger", "name": "Signal red", "hex": "#c42b2b", "role": "Error, delete"}
   ],
   "contrast": [
-    ["--c-ink", "--c-page", "Fließtext auf Seite", "text"],
-    ["--c-muted", "--c-page", "Sekundärtext", "text"],
-    ["--c-blue", "--c-surface", "Links auf Weiß", "text"],
-    ["--c-surface", "--c-blue", "Schrift im Kopfband", "text"],
-    ["--c-ink", "--c-tangerine", "Schrift auf Mandarine", "text"],
-    ["--c-blue", "--c-sky", "Blau auf Auswahl-Ton", "text"],
-    ["--c-surface", "--c-danger", "Lösch-Button", "text"],
-    ["--c-tangerine", "--c-blue", "Login-Button im Kopfband (Kante)", "ui"],
-    ["--c-tangerine-edge", "--c-surface", "Kante der Mandarine-Buttons auf Weiß", "ui"],
-    ["--c-control", "--c-surface", "Formularrahmen", "ui"],
-    ["--c-blue-deep", "--c-surface", "Fokusring", "ui"],
-    ["--c-tangerine", "--c-surface", "Mandarine ohne Kante – deshalb nie ohne Rand/Schrift", "ui"]
+    ["--c-ink", "--c-page", "Body text on the page", "text"],
+    ["--c-muted", "--c-page", "Secondary text", "text"],
+    ["--c-blue", "--c-surface", "Links on white", "text"],
+    ["--c-surface", "--c-blue", "Text in the header band", "text"],
+    ["--c-ink", "--c-tangerine", "Text on tangerine", "text"],
+    ["--c-blue", "--c-sky", "Blue on the selection tint", "text"],
+    ["--c-surface", "--c-danger", "Delete button", "text"],
+    ["--c-tangerine", "--c-blue", "Login button in the header band (edge)", "ui"],
+    ["--c-tangerine-edge", "--c-surface", "Edge of tangerine buttons on white", "ui"],
+    ["--c-control", "--c-surface", "Form borders", "ui"],
+    ["--c-blue-deep", "--c-surface", "Focus ring", "ui"],
+    ["--c-tangerine", "--c-surface", "Tangerine without an edge: hence never without a border or text", "ui"]
   ],
   "fonts": [
-    {"family": "Atkinson Hyperlegible Next", "role": "alle Texte, Überschriften, Bedienelemente", "axes": "variabel: wght 200–800, normal + kursiv · 4 Dateien, 111 kB"},
-    {"family": "Atkinson Hyperlegible Mono", "role": "alle Zahlen, die man vergleicht: Wertung, Score, Aktivität, Rang", "axes": "variabel: wght 200–800 · 2 Dateien, 28 kB"}
+    {"family": "Atkinson Hyperlegible Next", "role": "all text, headings, controls", "axes": "variable: wght 200–800, normal + italic · 4 files, 111 kB"},
+    {"family": "Atkinson Hyperlegible Mono", "role": "every number that gets compared: rating, score, activity, rank", "axes": "variable: wght 200–800 · 2 files, 28 kB"}
   ]
 }
