@@ -132,3 +132,34 @@ Still open:
 | Why | The code should stay as simple as possible: one path in the template (`templates/components/rating.html.twig` takes only `score`), no extra flag in the view model, less testing effort. |
 | Rejected | An empty dashed circle with "not rated yet" for screen readers, and the number in parentheses, "(1200)". Both were implemented briefly and removed again. |
 | Followed up | `docs/design/daylight.md` (section "Rank images"), the mockup `design/daylight` (team list, legend, specimen) and the proposal `design/proposals/daylight-data-2`. |
+
+## Match list (2026-10-08, revised 2026-10-09 and 2026-10-10)
+
+Worked out in nine rounds with separate UX and UI reviews, and from round 7 a player's view:
+[`design/proposals/match-list`](../proposals/match-list/README.md).
+
+| Point | Decision |
+|---|---|
+| New page | `matches` (match list): page head with `<h1>` and an introduction, then every match newest first, 9 per page in the mockup. The "Matches" navigation entry, the breadcrumbs and "All matches" now lead here instead of to the match page. |
+| One table | A semantic `<table>` with a hidden caption and a visible header row: # (place), Team, Score, Rating after, Change. Each match is a `<tbody>` headed by a date row, `<th scope="rowgroup">` spanning every column, with the labels (Fun match, Draw, Not rated) and the note "Only one result recorded". No row spans, no ARIA roles, no `headers=`. |
+| One layout for 2 … n teams | One row per team by place, the same numbers as the match page's "#" column: a draw shows 1, 1; a shared win marks every first place. The one-line "A 5 : 3 B" row has no form for three or more teams. |
+| Never restacked | The table keeps its display at every width. On narrow screens the rating and the change leave: their cells are hidden and their `<col>`s are zero wide, because the date rows still span five columns. Both are the last columns; a hidden cell further left would let the next cell slide into its column. |
+| Numbers at the right edge | Since 2026-10-10 (rounds 7 to 9): Score, Rating after, and Change stand together at the right edge, each in its own column (4.25, 7.5, and 5 rem); the team column takes the rest. Every value has its own header, and the list reads like the season standings. The price: a short name stands up to about 770 px from its score at 1280 px; the row tint bridges it. Before that (round 6) the score sat beside the names in a team column that grew in rem steps; those steps are gone. |
+| Edges | The date shares the names' edge; places hang left in their own column; labels and the note wrap flush under the date. |
+| Marking | The winner's name is bold and its score sits on a tangerine tile with the darker edge; losing scores get no tile. A draw marks nothing and says "Draw" as a label. Screen readers hear ", winner" after the team link. |
+| Rating after | Rank image and the number in the regular weight: a bold rating beside the winner's bold name and score was too loud. Matches that are not rated leave the cell blank; the date row says why. |
+| Change | The news of a match (the rating was known before), so it has the rating's size: bold, in the gain or fall colour, with its arrow right before the sign. A zero change is muted and mutes the rating. A diagonal arrow was tried and rejected: it reads as "opens elsewhere" among links. |
+| Targets and states | 44 px targets drawn by a pseudo-element on the links, so the focus ring hugs the text. A pointer tints the team row it is on in sky (`--c-sky`, the app's table hover); keyboard focus tints the whole match (`:focus-within`). The mockup's `.data-table` rows still use `#f7f8fd`. |
+| Data | `MATCH_LIST` in `_tools/data.py`: two, three and four teams, a draw, a fun match, a win entered second (#15), and an old match with a single result (#13). Rated two-team matches carry the ratings before and after. The four-team match is invented: the app's form allows two teams today. |
+| Superseded | The first version (2026-10-08): a Date column with a list of standing lines per match (`.match-list`, `.standing-lines`, `.standing-line*`), the date above its teams on phones. |
+| In the app | Done 2026-10-09, the numbers at the right edge 2026-10-10: `templates/pages/match/list.html.twig`, styles in `pages/match.scss`, `components/_rating-cell.scss`, and `themes/_daylight.scss`. The home and match page widgets keep the one-line result rows for now. |
+
+## Rating falls: plum (2026-10-09)
+
+| Point | Decision |
+|---|---|
+| Colour | A falling rating is plum, `--c-fall` `#8e2c74`: arrow ↓, sign −, and colour together, never colour alone. A gain stays green (`--c-success`) with ↑ and +. |
+| Why | Red means delete or error only. A fall is not an error. Plum also stays apart from the gain's green for people with red-green colour vision deficiency: simulated, the colour difference to the green is about 40 (deuteranopia) and 64 (protanopia) for plum, 19 and 18 for red, 29 and 15 for a rust red. |
+| Rejected | Rust red, to make losses stand out: it sits closest to the winner's tangerine (losing rows in the winner's colour family), becomes the same olive as the green for protanopia, and is still red. A raspberry (`#b0245e`) separates worse than red for deuteranopia. Berry (`#9c2a6a`) would be the fallback if plum reads too quiet. |
+| Contrast | 7.60:1 on white, 6.36:1 on the sky hover tint (specimen). |
+| Followed up | `system.json` and `system.css` (`--c-fall`, `.delta--down`), so the match page, the match list and the specimen use it; the proposals `match-list` (round 6) and `daylight-data-2` (where it came from, rule change #2). In the app since 2026-10-09: `assets/styles/themes/_daylight.scss` and the palette in `docs/design/daylight.md`; since 2026-10-10 as the theme tokens `--rating-up-color` and `--rating-down-color`, which other themes may set too. |

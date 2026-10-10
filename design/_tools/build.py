@@ -130,7 +130,7 @@ BRAND_MARK = (
 NAV = [
     ('news', 'News', 'newspaper', 'news.html', 'latest: 27 Sep'),
     ('teams', 'Teams', 'users', 'teams.html', '18 active'),
-    ('matches', 'Matches', 'swords', 'match.html', 'last: yesterday'),
+    ('matches', 'Matches', 'swords', 'matches.html', 'last: yesterday'),
     ('players', 'Players', 'user', 'players.html', '8 online'),
     ('servers', 'Servers', 'server', 'players.html#servers', '4 playing'),
 ]
@@ -349,7 +349,7 @@ def page_home(s):
 
 <div class="home-grid">
   <section class="widget widget--results" aria-labelledby="w-results">
-    <header class="widget__head"><h2 class="widget__title" id="w-results">Latest results</h2><a class="widget__more" href="match.html">All matches</a></header>
+    <header class="widget__head"><h2 class="widget__title" id="w-results">Latest results</h2><a class="widget__more" href="matches.html">All matches</a></header>
     <ol class="result-list">{"".join(result_row(r) for r in d.RESULTS[:3])}</ol>
   </section>
   <section class="widget widget--standings" aria-labelledby="w-top">
@@ -517,7 +517,7 @@ def page_match(s, *, filename: str = 'match.html', persona: str | None = None, h
     head_mod = ' match__head--with-actions' if head_actions else ''
     actions = f'\n    <div class="match__actions">{head_actions}</div>' if head_actions else ''
     body = f'''
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="match.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="matches.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
 <article class="match">
   <header class="match__head{head_mod}">
     <p class="match__meta">{type_tag(m["type"])} <time datetime="2026-09-26T19:30Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span></p>
@@ -609,7 +609,7 @@ def page_match_create(s):
 </fieldset>'''
 
     body = f'''
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="match.html">Matches</a></li><li><span aria-current="page">New match</span></li></ol></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="matches.html">Matches</a></li><li><span aria-current="page">New match</span></li></ol></nav>
 {page_head("Enter a match result")}
 <form class="form" action="#" novalidate>
   <div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">1 problem needs your attention</p><p><a href="#team2">Team 2: choose a team other than team 1</a></p></div></div>
@@ -938,7 +938,7 @@ def page_match3(s):
 </li>"""
 
     body = f"""
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="match.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="matches.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
 <article class="match">
   <header class="match__head">
     <p class="match__meta">{type_tag(m["type"])} <span class="tag">3 teams</span> <time datetime="2026-09-27T18:00Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span></p>
@@ -962,9 +962,81 @@ def page_match3(s):
     return page(s, 'match-3.html', f'Match #{m["id"]}', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_players, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+def match_list_group(mid: int, played: str, kind: str, sides) -> str:
+    """One match of the match list as a row group of one table: a date row
+    that spans every column (date link, labels, a note), then one row per team
+    by place (the same order and place numbers as the match page), so two
+    teams and any larger number read alike. The winner is bold with its score
+    on a tangerine tile; a draw marks nothing; screen readers hear ", winner".
+    The numbers stand at the right edge, each in its own column: score, rating
+    after the match, and its change (rated two-team matches only)."""
+    scores = [side[1] for side in sides]
+    single = len(sides) < 2
+    draw = not single and len(set(scores)) == 1
+    rated = kind == 'official' and len(sides) == 2 and len(sides[0]) == 4
+    labels = type_tag(kind) + ' ' if kind == 'fun' else ''
+    if draw:
+        labels += '<span class="tag">Draw</span> '
+    if kind == 'official' and len(sides) > 2:
+        labels += '<span class="tag">Not rated</span> '
+    if single:
+        labels += '<span class="match-table__note">Only one result recorded</span>'
+    rows = ''
+    for side in sorted(sides, key=lambda side: -side[1]):
+        team, score = side[0], side[1]
+        place = 1 + sum(1 for other in scores if other > score)
+        win = not draw and not single and place == 1
+        mark = '<span class="visually-hidden">, winner</span>' if win else ''
+        rating = change = ''
+        if rated:
+            old, new = side[2], side[3]
+            direction = 'up' if new > old else 'down' if new < old else 'zero'
+            rating = f'<span class="rating-cell rating-cell--{direction}">{rating_with_rank(new)}</span>'
+            change = f'<span class="rating-cell rating-cell--{direction}">{delta(old, new)}</span>'
+        cls = ' class="is-winner"' if win else ''
+        rows += (f'<tr{cls}><td class="match-table__place num">{"" if single else place}</td>'
+                 f'<td class="match-table__team"><a href="#team">{team_name(team)}</a>{mark}</td>'
+                 f'<td class="match-table__score"><span class="score-tile num">{num(score)}</span></td>'
+                 f'<td class="match-table__rating">{rating}</td><td class="match-table__change">{change}</td></tr>')
+    return (f'<tbody><tr class="match-table__date-row"><th scope="rowgroup" colspan="5">'
+            f'<a href="match.html"><time>{played}</time></a> {labels}</th></tr>{rows}</tbody>')
+
+
+def page_matches(s):
+    groups = ''.join(match_list_group(*m) for m in d.MATCH_LIST)
+    body = f'''
+{page_head("Matches", lede="Newest first. Each match lists its teams by place.")}
+<section aria-label="Matches">
+  <div class="table-wrap table-wrap--matches">
+  <table class="match-table">
+    <caption class="visually-hidden">Matches, newest first</caption>
+    <colgroup><col><col><col><col class="match-table__col-rating"><col class="match-table__col-change"></colgroup>
+    <thead><tr><th scope="col" class="match-table__place"><span aria-hidden="true">#</span><span class="visually-hidden">Place</span></th>
+      <th scope="col">Team</th><th scope="col" class="match-table__score">Score</th>
+      <th scope="col" class="match-table__rating">Rating after</th><th scope="col" class="match-table__change">Change</th></tr></thead>
+    {groups}
+  </table>
+  </div>
+  <nav class="pagination" aria-label="Match pages">
+    <p class="pagination__status">Matches 1–9 of 503</p>
+    <ul class="pagination__list">
+      <li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>
+      <li><a class="pagination__link" href="#p1" aria-current="page">1</a></li>
+      <li><a class="pagination__link" href="#p2">2</a></li>
+      <li><a class="pagination__link" href="#p3">3</a></li>
+      <li><span class="pagination__gap" aria-hidden="true">…</span></li>
+      <li><a class="pagination__link" href="#p56">56</a></li>
+      <li><a class="pagination__link" href="#p2">Next</a></li>
+    </ul>
+  </nav>
+</section>'''
+    return page(s, 'matches.html', 'Matches', body, active='matches')
+
+
+PAGES = [page_home, page_teams, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Home page (CMS blocks)', 'teams': 'Teams / league table', 'players': 'Players + online',
+    'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
@@ -1017,7 +1089,7 @@ def specimen(s: dict) -> str:
 <script src="js/menu.js" defer></script>
 </head>
 <body class="page page--specimen">
-{header(None, None).replace('href="home.html"', 'href="pages/home.html"').replace('href="teams.html"', 'href="pages/teams.html"').replace('href="news.html"', 'href="pages/news.html"').replace('href="match.html"', 'href="pages/match.html"').replace('href="players.html', 'href="pages/players.html')}
+{header(None, None).replace('href="home.html"', 'href="pages/home.html"').replace('href="teams.html"', 'href="pages/teams.html"').replace('href="news.html"', 'href="pages/news.html"').replace('href="match.html"', 'href="pages/match.html"').replace('href="matches.html"', 'href="pages/matches.html"').replace('href="players.html', 'href="pages/players.html')}
 <main id="main" class="site-main ds">
 <header class="page-head">
   <p class="page-head__kicker">Design system · theme <code>{s["theme_value"]}</code></p>

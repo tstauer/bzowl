@@ -31,7 +31,9 @@
     {"token": "--c-surface", "name": "White", "hex": "#ffffff", "role": "Surfaces for lists, cards, forms"},
     {"token": "--c-sky", "name": "Sky", "hex": "#e6eaff", "role": "Selection, info notice"},
     {"token": "--c-control", "name": "Control", "hex": "#6b7190", "role": "Form borders"},
-    {"token": "--c-danger", "name": "Signal red", "hex": "#c42b2b", "role": "Error, delete"}
+    {"token": "--c-danger", "name": "Signal red", "hex": "#c42b2b", "role": "Error, delete"},
+    {"token": "--c-success", "name": "Leaf green", "hex": "#137a3a", "role": "Success notice, presence, and rating gains (always with ↑ and +)"},
+    {"token": "--c-fall", "name": "Plum", "hex": "#8e2c74", "role": "Rating falls, always with ↓ and −; red stays for errors and delete"}
   ],
   "contrast": [
     ["--c-ink", "--c-page", "Body text on the page", "text"],
@@ -41,6 +43,10 @@
     ["--c-ink", "--c-tangerine", "Text on tangerine", "text"],
     ["--c-blue", "--c-sky", "Blue on the selection tint", "text"],
     ["--c-surface", "--c-danger", "Delete button", "text"],
+    ["--c-success", "--c-surface", "Rating gain on white", "text"],
+    ["--c-success", "--c-sky", "Rating gain on the hover tint", "text"],
+    ["--c-fall", "--c-surface", "Rating fall on white", "text"],
+    ["--c-fall", "--c-sky", "Rating fall on the hover tint", "text"],
     ["--c-tangerine", "--c-blue", "Login button in the header band (edge)", "ui"],
     ["--c-tangerine-edge", "--c-surface", "Edge of tangerine buttons on white", "ui"],
     ["--c-control", "--c-surface", "Form borders", "ui"],

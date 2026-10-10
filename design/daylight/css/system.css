@@ -36,6 +36,9 @@
     --c-control: #6b7190;
     --c-danger: #c42b2b;
     --c-success: #137a3a;
+    /* Rating falls: plum, not red. Red means delete or error only, and plum stays
+     * apart from the green of a gain for red-green colour vision deficiency. */
+    --c-fall: #8e2c74;
 
     --c-text: var(--c-ink);
     --c-accent-strong: var(--c-blue);
@@ -156,7 +159,7 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .count--neutral { background: var(--c-sky); color: var(--c-blue); }
 .delta { font-weight: 700; font-size: 0.95em; }
 .delta--up { color: var(--c-success); }
-.delta--down { color: var(--c-danger); }
+.delta--down { color: var(--c-fall); }
 .delta--zero { color: var(--c-muted); }
 .avatar { --avatar: 2.25rem; border-radius: 50%; font-size: 1rem; color: var(--c-blue-deep); background: var(--c-sky); }
 /* Avatars are neutral: tints are reserved for status. A player's uploaded
@@ -526,6 +529,66 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .result__entry.is-winner .result__num { background: var(--c-tangerine); }
 .add-team { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
 .btn--small { min-height: 40px; padding: 0.35rem 0.8rem; font-size: 0.95rem; }
+
+/* ---- Match list: one table, one row group per match. A date row spans
+ * every column (date link, labels, a note); then one row per team by place,
+ * so two teams and any larger number read alike. The numbers stand together
+ * at the right edge, each in its own column: score, rating after, change;
+ * the team column takes the rest. The table never restacks: on narrow screens
+ * the rating and the change leave (their cells hidden, their columns zero
+ * wide, because the date rows still span five columns). Both are the last
+ * columns; a hidden cell further left would let the next cell slide into its
+ * column. --- */
+/* Never a scroll container (unlike .table-wrap): the table always fits, and Firefox
+ * counts a few pixels below the last row as overflow, which showed a scrollbar. */
+.table-wrap--matches { container-type: inline-size; overflow: visible; padding: 0 0.5rem; }
+@media (min-width: 48em) { .table-wrap--matches { padding-inline: 1rem; } }
+.match-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.match-table th, .match-table td { padding: 0 0.5rem; text-align: start; vertical-align: baseline; font-weight: 400; }
+.match-table thead th { padding-block: 0.8rem 0.5rem; font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); border-block-end: 2px solid var(--c-line); }
+.match-table .match-table__place { width: 2.25rem; text-align: end; color: var(--c-muted); }
+.match-table .match-table__score { width: 3.75rem; text-align: center; }
+.match-table__rating, .match-table__change { display: none; }
+.match-table__col-rating, .match-table__col-change { width: 0; }
+.match-table tbody { border-block-start: 1px solid var(--c-line); }
+.match-table thead + tbody { border-block-start: 0; }
+/* The date shares the names' edge; labels wrap flush under it. */
+.match-table__date-row th { padding: 1.25rem 0.5rem 0.1rem calc(2.25rem + 0.5rem); font-size: var(--text-sm); color: var(--c-muted); }
+.match-table__date-row a, .match-table__date-row .tag { margin-inline-end: 0.5rem; }
+.match-table__date-row a { display: inline-block; }
+.match-table__note { display: inline-block; }
+.match-table .match-table__team { padding-block: 0.6rem; line-height: 1.4; overflow-wrap: anywhere; }
+.match-table tbody tr:last-child > td { padding-block-end: 0.75rem; }
+/* 44 px targets drawn by a pseudo-element, so the focus ring hugs the text. */
+.match-table__team a, .match-table__date-row a { position: relative; }
+.match-table__team a::after, .match-table__date-row a::after { content: ""; position: absolute; inset: -0.6rem -0.25rem; }
+.match-table a:focus-visible { outline-offset: 3px; }
+.match-table .is-winner .match-table__team { font-weight: 800; }
+.score-tile { display: inline-block; min-width: 2.75rem; padding: 0.1rem 0; border-radius: 8px; text-align: center; }
+.is-winner .score-tile { background: var(--c-tangerine); font-weight: 700; box-shadow: inset 0 0 0 1px var(--c-tangerine-edge); }
+/* Rating after: rank image and number in the regular weight; the winner's
+ * name and score are the bold things of a row. The change is the news of a
+ * match, so it has the rating's size: bold, coloured, with its arrow. A zero
+ * change mutes both. Number and change sit on the team name's line; the image
+ * centres. */
+.rating-cell .rating { align-items: baseline; }
+.rating-cell .rank { align-self: center; }
+.rating-cell .rating__num { font-weight: 400; }
+.rating-cell .delta { align-items: baseline; gap: 0.2em; font-size: 1em; }
+.rating-cell .delta__icon { align-self: center; width: 0.8em; height: 0.8em; stroke-width: 3; }
+.rating-cell--zero .rating__num { color: var(--c-muted); }
+.rating-cell .delta--zero { font-weight: 400; }
+/* Keyboard focus tints the whole match. A pointer tints the team row it is on:
+ * on wide screens a name and its numbers stand far apart. */
+.match-table tbody:focus-within { background: var(--c-sky); }
+@media (hover: hover) { .match-table tbody > tr:not(.match-table__date-row):hover { background: var(--c-sky); } }
+@container (min-width: 37.5rem) {
+    .match-table .match-table__rating, .match-table .match-table__change { display: table-cell; text-align: end; }
+    .match-table .match-table__score { width: 4.25rem; }
+    /* "Rating after" stays on one line; the change column holds "↓ −100". */
+    .match-table__col-rating { width: 7.5rem; }
+    .match-table__col-change { width: 5rem; }
+}
 
 /* ---- Results on narrow surfaces: one row per team, score on the right.
  * Long team names get the full width, and the same pattern works for any

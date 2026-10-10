@@ -69,6 +69,7 @@ cannot produce them.
 | 10 | Home page from CMS blocks with widgets | open (a fixed hero is in) |
 | 11 | Page head with `<h1>` and an introduction on every list (Teams, Matches, Players) | open; today the `<h1>` is missing there |
 | 12 | One date format (day first) through a shared Twig filter | done (`time_tag()`, shown in the viewer's time zone, UTC±n) |
+| 14 | Match list: one table, a row group per match headed by its date, one row per team by place (2 … n teams), winner marked; score, rating after the match, and its change in their own columns at the right edge | done (2026-10-09, the number columns 2026-10-10; mockup page `matches`, [proposal](proposals/match-list/README.md)) |
 
 ## Origin
 

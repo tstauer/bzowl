@@ -201,6 +201,26 @@ MATCH3 = {
 }
 
 
+# The match list, newest first: (id, played, type, [(team, score[, old, new]), ...])
+# with the teams in the order they were entered. Rated two-team matches carry
+# each team's rating before and after (the same numbers as MATCH for #20); the
+# others have none. Any number of teams: #21 is MATCH3, #16 an invented
+# four-team match (the form allows two teams today). #15 has its winner
+# entered second, so the list's rank order shows. #13 is an old match with a
+# single recorded result.
+MATCH_LIST = [
+    (21, 'Sun 27 Sep, 18:00 UTC', 'official', [('Treutel-Olson', 6), ('Corwin Ltd', 4), ('Leffler-Stark', 1)]),
+    (20, 'Sat 26 Sep, 19:30 UTC', 'official', [('Treutel-Olson', 5, 1246, 1260), ('Leffler-Stark', 3, 1258, 1244)]),
+    (19, 'Thu 24 Sep, 20:00 UTC', 'official', [('Wilkinson, Swift and Fadel', 4, 1262, 1259), ('Corwin Ltd', 4, 1234, 1237)]),
+    (18, 'Wed 23 Sep, 19:00 UTC', 'official', [('Abbott, Dach and Marquardt', 3, 1176, 1186), ('Halvorson-Gulgowski', 0, 1168, 1158)]),
+    (17, 'Mon 21 Sep, 18:30 UTC', 'fun', [('Fun Team A', 6), ('Fun Team B', 2)]),
+    (16, 'Sun 20 Sep, 17:00 UTC', 'official', [('Kub-Rempel', 3), ('Johnston-Hand', 5), ('Runte-Fadel', 5), ('Koelpin-Batz', 1)]),
+    (15, 'Sat 19 Sep, 19:00 UTC', 'official', [('Kub-Rempel', 2, 1195, 1181), ('Treutel-Olson', 4, 1232, 1246)]),
+    (14, 'Fri 18 Sep, 20:30 UTC', 'official', [('Draw Team A', 5, 1200, 1200), ('Draw Team B', 5, 1200, 1200)]),
+    (13, 'Thu 17 Sep, 20:00 UTC', 'official', [('Leffler-Stark', 4)]),
+]
+
+
 # ---- Pickers (message compose, match form) ---------------------------------
 
 # Member counts shown as meta line in the team picker.
