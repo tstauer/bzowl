@@ -1,0 +1,78 @@
+// Rankings (templates/pages/season/show.html.twig: team standings and the
+// player leaderboard) stay real tables on phones. A ranking is read across a
+// row, so stacking each row into a card would hide the comparison; the
+// columns that do not fit move into a second line under the name instead.
+// The surrounding card is the query container, as for every table.
+
+.table--ranking {
+    th,
+    td {
+        padding: var(--space-2) var(--space-3);
+    }
+
+    // The name cell is a row header for screen readers, but reads like data.
+    tbody th {
+        font-weight: var(--font-normal);
+        white-space: normal;
+        border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
+    }
+
+    .col-rank,
+    .col-num {
+        width: 1%;
+        text-align: end;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .col-points {
+        font-weight: var(--font-semibold);
+    }
+
+    .col-name a {
+        overflow-wrap: anywhere;
+    }
+
+    .row-meta {
+        display: block;
+        margin-block-start: var(--space-1);
+        font-size: var(--text-sm);
+        color: var(--color-on-surface-variant, #475569);
+    }
+
+    .col-wide {
+        display: none;
+    }
+
+    @container (width >= 37.5rem) {
+        th,
+        td {
+            padding: var(--space-3) var(--space-4);
+        }
+
+        .col-wide {
+            display: table-cell;
+        }
+
+        .row-meta {
+            display: none;
+        }
+    }
+}
+
+// Tables flush in a card turn their header cells into small capital labels.
+// The name cell is a row header too, but it holds data and must read like it.
+@container (width >= 37.5rem) {
+    .card__body--flush > .table--ranking {
+        tbody th {
+            font-size: inherit;
+            letter-spacing: normal;
+            text-transform: none;
+            color: inherit;
+        }
+
+        tbody tr:first-child th {
+            border-top: none;
+        }
+    }
+}

@@ -140,6 +140,66 @@ class MatchResultRepositoryTest extends KernelTestCase
         $this->assertSame(1150, $ratings[$team->id]);
     }
 
+    public function testFindOfficialScoresBetweenGroupsTheScoresOfEachMatch(): void
+    {
+        $alpha = $this->createTeam();
+        $bravo = $this->createTeam();
+        $match = $this->recordMatch('2999-04-10T12:00:00Z', [[$alpha, 3], [$bravo, 1]]);
+
+        $scores = $this->repository->findOfficialScoresBetween(
+            new DateTimeImmutable('2999-04-01T00:00:00Z'),
+            new DateTimeImmutable('2999-07-01T00:00:00Z'),
+        );
+
+        $this->assertSame([$match->id => [$alpha->id => 3, $bravo->id => 1]], $scores);
+    }
+
+    public function testFindOfficialScoresBetweenIncludesTheStartAndExcludesTheEnd(): void
+    {
+        $alpha = $this->createTeam();
+        $bravo = $this->createTeam();
+        $atStart = $this->recordMatch('2999-04-01T00:00:00Z', [[$alpha, 1], [$bravo, 0]]);
+        $lastSecond = $this->recordMatch('2999-06-30T23:59:59Z', [[$alpha, 2], [$bravo, 0]]);
+        $this->recordMatch('2999-07-01T00:00:00Z', [[$alpha, 3], [$bravo, 0]]);
+
+        $scores = $this->repository->findOfficialScoresBetween(
+            new DateTimeImmutable('2999-04-01T00:00:00Z'),
+            new DateTimeImmutable('2999-07-01T00:00:00Z'),
+        );
+
+        $this->assertSame([$atStart->id, $lastSecond->id], array_keys($scores));
+    }
+
+    public function testFindOfficialScoresBetweenSkipsFunMatches(): void
+    {
+        $alpha = $this->createTeam();
+        $bravo = $this->createTeam();
+        $this->recordMatch('2999-04-10T12:00:00Z', [[$alpha, 3], [$bravo, 1]], MatchTypeEnum::FUN);
+
+        $this->assertSame([], $this->repository->findOfficialScoresBetween(
+            new DateTimeImmutable('2999-04-01T00:00:00Z'),
+            new DateTimeImmutable('2999-07-01T00:00:00Z'),
+        ));
+    }
+
+    /**
+     * Past season standings show the rating a team had when the season ended,
+     * not the one it has today.
+     */
+    public function testFindLatestRatingsPerTeamCanStopBeforeAMoment(): void
+    {
+        $team = $this->createTeam();
+        $laterTeam = $this->createTeam();
+        $this->recordResult($team, '2999-01-10T12:00:00Z', 1150);
+        $this->recordResult($team, '2999-02-10T12:00:00Z', 1175);
+        $this->recordResult($laterTeam, '2999-02-10T12:00:00Z', 1300);
+
+        $ratings = $this->repository->findLatestRatingsPerTeam(new DateTimeImmutable('2999-02-01T00:00:00Z'));
+
+        $this->assertSame(1150, $ratings[$team->id]);
+        $this->assertArrayNotHasKey($laterTeam->id, $ratings);
+    }
+
     private function createTeam(): TeamEntity
     {
         $team = new TeamEntity(null);
@@ -167,5 +227,27 @@ class MatchResultRepositoryTest extends KernelTestCase
 
         $this->entityManager->persist($match);
         $this->entityManager->flush();
+    }
+
+    /**
+     * @param list<array{TeamEntity, int}> $scores one team and its score per result
+     */
+    private function recordMatch(string $playedAt, array $scores, MatchTypeEnum $type = MatchTypeEnum::OFFICIAL): MatchEntity
+    {
+        $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
+        $match->timestamp = new DateTimeImmutable($playedAt);
+        $match->type = $type;
+
+        foreach ($scores as [$team, $score]) {
+            $result = new MatchResultEntity();
+            $result->team = $team;
+            $result->score = $score;
+            $match->addResult($result);
+        }
+
+        $this->entityManager->persist($match);
+        $this->entityManager->flush();
+
+        return $match;
     }
 }

@@ -67,6 +67,7 @@ Use this sequence for agentic coding tasks:
 | Work on user features                     | [domain/users.md](domain/users.md)                                        |
 | Work on team features                     | [domain/teams.md](domain/teams.md)                                        |
 | Work on match/ELO features                | [domain/matches.md](domain/matches.md)                                    |
+| Work on seasons, standings, or activity   | [domain/seasons.md](domain/seasons.md)                                    |
 | Work on server features                   | [domain/servers.md](domain/servers.md)                                    |
 | Work on the messaging system              | [domain/messaging.md](domain/messaging.md)                                |
 | Work on CMS/static pages                  | [domain/static-pages.md](domain/static-pages.md)                          |
@@ -103,6 +104,7 @@ verify it with `ls` or `rg` before relying on it.
 - [domain/users.md](domain/users.md) -- UserEntity, profiles, external BZBB auth
 - [domain/teams.md](domain/teams.md) -- Teams, invitations, membership lifecycle, ELO
 - [domain/matches.md](domain/matches.md) -- Matches, results, ELO rating system
+- [domain/seasons.md](domain/seasons.md) -- Calendar-quarter seasons, standings, activity scores
 - [domain/servers.md](domain/servers.md) -- BZFlag game server management
 - [domain/messaging.md](domain/messaging.md) -- Internal messaging with threading
 - [domain/static-pages.md](domain/static-pages.md) -- CMS pages and dynamic routing

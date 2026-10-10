@@ -90,7 +90,8 @@ is pursued at the configuration level, not by abstraction.
   clears its ratings and the replay heals the chain. `special` was deliberately deferred —
   adding it is one enum case plus the form/UI labels. Other bzion features (player ELO,
   seasons, mixed teams, server match-report API, maps) stay out of scope until explicitly
-  prioritised. Migration: `migrations/Version20260919120000.php` (operator action on
+  prioritised. Player ELO and seasons have since been built (seasons as calendar quarters,
+  see `docs/domain/seasons.md`). Migration: `migrations/Version20260919120000.php` (operator action on
   dev/prod).
 - [ ] **Introduce `RatingCalculatorInterface` only when a second rating system exists.**
   Deliberately not done in 2026-09: one consumer + one implementation = speculative
@@ -163,3 +164,13 @@ is pursued at the configuration level, not by abstraction.
   match happens to be a draw; consider a dedicated fixture match with a draw score. (2026-09)
   Done: `DemoDataStory` seeds `Draw Team A/B` (5:5, no editor) and `Win Team A/B` (7:2, with
   editor); the spec opens both by team name and pins every summary/table branch deterministically.
+
+## Seasons
+
+Follow-ups from building seasons as calendar quarters (`docs/domain/seasons.md`).
+
+- [ ] **Maps in the season figures.** Once matches record their map, add "most played maps"
+  as another block next to the season figures in `templates/pages/season/show.html.twig`.
+- [x] **Player activity outside a season.** (2026-10) The player list and profile show the
+  activity of the last 45 days (the team window), the profile also the matches played;
+  no all-time score, which would mostly rank veterans.

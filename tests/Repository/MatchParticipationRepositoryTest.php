@@ -10,6 +10,7 @@ use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\UserStatusEnum;
 use App\Repository\MatchParticipationRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -104,6 +105,79 @@ class MatchParticipationRepositoryTest extends KernelTestCase
         $this->assertSame(1150, $this->repository->findLatestRatingForUser($user->id));
     }
 
+    public function testFindActivityRowsBetweenListsEachRecordedParticipationInTheWindow(): void
+    {
+        $user = $this->createUser();
+        $this->recordParticipation($user, '2999-04-10T12:00:00Z', null, duration: 'PT30M');
+        $this->recordParticipation($user, '2999-05-10T12:00:00Z', null, MatchTypeEnum::FUN, 'PT15M');
+        $this->recordParticipation($user, '2999-07-01T00:00:00Z', null);
+
+        $rows = $this->rowsOf($user, $this->repository->findActivityRowsBetween(
+            new DateTimeImmutable('2999-04-01T00:00:00Z'),
+            new DateTimeImmutable('2999-07-01T00:00:00Z'),
+        ));
+
+        $this->assertCount(2, $rows);
+        $this->assertSame($user->username, $rows[0]['username']);
+        $this->assertSame(MatchTypeEnum::OFFICIAL, $rows[0]['type']);
+        $this->assertSame(30, $rows[0]['duration']->i);
+        $this->assertSame(MatchTypeEnum::FUN, $rows[1]['type']);
+        $this->assertSame(15, $rows[1]['duration']->i);
+    }
+
+    public function testFindActivityRowsWithoutBoundsCoversTheWholeHistory(): void
+    {
+        $user = $this->createUser();
+        $this->recordParticipation($user, '2001-04-10T12:00:00Z', null);
+        $this->recordParticipation($user, '2999-04-10T12:00:00Z', null);
+
+        $this->assertCount(2, $this->rowsOf($user, $this->repository->findActivityRowsBetween()));
+    }
+
+    public function testFindActivityRowsCanBeLimitedToSomePlayers(): void
+    {
+        $listed = $this->createUser();
+        $other = $this->createUser();
+        $this->recordParticipation($listed, '2999-04-10T12:00:00Z', null);
+        $this->recordParticipation($other, '2999-04-10T12:00:00Z', null);
+
+        $rows = $this->repository->findActivityRowsBetween(userIds: [$listed->id]);
+
+        $this->assertSame([$listed->id], array_values(array_unique(array_column($rows, 'userId'))));
+    }
+
+    public function testCountParticipationsCountsEveryRecordedMatchOfAPlayer(): void
+    {
+        $user = $this->createUser();
+        $this->recordParticipation($user, '2001-04-10T12:00:00Z', null);
+        $this->recordParticipation($user, '2999-04-10T12:00:00Z', null, MatchTypeEnum::FUN);
+
+        $this->assertSame(2, $this->repository->countParticipations($user->id));
+        $this->assertSame(0, $this->repository->countParticipations($this->createUser()->id));
+    }
+
+    /**
+     * Deleted accounts are gone from the league; their old matches no longer
+     * put their name on a leaderboard.
+     */
+    public function testFindActivityRowsSkipsDeletedPlayers(): void
+    {
+        $user = $this->createUser();
+        $user->status = UserStatusEnum::DELETED;
+        $this->recordParticipation($user, '2999-04-10T12:00:00Z', null);
+
+        $this->assertSame([], $this->rowsOf($user, $this->repository->findActivityRowsBetween()));
+    }
+
+    /**
+     * @param list<array{userId: int, username: string, type: MatchTypeEnum, duration: \DateInterval}> $rows
+     * @return list<array{userId: int, username: string, type: MatchTypeEnum, duration: \DateInterval}> only the rows of one user
+     */
+    private function rowsOf(UserEntity $user, array $rows): array
+    {
+        return array_values(array_filter($rows, static fn(array $row): bool => $row['userId'] === $user->id));
+    }
+
     private function createUser(): UserEntity
     {
         $user = new UserEntity();
@@ -119,6 +193,7 @@ class MatchParticipationRepositoryTest extends KernelTestCase
         string $playedAt,
         ?int $newRating,
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
+        string $duration = 'PT30M',
     ): void {
         $team = new TeamEntity(null);
         $team->name = 'repo-test-' . bin2hex(random_bytes(6));
@@ -127,6 +202,7 @@ class MatchParticipationRepositoryTest extends KernelTestCase
         $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
         $match->timestamp = new DateTimeImmutable($playedAt);
         $match->type = $type;
+        $match->duration = new \DateInterval($duration);
 
         $result = new MatchResultEntity();
         $result->team = $team;

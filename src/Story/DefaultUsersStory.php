@@ -28,6 +28,7 @@ final class DefaultUsersStory extends Story
                 PermissionEnum::SERVER_EDIT->value,
                 PermissionEnum::SERVER_VIEW->value,
                 PermissionEnum::MATCH_VIEW->value,
+                PermissionEnum::SEASON_VIEW->value,
                 PermissionEnum::MATCH_CREATE->value,
                 PermissionEnum::MATCH_EDIT->value,
                 PermissionEnum::MATCH_DELETE->value,
@@ -79,6 +80,7 @@ final class DefaultUsersStory extends Story
         self::createPersona('referee1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_REFEREE->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::SEASON_VIEW->value,
             PermissionEnum::MATCH_CREATE->value,
             PermissionEnum::MATCH_EDIT->value,
             PermissionEnum::MESSAGE_VIEW->value,
@@ -102,6 +104,7 @@ final class DefaultUsersStory extends Story
         self::createPersona('player1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::SEASON_VIEW->value,
             PermissionEnum::MESSAGE_VIEW->value,
             PermissionEnum::MESSAGE_CREATE->value,
             PermissionEnum::MESSAGE_DELETE->value,
@@ -125,6 +128,7 @@ final class DefaultUsersStory extends Story
         self::createPersona('teamleader1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::SEASON_VIEW->value,
             PermissionEnum::MESSAGE_VIEW->value,
             PermissionEnum::TEAM_VIEW->value,
             PermissionEnum::TEAM_CREATE->value,
@@ -141,6 +145,7 @@ final class DefaultUsersStory extends Story
         self::createPersona('player2', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::SEASON_VIEW->value,
             PermissionEnum::MESSAGE_VIEW->value,
             PermissionEnum::MESSAGE_CREATE->value,
             PermissionEnum::MESSAGE_DELETE->value,

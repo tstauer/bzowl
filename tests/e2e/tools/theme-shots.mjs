@@ -110,6 +110,7 @@ const defaultPaths = [
     '/teams',
     '/matches',
     '/matches/*/show',
+    '/seasons',
     '/users',
     'player1@/messages',
     'player1@/messages/*/show',

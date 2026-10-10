@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\Entity\MatchParticipationEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\UserStatusEnum;
+use DateInterval;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -55,5 +57,61 @@ class MatchParticipationRepository extends ServiceEntityRepository
         $rating = $qb->getQuery()->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
 
         return $rating !== null ? (int) $rating : null;
+    }
+
+    /**
+     * One row per recorded participation, for the activity scores: who played,
+     * in which kind of match, and for how long. Without bounds it covers the
+     * whole history; with $userIds only those players. Deleted accounts are
+     * left out; they are gone from the league.
+     *
+     * @param list<int>|null $userIds
+     * @return list<array{userId: int, username: string, type: MatchTypeEnum, duration: DateInterval}>
+     */
+    public function findActivityRowsBetween(
+        ?DateTimeImmutable $from = null,
+        ?DateTimeImmutable $until = null,
+        ?array $userIds = null,
+    ): array {
+        $queryBuilder = $this->createQueryBuilder('p')
+            ->select('u.id AS userId', 'u.username', 'm.type', 'm.duration')
+            ->join('p.user', 'u')
+            ->join('p.matchResult', 'r')
+            ->join('r.match', 'm')
+            ->where('u.status != :deleted')
+            ->setParameter('deleted', UserStatusEnum::DELETED)
+            ->orderBy('m.timestamp', 'ASC')
+            ->addOrderBy('m.id', 'ASC');
+
+        if ($from !== null) {
+            $queryBuilder->andWhere('m.timestamp >= :from')->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE);
+        }
+        if ($until !== null) {
+            $queryBuilder->andWhere('m.timestamp < :until')->setParameter('until', $until, Types::DATETIME_UTC_IMMUTABLE);
+        }
+        if ($userIds !== null) {
+            $queryBuilder->andWhere('u.id IN (:userIds)')->setParameter('userIds', $userIds);
+        }
+
+        return array_map(static fn(array $row): array => [
+            'userId' => (int) $row['userId'],
+            'username' => (string) $row['username'],
+            'type' => $row['type'],
+            'duration' => $row['duration'],
+        ], $queryBuilder->getQuery()->getArrayResult());
+    }
+
+    /**
+     * Every match the player was recorded in, of any type: the lifetime figure
+     * on the profile.
+     */
+    public function countParticipations(int $userId): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.user = :user')
+            ->setParameter('user', $userId)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

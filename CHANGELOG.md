@@ -166,6 +166,17 @@ read-only under `web/` during the transition.
   PNGs remain beside them. Each theme can colour them through `--color-rank`
   (Daylight: ink). A team without an official match shows the starting rating
   and its image.
+- Seasons: every calendar quarter is a season (Winter, Spring, Summer, Fall in league
+  time, UTC), so admins have nothing to set up. "Seasons" in the menu shows the running
+  season, the past seasons with their winners, and a page per season
+  (`/seasons/summer-2026`): team standings from official matches (win 4, draw 2, loss 1
+  by default, `season.points.*` in `config/services.yaml`; equal teams share a position),
+  each team's rating at the season end, the season's match and team counts, and the most
+  active players by activity score. Standings and players stay real tables on phones; the
+  columns that do not fit move into a second line. Everything is computed from the
+  matches, so late or corrected results count at once. New permission `SEASON_VIEW`
+  (anonymous visitors and every group); players get it with their next login
+  (`docs/domain/seasons.md`).
 
 ### Changed
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing

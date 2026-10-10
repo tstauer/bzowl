@@ -58,6 +58,9 @@ enum PermissionEnum: string
     case MATCH_EDIT = 'allow_match_edit';
     case MATCH_DELETE = 'allow_match_delete';
 
+    // season permissions
+    case SEASON_VIEW = 'allow_season_view';
+
     // news permissions (legacy bz-owl names)
     case NEWS_ADD = 'allow_add_news';
     case NEWS_EDIT = 'allow_edit_news';

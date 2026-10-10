@@ -159,6 +159,30 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame([$at->id], $windowIds);
     }
 
+    public function testCountByTypeBetweenCountsEachMatchOnce(): void
+    {
+        $this->createMatch('2999-04-01T00:00:00Z');
+        $this->createMatch('2999-05-01T12:00:00Z', MatchTypeEnum::FUN, resultCount: 2);
+        $this->createMatch('2999-07-01T00:00:00Z');
+
+        $counts = $this->repository->countByTypeBetween(
+            new DateTimeImmutable('2999-04-01T00:00:00Z'),
+            new DateTimeImmutable('2999-07-01T00:00:00Z'),
+        );
+
+        $this->assertSame(['official' => 1, 'fun' => 1], $counts);
+    }
+
+    public function testCountByTypeBetweenListsEveryTypeEvenWithoutMatches(): void
+    {
+        $counts = $this->repository->countByTypeBetween(
+            new DateTimeImmutable('2998-04-01T00:00:00Z'),
+            new DateTimeImmutable('2998-07-01T00:00:00Z'),
+        );
+
+        $this->assertSame(['official' => 0, 'fun' => 0], $counts);
+    }
+
     /**
      * A page of the match list, restricted to the probes (played in 2999) so
      * the fixture history does not interfere.

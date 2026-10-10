@@ -78,24 +78,33 @@ class MatchResultRepository extends ServiceEntityRepository
      * Fun matches are filtered in the correlated subquery as well, so a recent
      * fun match cannot shadow the team's last rated rating.
      *
+     * With $before, only matches played before that moment count: a past season
+     * shows the rating each team had when the season ended.
+     *
      * @return array<int, int>
      */
-    public function findLatestRatingsPerTeam(): array
+    public function findLatestRatingsPerTeam(?DateTimeImmutable $before = null): array
     {
-        $rows = $this->createQueryBuilder('r')
+        $beforeCondition = $before !== null ? 'AND m2.timestamp < :before' : '';
+        $queryBuilder = $this->createQueryBuilder('r')
             ->select('IDENTITY(r.team) AS teamId', 'r.newRating', 'r.id AS resultId')
             ->join('r.match', 'm')
             ->where('m.type = :ratedType')
-            ->andWhere('m.timestamp = (
+            ->andWhere(sprintf('m.timestamp = (
                 SELECT MAX(m2.timestamp)
                 FROM App\Entity\MatchResultEntity r2
                 JOIN r2.match m2
                 WHERE IDENTITY(r2.team) = IDENTITY(r.team)
                 AND m2.type = :ratedType
-            )')
-            ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value)
-            ->getQuery()
-            ->getResult();
+                %s
+            )', $beforeCondition))
+            ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value);
+
+        if ($before !== null) {
+            $queryBuilder->setParameter('before', $before, Types::DATETIME_UTC_IMMUTABLE);
+        }
+
+        $rows = $queryBuilder->getQuery()->getResult();
 
         $ratings = [];
         foreach ($rows as $row) {
@@ -107,6 +116,38 @@ class MatchResultRepository extends ServiceEntityRepository
         }
 
         return array_map(static fn(array $row): int => $row['newRating'], $ratings);
+    }
+
+    /**
+     * The scores of every official match played from $from up to, but not
+     * including, $until, in the order they were played. Only scalars are
+     * loaded, so a whole season stays cheap to read.
+     *
+     * @return array<int, array<int, int>> match id => (team id => score)
+     */
+    public function findOfficialScoresBetween(DateTimeImmutable $from, DateTimeImmutable $until): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('m.id AS matchId', 'IDENTITY(r.team) AS teamId', 'r.score')
+            ->join('r.match', 'm')
+            ->where('m.type = :officialType')
+            ->andWhere('m.timestamp >= :from')
+            ->andWhere('m.timestamp < :until')
+            ->setParameter('officialType', MatchTypeEnum::OFFICIAL->value)
+            ->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE)
+            ->setParameter('until', $until, Types::DATETIME_UTC_IMMUTABLE)
+            ->orderBy('m.timestamp', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->addOrderBy('r.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+
+        $scores = [];
+        foreach ($rows as $row) {
+            $scores[(int) $row['matchId']][(int) $row['teamId']] = (int) $row['score'];
+        }
+
+        return $scores;
     }
 
     public function hasTeamMatches(int $teamId): bool

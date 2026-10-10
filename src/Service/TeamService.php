@@ -14,7 +14,6 @@ use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
 use DateInterval;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Psr\Log\LoggerInterface;
@@ -24,8 +23,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class TeamService
 {
-    private const int ACTIVITY_BASELINE_MINUTES = 15;
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
@@ -34,6 +31,7 @@ final readonly class TeamService
         private TeamRepository $repository,
         private Security $security,
         private EventDispatcherInterface $eventDispatcher,
+        private ActivityScore $activityScore = new ActivityScore(),
     ) {
     }
 
@@ -207,38 +205,22 @@ final readonly class TeamService
     }
 
     /**
-     * Computes the activity score for a team.
-     *
-     * Activity is weighted by match duration:
-     * - 15 minutes = 1 point (baseline)
-     * - 30 minutes = 2 points
-     * - etc.
-     *
-     * @return float Activity points (not normalized by days)
+     * Current activity only, so a team that stopped playing drops out of the
+     * active list while the league still sees recent regulars.
      */
     private function computeActivity(TeamEntity $teamEntity): float
     {
-        $timeframe = new DateInterval('P45D');
-        $recentMatchResults = $this->matchResultRepository->getRecentMatches($teamEntity->id, $timeframe);
+        $recentMatchResults = $this->matchResultRepository->getRecentMatches($teamEntity->id, new DateInterval(ActivityScore::RECENT_WINDOW));
 
-        $activityPoints = 0.0;
+        $durations = [];
         foreach ($recentMatchResults as $matchResult) {
-            $match = $matchResult->match;
-            // the match field is nullable, add this check to quell the type warning
-            if (!$match) {
-                continue;
+            // A result row always belongs to a match; the check only satisfies the nullable mapping.
+            if ($matchResult->match !== null) {
+                $durations[] = $matchResult->match->duration;
             }
-
-            $now = new DateTimeImmutable();
-            $end = $now->add($match->duration);
-            // Count the full time span. The interval's minute field alone leaves out
-            // the hours, e.g. 30 instead of 90 for a match of 1 hour 30 minutes.
-            $durationInMinutes = ($end->getTimestamp() - $now->getTimestamp()) / 60;
-
-            $activityPoints += $durationInMinutes / self::ACTIVITY_BASELINE_MINUTES;
         }
 
-        return $activityPoints;
+        return $this->activityScore->totalFor($durations);
     }
 
     public function getViewData(TeamEntity $teamEntity, bool $includeRoster): TeamViewData

@@ -78,6 +78,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 
 - `getListViewData()` -- active teams for list display, sorted by current rating (derived from match history; equal ratings fall back to alphabetical)
 - `getViewData(TeamEntity, bool)` -- team detail view data; `score` is the team's latest match rating (default 1200 without matches), not the `bzowl_team.score` column
+- `activity` (list and detail) -- activity score of the last 45 days, computed by `src/Service/ActivityScore.php`, the rule the season's most active players share (see [seasons.md](seasons.md))
 - `createTeam(UserEntity $owner, TeamEntity)` -- creates team, assigns owner and membership
 - `updateTeam(UserEntity $editor, TeamEntity, ?UserEntity $previousCaptain)` -- persists team
   edits; when the edit form changed the captain, dispatches `TeamCaptainChangedEvent`

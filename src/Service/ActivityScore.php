@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use DateInterval;
+use DateTimeImmutable;
+
+/**
+ * How much playing a match counts as activity: one point per 15 minutes of
+ * match time, whatever the match type. Teams and players share this rule, so
+ * the two activity figures can never drift apart.
+ */
+final readonly class ActivityScore
+{
+    private const int BASELINE_MINUTES = 15;
+
+    /**
+     * How far back "current" activity looks, for teams and players alike: long
+     * enough to cover a quiet month, short enough that stopping shows soon.
+     */
+    public const string RECENT_WINDOW = 'P45D';
+
+    public function recentSince(DateTimeImmutable $now): DateTimeImmutable
+    {
+        return $now->sub(new DateInterval(self::RECENT_WINDOW));
+    }
+
+    public function pointsFor(DateInterval $duration): float
+    {
+        // Measured from a fixed UTC moment: the hours of a match must count too,
+        // and the result must not depend on today's date or daylight saving time.
+        $start = new DateTimeImmutable('@0');
+        $minutes = ($start->add($duration)->getTimestamp() - $start->getTimestamp()) / 60;
+
+        return max(0.0, $minutes / self::BASELINE_MINUTES);
+    }
+
+    /**
+     * @param iterable<DateInterval> $durations one entry per match played
+     */
+    public function totalFor(iterable $durations): float
+    {
+        $total = 0.0;
+        foreach ($durations as $duration) {
+            $total += $this->pointsFor($duration);
+        }
+
+        return $total;
+    }
+}

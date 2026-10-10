@@ -1,0 +1,182 @@
+{% extends 'base.html.twig' %}
+
+{% macro season_name(period, year) -%}
+    {{ 'season.label.name'|trans({period: ('season.period.' ~ period.value)|trans, year: year}) }}
+{%- endmacro %}
+
+{% block title %}{{ _self.season_name(season.period, season.year) }}{% endblock %}
+
+{% block content %}
+    {# A single season sits below the seasons page; the overview is that page. #}
+    {% if not isOverview %}
+        {% include 'components/breadcrumb.html.twig' with {
+            items: [{label: 'season.title.list'|trans, url: path('app_season_current')}],
+            current: _self.season_name(season.period, season.year),
+        } only %}
+    {% endif %}
+
+    <div class="card season-header">
+        <div class="card__header">
+            <h1 class="card__title">{{ _self.season_name(season.period, season.year) }}</h1>
+        </div>
+        <div class="card__body">
+            <p class="season-header__meta">
+                <span class="badge badge--info">{{ (season.isRunning ? 'season.status.running' : 'season.status.ended')|trans }}</span>
+                {# Quarters are calendar months in league time, not moments, so they need no conversion to the viewer's zone. #}
+                <span>{{ ('season.months.' ~ season.period.value)|trans({year: season.year}) }} · {{ 'season.label.league_time'|trans }}</span>
+            </p>
+            <p class="season-rules">{{ 'season.label.rules'|trans({win: season.pointsWin, draw: season.pointsDraw, loss: season.pointsLoss}) }}</p>
+        </div>
+    </div>
+
+    <section class="card season-section season-standings" aria-labelledby="season-standings-title">
+        <div class="card__header">
+            <h2 class="card__title" id="season-standings-title">{{ 'season.title.standings'|trans }}</h2>
+        </div>
+        {% if season.standings is empty %}
+            <div class="card__body"><p>{{ 'season.message.no_official_matches'|trans }}</p></div>
+        {% else %}
+            <div class="card__body card__body--flush">
+                <table class="table table--ranking standings">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="col-rank"><abbr title="{{ 'season.label.position'|trans }}">#</abbr></th>
+                            <th scope="col">{{ 'season.label.team'|trans }}</th>
+                            <th scope="col" class="col-num">{{ 'season.label.played'|trans }}</th>
+                            <th scope="col" class="col-num col-wide"><abbr title="{{ 'season.label.wins'|trans }}">{{ 'season.label.wins_short'|trans }}</abbr></th>
+                            <th scope="col" class="col-num col-wide"><abbr title="{{ 'season.label.draws'|trans }}">{{ 'season.label.draws_short'|trans }}</abbr></th>
+                            <th scope="col" class="col-num col-wide"><abbr title="{{ 'season.label.losses'|trans }}">{{ 'season.label.losses_short'|trans }}</abbr></th>
+                            <th scope="col" class="col-num col-wide">{{ 'common.label.rating'|trans }}</th>
+                            <th scope="col" class="col-num">{{ 'season.label.points'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in season.standings %}
+                            <tr>
+                                <td class="col-rank">{{ row.position }}</td>
+                                <th scope="row" class="col-name">
+                                    <a href="{{ path('app_team_show', {id: row.teamId}) }}">{{ row.teamName }}</a>
+                                    {% if row.isDeactivated %}<span class="text-muted"> ({{ 'season.label.deactivated'|trans }})</span>{% endif %}
+                                    {# Phones show the columns that do not fit as a second line. #}
+                                    <span class="row-meta">
+                                        {{ 'season.label.record'|trans({wins: row.wins, draws: row.draws, losses: row.losses}) }} ·
+                                        {{ include('components/rating.html.twig', {score: row.rating}) }}
+                                    </span>
+                                </th>
+                                <td class="col-num">{{ row.played }}</td>
+                                <td class="col-num col-wide">{{ row.wins }}</td>
+                                <td class="col-num col-wide">{{ row.draws }}</td>
+                                <td class="col-num col-wide">{{ row.losses }}</td>
+                                <td class="col-num col-wide">{{ include('components/rating.html.twig', {score: row.rating}) }}</td>
+                                <td class="col-num col-points">{{ row.points }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <p class="season-note">{{ (season.isRunning ? 'season.help.rating_now' : 'season.help.rating_at_end')|trans }}</p>
+            </div>
+        {% endif %}
+    </section>
+
+    {# Each figure is its own block, so more season figures (for example the maps played) can join later. #}
+    <section class="card season-section" aria-labelledby="season-stats-title">
+        <div class="card__header">
+            <h2 class="card__title" id="season-stats-title">{{ 'season.title.stats'|trans }}</h2>
+        </div>
+        <div class="card__body">
+            <dl class="season-stats">
+                <div class="season-stats__item">
+                    <dt>{{ 'season.label.official_matches'|trans }}</dt>
+                    <dd class="season-stats__value">{{ season.officialMatches }}</dd>
+                </div>
+                <div class="season-stats__item">
+                    <dt>{{ 'season.label.fun_matches'|trans }}</dt>
+                    <dd class="season-stats__value">{{ season.funMatches }}</dd>
+                </div>
+                <div class="season-stats__item">
+                    <dt>{{ 'season.label.active_teams'|trans }}</dt>
+                    <dd class="season-stats__value">{{ season.activeTeams }}</dd>
+                </div>
+                <div class="season-stats__item">
+                    <dt>{{ 'season.label.active_players'|trans }}</dt>
+                    <dd class="season-stats__value">{{ season.activePlayers }}</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section class="card season-section season-leaderboard" aria-labelledby="season-leaderboard-title">
+        <div class="card__header">
+            <h2 class="card__title" id="season-leaderboard-title">{{ 'season.title.leaderboard'|trans }}</h2>
+        </div>
+        {% if season.players is empty %}
+            <div class="card__body">
+                <p>{{ 'season.message.no_players'|trans }}</p>
+                <p class="season-note">{{ 'season.help.leaderboard'|trans }}</p>
+            </div>
+        {% else %}
+            <div class="card__body card__body--flush">
+                <table class="table table--ranking leaderboard">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="col-rank"><abbr title="{{ 'season.label.position'|trans }}">#</abbr></th>
+                            <th scope="col">{{ 'season.label.player'|trans }}</th>
+                            <th scope="col" class="col-num col-wide">{{ 'season.label.official'|trans }}</th>
+                            <th scope="col" class="col-num col-wide">{{ 'season.label.fun'|trans }}</th>
+                            <th scope="col" class="col-num">{{ 'season.label.activity'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for player in season.players %}
+                            <tr>
+                                <td class="col-rank">{{ player.position }}</td>
+                                <th scope="row" class="col-name">
+                                    <a href="{{ path('app_user_show', {id: player.userId}) }}">{{ player.username }}</a>
+                                    <span class="row-meta">{{ 'season.label.player_matches'|trans({official: player.officialMatches, fun: player.funMatches}) }}</span>
+                                </th>
+                                <td class="col-num col-wide">{{ player.officialMatches }}</td>
+                                <td class="col-num col-wide">{{ player.funMatches }}</td>
+                                <td class="col-num col-points">{{ player.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <p class="season-note">{{ 'season.help.leaderboard'|trans }}</p>
+            </div>
+        {% endif %}
+    </section>
+
+    {% if season.previousSlug or season.nextSlug %}
+        <nav class="season-pager" aria-label="{{ 'season.label.pages'|trans }}">
+            {% if season.previousSlug %}
+                <a class="season-pager__link" rel="prev" href="{{ path('app_season_show', {slug: season.previousSlug}) }}">{{ 'season.action.previous'|trans }}</a>
+            {% endif %}
+            {% if season.nextSlug %}
+                <a class="season-pager__link season-pager__link--next" rel="next" href="{{ path('app_season_show', {slug: season.nextSlug}) }}">{{ 'season.action.next'|trans }}</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+
+    {% if pastSeasons is not empty %}
+        <section class="card season-section" aria-labelledby="past-seasons-title">
+            <div class="card__header">
+                <h2 class="card__title" id="past-seasons-title">{{ 'season.title.past'|trans }}</h2>
+            </div>
+            <ul class="past-seasons">
+                {% for item in pastSeasons %}
+                    <li class="past-seasons__item">
+                        <a class="past-seasons__name" href="{{ path('app_season_show', {slug: item.slug}) }}">{{ _self.season_name(item.period, item.year) }}</a>
+                        <span class="past-seasons__meta">
+                            {% if item.winners is empty %}
+                                {{ 'season.message.no_official_matches_short'|trans }}
+                            {% else %}
+                                {{ 'season.label.winners'|trans({count: item.winners|length, teams: item.winners|join(', '), points: item.winnerPoints}) }}
+                                · {{ 'season.label.match_count'|trans({count: item.officialMatches}) }}
+                            {% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+{% endblock %}

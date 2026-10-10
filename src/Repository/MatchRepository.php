@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\MatchEntity;
+use App\Enum\MatchTypeEnum;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -76,5 +77,31 @@ class MatchRepository extends ServiceEntityRepository
             ->addOrderBy('m.id', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * How many matches of each type were played from $from up to, but not
+     * including, $until. Every type is listed, with 0 where none was played.
+     *
+     * @return array<string, int> match type value => count
+     */
+    public function countByTypeBetween(DateTimeImmutable $from, DateTimeImmutable $until): array
+    {
+        $rows = $this->createQueryBuilder('m')
+            ->select('m.type AS type', 'COUNT(m.id) AS matchCount')
+            ->andWhere('m.timestamp >= :from')
+            ->andWhere('m.timestamp < :until')
+            ->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE)
+            ->setParameter('until', $until, Types::DATETIME_UTC_IMMUTABLE)
+            ->groupBy('m.type')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = array_fill_keys(array_map(static fn(MatchTypeEnum $type): string => $type->value, MatchTypeEnum::cases()), 0);
+        foreach ($rows as $row) {
+            $counts[$row['type']->value] = (int) $row['matchCount'];
+        }
+
+        return $counts;
     }
 }

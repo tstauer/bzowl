@@ -20,6 +20,7 @@
 @use "components/_time.scss";
 @use "components/_picker.scss";
 @use "components/_rank.scss";
+@use "components/_standings.scss";
 
 // Utilities
 @use "utilities/_layout.scss";
@@ -31,6 +32,7 @@
 @use "pages/team.scss";
 @use "pages/match.scss";
 @use "pages/home.scss";
+@use "pages/season.scss";
 
 // Body styling
 body {

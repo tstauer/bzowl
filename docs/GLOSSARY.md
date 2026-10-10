@@ -24,6 +24,10 @@ classes/fields may evolve.
 | **Match result** | The reported outcome of a match (score, winner). Drives ELO updates. |
 | **ELO** | The rating system used to rank teams — and, per recorded participation, individual players — after matches. Calculation lives in `src/Service/` (search for `Elo`). |
 | **Participation** | A user's recorded presence on one team's side of a match (`MatchParticipationEntity`), carrying the player-level ELO ratings. Best effort: participants are optional per result. |
+| **Season** | A calendar quarter (Winter, Spring, Summer, Fall) in league time. Computed from the matches, never stored. See [domain/seasons.md](domain/seasons.md). |
+| **Standings points** | Points a team earns per official match in a season (`season.points.*`, default win 4, draw 2, loss 1). |
+| **Activity score** | One point per 15 minutes of match time, official and fun alike; shared by team activity and the season's most active players (`src/Service/ActivityScore.php`). |
+| **League time** | UTC. Match times are entered in it and season boundaries are UTC midnights; pages show times in the viewer's zone. |
 | **Team** | A roster of users. Membership, invitations, and ownership are documented in [domain/teams.md](domain/teams.md). |
 | **Invitation** | A pending offer to join a team. Lifecycle events live in `src/Event/TeamInvitation*Event.php`; notifications are produced by `src/Subscriber/TeamInvitationNotificationSubscriber.php`. |
 
