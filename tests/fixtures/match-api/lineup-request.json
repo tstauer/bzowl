@@ -1,0 +1,31 @@
+{
+    "type": "official",
+    "teams": [
+        {
+            "color": "red",
+            "players": [
+                {
+                    "bzid": "800000001",
+                    "callsign": "Alice"
+                },
+                {
+                    "bzid": "800000002",
+                    "callsign": "Anna"
+                }
+            ]
+        },
+        {
+            "color": "green",
+            "players": [
+                {
+                    "bzid": "800000003",
+                    "callsign": "Bob"
+                },
+                {
+                    "bzid": "800000004",
+                    "callsign": "Ben"
+                }
+            ]
+        }
+    ]
+}

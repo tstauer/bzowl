@@ -1,0 +1,40 @@
+{
+    "id": "6f1c0c1e-2a4b-4c8d-9e0f-1a2b3c4d5e6f",
+    "type": "official",
+    "started_at": "2026-10-03T18:00:03Z",
+    "duration_seconds": 1800,
+    "map": "hix",
+    "recording": "20261003-1800-official.rec",
+    "teams": [
+        {
+            "color": "red",
+            "team_id": 12,
+            "score": 3,
+            "players": [
+                {
+                    "bzid": "800000001",
+                    "callsign": "Alice"
+                },
+                {
+                    "bzid": "800000002",
+                    "callsign": "Anna"
+                }
+            ]
+        },
+        {
+            "color": "green",
+            "team_id": 7,
+            "score": 1,
+            "players": [
+                {
+                    "bzid": "800000003",
+                    "callsign": "Bob"
+                },
+                {
+                    "bzid": "800000004",
+                    "callsign": "Ben"
+                }
+            ]
+        }
+    ]
+}
