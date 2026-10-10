@@ -23,8 +23,9 @@
    A change of zero is still shown, just quieter: the match was rated and nothing
    moved, which is not the same as unrated. Old matches without ratings get a dash.
    The --up, --down, and --zero classes let a theme add arrows or colour.
-   The sign is a plain character, not an HTML entity: trans() escapes its
-   parameters, so "&minus;" would show up as text. #}
+   The change is its own element, apart from "· from 1188": a theme that sets the
+   change in bold must not set the words too, or the line outgrows its cell.
+   The sign is a plain character, not an HTML entity. #}
 {% macro rating(result) %}
     {%- set change = result.ratingChange -%}
     {%- if change is not null -%}
@@ -35,7 +36,7 @@
         {%- else -%}
             {%- set signed = '±0' -%}
         {%- endif -%}
-        <span class="rating-cell rating-cell--{{ change > 0 ? 'up' : (change < 0 ? 'down' : 'zero') }}"><span class="rating-value">{{ result.newRating }}</span><span class="rating-change">{{ 'match.label.rating_change'|trans({change: signed, old: result.oldRating}) }}</span></span>
+        <span class="rating-cell rating-cell--{{ change > 0 ? 'up' : (change < 0 ? 'down' : 'zero') }}"><span class="rating-value">{{ result.newRating }}</span><span class="rating-line"><span class="rating-change">{{ signed }}</span> <span class="rating-from">{{ 'match.label.rating_from'|trans({old: result.oldRating}) }}</span></span></span>
     {%- else -%}
         <em class="rating-none">&mdash;</em>
     {%- endif -%}

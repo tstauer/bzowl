@@ -17,7 +17,7 @@ interface Fixture {
   label: string;
   teams: [string, string];
   scores: [string, string];
-  // Rating column: bold after-state value and the "delta · from old" subline.
+  // Rating column: bold after-state value and the "change · from old" subline.
   ratingValues: [string, string];
   ratingChanges: [string, string];
   ratingZero: boolean;
@@ -65,12 +65,13 @@ const FUN_FIXTURE = {
 // from the newest match or the match id.
 const openMatch = async (page: Page, fixture: { teams: [string, string] }) => {
   await page.goto('/matches');
-  const row = page
-    .locator('table tbody tr')
+  // Each match is one row group of the list's table.
+  const match = page
+    .locator('table.match-table tbody')
     .filter({ hasText: fixture.teams[0] })
     .filter({ hasText: fixture.teams[1] });
-  await expect(row).toHaveCount(1);
-  await row.locator('a[href^="/matches/"][href$="/show"]').click();
+  await expect(match).toHaveCount(1);
+  await match.locator('a[href^="/matches/"][href$="/show"]').click();
   await expect(page).toHaveURL(/\/matches\/\d+\/show$/);
 
   // Guard against opening the wrong row: the heading names these two teams.
@@ -162,9 +163,11 @@ const expectMatchPageLayout = async (page: Page, fixture: Fixture) => {
   expect((await ratingCells.locator('.rating-value').allTextContents()).map((s) => s.trim())).toEqual([
     ...fixture.ratingValues,
   ]);
-  expect((await ratingCells.locator('.rating-change').allTextContents()).map((s) => s.trim())).toEqual([
-    ...fixture.ratingChanges,
-  ]);
+  await expect(ratingCells.locator('.rating-line')).toHaveText([...fixture.ratingChanges]);
+  // The signed change is its own element, apart from "· from 1200".
+  await expect(ratingCells.locator('.rating-line > .rating-change')).toHaveText(
+    fixture.ratingChanges.map((line) => line.split(' ')[0]),
+  );
   await expect(ratingCells.locator('.rating-cell--zero')).toHaveCount(fixture.ratingZero ? 2 : 0);
 
   // Rank column is sorted ascending and starts at 1.
@@ -248,6 +251,62 @@ test('Desktop: fun fixture — the type badge replaces the Rating column', async
   await expect(rows.filter({ has: page.locator(':scope.is-winner') })).toHaveCount(1);
 });
 
+// The classic results table has fixed column widths. The score and the rating
+// with its "change · from old" line must stay inside their cells: in one theme
+// the line was 76px wider than its cell and ran over the score.
+const useTheme = (page: Page, theme: string): Promise<void> =>
+  page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
+
+// How far any content of the cells sticks out of their content boxes, in px.
+const overhang = (cells: Locator): Promise<number> =>
+  cells.evaluateAll((all) =>
+    Math.max(
+      0,
+      ...all.flatMap((cell) => {
+        const style = window.getComputedStyle(cell);
+        const box = cell.getBoundingClientRect();
+        const inner = { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) };
+        // Text boxes and element boxes: a theme's arrow is generated content,
+        // so only its element's box shows it.
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        const boxes = [...range.getClientRects(), ...[...cell.querySelectorAll('*')].map((el) => el.getBoundingClientRect())];
+        return boxes
+          .filter((rect) => rect.width > 0)
+          .map((rect) => Math.max(rect.right - inner.right, inner.left - rect.left));
+      }),
+    ),
+  );
+
+// Daylight sets the change in bold mono with an arrow, the widest form; dark
+// stands for the themes without rating colours.
+for (const theme of ['daylight', 'dark']) {
+  for (const width of [768, 1024, 1280]) {
+    test.describe(`Results table at ${width}px in ${theme}`, () => {
+      test.use({ viewport: { width, height: 900 } });
+
+      test('the score and the rating stay inside their cells', async ({ page }) => {
+        await useTheme(page, theme);
+        await openMatch(page, WIN_FIXTURE);
+
+        const table = page.locator('table.match-results');
+        const cells = table.locator('.match-results__score, .match-results__rating');
+        await expect(cells).toHaveCount(6);
+        // The classic layout, not the stacked cards of narrow screens.
+        await expect(table.locator('td.match-results__rating').first()).toHaveCSS('display', 'table-cell');
+        expect(await overhang(cells)).toBeLessThanOrEqual(0.5);
+
+        // The longest values the league can produce still fit.
+        await table.locator('.rating-value').evaluateAll((all) => all.forEach((el) => { el.textContent = '1999'; }));
+        await table.locator('.rating-change').evaluateAll((all) => all.forEach((el) => { el.textContent = '−100'; }));
+        await table.locator('.rating-from').evaluateAll((all) => all.forEach((el) => { el.textContent = '· from 1999'; }));
+        await table.locator('td.match-results__score').evaluateAll((all) => all.forEach((el) => { el.textContent = '−100'; }));
+        expect(await overhang(cells)).toBeLessThanOrEqual(0.5);
+      });
+    });
+  }
+}
+
 test.describe('Mobile (390px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -281,8 +340,13 @@ test.describe('Mobile (390px)', () => {
       // Stacked rows: every cell carries its translated label; body padding returns.
       const firstRow = page.locator('table.match-results tbody tr').first();
       await expect(firstRow).toHaveCSS('display', 'block');
+      // Chromium reports the resolved text of the generated label, Firefox the
+      // attr() function as written; then the attribute holds the text.
       const labels = await firstRow.locator('td').evaluateAll((tds) =>
-        tds.map((td) => getComputedStyle(td, '::before').content.replace(/^"|"$/g, '')),
+        tds.map((td) => {
+          const content = getComputedStyle(td, '::before').content;
+          return content === 'attr(data-label)' ? td.getAttribute('data-label') : content.replace(/^"|"$/g, '');
+        }),
       );
       expect(labels).toEqual(['Rank', 'Team', 'Score', 'Rating', 'Color', 'Players']);
       await expect(page.locator('.card__body--flush')).not.toHaveCSS('padding-left', '0px');

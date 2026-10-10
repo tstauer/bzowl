@@ -554,10 +554,10 @@
         text-transform: capitalize;
     }
 
-    // Rating column: bold after-state value over a muted "delta · from old"
-    // subline. Direction is carried by the sign, not by color — every theme
-    // survives it, and no success/danger tokens are needed. In stacked mode
-    // the label centers against the two-line cell.
+    // Rating column: the bold rating after the match over a small line, the
+    // change and the rating it came from ("+25 · from 1200"). The shared parts
+    // are in components/_rating-cell.scss. In stacked mode the label centers
+    // against the two-line cell.
     td.match-results__rating {
         align-items: center;
     }
@@ -570,26 +570,17 @@
         line-height: 1.25;
     }
 
-    .rating-value {
-        font-weight: var(--font-bold);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .rating-change {
+    .rating-line {
         font-size: var(--text-xs);
-        color: var(--color-on-surface-variant);
-        font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
-    // Zero change steps back: parity is not news, but stays explicit —
-    // "rated, nothing moved" must not read as "unrated".
-    .rating-cell--zero .rating-value {
+    .rating-from {
         color: var(--color-on-surface-variant);
-        font-weight: var(--font-semibold);
     }
 
-    .rating-cell--zero .rating-change {
+    // The line of a zero change steps back further.
+    .rating-cell--zero .rating-line {
         opacity: .7;
     }
 
@@ -620,16 +611,21 @@
 
         .match-results__col-rank { width: 4.5rem; }
         .match-results__col-team { width: 28%; }
-        .match-results__col-score { width: 7rem; }
-        .match-results__col-rating { width: 8.5rem; }
+        .match-results__col-score { width: 5.5rem; }
+        .match-results__col-rating { width: 10rem; }
         .match-results__col-color { width: 9rem; }
 
         // `.table.table--responsive td` resets text-align to start in the classic
         // layout – outrank it explicitly so the scores and ratings line up on the right.
+        // Score and rating are right-aligned neighbours: the end padding of the
+        // one already separates them, so their start padding goes to the content.
+        // With it the rating's line fits its cell: up to 123px in the widest
+        // theme ("−100 · from 1999"), where it ran over the score before.
         &.table th.match-results__score,
         &.table td.match-results__score,
         &.table th.match-results__rating,
         &.table td.match-results__rating {
+            padding-inline-start: 0;
             text-align: end;
         }
 

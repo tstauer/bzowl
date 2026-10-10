@@ -53,7 +53,7 @@
     "match.label.entered_by": "Entered by",
     "match.label.last_modified_by": "Last modified by",
     "match.label.rank": "Rank",
-    "match.label.rating_change": "{change} · from {old}",
+    "match.label.rating_from": "· from {old}",
     "match.label.type": "Type",
     "match.type.official": "Official match",
     "match.type.fun": "Fun match",

@@ -301,7 +301,16 @@ class MatchShowPageTest extends WebTestCase
         // Explicit plus for gains, real minus for losses — no color dependence.
         $this->assertSame(
             ['+25 · from 1200', '−25 · from 1200'],
-            $rows->each(static fn(Crawler $tr): string => trim($tr->filter('.rating-change')->text())),
+            $rows->each(static fn(Crawler $tr): string => trim($tr->filter('.rating-line')->text())),
+        );
+        // The change stands apart from the rating it came from, so a theme can
+        // emphasise the number without the words (a bold line did not fit its cell).
+        $this->assertSame(
+            [['+25', '· from 1200'], ['−25', '· from 1200']],
+            $rows->each(static fn(Crawler $tr): array => [
+                $tr->filter('.rating-line > .rating-change')->text(),
+                $tr->filter('.rating-line > .rating-from')->text(),
+            ]),
         );
         // The stacked-card label travels with the cell; real movement is not muted.
         $this->assertSame('Rating', $rows->first()->filter('td.match-results__rating')->attr('data-label'));
@@ -329,7 +338,7 @@ class MatchShowPageTest extends WebTestCase
         $this->assertCount(2, $zeroCells);
         $this->assertSame(
             ['±0 · from 1200', '±0 · from 1200'],
-            $zeroCells->each(static fn(Crawler $cell): string => trim($cell->filter('.rating-change')->text())),
+            $zeroCells->each(static fn(Crawler $cell): string => trim($cell->filter('.rating-line')->text())),
         );
     }
 
@@ -359,7 +368,7 @@ class MatchShowPageTest extends WebTestCase
         );
         $this->assertSame(
             ['−24 · from 1600', '+24 · from 800'],
-            $rows->each(static fn(Crawler $tr): string => trim($tr->filter('.rating-change')->text())),
+            $rows->each(static fn(Crawler $tr): string => trim($tr->filter('.rating-line')->text())),
         );
         // Real movement in both directions — nothing muted here.
         $this->assertCount(0, $crawler->filter('.rating-cell--zero'));

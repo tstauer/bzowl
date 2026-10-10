@@ -193,6 +193,10 @@ read-only under `web/` during the transition.
 - Themes colour a rating gain and fall through two tokens, `--rating-up-color` and
   `--rating-down-color`; only Daylight sets them so far. Without them the match list shows
   the change in the text colour.
+- Match page: the line under a rating ("+25 · from 1200") fits its cell. It was wider than
+  the cell in every theme and ran over the score in Daylight. Only the change is emphasised
+  now, not "from 1200"; score and rating stand closer together, and the other columns keep
+  their place.
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing
   a mix of "2026-09-26 19:30", "Sep 26, 2026", and 12-hour times without a zone.
 - The match form's date and time field is pinned to UTC and says so, so the stored
