@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Dto\MatchApi\LineupData;
+use App\Dto\MatchApi\ResolvedLineupTeam;
+use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
+use App\Enum\MatchTypeEnum;
+use App\Exception\MatchApiException;
+use App\Repository\UserRepository;
+
+/**
+ * Works out what stands on each team colour of a game server: a league team,
+ * or a plain colour.
+ *
+ * Players choose their colour on the server. The game server asks before it
+ * starts the countdown and announces the answer, so players learn about a
+ * problem while they can still fix it, and nobody gets a surprise after the
+ * match.
+ *
+ * The rules:
+ * - A colour is a league team when all its players are members of the same
+ *   team. A single guest, or a player without a team, makes the side a plain
+ *   colour. Plain colours exist because players asked for them, to have more
+ *   activity in the league.
+ * - Every player needs an account, on every kind of side: only then can
+ *   everyone who played be recorded.
+ * - No league team stands on two colours.
+ * - An official match needs at least one league team. A fun match can have any
+ *   sides.
+ */
+final readonly class MatchLineupService
+{
+    public function __construct(
+        private UserRepository $userRepository,
+    ) {
+    }
+
+    /**
+     * @return list<ResolvedLineupTeam> one per colour, in the order of the request
+     *
+     * @throws MatchApiException with every problem of the lineup, not only the first one
+     */
+    public function resolve(LineupData $lineup): array
+    {
+        $users = $this->usersByBzid($lineup);
+
+        $errors = [];
+        $resolved = [];
+        /** @var array<string, true> $seen BZIDs met so far */
+        $seen = [];
+
+        foreach ($lineup->teams as $side) {
+            /** @var array<int, TeamEntity> $teams the teams of this colour's players, by team id */
+            $teams = [];
+            $withoutTeam = false;
+
+            foreach ($side->players as $player) {
+                $problem = null;
+                $user = $users[$player->bzid] ?? null;
+
+                if (isset($seen[$player->bzid])) {
+                    $problem = ['duplicate_player', '%s is listed more than once.'];
+                } elseif ($user === null) {
+                    $problem = ['unknown_player', '%s has no account on the league website.'];
+                }
+                $seen[$player->bzid] = true;
+
+                if ($problem !== null) {
+                    $errors[] = [
+                        'code' => $problem[0],
+                        'color' => $side->color,
+                        'bzid' => $player->bzid,
+                        'callsign' => $player->callsign,
+                        'message' => sprintf($problem[1], $player->label()),
+                    ];
+                    continue;
+                }
+
+                if ($user->team === null) {
+                    $withoutTeam = true;
+                } else {
+                    $teams[(int) $user->team->id] = $user->team;
+                }
+            }
+
+            $isLeagueTeam = !$withoutTeam && count($teams) === 1;
+            $resolved[] = new ResolvedLineupTeam($side->color, $isLeagueTeam ? reset($teams) : null);
+        }
+
+        // With a player nobody knows, the sides above are guesses. The players
+        // fix that first; the rules about the sides are checked on the next try.
+        if ($errors === []) {
+            $errors = $this->teamsOnTwoColors($resolved);
+        }
+        if ($errors === [] && $lineup->type === MatchTypeEnum::OFFICIAL && !$this->hasLeagueTeam($resolved)) {
+            $errors[] = [
+                'code' => 'no_league_team',
+                'message' => 'An official match needs at least one league team. No side is a league team.',
+            ];
+        }
+
+        if ($errors !== []) {
+            throw MatchApiException::lineupRejected($errors);
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param list<ResolvedLineupTeam> $resolved
+     */
+    private function hasLeagueTeam(array $resolved): bool
+    {
+        foreach ($resolved as $side) {
+            if ($side->team !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<ResolvedLineupTeam> $resolved
+     *
+     * @return list<array<string, string>>
+     */
+    private function teamsOnTwoColors(array $resolved): array
+    {
+        /** @var array<int, list<ResolvedLineupTeam>> $sidesByTeam */
+        $sidesByTeam = [];
+        foreach ($resolved as $side) {
+            if ($side->team !== null) {
+                $sidesByTeam[(int) $side->team->id][] = $side;
+            }
+        }
+
+        $errors = [];
+        foreach ($sidesByTeam as $sides) {
+            if (count($sides) < 2) {
+                continue;
+            }
+            $colors = array_map(static fn(ResolvedLineupTeam $side): string => $side->color, $sides);
+            $errors[] = [
+                'code' => 'same_team',
+                'color' => $colors[1],
+                'message' => sprintf(
+                    '%s are both team %s. A team cannot play against itself.',
+                    ucfirst(implode(' and ', $colors)),
+                    $sides[0]->team->name,
+                ),
+            ];
+        }
+
+        return $errors;
+    }
+
+    /**
+     * One query for all players of the lineup.
+     *
+     * @return array<string, UserEntity> BZID => user
+     */
+    private function usersByBzid(LineupData $lineup): array
+    {
+        $bzids = [];
+        foreach ($lineup->teams as $side) {
+            foreach ($side->players as $player) {
+                $bzids[$player->bzid] = $player->bzid;
+            }
+        }
+
+        $users = [];
+        foreach ($this->userRepository->findBy(['bzbbId' => array_values($bzids)]) as $user) {
+            $users[(string) $user->bzbbId] = $user;
+        }
+
+        return $users;
+    }
+}
