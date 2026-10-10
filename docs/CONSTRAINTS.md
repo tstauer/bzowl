@@ -27,6 +27,10 @@ does not match the repository, follow the repository and update or flag the stal
 - **Plan Complex Tasks:** For tasks spanning 3+ files or steps, formulate an internal plan before writing code. Use status updates rather than outputting large code blocks all at once.
 - **Translation Files:** Query JSON translation files (`translations/messages+intl-icu.en.json`) with `jq` only. Never load the full file into context.
 - **Least-Privilege Tools:** Default to the most targeted, read-only tool available. Use write operations only when necessary and only in scope.
+- **Throwaway Tool Containers:** If a task needs a CLI tool that is not installed on
+  the host, run it in a one-off Docker container (`docker run --rm ...`) instead of
+  installing software on the host. See
+  [infrastructure/docker-and-environment.md](infrastructure/docker-and-environment.md#one-off-tool-containers).
 - **Docs Maintenance:** When editing docs, verify referenced local paths, class names,
   field names, and commands against the repository. Avoid exhaustive current-state lists
   unless they are cheap to verify and useful for routing.

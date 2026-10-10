@@ -77,6 +77,26 @@ defaults, and ask the user if a task truly requires private local values.
 | `MAILER_DSN`              | `null://null` (dev) or Mailpit DSN (Docker)|
 | `APP_SHARE_DIR`           | `var/share`                                |
 
+## One-Off Tool Containers
+
+When a task needs a CLI tool that is missing on the host (for example `potrace` for
+bitmap-to-SVG tracing), run it in a throwaway container instead of installing the
+tool on the host. This keeps the host machine clean, and the command stays
+reproducible.
+
+```bash
+# Example: trace a bitmap with potrace (alpine image pulled once, package installed per run)
+docker run --rm -v "$PWD/in:/in" -v "$PWD/out:/out" alpine:latest \
+  sh -c 'apk add --no-cache potrace && potrace -s -o /out/icon.svg /in/icon.pbm'
+```
+
+- Check the daemon is up with `docker info` before relying on this.
+- Mount only the folders the task needs, and always pass `--rm` so containers do not
+  pile up.
+- One-off containers are independent of the project's Compose services. Changes to
+  `compose.yml` or `docker/` build files still need explicit user approval (see
+  [../CONSTRAINTS.md](../CONSTRAINTS.md)).
+
 ## See also
 
 - [Frontend Stack](frontend-stack.md) -- asset pipeline and JS framework details
