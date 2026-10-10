@@ -15,6 +15,9 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- The end-to-end tests for the match list, the match page, and for text contrast in every
+  theme also run in Firefox (Playwright project `firefox`), after a scrollbar and an
+  overflowing cell showed up only there.
 - Per-object authorization via Symfony security voters (`src/Security/`).
 - Async processing via Symfony Messenger with the Doctrine transport
   (`src/Message/`, `src/MessageHandler/`).

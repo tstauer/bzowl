@@ -106,6 +106,17 @@ $repo->method('find')->willReturn($team);
 - Config: `playwright.config.ts`
 - Tests: `tests/e2e/`
 - Container: `bzowl-playwright`
+- Browsers: two Playwright projects.
+  - `chromium` runs every spec.
+  - `firefox` runs `match_list.spec.ts`, `match_show.spec.ts`, and `theme_contrast.spec.ts`.
+    Firefox lays out tables and container queries differently in places: the match list
+    showed a scrollbar and an overflowing rating cell only there, and Chromium-only tests
+    stayed green.
+  - Add a spec to the `firefox` project's `testMatch` when its layout depends on tables,
+    container queries, or scroll containers.
+  - Headless Firefox in the container finds no pointing device and reports `(hover: none)`,
+    so no hover style would apply. The project sets the pointer capabilities of a desktop
+    with a mouse (`firefoxUserPrefs` in `playwright.config.ts`).
 
 ### Running E2E Tests
 
@@ -117,6 +128,12 @@ To run a single test file:
 
 ```bash
 docker compose exec playwright npx playwright test tests/e2e/theme.spec.ts
+```
+
+To run one browser only:
+
+```bash
+docker compose exec playwright npx playwright test --project=firefox
 ```
 
 ### Writing E2E Tests
@@ -160,10 +177,12 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
 ### Text Contrast (Readability)
 
 `tests/e2e/theme_contrast.spec.ts` runs axe-core's WCAG color-contrast rule on
-five representative surfaces (home, user table, team form, messages, match
-detail) in every theme, logging in as a persona where needed. The match id
-depends on fixture data, so each test discovers it by following the first
-"View" link from the match list. A theme whose text drops below AA fails the
+seven representative surfaces (home, user table, team form, messages, match
+detail, match list, seasons) in every theme, in Chromium and Firefox, logging in
+as a persona where needed. For the match list it also checks the tinted states:
+the team row under the pointer and the match that holds the keyboard focus. The match id depends on fixture data, so each test
+discovers it by following the first match link (the linked date) from the match
+list. A theme whose text drops below AA fails the
 suite instead of waiting for someone to eyeball it. The Symfony debug toolbar
 is excluded — upstream tooling, not app UI.
 

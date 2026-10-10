@@ -140,7 +140,9 @@ Stories in `src/Story/` compose multiple factories for complex scenarios.
 
 ### 5. Playwright E2E test
 
-E2E tests live in `tests/e2e/` and run in Docker. Config is at `playwright.config.ts`:
+E2E tests live in `tests/e2e/` and run in Docker. Config is at `playwright.config.ts`.
+Every spec runs in Chromium; specs listed in the `firefox` project's `testMatch` also run in
+Firefox (see [testing-guide.md](../infrastructure/testing-guide.md#configuration)):
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -165,6 +167,9 @@ php bin/phpunit tests/Security/XxxVoterTest.php
 
 # Playwright only
 npx playwright test
+
+# Playwright, one browser only
+npx playwright test --project=firefox
 ```
 
 ## Failure Triage

@@ -16,5 +16,20 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    // Firefox lays out tables and container queries differently in places: the
+    // match list showed a scrollbar and an overflowing rating cell only there.
+    // The specs for the tables with fixed columns (match list, match page) and
+    // for readability in every theme run in Firefox too.
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        // Headless Firefox in the container finds no pointing device and reports
+        // `(hover: none)`, so no hover style would apply. A desktop has a mouse:
+        // fine pointer (2) plus hover (4).
+        launchOptions: { firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 } },
+      },
+      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts'],
+    },
   ],
 });
