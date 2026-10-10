@@ -62,7 +62,7 @@ cannot produce them.
 | 4 | Breadcrumbs instead of "← Back to …", actions in the page head | done |
 | 5 | Team table with a rank column, rank images, a real table on phones | partly (rank images next to the rating) |
 | 6 | "Online now" at the top of the players page (website and game servers) | partly (website only) |
-| 7 | Match page: result as a sentence, scoreboard, line-ups with rating changes | open |
+| 7 | Match page: result as a sentence, scoreboard, line-ups with rating changes | open; until then the app keeps one results table, and on tablets it shows the players on a line under the team name (2026-10-10, [proposal](proposals/match-results-players/README.md)) |
 | 8 | Match form: fieldsets, type as choice cards, team colour as a radio group, players by picker (team members first), error summary | open |
 | 9 | Messages: unread in words, recipients as chips, thread | partly |
 | 13 | "New message" / "Reply" form: one "To" field for players and teams (suggestions grouped), "Send message" entry on the player and team pages | done (picker, entry points, reply with the original; the app's card layout stays) |

@@ -163,3 +163,20 @@ Worked out in nine rounds with separate UX and UI reviews, and from round 7 a pl
 | Rejected | Rust red, to make losses stand out: it sits closest to the winner's tangerine (losing rows in the winner's colour family), becomes the same olive as the green for protanopia, and is still red. A raspberry (`#b0245e`) separates worse than red for deuteranopia. Berry (`#9c2a6a`) would be the fallback if plum reads too quiet. |
 | Contrast | 7.60:1 on white, 6.36:1 on the sky hover tint (specimen). |
 | Followed up | `system.json` and `system.css` (`--c-fall`, `.delta--down`), so the match page, the match list and the specimen use it; the proposals `match-list` (round 6) and `daylight-data-2` (where it came from, rule change #2). In the app since 2026-10-09: `assets/styles/themes/_daylight.scss` and the palette in `docs/design/daylight.md`; since 2026-10-10 as the theme tokens `--rating-up-color` and `--rating-down-color`, which other themes may set too. |
+
+## Match page: the players on tablets (2026-10-10)
+
+A fix for the app's results table, with five options compared on the real page:
+[`design/proposals/match-results-players`](../proposals/match-results-players/README.md).
+
+| Point | Decision |
+|---|---|
+| Problem | The app's match page has one results table with six columns: #, Team, Score, Rating, Color, Players. Five have a fixed width. On screens from 640 to 1023 px the table is 606 or 702 px wide and nothing was left for the players: 41 px at 768 px, less than the cell's padding. The header read "P", and the names ran under the card's edge, out of reach because the card does not scroll. |
+| Three layouts by table width | Below 37.5 rem: one card per team, as before. From 37.5 to 56 rem: five columns, and the players on a second line under the team name, running to the card's edge. From 56 rem: six columns, as before. The widths are the table's own (container queries), not the screen's. |
+| Why a second line | Scores and ratings stay in columns, so any number of teams compare at a glance, and five callsigns fit on one line. It is the pattern of the summary card, which shows the winner's players under the winner's name. |
+| Nobody recorded | No second line on tablets. The dash of the wide table needs its column header to mean something. |
+| Long names | Team names and callsigns wrap inside their cell at every table width; a callsign can have 31 characters and no space. The # column has room for two digits. |
+| Still a table | The markup is unchanged apart from classes. On tablets each row is a grid with the same tracks, and the "Players" header stays for screen readers. |
+| Rejected | Cards up to 56 rem (four teams are 1500 px tall, and the scores no longer line up); six columns with less padding (37 px for the players at 640 px, callsigns split in the middle); players under the team name at every width (changes the desktop layout, which works). |
+| This mockup | No page changes. The match page here is the target state (proposal 7 in [`../README.md`](../README.md)): a scoreboard with a line-up per team, so it has no Players column that could run out of room. Checked at 640, 768, and 1001 px: nothing is cut. When the app gets the scoreboard, the results table and this fix go. |
+| In the app | Done 2026-10-10: `templates/pages/match/_match.html.twig` and `.match-results` in `assets/styles/pages/match.scss`; rule in `docs/design/daylight.md`, "Match page"; checked by `tests/e2e/match_show.spec.ts` at 640, 768, 1024, and 1280 px in Chromium and Firefox. |
