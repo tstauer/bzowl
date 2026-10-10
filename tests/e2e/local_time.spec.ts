@@ -356,7 +356,7 @@ for (const zone of ['Europe/Berlin', 'America/New_York', 'UTC']) {
       await page.clock.setFixedTime(NOW);
 
       await checkPage(page, '/matches', true);
-      await checkPage(page, await firstLink(page, '/matches', 'td[data-label="Date"] a'), true);
+      await checkPage(page, await firstLink(page, '/matches', 'table.match-table th[scope="rowgroup"] a'), true);
       await checkPage(page, '/news', true);
       await checkPage(page, '/users', false);
 

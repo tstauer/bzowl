@@ -1,0 +1,38 @@
+// A rated match's rating and its change (templates/pages/match/_match.html.twig
+// and list.html.twig). The direction is carried by the sign, so every theme
+// works without colours. The --up, --down, and --zero classes let a theme add
+// more (themes/_daylight.scss: colour, weight, an arrow). Each page lays the
+// cell out itself.
+
+.rating-value {
+    font-weight: var(--font-bold);
+    font-variant-numeric: tabular-nums;
+}
+
+.rating-change {
+    color: var(--color-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+// A theme may colour the direction with --rating-up-color and
+// --rating-down-color: both or neither (docs/patterns/add-scss-theme.md).
+// Without them the change stays muted here; the match list falls back to the
+// text colour instead (pages/match.scss).
+.rating-cell--up .rating-change {
+    color: var(--rating-up-color, var(--color-on-surface-variant));
+}
+
+.rating-cell--down .rating-change {
+    color: var(--rating-down-color, var(--color-on-surface-variant));
+}
+
+// A zero change steps back: parity is not news, but it stays explicit, because
+// "rated, nothing moved" must not read as "unrated".
+.rating-cell--zero {
+    .rating-value,
+    .rating__num {
+        color: var(--color-on-surface-variant);
+        font-weight: var(--font-semibold);
+    }
+}

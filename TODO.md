@@ -29,6 +29,11 @@ See `docs/domain/matches.md` for the current semantics.
 - [x] **Close the n = 1 gap.** (2026-09)
   `MatchRanking::winnerIndexes()` returns `[]` for fewer than two teams, so `isWinner` and
   `winners` stay empty; pinned by `MatchServiceTest::testGetViewDataWithSingleResultHasNoWinner`.
+- [x] **Use the ranks in the list view instead of computing them for nothing.** (2026-10)
+  `MatchService::getListPage()` maps every match through `getViewData()`, and the match list now
+  shows that standing: one table, a row group per match, one row per team by `rank`, winners
+  marked, draws and unrated matches labelled, and the rating after each rated match. Pinned by
+  the render tests in `MatchListPageTest`; design in `design/proposals/match-list/`.
 
 ### Open points
 
@@ -38,10 +43,10 @@ See `docs/domain/matches.md` for the current semantics.
   league context but is a product choice, not a technical one — confirm with the league operators
   and keep the definition in `docs/domain/matches.md` in sync with the code.
 
-- [ ] **Avoid computing ranks for the list view.**
-  `MatchService::getListViewData()` calls `getViewData()` for every match and thus computes
-  rank/winner data that `templates/pages/match/list.html.twig` never shows. Harmless at n = 2, but
-  either give the list its own lightweight DTO or use the data (e.g. a W/D/L badge per match).
+- [ ] **Slim the match list query.**
+  `MatchRepository::createListQueryBuilder()` still fetch-joins the participants and the users who
+  entered and edited each match, which the list never shows. Only worth it if profiling shows a
+  need: it costs about 20 ms in dev, and HTTP caching is planned.
 
 - [ ] **Reuse the rule for team statistics instead of re-deriving it.**
   The legacy app (`web/CMS/classes/team.php`, `web/CMS/add-ons/teamSystem/teamList.php`) shows won / draw / lost counters per

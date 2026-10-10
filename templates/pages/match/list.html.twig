@@ -2,48 +2,103 @@
 
 {% block title %}{{ 'match.label.matches'|trans }}{% endblock %}
 
+{#
+    The match list is one table with one row group per match. A date row spans
+    every column (the date links to the match; labels and a note follow), then
+    one row per team by place, the same order and numbers as the match page.
+    So two teams and any larger number read alike. Ranks, shared wins, draws,
+    and ratings arrive ready-made in MatchViewData.
+
+    The numbers stand together at the right edge, each under its own header:
+    score, rating after the match, and its change.
+
+    The table never restacks: no row spans, no ARIA roles, no stacked-card
+    labels, so its semantics hold at every width. On narrow screens the rating
+    and the change leave through CSS (pages/match.scss). Every viewer gets the
+    same HTML; times are written in UTC and shown in the viewer's zone by the
+    browser.
+#}
 {% block content %}
-    <div class="flex gap-3 mb-6">
-        {% if canCreateMatch %}
-            <a href="{{ path('app_match_create') }}" class="btn btn--primary">{{ 'match.action.create'|trans }}</a>
-        {% endif %}
-    </div>
+    {% import 'pages/match/_match.html.twig' as match_ui %}
+
+    <h1>{{ 'match.title.list'|trans }}</h1>
 
     {% if matches %}
-        <div class="table-wrapper">
-            <table class="table table--responsive table--striped">
-                <caption>{{ 'match.title.recent'|trans }}</caption>
+        <p class="match-list-intro">{{ 'match.help.list'|trans }}</p>
+    {% endif %}
+
+    {% if canCreateMatch %}
+        <div class="mb-6">
+            <a href="{{ path('app_match_create') }}" class="btn btn--primary">{{ 'match.action.create'|trans }}</a>
+        </div>
+    {% endif %}
+
+    {% if matches %}
+        <div class="table-wrapper match-table-wrapper">
+            <table class="match-table">
+                <caption class="match-table__sr">{{ 'match.title.newest_first'|trans }}</caption>
+                {# The columns carry the widths (pages/match.scss); the team column takes
+                   the rest. The date rows span five columns, so the rating and change
+                   columns exist at every width; on phones they are zero wide and their
+                   cells are hidden. Both are the last columns: a hidden cell further left
+                   would let the next cell slide into its column. #}
+                <colgroup><col class="match-table__col-place"><col><col class="match-table__col-score"><col class="match-table__col-rating"><col class="match-table__col-change"></colgroup>
                 <thead>
-                <tr>
-                    <th>{{ 'common.label.date'|trans }}</th>
-                    <th>{{ 'team.label.teams'|trans }}</th>
-                    <th>{{ 'match.label.score'|trans }}</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for match in matches %}
                     <tr>
-                        {# Table convention (like team/user lists): the row's identifier —
-                           here the timestamp — links to the detail page; no View button. #}
-                        <td data-label="Date"><a href="{{ path('app_match_show', {'id': match.id}) }}">{{ time_tag(match.timestamp, 'datetime') }}</a></td>
-                        <td data-label="Teams">
-                            {% for result in match.matchResults %}
-                                <a href="{{ path('app_team_show', {'id': result.teamId}) }}">
-                                    {{ result.teamName }}
-                                </a>
-                                {% if not loop.last %} <span>{{ 'match.label.vs'|trans }}</span> {% endif %}
-                            {% endfor %}
-                        </td>
-                        <td data-label="Score" class="match-score">
-                            {% for result in match.matchResults %}
-                                {{ result.score }}
-                                {% if not loop.last %}<span class="match-score__separator" aria-hidden="true">&ndash;</span>{% endif %}
-                            {% endfor %}
-                            {% if not match.rated %}<span class="badge badge--info">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
-                        </td>
+                        <th scope="col" class="match-table__place"><span aria-hidden="true">#</span> <span class="match-table__sr">{{ 'match.label.place'|trans }}</span></th>
+                        <th scope="col">{{ 'team.label.team'|trans }}</th>
+                        <th scope="col" class="match-table__score">{{ 'match.label.score'|trans }}</th>
+                        <th scope="col" class="match-table__rating">{{ 'match.label.rating_after'|trans }}</th>
+                        <th scope="col" class="match-table__change">{{ 'match.label.change'|trans }}</th>
                     </tr>
+                </thead>
+                {% for match in matches %}
+                    {# Old matches can have a single result: no opponent, so no place
+                       and no winner; the note says why. #}
+                    {% set single = match.matchResults|length < 2 %}
+                    <tbody>
+                        <tr class="match-table__date-row">
+                            <th scope="rowgroup" colspan="5">
+                                <a href="{{ path('app_match_show', {id: match.id}) }}">{{ time_tag(match.timestamp, 'datetime') }}</a>
+                                {% if not match.rated %}<span class="badge badge--info">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
+                                {% if match.isDraw %}<span class="badge badge--info">{{ 'match.label.draw'|trans }}</span>{% endif %}
+                                {# Official matches with more than two teams are not rated yet (MatchRatingService). #}
+                                {% if match.rated and match.matchResults|length > 2 %}<span class="badge badge--info">{{ 'match.label.not_rated'|trans }}</span>{% endif %}
+                                {% if single %}<span class="match-table__note">{{ 'match.label.only_one_result'|trans }}</span>{% endif %}
+                            </th>
+                        </tr>
+                        {% for result in match.matchResults|sort((a, b) => a.rank <=> b.rank) %}
+                            {% set win = result.isWinner and not single %}
+                            {# The direction of the rating change, on both number cells, so a
+                               theme can style either one (themes/_daylight.scss). #}
+                            {% set change = result.ratingChange %}
+                            {% set direction = change is null ? null : (change > 0 ? 'up' : (change < 0 ? 'down' : 'zero')) %}
+                            <tr{% if win %} class="is-winner"{% endif %}>
+                                <td class="match-table__place">{{ single ? '' : result.rank }}</td>
+                                <td class="match-table__team">
+                                    <a href="{{ path('app_team_show', {id: result.teamId}) }}">{{ result.teamName }}</a>
+                                    {%- if win %}<span class="match-table__sr">{{ 'match.label.winner_suffix'|trans }}</span>{% endif %}
+                                </td>
+                                <td class="match-table__score"><span class="score-tile">{{ match_ui.score(result.score) }}</span></td>
+                                {#- Unrated matches leave both cells empty: the date row says why. -#}
+                                <td class="match-table__rating">
+                                    {%- if direction -%}
+                                        <span class="rating-cell rating-cell--{{ direction }}">
+                                            {{- include('components/rating.html.twig', {score: result.newRating}) -}}
+                                        </span>
+                                    {%- endif -%}
+                                </td>
+                                <td class="match-table__change">
+                                    {%- if direction -%}
+                                        <span class="rating-cell rating-cell--{{ direction }}">
+                                            <span class="rating-change">{{ change > 0 ? '+' ~ change : (change < 0 ? '−' ~ change|abs : '±0') }}</span>
+                                        </span>
+                                    {%- endif -%}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
                 {% endfor %}
-                </tbody>
             </table>
         </div>
 
@@ -51,5 +106,4 @@
     {% else %}
         <p>{{ 'match.message.not_found'|trans }}</p>
     {% endif %}
-
 {% endblock %}

@@ -118,6 +118,25 @@ The brand (`.site-brand`: the owl mark and the `common.label.site_name` wordmark
 is not a hook: every theme shows it, because it is the way home and the navigation
 has no "Home" entry. A theme may restyle it but must keep it visible.
 
+## Optional rating colours
+
+A rating change always shows its sign ("+14", "−14", "±0"), so no theme needs colours
+for it. A theme may add them with two tokens (`assets/styles/components/_rating-cell.scss`):
+
+| Token | Colours |
+|-------|---------|
+| `--rating-up-color` | The change of a rating gain |
+| `--rating-down-color` | The change of a rating fall |
+
+- Set both or neither.
+- Both need 4.5:1 on `--table-bg` and on `--table-row-hover-bg`: the match list tints the
+  row under the pointer. `tests/e2e/theme_contrast.spec.ts` checks it.
+- Check the pair for red-green colour vision deficiency, and keep red for errors and delete.
+
+Without the tokens the change is muted on the match page and takes the text colour in the
+match list. `daylight` is the reference; it also makes the change bold and adds an arrow
+icon through the `rating-cell--up` and `rating-cell--down` classes.
+
 ## Checklist
 
 - [ ] New case added to `ThemeEnum` with a kebab-case string value
@@ -128,6 +147,8 @@ has no "Home" entry. A theme may restyle it but must keep it visible.
 - [ ] Theme appears in the theme switcher dropdown
 - [ ] Text contrast is readable for normal, hover, focus, disabled, and error states
 - [ ] `--table-row-hover-bg` differs visibly from `--table-stripe-bg` (classic layout only; hover additionally requires `(hover: hover)` — see `assets/styles/components/_tables.scss`)
+- [ ] `--link-hover-color` keeps 4.5:1 on `--table-row-hover-bg`: links in a tinted row of the match list take it
+- [ ] `--rating-up-color` and `--rating-down-color`: both set or neither (see "Optional rating colours")
 - [ ] Media queries use the mixins from `assets/styles/utilities/_breakpoints.scss` (`below-md` for mobile-only theme polish) -- no raw viewport widths
 - [ ] Focus outlines remain visible for keyboard navigation
 - [ ] Verified the theme renders correctly on key pages (home, team, match) on desktop and mobile (`make theme-shots` captures both tiers)

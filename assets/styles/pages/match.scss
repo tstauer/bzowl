@@ -1,20 +1,249 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// The score is the information core of the match list — give it
-// typographic weight so the colored team links don't dominate the result.
-.match-score {
-    font-size: var(--text-lg);
-    font-weight: var(--font-bold);
-    font-variant-numeric: tabular-nums;
+// ---------------------------------------------------------------------------
+// Match list (templates/pages/match/list.html.twig): one table, one row group
+// per match. A date row spans every column; then one row per team by place.
+// The numbers stand together at the right edge, each in its own column
+// (score, rating after, change); the team column takes the rest. The widths
+// sit on the <col> elements, so no cell padding can blur them.
+// The table never restacks, so its semantics hold at every width. Below
+// 37.5rem the rating and the change leave: their cells are hidden and their
+// <col>s are zero wide, because the date rows still span five columns. Both
+// are the last columns; a hidden cell further left would let the next cell
+// slide into its column.
+// ---------------------------------------------------------------------------
+
+.match-list-intro {
+    margin-block: calc(-1 * var(--space-2)) var(--space-5);
+    color: var(--color-on-background, var(--text-color));
 }
 
-// En-dash separator between scores: subdued via opacity and normal weight
-// so it cannot be mistaken for a minus sign belonging to a (negative) score.
-// Opacity (instead of a color token) adapts automatically to every theme.
-.match-score__separator {
-    padding-inline: var(--space-1);
-    font-weight: var(--font-normal);
-    opacity: 0.55;
+// The app's table card (query container, border, radius, shadow), plus the
+// table's surface and a small inset, so the hairlines between matches stop
+// short of the card edge.
+.match-table-wrapper {
+    // Never a scroll container: the fixed layout and wrapping names keep the
+    // table inside its card at every width. Firefox counts a few pixels below
+    // the baseline-aligned last row as overflow, and the inherited
+    // `overflow-x: auto` turned that into a scrollbar.
+    overflow: visible;
+    padding-inline: var(--space-2);
+    background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
+
+    // The wrapper cannot query itself; like .table-wrapper's own chrome, this
+    // queries `main`, which it spans.
+    @container (width >= 37.5rem) {
+        padding-inline: var(--space-4);
+    }
+}
+
+.match-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    color: var(--color-on-surface, var(--text-color));
+
+    th,
+    td {
+        padding: 0 var(--space-2);
+        text-align: start;
+        vertical-align: baseline;
+        font-weight: var(--font-normal);
+    }
+
+    thead th {
+        padding-block: var(--space-3) var(--space-2);
+        font-size: var(--text-sm);
+        font-weight: var(--font-semibold);
+        color: var(--color-on-surface-variant);
+        border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
+    }
+
+    // One hairline between matches, none between the teams of a match.
+    tbody {
+        border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
+    }
+
+    thead + tbody {
+        border-top: 0;
+    }
+
+    // For screen readers only: the caption, "Place", and ", winner" (the
+    // pattern of components/_time.scss).
+    .match-table__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .match-table__col-place {
+        width: 2.25rem;
+    }
+
+    .match-table__col-score {
+        width: 3.75rem;
+    }
+
+    .match-table__col-rating,
+    .match-table__col-change {
+        width: 0;
+    }
+
+    .match-table__place {
+        text-align: end;
+        color: var(--color-on-surface-variant);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .match-table__score {
+        text-align: center;
+    }
+
+    .match-table__rating,
+    .match-table__change {
+        display: none;
+    }
+
+    .match-table__team {
+        padding-block: 0.6rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    tbody tr:last-child > td {
+        padding-block-end: var(--space-3);
+    }
+
+    // Room above each match, and the date on the names' edge (the place
+    // column's width), so the eye runs from the date to the winner.
+    .match-table__date-row th {
+        padding: 1.25rem var(--space-2) 0.1rem calc(2.25rem + var(--space-2));
+        font-size: var(--text-sm);
+        color: var(--color-on-surface-variant);
+    }
+
+    // Trailing margins, so a label that wraps starts flush under the date.
+    .match-table__date-row a,
+    .match-table__date-row .badge,
+    .match-table__note {
+        display: inline-block;
+        margin-inline: 0 var(--space-2);
+    }
+
+    // 44px targets drawn by a pseudo-element, so the focus ring hugs the text.
+    .match-table__team a,
+    .match-table__date-row a {
+        position: relative;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -0.6rem -0.25rem;
+        }
+    }
+
+    a:focus-visible {
+        outline-offset: 3px;
+    }
+
+    .is-winner .match-table__team,
+    .is-winner .match-table__score {
+        font-weight: var(--font-bold);
+    }
+
+    // The winner's score sits on a tile; a theme may fill it (Daylight: tangerine).
+    .score-tile {
+        display: inline-block;
+        min-width: 2.75rem;
+        padding-block: 0.1rem;
+        text-align: center;
+        border-radius: var(--radius-sm);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .is-winner .score-tile {
+        box-shadow: inset 0 0 0 1px currentColor;
+    }
+
+    // Rating after: rank image and number in the regular weight. The winner's
+    // name and score are the bold things of a row; a bold rating beside them
+    // was too loud. The number sits on the team name's baseline; the rank
+    // image is centred.
+    .rating {
+        align-items: baseline;
+    }
+
+    .rank {
+        align-self: center;
+    }
+
+    .rating__num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    // A zero change keeps only the muted colour of components/_rating-cell.scss.
+    .rating-cell--zero .rating__num {
+        font-weight: var(--font-normal);
+    }
+
+    // The change is the news of a match: the rating was known before. So it
+    // has the rating's size, and where a theme sets no rating colours it takes
+    // the text colour, not the muted one. "±0" stays muted.
+    .rating-cell--up .rating-change {
+        color: var(--rating-up-color, inherit);
+    }
+
+    .rating-cell--down .rating-change {
+        color: var(--rating-down-color, inherit);
+    }
+
+    // Keyboard focus tints the whole match. A pointer tints the team row it
+    // is on: on wide screens a name and its numbers stand far apart, and the
+    // tint holds the row.
+    // On the tint a link takes its darker hover step: in some themes the
+    // plain link colour falls below 4.5:1 there (as with --match-chip-ink).
+    tbody:focus-within {
+        background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+
+        a {
+            color: var(--link-hover-color, var(--primary-hover-color, #2563eb));
+        }
+    }
+
+    @include bp.hover-capable {
+        tbody > tr:not(.match-table__date-row):hover {
+            background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
+
+            a {
+                color: var(--link-hover-color, var(--primary-hover-color, #2563eb));
+            }
+        }
+    }
+
+    @container (width >= 37.5rem) {
+        .match-table__rating,
+        .match-table__change {
+            display: table-cell;
+            text-align: end;
+        }
+
+        .match-table__col-score {
+            width: 4.25rem;
+        }
+
+        // "Rating after" stays on one line; the change column holds "−100"
+        // with a theme's arrow.
+        .match-table__col-rating {
+            width: 7.5rem;
+        }
+
+        .match-table__col-change {
+            width: 5rem;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

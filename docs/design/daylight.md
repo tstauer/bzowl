@@ -19,7 +19,7 @@ and the mockup disagree, this file wins; update the mockup afterwards.
 | Back is navigation | Every sub page has a breadcrumb instead of a "← Back to …" button. Edit and Delete sit in the page head beside the title (below it on phones); Delete keeps extra distance. Exception: a message puts Reply, Reply to all, and Delete below its text. |
 | Legibility before style | At least 17 px body text (18 px from `md`), 1.6 line height, small print not below 14 px, 44–48 px touch targets. Reading text stops at 65 characters. |
 | Mono digits for compared numbers | Ratings, scores, activity, ranks use Atkinson Hyperlegible Mono. Times and dates do not. |
-| Status in words | Unread is a "New" label, the winner is "Winner", errors name the field and the fix. Colour and icons only reinforce. Rating changes carry arrow, sign, and colour together. |
+| Status in words | Unread is a "New" label, the winner is "Winner", errors name the field and the fix. Colour and icons only reinforce. Rating changes carry arrow, sign, and colour together: a gain is green, a fall is plum, because red means delete or error only. The arrow is an icon drawn as a mask in the colour of the change; screen readers hear the sign. |
 | Dates day first, in the viewer's zone | "Sun, 27 Sep 2026, 01:30 UTC+2", short "27 Sep" — everywhere the same, never "Sep 26" or ISO in the UI. Every clock time carries its zone as UTC±n ("UTC", "UTC+2", "UTC−4", "UTC+5:30"); relative times ("1 min ago") and bare dates do not. The UTC time is one hover or tap away. Details: [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times). |
 | Optional in words | Required is the default: a required field carries no mark in its label (and `required` or `aria-required` in the markup). An optional field says "optional" after its label, in muted text. No asterisks. |
 | Cards only for things | A match, a message, a widget, a form section may be a card. Lists and tables are one surface with rows — no stripes. |
@@ -58,6 +58,8 @@ class names, so its CSS carries over to the app unchanged.
 | Sky | `#e6eaff` | Selection, info notice, neutral counts |
 | Control | `#6b7190` | Form borders |
 | Signal red | `#c42b2b` | Errors, delete |
+| Leaf green | `#137a3a` | Rating gains, always with ↑ and + (5.4:1 on white, 4.54:1 on the sky hover tint, so that tint must not get darker); also the success button. Token: `--rating-up-color` |
+| Plum | `#8e2c74` | Rating falls, always with ↓ and − (7.6:1 on white, 6.4:1 on sky); it stays apart from the green of a gain for red-green colour vision deficiency. Token: `--rating-down-color` |
 
 Tangerine is 2.3:1 on white: it never carries text itself and always gets ink and the
 darker edge. All text pairs reach WCAG AA or better; the theme file lists the ratios.
@@ -67,7 +69,7 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - **Atkinson Hyperlegible Next** (variable, `wght` 200–800, normal and italic) for
   everything; **Atkinson Hyperlegible Mono** for compared numbers.
 - Self-hosted in `assets/fonts/` (SIL OFL 1.1), so the CSP needs no change.
-- The header navigation keeps a fixed 16 px so six entries fit one row from `lg`.
+- The header navigation keeps a fixed 16 px so seven entries fit one row from `lg`.
 
 ## Mobile
 
@@ -93,6 +95,23 @@ carries the value; the image only helps scanning and is hidden from screen reade
 - **No official match yet:** the team has the default rating every team starts with
   (1200) and shows its image like any other rating. There is no separate "not rated"
   state: one path in the template, no extra flag to carry and test.
+
+## Match list
+
+- One table with a row group per match: a date row (date link, labels, a note) on the names'
+  edge, then one row per team by place. The numbers stand together at the right edge, each
+  under its own header: Score, Rating after, Change; the team column takes the rest. It never
+  restacks; below 37.5 rem the rating and the change leave.
+- The winner: bold name, the score on a tangerine tile with the darker edge, and ", winner"
+  for screen readers. A draw marks nobody and says "Draw" beside the date.
+- Rating after: rank image and the number in regular mono. The winner's name and score are
+  the bold things of a row.
+- Change: the news of a match, so it has the rating's size: bold mono in the gain or fall
+  colour, with its arrow right before the sign. A zero change is muted, and mutes the rating.
+- The pointer tints the team row it is on, because a name and its numbers stand far apart on
+  wide screens; keyboard focus tints the whole match. On the tint, links take their hover
+  colour.
+- Design and reviews: [design/proposals/match-list](../../design/proposals/match-list/README.md).
 
 ## Related
 

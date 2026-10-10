@@ -183,6 +183,16 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- The match list shows who won: one table with a row group per match and one row per team
+  by place, for any number of teams. Winners are marked, and draws and unrated matches are
+  labelled. The numbers stand together at the right edge, each under its own header: Score,
+  Rating after, and Change (rating and change are hidden on phones). The pointer tints the
+  team row it is on. It no longer turns into cards on phones.
+- Daylight: a falling rating is plum instead of red; red stays for delete and errors. The
+  arrow before a rating change is an icon in the colour of the change.
+- Themes colour a rating gain and fall through two tokens, `--rating-up-color` and
+  `--rating-down-color`; only Daylight sets them so far. Without them the match list shows
+  the change in the text colour.
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing
   a mix of "2026-09-26 19:30", "Sep 26, 2026", and 12-hour times without a zone.
 - The match form's date and time field is pinned to UTC and says so, so the stored

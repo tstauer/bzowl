@@ -152,6 +152,13 @@
     --table-caption-color: #171a2b;
     --table-shadow: none;
 
+    // Rating changes (components/_rating-cell.scss): a gain is green; a fall
+    // is plum, not red, because red means delete or error only, and plum stays
+    // apart from the green for red-green colour vision deficiency. Both must
+    // keep 4.5:1 on the table and on the row hover tint above.
+    --rating-up-color: #137a3a; // 5.4:1 on white, 4.54:1 on the hover tint
+    --rating-down-color: #8e2c74; // 7.6:1 on white, 6.4:1 on the hover tint
+
     // Buttons: tangerine acts (with ink and a darker edge), ultramarine outlines
     --btn-primary-bg: #ff8c24;
     --btn-primary-text: #171a2b;
@@ -237,10 +244,14 @@
     // unambiguous 0/O and 1/l, digits line up.
     .match-summary__score-value,
     td.match-results__score,
-    td.match-results__rating,
     .rating-value,
     .rating__num,
-    .match-score {
+    .rating-change,
+    .match-table__place,
+    .score-tile,
+    .table--ranking .col-rank,
+    .table--ranking .col-num,
+    .season-stats__value {
         font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
     }
 
@@ -270,6 +281,14 @@
         border-color: #b35400;
     }
 
+    // The winner's score in the match list: ink on tangerine with the darker
+    // edge (7.4:1), like the "Winner" badge on the match page.
+    .match-table .is-winner .score-tile {
+        color: #171a2b;
+        background: #ff8c24;
+        box-shadow: inset 0 0 0 1px #b35400;
+    }
+
     // "Winner" is a tangerine badge (ink on tangerine, 7.4:1); a draw has no
     // one to celebrate and keeps the plain label.
     .match-summary__winner:not(.match-summary__winner--draw) .match-summary__outcome {
@@ -281,27 +300,35 @@
     }
 
     // Rating changes: arrow, sign, and colour together — never colour alone.
-    // The arrow is decoration for sighted readers (empty alt text); the
-    // sign already carries the direction.
+    // The colours are the two rating tokens above. The arrow is decoration for
+    // sighted readers: generated content without text, so nothing is read out,
+    // and the sign already carries the direction. It is drawn as a mask and so
+    // takes the colour of the change. An arrow character came from a fallback
+    // font, thin and apart from its sign. The shapes are the "arrow-up" and
+    // "arrow-down" icons of the set in assets/icons/lucide (ISC, see its
+    // LICENSE), with the view box cropped to the arrow and a heavier stroke:
+    // as tall as the digits, as heavy as the sign.
     .rating-cell--up .rating-change,
     .rating-cell--down .rating-change {
         font-weight: var(--font-bold);
+
+        &::before {
+            content: "";
+            display: inline-block;
+            inline-size: 0.7em;
+            block-size: 0.7em;
+            margin-inline-end: 0.2em;
+            background-color: currentColor;
+            mask: var(--rating-arrow) center / contain no-repeat;
+        }
     }
 
     .rating-cell--up .rating-change {
-        color: #137a3a;
-
-        &::before {
-            content: "↑ " / "";
-        }
+        --rating-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 3 18 18' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m5 12 7-7 7 7'/%3e%3cpath d='M12 19V5'/%3e%3c/svg%3e");
     }
 
     .rating-cell--down .rating-change {
-        color: #b42323;
-
-        &::before {
-            content: "↓ " / "";
-        }
+        --rating-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 3 18 18' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 5v14'/%3e%3cpath d='m19 12-7 7-7-7'/%3e%3c/svg%3e");
     }
 
     // Reading text keeps a comfortable measure and the body line height.

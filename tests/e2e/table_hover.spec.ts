@@ -11,12 +11,14 @@ const backgroundColor = (row: Locator): Promise<string> =>
 const settleTransition = (row: Locator): Promise<unknown> =>
   row.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
 
-const matchRows = (page: Page): Locator => page.locator('.table--responsive.table--striped tbody tr');
+// The team list is a striped responsive table (the match list is a table of
+// match groups now, without stripes or stacking).
+const listRows = (page: Page): Locator => page.locator('.table--responsive.table--striped tbody tr');
 
 test('Desktop tints odd and even rows alike on hover', async ({ page }) => {
-  await page.goto('/matches');
-  const odd = matchRows(page).nth(0);
-  const even = matchRows(page).nth(1);
+  await page.goto('/teams');
+  const odd = listRows(page).nth(0);
+  const even = listRows(page).nth(1);
 
   // Zebra striping is active in the classic layout.
   const oddBase = await backgroundColor(odd);
@@ -38,14 +40,14 @@ test.describe('Stacked mobile layout (390px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('cards keep a uniform background without zebra striping', async ({ page }) => {
-    await page.goto('/matches');
-    const rows = matchRows(page);
+    await page.goto('/teams');
+    const rows = listRows(page);
     expect(await backgroundColor(rows.nth(0))).toBe(await backgroundColor(rows.nth(1)));
   });
 
   test('mouse hover does not tint stacked cards', async ({ page }) => {
-    await page.goto('/matches');
-    const row = matchRows(page).nth(0);
+    await page.goto('/teams');
+    const row = listRows(page).nth(0);
     const baseline = await backgroundColor(row);
 
     await row.hover();
@@ -57,10 +59,10 @@ test.describe('Stacked mobile layout (390px)', () => {
     test.use({ hasTouch: true });
 
     test('tapping a row does not leave a stuck hover tint', async ({ page }) => {
-      await page.goto('/matches');
+      await page.goto('/teams');
       expect(await page.evaluate(() => window.matchMedia('(hover: hover)').matches)).toBe(false);
 
-      const row = matchRows(page).nth(0);
+      const row = listRows(page).nth(0);
       const baseline = await backgroundColor(row);
 
       // Tap the row's label area (no link), then verify no hover tint stuck.
