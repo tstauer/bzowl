@@ -113,6 +113,17 @@ carries the value; the image only helps scanning and is hidden from screen reade
   colour.
 - Design and reviews: [design/proposals/match-list](../../design/proposals/match-list/README.md).
 
+## Match page
+
+- The results table follows the room it has. Phones: one card per team. Tablets: five
+  columns (#, Team, Score, Rating, Color), with the players on a second line under the team
+  name. From a table width of 56 rem: six columns, the players in the last one.
+- Scores and ratings always stand in columns on tablets and desktops, so any number of teams
+  compare at a glance.
+- A team with nobody recorded has no players line on tablets, and a dash in the Players
+  column of the wide table.
+- Design and options: [design/proposals/match-results-players](../../design/proposals/match-results-players/README.md).
+
 ## Related
 
 - Theme mechanics and hooks: [patterns/add-scss-theme.md](../patterns/add-scss-theme.md)

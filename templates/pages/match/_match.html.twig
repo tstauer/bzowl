@@ -129,18 +129,18 @@
                 <thead>
                     <tr>
                         <th scope="col" class="match-results__rank" aria-label="{{ 'match.label.rank'|trans }}">#</th>
-                        <th scope="col">{{ 'team.label.team'|trans }}</th>
+                        <th scope="col" class="match-results__team">{{ 'team.label.team'|trans }}</th>
                         <th scope="col" class="match-results__score">{{ 'match.label.score'|trans }}</th>
                         {% if match.rated %}<th scope="col" class="match-results__rating">{{ 'common.label.rating'|trans }}</th>{% endif %}
-                        <th scope="col">{{ 'common.label.color'|trans }}</th>
-                        <th scope="col">{{ 'match.label.players'|trans }}</th>
+                        <th scope="col" class="match-results__color">{{ 'common.label.color'|trans }}</th>
+                        <th scope="col" class="match-results__players">{{ 'match.label.players'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for result in rankedResults %}
                         <tr{% if result.isWinner %} class="is-winner"{% endif %}>
                             <td class="match-results__rank" data-label="{{ 'match.label.rank'|trans }}"><span>{{ result.rank }}</span></td>
-                            <td data-label="{{ 'team.label.team'|trans }}">
+                            <td class="match-results__team" data-label="{{ 'team.label.team'|trans }}">
                                 <span><a href="{{ path('app_team_show', {id: result.teamId}) }}">{{ result.teamName }}</a></span>
                             </td>
                             <td class="match-results__score" data-label="{{ 'match.label.score'|trans }}"><span>{{ match_ui.score(result.score) }}</span></td>
@@ -156,7 +156,9 @@
                                     {%- endif -%}
                                 </span>
                             </td>
-                            <td data-label="{{ 'match.label.players'|trans }}"><span>{{ match_ui.players(result) }}</span></td>
+                            {# On tablets the players stand on a line under the team name. The
+                               class says when nobody was recorded, so that line can stay away. #}
+                            <td class="match-results__players{% if result.participants is empty %} match-results__players--none{% endif %}" data-label="{{ 'match.label.players'|trans }}"><span>{{ match_ui.players(result) }}</span></td>
                         </tr>
                     {% endfor %}
                 </tbody>

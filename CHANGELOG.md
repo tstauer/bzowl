@@ -200,6 +200,11 @@ read-only under `web/` during the transition.
   the cell in every theme and ran over the score in Daylight. Only the change is emphasised
   now, not "from 1200"; score and rating stand closer together, and the other columns keep
   their place.
+- Match page: the players are readable on tablets. The results table left no room for its
+  Players column on screens from 640 to 1023 px wide, so the header was cut and the names
+  ran under the card's edge. There the table now has five columns, and the players stand on
+  a line under their team's name. Long team names and callsigns wrap inside their cell, and
+  the place column has room for two digits.
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing
   a mix of "2026-09-26 19:30", "Sep 26, 2026", and 12-hour times without a zone.
 - The match form's date and time field is pinned to UTC and says so, so the stored

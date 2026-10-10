@@ -6,7 +6,8 @@ import { test, expect, Page, Locator } from '@playwright/test';
 // clear 7:2 win — so each branch runs on every fixture load instead of only when
 // a random match happens to be a draw. The draw fixture was corrected after it
 // was entered, the win never was, so together they cover both states of the
-// audit footnote. Both fixtures pin a 30-minute duration (= fullScoreDuration),
+// audit footnote. The win also records who played, two players per side, so the
+// Players column has names to show. Both fixtures pin a 30-minute duration (= fullScoreDuration),
 // so their ELO deltas are deterministic too: both teams start at 1200, hence
 // ±25 after the win and ±0 after the equal-rating draw. A third fixture — "Fun
 // Team A/B" (3:1, unrated) — pins the other side of the rule: fun matches show
@@ -251,61 +252,182 @@ test('Desktop: fun fixture — the type badge replaces the Rating column', async
   await expect(rows.filter({ has: page.locator(':scope.is-winner') })).toHaveCount(1);
 });
 
-// The classic results table has fixed column widths. The score and the rating
-// with its "change · from old" line must stay inside their cells: in one theme
-// the line was 76px wider than its cell and ran over the score.
+// The results table has fixed column widths. Every header and every cell must keep
+// its content inside: in one theme the rating's line was 76px wider than its cell
+// and ran over the score, and on tablets the fixed columns left 41px for the
+// Players column, less than its own padding. Its header read "P", and the names
+// ran under the card's edge.
 const useTheme = (page: Page, theme: string): Promise<void> =>
   page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
 
-// How far any content of the cells sticks out of their content boxes, in px.
-const overhang = (cells: Locator): Promise<number> =>
+// The cells whose content sticks out of their content box, each as "row 1, Players: 23px".
+const overhang = (cells: Locator): Promise<string[]> =>
   cells.evaluateAll((all) =>
-    Math.max(
-      0,
-      ...all.flatMap((cell) => {
-        const style = window.getComputedStyle(cell);
+    all.flatMap((cell) => {
+      const style = window.getComputedStyle(cell);
+      const box = cell.getBoundingClientRect();
+      // A header kept for screen readers only is one pixel wide and shows nothing.
+      if (box.width <= 1) {
+        return [];
+      }
+      const inner = { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) };
+      // Text boxes and element boxes: a theme's arrow is generated content,
+      // so only its element's box shows it.
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const boxes = [...range.getClientRects(), ...[...cell.querySelectorAll('*')].map((el) => el.getBoundingClientRect())];
+      const px = Math.max(
+        0,
+        ...boxes.filter((rect) => rect.width > 0).map((rect) => Math.max(rect.right - inner.right, inner.left - rect.left)),
+      );
+      const row = cell.closest('thead') ? 'header' : `row ${(cell.parentElement as HTMLTableRowElement).sectionRowIndex + 1}`;
+      const column = cell.getAttribute('data-label') ?? cell.getAttribute('aria-label') ?? cell.textContent?.trim();
+      return px > 0.5 ? [`${row}, ${column}: ${Math.round(px)}px`] : [];
+    }),
+  );
+
+// The names that are split over two lines. A list of names wraps between names.
+const splitNames = (names: Locator): Promise<string[]> =>
+  names.evaluateAll((all) => all.filter((name) => name.getClientRects().length > 1).map((name) => name.textContent ?? ''));
+
+// The left and right edges of the cells of every row, the header row first. The
+// players are left out: on tablets they stand on a line of their own.
+const columnEdges = (table: Locator): Promise<number[][]> =>
+  table.locator('tr').evaluateAll((rows) =>
+    rows.map((row) =>
+      [...row.querySelectorAll('th:not(.match-results__players), td:not(.match-results__players)')].flatMap((cell) => {
         const box = cell.getBoundingClientRect();
-        const inner = { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) };
-        // Text boxes and element boxes: a theme's arrow is generated content,
-        // so only its element's box shows it.
-        const range = document.createRange();
-        range.selectNodeContents(cell);
-        const boxes = [...range.getClientRects(), ...[...cell.querySelectorAll('*')].map((el) => el.getBoundingClientRect())];
-        return boxes
-          .filter((rect) => rect.width > 0)
-          .map((rect) => Math.max(rect.right - inner.right, inner.left - rect.left));
+        return [Math.round(box.left), Math.round(box.right)];
       }),
     ),
   );
 
+const expectColumnsToLineUp = async (table: Locator) => {
+  const [header, ...rows] = await columnEdges(table);
+  for (const row of rows) {
+    expect(row).toEqual(header);
+  }
+};
+
+// Who played in the win fixture: one list per team in rank order, the names sorted.
+const WIN_PLAYERS = [['player1', 'player2'], ['referee1', 'testuser']];
+
+// The longest names the league allows: 30 characters for a team, 31 for a
+// callsign. One callsign has no place to wrap at, and a side can field more
+// players than the two of the fixture.
+const LONGEST_TEAM = 'Unpronounceable Tankdestroyers';
+const LONGEST_PLAYERS = ['LongestCallsignWithThirtyOneChr', 'second longest call sign of all', 'tank_commander_42', 'x'];
+
 // Daylight sets the change in bold mono with an arrow, the widest form; dark
-// stands for the themes without rating colours.
+// stands for the themes without rating colours. 640px is the narrowest screen
+// that shows the table with columns, 768px a tablet held upright.
 for (const theme of ['daylight', 'dark']) {
-  for (const width of [768, 1024, 1280]) {
+  for (const width of [640, 768, 1024, 1280]) {
     test.describe(`Results table at ${width}px in ${theme}`, () => {
       test.use({ viewport: { width, height: 900 } });
 
-      test('the score and the rating stay inside their cells', async ({ page }) => {
+      test('every header and every cell keeps its content inside', async ({ page }) => {
         await useTheme(page, theme);
         await openMatch(page, WIN_FIXTURE);
 
         const table = page.locator('table.match-results');
-        const cells = table.locator('.match-results__score, .match-results__rating');
-        await expect(cells).toHaveCount(6);
-        // The classic layout, not the stacked cards of narrow screens.
-        await expect(table.locator('td.match-results__rating').first()).toHaveCSS('display', 'table-cell');
-        expect(await overhang(cells)).toBeLessThanOrEqual(0.5);
+        const cells = table.locator('th, td');
+        // Six headers and two rows of six cells.
+        await expect(cells).toHaveCount(18);
+        // The table with a header row, not the stacked cards of narrow screens.
+        await expect(table.locator('thead')).toBeVisible();
+        // The page promises no order for the players of a team, so neither does the test.
+        const players = table.locator('td.match-results__players');
+        await expect(players.locator('a')).toHaveCount(4);
+        for (const [row, names] of WIN_PLAYERS.entries()) {
+          expect((await players.nth(row).locator('a').allTextContents()).sort()).toEqual(names);
+        }
+        expect(await overhang(cells)).toEqual([]);
+        // A column too narrow for a short callsign would split it letter by letter.
+        expect(await splitNames(players.locator('a'))).toEqual([]);
+        await expectColumnsToLineUp(table);
+
+        // Six columns need a table of about 896px. A narrower table has five, and
+        // the players stand on a line of their own under the name of their team.
+        const firstRow = table.locator('tbody tr').first();
+        const [teamName, colorCell, firstPlayer, tableBox] = await Promise.all([
+          box(firstRow.locator('.match-results__team a')),
+          box(firstRow.locator('.match-results__color')),
+          box(firstRow.locator('.match-results__players a').first()),
+          box(table),
+        ]);
+        if (width < 1024) {
+          expect(firstPlayer.y).toBeGreaterThanOrEqual(teamName.y + teamName.height);
+          expect(Math.abs(firstPlayer.x - teamName.x)).toBeLessThan(1);
+          expect(Math.abs(colorCell.x + colorCell.width - (tableBox.x + tableBox.width))).toBeLessThan(1);
+        } else {
+          expect(firstPlayer.x).toBeGreaterThanOrEqual(colorCell.x + colorCell.width);
+          expect(firstPlayer.y).toBeLessThan(teamName.y + teamName.height);
+        }
 
         // The longest values the league can produce still fit.
         await table.locator('.rating-value').evaluateAll((all) => all.forEach((el) => { el.textContent = '1999'; }));
         await table.locator('.rating-change').evaluateAll((all) => all.forEach((el) => { el.textContent = '−100'; }));
         await table.locator('.rating-from').evaluateAll((all) => all.forEach((el) => { el.textContent = '· from 1999'; }));
         await table.locator('td.match-results__score').evaluateAll((all) => all.forEach((el) => { el.textContent = '−100'; }));
-        expect(await overhang(cells)).toBeLessThanOrEqual(0.5);
+        await table.locator('td.match-results__team a').evaluateAll((all, name) => all.forEach((el) => { el.textContent = name; }), LONGEST_TEAM);
+        await players.evaluateAll((all, names) => all.forEach((cell) => {
+          const link = cell.querySelector('a')!;
+          link.parentElement!.replaceChildren(...names.flatMap((name, index) => {
+            const player = link.cloneNode() as HTMLAnchorElement;
+            player.textContent = name;
+            return index === 0 ? [player] : [', ', player];
+          }));
+        }), LONGEST_PLAYERS);
+        expect(await overhang(cells)).toEqual([]);
+        await expectColumnsToLineUp(table);
       });
     });
   }
 }
+
+test.describe('Results table on a tablet (768px)', () => {
+  test.use({ viewport: { width: 768, height: 900 } });
+
+  test('a team with nobody recorded gets no second line', async ({ page }) => {
+    await openMatch(page, DRAW_FIXTURE);
+
+    const table = page.locator('table.match-results');
+    await expect(table.locator('thead')).toBeVisible();
+    // The dash of the wide table needs its column header to mean something.
+    const players = table.locator('td.match-results__players');
+    await expect(players).toHaveCount(2);
+    await expect(players.nth(0)).toBeHidden();
+    await expect(players.nth(1)).toBeHidden();
+    expect(await overhang(table.locator('th, td'))).toEqual([]);
+    await expectColumnsToLineUp(table);
+  });
+
+  test('a fun match has four columns, and the last one ends at the card', async ({ page }) => {
+    await openMatch(page, FUN_FIXTURE);
+
+    const table = page.locator('table.match-results');
+    await expect(table.locator('thead')).toBeVisible();
+    expect(await overhang(table.locator('th, td'))).toEqual([]);
+    await expectColumnsToLineUp(table);
+    // No empty track where the rating would be.
+    const [colorCell, tableBox] = await Promise.all([box(table.locator('td.match-results__color').first()), box(table)]);
+    expect(Math.abs(colorCell.x + colorCell.width - (tableBox.x + tableBox.width))).toBeLessThan(1);
+  });
+});
+
+test.describe('Results table on a desktop (1280px)', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('a team with nobody recorded shows a dash in the Players column', async ({ page }) => {
+    await openMatch(page, DRAW_FIXTURE);
+
+    const players = page.locator('table.match-results td.match-results__players');
+    await expect(players).toHaveCount(2);
+    await expect(players).toHaveText(['—', '—']);
+    await expect(players.nth(0)).toBeVisible();
+  });
+});
 
 test.describe('Mobile (390px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });

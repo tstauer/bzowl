@@ -143,11 +143,14 @@ final class DemoDataStory extends Story
             correctedBy: $this->findPersona('admin1'),
             correctedScores: [5, 5],
         );
+        // The win also records who played, two players per side: the match page
+        // tests need a results table whose Players column has something to show.
         $this->createFixtureMatch(
             ['Win Team A', 'Win Team B'],
             [7, 2],
             (new DateTimeImmutable('-5 days'))->modify('+2 hours'),
             $testUser,
+            players: [['player1', 'player2'], ['referee1', 'testuser']],
         );
         // The unrated anchor: a fun match with fixed teams, so the E2E tests can
         // pin "no Rating column + type badge" deterministically instead of
@@ -302,9 +305,10 @@ final class DemoDataStory extends Story
      * rated (official, default) vs. unrated (fun — no ratings are recorded,
      * so the match page shows its type badge instead of the Rating column).
      *
-     * @param list<string>   $teamNames
-     * @param list<int>      $scores          as entered
-     * @param list<int>|null $correctedScores what $correctedBy changes the scores to
+     * @param list<string>       $teamNames
+     * @param list<int>          $scores          as entered
+     * @param list<int>|null     $correctedScores what $correctedBy changes the scores to
+     * @param list<list<string>> $players         usernames of who played, one list per team; empty: nobody recorded
      */
     private function createFixtureMatch(
         array $teamNames,
@@ -314,6 +318,7 @@ final class DemoDataStory extends Story
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
         ?UserEntity $correctedBy = null,
         ?array $correctedScores = null,
+        array $players = [],
     ): void {
         if (($correctedBy === null) !== ($correctedScores === null)) {
             throw new RuntimeException('A correction needs both who made it and the new scores.');
@@ -354,6 +359,13 @@ final class DemoDataStory extends Story
 
         $matchEntity->addResult($result1);
         $matchEntity->addResult($result2);
+
+        // Recorded before the ratings are applied, so the players get theirs too.
+        foreach ([$result1, $result2] as $side => $result) {
+            foreach ($players[$side] ?? [] as $username) {
+                $result->addParticipant($this->findPersona($username));
+            }
+        }
 
         // Appended after the random history, so the replay window is not empty here:
         // applyRatings replays from this match's timestamp onward (a tail recompute,

@@ -106,7 +106,8 @@ inline-size` and mark that region:
   guesses wrong.
 - Thresholds are component-owned and in `rem` (they scale with the user's
   font size): `37.5rem` (600px) = classic table layout, `53rem` (848px) =
-  two-column match summary. They replaced the old 641px/900px viewport
+  two-column match summary, `56rem` (896px) = six columns in the match
+  page's results table. They replaced the old 641px/900px viewport
   proxies.
 - Do not add further `container-type` declarations inside cards or table
   wrappers: a nested container would steal the queries of the content within.

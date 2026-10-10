@@ -534,7 +534,7 @@
     }
 }
 
-// Results table: rank · team · score · colour · players.
+// Results table: rank · team · score · rating · colour · players.
 .match-results {
     .match-results__rank {
         color: var(--color-on-surface-variant);
@@ -606,15 +606,12 @@
         }
     }
 
+    // From a table width of 37.5rem the results have columns, in two layouts:
+    // five columns on tablets, with the players on a line under the team name,
+    // and six columns from 56rem on. Six columns were the only layout before.
+    // On a tablet they left 41px for the players, less than the cell's own
+    // padding, so the names ran under the card's edge.
     @container (width >= 37.5rem) {
-        table-layout: fixed;
-
-        .match-results__col-rank { width: 4.5rem; }
-        .match-results__col-team { width: 28%; }
-        .match-results__col-score { width: 5.5rem; }
-        .match-results__col-rating { width: 10rem; }
-        .match-results__col-color { width: 9rem; }
-
         // `.table.table--responsive td` resets text-align to start in the classic
         // layout – outrank it explicitly so the scores and ratings line up on the right.
         // Score and rating are right-aligned neighbours: the end padding of the
@@ -629,6 +626,20 @@
             text-align: end;
         }
 
+        // Room for a place with two digits: with the card's 2rem on both
+        // sides only 8px were left, less than one digit is wide.
+        &.table th.match-results__rank,
+        &.table td.match-results__rank {
+            padding-inline-end: var(--space-4);
+        }
+
+        // A long name wraps inside its cell. A callsign can have 31 characters
+        // and no space, and these columns do not grow with their content.
+        td.match-results__team,
+        td.match-results__players {
+            overflow-wrap: anywhere;
+        }
+
         // Classic layout: the winner row is tinted. Unconditional on touch —
         // a tap-matched `:hover` would flicker the tint away — and yielding
         // to the row hover tint only where a pointer can truly hover.
@@ -641,6 +652,103 @@
                 background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
             }
         }
+    }
+
+    // Tablets: place · team · score · rating · colour, and the players on a
+    // second line that starts under the team name and runs to the card's edge.
+    // A row holds two lines, which a table row cannot do, so every row is a
+    // grid with the same tracks. That keeps the columns in line. The markup
+    // stays a table, and screen readers still get six columns with headers.
+    @container (37.5rem <= width < 56rem) {
+        // A grid inside a real table would be wrapped into one table cell, so
+        // the table and its row groups become plain blocks.
+        &.table,
+        &.table.table--responsive thead,
+        &.table.table--responsive tbody {
+            display: block;
+        }
+
+        colgroup {
+            display: none;
+        }
+
+        // Score, rating, and colour keep the room for text they have in the
+        // wide table (56px, 128px, and 80px).
+        &.table.table--responsive tr {
+            display: grid;
+            grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem 9rem 8rem;
+            align-items: center;
+        }
+
+        // Fun matches have no rating.
+        &.table.table--responsive tr:not(:has(.match-results__rating)) {
+            grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem 8rem;
+        }
+
+        // The line between two teams belongs to the row: a cell in a grid is
+        // only as tall as its content, so the borders of cells would not meet.
+        &.table.table--responsive tbody tr {
+            border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
+
+            &:first-child {
+                border-top: none;
+            }
+        }
+
+        // 1rem between columns, where the wide table has 2rem. The first and the
+        // last column keep 2rem towards the card's edge, in line with its title.
+        &.table.table--responsive th,
+        &.table.table--responsive td {
+            display: block;
+            padding-inline-end: var(--space-4);
+            border-top: none;
+        }
+
+        &.table.table--responsive .match-results__team,
+        &.table.table--responsive .match-results__color,
+        &.table.table--responsive .match-results__players {
+            padding-inline-start: var(--space-4);
+        }
+
+        &.table.table--responsive .match-results__color,
+        &.table.table--responsive .match-results__players {
+            padding-inline-end: var(--space-6);
+        }
+
+        // No column, so no visible header. It stays for screen readers (the
+        // pattern of components/_time.scss).
+        &.table.table--responsive th.match-results__players {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        &.table.table--responsive td.match-results__players {
+            grid-column: 2 / -1;
+            margin-block-start: calc(-1 * var(--space-2));
+            padding-block: 0 var(--space-3);
+            font-size: var(--text-sm);
+        }
+
+        // Nobody recorded: no second line. The dash of the wide table needs
+        // its column header to mean something.
+        &.table.table--responsive td.match-results__players--none {
+            display: none;
+        }
+    }
+
+    // Wide: six columns, the players in the last one.
+    @container (width >= 56rem) {
+        table-layout: fixed;
+
+        .match-results__col-rank { width: 4.5rem; }
+        .match-results__col-team { width: 28%; }
+        .match-results__col-score { width: 5.5rem; }
+        .match-results__col-rating { width: 10rem; }
+        .match-results__col-color { width: 9rem; }
     }
 }
 

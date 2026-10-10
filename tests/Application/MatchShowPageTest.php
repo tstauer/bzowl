@@ -111,6 +111,17 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame(['Fay PLC', 'Howe-Ernser'], $rows->each(static fn(Crawler $tr): string => trim($tr->filter('td')->eq(1)->text())));
         $this->assertSame(['1', '−6'], $rows->each(static fn(Crawler $tr): string => trim($tr->filter('.match-results__score')->text())));
         $this->assertSame(['is-winner', ''], $rows->each(static fn(Crawler $tr): string => (string) $tr->attr('class')));
+
+        // Each team's players have a cell of their own. The cell says when nobody was
+        // recorded, so the tablet layout can leave out the line it would get.
+        $this->assertSame(
+            [['samson64, fconroy', false], ['—', true]],
+            $rows->each(static fn(Crawler $tr): array => [
+                preg_replace('/\s+/', ' ', trim($tr->filter('td.match-results__players')->text())),
+                str_contains((string) $tr->filter('td.match-results__players')->attr('class'), 'match-results__players--none'),
+            ]),
+        );
+        $this->assertSame('Players', trim($crawler->filter('thead th.match-results__players')->text()));
     }
 
     public function testFourTeamsWithSharedFirstPlaceFallBackToMatchNumberTitle(): void
