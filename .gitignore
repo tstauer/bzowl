@@ -64,3 +64,6 @@ vendor
 /design/*/js/
 /design/*/shots/
 /design/proposals
+
+# Local checkout of the BZFlag source, read when working on the match API
+/bzflag/

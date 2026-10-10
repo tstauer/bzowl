@@ -78,6 +78,7 @@ Use this sequence for agentic coding tasks:
 | Understand/upgrade a production deployment | [operations/production-overview.md](operations/production-overview.md)    |
 | Onboard as a new Symfony developer        | [`../CONTRIBUTING.md`](../CONTRIBUTING.md)                                 |
 | Work with BZFlag integration              | [infrastructure/integrations-bzflag.md](infrastructure/integrations-bzflag.md) |
+| Work on the match API for game servers    | [intent/match-api.md](intent/match-api.md) (why), [infrastructure/match-api.md](infrastructure/match-api.md) (the contract), [infrastructure/match-api-game-server.md](infrastructure/match-api-game-server.md) (what a game server can deliver) |
 | Add file uploads                          | [infrastructure/file-storage.md](infrastructure/file-storage.md)          |
 | Add test data/fixtures                    | [infrastructure/fixtures-and-factories.md](infrastructure/fixtures-and-factories.md) |
 | Understand the request flow               | [architecture/request-lifecycle.md](architecture/request-lifecycle.md)      |
@@ -110,6 +111,9 @@ verify it with `ls` or `rg` before relying on it.
 - [domain/static-pages.md](domain/static-pages.md) -- CMS pages and dynamic routing
 - [domain/news.md](domain/news.md) -- News system (entity, permissions, rendering, legacy import)
 
+### Intent
+- [intent/match-api.md](intent/match-api.md) -- Match API for game servers: what it is for, and the reason behind each decision
+
 ### Design
 - [design/daylight.md](design/daylight.md) -- Daylight design system: binding UI rules, colours, typography
 
@@ -136,6 +140,8 @@ verify it with `ls` or `rg` before relying on it.
 - [infrastructure/docker-and-environment.md](infrastructure/docker-and-environment.md) -- Docker, Makefile, env vars
 - [infrastructure/frontend-stack.md](infrastructure/frontend-stack.md) -- Asset Mapper, Stimulus, SCSS, Turbo
 - [infrastructure/integrations-bzflag.md](infrastructure/integrations-bzflag.md) -- BZFlag/BZBB external integration
+- [infrastructure/match-api.md](infrastructure/match-api.md) -- Match API for game servers: specification v1 and implementation status
+- [infrastructure/match-api-game-server.md](infrastructure/match-api-game-server.md) -- Where a BZFlag game server gets each field of the match API from
 - [infrastructure/file-storage.md](infrastructure/file-storage.md) -- Flysystem avatar uploads
 - [infrastructure/fixtures-and-factories.md](infrastructure/fixtures-and-factories.md) -- Foundry factories and stories
 - [infrastructure/testing-guide.md](infrastructure/testing-guide.md) -- PHPUnit + Playwright setup
