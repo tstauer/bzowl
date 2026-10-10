@@ -43,6 +43,19 @@ final class UserListPageTest extends WebTestCase
         return static::getContainer()->get(UserRepository::class)->countActive();
     }
 
+    public function testEveryListedPlayerShowsTheActivityOfTheLast45Days(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/users');
+
+        self::assertSelectorTextContains('table thead', 'Activity');
+        $this->assertCount(
+            $crawler->filter('table tbody tr td[data-label="Name"]')->count(),
+            $crawler->filter('table tbody tr td[data-label="Activity"]'),
+        );
+    }
+
     public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void
     {
         $client = static::createClient();

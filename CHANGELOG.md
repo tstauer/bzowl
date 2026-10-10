@@ -177,6 +177,10 @@ read-only under `web/` during the transition.
   matches, so late or corrected results count at once. New permission `SEASON_VIEW`
   (anonymous visitors and every group); players get it with their next login
   (`docs/domain/seasons.md`).
+- Team activity and the season's player activity share one rule: one point per
+  15 minutes of match time (`src/Service/ActivityScore.php`). The player list and the
+  profile show each player's activity of the last 45 days, the window team activity
+  uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
 - One date format everywhere, day first ("Sat, 26 Sep 2026, 19:30 UTC"), replacing

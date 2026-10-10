@@ -16,12 +16,13 @@
                 <th>{{ 'team.label.team'|trans }}</th>
                 <th>{{ 'common.label.joined'|trans }}</th>
                 <th>{{ 'auth.label.last_login'|trans }}</th>
+                <th>{{ 'common.label.activity'|trans }}</th>
             </tr>
             </thead>
             <tbody>
             {% if not activeUsers %}
                 <tr>
-                    <td colspan="4">{{ 'player.message.not_found'|trans }}</td>
+                    <td colspan="5">{{ 'player.message.not_found'|trans }}</td>
                 </tr>
             {% endif %}
             {% for user in activeUsers %}
@@ -44,6 +45,7 @@
                     </td>
                     <td data-label="Joined">{{ time_tag(user.createdAt, 'month') }}</td>
                     <td data-label="Last Login">{{ user.lastLoginAt ? time_tag(user.lastLoginAt, 'short') : 'common.label.never'|trans }}</td>
+                    <td data-label="Activity">{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</td>
                 </tr>
             {% endfor %}
             </tbody>

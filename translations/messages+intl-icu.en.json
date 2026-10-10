@@ -256,5 +256,7 @@
     "season.help.leaderboard": "Activity: one point per 15 minutes of match time, official and fun matches alike. Only players recorded in a match count.",
     "season.message.no_official_matches": "No official matches in this season yet.",
     "season.message.no_official_matches_short": "No official matches",
-    "season.message.no_players": "No player has been recorded in a match this season yet."
+    "season.message.no_players": "No player has been recorded in a match this season yet.",
+    "player.label.activity_recent": "Activity (last 45 days)",
+    "player.label.matches_played": "Matches played"
 }

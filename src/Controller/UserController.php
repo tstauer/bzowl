@@ -57,7 +57,7 @@ final class UserController extends AbstractController
         $canEdit = $this->isGranted(PermissionEnum::USER_EDIT->value, $userEntity);
         $canDelete = $this->isGranted(PermissionEnum::USER_DELETE->value, $userEntity);
         $canViewAdminComments = $this->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value);
-        $user = $this->userService->getViewData($userEntity, $canViewAdminComments);
+        $user = $this->userService->getProfileViewData($userEntity, $canViewAdminComments, new DateTimeImmutable());
 
         // Check if the current user can invite this user to their team
         $currentUser = $this->getUser();

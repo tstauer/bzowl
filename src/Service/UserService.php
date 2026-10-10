@@ -11,6 +11,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Entity\UserPresenceEntity;
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
+use App\Repository\MatchParticipationRepository;
 use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use DateInterval;
@@ -30,6 +31,8 @@ final readonly class UserService
         #[Autowire('%presence.online_window%')]
         private string $onlineWindow,
         private ListPaginator $listPaginator,
+        private MatchParticipationRepository $participationRepository,
+        private ActivityScore $activityScore,
     ) {
 
     }
@@ -37,6 +40,8 @@ final readonly class UserService
     public function getViewData(
         UserEntity $userEntity,
         bool $includeAdminComments,
+        ?float $activity = null,
+        ?int $matchesPlayed = null,
     ): UserViewData {
         $bzbbProfileUrl = $userEntity->bzbbId !== null
             ? $this->bzbbApiService->getProfileUrl($userEntity->bzbbId)
@@ -56,7 +61,20 @@ final readonly class UserService
             $userEntity->avatarFilename,
             $userEntity->bzbbId,
             $bzbbProfileUrl,
+            $activity,
+            $matchesPlayed,
         );
+    }
+
+    /**
+     * The profile: the player's data plus how active they are now and how many
+     * matches they played in total.
+     */
+    public function getProfileViewData(UserEntity $userEntity, bool $includeAdminComments, DateTimeImmutable $now): UserViewData
+    {
+        $activity = $this->recentActivityByUser([$userEntity->id], $now)[$userEntity->id] ?? 0.0;
+
+        return $this->getViewData($userEntity, $includeAdminComments, $activity, $this->participationRepository->countParticipations($userEntity->id));
     }
 
     /**
@@ -90,9 +108,37 @@ final readonly class UserService
      */
     public function getListPage(int $page): ?ListPageViewData
     {
-        return $this->listPaginator
-            ->paginate($this->repository->createActiveListQueryBuilder(), $page, self::LIST_PAGE_SIZE)
-            ?->map(fn(UserEntity $user) => $this->getViewData($user, false));
+        $listPage = $this->listPaginator
+            ->paginate($this->repository->createActiveListQueryBuilder(), $page, self::LIST_PAGE_SIZE);
+        if ($listPage === null) {
+            return null;
+        }
+
+        // One query for the whole page instead of one per player.
+        $activity = $this->recentActivityByUser(
+            array_map(static fn(UserEntity $user): int => $user->id, $listPage->items),
+            new DateTimeImmutable(),
+        );
+
+        return $listPage->map(fn(UserEntity $user) => $this->getViewData($user, false, $activity[$user->id] ?? 0.0));
+    }
+
+    /**
+     * @param list<int> $userIds
+     * @return array<int, float> user id => activity of the recent window; players without matches are absent
+     */
+    private function recentActivityByUser(array $userIds, DateTimeImmutable $now): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $durations = [];
+        foreach ($this->participationRepository->findActivityRowsBetween($this->activityScore->recentSince($now), $now, $userIds) as $row) {
+            $durations[$row['userId']][] = $row['duration'];
+        }
+
+        return array_map(fn(array $userDurations): float => $this->activityScore->totalFor($userDurations), $durations);
     }
 
     public function updateUser(UserEntity $editorUser, UserEntity $editedUser): void

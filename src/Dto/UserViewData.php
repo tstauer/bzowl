@@ -22,6 +22,9 @@ final readonly class UserViewData
         public ?string $avatarFilename,
         public ?string $bzbbId,
         public ?string $bzbbProfileUrl,
+        // Only where a page shows them (player list, profile); null elsewhere.
+        public ?float $activity = null,
+        public ?int $matchesPlayed = null,
     ) {
     }
 }

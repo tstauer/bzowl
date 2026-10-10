@@ -57,6 +57,12 @@
                     {% endif %}
                 </dd>
 
+                <dt>{{ 'player.label.activity_recent'|trans }}</dt>
+                <dd>{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</dd>
+
+                <dt>{{ 'player.label.matches_played'|trans }}</dt>
+                <dd>{{ user.matchesPlayed }}</dd>
+
                 {% if user.country %}
                     <dt>{{ 'common.label.country'|trans }}</dt>
                     <dd>{{ user.country|country_name }}</dd>

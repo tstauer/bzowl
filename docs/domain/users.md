@@ -53,7 +53,9 @@ Each status maps to a required permission via `requiredPermission()`.
 ### UserService (`src/Service/UserService.php`)
 
 - `getListViewData()` -- returns active users for list display
-- `getViewData(UserEntity, bool)` -- builds profile view data; boolean controls admin comments visibility
+- `getViewData(UserEntity, bool, ?float, ?int)` -- builds player view data; the boolean controls admin comments visibility, activity and matches played stay null unless a page shows them
+- `getProfileViewData(UserEntity, bool, DateTimeImmutable)` -- the profile: adds the activity of the last 45 days and the number of matches the player was recorded in (`ActivityScore`, the rule team activity uses; see [seasons.md](seasons.md))
+- `getListPage(int)` -- one page of the player list, each player with the activity of the last 45 days (one query per page)
 - `updateUser(UserEntity $editor, UserEntity $data)` -- persists profile changes
 - `deleteUser(UserEntity $editor, UserEntity $target)` -- handles user deletion
 
