@@ -13,6 +13,9 @@ enum PermissionEnum: string
 
     case ROLE_USER = 'ROLE_USER';
 
+    // a game server that reports matches through the match API; never a person
+    case ROLE_MATCH_SERVER = 'ROLE_MATCH_SERVER';
+
     // permissions
     case EDIT_STATIC_PAGES = 'allow_edit_static_pages';
 

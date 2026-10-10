@@ -14,6 +14,15 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
+        # The match API for game servers (docs/infrastructure/match-api.md). Before
+        # "main", so a request below /api/ never meets the login of the website:
+        # no session, no redirect, only a token per game server.
+        api:
+            pattern: ^/api/
+            stateless: true
+            provider: app_user_provider
+            custom_authenticator:
+                - App\Security\ServerTokenAuthenticator
         main:
             lazy: true
             provider: app_user_provider
