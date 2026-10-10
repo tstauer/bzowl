@@ -179,3 +179,14 @@ Follow-ups from building seasons as calendar quarters (`docs/domain/seasons.md`)
 - [x] **Player activity outside a season.** (2026-10) The player list and profile show the
   activity of the last 45 days (the team window), the profile also the matches played;
   no all-time score, which would mostly rank veterans.
+
+## Match API for game servers
+
+Follow-ups from specifying the match API (`docs/intent/match-api.md`,
+`docs/infrastructure/match-api.md`). What is built and what is missing stands in the
+specification, under "Implementation Status".
+
+- [ ] **Show the map and the recording on the match page.** A game server can report both;
+  the website stores them with the receipt of the report and shows neither yet. The page has
+  to cope with matches that have neither: every match from before the API has no recording,
+  and an operator may have switched recording off. Needs a design first.

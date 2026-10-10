@@ -74,7 +74,7 @@ team side.
 - Ratings are applied on create and edit, and the whole later chain is replayed (see `MatchRatingService` below) — also after deletions.
 - A team's `matchHistory` collection determines whether the team can be hard-deleted or must be deactivated (see teams domain).
 - Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
-- Participants are optional per result (best effort; matches will later be entered via an automatic API). When known, they record who played for which team side — used for dispute claims and for the player rating.
+- Participants are optional per result (best effort; a game server reports them through the match API, see below). When known, they record who played for which team side — used for dispute claims and for the player rating.
 - **Player rating:** every recorded participant of an official match is rated individually against the opposing side's *average* player rating, using the same ELO rule set as the teams (`EloCalculator::calculatePlayerRatingChange()`). Player updates are not zero-sum — each participant is updated independently. A player's current rating is derived from their participation history: `MatchParticipationRepository::findLatestRatingForUser()` returns the latest `newRating` across official matches (skipping unrated rows), falling back to the default rating.
 - A rated match without recorded participants on **both** sides has no opponent baseline and is skipped for players (stale participant ratings are cleared, mirroring the fun-match rule); the team rating still applies. Player ratings never affect team ratings — the two scopes only share the calculator and the replay pass.
 
@@ -86,8 +86,9 @@ through the replay, so the entry must stay visible after any correction:
 
 - Both are constructor arguments and `readonly`: no form, edit, or listener can change
   them. A match cannot exist without the user who entered it.
-- The GUI passes the logged-in user (`MatchController::create()`). An API client will
-  use a technical "match API" user, so API entries need no special case.
+- The GUI passes the logged-in user (`MatchController::create()`). A match reported by a
+  game server is entered by the technical user "Match API"
+  (`MatchReportService::API_USER_NAME`), so API entries need no special case.
 - The time defaults to now, in UTC, with or without a logged-in user. Fixtures pass an
   earlier time. The migration `Version20261003114450` made every existing match's last
   change its entry and then cleared `lastModifiedBy/At`: legacy matches get their one
@@ -110,8 +111,8 @@ the invariant holds for every writing path (GUI today, API tomorrow):
 - **The rating replay** is not a modification: a correction rewrites the ratings of every
   later match, but rows whose only changes are `oldRating`/`newRating` leave their match
   alone. Nobody changed those matches.
-- **Without user context** (CLI fixtures, future API): nothing is stamped. Fixtures set an
-  editor explicitly where they need one.
+- **Without user context** (CLI fixtures, the match API): nothing is stamped. Fixtures set
+  an editor explicitly where they need one. A game server is not a `UserEntity`.
 - A match being deleted is never stamped.
 
 ## Service layer
@@ -229,6 +230,46 @@ identifiers; renaming them is a data migration. `isRated()` is the single gate
 every rating lookup and the replay rely on, so fun matches can never leak into
 a team score.
 
+## Matches reported by game servers
+
+A game server reports a match through the match API. The contract is
+[infrastructure/match-api.md](../infrastructure/match-api.md); the reasons behind it are
+in [intent/match-api.md](../intent/match-api.md).
+
+- `src/Controller/MatchApiController.php` -- the two endpoints: check a lineup, report a match.
+- `src/Service/MatchApiRequestParser.php` -- the only place that reads the JSON. The rules
+  for a request live here, like the rules of a web page live in its form type.
+- `src/Service/MatchLineupService.php` -- which league team stands on each colour. A colour
+  is a league team when all its players are members of the same team; otherwise the side is
+  a plain colour without a team.
+- `src/Service/MatchReportService.php` -- stores a report like a match a referee entered,
+  and rates it through `MatchRatingService::applyRatings()`. Nobody approves it.
+- `src/Service/MatchApiRules.php` -- league rules the API tells a game server: the minimum
+  duration of a match (`match_api.min_duration_seconds` in `config/services.yaml`).
+
+### MatchReportEntity (`src/Entity/MatchReportEntity.php`, table: `bzowl_match_report`)
+
+The receipt of a reported match.
+
+| Field         | Type / Mapping                              | Notes                                        |
+|---------------|---------------------------------------------|----------------------------------------------|
+| reportId      | ASCII string(36), unique                    | The UUID the game server gave the match      |
+| contentHash   | ASCII string(64)                            | SHA-256 of what the report said              |
+| match         | OneToOne -> MatchEntity, nullable           | Null once the match was deleted (`ON DELETE SET NULL`) |
+| server        | ManyToOne -> ServerEntity, nullable         | Which server sent the match                  |
+| senderAddress | ASCII string(45), nullable                  | Where the request came from; not checked     |
+| map           | string(100), nullable                       | As the server reported it                    |
+| recording     | string(255), nullable                       | File name on the game server; null without a recording |
+| receivedAt    | DateTimeImmutable, UTC instant              |                                              |
+
+The receipt makes a report safe to send again: the same id with the same content returns
+the stored match, the same id with other content is refused, and a report whose match was
+deleted is not stored again. The unique `reportId` decides when two requests with the same
+report arrive together.
+
+Not built yet: a side without a league team in a stored match (`MatchResultEntity.team`
+is required), and showing the map and the recording on the match page.
+
 ## Controller routes
 
 ### MatchController (`src/Controller/MatchController.php`)
@@ -280,6 +321,12 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Form/Type/MatchDeleteType.php`
 - `src/Form/Type/MatchResultType.php`
 - `src/Factory/MatchParticipationEntityFactory.php`
+- `src/Controller/MatchApiController.php`
+- `src/Entity/MatchReportEntity.php`
+- `src/Service/MatchApiRequestParser.php`
+- `src/Service/MatchLineupService.php`
+- `src/Service/MatchReportService.php`
+- `src/Service/MatchApiRules.php`
 
 ## See also
 

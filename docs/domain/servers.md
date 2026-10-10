@@ -33,6 +33,24 @@ Symfony `Assert` constraints (`PositiveOrZero`, `Length`) provide form-level val
 
 The entity provides a `toArray()` method for serialization.
 
+### ServerApiTokenEntity (`src/Entity/ServerApiTokenEntity.php`, table: `bzowl_server_api_token`)
+
+The token a game server sends to the match API
+([infrastructure/match-api.md](../infrastructure/match-api.md)).
+
+| Field     | Type / Mapping                       | Notes                                          |
+|-----------|--------------------------------------|------------------------------------------------|
+| server    | OneToOne -> ServerEntity, unique     | One token per server; deleted with its server  |
+| tokenHash | ASCII string(64), unique             | SHA-256 of the token; the token is not stored  |
+| createdAt | DateTimeImmutable, UTC instant       |                                                |
+
+A table of its own, not a column on the server: the server forms and lists never load it,
+so a token cannot leak through them. `src/Service/ServerApiTokenService.php` issues,
+checks, and revokes tokens. Issuing a new token replaces the old one.
+
+Each operator gets their own token, so an admin can lock out exactly one of them, for
+example after a disagreement or when an operator leaves the league.
+
 ## Business rules
 
 - Server names must be unique across the system.
@@ -40,6 +58,9 @@ The entity provides a `toArray()` method for serialization.
 - Port defaults to the BZFlag standard port 5154.
 - Player counts and port numbers cannot be negative.
 - Only admins can add, edit, or delete servers.
+- A token is shown once, when it is issued. Today that is the console command
+  `app:server:token <id or name>` (`src/Command/ServerTokenCommand.php`); `--revoke` takes
+  the token away. A page for league admins is planned.
 
 ## Service layer
 
@@ -87,6 +108,9 @@ These are permission-string-based checks; there is no subject-based voter for se
 - `src/Repository/ServerRepository.php`
 - `src/Form/Type/ServerEditType.php`
 - `src/Form/Type/ServerDeleteType.php`
+- `src/Entity/ServerApiTokenEntity.php`
+- `src/Service/ServerApiTokenService.php`
+- `src/Command/ServerTokenCommand.php`
 
 ## See also
 

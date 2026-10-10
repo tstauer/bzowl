@@ -112,6 +112,8 @@ public SomeEnum $status;
 | `bzowl_match`                  | `MatchEntity`             | Scheduled/played matches         |
 | `bzowl_match_result`           | `MatchResultEntity`       | Per-team results for a match     |
 | `bzowl_server`                 | `ServerEntity`             | Game servers                     |
+| `bzowl_server_api_token`       | `ServerApiTokenEntity`    | Match API token per game server (hash only) |
+| `bzowl_match_report`           | `MatchReportEntity`       | Receipt of a match a game server reported |
 | `bzowl_message`                | `MessageEntity`           | Internal messaging               |
 | `bzowl_message_recipient`      | `MessageRecipientEntity`  | Message delivery tracking        |
 | `bzowl_team_invitation`        | `TeamInvitationEntity`    | Pending team invitations         |

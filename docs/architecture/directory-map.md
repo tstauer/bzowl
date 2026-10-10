@@ -14,6 +14,7 @@ Thin controllers that delegate to services. Handle routing, request parsing, and
 - `DynamicPageController.php` -- static/dynamic CMS pages
 - `LoginController.php` -- BZFlag forum authentication flow
 - `MatchController.php` -- match CRUD and results
+- `MatchApiController.php` -- match API for game servers (JSON)
 - `MessageController.php` -- private messaging
 - `ServerController.php` -- BZFlag server listing
 - `TeamController.php` -- team management, invitations, membership
@@ -24,9 +25,11 @@ Thin controllers that delegate to services. Handle routing, request parsing, and
 All entities use the `*Entity.php` suffix. Tables are prefixed with `bzowl_`.
 
 - `MatchEntity.php`, `MatchResultEntity.php` -- matches and per-team results
+- `MatchReportEntity.php` -- receipt of a match a game server reported
 - `MessageEntity.php`, `MessageRecipientEntity.php` -- private messaging
 - `PathEntity.php` -- URL path/slug management
 - `ServerEntity.php` -- BZFlag game servers
+- `ServerApiTokenEntity.php` -- match API token of a game server
 - `StaticPagesEntity.php` -- CMS content pages
 - `TeamEntity.php`, `TeamInvitationEntity.php` -- teams and invitations
 - `UserEntity.php` -- player accounts
@@ -50,6 +53,7 @@ Read-only data transfer objects passed from services to Twig templates.
 - `MessageViewData.php`, `MessageTeamViewData.php`
 - `TeamViewData.php`, `TeamMemberViewData.php`
 - `UserViewData.php`
+- `MatchApi/` -- checked request data of the match API (`LineupData.php`, `ReportData.php`, …); not view data
 
 ### `src/Service/` -- Business Logic
 
@@ -61,6 +65,8 @@ Final readonly service classes containing all business logic.
 - `MatchRanking.php` -- single source of truth for rank/draw/winner rules
 - `ListPaginator.php` -- the shared paginator behind every list page
 - `MatchService.php` -- match creation, editing, result recording
+- `MatchApiRequestParser.php`, `MatchLineupService.php`, `MatchReportService.php`, `MatchApiRules.php` -- match API for game servers
+- `ServerApiTokenService.php` -- issues, checks, and revokes match API tokens
 - `MessageService.php` -- private message sending and retrieval
 - `ServerListService.php` -- BZFlag server list fetching
 - `StaticPagesService.php` -- CMS page management
@@ -77,6 +83,7 @@ Symfony security voters for authorization. Traits provide shared logic for admin
 
 - **Voters:** `MatchVoter.php`, `MessageVoter.php`, `PermissionVoter.php`, `TeamInvitationVoter.php`, `TeamVoter.php`, `UserVoter.php`
 - **Traits:** `AdminVoterTrait.php`, `AnonVoterTrait.php`
+- **Match API:** `ServerTokenAuthenticator.php`, `MatchServerUser.php`
 
 ### `src/Form/Type/` -- Form Types
 
@@ -106,6 +113,7 @@ One handler per message: `AcceptTeamInvitationMessageHandler.php`, `DeclineTeamI
 
 - `TeamInvitationNotificationSubscriber.php` -- sends notifications on invitation events
 - `ThemeSubscriber.php` -- applies user theme preference to responses
+- `MatchApiSubscriber.php` -- JSON for every error below `/api/`, and no caching
 
 ### `src/Integration/BZFlag/` -- External BZFlag Integration
 
@@ -123,6 +131,8 @@ Isolated from core logic per project constraints.
 - `src/Story/` -- `DefaultUsersStory.php`, `DemoDataStory.php` (fixture stories)
 - `src/DataFixtures/AppFixtures.php` -- database seed data
 - `src/Command/MigrateV2Command.php` -- migration from legacy v2 database
+- `src/Command/ServerTokenCommand.php` -- `app:server:token`, issues or revokes a match API token
+- `src/Exception/MatchApiException.php` -- a request the match API refuses, with its code
 - `src/EntityListener/TeamEntityListener.php` -- Doctrine lifecycle listener for teams
 
 ## `config/`
@@ -174,7 +184,9 @@ Rules: [design/daylight.md](../design/daylight.md).
 - `tests/Subscriber/` -- `TeamInvitationNotificationSubscriberTest.php`
 - `tests/EntityListener/` -- `TeamEntityListenerTest.php`
 - `tests/Integration/BZFlag/Bzbb/` -- `BzbbAuthenticatorTest.php`
-- `tests/Application/` -- `SmokeTest.php` (HTTP smoke tests)
+- `tests/Application/` -- `SmokeTest.php` (HTTP smoke tests), page tests, and the match API tests (`MatchApiReportTest.php`, …)
+- `tests/Command/` -- console command tests
+- `tests/fixtures/match-api/` -- example requests of the match API, the contract a plugin is tested against
 - `tests/e2e/` -- Playwright browser tests (runs in Docker)
 
 ## See Also

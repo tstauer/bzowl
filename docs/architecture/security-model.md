@@ -37,6 +37,28 @@ fenced in three independent layers:
 `tests/Application/TestLoginPageTest.php` pins both sides: the login works in
 test env, and the route is absent from the production router.
 
+### ServerTokenAuthenticator (match API)
+
+Game servers are not people and do not log in. They call the match API
+([infrastructure/match-api.md](../infrastructure/match-api.md)) with a token:
+
+- **Class:** `App\Security\ServerTokenAuthenticator`, on its own firewall `api`
+  (`^/api/`, stateless: no session, no cookie, no login redirect).
+- **Header:** `Authorization: Bearer <token>`. Each game server has its own token
+  (`src/Entity/ServerApiTokenEntity.php`); the website keeps only a SHA-256 hash of it
+  (`src/Service/ServerApiTokenService.php`). 32 random bytes cannot be guessed, so a slow
+  password hash would add nothing but time per request.
+- **Every request of the firewall is checked**, whatever a controller forgets: the
+  authenticator supports all of them, and a request without a valid token gets a JSON 401.
+- **The user is a `MatchServerUser`**, not a `UserEntity`, with the single role
+  `ROLE_MATCH_SERVER`. Voters and the match audit listener ask for a `UserEntity` and so
+  see nobody: a game server gets none of the permissions people have.
+- **Errors below `/api/` are JSON**, never an HTML error page
+  (`src/Subscriber/MatchApiSubscriber.php`).
+
+Tokens are issued and revoked with the console command `app:server:token` for now. A page
+for league admins is planned.
+
 ### User Provider
 
 Entity-based provider configured in `config/packages/security.yaml`:
@@ -56,6 +78,12 @@ excludes profiler, web debug toolbar, and static assets from security.
 
 ```yaml
 firewalls:
+    api:
+        pattern: ^/api/
+        stateless: true
+        provider: app_user_provider
+        custom_authenticator:
+            - App\Security\ServerTokenAuthenticator
     main:
         lazy: true
         provider: app_user_provider
@@ -77,6 +105,7 @@ memberships determine which roles they receive.
 | `ROLE_USER`       | (base authenticated)  | Standard authenticated user                     |
 | `ROLE_VERIFIED`   | VERIFIED             | Verified league player                          |
 | Anonymous         | (none)               | Read-only: MATCH_VIEW, TEAM_VIEW, USER_VIEW     |
+| `ROLE_MATCH_SERVER` | (none; a server token) | A game server on the match API. Never a person. |
 
 ## Permission System
 
@@ -172,6 +201,8 @@ This is configured in `config/packages/nelmio_security.yaml`.
 |------------------------|-------------------------------------------------------------------|
 | Authenticator          | `src/Integration/BZFlag/Bzbb/BzbbAuthenticator.php`              |
 | Test-only login        | `src/Security/TestLoginAuthenticator.php` + `config/routes/test_login.yaml` |
+| Match API login        | `src/Security/ServerTokenAuthenticator.php`, `src/Security/MatchServerUser.php` |
+| Match API tokens       | `src/Service/ServerApiTokenService.php`, `src/Command/ServerTokenCommand.php` |
 | Test login route holder| `src/Controller/TestLoginController.php`                          |
 | API service            | `src/Integration/BZFlag/Bzbb/BzbbApiService.php`                 |
 | Permission enum        | `src/Enum/PermissionEnum.php`                                     |

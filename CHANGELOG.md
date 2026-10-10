@@ -15,6 +15,12 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Match API for game servers: a game server asks before a match which league team stands
+  on each colour, and reports the match afterwards as JSON. Each server has its own token.
+  A reported match is stored and rated at once; the same report sent twice is stored once.
+  Specification in `docs/infrastructure/match-api.md`, reasons in `docs/intent/match-api.md`.
+  Not built yet: creating a token in the website (console command `app:server:token` for
+  now), and a side without a league team in a stored match.
 - The end-to-end tests for the match list, the match page, and for text contrast in every
   theme also run in Firefox (Playwright project `firefox`), after a scrollbar and an
   overflowing cell showed up only there.
