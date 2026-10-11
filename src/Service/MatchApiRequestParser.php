@@ -16,6 +16,7 @@ use DateTimeInterface;
 use DateTimeZone;
 use JsonException;
 use Psr\Clock\ClockInterface;
+use stdClass;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -45,6 +46,11 @@ final readonly class MatchApiRequestParser
 
     private const int MAX_PLAYERS_PER_TEAM = 100;
 
+    // The largest score the database column holds. No league rule: no match gets near it.
+    private const int MAX_SCORE = 2_147_483_647;
+
+    private const string NOT_A_TIME = 'This value is not a time with a time zone, like 2026-10-10T18:00:03Z.';
+
     public function __construct(
         private ValidatorInterface $validator,
         private ClockInterface $clock,
@@ -63,9 +69,10 @@ final readonly class MatchApiRequestParser
             fields: [
                 'type' => $this->type(),
                 'teams' => new Assert\Required([new Assert\Sequentially([
+                    new Assert\NotNull(),
                     new Assert\Type('list'),
                     new Assert\Count(min: 2, max: count(self::COLORS)),
-                    new Assert\All([new Assert\Collection(
+                    new Assert\All([new Assert\NotNull(), new Assert\Collection(
                         fields: [
                             'color' => $this->color(),
                             'players' => $this->players(atLeast: 1),
@@ -111,10 +118,13 @@ final readonly class MatchApiRequestParser
                     new Assert\NotBlank(),
                     new Assert\DateTime(
                         format: DateTimeInterface::RFC3339,
-                        message: 'This value is not a time with a time zone, like 2026-10-10T18:00:03Z.',
+                        message: self::NOT_A_TIME,
                     ),
+                    // The format check alone also takes the name of a time zone for an offset.
+                    new Assert\Regex(pattern: '/(Z|[+-]\d{2}:\d{2})\z/i', message: self::NOT_A_TIME),
                 ])]),
                 'duration_seconds' => new Assert\Required([new Assert\Sequentially([
+                    new Assert\NotNull(),
                     new Assert\Type('int'),
                     new Assert\Range(
                         min: $this->rules->minDurationSeconds,
@@ -125,9 +135,10 @@ final readonly class MatchApiRequestParser
                 'map' => new Assert\Optional([$this->text(100)]),
                 'recording' => new Assert\Optional([$this->text(255)]),
                 'teams' => new Assert\Required([new Assert\Sequentially([
+                    new Assert\NotNull(),
                     new Assert\Type('list'),
                     new Assert\Count(min: 2, max: count(self::COLORS)),
-                    new Assert\All([new Assert\Collection(
+                    new Assert\All([new Assert\NotNull(), new Assert\Collection(
                         fields: [
                             'color' => $this->color(),
                             // Required, but it can be null: a side that is a plain colour
@@ -142,8 +153,10 @@ final readonly class MatchApiRequestParser
                             )]),
                             // Never negative, like the scores a referee enters (MatchResultType).
                             'score' => new Assert\Required([new Assert\Sequentially([
+                                new Assert\NotNull(),
                                 new Assert\Type('int'),
                                 new Assert\PositiveOrZero(),
+                                new Assert\LessThanOrEqual(self::MAX_SCORE),
                             ])]),
                             'players' => $this->players(atLeast: 0),
                         ],
@@ -212,17 +225,15 @@ final readonly class MatchApiRequestParser
     private function decode(string $json): array
     {
         try {
-            $data = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+            // Read as objects first: as arrays, {} and [] look the same.
+            if (!json_decode($json, false, 16, JSON_THROW_ON_ERROR) instanceof stdClass) {
+                throw MatchApiException::malformedJson();
+            }
+
+            return json_decode($json, true, 16, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             throw MatchApiException::malformedJson();
         }
-
-        // PHP reads {} and [] as the same empty array; that one is left to the field rules.
-        if (!is_array($data) || ($data !== [] && array_is_list($data))) {
-            throw MatchApiException::malformedJson();
-        }
-
-        return $data;
     }
 
     /**
@@ -273,14 +284,14 @@ final readonly class MatchApiRequestParser
 
     private function type(): Constraint
     {
-        return new Assert\Required([new Assert\Choice(
+        return new Assert\Required([new Assert\NotNull(), new Assert\Choice(
             choices: array_map(static fn(MatchTypeEnum $type): string => $type->value, MatchTypeEnum::cases()),
         )]);
     }
 
     private function color(): Constraint
     {
-        return new Assert\Required([new Assert\Choice(choices: self::COLORS)]);
+        return new Assert\Required([new Assert\NotNull(), new Assert\Choice(choices: self::COLORS)]);
     }
 
     /**
@@ -292,22 +303,25 @@ final readonly class MatchApiRequestParser
             new Assert\Type('string'),
             new Assert\NotBlank(),
             new Assert\Length(max: $maxLength),
+            // The tables hold characters of up to three bytes; a longer one would fail when the match is stored.
+            new Assert\Regex(pattern: '/^[\x{0000}-\x{FFFF}]*\z/u', message: 'This value has a character that cannot be stored.'),
         ]);
     }
 
     private function players(int $atLeast): Constraint
     {
         return new Assert\Required([new Assert\Sequentially([
+            new Assert\NotNull(),
             new Assert\Type('list'),
             new Assert\Count(min: $atLeast, max: self::MAX_PLAYERS_PER_TEAM),
-            new Assert\All([new Assert\Collection(
+            new Assert\All([new Assert\NotNull(), new Assert\Collection(
                 fields: [
                     // Text, not a number: that is how the game server and the website's
                     // login both hold a BZID.
                     'bzid' => new Assert\Required([new Assert\Sequentially([
                         new Assert\Type('string'),
                         new Assert\NotBlank(),
-                        new Assert\Regex(pattern: '/^\d{1,50}$/', message: 'A BZID has digits only.'),
+                        new Assert\Regex(pattern: '/^\d{1,50}\z/', message: 'A BZID has digits only.'),
                     ])]),
                     'callsign' => new Assert\Optional([new Assert\Sequentially([
                         new Assert\Type('string'),

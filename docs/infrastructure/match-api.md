@@ -193,12 +193,12 @@ A fun match can have any sides, also colour against colour.
 | `type` | `official` or `fun` |
 | `started_at` | When the match started: RFC 3339 with a time zone, without fractions of a second. The end of the match may lie at most 5 minutes in the future, to allow for clocks that differ. |
 | `duration_seconds` | The time that was played, without pauses. At least `rules.min_duration_seconds`, at most 14400 (four hours). |
-| `map` | Optional. The name of the map, up to 100 characters. |
+| `map` | Optional. The name of the map, up to 100 characters. Characters outside the Basic Multilingual Plane (emoji, for one) are refused, here and in `recording`. |
 | `recording` | Optional. The file name of the recording on the game server, up to 255 characters. Left out when there is none. |
 | `teams` | 2 to 4 sides. Each colour once, each league team at most once. |
 | `teams[].color` | `red`, `green`, `blue`, or `purple` |
 | `teams[].team_id` | The value from the lineup answer: the id of the league team, or `null` for a plain colour. An official match needs at least one league team. |
-| `teams[].score` | The side's captures, as the game server counts them. A whole number, 0 or more. |
+| `teams[].score` | The side's captures, as the game server counts them. A whole number from 0 to 2147483647. |
 | `teams[].players` | 0 to 100 players: who counts as a player of this side by the rule of the game server. Each player once, on one side only. |
 
 ### Answer

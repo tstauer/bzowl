@@ -188,6 +188,8 @@ final class MatchApiRequestParserTest extends TestCase
         yield 'cut off' => ['{"type":"official",'];
         yield 'a list, not an object' => ['[1,2,3]'];
         yield 'a bare string' => ['"official"'];
+        yield 'an empty list' => ['[]'];
+        yield 'null' => ['null'];
     }
 
     #[DataProvider('provideInvalidLineups')]
@@ -219,6 +221,16 @@ final class MatchApiRequestParserTest extends TestCase
         yield 'BZID as a JSON number' => [static function (array &$p): void { $p['teams'][1]['players'][0]['bzid'] = 4712; }, 'teams[1].players[0].bzid'];
         yield 'callsign too long' => [static function (array &$p): void { $p['teams'][0]['players'][0]['callsign'] = str_repeat('x', 65); }, 'teams[0].players[0].callsign'];
         yield 'player is not an object' => [static function (array &$p): void { $p['teams'][0]['players'][0] = '4711'; }, 'teams[0].players[0]'];
+        yield 'BZID with a line break' => [static function (array &$p): void { $p['teams'][1]['players'][0]['bzid'] = "4712\n"; }, 'teams[1].players[0].bzid'];
+        // A JSON writer that has no value for a field may send null. That is a
+        // mistake to name, not a crash: a crash reads as "send again" to the game server.
+        yield 'type is null' => [static function (array &$p): void { $p['type'] = null; }, 'type'];
+        yield 'teams is null' => [static function (array &$p): void { $p['teams'] = null; }, 'teams'];
+        yield 'a team is null' => [static function (array &$p): void { $p['teams'][0] = null; }, 'teams[0]'];
+        yield 'colour is null' => [static function (array &$p): void { $p['teams'][0]['color'] = null; }, 'teams[0].color'];
+        yield 'players is null' => [static function (array &$p): void { $p['teams'][0]['players'] = null; }, 'teams[0].players'];
+        yield 'a player is null' => [static function (array &$p): void { $p['teams'][0]['players'][0] = null; }, 'teams[0].players[0]'];
+        yield 'BZID is null' => [static function (array &$p): void { $p['teams'][1]['players'][0]['bzid'] = null; }, 'teams[1].players[0].bzid'];
     }
 
     #[DataProvider('provideInvalidReports')]
@@ -265,6 +277,31 @@ final class MatchApiRequestParserTest extends TestCase
         yield 'negative score' => [static function (array &$p): void { $p['teams'][1]['score'] = -1; }, 'teams[1].score'];
         yield 'score with a fraction' => [static function (array &$p): void { $p['teams'][1]['score'] = 1.5; }, 'teams[1].score'];
         yield 'players missing' => [static function (array &$p): void { unset($p['teams'][0]['players']); }, 'teams[0].players'];
+        yield 'start time with a zone name' => [static function (array &$p): void { $p['started_at'] = '2026-10-10T18:00:03Europe/Berlin'; }, 'started_at'];
+        yield 'score beyond what can be stored' => [static function (array &$p): void { $p['teams'][0]['score'] = 3_000_000_000; }, 'teams[0].score'];
+        yield 'map name the database cannot hold' => [static function (array &$p): void { $p['map'] = "hix \u{1F3C6}"; }, 'map'];
+        yield 'recording name the database cannot hold' => [static function (array &$p): void { $p['recording'] = "final \u{1F3C6}.rec"; }, 'recording'];
+        yield 'id is null' => [static function (array &$p): void { $p['id'] = null; }, 'id'];
+        yield 'type is null' => [static function (array &$p): void { $p['type'] = null; }, 'type'];
+        yield 'start time is null' => [static function (array &$p): void { $p['started_at'] = null; }, 'started_at'];
+        yield 'duration is null' => [static function (array &$p): void { $p['duration_seconds'] = null; }, 'duration_seconds'];
+        yield 'teams is null' => [static function (array &$p): void { $p['teams'] = null; }, 'teams'];
+        yield 'a team is null' => [static function (array &$p): void { $p['teams'][1] = null; }, 'teams[1]'];
+        yield 'colour is null' => [static function (array &$p): void { $p['teams'][1]['color'] = null; }, 'teams[1].color'];
+        yield 'score is null' => [static function (array &$p): void { $p['teams'][1]['score'] = null; }, 'teams[1].score'];
+        yield 'players is null' => [static function (array &$p): void { $p['teams'][1]['players'] = null; }, 'teams[1].players'];
+        yield 'a player is null' => [static function (array &$p): void { $p['teams'][1]['players'][0] = null; }, 'teams[1].players[0]'];
+    }
+
+    public function testObjectWithNumbersAsNamesIsStillAnObject(): void
+    {
+        // Not a list: it is a request with unknown fields, and the missing ones are named.
+        self::assertContains('type', $this->invalidFields(fn(MatchApiRequestParser $parser) => $parser->parseLineup('{"0":1}')));
+    }
+
+    public function testEmptyObjectNamesTheMissingFields(): void
+    {
+        self::assertContains('teams', $this->invalidFields(fn(MatchApiRequestParser $parser) => $parser->parseLineup('{}')));
     }
 
     public function testClockDifferenceBetweenServersIsTolerated(): void

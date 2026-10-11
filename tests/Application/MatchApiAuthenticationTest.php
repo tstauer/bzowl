@@ -16,7 +16,7 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
 
     public function testRequestWithoutTokenIsRefused(): void
     {
-        $this->postJson(self::PATH, [], null);
+        $this->postJson(self::PATH, '{}', null);
 
         self::assertResponseStatusCodeSame(401);
         self::assertSame('Bearer', $this->client->getResponse()->headers->get('WWW-Authenticate'));
@@ -29,7 +29,7 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
     {
         $this->persistServerWithToken();
 
-        $this->postJson(self::PATH, [], str_repeat('0', 64));
+        $this->postJson(self::PATH, '{}', str_repeat('0', 64));
 
         self::assertResponseStatusCodeSame(401);
         self::assertSame('unauthorized', $this->json()['code']);
@@ -51,7 +51,7 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
     {
         [, $token] = $this->persistServerWithToken();
 
-        $this->postJson(self::PATH, [], $token);
+        $this->postJson(self::PATH, '{}', $token);
 
         // The empty request is not a lineup, but it got past the door.
         self::assertResponseStatusCodeSame(422);
@@ -63,7 +63,7 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
         [$server, $token] = $this->persistServerWithToken();
         static::getContainer()->get(ServerApiTokenService::class)->revoke($server);
 
-        $this->postJson(self::PATH, [], $token);
+        $this->postJson(self::PATH, '{}', $token);
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -73,10 +73,10 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
         [$server, $oldToken] = $this->persistServerWithToken();
         $newToken = static::getContainer()->get(ServerApiTokenService::class)->issue($server);
 
-        $this->postJson(self::PATH, [], $oldToken);
+        $this->postJson(self::PATH, '{}', $oldToken);
         self::assertResponseStatusCodeSame(401);
 
-        $this->postJson(self::PATH, [], $newToken);
+        $this->postJson(self::PATH, '{}', $newToken);
         self::assertResponseStatusCodeSame(422);
     }
 
@@ -86,7 +86,7 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
         $this->client->request('GET', '/login/test/admin1');
         self::assertResponseRedirects('/');
 
-        $this->postJson(self::PATH, [], null);
+        $this->postJson(self::PATH, '{}', null);
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -95,7 +95,7 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
     {
         [, $token] = $this->persistServerWithToken();
 
-        $this->postJson(self::PATH, [], $token);
+        $this->postJson(self::PATH, '{}', $token);
 
         $headers = $this->client->getResponse()->headers;
         self::assertStringContainsString('no-store', (string) $headers->get('Cache-Control'));
