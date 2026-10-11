@@ -7,9 +7,11 @@ namespace App\Tests\Application;
 use App\Entity\MatchEntity;
 use App\Entity\MatchReportEntity;
 use App\Entity\MatchResultEntity;
+use App\Entity\MessageRecipientEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\MessageFolderEnum;
 use App\Enum\UserStatusEnum;
 use App\Service\MatchReportService;
 
@@ -453,6 +455,74 @@ final class MatchApiReportTest extends MatchApiTestCase
         self::assertTrue($this->json()['duplicate']);
     }
 
+    public function testLateReportTellsEveryMemberOfBothTeams(): void
+    {
+        // A game server reports right after the match. Two days later is suspicious,
+        // and the teams are the ones who know whether the match was played like that.
+        $this->postJson(self::PATH, $this->report(['started_at' => '2026-08-30T18:00:03Z']), $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+        foreach ([...$this->bzidsA, ...$this->bzidsB] as $bzid) {
+            self::assertSame([sprintf('Match reported late: %s 3, %s 1', $this->teamA->name, $this->teamB->name)], $this->inboxSubjectsOf($bzid));
+        }
+    }
+
+    public function testLateReportIsSentByTheUserWhoEnteredTheMatch(): void
+    {
+        $this->postJson(self::PATH, $this->report(['started_at' => '2026-08-30T18:00:03Z']), $this->token);
+
+        self::assertSame(MatchReportService::API_USER_BZID, $this->inboxOf($this->bzidsA[0])[0]->message->sender->bzbbId);
+    }
+
+    public function testLateReportLinksToTheMatch(): void
+    {
+        $this->postJson(self::PATH, $this->report(['started_at' => '2026-08-30T18:00:03Z']), $this->token);
+
+        self::assertStringContainsString($this->json()['url'], $this->inboxOf($this->bzidsA[0])[0]->message->content);
+    }
+
+    public function testReportRightAfterTheMatchTellsNobody(): void
+    {
+        $this->postJson(self::PATH, $this->report(), $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([], $this->inboxSubjectsOf($this->bzidsA[0]));
+    }
+
+    public function testRepeatedLateReportTellsTheTeamsOnce(): void
+    {
+        $report = $this->report(['started_at' => '2026-08-30T18:00:03Z']);
+        $this->postJson(self::PATH, $report, $this->token);
+
+        $this->postJson(self::PATH, $report, $this->token);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(1, $this->inboxSubjectsOf($this->bzidsA[0]));
+    }
+
+    public function testRefusedOldReportTellsEveryMemberOfBothTeams(): void
+    {
+        // A refused match must not vanish without a trace: the players played it.
+        $this->postJson(self::PATH, $this->report(['started_at' => '2026-08-24T18:00:03Z']), $this->token);
+
+        self::assertResponseStatusCodeSame(422);
+        foreach ([...$this->bzidsA, ...$this->bzidsB] as $bzid) {
+            self::assertSame([sprintf('Match not stored: %s 3, %s 1', $this->teamA->name, $this->teamB->name)], $this->inboxSubjectsOf($bzid));
+        }
+    }
+
+    public function testRefusedOldReportWithAnUnknownTeamTellsNobody(): void
+    {
+        // Without its teams, the website does not know whom the report is about.
+        $report = $this->report(['started_at' => '2026-08-24T18:00:03Z']);
+        $report['teams'][1]['team_id'] = 2_000_000_000;
+
+        $this->postJson(self::PATH, $report, $this->token);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], $this->inboxSubjectsOf($this->bzidsA[0]));
+    }
+
     public function testUnknownTeamIsRefused(): void
     {
         $report = $this->report();
@@ -554,6 +624,27 @@ final class MatchApiReportTest extends MatchApiTestCase
                 ],
             ],
         ];
+    }
+
+    /**
+     * @return list<MessageRecipientEntity> the messages in the inbox of the player with this BZID
+     */
+    private function inboxOf(string $bzid): array
+    {
+        $player = $this->entityManager->getRepository(UserEntity::class)->findOneBy(['bzbbId' => $bzid]);
+
+        return $this->entityManager->getRepository(MessageRecipientEntity::class)->findBy(
+            ['user' => $player, 'folder' => MessageFolderEnum::INBOX],
+            ['id' => 'ASC'],
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function inboxSubjectsOf(string $bzid): array
+    {
+        return array_map(static fn(MessageRecipientEntity $copy): string => $copy->message->subject, $this->inboxOf($bzid));
     }
 
     private static function uuid(): string
