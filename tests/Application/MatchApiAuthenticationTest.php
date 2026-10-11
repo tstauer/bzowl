@@ -118,7 +118,18 @@ final class MatchApiAuthenticationTest extends MatchApiTestCase
 
         $this->client->request('GET', self::PATH, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
 
-        self::assertSame('error', $this->json()['status']);
-        self::assertGreaterThanOrEqual(400, $this->client->getResponse()->getStatusCode());
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('not_found', $this->json()['code']);
+    }
+
+    public function testPercentEncodedPathIsStillTheApi(): void
+    {
+        [, $token] = $this->persistServerWithToken();
+
+        $this->postJson('/%61pi/v1/matches/lineup', '{}', $token);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('validation_failed', $this->json()['code']);
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
     }
 }

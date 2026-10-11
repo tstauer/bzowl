@@ -49,6 +49,13 @@ final class MatchApiSubscriber
             ? $exception->getStatusCode()
             : Response::HTTP_INTERNAL_SERVER_ERROR;
 
+        // A known address called with the wrong HTTP method is "nothing here" as well:
+        // the specification has one answer for that, and it must not depend on which
+        // other route happens to catch the request.
+        if ($statusCode === Response::HTTP_METHOD_NOT_ALLOWED) {
+            $statusCode = Response::HTTP_NOT_FOUND;
+        }
+
         // Fixed sentences only: the text of an unexpected exception may name tables or paths.
         // The codes are the ones of the specification (docs/infrastructure/match-api.md),
         // plus "bad_request" for an HTTP error no rule of the specification covers.
@@ -72,6 +79,7 @@ final class MatchApiSubscriber
 
     private function isApiRequest(Request $request): bool
     {
-        return str_starts_with($request->getPathInfo(), self::PATH_PREFIX);
+        // Decoded, the way the firewall and the router read a path: "/%61pi/" is "/api/" to them.
+        return str_starts_with(rawurldecode($request->getPathInfo()), self::PATH_PREFIX);
     }
 }
