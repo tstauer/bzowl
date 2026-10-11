@@ -8,6 +8,7 @@ use App\Entity\ServerApiTokenEntity;
 use App\Entity\ServerEntity;
 use App\Repository\ServerApiTokenRepository;
 use App\Service\ServerApiTokenService;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -45,6 +46,22 @@ final class ServerApiTokenServiceTest extends KernelTestCase
         // 32 random bytes as hex: too long to guess, and plain ASCII for a config file.
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $first);
         self::assertNotSame($first, $second);
+    }
+
+    public function testReplacedTokenCarriesTheDateItWasIssued(): void
+    {
+        // The date answers "since when does this token work?" when an operator is locked out.
+        $server = $this->persistServer();
+        $this->service->issue($server);
+        $stored = $this->repository->findOneBy(['server' => $server]);
+        $stored->createdAt = new DateTimeImmutable('2026-01-01 00:00:00 UTC');
+        $this->entityManager->flush();
+
+        $this->service->issue($server);
+
+        $this->entityManager->clear();
+        $stored = $this->repository->findOneBy(['server' => $server->id]);
+        self::assertGreaterThan(new DateTimeImmutable('2026-01-02 00:00:00 UTC'), $stored->createdAt);
     }
 
     public function testOnlyAHashOfTheTokenIsStored(): void

@@ -7,6 +7,8 @@ namespace App\Service;
 use App\Entity\ServerApiTokenEntity;
 use App\Entity\ServerEntity;
 use App\Repository\ServerApiTokenRepository;
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -38,6 +40,8 @@ final readonly class ServerApiTokenService
             $this->entityManager->persist(new ServerApiTokenEntity($server, $hash));
         } else {
             $stored->tokenHash = $hash;
+            // The date says since when the token that works now exists.
+            $stored->createdAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         }
         $this->entityManager->flush();
 
