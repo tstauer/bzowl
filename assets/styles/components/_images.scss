@@ -3,6 +3,11 @@
     height: auto;
     border-radius: 2px;
     vertical-align: middle;
+    // Many flags carry the colour of the surface they sit on (white stripes on
+    // a white row, a dark field on a dark one) and would bleed into it. The
+    // hairline is drawn inside, so it leaves the flag's size alone.
+    outline: 1px solid var(--flag-border-color);
+    outline-offset: -1px;
 }
 
 .avatar-img {

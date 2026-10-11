@@ -51,6 +51,11 @@ Create `assets/styles/themes/_my-theme.scss`. Follow the pattern of existing the
 }
 ```
 
+`--flag-border-color` is the hairline around country flags. Its default is mixed from
+the text colour and suits most light themes; set it when the theme's surfaces need a
+stronger line (a dark theme needs a light one). Add the theme to the list in
+`tests/e2e/country_flag.spec.ts`, which checks the line against the surface.
+
 ### 3. Import the theme in `_all.scss`
 
 Edit `assets/styles/themes/_all.scss` to include the new partial:
@@ -148,6 +153,7 @@ icon through the `rating-cell--up` and `rating-cell--down` classes.
 - [ ] `--table-row-hover-bg` differs visibly from `--table-stripe-bg` (classic layout only; hover additionally requires `(hover: hover)` — see `assets/styles/components/_tables.scss`)
 - [ ] `--link-hover-color` keeps 4.5:1 on `--table-row-hover-bg`: links in a tinted row of the match list take it
 - [ ] `--rating-up-color` and `--rating-down-color`: both set or neither (see "Optional rating colours")
+- [ ] Theme added to the `themes` list in `tests/e2e/country_flag.spec.ts`; `--flag-border-color` set if the default hairline is too faint on the theme's surfaces
 - [ ] Media queries use the mixins from `assets/styles/utilities/_breakpoints.scss` (`below-md` for mobile-only theme polish) -- no raw viewport widths
 - [ ] Focus outlines remain visible for keyboard navigation
 - [ ] Verified the theme renders correctly on key pages (home, team, match) on desktop and mobile (`make theme-shots` captures both tiers)

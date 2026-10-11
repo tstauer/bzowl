@@ -21,6 +21,15 @@ package `flag-icons`, without npm). `asset_mapper.yaml` maps its
 `country_flag_url(user.country)` in `src/Twig/Extension/CountryExtension.php` returns
 its URL, or null for no country. To update the flags, run `composer update lipis/flag-icons`.
 
+Render a flag as `<img class="country-flag">`. The class
+(`assets/styles/components/_images.scss`) draws a hairline around the flag in
+`--flag-border-color`. Many flags carry the colour of the surface they sit on (Estonia's
+or Japan's white on a white row) and would bleed into it otherwise. The default in
+`assets/styles/base/_variables.scss` is mixed from the surrounding text colour; a theme
+sets its own colour where that is too faint (`dark` does).
+`tests/e2e/country_flag.spec.ts` checks in every theme that the hairline stands out
+from the surface.
+
 ## SCSS
 
 Provided by `symfonycasts/sass-bundle`.

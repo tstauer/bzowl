@@ -19,6 +19,11 @@
     // Borders and outlines
     --color-border: #e5e7eb;             // Dividers and borders
     --color-outline: #3b82f6;            // Focus outlines and highlights
+
+    // Hairline around a country flag. Mixed from the text colour where the
+    // flag sits, so it stands out from that surface in a theme that sets
+    // nothing; a theme whose surfaces need a stronger line sets its own colour.
+    --flag-border-color: color-mix(in srgb, currentColor 25%, transparent);
 }
 
 // Spacing scale (8px base)
