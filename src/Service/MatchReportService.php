@@ -22,6 +22,7 @@ use DateInterval;
 use DateTimeImmutable;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -47,7 +48,9 @@ final readonly class MatchReportService
         private TeamRepository $teamRepository,
         private UserRepository $userRepository,
         private MatchRatingService $matchRatingService,
+        private MatchApiRules $rules,
         private EntityManagerInterface $entityManager,
+        private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
     }
@@ -128,6 +131,16 @@ final readonly class MatchReportService
             throw MatchApiException::validationFailed($errors);
         }
 
+        $receivedAt = DateTimeImmutable::createFromInterface($this->clock->now());
+        $endedAt = $report->startedAt->modify(sprintf('+%d seconds', $report->durationSeconds));
+        // After the lookup of a repeat above: a stored report can be repeated however old it is.
+        if ($this->rules->isTooOld($endedAt, $receivedAt)) {
+            throw MatchApiException::validationFailed([MatchApiException::fieldError(
+                'started_at',
+                sprintf('The match ended more than %s ago. A report this old points to a fault and is not stored.', $this->maxAge()),
+            )]);
+        }
+
         $match = new MatchEntity($this->apiUser());
         $match->timestamp = $report->startedAt;
         $match->duration = $this->duration($report->durationSeconds);
@@ -150,6 +163,7 @@ final readonly class MatchReportService
 
         $receipt = new MatchReportEntity($report->reportId, $report->fingerprint(), $match, $server);
         $receipt->senderAddress = $senderAddress;
+        $receipt->receivedAt = $receivedAt;
         $receipt->map = $report->map;
         $receipt->recording = $report->recording;
 
@@ -223,6 +237,15 @@ final readonly class MatchReportService
             'callsign' => $player->callsign,
             'message' => sprintf('%s has no account on the league website and was not recorded.', $player->label()),
         ];
+    }
+
+    private function maxAge(): string
+    {
+        $seconds = $this->rules->maxReportAgeSeconds;
+
+        return $seconds % 86400 === 0
+            ? sprintf('%d days', intdiv($seconds, 86400))
+            : sprintf('%d hours', intdiv($seconds, 3600));
     }
 
     /**

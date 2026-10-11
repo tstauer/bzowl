@@ -12,6 +12,7 @@ use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
  * Shared setup for the match API tests: a game server with a token, teams with
@@ -19,11 +20,18 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 abstract class MatchApiTestCase extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
+    // The website judges a report by its age. With today's date, the tests
+    // would start to fail a week after they were written.
+    protected const string NOW = '2026-09-01 20:00:00 UTC';
+
     protected KernelBrowser $client;
     protected EntityManagerInterface $entityManager;
 
     protected function setUp(): void
     {
+        static::mockTime(static::NOW);
         $this->client = static::createClient();
         // One kernel across requests, so the rolled-back transaction below
         // keeps this data away from the fixture data other tests read.

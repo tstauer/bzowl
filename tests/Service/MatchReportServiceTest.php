@@ -19,6 +19,7 @@ use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use App\Service\EloCalculator;
 use App\Service\EloParameters;
+use App\Service\MatchApiRules;
 use App\Service\MatchRatingService;
 use App\Service\MatchReportService;
 use DateTimeImmutable;
@@ -29,6 +30,7 @@ use Exception;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * The cases of storing a report that need a database to misbehave. Everything
@@ -119,7 +121,9 @@ final class MatchReportServiceTest extends TestCase
                 $resultRepository,
                 $this->createStub(MatchParticipationRepository::class),
             ),
+            new MatchApiRules(),
             $entityManager,
+            new MockClock('2026-09-01 20:00:00 UTC'),
             new NullLogger(),
         );
     }

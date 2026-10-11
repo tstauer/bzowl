@@ -37,7 +37,7 @@ final class MatchApiLineupTest extends MatchApiTestCase
                 ['color' => 'green', 'team_id' => $teamB->id, 'team_name' => $teamB->name],
             ],
             // The league's shortest match: the game server needs it for matches that end early.
-            'rules' => ['min_duration_seconds' => 900],
+            'rules' => ['min_duration_seconds' => 900, 'max_report_age_seconds' => 604800],
         ], $this->json());
     }
 

@@ -30,6 +30,12 @@ parameters:
     # (App\Service\MatchApiRules), for official and for fun matches. 900 seconds are
     # 15 minutes, the shortest duration a referee can enter in the match form.
     match_api.min_duration_seconds: 900
+    # A report this long after the end of its match is stored, and the teams are told: a
+    # game server reports right away, so a day later is suspicious.
+    match_api.late_report_seconds: 86400
+    # A report this long after the end of its match is refused: it points to a fault, and
+    # it would rewrite a rating history everyone relies on. The teams are told as well.
+    match_api.max_report_age_seconds: 604800
 
 services:
     # default configuration for services in *this* file
@@ -159,6 +165,8 @@ services:
     App\Service\MatchApiRules:
         arguments:
             $minDurationSeconds: '%match_api.min_duration_seconds%'
+            $lateReportSeconds: '%match_api.late_report_seconds%'
+            $maxReportAgeSeconds: '%match_api.max_report_age_seconds%'
 
     # Test-only E2E login: the environment part of the fence, plus an explicit
     # APP_TEST_LOGIN flag. The flag's default (off everywhere) lives in the

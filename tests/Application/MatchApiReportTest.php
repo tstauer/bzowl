@@ -326,14 +326,14 @@ final class MatchApiReportTest extends MatchApiTestCase
     {
         // A beats B and stands at 1225. A match of three teams is not rated. It must
         // not wipe what the teams had: the next match starts where the last rated one ended.
-        $this->postJson(self::PATH, $this->report(), $this->token);
+        $this->postJson(self::PATH, $this->report(['started_at' => '2026-09-01T16:00:00Z']), $this->token);
         $teamC = $this->persistTeam([$this->uniqueBzid()]);
-        $threeSides = $this->report(['id' => self::uuid(), 'started_at' => '2026-09-02T18:00:03Z']);
+        $threeSides = $this->report(['id' => self::uuid(), 'started_at' => '2026-09-01T17:00:00Z']);
         $threeSides['teams'][] = ['color' => 'blue', 'team_id' => $teamC->id, 'score' => 2, 'players' => []];
         $this->postJson(self::PATH, $threeSides, $this->token);
         self::assertResponseStatusCodeSame(201);
 
-        $this->postJson(self::PATH, $this->report(['id' => self::uuid(), 'started_at' => '2026-09-03T18:00:03Z']), $this->token);
+        $this->postJson(self::PATH, $this->report(['id' => self::uuid()]), $this->token);
 
         self::assertResponseStatusCodeSame(201);
         $teams = $this->json()['teams'];
@@ -420,6 +420,39 @@ final class MatchApiReportTest extends MatchApiTestCase
         self::assertSame($before, $this->entityManager->getRepository(MatchEntity::class)->count([]));
     }
 
+    public function testReportOfAMatchThatEndedMoreThanSevenDaysAgoIsRefused(): void
+    {
+        $before = $this->entityManager->getRepository(MatchEntity::class)->count([]);
+
+        $this->postJson(self::PATH, $this->report(['started_at' => '2026-08-24T18:00:03Z']), $this->token);
+
+        self::assertResponseStatusCodeSame(422);
+        $data = $this->json();
+        self::assertSame('validation_failed', $data['code']);
+        self::assertSame(['invalid_field', 'started_at'], [$data['errors'][0]['code'], $data['errors'][0]['field']]);
+        self::assertSame($before, $this->entityManager->getRepository(MatchEntity::class)->count([]));
+    }
+
+    public function testReportOfAMatchFromSixDaysAgoIsStored(): void
+    {
+        $this->postJson(self::PATH, $this->report(['started_at' => '2026-08-26T18:00:03Z']), $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+    }
+
+    public function testStoredReportCanBeRepeatedWhenItHasGrownOld(): void
+    {
+        // The server may get its first answer weeks late; the match is there all the same.
+        $report = $this->report();
+        $this->postJson(self::PATH, $report, $this->token);
+        static::mockTime('2026-09-20 20:00:00 UTC');
+
+        $this->postJson(self::PATH, $report, $this->token);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertTrue($this->json()['duplicate']);
+    }
+
     public function testUnknownTeamIsRefused(): void
     {
         $report = $this->report();
@@ -473,6 +506,8 @@ final class MatchApiReportTest extends MatchApiTestCase
     public function testDocumentedExamplesAreAccepted(): void
     {
         // The example files are the contract the game server plugin is built against.
+        // The examples carry their own date.
+        static::mockTime('2026-10-03 19:00:00 UTC');
         $lineup = json_decode((string) file_get_contents(self::FIXTURES . 'lineup-request.json'), true, flags: JSON_THROW_ON_ERROR);
         $report = json_decode((string) file_get_contents(self::FIXTURES . 'report-request.json'), true, flags: JSON_THROW_ON_ERROR);
         foreach ($lineup['teams'] as $index => $side) {
