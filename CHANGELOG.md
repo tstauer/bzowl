@@ -186,6 +186,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A visitor who has not chosen a theme gets Daylight; before, it was snow. A chosen theme
+  stays as it is (`ThemeEnum::getDefault()`).
 - The match list shows who won: one table with a row group per match and one row per team
   by place, for any number of teams. Winners are marked, and draws and unrated matches are
   labelled. The numbers stand together at the right edge, each under its own header: Score,

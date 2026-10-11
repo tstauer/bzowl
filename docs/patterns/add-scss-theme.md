@@ -27,15 +27,14 @@ enum ThemeEnum: string
     case SNOW = 'snow';
     // ... existing cases
     case MY_THEME = 'my-theme';  // <-- add here
-
-    public static function getDefault(): self
-    {
-        return self::LIGHT_BLUE;
-    }
 }
 ```
 
 The string value becomes the `data-theme` attribute value and the cookie value.
+
+`ThemeEnum::getDefault()` names the theme a visitor gets before choosing one. Leave it
+alone unless the new theme should become the default; `tests/Application/LayoutThemeTest.php`
+names the default too and changes with it.
 
 ### 2. Create the SCSS theme file
 

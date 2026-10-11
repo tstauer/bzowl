@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-test('Burger menu toggles the navigation on mobile viewports', async ({ page }) => {
+// Themes without a navigation of their own share the burger menu
+// (assets/styles/components/_navigation.scss). The test picks one of them by
+// its cookie instead of taking the default theme, which may bring its own
+// navigation (daylight does, see below).
+test('Themes without their own navigation toggle it with a burger menu on phones', async ({ page, context }) => {
+  await context.addCookies([{ name: 'theme', value: 'snow', url: 'http://nginx', sameSite: 'Lax' }]);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
 

@@ -21,6 +21,6 @@ enum ThemeEnum: string
 
     public static function getDefault(): self
     {
-        return self::SNOW;
+        return self::DAYLIGHT;
     }
 }

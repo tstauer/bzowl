@@ -1,4 +1,4 @@
-// see ThemeEnum in PHP for allowed themes (skyblue is default)
+// see src/Enum/ThemeEnum.php for all allowed themes and the default
 @use "_skyblue.scss";
 @use "_snow.scss";
 @use "_42.scss" as fortytwo;

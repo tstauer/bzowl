@@ -92,9 +92,9 @@
 // Band-specific inks for the sky-blue page band (#87ceeb). These deliberately
 // do NOT live in the :root defaults above: custom properties defined on :root
 // cascade into every theme, which would push skyblue's dark navy into themes
-// whose own accents fit their bands fine. This selector only matches an
-// explicitly selected skyblue — the default theme is snow, so the default
-// view renders data-theme="snow" and is intentionally not covered here.
+// whose own accents fit their bands fine. This selector only matches a page
+// rendered as skyblue. The theme a visitor gets before choosing one is set in
+// ThemeEnum::getDefault() (src/Enum/ThemeEnum.php).
 :root[data-theme="skyblue"] {
     // Login/logout links sit on the band: the regular link blue is only 3.4:1
     // there, so they need the dark band ink instead.
