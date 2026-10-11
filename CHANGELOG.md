@@ -21,6 +21,9 @@ read-only under `web/` during the transition.
   Specification in `docs/infrastructure/match-api.md`, reasons in `docs/intent/match-api.md`.
   Not built yet: creating a token in the website (console command `app:server:token` for
   now), and a side without a league team in a stored match.
+- Match API: a match reported more than a day after it ended is stored, and its teams get a
+  private message, because a report this late is suspicious. More than seven days after it
+  ended, the report is refused, and the teams are told as well.
 - The end-to-end tests for the match list, the match page, and for text contrast in every
   theme also run in Firefox (Playwright project `firefox`), after a scrollbar and an
   overflowing cell showed up only there.

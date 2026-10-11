@@ -129,7 +129,7 @@ Here Alice and Erin are in different league teams, so red is a plain colour:
     { "color": "red",   "team_id": null, "team_name": null },
     { "color": "green", "team_id": 10,   "team_name": "Maverics" }
   ],
-  "rules": { "min_duration_seconds": 900 }
+  "rules": { "min_duration_seconds": 900, "max_report_age_seconds": 604800 }
 }
 ```
 
@@ -140,6 +140,8 @@ Here Alice and Erin are in different league teams, so red is a plain colour:
 - `rules.min_duration_seconds` is the shortest match the league counts, for official and
   for fun matches. The game server needs it to decide whether a match that ends early is
   reported.
+- `rules.max_report_age_seconds` is how long after the end of a match the website still
+  takes its report. A game server that could not send a report for longer drops it.
 - **The game server announces the sides to all players before the countdown.** The match
   is stored the way it was announced: when it is reported, the website takes `team_id`
   from this answer and does not look again at who is a member of which team.
@@ -191,7 +193,7 @@ A fun match can have any sides, also colour against colour.
 |---|---|
 | `id` | A UUID. The game server makes it once, when the match starts, and keeps it for every attempt to report this match. |
 | `type` | `official` or `fun` |
-| `started_at` | When the match started: RFC 3339 with a time zone, without fractions of a second. The end of the match may lie at most 5 minutes in the future, to allow for clocks that differ. |
+| `started_at` | When the match started: RFC 3339 with a time zone, without fractions of a second. The end of the match may lie at most 5 minutes in the future, to allow for clocks that differ, and at most `rules.max_report_age_seconds` in the past (see "A Report That Arrives Late"). |
 | `duration_seconds` | The time that was played, without pauses. At least `rules.min_duration_seconds`, at most 14400 (four hours). |
 | `map` | Optional. The name of the map, up to 100 characters. Characters outside the Basic Multilingual Plane (emoji, for one) are refused, here and in `recording`. |
 | `recording` | Optional. The file name of the recording on the game server, up to 255 characters. Left out when there is none. |
@@ -242,6 +244,22 @@ The `id` makes a report safe to send again.
 the players within a side do not count. The website keeps the receipt of a report for
 good, also when its match is deleted.
 
+### A Report That Arrives Late
+
+A game server reports a match right after its last second. The website measures the time
+from the end of the match (`started_at` plus `duration_seconds`) to the arrival of the report.
+
+| Age of the match | What the website does |
+|---|---|
+| Up to one day | Stores it. |
+| More than one day | Stores it, and sends a message on the website to every member of its league teams. A report this late is suspicious, and the teams know whether the match was played like that. |
+| More than `rules.max_report_age_seconds` (seven days) | Refuses it: `validation_failed`, with an entry for `started_at`. It points to a fault, and it would rewrite a rating history everyone relies on. The teams get a message about this as well, so the match does not vanish without a trace. |
+
+- A report that was stored can be repeated however old it is.
+- The teams are only told about a refused report when it is valid otherwise: without its
+  teams, the website does not know whom it is about.
+- Every refused attempt sends a message. The website does not remember refused reports.
+
 ## What the Website Does With a Report
 
 - It stores the match like a match a referee entered. The user who entered it is the
@@ -266,7 +284,8 @@ has not been run on any database with real data.
 | Token per server, hashed (`src/Entity/ServerApiTokenEntity.php`, `src/Security/ServerTokenAuthenticator.php`) | Built and tested |
 | Firewall for `/api/` without session (`config/packages/security.yaml`), JSON for every error (`src/Subscriber/MatchApiSubscriber.php`) | Built and tested |
 | Check the lineup, with plain colours and `rules` (`src/Service/MatchLineupService.php`) | Built and tested |
-| The rules for a report (`src/Service/MatchApiRequestParser.php`) | Built and tested |
+| The rules for a report (`src/Service/MatchApiRequestParser.php`), league rules with the limits for its age (`src/Service/MatchApiRules.php`) | Built and tested |
+| Messages to the teams about a late and about a refused report (`src/Subscriber/MatchReportNotificationSubscriber.php`) | Built and tested |
 | Storing a report, repeats included, with map, recording, and sender address (`src/Service/MatchReportService.php`, `src/Entity/MatchReportEntity.php`) | Built and tested |
 | **Creating a token in the website** | **Missing.** Only the console command `app:server:token` exists (`src/Command/ServerTokenCommand.php`). The page for league admins needs a design first. |
 | **Storing a side without a league team** | **Missing.** A result on the website still needs a team, and the match pages cannot show a plain colour. Until then a report with `team_id: null` is refused as `validation_failed`, with the message "A side without a league team cannot be stored yet." The lineup check already answers plain colours. |

@@ -238,14 +238,28 @@ in [intent/match-api.md](../intent/match-api.md).
 
 - `src/Controller/MatchApiController.php` -- the two endpoints: check a lineup, report a match.
 - `src/Service/MatchApiRequestParser.php` -- the only place that reads the JSON. The rules
-  for a request live here, like the rules of a web page live in its form type.
+  for a request that need nothing but the request live here, like the rules of a web page
+  live in its form type. Rules that need the database stand in the two services below.
 - `src/Service/MatchLineupService.php` -- which league team stands on each colour. A colour
   is a league team when all its players are members of the same team; otherwise the side is
   a plain colour without a team.
 - `src/Service/MatchReportService.php` -- stores a report like a match a referee entered,
-  and rates it through `MatchRatingService::applyRatings()`. Nobody approves it.
-- `src/Service/MatchApiRules.php` -- league rules the API tells a game server: the minimum
-  duration of a match (`match_api.min_duration_seconds` in `config/services.yaml`).
+  and rates it through `MatchRatingService::applyRatings()`. Nobody approves it. It refuses
+  a report that is too old here, not in the parser: the teams are told about it, and they
+  have to be found first.
+- `src/Service/MatchApiRules.php` -- league rules of the API (`match_api.*` in
+  `config/services.yaml`): the minimum duration of a match, from when a report counts as
+  late (one day after the match), and from when it is refused (seven days).
+- `src/Event/MatchReportedEvent.php`, `src/Event/MatchReportRejectedEvent.php` -- a report
+  was stored, or refused for its age. A listener that fails changes neither.
+- `src/Subscriber/MatchReportNotificationSubscriber.php` -- sends the league teams of the
+  match a private message about a late or a refused report, from the user who enters the
+  matches of game servers. It uses the rule of the message form for who can be written to
+  ([messaging.md](messaging.md)).
+
+The user who enters these matches has the BZID `match-api` and a disabled login, so it is
+in no player list and cannot be written to. An admin who sets its status to active in the
+user form makes it an ordinary account; there is no reason to.
 
 ### MatchReportEntity (`src/Entity/MatchReportEntity.php`, table: `bzowl_match_report`)
 
