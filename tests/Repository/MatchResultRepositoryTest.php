@@ -109,6 +109,32 @@ class MatchResultRepositoryTest extends KernelTestCase
         $this->assertSame(1150, $this->repository->findLatestRatingForTeam($team->id));
     }
 
+    public function testFindLatestRatingForTeamIgnoresOfficialMatchesThatWereNotRated(): void
+    {
+        $team = $this->createTeam();
+        $this->recordResult($team, '2026-01-10 12:00:00', 1150);
+        // An official match of three teams is stored without ratings. It is the
+        // most recent one, but the team still stands where its last rated match left it.
+        $this->recordResult($team, '2026-02-10 12:00:00', null);
+
+        $this->assertSame(1150, $this->repository->findLatestRatingForTeam($team->id));
+    }
+
+    public function testFindLatestRatingsPerTeamIgnoresOfficialMatchesThatWereNotRated(): void
+    {
+        $team = $this->createTeam();
+        $neverRated = $this->createTeam();
+        $this->recordResult($team, '2026-01-10 12:00:00', 1150);
+        $this->recordResult($team, '2026-02-10 12:00:00', null);
+        $this->recordResult($neverRated, '2026-02-10 12:00:00', null);
+
+        $ratings = $this->repository->findLatestRatingsPerTeam();
+
+        $this->assertSame(1150, $ratings[$team->id]);
+        // No rating is not a rating of 0: the caller falls back to the default.
+        $this->assertArrayNotHasKey($neverRated->id, $ratings);
+    }
+
     public function testFindLatestRatingsPerTeamMapsLatestMatchPerTeam(): void
     {
         $teamA = $this->createTeam();

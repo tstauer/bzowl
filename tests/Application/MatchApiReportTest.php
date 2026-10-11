@@ -305,6 +305,24 @@ final class MatchApiReportTest extends MatchApiTestCase
         self::assertSame([1, 30, 0], [$match->duration->h, $match->duration->i, $match->duration->s]);
     }
 
+    public function testRatingGoesOnFromTheLastRatedMatchAfterAMatchOfThreeTeams(): void
+    {
+        // A beats B and stands at 1225. A match of three teams is not rated. It must
+        // not wipe what the teams had: the next match starts where the last rated one ended.
+        $this->postJson(self::PATH, $this->report(), $this->token);
+        $teamC = $this->persistTeam([$this->uniqueBzid()]);
+        $threeSides = $this->report(['id' => self::uuid(), 'started_at' => '2026-09-02T18:00:03Z']);
+        $threeSides['teams'][] = ['color' => 'blue', 'team_id' => $teamC->id, 'score' => 2, 'players' => []];
+        $this->postJson(self::PATH, $threeSides, $this->token);
+        self::assertResponseStatusCodeSame(201);
+
+        $this->postJson(self::PATH, $this->report(['id' => self::uuid(), 'started_at' => '2026-09-03T18:00:03Z']), $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+        $teams = $this->json()['teams'];
+        self::assertSame([1225, 1175], array_column($teams, 'old_rating'));
+    }
+
     public function testMatchOfThreeTeamsIsStoredButNotRated(): void
     {
         $teamC = $this->persistTeam([$this->uniqueBzid()]);

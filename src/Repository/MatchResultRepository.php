@@ -47,6 +47,8 @@ class MatchResultRepository extends ServiceEntityRepository
      * counting matches played before a given point in time. Null when the team
      * has no rated matches (callers fall back to the default rating). Fun
      * matches are excluded explicitly, never implicitly via their null ratings.
+     * An official match that was not rated (it had more than two teams) is
+     * skipped: the team stands where its last rated match left it.
      */
     public function findLatestRatingForTeam(int $teamId, ?DateTimeImmutable $before = null): ?int
     {
@@ -55,6 +57,7 @@ class MatchResultRepository extends ServiceEntityRepository
             ->join('r.match', 'm')
             ->where('r.team = :team')
             ->andWhere('m.type = :ratedType')
+            ->andWhere('r.newRating IS NOT NULL')
             ->setParameter('team', $teamId)
             ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value)
             ->orderBy('m.timestamp', 'DESC')
@@ -76,7 +79,8 @@ class MatchResultRepository extends ServiceEntityRepository
      * most recent official match. Teams without rated matches are absent (callers
      * fall back to the default rating). Feeds the score column on the team pages.
      * Fun matches are filtered in the correlated subquery as well, so a recent
-     * fun match cannot shadow the team's last rated rating.
+     * fun match cannot shadow the team's last rated rating. The same goes for
+     * an official match that was not rated, in both places.
      *
      * With $before, only matches played before that moment count: a past season
      * shows the rating each team had when the season ended.
@@ -90,12 +94,14 @@ class MatchResultRepository extends ServiceEntityRepository
             ->select('IDENTITY(r.team) AS teamId', 'r.newRating', 'r.id AS resultId')
             ->join('r.match', 'm')
             ->where('m.type = :ratedType')
+            ->andWhere('r.newRating IS NOT NULL')
             ->andWhere(sprintf('m.timestamp = (
                 SELECT MAX(m2.timestamp)
                 FROM App\Entity\MatchResultEntity r2
                 JOIN r2.match m2
                 WHERE IDENTITY(r2.team) = IDENTITY(r.team)
                 AND m2.type = :ratedType
+                AND r2.newRating IS NOT NULL
                 %s
             )', $beforeCondition))
             ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value);
