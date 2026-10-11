@@ -43,25 +43,28 @@ final class MatchReportServiceTest extends TestCase
         // the other one fails on the unique id of the report, and nothing of it
         // is stored. It must not get a "server error": the report is fine.
         $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('flush')->willThrowException(
-            new UniqueConstraintViolationException(
-                new class ('Duplicate entry') extends Exception implements DriverException {
-                    public function getSQLState(): ?string
-                    {
-                        return '23000';
-                    }
-                },
-                null,
-            ),
-        );
+        $entityManager->method('flush')->willThrowException($this->duplicateEntry());
 
         try {
-            $this->service($entityManager)->record($this->report(), new ServerEntity(), '203.0.113.7');
+            $this->service($entityManager, receiptExistsAfterwards: true)->record($this->report(), new ServerEntity(), '203.0.113.7');
             self::fail('The report should have been turned away.');
         } catch (MatchApiException $exception) {
             self::assertSame('report_in_progress', $exception->errorCode);
             self::assertSame(409, $exception->statusCode);
         }
+    }
+
+    public function testAnotherDuplicateInTheDatabaseIsNotDressedUpAsARepeat(): void
+    {
+        // The report is not stored, so "send it again" would be a lie that the
+        // game server follows forever. Whatever else was there twice is a failure
+        // of the website, and has to show up as one.
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('flush')->willThrowException($this->duplicateEntry());
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->service($entityManager, receiptExistsAfterwards: false)->record($this->report(), new ServerEntity(), null);
     }
 
     public function testOtherDatabaseFailuresAreNotDressedUpAsARepeat(): void
@@ -75,10 +78,24 @@ final class MatchReportServiceTest extends TestCase
         $this->service($entityManager)->record($this->report(), new ServerEntity(), null);
     }
 
-    private function service(EntityManagerInterface $entityManager): MatchReportService
+    private function duplicateEntry(): UniqueConstraintViolationException
+    {
+        return new UniqueConstraintViolationException(
+            new class ('Duplicate entry') extends Exception implements DriverException {
+                public function getSQLState(): ?string
+                {
+                    return '23000';
+                }
+            },
+            null,
+        );
+    }
+
+    private function service(EntityManagerInterface $entityManager, bool $receiptExistsAfterwards = false): MatchReportService
     {
         $reportRepository = $this->createStub(MatchReportRepository::class);
         $reportRepository->method('findOneBy')->willReturn(null);
+        $reportRepository->method('isStored')->willReturn($receiptExistsAfterwards);
 
         $teamRepository = $this->createStub(TeamRepository::class);
         $teamRepository->method('findBy')->willReturn([$this->team(1), $this->team(2)]);

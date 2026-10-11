@@ -305,6 +305,21 @@ final class MatchApiReportTest extends MatchApiTestCase
         self::assertSame([1, 30, 0], [$match->duration->h, $match->duration->i, $match->duration->s]);
     }
 
+    public function testPlayerWhoTookTheNameOfTheTechnicalUserDoesNotBlockReports(): void
+    {
+        // Names come from the forum the players log in with; nothing reserves this one.
+        $player = $this->persistPlayer($this->uniqueBzid());
+        $player->username = MatchReportService::API_USER_NAME;
+        $this->entityManager->flush();
+
+        $this->postJson(self::PATH, $this->report(), $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+        $enteredBy = $this->storedMatch($this->json()['match_id'])->createdBy;
+        self::assertSame(MatchReportService::API_USER_BZID, $enteredBy->bzbbId);
+        self::assertNotSame($player->id, $enteredBy->id);
+    }
+
     public function testRatingGoesOnFromTheLastRatedMatchAfterAMatchOfThreeTeams(): void
     {
         // A beats B and stands at 1225. A match of three teams is not rated. It must

@@ -167,7 +167,12 @@ final readonly class MatchReportService
             // receipt fails here and nothing of this match is written: the database
             // picks the winner, not a check that two requests can both pass.
             $this->entityManager->flush();
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $exception) {
+            // Only "this report is stored by now" is a reason to send it again.
+            // Any other duplicate is a failure of the website and must look like one.
+            if (!$this->reportRepository->isStored($report->reportId)) {
+                throw $exception;
+            }
             throw MatchApiException::reportInProgress();
         }
 
@@ -199,12 +204,26 @@ final readonly class MatchReportService
 
         $user = new UserEntity();
         $user->bzbbId = self::API_USER_BZID;
-        $user->username = self::API_USER_NAME;
+        $user->username = $this->freeUsername();
         // Not a player: nobody logs in as the API, and the player lists leave it out.
         $user->status = UserStatusEnum::LOGIN_DISABLED;
         $this->entityManager->persist($user);
 
         return $user;
+    }
+
+    /**
+     * User names are unique, and players bring theirs from the forum they log in
+     * with. A player who is called like the technical user must not block every report.
+     */
+    private function freeUsername(): string
+    {
+        $name = self::API_USER_NAME;
+        for ($number = 2; $this->userRepository->findOneBy(['username' => $name]) !== null; ++$number) {
+            $name = sprintf('%s %d', self::API_USER_NAME, $number);
+        }
+
+        return $name;
     }
 
     /**
