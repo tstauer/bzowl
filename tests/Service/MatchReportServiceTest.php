@@ -10,6 +10,8 @@ use App\Entity\ServerEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Event\MatchReportedEvent;
+use App\Event\MatchReportRejectedEvent;
 use App\Exception\MatchApiException;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchReportRepository;
@@ -31,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 /**
  * The cases of storing a report that need a database to misbehave. Everything
@@ -80,6 +83,45 @@ final class MatchReportServiceTest extends TestCase
         $this->service($entityManager)->record($this->report(), new ServerEntity(), null);
     }
 
+    public function testFailedNotificationDoesNotCostTheMatch(): void
+    {
+        // The match is stored by then. An error now would make the game server
+        // send it again, and learn nothing new.
+        $result = $this->service(
+            $this->createStub(EntityManagerInterface::class),
+            dispatcher: $this->dispatcherWithABrokenListener(MatchReportedEvent::class),
+        )->record($this->report(), new ServerEntity(), null);
+
+        self::assertFalse($result->duplicate);
+    }
+
+    public function testFailedNotificationKeepsTheRefusalOfAnOldReport(): void
+    {
+        $service = $this->service(
+            $this->createStub(EntityManagerInterface::class),
+            dispatcher: $this->dispatcherWithABrokenListener(MatchReportRejectedEvent::class),
+            now: '2026-09-20 20:00:00 UTC',
+        );
+
+        try {
+            $service->record($this->report(), new ServerEntity(), null);
+            self::fail('The report should have been refused.');
+        } catch (MatchApiException $exception) {
+            self::assertSame('validation_failed', $exception->errorCode);
+        }
+    }
+
+    /**
+     * @param class-string $event
+     */
+    private function dispatcherWithABrokenListener(string $event): EventDispatcher
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener($event, static fn() => throw new RuntimeException('The messages are down.'));
+
+        return $dispatcher;
+    }
+
     private function duplicateEntry(): UniqueConstraintViolationException
     {
         return new UniqueConstraintViolationException(
@@ -93,8 +135,12 @@ final class MatchReportServiceTest extends TestCase
         );
     }
 
-    private function service(EntityManagerInterface $entityManager, bool $receiptExistsAfterwards = false): MatchReportService
-    {
+    private function service(
+        EntityManagerInterface $entityManager,
+        bool $receiptExistsAfterwards = false,
+        ?EventDispatcher $dispatcher = null,
+        string $now = '2026-09-01 20:00:00 UTC',
+    ): MatchReportService {
         $reportRepository = $this->createStub(MatchReportRepository::class);
         $reportRepository->method('findOneBy')->willReturn(null);
         $reportRepository->method('isStored')->willReturn($receiptExistsAfterwards);
@@ -123,7 +169,8 @@ final class MatchReportServiceTest extends TestCase
             ),
             new MatchApiRules(),
             $entityManager,
-            new MockClock('2026-09-01 20:00:00 UTC'),
+            $dispatcher ?? new EventDispatcher(),
+            new MockClock($now),
             new NullLogger(),
         );
     }

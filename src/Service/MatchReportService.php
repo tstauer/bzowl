@@ -14,6 +14,8 @@ use App\Entity\ServerEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
+use App\Event\MatchReportedEvent;
+use App\Event\MatchReportRejectedEvent;
 use App\Exception\MatchApiException;
 use App\Repository\MatchReportRepository;
 use App\Repository\TeamRepository;
@@ -24,6 +26,8 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Throwable;
 
 /**
  * Stores a match a game server reported, the way a referee would enter it:
@@ -50,6 +54,7 @@ final readonly class MatchReportService
         private MatchRatingService $matchRatingService,
         private MatchApiRules $rules,
         private EntityManagerInterface $entityManager,
+        private EventDispatcherInterface $eventDispatcher,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
@@ -135,9 +140,21 @@ final readonly class MatchReportService
         $endedAt = $report->startedAt->modify(sprintf('+%d seconds', $report->durationSeconds));
         // After the lookup of a repeat above: a stored report can be repeated however old it is.
         if ($this->rules->isTooOld($endedAt, $receivedAt)) {
+            // The only trace for an admin: nothing of this match reaches the database.
+            $this->logger->warning('Match report {report} of game server {server} refused: the match ended more than {limit} ago', [
+                'report' => $report->reportId,
+                'server' => $server->name,
+                'limit' => $this->rules->maxReportAgeInWords(),
+                'sender' => $senderAddress,
+            ]);
+            $this->announce(new MatchReportRejectedEvent($report, $server, $teams, $this->apiUser(), $receivedAt));
+
             throw MatchApiException::validationFailed([MatchApiException::fieldError(
                 'started_at',
-                sprintf('The match ended more than %s ago. A report this old points to a fault and is not stored.', $this->maxAge()),
+                sprintf(
+                    'The match ended more than %s ago. A report this old points to a fault and is not stored.',
+                    $this->rules->maxReportAgeInWords(),
+                ),
             )]);
         }
 
@@ -191,6 +208,7 @@ final readonly class MatchReportService
             'report' => $report->reportId,
             'warnings' => count($warnings),
         ]);
+        $this->announce(new MatchReportedEvent($match, $receipt));
 
         return new MatchReportResult($match, duplicate: false, warnings: $warnings);
     }
@@ -239,13 +257,17 @@ final readonly class MatchReportService
         ];
     }
 
-    private function maxAge(): string
+    /**
+     * What the game server is told is settled by now: the match is stored, or
+     * refused. A listener that fails must not turn that into a server error.
+     */
+    private function announce(object $event): void
     {
-        $seconds = $this->rules->maxReportAgeSeconds;
-
-        return $seconds % 86400 === 0
-            ? sprintf('%d days', intdiv($seconds, 86400))
-            : sprintf('%d hours', intdiv($seconds, 3600));
+        try {
+            $this->eventDispatcher->dispatch($event);
+        } catch (Throwable $exception) {
+            $this->logger->error('A listener of {event} failed', ['event' => $event::class, 'exception' => $exception]);
+        }
     }
 
     /**

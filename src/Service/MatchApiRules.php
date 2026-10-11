@@ -44,6 +44,16 @@ final readonly class MatchApiRules
     }
 
     /**
+     * The limit for the sentences that tell people about it.
+     */
+    public function maxReportAgeInWords(): string
+    {
+        return $this->maxReportAgeSeconds % 86400 === 0
+            ? sprintf('%d days', intdiv($this->maxReportAgeSeconds, 86400))
+            : sprintf('%d hours', intdiv($this->maxReportAgeSeconds, 3600));
+    }
+
+    /**
      * The rules as the lineup answer carries them.
      *
      * @return array{min_duration_seconds: int, max_report_age_seconds: int}
