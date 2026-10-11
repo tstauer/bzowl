@@ -129,13 +129,18 @@ final readonly class MatchReportNotificationSubscriber
     private function whatWasReported(string $serverName, DateTimeImmutable $endedAt, DateTimeImmutable $receivedAt): string
     {
         $hours = intdiv($receivedAt->getTimestamp() - $endedAt->getTimestamp(), 3600);
+        // Hours below two days: "1 days" would be off by up to a day.
+        $days = $hours < 48 ? 0 : intdiv($hours, 24);
+        $hours -= $days * 24;
 
-        return sprintf(
-            'The game server "%s" reported this match %s after it ended:',
-            $serverName,
-            // Hours below two days: "1 days" would be off by up to a day.
-            $hours < 48 ? sprintf('%d hours', $hours) : sprintf('%d days', intdiv($hours, 24)),
-        );
+        // Never rounded down to whole days: "7 days" for a report refused as
+        // older than 7 days would contradict the sentence that follows it.
+        $age = implode(' and ', array_filter([
+            $days > 0 ? sprintf('%d days', $days) : null,
+            $hours > 0 ? sprintf($hours === 1 ? '%d hour' : '%d hours', $hours) : null,
+        ]));
+
+        return sprintf('The game server "%s" reported this match %s after it ended:', $serverName, $age);
     }
 
     private function theMatch(string $sides, MatchTypeEnum $type, DateTimeImmutable $startedAt): string

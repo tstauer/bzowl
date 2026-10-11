@@ -137,6 +137,22 @@ final class MatchReportNotificationSubscriberTest extends TestCase
         );
     }
 
+    public function testRefusedReportJustOverTheLimitDoesNotSayItCameWithinTheLimit(): void
+    {
+        // Rounded down to "7 days", the message would contradict its own next
+        // sentence, which says that the limit is 7 days.
+        $this->subscriber()->onMatchReportRejected($this->rejected(receivedAt: '2026-10-11 17:30:00 UTC'));
+
+        self::assertStringContainsString('reported this match 7 days and 23 hours after it ended', (string) $this->sent?->content);
+    }
+
+    public function testLateReportOfTwoDaysAndOneHourCountsTheHour(): void
+    {
+        $this->subscriber()->onMatchReported($this->reported(receivedAt: '2026-10-05 19:30:00 UTC'));
+
+        self::assertStringContainsString('reported this match 2 days and 1 hour after it ended', (string) $this->sent?->content);
+    }
+
     public function testRefusedReportGoesToBothTeamsFromTheTechnicalUser(): void
     {
         $this->subscriber()->onMatchReportRejected($this->rejected(receivedAt: '2026-10-12 19:00:00 UTC'));
