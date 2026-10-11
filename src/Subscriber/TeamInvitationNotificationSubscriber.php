@@ -42,6 +42,9 @@ final readonly class TeamInvitationNotificationSubscriber
 
     private function sendInvitationEmail(TeamInvitationEntity $invitation): void
     {
+        // A placeholder. Before real e-mail goes out from here or anywhere else: active
+        // accounts only, a setting to switch it off, and several messages in one e-mail.
+        // An account that cannot log in cannot unsubscribe (docs/domain/messaging.md).
         // TODO: Customize email template and content
         $email = (new Email())
             ->to($invitation->invitedUser->username.'@example.com') // Replace with actual email field

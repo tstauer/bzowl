@@ -190,3 +190,9 @@ specification, under "Implementation Status".
   the website stores them with the receipt of the report and shows neither yet. The page has
   to cope with matches that have neither: every match from before the API has no recording,
   and an operator may have switched recording off. Needs a design first.
+
+## Messaging
+
+- [ ] **E-mail for private messages.** Not started. The rules it has to keep are decided and
+  stand in `docs/domain/messaging.md` ("Planned: e-mail for private messages"): active
+  accounts only, a setting to switch it off, and several messages bundled into one e-mail.

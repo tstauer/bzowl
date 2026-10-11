@@ -15,6 +15,7 @@ use App\Enum\UserStatusEnum;
 use App\Repository\MessageRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -193,6 +194,34 @@ final class MessageCreatePageTest extends WebTestCase
             self::assertSelectorTextContains('.form-error', 'Choose each recipient from the suggestions.');
         }
         self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'Forged recipient']));
+    }
+
+    /**
+     * A message to a player who cannot log in would be accepted and answered
+     * by nobody. The sender is told when sending, not left waiting.
+     */
+    #[DataProvider('provideStatusesThatCannotBeWrittenTo')]
+    public function testPlayerWhoIsNotActiveIsRejectedAsARecipient(UserStatusEnum $status): void
+    {
+        $inactive = $this->persistPlayer('message-not-active-' . bin2hex(random_bytes(4)), $status);
+        $this->logInAsFixturePersona('player1');
+        $crawler = $this->client->request('GET', '/messages/create');
+
+        $values = $crawler->filter('form.compose')->form()->getPhpValues();
+        $values['message_edit']['subject'] = 'To a player who is not active';
+        $values['message_edit']['content'] = 'Should not be sent.';
+        $values['message_edit']['recipients'] = [sprintf('player:%d', $inactive->id)];
+        $this->client->request('POST', '/messages/create', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'Choose each recipient from the suggestions.');
+        self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'To a player who is not active']));
+    }
+
+    public static function provideStatusesThatCannotBeWrittenTo(): iterable
+    {
+        yield 'login disabled' => [UserStatusEnum::LOGIN_DISABLED];
+        yield 'deleted' => [UserStatusEnum::DELETED];
     }
 
     /**

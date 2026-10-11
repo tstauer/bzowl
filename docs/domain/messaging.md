@@ -54,6 +54,13 @@ READ, UNREAD.
   that are not deactivated and have members (`UserRepository::createRecipientQueryBuilder()`,
   `TeamRepository::createRecipientQueryBuilder()`). The same rule drives the suggestions, the accepted
   form values, the `?user=` / `?team=` links, and the reply.
+- A person cannot write to a player who is not active (login disabled, or deleted): the form refuses the
+  value when the message is sent. Accepting it would leave the sender waiting for an answer nobody can
+  give (`MessageCreatePageTest::testPlayerWhoIsNotActiveIsRejectedAsARecipient`).
+- A team message goes to every member, whatever the status of their account. The copy waits in the
+  inbox: a player whose login is switched on again finds what arrived meanwhile. Leaving such members
+  out was considered and dropped, because it would lose exactly the messages a returning player needs
+  (for one: "you were removed from the team").
 - **Admins CANNOT read other users' private messages.** Privacy is enforced in the voter -- there is no admin bypass.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
   A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
@@ -148,3 +155,17 @@ This means even admins must be recipients to view or delete a specific message.
 - [docs/domain/users.md](users.md) -- sender and recipient user entities
 - [docs/domain/teams.md](teams.md) -- team-addressed messages expand to team members
 - [docs/patterns/](../patterns/) -- voter patterns and privacy enforcement
+
+## Planned: e-mail for private messages
+
+Not built. Players have no e-mail address and no setting for it on the website; the only e-mail
+code is a placeholder (`src/Subscriber/TeamInvitationNotificationSubscriber.php`). Whoever builds
+it has to keep three rules, decided on 2026-10-11:
+
+1. **E-mail goes to active accounts only.** An account that cannot log in cannot switch the
+   e-mail off. This is checked where the e-mail is sent, not where the inbox copy is made: the
+   copy does no harm, the e-mail does.
+2. **A player can switch it off.**
+3. **Several messages become one e-mail.** A game server that comes back after an outage can
+   report ten late matches at once, and each gives every member of both teams a message
+   (see [matches.md](matches.md)). That must not become ten e-mails.
