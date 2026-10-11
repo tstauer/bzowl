@@ -196,3 +196,11 @@ specification, under "Implementation Status".
 - [ ] **E-mail for private messages.** Not started. The rules it has to keep are decided and
   stand in `docs/domain/messaging.md` ("Planned: e-mail for private messages"): active
   accounts only, a setting to switch it off, and several messages bundled into one e-mail.
+- [ ] **Links in private messages.** The text of a message is shown as plain text, so an
+  address in it cannot be clicked. That shows in the messages the website sends itself: a
+  late match report ends with the address of the match
+  (`src/Subscriber/MatchReportNotificationSubscriber.php`). Decided in principle on
+  2026-10-11: addresses become links. Proposed and still to confirm: only addresses of this
+  website, so a player cannot place a link to another site that looks like part of the
+  league's. Needs a message with an address in the demo data, the link style in the design
+  system for every theme, and a design for phone and desktop first.
