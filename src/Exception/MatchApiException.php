@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Exception;
 
+use Psr\Log\LogLevel;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\WithLogLevel;
 
 /**
  * A request to the match API that the website refuses.
@@ -14,7 +16,11 @@ use Symfony\Component\HttpFoundation\Response;
  * can act on, a sentence it can show in the game, and the single problems.
  * The codes are part of the contract (docs/infrastructure/match-api.md); the
  * wording of the messages is not.
+ *
+ * A refusal is no failure of the website, so it is logged as information:
+ * without the level below, every rejected lineup would be an error in the log.
  */
+#[WithLogLevel(LogLevel::INFO)]
 final class MatchApiException extends RuntimeException
 {
     /** The code of every entry that names a field of the request. */
