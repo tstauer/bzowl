@@ -58,7 +58,7 @@ final class ServerTokenAuthenticator extends AbstractAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-        // Let the request through to its controller.
+        // No redirect and no session: a game server shows its token with every request.
         return null;
     }
 

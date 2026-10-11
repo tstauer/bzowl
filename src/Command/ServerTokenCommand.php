@@ -16,9 +16,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Gives a game server the token it needs to report matches, or takes it away.
  *
- * A console command, not a page: issuing a token is rare, and whoever can run
- * commands on the web server can read its secrets anyway. The token is shown
- * once; the website keeps only a hash of it.
+ * A stopgap: league admins are going to do this on the website, so that no
+ * operator of the web server has to be asked. The token is shown once; the
+ * website keeps only a hash of it.
  */
 #[AsCommand(name: 'app:server:token', description: 'Issue or revoke the match API token of a game server.')]
 final readonly class ServerTokenCommand
@@ -77,7 +77,7 @@ final readonly class ServerTokenCommand
             }
         }
 
-        // A server may be named "42" too.
+        // Not an id after all: a server can be called "42".
         return $this->serverRepository->findOneBy(['name' => $idOrName]);
     }
 }

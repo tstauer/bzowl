@@ -25,9 +25,11 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * Reads and checks what a game server sends to the match API.
  *
  * This is the boundary of the API, the place a form type has for a web page:
- * the rules for a request live here and nowhere else, and the services behind
- * it get typed data they can trust. The rules are the ones of the
- * specification (docs/infrastructure/match-api.md).
+ * every rule that needs nothing but the request lives here, and the services
+ * behind it get typed data they can trust. Rules that need the database (is
+ * there such a team? is the match too old to tell its teams about?) live in
+ * those services. The rules are the ones of the specification
+ * (docs/infrastructure/match-api.md).
  *
  * Fields the website does not know are ignored, so a newer game server plugin
  * can send more. That includes a version: the version of the API stands in

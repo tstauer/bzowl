@@ -19,8 +19,8 @@ class MatchReportRepository extends ServiceEntityRepository
     }
 
     /**
-     * Is there a receipt for this report? Asks the database directly, so it
-     * also answers after a failed flush has closed the entity manager.
+     * Asks the database directly, so it also answers after a failed flush has
+     * closed the entity manager.
      */
     public function isStored(string $reportId): bool
     {

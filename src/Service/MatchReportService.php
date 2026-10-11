@@ -188,10 +188,9 @@ final readonly class MatchReportService
         $this->entityManager->persist($receipt);
 
         try {
-            // One transaction for the match and its receipt. When another request
-            // stored the same report since the lookup above, the unique id of the
-            // receipt fails here and nothing of this match is written: the database
-            // picks the winner, not a check that two requests can both pass.
+            // One transaction for the match and its receipt. If another request stored
+            // the same report since the lookup above, the unique id of the receipt fails
+            // here: the database picks the winner, not a check two requests can both pass.
             $this->entityManager->flush();
         } catch (UniqueConstraintViolationException $exception) {
             // Only "this report is stored by now" is a reason to send it again.
