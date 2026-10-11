@@ -139,6 +139,8 @@ final class MatchApiReportTest extends MatchApiTestCase
         self::assertResponseStatusCodeSame(201);
         $first = $this->json();
         $matches = $this->entityManager->getRepository(MatchEntity::class)->count([]);
+        // The repeat is another request: it must read the match from the database, not from memory.
+        $this->entityManager->clear();
 
         $this->postJson(self::PATH, $report, $this->token);
 
@@ -373,6 +375,23 @@ final class MatchApiReportTest extends MatchApiTestCase
             'message' => 'Mallory has no account on the league website and was not recorded.',
         ]], $data['warnings']);
         self::assertEqualsCanonicalizing($this->bzidsA, $this->bzidsOf($this->resultOf($this->storedMatch($data['match_id']), $this->teamA)));
+    }
+
+    public function testRepeatedReportGetsItsWarningsAgain(): void
+    {
+        // A server repeats a report because the first answer never arrived. The
+        // repeat is then its only chance to learn that a player was left out.
+        $report = $this->report();
+        $report['teams'][0]['players'][] = ['bzid' => $this->uniqueBzid(), 'callsign' => 'Mallory'];
+        $this->postJson(self::PATH, $report, $this->token);
+        $first = $this->json();
+        self::assertCount(1, $first['warnings']);
+        $this->entityManager->clear();
+
+        $this->postJson(self::PATH, $report, $this->token);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($first['warnings'], $this->json()['warnings']);
     }
 
     public function testPlayerNamedTwiceOnOneSideIsRecordedOnce(): void

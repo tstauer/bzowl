@@ -233,7 +233,7 @@ The `id` makes a report safe to send again.
 | Case | Answer |
 |---|---|
 | The report is new | 201, `duplicate: false` |
-| The same `id` with the same content was stored before | 200, `duplicate: true`, and the same `match_id` |
+| The same `id` with the same content was stored before | 200, `duplicate: true`, the same `match_id`, and the `warnings` again |
 | The same `id` was stored before, with other content | `report_conflict`. Nothing changes. |
 | The same `id` is being stored by another request right now | `report_in_progress`. The server sends the report again later, and then gets the 200. |
 | The report was stored, and an admin deleted the match afterwards | `match_deleted`. The match is not created again. |

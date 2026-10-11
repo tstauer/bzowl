@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\MatchApi\MatchReportResult;
+use App\Dto\MatchApi\PlayerData;
 use App\Dto\MatchApi\ReportData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchReportEntity;
@@ -73,7 +74,7 @@ final readonly class MatchReportService
                 throw MatchApiException::matchDeleted();
             }
 
-            return new MatchReportResult($known->match, duplicate: true);
+            return new MatchReportResult($known->match, duplicate: true, warnings: $this->warningsOfStored($report, $known->match));
         }
 
         $teams = $this->teamsById($report);
@@ -116,13 +117,7 @@ final readonly class MatchReportService
                 if ($user === null) {
                     // The match was played; one player the website does not know
                     // must not cost the teams their result.
-                    $warnings[] = [
-                        'code' => 'unknown_player',
-                        'color' => $side->color,
-                        'bzid' => $player->bzid,
-                        'callsign' => $player->callsign,
-                        'message' => sprintf('%s has no account on the league website and was not recorded.', $player->label()),
-                    ];
+                    $warnings[] = $this->unknownPlayer($side->color, $player);
                     continue;
                 }
                 $participants[$index][] = $user;
@@ -184,6 +179,50 @@ final readonly class MatchReportService
         ]);
 
         return new MatchReportResult($match, duplicate: false, warnings: $warnings);
+    }
+
+    /**
+     * The warnings of a report that is stored already: the players it names who
+     * are not in the match. The server repeats a report because the first answer
+     * never arrived, so the repeat has to say again who was left out.
+     *
+     * @return list<array<string, string>>
+     */
+    private function warningsOfStored(ReportData $report, MatchEntity $match): array
+    {
+        $recorded = [];
+        foreach ($match->results as $result) {
+            foreach ($result->participations as $participation) {
+                $recorded[(string) $participation->user?->bzbbId] = true;
+            }
+        }
+
+        $warnings = [];
+        foreach ($report->teams as $side) {
+            foreach ($side->players as $player) {
+                if (!isset($recorded[$player->bzid])) {
+                    $warnings[] = $this->unknownPlayer($side->color, $player);
+                    // Named twice in the report, warned about once.
+                    $recorded[$player->bzid] = true;
+                }
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function unknownPlayer(string $color, PlayerData $player): array
+    {
+        return [
+            'code' => 'unknown_player',
+            'color' => $color,
+            'bzid' => $player->bzid,
+            'callsign' => $player->callsign,
+            'message' => sprintf('%s has no account on the league website and was not recorded.', $player->label()),
+        ];
     }
 
     /**
