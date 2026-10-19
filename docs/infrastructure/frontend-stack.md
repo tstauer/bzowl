@@ -172,6 +172,26 @@ relative path (e.g. `assets/lib/local_time.js`). Dates and times are covered in
 Turbo Drive intercepts link clicks and form submissions, swapping the `<body>` via
 fetch. Turbo Frames and Turbo Streams are available for partial page updates.
 
+### Lazy frames with states
+
+A part of a page that differs per viewer (the home page's "Your team") loads in a lazy
+frame, so the page itself stays the same for everybody:
+
+- The page renders `<turbo-frame id="…" src="…" loading="lazy" target="_top">` inside an
+  element with `data-controller="live-frame"`. Inside the frame: a loading note with
+  `hidden` and `data-live-frame-target="loading"` (shown by the controller, so a browser
+  without JavaScript never sees it) and a `<noscript>` note with a link to a full page.
+- Beside the frame: two `<template>`s, `data-live-frame-target="error"` and `"offline"`,
+  each with a button `data-action="live-frame#retry"`.
+- The fragment route answers the same `<turbo-frame id="…">`; links inside open full pages
+  (`target="_top"`). It sets `Cache-Control: private`.
+- `assets/controllers/live_frame_controller.js`: an answer without the frame (server error,
+  login page) fires `turbo:frame-missing`; the controller cancels Turbo's full-page visit
+  and shows the error template. A network failure (`turbo:fetch-request-error`) shows the
+  offline template. "Try again" loads the frame again, eagerly.
+- Example: `templates/pages/home.html.twig`, `src/Controller/HomeController.php`; tests in
+  `tests/e2e/home.spec.ts` (`page.route` fulfils 500 or aborts the request).
+
 ## Icons
 
 - Bundle: `symfony/ux-icons` 2.32+

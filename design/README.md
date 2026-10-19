@@ -66,7 +66,7 @@ cannot produce them.
 | 8 | Match form: fieldsets, type as choice cards, team colour as a radio group, players by picker (team members first), error summary | open |
 | 9 | Messages: unread in words, recipients as chips, thread | partly |
 | 13 | "New message" / "Reply" form: one "To" field for players and teams (suggestions grouped), "Send message" entry on the player and team pages | done (picker, entry points, reply with the original; the app's card layout stays) |
-| 10 | Home page from CMS blocks with widgets | open (a fixed hero is in) |
+| 10 | Home page from CMS blocks with widgets | partly: the hero is gone; a short welcome with "Browse teams", the news (newest in full, plus entries up to 14 days old), Your team, and Latest results are in (2026-10-19); Online now, Top teams, and CMS blocks are open |
 | 11 | Page head with `<h1>` and an introduction on every list (Teams, Matches, Players) | open; today the `<h1>` is missing there |
 | 12 | One date format (day first) through a shared Twig filter | done (`time_tag()`, shown in the viewer's time zone, UTC±n) |
 | 14 | Match list: one table, a row group per match headed by its date, one row per team by place (2 … n teams), winner marked; score, rating after the match, and its change in their own columns at the right edge | done (2026-10-09, the number columns 2026-10-10; mockup page `matches`, [proposal](proposals/match-list/README.md)) |

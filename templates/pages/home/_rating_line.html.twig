@@ -1,0 +1,75 @@
+{#
+    The team's rating line: one step per rated match, in played order,
+    against the start rating. The geometry comes ready-made from
+    App\Service\RatingLineBuilder; this template only draws it. Two sizes,
+    the box shows one (components/_rating-line.scss). Attributes and classes only:
+    no inline style (CSP).
+
+    The sentence above the line says the same in words; the SVG is an image
+    labelled by it. With fewer than two rated matches there is no line, only
+    the sentence.
+
+    yourTeam: App\Dto\YourTeamViewData
+#}
+{% macro signed(change) -%}
+    {{ change > 0 ? '+' ~ change : (change < 0 ? '−' ~ change|abs : '±0') }}
+{%- endmacro %}
+{% macro svg(line, id, summaryId) %}
+    {% import _self as ui %}
+    {% set arrow = line.diff > 0 ? '↑ ' : (line.diff < 0 ? '↓ ' : '') %}
+    <div class="rline__plot rline__plot--{{ line.width < 400 ? 'narrow' : 'wide' }}">
+    <svg class="rline__svg" viewBox="{{ line.viewBox }}" width="{{ line.width }}" height="{{ line.height }}" role="img" aria-labelledby="{{ summaryId }}" focusable="false">
+        <defs>
+            <clipPath id="{{ id }}-up"><rect x="0" y="0" width="{{ line.width }}" height="{{ line.baseY }}"/></clipPath>
+            <clipPath id="{{ id }}-down"><rect x="0" y="{{ line.baseY }}" width="{{ line.width }}" height="{{ line.height - line.baseY }}"/></clipPath>
+        </defs>
+        <path class="rline__area rline__area--rise" clip-path="url(#{{ id }}-up)" d="{{ line.areaPath }}"/>
+        <path class="rline__area rline__area--fall" clip-path="url(#{{ id }}-down)" d="{{ line.areaPath }}"/>
+        <line class="rline__base" x1="{{ line.left }}" y1="{{ line.baseY }}" x2="{{ line.right + 4 }}" y2="{{ line.baseY }}"/>
+        <polyline class="rline__line" points="{% for point in line.points %}{{ point.x }},{{ point.y }}{{ loop.last ? '' : ' ' }}{% endfor %}"/>
+        {# Dots only while they stay apart; a long history is a line. #}
+        {% if line.steps <= 40 %}
+            {% for point in line.points|slice(1, line.steps - 1) %}
+                <circle class="rline__dot" cx="{{ point.x }}" cy="{{ point.y }}" r="3.5"/>
+            {% endfor %}
+        {% endif %}
+        <circle class="rline__now" cx="{{ line.now.x }}" cy="{{ line.now.y }}" r="6"/>
+        <text class="rline__label rline__label--diff rline__label--{{ line.direction }}" x="{{ line.labelX }}" y="{{ line.diffLabelY }}">{{ arrow }}{{ ui.signed(line.diff) }}</text>
+        <text class="rline__label" x="{{ line.labelX }}" y="{{ line.nowLabelY }}"><tspan class="rline__num">{{ line.now.rating }}</tspan> {{ 'rating_line.now'|trans }}</text>
+        <text class="rline__label rline__label--start" x="{{ line.labelX }}" y="{{ line.startLabelY }}"><tspan class="rline__num">{{ line.start }}</tspan> {{ 'rating_line.start'|trans }}</text>
+        {% if line.low %}
+            {% set anchor = line.low.x < 24 ? 'start' : (line.low.x > line.right - 24 ? 'end' : 'middle') %}
+            <text class="rline__label rline__label--down rline__num" x="{{ line.low.x }}" y="{{ line.low.y + 20 }}" text-anchor="{{ anchor }}">{{ line.low.rating }}</text>
+        {% endif %}
+    </svg>
+    {# The dates of the first and the last rated match, under the line's ends:
+       HTML, so they show in the viewer's zone like every date (time_tag). #}
+    <p class="rline__dates">
+        <span>{{ time_tag(line.firstDate, 'short') }}</span>
+        <span>{{ time_tag(line.lastDate, 'short') }}</span>
+    </p>
+    </div>
+{% endmacro %}
+{% import _self as ui %}
+{# Ratings go into the messages as strings: ICU would print 1200 as "1,200". #}
+{% set summaryId = 'rline-' ~ yourTeam.teamId ~ '-summary' %}
+{% set diff = ui.signed(yourTeam.rating - yourTeam.startRating) %}
+<figure class="rline">
+    <figcaption class="rline__head">
+        <span class="rline__title">{{ 'rating_line.title'|trans }}</span>
+        <span class="rline__note">{{ 'rating_line.note'|trans }}</span>
+    </figcaption>
+    <p class="rline__summary" id="{{ summaryId }}">
+        {%- if yourTeam.ratingLine -%}
+            {{ 'rating_line.summary'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff, count: yourTeam.ratedMatches, lowest: yourTeam.ratingLine.lowest ~ ''}) }}
+        {%- elseif yourTeam.ratedMatches == 1 -%}
+            {{ 'rating_line.one'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff}) }}
+        {%- else -%}
+            {{ 'rating_line.none'|trans({start: yourTeam.startRating ~ ''}) }}
+        {%- endif -%}
+    </p>
+    {% if yourTeam.ratingLine %}
+        {{ ui.svg(yourTeam.ratingLineNarrow, 'rline-' ~ yourTeam.teamId ~ '-n', summaryId) }}
+        {{ ui.svg(yourTeam.ratingLine, 'rline-' ~ yourTeam.teamId ~ '-w', summaryId) }}
+    {% endif %}
+</figure>

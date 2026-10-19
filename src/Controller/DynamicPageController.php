@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\PathEntity;
+use App\Enum\PermissionEnum;
 use App\Repository\PathRepository;
+use App\Service\HomePageService;
 use App\Service\StaticPagesService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +19,7 @@ class DynamicPageController extends AbstractController
     public function __construct(
         private readonly PathRepository $cmsPathRepository,
         private readonly StaticPagesService $staticPagesService,
+        private readonly HomePageService $homePageService,
     ) {}
 
     #[Route('/', name: 'app_home')]
@@ -28,8 +31,16 @@ class DynamicPageController extends AbstractController
             return $this->handleLegacyAddon($path);
         }
 
+        $news = $this->homePageService->getNews();
+
         return $this->render('pages/home.html.twig', [
             'title' => 'Home',
+            'news' => $news['items'],
+            'newsTotal' => $news['total'],
+            // Same rule as the match list: no results for viewers who may not see matches.
+            'latestResults' => $this->isGranted(PermissionEnum::MATCH_VIEW->value)
+                ? $this->homePageService->getLatestResults()
+                : [],
         ]);
     }
 

@@ -32,6 +32,8 @@ final class NewsEditType extends AbstractType
             ])
             ->add('rawContent', TextareaType::class, [
                 'attr' => ['rows' => 12],
+                // The newest entry shows in full on the home page, images too.
+                'help' => 'Markdown formatting is supported: **bold**, *italic*, lists, headings, links, and images. Describe every image for people who cannot see it: ![What the image shows](https://…).',
                 'constraints' => [new NotBlank()],
             ]);
 

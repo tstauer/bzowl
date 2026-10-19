@@ -331,6 +331,38 @@ legend { padding: 0; }
 .cms-text li + li { margin-block-start: 0.4em; }
 .news-list { display: grid; gap: var(--space-6, 2rem); max-width: 48rem; }
 
+/* The shipped home (templates/pages/home.html.twig, assets/styles/pages/home.scss):
+ * a short welcome, the news in one column, then "Your team" and "Latest results". */
+.home-intro { display: grid; gap: 0.5rem; padding-block: 1rem 1.5rem; }
+.home-intro__text { max-width: 55ch; }
+.home-intro__actions { margin-block-start: 0.5rem; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-block-end: 0.75rem; }
+.section-head__more { display: inline-block; padding-block: 0.75rem; }
+.news-strip { margin-block-end: 2rem; }
+.news-feed { display: grid; gap: 1rem; }
+.news-entry { display: grid; gap: 0.5rem; min-width: 0; }
+.news-entry__title, .news-entry__text { overflow-wrap: anywhere; }
+.news-entry__text > * + * { margin-block-start: 0.75em; }
+.news-entry__text ul, .news-entry__text ol { padding-inline-start: 1.25em; }
+.news-entry__text img { max-width: 100%; height: auto; }
+.home-cols { display: grid; gap: 2rem; }
+@media (min-width: 64em) { .home-cols--two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.home-your-team, .home-results { min-width: 0; }
+.home-results__help { max-width: 60ch; margin-block-end: 0.75rem; }
+.your-team { container-type: inline-size; display: grid; gap: 0.75rem; }
+.your-team__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 0.5rem; }
+@container (min-width: 24rem) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stats__item { display: grid; align-content: end; gap: 0.1rem; }
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger th, .ledger td { padding: 0.5rem 0.4rem; vertical-align: baseline; text-align: start; }
+.ledger__caption { padding-block: 0.5rem; text-align: start; }
+.ledger .ledger__match { font-weight: 400; overflow-wrap: anywhere; }
+.ledger .ledger__change, .ledger .ledger__after { text-align: end; white-space: nowrap; }
+.ledger .ledger__date { display: none; }
+@container (min-width: 30rem) { .ledger .ledger__date { display: table-cell; } }
+.your-team-label { display: inline-block; margin-inline-start: 0.25rem; padding: 0 0.4rem; border: 1px solid; }
+
 /* ---- Specimen page ---------------------------------------------------- */
 
 .ds-section { display: grid; gap: var(--space-4, 1rem); }

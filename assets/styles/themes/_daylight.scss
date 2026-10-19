@@ -337,69 +337,94 @@
         line-height: var(--leading-normal);
     }
 
-    // ---- Home hero: a white card, the two brand colours as circles in the
-    // corner (the owl's eyes, off-canvas). Purely decorative. -------------
+    // ---- Home: a short welcome (no decorative hero: the data is the page),
+    // then the news entries as white cards with the Daylight hairline. ------
 
-    .home-hero {
-        position: relative;
-        overflow: hidden;
-        // Phones: the circles get their own strip below the text, so they
-        // never sit behind it (muted ink on tangerine would fail AA).
-        padding: var(--space-5) var(--space-5) 6.5rem;
+    .home-intro__title {
+        font-size: clamp(1.6rem, 5vw, 2.25rem);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+    }
+
+    .home-intro__text {
+        font-size: 1.05rem;
+        color: #4e5470;
+    }
+
+    .section-head__title {
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .news-entry {
+        padding: 1.1rem 1.25rem;
         background: #ffffff;
-        border: 1px solid #dde1ee;
+        border-color: #dde1ee;
+        border-radius: var(--radius-lg);
+    }
+
+    .news-entry__title {
+        font-size: 1.25rem;
+        font-weight: 800;
+    }
+
+    .news-entry__meta {
+        color: #4e5470;
+    }
+
+    // A late entry: a note in amber on cream (7:1).
+    .match-table__note--late {
+        color: #171a2b;
+        background-color: #fff1d6;
+        border-color: #8a5a00;
+        border-radius: 6px;
+    }
+
+    // ---- "Your team" on the home page: a white card like the news; the
+    // viewer's rows in "Latest results" get the tangerine label and bar
+    // ("you / here / act"). Ink on tangerine is 7.4:1.
+
+    .your-team,
+    .live-state {
+        padding: var(--space-4);
+        background: #ffffff;
+        border-color: #dde1ee;
         border-radius: var(--radius-lg);
 
-        &::after {
-            content: "";
-            position: absolute;
-            inset: auto -3rem -3rem auto;
-            width: 9rem;
-            height: 9rem;
-            background: #ff8c24;
-            border-radius: 50%;
-        }
-
-        &::before {
-            content: "";
-            position: absolute;
-            inset: auto 3.5rem -4.5rem auto;
-            width: 7rem;
-            height: 7rem;
-            background: #2d3ec9;
-            border-radius: 50%;
-        }
-
-        > * {
-            position: relative;
-            z-index: 1;
-        }
-
         @include bp.md {
-            padding: var(--space-7) var(--space-7);
-
-            &::after {
-                inset: -4rem -4rem auto auto;
-                width: 16rem;
-                height: 16rem;
-            }
-
-            &::before {
-                inset: auto 9rem -5rem auto;
-                width: 10rem;
-                height: 10rem;
-            }
+            padding: var(--space-5);
         }
     }
 
-    .home-hero__title {
-        max-width: 16ch;
-        font-size: clamp(2.2rem, 8vw, 3.75rem);
-        line-height: 1.05;
+    .live-state--error,
+    .live-state--offline {
+        background: #fff1d6;
+        border-color: #8a5a00;
     }
 
-    .home-hero__text {
-        color: #4e5470;
+    .your-team__name {
+        font-weight: 800;
+    }
+
+    .stats__num {
+        font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+    }
+
+    .rline__num,
+    .rline__label--diff {
+        font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+    }
+
+    .your-team-label {
+        color: #171a2b;
+        background-color: #ff8c24;
+        border-color: #b35400;
+        border-radius: 6px;
+    }
+
+    .match-table tr.is-your-team > td:first-child {
+        box-shadow: inset 4px 0 0 #ff8c24;
     }
 
     // ---- "Online now": a white card with a green edge and live dot; entries

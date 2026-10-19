@@ -1,0 +1,139 @@
+// The rating line (templates/pages/home/_rating_line.html.twig): one step per
+// rated match against the start rating. Two sizes in the HTML; the box the
+// line sits in picks one (container query), so it also fits a half-width
+// column. Colours come from the theme's text and rating colours; a theme
+// without rating colours still reads by the arrows and signs.
+
+.rline {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-4) 0;
+}
+
+.rline__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem var(--space-3);
+}
+
+.rline__title {
+    font-weight: var(--font-bold);
+}
+
+.rline__note,
+.rline__summary {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+.rline__summary {
+    max-width: 65ch;
+    margin: 0;
+}
+
+.rline__plot {
+    max-width: 640px;
+}
+
+.rline__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.rline__plot--wide {
+    display: none;
+}
+
+@container (width >= 30rem) {
+    .rline__plot--narrow {
+        display: none;
+    }
+
+    .rline__plot--wide {
+        display: block;
+    }
+}
+
+// The dates of the first and the last match, under the line's two ends: the
+// plot keeps its right-hand part for the labels (RatingLineBuilder::LABEL_ROOM,
+// 92 of 320 or 640 units).
+.rline__dates {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+.rline__plot--narrow .rline__dates {
+    padding-inline-end: calc(100% * 92 / 320);
+}
+
+.rline__plot--wide .rline__dates {
+    padding-inline-end: calc(100% * 92 / 640);
+}
+
+.rline__area {
+    fill-opacity: 0.22;
+}
+
+.rline__area--rise {
+    fill: var(--rating-up-color, currentColor);
+}
+
+.rline__area--fall {
+    fill: var(--rating-down-color, currentColor);
+}
+
+.rline__base {
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+.rline__line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.rline__dot {
+    fill: var(--card-bg, var(--color-surface, white));
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+.rline__now {
+    fill: currentColor;
+    stroke: var(--card-bg, var(--color-surface, white));
+    stroke-width: 2;
+}
+
+.rline__label {
+    font-size: 14px;
+    fill: currentColor;
+}
+
+.rline__label--start {
+    fill: var(--color-on-surface-variant);
+}
+
+.rline__num,
+.rline__label--diff {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-bold);
+}
+
+.rline__label--up {
+    fill: var(--rating-up-color, currentColor);
+}
+
+.rline__label--down {
+    fill: var(--rating-down-color, currentColor);
+}

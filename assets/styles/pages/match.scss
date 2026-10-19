@@ -1,7 +1,8 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
 // ---------------------------------------------------------------------------
-// Match list (templates/pages/match/list.html.twig): one table, one row group
+// Match table (templates/pages/match/_table.html.twig, on the match list and
+// the home page's "Latest results"): one table, one row group
 // per match. A date row spans every column; then one row per team by place.
 // The numbers stand together at the right edge, each in its own column
 // (score, rating after, change); the team column takes the rest. The widths
@@ -128,9 +129,19 @@
     // Trailing margins, so a label that wraps starts flush under the date.
     .match-table__date-row a,
     .match-table__date-row .badge,
+    .match-table__date-row > .when,
     .match-table__note {
         display: inline-block;
         margin-inline: 0 var(--space-2);
+    }
+
+    // "Entered 85 days after the match" (home page): a framed note, so it
+    // reads as a remark on the match, not as one more label.
+    .match-table__note--late {
+        padding: 0 0.4rem;
+        font-weight: var(--font-semibold);
+        border: 1px solid currentColor;
+        border-radius: var(--radius-sm);
     }
 
     // 44px targets drawn by a pseudo-element, so the focus ring hugs the text.

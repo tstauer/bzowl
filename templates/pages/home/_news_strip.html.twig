@@ -1,0 +1,28 @@
+{# The newest news entry, plus the next ones while they are at most 14 days old
+   (HomePageService::getNews(), App\Dto\NewsTeaserViewData), each in full, one
+   column; and a link to the full list. Rendered only when there is at least one entry. #}
+<section class="news-strip" aria-labelledby="news-strip-title">
+    <header class="section-head">
+        <h2 class="section-head__title" id="news-strip-title">{{ 'home.title.news'|trans }}</h2>
+        <a class="section-head__more" href="{{ path('app_news_list') }}">{{ 'home.action.all_news'|trans({count: newsTotal}) }}</a>
+    </header>
+    <ol class="news-feed">
+        {% for entry in news %}
+            <li class="news-feed__item">
+                <article class="news-entry" aria-labelledby="news-entry-{{ entry.id }}">
+                    <h3 class="news-entry__title" id="news-entry-{{ entry.id }}">
+                        <a href="{{ path('app_news_show', {id: entry.id}) }}">{{ entry.title }}</a>
+                    </h3>
+                    <p class="news-entry__meta">
+                        {{ time_tag(entry.createdAt, 'short') }}{% if entry.authorName is not empty %} · {{ entry.authorName }}{% endif %}
+                    </p>
+                    {% if entry.contentHtml is not empty %}
+                        {# raw is safe: contentHtml is NewsEntity::$content, which
+                           NewsEntityListener has run through the app.news_content sanitizer. #}
+                        <div class="news-entry__text user-content">{{ entry.contentHtml|raw }}</div>
+                    {% endif %}
+                </article>
+            </li>
+        {% endfor %}
+    </ol>
+</section>

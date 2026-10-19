@@ -180,3 +180,15 @@ A fix for the app's results table, with five options compared on the real page:
 | Rejected | Cards up to 56 rem (four teams are 1500 px tall, and the scores no longer line up); six columns with less padding (37 px for the players at 640 px, callsigns split in the middle); players under the team name at every width (changes the desktop layout, which works). |
 | This mockup | No page changes. The match page here is the target state (proposal 7 in [`../README.md`](../README.md)): a scoreboard with a line-up per team, so it has no Players column that could run out of room. Checked at 640, 768, and 1001 px: nothing is cut. When the app gets the scoreboard, the results table and this fix go. |
 | In the app | Done 2026-10-10: `templates/pages/match/_match.html.twig` and `.match-results` in `assets/styles/pages/match.scss`; rule in `docs/design/daylight.md`, "Match page"; checked by `tests/e2e/match_show.spec.ts` at 640, 768, 1024, and 1280 px in Chromium and Firefox. |
+
+## Home page: the shipped home, news in full (2026-10-19)
+
+The mockup's home page now shows what the app ships, not the old hero and widgets.
+
+| Point | Decision |
+|---|---|
+| Page | A short welcome with "Browse teams", the news, then "Your team" (persona `player`) beside "Latest results" (the match-list table, the viewer's rows marked). The hero, the announcement, the four widgets, and "How the league works" went. Online now and Top teams come later. |
+| News rule | The newest entry always, in full with its formatting; the next ones only while they are at most 14 days old, three at most. In the demo data (27 Sep) the third entry is 15 days old, so it only counts in "All 4 news". |
+| Why one current entry | A panel (two players, design, accessibility, league admin) agreed: players open the site to see whether their match is in, what their rating is, and what changed. One announcement they can read as written beats three cut-off teasers, and weeks-old posts must not push their team and the results down. |
+| Review | Four independent reviewers (a regular player, a new player, visual design, accessibility) compared the old home shots with the data proposal. All agreed on the rule above, one column, and no Online now or Top teams for now. Applied from single reviewers: headings in an entry move below its title (`#` → `<h4>`); "Browse teams" in the welcome; a long newest post in the demo data (list, heading, link), so the phone shot shows the length; the news form asks for an image description. |
+| In the app | `templates/pages/home/_news_strip.html.twig`, `src/Service/HomePageService.php` (`keepFresh()`, `shiftHeadings()`), `.news-entry` in `assets/styles/pages/home.scss` and `themes/_daylight.scss`; rule in `docs/design/daylight.md`, "Home page". |

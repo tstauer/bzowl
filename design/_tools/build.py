@@ -316,68 +316,115 @@ def rank_cell(rank: int, tied: bool) -> str:
     return f'<span aria-hidden="true">={rank}</span><span class="visually-hidden">{rank}, tied</span>'
 
 
+def keep_fresh(entries, now: str, days: int):
+    """The newest entry always; the next ones only while they are at most
+    `days` old, stopping at the first stale one (HomePageService::keepFresh())."""
+    from datetime import datetime, timedelta
+    def parse(iso: str):
+        return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    cutoff = parse(now) - timedelta(days=days)
+    kept = []
+    for i, entry in enumerate(entries):
+        if i > 0 and parse(entry[2]) < cutoff:
+            break
+        kept.append(entry)
+    return kept
+
+
+def shift_headings(body: str, title_level: int) -> str:
+    """Headings in an entry text start below its title (HomePageService::shiftHeadings())."""
+    return re.sub(r'<(/?)h([1-6])(?=[\s>/])', lambda m: f'<{m[1]}h{min(6, int(m[2]) + title_level)}', body)
+
+
+def your_team_block() -> str:
+    """"Your team" as the lazy frame shows it for persona "player"
+    (templates/pages/home/_your_team.html.twig), without the rating line."""
+    y = d.YOUR_TEAM
+    ranked = sum(1 for t in teams() if t[4])
+    rows = ''
+    for mid, played, sentence, change, after in y['last']:
+        if change is None:
+            numbers = '<td class="ledger__change"><span class="ledger__none">Not rated</span></td><td class="ledger__after"></td>'
+        else:
+            direction = 'up' if change > 0 else 'down' if change < 0 else 'zero'
+            numbers = (f'<td class="ledger__change"><span class="rating-cell rating-cell--{direction}">{delta(after - change, after)}</span></td>'
+                       f'<td class="ledger__after num">{after}</td>')
+        rows += (f'<tr><td class="ledger__date"><a href="match.html"><time>{played}</time></a></td>'
+                 f'<th scope="row" class="ledger__match">{e(sentence)}</th>{numbers}</tr>')
+    return f'''<div class="your-team">
+      <p class="your-team__head"><a class="your-team__name" href="#team">{e(y["team"])}</a> {rating_with_rank(y["rating"])}
+        <span class="your-team__rank">{ORDINAL.get(y["rank"], f'{y["rank"]}th')} of {ranked}</span></p>
+      <dl class="stats">
+        <div class="stats__item"><dt>Won</dt><dd class="stats__num">{y["won"]}</dd></div>
+        <div class="stats__item"><dt>Drawn</dt><dd class="stats__num">{y["drawn"]}</dd></div>
+        <div class="stats__item"><dt>Lost</dt><dd class="stats__num">{y["lost"]}</dd></div>
+        <div class="stats__item stats__item--total"><dt>Official matches</dt><dd class="stats__num">{y["won"] + y["drawn"] + y["lost"]}</dd></div>
+      </dl>
+      <div class="your-team__matches">
+        <table class="ledger">
+          <caption class="ledger__caption">Last {len(y["last"])} matches played</caption>
+          <thead><tr><th scope="col" class="ledger__date">Played</th><th scope="col">Match</th>
+            <th scope="col" class="ledger__change">Change</th><th scope="col" class="ledger__after">Rating after</th></tr></thead>
+          <tbody>{rows}</tbody>
+        </table>
+      </div>
+      <p class="your-team__more"><a href="#team">{e(y["team"])}: team page</a></p>
+    </div>'''
+
+
 def page_home(s):
-    top = list(ranked_teams())[:5]
-    top_rows = ''.join(
-        (f'<li class="mini-standing mini-standing--rank"><span class="mini-standing__rank">{rank_cell(r, tied)}</span>'
-         f'<a class="mini-standing__team" href="#team">{e(t[0])}</a><span class="mini-standing__rating">{rating_with_rank(t[1])}</span></li>'
-         if 'rank_images' in FEAT else
-         f'<li class="mini-standing"><span class="mini-standing__rank">{rank_cell(r, tied)}</span>{tier_badge(t[1], t[4])}'
-         f'<a class="mini-standing__team" href="#team">{e(t[0])}</a><span class="mini-standing__rating num">{t[1]}</span></li>')
-        for r, t, tied in top)
-    online = [p for p in d.PLAYERS if p[5]][:6]
-    chips = ''.join(f'<li><a class="player-chip" href="#u">{avatar(p[0])}<span class="player-chip__name">{e(p[0])}</span></a></li>' for p in online)
-    news = ''.join(
-        f'<article class="news-teaser"><h3 class="news-teaser__title"><a href="news.html">{e(t)}</a></h3>'
-        f'<p class="news-teaser__meta"><time>{date}</time> · {e(author)}</p><p class="news-teaser__text">{e(text)}</p></article>'
-        for t, date, author, text in d.NEWS)
+    """The shipped home page (templates/pages/home.html.twig) as persona
+    "player": a short welcome, the news, "Your team", and "Latest results"."""
+    news = keep_fresh(d.NEWS, d.NOW_ISO, d.NEWS_FRESH_DAYS)
+    entries = ''.join(
+        f'''<li class="news-feed__item"><article class="news-entry" aria-labelledby="news-entry-{i}">
+      <h3 class="news-entry__title" id="news-entry-{i}"><a href="news.html">{e(t)}</a></h3>
+      <p class="news-entry__meta"><time datetime="{iso}">{date}</time> · {e(author)}</p>
+      <div class="news-entry__text user-content">{shift_headings(body, 3)}</div>
+    </article></li>'''
+        for i, (t, date, iso, author, body) in enumerate(news, 1))
+    groups = ''.join(match_list_group(*m, mine=d.YOUR_TEAM['team']) for m in d.MATCH_LIST[:4])
     body = f'''
-<section class="cms-hero cms-block" aria-labelledby="hero-title">
-  {'<img class="cms-hero__art" src="../img/owl-mascot-tank.svg" alt="" width="220" height="150">' if 'mascots' in FEAT else ''}
-  <h1 class="cms-hero__title" id="hero-title">Welcome to {e(d.LEAGUE)}</h1>
-  <p class="cms-hero__text">A league website for BZFlag teams: find a team, arrange your matches and keep score.</p>
-  <div class="cms-hero__actions">
-    <a class="btn btn--primary" href="teams.html">Browse teams</a>
-    <a class="btn btn--secondary" href="#rules">Read the rules</a>
-  </div>
+<section class="home-intro" aria-labelledby="home-intro-title">
+  <h1 class="home-intro__title" id="home-intro-title">Welcome to {e(d.LEAGUE)}</h1>
+  <p class="home-intro__text">A league website for BZFlag teams: find a team, arrange your matches, and keep score.</p>
+  <p class="home-intro__actions"><a class="btn btn--secondary" href="teams.html">Browse teams</a></p>
 </section>
 
-<aside class="cms-notice cms-block alert alert--info" aria-label="Announcement">
-  {icon("info", "alert__icon")}
-  <div class="alert__body"><p class="alert__title">Season 12 starts on 3 October</p><p>Captains: please confirm your rosters by Friday, 2 October, 20:00 UTC.</p></div>
-</aside>
+<section class="news-strip" aria-labelledby="news-strip-title">
+  <header class="section-head">
+    <h2 class="section-head__title" id="news-strip-title">News</h2>
+    <a class="section-head__more" href="news.html">All {len(d.NEWS_ARCHIVE)} news</a>
+  </header>
+  <ol class="news-feed">
+    {entries}
+  </ol>
+</section>
 
-<div class="home-grid">
-  <section class="widget widget--results" aria-labelledby="w-results">
-    <header class="widget__head"><h2 class="widget__title" id="w-results">Latest results</h2><a class="widget__more" href="matches.html">All matches</a></header>
-    <ol class="result-list">{"".join(result_row(r) for r in d.RESULTS[:3])}</ol>
+<div class="home-cols home-cols--two">
+  <section class="home-your-team" aria-labelledby="home-your-team-title">
+    <header class="section-head"><h2 class="section-head__title" id="home-your-team-title">Your team</h2></header>
+    {your_team_block()}
   </section>
-  <section class="widget widget--standings" aria-labelledby="w-top">
-    <header class="widget__head"><h2 class="widget__title" id="w-top">Top teams</h2><a class="widget__more" href="teams.html">Full table</a></header>
-    <ol class="mini-standings">{top_rows}</ol>
+  <section class="home-results" aria-labelledby="home-results-title">
+    <header class="section-head">
+      <h2 class="section-head__title" id="home-results-title">Latest results</h2>
+      <a class="section-head__more" href="matches.html">All matches</a>
+    </header>
+    <p class="home-results__help">Newest entry first: a match entered late shows up here too.</p>
+    <div class="table-wrap table-wrap--matches">
+    <table class="match-table">
+      <caption class="visually-hidden">Latest results</caption>
+      <colgroup><col><col><col><col class="match-table__col-rating"><col class="match-table__col-change"></colgroup>
+      <thead><tr><th scope="col" class="match-table__place"><span aria-hidden="true">#</span><span class="visually-hidden">Place</span></th>
+        <th scope="col">Team</th><th scope="col" class="match-table__score">Score</th>
+        <th scope="col" class="match-table__rating">Rating after</th><th scope="col" class="match-table__change">Change</th></tr></thead>
+      {groups}
+    </table>
+    </div>
   </section>
-  <section class="widget widget--online" aria-labelledby="w-online">
-    <header class="widget__head"><h2 class="widget__title" id="w-online"><span class="live-dot" aria-hidden="true"></span>Online now</h2><a class="widget__more" href="players.html">8 players</a></header>
-    <ul class="chip-list">{chips}<li><a class="player-chip player-chip--more" href="players.html">+{sum(1 for p in d.PLAYERS if p[5]) - len(online)} more</a></li></ul>
-    <p class="widget__note">4 players on 2 game servers</p>
-  </section>
-  <section class="widget widget--news" aria-labelledby="w-news">
-    <header class="widget__head"><h2 class="widget__title" id="w-news">News</h2><a class="widget__more" href="news.html">All news</a></header>
-    {news}
-  </section>
-</div>
-
-<section class="cms-text cms-block" aria-labelledby="how">
-  <h2 id="how">How the league works</h2>
-  <p>Every team plays <strong>official matches</strong> against other teams. Each official match moves both teams' rating — beating a stronger team moves it more. <em>Fun matches</em> are just for fun and never touch the rating.</p>
-  <ul>
-    <li>Arrange your match with the other captain via private message.</li>
-    <li>A referee enters the result after the match.</li>
-    <li>Ratings update immediately and the table re-sorts.</li>
-  </ul>
-  <p>New here? <a href="players.html">See who is online</a> and ask around — most teams are happy to take on new players.</p>
-</section>'''
-    return page(s, 'home.html', 'Home', body, active=None)
+</div>'''
+    return page(s, 'home.html', 'Home', body, active=None, persona='player')
 
 
 def page_teams(s):
@@ -876,9 +923,9 @@ def page_message_reply(s):
 
 def page_news(s):
     items = ''.join(f'''<article class="news-item">
-  <header><h2 class="news-item__title"><a href="#n">{e(t)}</a></h2><p class="news-item__meta"><time>{date} 2026</time> · by {e(a)}</p></header>
-  <div class="user-content"><p>{e(txt)}</p></div>
-</article>''' for t, date, a, txt in d.NEWS_ARCHIVE)
+  <header><h2 class="news-item__title"><a href="#n">{e(t)}</a></h2><p class="news-item__meta"><time datetime="{iso}">{date} 2026</time> · by {e(a)}</p></header>
+  <div class="user-content">{shift_headings(body, 2)}</div>
+</article>''' for t, date, iso, a, body in d.NEWS_ARCHIVE)
     body = f'''{page_head("News", lede="Announcements from the league council.")}<div class="news-list">{items}</div>'''
     return page(s, 'news.html', 'News', body, active='news')
 
@@ -962,14 +1009,15 @@ def page_match3(s):
     return page(s, 'match-3.html', f'Match #{m["id"]}', body, active='matches')
 
 
-def match_list_group(mid: int, played: str, kind: str, sides) -> str:
+def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None) -> str:
     """One match of the match list as a row group of one table: a date row
     that spans every column (date link, labels, a note), then one row per team
     by place (the same order and place numbers as the match page), so two
     teams and any larger number read alike. The winner is bold with its score
     on a tangerine tile; a draw marks nothing; screen readers hear ", winner".
     The numbers stand at the right edge, each in its own column: score, rating
-    after the match, and its change (rated two-team matches only)."""
+    after the match, and its change (rated two-team matches only). The
+    viewer's team (`mine`, home page) gets the "Your team" label and edge."""
     scores = [side[1] for side in sides]
     single = len(sides) < 2
     draw = not single and len(set(scores)) == 1
@@ -993,9 +1041,11 @@ def match_list_group(mid: int, played: str, kind: str, sides) -> str:
             direction = 'up' if new > old else 'down' if new < old else 'zero'
             rating = f'<span class="rating-cell rating-cell--{direction}">{rating_with_rank(new)}</span>'
             change = f'<span class="rating-cell rating-cell--{direction}">{delta(old, new)}</span>'
-        cls = ' class="is-winner"' if win else ''
+        classes = ' '.join(c for c, on in (('is-winner', win), ('is-your-team', team == mine)) if on)
+        cls = f' class="{classes}"' if classes else ''
+        label = ' <span class="your-team-label">Your team</span>' if team == mine else ''
         rows += (f'<tr{cls}><td class="match-table__place num">{"" if single else place}</td>'
-                 f'<td class="match-table__team"><a href="#team">{team_name(team)}</a>{mark}</td>'
+                 f'<td class="match-table__team"><a href="#team">{team_name(team)}</a>{mark}{label}</td>'
                  f'<td class="match-table__score"><span class="score-tile num">{num(score)}</span></td>'
                  f'<td class="match-table__rating">{rating}</td><td class="match-table__change">{change}</td></tr>')
     return (f'<tbody><tr class="match-table__date-row"><th scope="rowgroup" colspan="5">'
@@ -1035,7 +1085,7 @@ def page_matches(s):
 
 PAGES = [page_home, page_teams, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (CMS blocks)', 'teams': 'Teams / league table', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

@@ -1,0 +1,50 @@
+// A row of counts with their labels (templates/pages/home/_your_team.html.twig:
+// Won, Drawn, Lost, Official matches). The total stands apart behind a rule.
+// Two by two in a narrow box, in one row from 24rem (the nearest query
+// container, e.g. .your-team).
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-2);
+    margin: var(--space-3) 0 0;
+
+    @container (width >= 24rem) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+
+        .stats__item--total {
+            padding-inline-start: var(--space-3);
+            border-inline-start: 1px solid var(--color-border);
+        }
+    }
+}
+
+.stats__item {
+    display: grid;
+    align-content: end;
+    gap: 0.1rem;
+
+    dt {
+        font-size: var(--text-sm);
+        font-weight: var(--font-bold);
+        color: var(--color-on-surface-variant);
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
+.stats__num {
+    font-size: 1.75rem;
+    font-weight: var(--font-bold);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.stats__note {
+    max-width: 60ch;
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}

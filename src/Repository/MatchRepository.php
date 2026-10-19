@@ -41,6 +41,18 @@ class MatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * The matches in the order they were entered, newest entry first (the
+     * home page's "Latest results"): a match entered late shows up on top,
+     * not buried at its kickoff time. Same fetch-joins as the list, so it is
+     * paginated with fetchJoinCollection as well.
+     */
+    public function createEntryOrderQueryBuilder(): QueryBuilder
+    {
+        return $this->createListQueryBuilder()
+            ->orderBy('m.id', 'DESC');
+    }
+
+    /**
      * The earliest recorded match, the starting point for a full-chain replay
      * (app:rating:replay), or null when the league has no matches.
      */

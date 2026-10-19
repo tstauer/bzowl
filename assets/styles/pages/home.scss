@@ -1,16 +1,295 @@
-// Home page: the fixed welcome hero (templates/pages/home.html.twig).
-// Deliberately plain; themes add their own treatment (see _daylight.scss).
-.home-hero {
-    padding-block: var(--space-6);
+@use "../utilities/_breakpoints.scss" as bp;
+
+// Home page (templates/pages/home.html.twig): a short welcome, then the data.
+// Plain and variable-based so every theme works; themes add their own
+// treatment (see _daylight.scss).
+
+.home-intro {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-4) var(--space-5);
 }
 
-.home-hero__title {
-    margin-block-end: var(--space-3);
+.home-intro__title {
+    margin: 0;
+    font-size: clamp(1.6rem, 5vw, 2.25rem);
 }
 
-.home-hero__text {
+.home-intro__text {
     max-width: 55ch;
     margin: 0;
     font-size: var(--text-lg);
     color: var(--color-on-background);
+}
+
+// A section title with its "All …" link on the same line (wraps on phones).
+.section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    margin-block-end: var(--space-3);
+}
+
+.section-head__title {
+    margin: 0;
+    font-size: var(--text-2xl);
+}
+
+.section-head__more {
+    display: inline-block;
+    // Touch target: at least 44px tall.
+    padding-block: 0.75rem;
+    font-weight: 700;
+    font-size: var(--text-sm);
+    // The link sits on the page background, not on a card.
+    color: var(--link-on-background-color, var(--link-color));
+}
+
+.home-intro__actions {
+    margin: var(--space-2) 0 0;
+}
+
+// ---- News: the newest entry, plus the next ones while they are fresh -----
+// (HomePageService::getNews()). Each entry in full, one column across the
+// full width of the page, so a list or a second paragraph reads as written.
+
+.news-strip {
+    margin-block-end: var(--space-6);
+}
+
+.news-feed {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.news-entry {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    color: var(--color-on-surface);
+    background-color: var(--card-bg, var(--color-surface));
+    border: 1px solid var(--card-border-color, var(--color-border));
+    border-radius: var(--radius-lg);
+}
+
+.news-entry__title {
+    margin: 0;
+    font-size: var(--text-xl);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.news-entry__meta {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+// The entry text is user HTML (Markdown): keep it inside the card.
+.news-entry__text {
+    overflow-wrap: anywhere;
+
+    > :first-child {
+        margin-block-start: 0;
+    }
+
+    > :last-child {
+        margin-block-end: 0;
+    }
+
+    // HomePageService::shiftHeadings() puts the headings below the entry
+    // title (h4 and lower); they stay smaller than the title, too.
+    h4, h5, h6 {
+        margin-block: var(--space-3) var(--space-1);
+        font-size: var(--text-base);
+        line-height: 1.3;
+    }
+
+    h4 {
+        font-size: var(--text-lg);
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+// ---- Columns: "Your team" (signed-in players only) and "Latest results" --
+// One column; side by side from lg when both are there (home-cols--two).
+
+.home-cols {
+    display: grid;
+    gap: var(--space-6);
+
+    @include bp.lg {
+        &.home-cols--two {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+        }
+    }
+}
+
+.home-results__help {
+    max-width: 60ch;
+    margin: 0 0 var(--space-3);
+    color: var(--color-on-background);
+}
+
+// ---- "Your team": a lazy frame (live_frame_controller.js) ---------------
+
+.home-your-team {
+    min-width: 0;
+}
+
+.your-team {
+    container-type: inline-size;
+    padding: var(--space-4) var(--space-5);
+    color: var(--color-on-surface);
+    background-color: var(--card-bg, var(--color-surface));
+    border: 1px solid var(--card-border-color, var(--color-border));
+    border-radius: var(--radius-lg);
+}
+
+.your-team__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+}
+
+.your-team__name {
+    font-size: var(--text-xl);
+    font-weight: var(--font-bold);
+    overflow-wrap: anywhere;
+}
+
+.your-team__rank {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+.your-team__none {
+    margin: 0 0 var(--space-3);
+}
+
+.your-team__more {
+    margin: var(--space-3) 0 0;
+
+    a {
+        display: inline-block;
+        padding-block: 0.75rem;
+        font-weight: var(--font-bold);
+    }
+}
+
+// The last matches: a plain table inside the card.
+.your-team__matches {
+    margin-block: var(--space-3) 0;
+}
+
+.ledger {
+    width: 100%;
+
+    th,
+    td {
+        padding: var(--space-2) var(--space-3);
+        vertical-align: baseline;
+    }
+}
+
+.ledger .ledger__caption {
+    padding-block: var(--space-2);
+    font-weight: var(--font-bold);
+    text-align: start;
+}
+
+.ledger .ledger__match {
+    font-weight: var(--font-normal);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ledger__change,
+.ledger__after {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+// Narrow boxes (phones): the Played column goes, its date sits under the
+// match instead. Wider boxes show the column and hide the copy.
+.ledger__when {
+    display: block;
+    width: fit-content;
+    margin-block-start: var(--space-1);
+    font-size: var(--text-sm);
+}
+
+.ledger .ledger__date {
+    display: none;
+}
+
+@container (width >= 30rem) {
+    .ledger .ledger__date {
+        display: table-cell;
+    }
+
+    .ledger__when {
+        display: none;
+    }
+}
+
+.ledger__none {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+// Loading, error, offline, and no JavaScript: one quiet box each.
+.live-state {
+    margin: 0;
+    padding: var(--space-4) var(--space-5);
+    color: var(--color-on-surface);
+    background-color: var(--card-bg, var(--color-surface));
+    border: 1px solid var(--card-border-color, var(--color-border));
+    border-radius: var(--radius-lg);
+
+    p {
+        margin: 0 0 var(--space-3);
+    }
+
+    p:last-child {
+        margin-block-end: 0;
+    }
+}
+
+.live-state--loading {
+    color: var(--color-on-surface-variant);
+}
+
+.live-state--error,
+.live-state--offline {
+    border-inline-start-width: 4px;
+}
+
+// The viewer's team in "Latest results", marked by your_team_controller.js.
+.your-team-label {
+    display: inline-block;
+    margin-inline-start: var(--space-1);
+    padding: 0 0.4rem;
+    font-size: var(--text-xs);
+    font-weight: var(--font-bold);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-sm);
+}
+
+.match-table tr.is-your-team > td:first-child {
+    box-shadow: inset 4px 0 0 currentColor;
 }

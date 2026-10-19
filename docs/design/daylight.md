@@ -124,6 +124,60 @@ carries the value; the image only helps scanning and is hidden from screen reade
   column of the wide table.
 - Design and options: [design/proposals/match-results-players](../../design/proposals/match-results-players/README.md).
 
+## Home page
+
+- A short welcome (title and one sentence, from `home.intro.*`) and a "Browse teams"
+  button, the way in for first-time visitors; then the data. No decorative hero: the
+  brand circles went, the news and results are the page.
+- News: the newest entry always, then the next ones only while they are at most 14 days
+  old, three at most (`HomePageService::keepFresh()`, `NEWS_FRESH_DAYS`); "All N news"
+  counts every entry. No news, no section.
+- Each entry is a white card in one column across the full page width, its text too:
+  title link, short date · author, then the **whole** text with its Markdown formatting, no clamp.
+- Images fit the column. Headings in the text move below the entry's `<h3>` (`#` becomes `<h4>`,
+  `HomePageService::shiftHeadings()`) and stay smaller than the title.
+- Why: players want the current announcement readable as written (season start, rule
+  change), not three cut-off teasers; old posts must not pile up above their team and the
+  results. A long newest post makes the page longer on phones; that is accepted.
+- Latest results: the four most recently **entered** matches (by id, not by kickoff), in
+  the match-list table, so a match entered late shows up too. Its date row starts with
+  "Match #N" and says "Entered N days after the match" (amber note) when it was entered
+  more than 7 days after it ended (`MatchViewData::daysEnteredLate`). The match list
+  itself stays in kickoff order.
+- Your team: signed-in players only, loaded on its own (see Lazy parts). Team name with
+  rating and place ("rank 5 of 20"); Won, Drawn, Lost, and Official matches, counted over
+  official matches between exactly two teams, the others listed as "Not counted"; the
+  rating line; the last three matches played; a link to the team page. From `lg` it
+  stands beside Latest results; a visitor sees Latest results alone.
+- Templates: `templates/pages/home.html.twig`, `templates/pages/home/`; data from
+  `src/Service/HomePageService.php` and `src/Service/TeamFormService.php`.
+
+## Rating line
+
+- One step per rated match, in played order, against the start rating (1200) as the base
+  line. Gains above the base are tinted in the gain colour, falls below it in plum.
+- Labels on the right: the difference with arrow and sign ("↑ +37"), "1237 now", and
+  "1200 start". The lowest step below the start carries its number. The dates of the first
+  and last match stand under the line's ends, in the viewer's zone (`time_tag`).
+- The span is at least 100 points, so ±3 stays a small step.
+- A sentence above the line says the same in words and labels the SVG (`role="img"`).
+  With fewer than two rated matches there is only the sentence.
+- Two sizes (320×190, 640×230); the box picks one with a container query. The geometry
+  comes from `src/Service/RatingLineBuilder.php`; the template only draws, with attributes
+  and classes (no inline style, CSP).
+
+## Lazy parts
+
+- Only the parts that differ per viewer load on their own, in a lazy Turbo frame; the
+  rest of the page is the same HTML for everybody.
+- States, from `assets/controllers/live_frame_controller.js`: "Loading your team…"; a
+  failed answer says "Could not load your team." with "Try again"; no network says "No
+  connection." with "Try again"; without JavaScript a note links to the team page. Error
+  and offline are amber notices; the rest of the page keeps working.
+- The viewer's team in Latest results is marked in the browser after the frame loaded
+  (`assets/controllers/your_team_controller.js`): a tangerine "Your team" label and a
+  tangerine bar at the row's start ("you / here / act").
+
 ## Related
 
 - Theme mechanics and hooks: [patterns/add-scss-theme.md](../patterns/add-scss-theme.md)

@@ -10,6 +10,9 @@ use DateTimeImmutable;
 
 final readonly class MatchViewData
 {
+    /** A match entered more than this many days after it ended counts as entered late. */
+    public const int LATE_ENTRY_DAYS = 7;
+
     /**
      * @param list<MatchResultViewData> $matchResults in the order they were recorded
      * @param ParticipantViewData $createdBy who entered the match; never changes
@@ -42,5 +45,17 @@ final readonly class MatchViewData
     public function isRated(): bool
     {
         return $this->type->isRated();
+    }
+
+    /**
+     * Full days between the end of the match and its entry, when that is
+     * more than LATE_ENTRY_DAYS; null for a match entered in time.
+     */
+    public function daysEnteredLate(): ?int
+    {
+        $end = $this->timestamp->add($this->duration);
+        $days = intdiv($this->createdAt->getTimestamp() - $end->getTimestamp(), 86400);
+
+        return $days > self::LATE_ENTRY_DAYS ? $days : null;
     }
 }

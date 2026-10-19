@@ -31,10 +31,10 @@ Located in `src/Story/`. Stories compose multiple factory calls into reusable sc
 |--------------------|----------------------------------------|
 | `DefaultUsersStory`| Named users for manual testing (`admin1`,
   `testuser`, `ts`) plus the E2E personas for the test-only login
-  (`/login/test/{username}`): `referee1`, `player1`, `player2`, `teamleader1`.
+  (`/login/test/{username}`): `referee1`, `player1`, `player2`, `teamleader1`, `captain1`.
   See the persona table in
   [testing-guide.md](testing-guide.md). |
-| `DemoDataStory`    | Generates a full demo dataset for dev: 10+ teams, 30 random users, a league-sized match history (`MATCH_COUNT` = 500 random matches, two per day, so the match list spans many pages), three fixed E2E anchor matches, messages, and news (`NEWS_COUNT` = 30 random entries plus curated ones). Every match is entered by a user two hours after it was played, and nobody edits the random ones. Of the anchors, the draw is entered by `referee1` as 5:4 and corrected to 5:5 a day later by `admin1` (ratings replayed, like the edit form), the win is entered by `testuser` and never edited, and it records two players per side (`player1` and `player2` against `referee1` and `testuser`). `MatchEntityFactory` defaults the entry time to 10 minutes after the match ended |
+| `DemoDataStory`    | Generates a full demo dataset for dev: 10+ teams, 30 random users, a league-sized match history (`MATCH_COUNT` = 500 random matches, two per day, so the match list spans many pages), fixed E2E anchor matches, messages, and news (`NEWS_COUNT` = 30 random entries plus curated ones). Every match is entered by a user two hours after it was played, and nobody edits the random ones. Of the anchors, the draw is entered by `referee1` as 5:4 and corrected to 5:5 a day later by `admin1` (ratings replayed, like the edit form), the win is entered by `testuser` and never edited, and it records two players per side (`player1` and `player2` against `referee1` and `testuser`). `captain1` owns "Captain Team" with three fixture matches against random teams; the last match recorded (highest id) is Captain Team against "Late Team", played `LATE_ENTRY_DAYS` (85) days ago and entered at load time, so the home page's "Latest results" shows a late entry on top. `MatchEntityFactory` defaults the entry time to 10 minutes after the match ended |
 
 ## Fixtures Entry Point
 

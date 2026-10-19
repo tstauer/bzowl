@@ -159,6 +159,19 @@ final class DefaultUsersStory extends Story
             PermissionEnum::USER_VIEW->value,
             PermissionEnum::USER_EDIT->value,
         ]);
+
+        // The one persona in a team: it owns "Captain Team" (DemoDataStory),
+        // so the home page's "Your team" has a team to show and mark
+        // (tests/e2e/home.spec.ts). Read-only, like player1 otherwise; the
+        // other personas stay teamless.
+        self::createPersona('captain1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+            PermissionEnum::SERVER_VIEW->value,
+            PermissionEnum::MATCH_VIEW->value,
+            PermissionEnum::SEASON_VIEW->value,
+            PermissionEnum::MESSAGE_VIEW->value,
+            PermissionEnum::TEAM_VIEW->value,
+            PermissionEnum::USER_VIEW->value,
+        ]);
     }
 
     /**

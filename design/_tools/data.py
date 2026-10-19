@@ -112,20 +112,47 @@ RESULTS = [
     (17, '21 Sep', 'Fun Team A', 6, 2, 'Fun Team B', 'fun'),
 ]
 
+# News, newest first: (title, date, ISO date, author, body as sanitized HTML,
+# the way NewsEntityListener stores Markdown). The home page shows the newest
+# entry always and the next ones only while they are at most NEWS_FRESH_DAYS
+# old (HomePageService::keepFresh()): on 27 Sep that is the first two; the
+# third is 15 days old and only counts in "All N news". The newest is long on
+# purpose (a list, a heading, a link), so the shots show a long post on phones.
+NOW_ISO = '2026-09-27T20:00:00Z'
+NEWS_FRESH_DAYS = 14
+
 NEWS = [
-    ('Season 12 starts on 3 October', '27 Sep', 'admin',
-     'Registration for the new season is open. Captains, please confirm your rosters by Friday.'),
-    ('New server: Practice', '18 Sep', 'Løkke',
-     'A practice server is online for warm-ups and try-outs. It does not count towards the rating.'),
+    ('Season 12 starts on 3 October', '27 Sep', '2026-09-27T09:00:00Z', 'admin',
+     '<p>The new season starts next week. Registration is open until Friday, 2 October, 20:00 UTC.</p>'
+     '<ul><li>Register your team</li><li>Confirm your roster (at least three players)</li><li>Schedule your first match with the other captain</li></ul>'
+     '<h2>What changes</h2>'
+     '<p>Official matches now count their length: a 45-minute match moves the rating <strong>1.5 times</strong> as much as a 30-minute one. '
+     'Fun matches still never touch the rating.</p>'
+     '<p>Questions? Read the <a href="#rules">league rules</a> or ask the council by private message.</p>'),
+    ('New server: Practice', '18 Sep', '2026-09-18T17:30:00Z', 'Løkke',
+     '<p>A practice server is online for warm-ups and try-outs. It does <em>not</em> count towards the rating.</p>'),
+    ('Ratings now count match length', '12 Sep', '2026-09-12T16:00:00Z', 'admin',
+     '<p>A 45-minute match moves the rating 1.5 times as much as a 30-minute one. Short matches count less.</p>'),
 ]
 
-# The news page lists more than the home teaser shows.
+# The news page lists every entry, the stale ones too.
 NEWS_ARCHIVE = NEWS + [
-    ('Ratings now count match length', '12 Sep', 'admin',
-     'A 45-minute match moves the rating 1.5 times as much as a 30-minute one. Short matches count less.'),
-    ('Summer cup results', '30 Aug', 'Mirabelle',
-     'Treutel-Olson won the summer cup ahead of Leffler-Stark. Thanks to everyone who played and refereed!'),
+    ('Summer cup results', '30 Aug', '2026-08-30T21:00:00Z', 'Mirabelle',
+     '<p>Treutel-Olson won the summer cup ahead of Leffler-Stark. Thanks to everyone who played and refereed!</p>'),
 ]
+
+# "Your team" on the home page for persona "player" (Treutel-Olson):
+# rank among the rated teams, the record over official two-team matches, and
+# the last three matches (id, played, sentence, change or None, rating after).
+YOUR_TEAM = {
+    'team': 'Treutel-Olson', 'rating': 1260, 'rank': 1,
+    'won': 9, 'drawn': 2, 'lost': 3,
+    'last': [
+        (21, 'Sun 27 Sep, 18:00 UTC', '1st of 3 with Corwin Ltd and Leffler-Stark', None, None),
+        (20, 'Sat 26 Sep, 19:30 UTC', 'Won 5:3 against Leffler-Stark', 14, 1260),
+        (15, 'Sat 19 Sep, 19:00 UTC', 'Won 4:2 against Kub-Rempel', 14, 1246),
+    ],
+}
 
 # Inbox for persona "player": (from, subject, snippet, when, unread, to_team)
 INBOX = [

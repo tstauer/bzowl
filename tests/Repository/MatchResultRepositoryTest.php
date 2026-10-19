@@ -226,6 +226,36 @@ class MatchResultRepositoryTest extends KernelTestCase
         $this->assertArrayNotHasKey($laterTeam->id, $ratings);
     }
 
+    public function testFindTeamHistoryIsInPlayedOrderWithEveryResultOfEachMatch(): void
+    {
+        $team = $this->createTeam();
+        $kub = $this->createTeam();
+        $leffler = $this->createTeam();
+        $other = $this->createTeam();
+        $later = $this->recordMatch('2026-03-10 12:00:00', [[$leffler, 1], [$team, 6], [$kub, 4]]);
+        $earlier = $this->recordMatch('2026-02-10 12:00:00', [[$team, 5], [$kub, 3]]);
+        $this->recordMatch('2026-02-20 12:00:00', [[$kub, 2], [$other, 1]]);
+        $this->entityManager->clear();
+
+        $history = $this->repository->findTeamHistory($team->id);
+
+        $this->assertSame([$earlier->id, $later->id], array_map(static fn (MatchResultEntity $r): ?int => $r->match->id, $history));
+        $this->assertSame($team->id, $history[0]->team->id);
+        $this->assertCount(2, $history[0]->match->results);
+        $this->assertSame([1, 6, 4], array_map(
+            static fn (MatchResultEntity $r): int => $r->score,
+            array_values($history[1]->match->results->toArray()),
+        ));
+        // Loaded in the same query: no lazy collection or team proxy left to
+        // fetch one by one (n+1) when the opponents are read.
+        foreach ($history as $result) {
+            $this->assertTrue($result->match->results->isInitialized());
+            foreach ($result->match->results as $matchResult) {
+                $this->assertFalse($this->entityManager->isUninitializedObject($matchResult->team));
+            }
+        }
+    }
+
     private function createTeam(): TeamEntity
     {
         $team = new TeamEntity(null);

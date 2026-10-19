@@ -165,6 +165,7 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
 | `player1`     | verified player set: messaging, invitations, team read      | read-heavy specs (never mutated) |
 | `player2`     | same as `player1`                                           | message recipient |
 | `teamleader1` | team create/edit/delete (mutation-dedicated)                | team-create spec |
+| `captain1`    | read-only player who owns "Captain Team" (the only persona in a team) | home page "Your team" |
 
 **Rules of thumb:**
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
 use App\Enum\MessageStatusEnum;
@@ -26,6 +27,9 @@ final class DemoDataStory extends Story
     /** Random match history — a league site holds hundreds to thousands of matches. */
     public const int MATCH_COUNT = 500;
     private const int MATCHES_PER_DAY = 2;
+
+    /** How long after the match the late fixture match is entered, in days. */
+    public const int LATE_ENTRY_DAYS = 85;
 
     /** Random news history — fewer than matches, but still more than one page. */
     public const int NEWS_COUNT = 30;
@@ -126,6 +130,24 @@ final class DemoDataStory extends Story
             throw new RuntimeException('ts test user not found.');
         }
 
+        // 3a. The team of the captain1 persona, with a short history against
+        // three teams of the random league: the home page's "Your team"
+        // (tests/e2e/home.spec.ts) then has a record and a rating line.
+        $opponents = TeamEntityFactory::randomSet(3);
+        $captainTeam = TeamEntityFactory::createOne([
+            'name' => 'Captain Team',
+            'owner' => $this->findPersona('captain1'),
+        ]);
+
+        foreach ([[40, [5, 3]], [30, [2, 4]], [20, [6, 1]]] as $index => [$daysAgo, $scores]) {
+            $this->createFixtureMatch(
+                [$captainTeam, $opponents[$index]],
+                $scores,
+                (new DateTimeImmutable('-' . $daysAgo . ' days'))->modify('+30 minutes'),
+                $this->findPersona('referee1'),
+            );
+        }
+
         // 3b. Two dedicated fixture matches pin the summary states for the E2E match-view
         // tests (tests/e2e/match_show.spec.ts): the random matches above rarely produce a
         // draw, so the draw presentation would otherwise almost never be exercised. Fixed
@@ -161,6 +183,18 @@ final class DemoDataStory extends Story
             (new DateTimeImmutable('-4 days'))->modify('+2 hours'),
             $this->findPersona('referee1'),
             type: MatchTypeEnum::FUN,
+        );
+        // The late entry: played 85 days ago, entered only now (the last match
+        // recorded, so the highest id). The home page's "Latest results" lists
+        // matches by entry, so it shows on top with "Entered 85 days after the
+        // match" (tests/Application/HomePageTest.php), and captain1 finds the
+        // own team in it (tests/e2e/home.spec.ts).
+        $this->createFixtureMatch(
+            [$captainTeam, 'Late Team'],
+            [4, 2],
+            (new DateTimeImmutable('-' . self::LATE_ENTRY_DAYS . ' days'))->modify('-1 hour'),
+            $this->findPersona('referee1'),
+            enteredAt: new DateTimeImmutable(),
         );
 
         // 4. Create Private Messages
@@ -305,10 +339,11 @@ final class DemoDataStory extends Story
      * rated (official, default) vs. unrated (fun — no ratings are recorded,
      * so the match page shows its type badge instead of the Rating column).
      *
-     * @param list<string>       $teamNames
+     * @param list<string|TeamEntity> $teamNames a new team by name, or an existing team
      * @param list<int>          $scores          as entered
      * @param list<int>|null     $correctedScores what $correctedBy changes the scores to
      * @param list<list<string>> $players         usernames of who played, one list per team; empty: nobody recorded
+     * @param DateTimeImmutable|null $enteredAt   when the match was entered; null: two hours after it was played
      */
     private function createFixtureMatch(
         array $teamNames,
@@ -319,13 +354,14 @@ final class DemoDataStory extends Story
         ?UserEntity $correctedBy = null,
         ?array $correctedScores = null,
         array $players = [],
+        ?DateTimeImmutable $enteredAt = null,
     ): void {
         if (($correctedBy === null) !== ($correctedScores === null)) {
             throw new RuntimeException('A correction needs both who made it and the new scores.');
         }
 
         [$teamA, $teamB] = array_map(
-            static fn(string $name) => TeamEntityFactory::createOne(['name' => $name]),
+            static fn(string|TeamEntity $team) => $team instanceof TeamEntity ? $team : TeamEntityFactory::createOne(['name' => $team]),
             $teamNames,
         );
 
@@ -333,8 +369,9 @@ final class DemoDataStory extends Story
         // deltas shown on the match page scale with duration, so the E2E anchors
         // only stay deterministic if the duration is pinned too (1200 vs 1200
         // at factor 1 -> +25/−25 for the 7:2 win, ±0 for the 5:5 draw).
-        // Entered shortly after the match was played, like the random matches.
-        $enteredAt = $timestamp->modify('+2 hours');
+        // Entered shortly after the match was played, like the random matches,
+        // unless the caller pins a late entry.
+        $enteredAt ??= $timestamp->modify('+2 hours');
         $matchEntity = MatchEntityFactory::createOne([
             'timestamp' => $timestamp,
             'duration' => new DateInterval('PT30M'),
