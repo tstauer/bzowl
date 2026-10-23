@@ -192,3 +192,17 @@ The mockup's home page now shows what the app ships, not the old hero and widget
 | Why one current entry | A panel (two players, design, accessibility, league admin) agreed: players open the site to see whether their match is in, what their rating is, and what changed. One announcement they can read as written beats three cut-off teasers, and weeks-old posts must not push their team and the results down. |
 | Review | Four independent reviewers (a regular player, a new player, visual design, accessibility) compared the old home shots with the data proposal. All agreed on the rule above, one column, and no Online now or Top teams for now. Applied from single reviewers: headings in an entry move below its title (`#` → `<h4>`); "Browse teams" in the welcome; a long newest post in the demo data (list, heading, link), so the phone shot shows the length; the news form asks for an image description. |
 | In the app | `templates/pages/home/_news_strip.html.twig`, `src/Service/HomePageService.php` (`keepFresh()`, `shiftHeadings()`), `.news-entry` in `assets/styles/pages/home.scss` and `themes/_daylight.scss`; rule in `docs/design/daylight.md`, "Home page". |
+
+## Last matches on phones (2026-10-23)
+
+A fix for the rating ledger ("Last 3 matches played" in "Your team", and the same table in
+the team page's rating card) at 320 px.
+
+| Point | Decision |
+|---|---|
+| Problem | The "Change" and "Rating after" headers do not wrap, so they took 83 and 116 px. The match column was squeezed to a few letters ("agains t", "Dibbe rt"), and the table was 271 px wide in a 252 px box (home) and a 220 px box (team page), which cut off "Rating after". |
+| Stacked rows below 24rem | Each match takes the full width; its change and rating sit on a line below, under their headers. The rows share the table's columns (subgrid), so the numbers line up at any header length or text size. From 24rem nothing changes: the 768 and 1280 px shots are pixel-identical to before. |
+| Why 24rem, not 30rem | 30rem would mean one layout fewer, but it would also change boxes from 384 to 480 px wide, which already fit. |
+| Rejected | Three columns with smaller, wrapping headers and less padding: still 5 px too wide on the team page at 320 px, and 89 px too wide with a long one-word team name. Scrolling the table sideways: worse on a phone. |
+| Review | An independent frontend reviewer approved with changes: subgrid instead of fixed 4.5rem number columns, no doubled line under the header, "Not rated" checked at 200% text. Open: check with VoiceOver in Safari that it is still read as a table. |
+| In the app | `@container (width < 24rem)` for `.ledger` in `assets/styles/pages/home.scss`; rule in `docs/design/daylight.md`, "Home page"; checked by `tests/e2e/home.spec.ts` at 320 px. |
