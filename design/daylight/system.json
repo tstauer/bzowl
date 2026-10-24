@@ -32,8 +32,9 @@
     {"token": "--c-sky", "name": "Sky", "hex": "#e6eaff", "role": "Selection, info notice"},
     {"token": "--c-control", "name": "Control", "hex": "#6b7190", "role": "Form borders"},
     {"token": "--c-danger", "name": "Signal red", "hex": "#c42b2b", "role": "Error, delete"},
-    {"token": "--c-success", "name": "Leaf green", "hex": "#137a3a", "role": "Success notice, presence, and rating gains (always with ↑ and +)"},
-    {"token": "--c-fall", "name": "Plum", "hex": "#8e2c74", "role": "Rating falls, always with ↓ and −; red stays for errors and delete"}
+    {"token": "--c-success", "name": "Leaf green", "hex": "#137a3a", "role": "Success notice, presence, rating gains (always with ↑ and +), and the won slice of the record pie"},
+    {"token": "--c-fall", "name": "Plum", "hex": "#8e2c74", "role": "Rating falls (always with ↓ and −) and the lost slice of the record pie; red stays for errors and delete"},
+    {"token": "--c-draw", "name": "Draw slate", "hex": "#8a8fa8", "role": "The drawn slice of the record pie; a cool grey, because a warm grey looks like the green to red-green colour vision deficiency"}
   ],
   "contrast": [
     ["--c-ink", "--c-page", "Body text on the page", "text"],
@@ -47,6 +48,9 @@
     ["--c-success", "--c-sky", "Rating gain on the hover tint", "text"],
     ["--c-fall", "--c-surface", "Rating fall on white", "text"],
     ["--c-fall", "--c-sky", "Rating fall on the hover tint", "text"],
+    ["--c-success", "--c-surface", "Won slice of the record pie on white", "ui"],
+    ["--c-draw", "--c-surface", "Drawn slice of the record pie on white", "ui"],
+    ["--c-fall", "--c-surface", "Lost slice of the record pie on white", "ui"],
     ["--c-tangerine", "--c-blue", "Login button in the header band (edge)", "ui"],
     ["--c-tangerine-edge", "--c-surface", "Edge of tangerine buttons on white", "ui"],
     ["--c-control", "--c-surface", "Form borders", "ui"],

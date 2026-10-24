@@ -192,3 +192,16 @@ The mockup's home page now shows what the app ships, not the old hero and widget
 | Why one current entry | A panel (two players, design, accessibility, league admin) agreed: players open the site to see whether their match is in, what their rating is, and what changed. One announcement they can read as written beats three cut-off teasers, and weeks-old posts must not push their team and the results down. |
 | Review | Four independent reviewers (a regular player, a new player, visual design, accessibility) compared the old home shots with the data proposal. All agreed on the rule above, one column, and no Online now or Top teams for now. Applied from single reviewers: headings in an entry move below its title (`#` → `<h4>`); "Browse teams" in the welcome; a long newest post in the demo data (list, heading, link), so the phone shot shows the length; the news form asks for an image description. |
 | In the app | `templates/pages/home/_news_strip.html.twig`, `src/Service/HomePageService.php` (`keepFresh()`, `shiftHeadings()`), `.news-entry` in `assets/styles/pages/home.scss` and `themes/_daylight.scss`; rule in `docs/design/daylight.md`, "Home page". |
+
+## Team record: the pie (2026-10-24)
+
+| Point | Decision |
+|---|---|
+| What | Won, drawn, and lost of a team's official two-team matches as a pie, in the team page's Statistics card and in "Your team". New example page `team` (head, About, Statistics); the specimen shows four sample records under "Record pie". |
+| Shape | A plain pie, 5.5rem, above the numbers in a narrow box and beside them from 22rem. Rejected: a ring with the total in the middle (it repeats "Official matches", and a small share reads better as a wedge than as a short arc); "always beside" (the labels wrap at 320 px). |
+| Share | Always shown, under each number. Rejected: the share only on highlight, with the labels as buttons and a live region: three tab stops per card and an announcement for a number the page can simply print. |
+| Colours | Won leaf green, lost plum (the rating gain and fall), drawn the new draw slate `#8a8fa8`. Warm greys failed: for deuteranopia they look like the green. All 12 app themes have their own three colours, checked for 3:1 on the card and a CIEDE2000 distance of at least 20 between slices for normal vision and simulated protan, deutan, and tritan vision (`var/mockups/record-pie/palette.py`). |
+| JavaScript | Only an extra: pointing at or tapping a slice or a number links them, and the pie draws in once (each slice grows from its start), never with reduced motion. |
+| Review | Three independent reviewers (UI designer, Symfony engineer, frontend developer), three rounds; all approved. The user signed off on 2026-10-24. Gallery and shots: `var/mockups/record-pie/`. |
+| In the app | Rule in `docs/design/daylight.md`, "Record pie". |
+

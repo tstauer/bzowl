@@ -154,6 +154,22 @@ YOUR_TEAM = {
     ],
 }
 
+# Team page of Treutel-Olson (templates/pages/team/show.html.twig): the same
+# record as "Your team", plus the facts of the About card.
+TEAM_PAGE = {
+    'captain': 'candido.herzog', 'founded': '12 Mar 2019', 'members': 4,
+    'joining': 'By invitation', 'activity': 4.20, 'last_match': '27 Sep',
+    'not_counted': '27 Sep, 3 teams',
+}
+
+# Record pie samples for the specimen: (won, drawn, lost, label)
+RECORD_SAMPLES = [
+    (55, 8, 38, 'A long history'),
+    (3, 0, 1, 'No draw: the swatch stays, 0%'),
+    (1, 0, 0, 'One outcome: a whole circle, no separators'),
+    (0, 0, 0, 'Nothing counted: no pie'),
+]
+
 # Inbox for persona "player": (from, subject, snippet, when, unread, to_team)
 INBOX = [
     ('Løkke', 'Re: Rematch', 'Good game on Saturday! Same map next week, 30 minutes, and we bring…', '2 h ago', True, None),

@@ -336,6 +336,59 @@ def shift_headings(body: str, title_level: int) -> str:
     return re.sub(r'<(/?)h([1-6])(?=[\s>/])', lambda m: f'<{m[1]}h{min(6, int(m[2]) + title_level)}', body)
 
 
+def record_slices(won: int, drawn: int, lost: int) -> list[dict]:
+    """The slices of the record pie, as TeamRecordViewData::slices() builds
+    them: on a circle of length 100 (SVG pathLength), won, drawn, lost from
+    12 o'clock. Ends come from running totals, so the last one ends at 100."""
+    total = won + drawn + lost
+    out, cum = [], 0
+    for outcome, count in (('won', won), ('drawn', drawn), ('lost', lost)):
+        if count == 0:
+            continue
+        offset = round(100 * cum / total, 2)
+        cum += count
+        share = round(round(100 * cum / total, 2) - offset, 2)
+        out.append({'outcome': outcome, 'offset': offset, 'share': share,
+                    'gap': 0 if share >= 100 else 100, 'angle': round(offset * 3.6, 2),
+                    'fraction': count / total})
+    return out
+
+
+def record_block(won: int, drawn: int, lost: int, note: str = '') -> str:
+    """The team record (templates/components/team_record.html.twig): the
+    pie, then Won, Drawn, Lost with their share, and Official matches."""
+    total = won + drawn + lost
+    slices = record_slices(won, drawn, lost)
+    circles = ''.join(
+        f'<circle class="record-pie__slice record-pie__slice--{x["outcome"]}" cx="16" cy="16" r="8" pathLength="100"'
+        f' stroke-dasharray="{x["share"]:g} {x["gap"]}" stroke-dashoffset="-{x["offset"]:g}" transform="rotate(-90 16 16)"></circle>'
+        for x in slices)
+    gaps = '' if len(slices) < 2 else ''.join(
+        f'<line class="record-pie__gap" x1="16" y1="16" x2="16" y2="-0.5" transform="rotate({x["angle"]:g} 16 16)"></line>'
+        for x in slices)
+    pie = (f'<svg class="record-pie" viewBox="0 0 32 32" width="88" height="88" aria-hidden="true" focusable="false">{circles}{gaps}</svg>'
+           if total else '')
+    share = {x['outcome']: x['fraction'] for x in slices}
+
+    def item(outcome: str, label: str, count: int) -> str:
+        if not total:
+            return f'<div class="stats__item"><dt>{label}</dt><dd class="stats__num">{count}</dd></div>'
+        return (f'<div class="stats__item" data-outcome="{outcome}"><dt><span class="stats__swatch stats__swatch--{outcome}" aria-hidden="true"></span>'
+                f'<span>{label}</span></dt><dd class="stats__num"><span class="stats__count">{count}</span>'
+                f'<span class="stats__share">{round(100 * share.get(outcome, 0))}%</span></dd></div>')
+
+    numbers = f'''<dl class="stats">
+        {item("won", "Won", won)}
+        {item("drawn", "Drawn", drawn)}
+        {item("lost", "Lost", lost)}
+        <div class="stats__item stats__item--total"><dt>Official matches</dt><dd class="stats__num">{total}</dd></div>
+      </dl>'''
+    foot = f'<p class="stats__note">Official matches between two teams, the ones that move the rating.{(" Not counted: " + e(note) + ".") if note else ""}</p>'
+    if not total:
+        return numbers + foot
+    return f'<div class="record"><div class="record__layout">{pie}{numbers}</div></div>{foot}'
+
+
 def your_team_block() -> str:
     """"Your team" as the lazy frame shows it for persona "player"
     (templates/pages/home/_your_team.html.twig), without the rating line."""
@@ -354,12 +407,7 @@ def your_team_block() -> str:
     return f'''<div class="your-team">
       <p class="your-team__head"><a class="your-team__name" href="#team">{e(y["team"])}</a> {rating_with_rank(y["rating"])}
         <span class="your-team__rank">{ORDINAL.get(y["rank"], f'{y["rank"]}th')} of {ranked}</span></p>
-      <dl class="stats">
-        <div class="stats__item"><dt>Won</dt><dd class="stats__num">{y["won"]}</dd></div>
-        <div class="stats__item"><dt>Drawn</dt><dd class="stats__num">{y["drawn"]}</dd></div>
-        <div class="stats__item"><dt>Lost</dt><dd class="stats__num">{y["lost"]}</dd></div>
-        <div class="stats__item stats__item--total"><dt>Official matches</dt><dd class="stats__num">{y["won"] + y["drawn"] + y["lost"]}</dd></div>
-      </dl>
+      {record_block(y["won"], y["drawn"], y["lost"], d.TEAM_PAGE["not_counted"])}
       <div class="your-team__matches">
         <table class="ledger">
           <caption class="ledger__caption">Last {len(y["last"])} matches played</caption>
@@ -468,6 +516,34 @@ def page_teams(s):
 </details>
 <p class="page-foot"><a href="#deactivated">Show deactivated teams</a></p>'''
     return page(s, 'teams.html', 'Teams', body, active='teams')
+
+
+def page_team(s):
+    """The team page (templates/pages/team/show.html.twig), head, About, and
+    Statistics with the record pie; roster, matches, rating line, and
+    opponents are left out here."""
+    y, t = d.YOUR_TEAM, d.TEAM_PAGE
+    ranked = sum(1 for x in teams() if x[4])
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(y["team"])}</span></li></ol></nav>
+{page_head(e(y["team"]), lede=f'{rating_with_rank(y["rating"])} · rank {y["rank"]} of {ranked} · {t["members"]} members')}
+<div class="home-cols home-cols--two">
+  <section aria-labelledby="team-about-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-about-title">About</h2></header>
+    <dl class="facts">
+      <div class="facts__item"><dt>Captain</dt><dd><a href="players.html">{e(t["captain"])}</a></dd></div>
+      <div class="facts__item"><dt>Founded</dt><dd>{t["founded"]}</dd></div>
+      <div class="facts__item"><dt>Joining</dt><dd>{t["joining"]}</dd></div>
+      <div class="facts__item"><dt>Activity</dt><dd class="num">{t["activity"]:.2f}</dd></div>
+      <div class="facts__item"><dt>Last match</dt><dd>{t["last_match"]}</dd></div>
+    </dl>
+  </section>
+  <section aria-labelledby="team-stats-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
+    <div class="team-stats">{record_block(y["won"], y["drawn"], y["lost"], t["not_counted"])}</div>
+  </section>
+</div>'''
+    return page(s, 'team.html', y['team'], body, active='teams')
 
 
 def country(code: str) -> str:
@@ -1083,9 +1159,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page (about, statistics with the record pie)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
@@ -1183,6 +1259,9 @@ def specimen(s: dict) -> str:
 <div class="ds-row">{type_tag("official")} {type_tag("fun")} {delta(1246, 1260)} {delta(1258, 1244)} {delta(1200, 1200)} <span class="count">2</span> <span class="count count--neutral">8</span></div>
 <h3>{"Rank images" if "rank_images" in FEAT else "Rank badges"}</h3>
 <ul class="legend__list">{tiers}</ul>
+<h3>Record pie</h3>
+<p>Won, drawn, and lost of a team's official two-team matches. The numbers stay the words, the pie only reinforces them; every share stands under its number. No red: won and lost use the rating gain and fall colours.</p>
+<div class="ds-records">{"".join(f'<div class="ds-record"><p class="ds-type__label">{e(label)}</p>{record_block(w, dr, l)}</div>' for w, dr, l, label in d.RECORD_SAMPLES)}</div>
 <h3>Notices</h3>
 <div class="ds-stack">
   <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">Info</p><p>Season 12 starts on 3 October.</p></div></div>

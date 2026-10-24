@@ -39,6 +39,13 @@
     /* Rating falls: plum, not red. Red means delete or error only, and plum stays
      * apart from the green of a gain for red-green colour vision deficiency. */
     --c-fall: #8e2c74;
+    /* The record pie: won and lost are the rating gain and fall colours, drawn
+     * a cool grey; each slice reaches 3:1 on white and the three stay apart
+     * for colour vision deficiency (var/mockups/record-pie/palette.py). */
+    --c-draw: #8a8fa8;
+    --outcome-won: var(--c-success);
+    --outcome-drawn: var(--c-draw);
+    --outcome-lost: var(--c-fall);
 
     --c-text: var(--c-ink);
     --c-accent-strong: var(--c-blue);
@@ -456,7 +463,7 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .home-intro__text { font-size: 1.05rem; color: var(--c-muted); }
 .section-head__title { font-size: 1.4rem; }
 .section-head__more { font-weight: 700; font-size: var(--text-sm); }
-.news-entry, .your-team { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
+.news-entry, .your-team, .team-stats, .ds-record { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
 .news-entry__title { font-size: 1.25rem; }
 .news-entry__meta { font-size: var(--text-sm); color: var(--c-muted); }
 .news-entry__text { max-width: 65ch; line-height: 1.6; }
