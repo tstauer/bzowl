@@ -14,6 +14,10 @@
 .table-wrapper {
     container-type: inline-size;
     overflow-x: auto;
+    // Text for screen readers only is placed absolutely. Without a positioned
+    // wrapper it escapes the scroll box: a header at the far end of a wide
+    // table made the whole page scroll sideways on phones.
+    position: relative;
     margin-block-end: var(--space-6);
     border-radius: var(--radius-lg);
     border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
