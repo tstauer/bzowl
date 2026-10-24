@@ -350,7 +350,7 @@ legend { padding: 0; }
 .home-your-team, .home-results { min-width: 0; }
 .home-results__help { max-width: 60ch; margin-block-end: 0.75rem; }
 .your-team { container-type: inline-size; display: grid; gap: 0.75rem; }
-.team-stats, .ds-record { container-type: inline-size; display: grid; gap: 0.75rem; }
+.team-stats, .ds-record { container-type: inline-size; display: grid; gap: 0.75rem; align-content: start; }
 .ds-records { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
 .stats__note { max-width: 60ch; margin: 0; font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
 .your-team__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
@@ -376,6 +376,32 @@ legend { padding: 0; }
 .stats__swatch--drawn { background: var(--outcome-drawn); }
 .stats__swatch--lost { background: var(--outcome-lost); }
 @media (forced-colors: active) { .record-pie__gap { stroke: Canvas; } }
+/* The rating line (components/_rating-line.scss): two sizes in the HTML, the
+   box picks one; the dates keep clear of the 92 label units on the right. */
+.rline { container-type: inline-size; display: grid; gap: 0.5rem; margin: 1rem 0; }
+.rline__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; }
+.rline__title { font-weight: 700; }
+.rline__note, .rline__summary { font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
+.rline__summary { max-width: 65ch; margin: 0; }
+.rline__plot { max-width: 640px; }
+.rline__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rline__plot--wide { display: none; }
+@container (min-width: 30rem) { .rline__plot--narrow { display: none; } .rline__plot--wide { display: block; } }
+.rline__dates { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
+.rline__plot--narrow .rline__dates { padding-inline-end: calc(100% * 92 / 320); }
+.rline__plot--wide .rline__dates { padding-inline-end: calc(100% * 92 / 640); }
+.rline__area { fill-opacity: 0.22; }
+.rline__area--rise { fill: var(--c-success, currentColor); }
+.rline__area--fall { fill: var(--c-fall, currentColor); }
+.rline__base { stroke: currentColor; stroke-width: 1.5; }
+.rline__line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.rline__dot { fill: var(--c-surface, #fff); stroke: currentColor; stroke-width: 1.5; }
+.rline__now { fill: currentColor; stroke: var(--c-surface, #fff); stroke-width: 2; }
+.rline__label { font-size: 14px; fill: currentColor; }
+.rline__label--start { fill: var(--c-muted); }
+.rline__num, .rline__label--diff { font-variant-numeric: tabular-nums; font-weight: 700; }
+.rline__label--up { fill: var(--c-success, currentColor); }
+.rline__label--down { fill: var(--c-fall, currentColor); }
 .ledger { width: 100%; border-collapse: collapse; }
 .ledger th, .ledger td { padding: 0.5rem 0.4rem; vertical-align: baseline; text-align: start; }
 .ledger__caption { padding-block: 0.5rem; text-align: start; }

@@ -16,6 +16,8 @@ import json
 import re
 import shutil
 import sys
+from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -354,9 +356,10 @@ def record_slices(won: int, drawn: int, lost: int) -> list[dict]:
     return out
 
 
-def record_block(won: int, drawn: int, lost: int, note: str = '') -> str:
+def record_block(won: int, drawn: int, lost: int, note: str = '', pie: bool = True) -> str:
     """The team record (templates/components/team_record.html.twig): the
-    pie, then Won, Drawn, Lost with their share, and Official matches."""
+    pie, then Won, Drawn, Lost with their share, and Official matches.
+    Without the pie (home "Your team"), the numbers alone."""
     total = won + drawn + lost
     slices = record_slices(won, drawn, lost)
     circles = ''.join(
@@ -366,12 +369,12 @@ def record_block(won: int, drawn: int, lost: int, note: str = '') -> str:
     gaps = '' if len(slices) < 2 else ''.join(
         f'<line class="record-pie__gap" x1="16" y1="16" x2="16" y2="-0.5" transform="rotate({x["angle"]:g} 16 16)"></line>'
         for x in slices)
-    pie = (f'<svg class="record-pie" viewBox="0 0 32 32" width="88" height="88" aria-hidden="true" focusable="false">{circles}{gaps}</svg>'
+    pie_svg = (f'<svg class="record-pie" viewBox="0 0 32 32" width="88" height="88" aria-hidden="true" focusable="false">{circles}{gaps}</svg>'
            if total else '')
     share = {x['outcome']: x['fraction'] for x in slices}
 
     def item(outcome: str, label: str, count: int) -> str:
-        if not total:
+        if not total or not pie:
             return f'<div class="stats__item"><dt>{label}</dt><dd class="stats__num">{count}</dd></div>'
         return (f'<div class="stats__item" data-outcome="{outcome}"><dt><span class="stats__swatch stats__swatch--{outcome}" aria-hidden="true"></span>'
                 f'<span>{label}</span></dt><dd class="stats__num"><span class="stats__count">{count}</span>'
@@ -384,14 +387,119 @@ def record_block(won: int, drawn: int, lost: int, note: str = '') -> str:
         <div class="stats__item stats__item--total"><dt>Official matches</dt><dd class="stats__num">{total}</dd></div>
       </dl>'''
     foot = f'<p class="stats__note">Official matches between two teams, the ones that move the rating.{(" Not counted: " + e(note) + ".") if note else ""}</p>'
-    if not total:
+    if not total or not pie:
         return numbers + foot
-    return f'<div class="record"><div class="record__layout">{pie}{numbers}</div></div>{foot}'
+    return f'<div class="record"><div class="record__layout">{pie_svg}{numbers}</div></div>{foot}'
+
+
+def php_round(value: float) -> float:
+    """PHP 8.4's round() to one decimal: it rounds the shortest decimal form
+    of the float, halves away from zero (62.449999999999996 gives 62.4)."""
+    return float(Decimal(repr(value)).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP))
+
+
+def rating_line_geometry(start: int, steps: list[tuple[str, int]], width: int, height: int) -> dict:
+    """The geometry of src/Service/RatingLineBuilder.php, step for step, so
+    the reference draws the line the app draws."""
+    left, label_room, top, bottom_room, label_gap, min_span = 8.0, 92.0, 30.0, 28.0, 18.0, 100
+    ratings = [r for _, r in steps]
+    lo, hi = float(min(start, *ratings)), float(max(start, *ratings))
+    if hi - lo < min_span:
+        pad = (min_span - (hi - lo)) / 2
+        lo, hi = lo - pad, hi + pad
+    right, bottom, count = width - label_room, height - bottom_room, len(steps)
+
+    def x(i: int) -> float:
+        return php_round(left + i * (right - left) / count)
+
+    def y(rating: int) -> float:
+        return php_round(top + (hi - rating) / (hi - lo) * (bottom - top))
+
+    points = [(x(0), y(start))] + [(x(i + 1), y(r)) for i, r in enumerate(ratings)]
+    base_y, last = y(start), ratings[-1]
+    now = (x(count), y(last))
+    low_index = ratings.index(min(ratings))
+    low = (x(low_index + 1), y(ratings[low_index]), ratings[low_index]) \
+        if ratings[low_index] < start and low_index != count - 1 else None
+    diff_y, now_y, start_y = php_round(now[1] - 12), php_round(now[1] + 6), php_round(base_y + 5)
+    if abs(start_y - now_y) < label_gap or abs(start_y - diff_y) < label_gap:
+        start_y = php_round(now_y + label_gap) if base_y >= now[1] or diff_y - label_gap < 12 else php_round(diff_y - label_gap)
+    line = ' '.join(f'{px:.1f},{py:.1f}' for px, py in points)
+    return {'width': width, 'height': height, 'start': start, 'base_y': base_y, 'left': left, 'right': right,
+            'points': points, 'now': now, 'last': last, 'diff': last - start, 'low': low,
+            'lowest': int(min(start, *ratings)), 'first_date': steps[0][0], 'last_date': steps[-1][0],
+            'label_x': right + 10, 'diff_y': diff_y, 'now_y': now_y, 'start_y': start_y,
+            'area': f'M{points[0][0]:.1f},{base_y:.1f} L{line} L{now[0]:.1f},{base_y:.1f} Z'}
+
+
+def date_tag(day: str) -> str:
+    """A date as time_tag(…, 'short') prints it ("2 Aug 2026"), with its datetime."""
+    return f'<time datetime="{datetime.strptime(day, "%d %b %Y").date().isoformat()}">{day}</time>'
+
+
+def signed(change: int) -> str:
+    return f'+{change}' if change > 0 else f'−{abs(change)}' if change < 0 else '±0'
+
+
+def rating_line_svg(g: dict, uid: str) -> str:
+    """One size of the line, as the svg macro in _rating_line.html.twig draws it."""
+    w, h = g['width'], g['height']
+    arrow = '↑ ' if g['diff'] > 0 else '↓ ' if g['diff'] < 0 else ''
+    direction = 'up' if g['diff'] > 0 else 'down' if g['diff'] < 0 else 'zero'
+    pts = g['points']
+    dots = ''.join(f'<circle class="rline__dot" cx="{px:g}" cy="{py:g}" r="3.5"/>' for px, py in pts[1:-1]) \
+        if len(pts) - 1 <= 40 else ''
+    low = ''
+    if g['low']:
+        lx, ly, lr = g['low']
+        anchor = 'start' if lx < 24 else 'end' if lx > g['right'] - 24 else 'middle'
+        low = f'<text class="rline__label rline__label--down rline__num" x="{lx:g}" y="{ly + 20:g}" text-anchor="{anchor}">{lr}</text>'
+    return f'''<div class="rline__plot rline__plot--{"narrow" if w < 400 else "wide"}">
+    <svg class="rline__svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" aria-hidden="true" focusable="false">
+      <defs><clipPath id="{uid}-up"><rect x="0" y="0" width="{w}" height="{g["base_y"]:g}"/></clipPath>
+        <clipPath id="{uid}-down"><rect x="0" y="{g["base_y"]:g}" width="{w}" height="{h - g["base_y"]:g}"/></clipPath></defs>
+      <path class="rline__area rline__area--rise" clip-path="url(#{uid}-up)" d="{g["area"]}"/>
+      <path class="rline__area rline__area--fall" clip-path="url(#{uid}-down)" d="{g["area"]}"/>
+      <line class="rline__base" x1="{g["left"]:g}" y1="{g["base_y"]:g}" x2="{g["right"] + 4:g}" y2="{g["base_y"]:g}"/>
+      <polyline class="rline__line" points="{" ".join(f"{px:g},{py:g}" for px, py in pts)}"/>
+      {dots}<circle class="rline__now" cx="{g["now"][0]:g}" cy="{g["now"][1]:g}" r="6"/>
+      <text class="rline__label rline__label--diff rline__label--{direction}" x="{g["label_x"]:g}" y="{g["diff_y"]:g}">{arrow}{signed(g["diff"])}</text>
+      <text class="rline__label" x="{g["label_x"]:g}" y="{g["now_y"]:g}"><tspan class="rline__num">{g["last"]}</tspan> now</text>
+      <text class="rline__label rline__label--start" x="{g["label_x"]:g}" y="{g["start_y"]:g}"><tspan class="rline__num">{g["start"]}</tspan> start</text>
+      {low}
+    </svg>
+    <p class="rline__dates"><span>{date_tag(g["first_date"])}</span><span>{date_tag(g["last_date"])}</span></p>
+  </div>'''
+
+
+def rating_line_block(start: int, steps: list[tuple[str, int]], uid: str) -> str:
+    """The team's rating line (templates/pages/home/_rating_line.html.twig):
+    the sentence says it in words and is the text alternative; two sizes,
+    the box shows one."""
+    if len(steps) >= 2:
+        lowest = min(start, *(r for _, r in steps))
+        summary = (f'From {start} at the start to {steps[-1][1]} now ({signed(steps[-1][1] - start)}) '
+                   f'over {len(steps)} rated matches; the lowest was {lowest}.')
+        plots = (rating_line_svg(rating_line_geometry(start, steps, 320, 190), f'{uid}-n')
+                 + rating_line_svg(rating_line_geometry(start, steps, 640, 230), f'{uid}-w'))
+    elif steps:
+        summary = f'One rated match so far: from {start} at the start to {steps[0][1]} now ({signed(steps[0][1] - start)}).'
+        plots = ''
+    else:
+        summary = f'No rated match yet: the team stands at the start rating of {start}.'
+        plots = ''
+    return f'''<figure class="rline">
+    <figcaption class="rline__head"><span class="rline__title">Rating after each rated match</span>
+      {'<span class="rline__note">one step per match, in played order</span>' if plots else ''}</figcaption>
+    <p class="rline__summary">{summary}</p>
+    {plots}
+  </figure>'''
 
 
 def your_team_block() -> str:
     """"Your team" as the lazy frame shows it for persona "player"
-    (templates/pages/home/_your_team.html.twig), without the rating line."""
+    (templates/pages/home/_your_team.html.twig): the record as numbers, the
+    pie stays on the team page; then the rating line."""
     y = d.YOUR_TEAM
     ranked = sum(1 for t in teams() if t[4])
     rows = ''
@@ -407,7 +515,8 @@ def your_team_block() -> str:
     return f'''<div class="your-team">
       <p class="your-team__head"><a class="your-team__name" href="#team">{e(y["team"])}</a> {rating_with_rank(y["rating"])}
         <span class="your-team__rank">{ORDINAL.get(y["rank"], f'{y["rank"]}th')} of {ranked}</span></p>
-      {record_block(y["won"], y["drawn"], y["lost"], d.TEAM_PAGE["not_counted"])}
+      {record_block(y["won"], y["drawn"], y["lost"], d.TEAM_PAGE["not_counted"], pie=False)}
+      {rating_line_block(y["start"], y["history"], "rline-your-team")}
       <div class="your-team__matches">
         <table class="ledger">
           <caption class="ledger__caption">Last {len(y["last"])} matches played</caption>
@@ -1262,6 +1371,9 @@ def specimen(s: dict) -> str:
 <h3>Record pie</h3>
 <p>Won, drawn, and lost of a team's official two-team matches. The numbers stay the words, the pie only reinforces them; every share stands under its number. No red: won and lost use the rating gain and fall colours.</p>
 <div class="ds-records">{"".join(f'<div class="ds-record"><p class="ds-type__label">{e(label)}</p>{record_block(w, dr, l)}</div>' for w, dr, l, label in d.RECORD_SAMPLES)}</div>
+<h3>Rating line</h3>
+<p>How the rating moved: one step per rated match, in played order, against the start rating as the base line. Gains above it are tinted green, falls below it plum; the sentence says the same in words. The pie stays on the team page; on the home page the line follows the numbers.</p>
+<div class="ds-records">{"".join(f'<div class="ds-record"><p class="ds-type__label">{e(label)}</p>{rating_line_block(start, steps, f"rline-sample-{i}")}</div>' for i, (start, steps, label) in enumerate(d.RATING_LINE_SAMPLES))}</div>
 <h3>Notices</h3>
 <div class="ds-stack">
   <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">Info</p><p>Season 12 starts on 3 October.</p></div></div>

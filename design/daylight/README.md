@@ -218,3 +218,19 @@ the team page's rating card) at 320 px.
 | JavaScript | Only an extra: pointing at or tapping a slice or a number links them, and the pie draws in once (each slice grows from its start), never with reduced motion. |
 | Review | Three independent reviewers (UI designer, Symfony engineer, frontend developer), three rounds; all approved. The user signed off on 2026-10-24. Gallery and shots: `var/mockups/record-pie/`. |
 | In the app | Rule in `docs/design/daylight.md`, "Record pie". |
+
+## Home page: the rating line, not the pie (2026-10-24)
+
+| Point | Decision |
+|---|---|
+| What | "Your team" on the home page shows the rating line after the numbers; the pie stays on the team page. The user: the rating line matters much more there than the pie. |
+| Why the line was missing here | The mockup's "Your team" never had the rating line (since 2026-10-19), while the app always showed it. Now the mockup draws it with the app's geometry (`RatingLineBuilder`, ported to `rating_line_geometry()` in `_tools/build.py`). |
+| Numbers without the pie | Won, Drawn, Lost, and Official matches stay, without swatches and shares: both only make sense as the pie's legend. |
+| Specimen | New section "Rating line" with four samples: small changes (span at least 100 points), only falls, one rated match, none. |
+| Shots | Like the data proposal: also `mobile/<page>-320.png`, and `shots/axe.json` with axe-core results and horizontal overflow per page. |
+| Order | A: numbers, then the line, as the rules already said. Rejected B (the line first): it separates the note on what counts from the numbers, and the sentence says "over 8 rated matches" before the reader sees what 8 counts. |
+| Accessibility | The sentence is the line's text alternative, so the SVGs are `aria-hidden` (one was hidden by CSS anyway, the other repeated the sentence). With one rated match the note "one step per match" goes, since there is no line to read. |
+| Review | Three independent reviewers (UI designer, Symfony engineer, frontend developer); all approved with changes, two chose A. The user approved A on 2026-10-24. Gallery and shots: `var/mockups/home-rating-line/`. |
+| Open | The label size: the SVG scales with its box, so its 14 px labels render at about 11 px (320 px phone) to 18 px (1024 px). A separate next step, with its own test. |
+| In the app | `pie: false` for `templates/components/team_record.html.twig` in `templates/pages/home/_your_team.html.twig`; `templates/pages/home/_rating_line.html.twig`. |
+

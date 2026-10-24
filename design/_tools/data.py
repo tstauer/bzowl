@@ -152,7 +152,26 @@ YOUR_TEAM = {
         (20, 'Sat 26 Sep, 19:30 UTC', 'Won 5:3 against Leffler-Stark', 14, 1260),
         (15, 'Sat 19 Sep, 19:00 UTC', 'Won 4:2 against Kub-Rempel', 14, 1246),
     ],
+    # The rating line: the rating after each rated match, in played order
+    # (9 won, 2 drawn, 3 lost; the 3-team match on 27 Sep is not rated).
+    'start': 1200,
+    'history': [
+        ('2 Aug 2026', 1188), ('5 Aug 2026', 1176), ('9 Aug 2026', 1190), ('12 Aug 2026', 1189),
+        ('16 Aug 2026', 1201), ('19 Aug 2026', 1214), ('23 Aug 2026', 1203), ('29 Aug 2026', 1212),
+        ('2 Sep 2026', 1220), ('6 Sep 2026', 1219), ('9 Sep 2026', 1226), ('13 Sep 2026', 1232),
+        ('19 Sep 2026', 1246), ('26 Sep 2026', 1260),
+    ],
 }
+
+# Rating line samples for the specimen: (start, history, label)
+RATING_LINE_SAMPLES = [
+    (1200, [('3 Sep 2026', 1203), ('10 Sep 2026', 1200), ('17 Sep 2026', 1202)],
+     'Small changes: the span is at least 100 points'),
+    (1200, [('20 Sep 2026', 1188), ('27 Sep 2026', 1171), ('4 Oct 2026', 1159)],
+     'Only falls: the last point is the lowest, so no extra label'),
+    (1200, [('26 Sep 2026', 1214)], 'One rated match: the sentence alone'),
+    (1200, [], 'No rated match yet'),
+]
 
 # Team page of Treutel-Olson (templates/pages/team/show.html.twig): the same
 # record as "Your team", plus the facts of the About card.
