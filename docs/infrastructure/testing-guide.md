@@ -106,9 +106,11 @@ $repo->method('find')->willReturn($team);
 - Config: `playwright.config.ts`
 - Tests: `tests/e2e/`
 - Container: `bzowl-playwright`
-- Browsers: two Playwright projects.
+- Browsers: three Playwright projects.
   - `chromium` runs every spec.
-  - `firefox` runs `match_list.spec.ts`, `match_show.spec.ts`, and `theme_contrast.spec.ts`.
+  - `firefox` runs `match_list.spec.ts`, `match_show.spec.ts`, `theme_contrast.spec.ts`,
+    `rating_line.spec.ts`, `table_wrapper.spec.ts`, `table_scroll_region.spec.ts`, and
+    `min_width.spec.ts`.
     Firefox lays out tables and container queries differently in places: the match list
     showed a scrollbar and an overflowing rating cell only there, and Chromium-only tests
     stayed green.
@@ -117,6 +119,8 @@ $repo->method('find')->willReturn($team);
   - Headless Firefox in the container finds no pointing device and reports `(hover: none)`,
     so no hover style would apply. The project sets the pointer capabilities of a desktop
     with a mouse (`firefoxUserPrefs` in `playwright.config.ts`).
+  - `webkit` runs `table_scroll_region.spec.ts`: Safari does not make scroll boxes
+    keyboard-focusable on its own.
 
 ### Running E2E Tests
 
@@ -141,6 +145,10 @@ docker compose exec playwright npx playwright test --project=firefox
 Playwright tests live in `tests/e2e/` and use the `.spec.ts` extension. They run inside
 the Playwright Docker container, which connects to the Nginx container over
 `bzowl-net`.
+
+`tests/e2e/min_width.spec.ts` checks every page at the smallest width the site promises
+(20rem, see [design/daylight.md](../design/daylight.md)): 320 px at the default text size
+and 640 px at 200 % text. A new page goes into its `PAGES` list.
 
 ### Logging In for E2E Tests
 

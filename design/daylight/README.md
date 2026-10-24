@@ -257,3 +257,13 @@ the team page's rating card) at 320 px.
 | This mockup | The specimen shows "Wide table": the opponents table in a narrow box, at rest with the shadow at the end and reached with Tab. The frame's padding moves to the table there, because a sticky strip stops at the padding (the app's frame has none). |
 | In the app | Rule in `docs/design/daylight.md`, "Wide tables". |
 
+
+## Smallest width: 20rem (2026-10-25)
+
+| Point | Decision |
+|---|---|
+| What | Every page fits 20rem without scrolling sideways: 320 px at the default text size, more with larger text. Below it, no promise. |
+| Why | Narrow widths come mostly from enlarging: a 360 px phone at 150 % zoom has 240 CSS px, a desktop at 400 % has 320 (WCAG 2.2, 1.4.10 Reflow). 20rem is the common 320 px and also covers a larger default font. |
+| Rejected | A fixed `min-width` (zoomed phones would scroll sideways); rewriting the viewport by script (undoes the user's zoom); 320 px alone (misses a larger default font); a lower floor such as 240 px (the theme switcher and the Login button would need changes). |
+| Review | Three independent frontend reviewers (accessibility, CSS architecture, devices and design systems); the user first chose 320 px and then left 320 px or 20rem to me on 2026-10-25. All pages met it already. |
+| In the app | Rule in `docs/design/daylight.md`; checked on every page by `tests/e2e/min_width.spec.ts`. |

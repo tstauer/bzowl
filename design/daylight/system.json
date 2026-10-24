@@ -18,7 +18,8 @@
     "<strong>Legibility before style.</strong> At least 17 px text, 1.6 line height, 48 px touch targets, mono digits for every number that gets compared. Dates always day first: “Sat, 26 Sep 2026”, short “26 Sep”.",
     "<strong>Status speaks in words.</strong> Unread says “New”, the winner says “Winner”, errors name the field and the fix. Icons and colour only reinforce.",
     "<strong>Cards only for things.</strong> A match, a message, a widget may be a card. Lists and tables are lists and tables: one surface with rows in it.",
-    "<strong>Tints only for status.</strong> Light background tints are only for notices (info, success, warning, error) and selection, never for decoration."
+    "<strong>Tints only for status.</strong> Light background tints are only for notices (info, success, warning, error) and selection, never for decoration.",
+    "<strong>Smallest width 20rem.</strong> Every page fits 320 px at the default text size, and more with larger text, without scrolling sideways; a wide table scrolls in its own box. No fixed minimum width: a narrower screen, such as a phone with zoom, gets the same layout."
   ],
   "palette": [
     {"token": "--c-blue", "name": "Ultramarine", "hex": "#2d3ec9", "role": "Header band, links, info"},

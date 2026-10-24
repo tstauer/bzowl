@@ -1,0 +1,159 @@
+import { test, expect, type Page } from '@playwright/test';
+import { loginAs } from './helpers/auth';
+
+// The smallest width the site promises is 20rem (docs/design/daylight.md):
+// 320 px at the default text size, more when the text is larger. From there
+// no page scrolls sideways as a whole; a wide table scrolls in its own
+// wrapper, which does not widen the page.
+//
+// Two cases, both exactly 20rem. The viewport breakpoints are in px and the
+// components' container queries in rem, so large text is where the two can
+// disagree. The text size is the browser's default font size, set through
+// Chromium's DevTools protocol, so Firefox runs the first case only.
+const CASES = [
+    { width: 320, text: 16 },
+    { width: 640, text: 32 },
+];
+
+// Every page a visitor can open, with the persona that may see it. New pages
+// belong here. Not covered: leaving a team and removing a member (no
+// read-only persona can open them) and editing a server (no fixture server).
+type Entry = { path: string; persona?: string; status?: number };
+
+const PAGES: Entry[] = [
+    { path: '/' },
+    { path: '/matches' },
+    { path: '/matches/{match}/show' },
+    { path: '/news' },
+    { path: '/news/{news}' },
+    { path: '/seasons' },
+    { path: '/seasons/{season}' },
+    { path: '/teams' },
+    { path: '/teams/{team}/show' },
+    { path: '/users' },
+    { path: '/users/{user}/show' },
+    { path: '/no-such-page', status: 404 },
+
+    // The lazy "Your team" on home and the team actions on the team page.
+    { path: '/', persona: 'captain1' },
+    { path: '/teams/{team}/show', persona: 'captain1' },
+
+    { path: '/messages', persona: 'player1' },
+    { path: '/messages/folder/outbox', persona: 'player1' },
+    { path: '/messages/{message}/show', persona: 'player1' },
+    { path: '/messages/{message}/reply', persona: 'player1' },
+    { path: '/messages/{message}/delete', persona: 'player1' },
+    { path: '/messages/create', persona: 'player1' },
+
+    { path: '/matches/create', persona: 'admin1' },
+    { path: '/matches/{match}/edit', persona: 'admin1' },
+    { path: '/matches/{match}/delete', persona: 'admin1' },
+    { path: '/news/add', persona: 'admin1' },
+    { path: '/news/{news}/edit', persona: 'admin1' },
+    { path: '/news/{news}/delete', persona: 'admin1' },
+    { path: '/servers', persona: 'admin1' },
+    { path: '/servers/add', persona: 'admin1' },
+    { path: '/teams/create', persona: 'admin1' },
+    { path: '/teams/{team}/edit', persona: 'admin1' },
+    { path: '/teams/{team}/delete', persona: 'admin1' },
+    { path: '/teams/{team}/deactivate', persona: 'admin1' },
+    { path: '/teams/{team}/join', persona: 'admin1' },
+    { path: '/teams/invitations', persona: 'admin1' },
+    { path: '/teams/reactivate', persona: 'admin1' },
+    { path: '/users/{user}/edit', persona: 'admin1' },
+    { path: '/users/{user}/delete', persona: 'admin1' },
+];
+
+// Ids change with every fixture load, so they come from links. The named
+// objects belong to read-only personas, so no parallel spec deletes them
+// mid-run; only GET requests are made, nothing is submitted.
+const linkId = async (page: Page, from: string, href: RegExp, name?: string): Promise<string> => {
+    await page.goto(from);
+    const hrefs = name
+        ? [await page.getByRole('link', { name, exact: true }).first().getAttribute('href')]
+        : await page.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    const id = hrefs.map((h) => h?.match(href)?.[1]).find(Boolean);
+    expect(id, `a link like ${href} on ${from}`).toBeTruthy();
+    return id!;
+};
+
+const IDS: Record<string, (page: Page) => Promise<string>> = {
+    team: (page) => linkId(page, '/teams', /^\/teams\/(\d+)\/show$/, 'Captain Team'),
+    match: async (page) => linkId(page, `/teams/${await IDS.team(page)}/show`, /^\/matches\/(\d+)\/show$/),
+    news: (page) => linkId(page, '/news', /^\/news\/(\d+)$/, 'New season starting soon'),
+    season: (page) => linkId(page, '/seasons', /^\/seasons\/([^/]+)$/),
+    user: (page) => linkId(page, '/users', /^\/users\/(\d+)\/show$/, 'captain1'),
+    message: (page) => linkId(page, '/messages', /^\/messages\/(\d+)\/show$/),
+};
+
+const resolve = async (page: Page, path: string): Promise<string> => {
+    let resolved = path;
+    for (const [, key] of path.matchAll(/\{(\w+)\}/g)) {
+        resolved = resolved.replace(`{${key}}`, await IDS[key](page));
+    }
+    return resolved;
+};
+
+// How far the page reaches past the right edge, and the outermost elements
+// that do it (inside a scrolling or clipping box they do no harm).
+const overflow = (page: Page) => page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const by = document.documentElement.scrollWidth - width;
+    const culprits: string[] = [];
+    if (by > 0) {
+        const clipped = (el: Element): boolean => {
+            for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+                if (getComputedStyle(up).overflowX !== 'visible') return true;
+            }
+            return false;
+        };
+        for (const el of document.body.querySelectorAll('*')) {
+            const right = el.getBoundingClientRect().right;
+            const parentRight = el.parentElement!.getBoundingClientRect().right;
+            if (right > width + 1 && parentRight <= width + 1 && !clipped(el)) {
+                const name = el.id ? `#${el.id}` : (el.getAttribute('class') ?? '').trim().split(/\s+/)[0];
+                culprits.push(`${el.tagName.toLowerCase()}${name && !name.startsWith('#') ? '.' : ''}${name} (+${Math.round(right - width)} px)`);
+            }
+        }
+    }
+    return { by, culprits };
+});
+
+for (const { width, text } of CASES) {
+    test.describe(`${width} px wide, ${text} px text`, () => {
+        test.use({ viewport: { width, height: 800 } });
+
+        for (const entry of PAGES) {
+            test(`${entry.persona ?? 'anonymous'} ${entry.path}`, async ({ page, browserName }) => {
+                test.skip(text !== 16 && browserName !== 'chromium', 'the text size is set through Chromium only');
+
+                if (text !== 16) {
+                    const cdp = await page.context().newCDPSession(page);
+                    await cdp.send('Page.enable');
+                    await cdp.send('Page.setFontSizes', { fontSizes: { standard: text } });
+                }
+                if (entry.persona) {
+                    await loginAs(page, entry.persona);
+                }
+
+                const response = await page.goto(await resolve(page, entry.path));
+                expect(response?.status()).toBe(entry.status ?? 200);
+                await page.evaluate(() => document.fonts.ready);
+                const rootSize = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+                expect(rootSize, 'the text size took effect').toBe(`${text}px`);
+
+                // Lazy frames load when they come into view; show each one.
+                // By id: a loaded frame may no longer be marked lazy.
+                const lazy = await page.locator('turbo-frame[loading="lazy"]').evaluateAll((frames) => frames.map((f) => f.id));
+                for (const id of lazy) {
+                    const frame = page.locator(`turbo-frame#${id}`);
+                    await frame.scrollIntoViewIfNeeded();
+                    await expect(frame).toHaveAttribute('complete');
+                }
+
+                const { by, culprits } = await overflow(page);
+                expect(by, `the page scrolls sideways; sticking out: ${culprits.join(', ')}`).toBeLessThanOrEqual(0);
+            });
+        }
+    });
+}
