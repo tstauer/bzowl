@@ -36,6 +36,9 @@
     --table-bg: #2d2d2d;
     --table-border-color: #374151;
     --table-header-bg: #252525;
+    // The shadow at a wide table's sides (components/_tables.scss): the
+    // default shade disappears on the dark table.
+    --table-edge-shadow: rgb(0 0 0 / 0.5);
     --table-header-color: #f1f5f9;
     --table-row-hover-bg: #333333;
     --table-stripe-bg: #282828;

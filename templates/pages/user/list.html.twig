@@ -7,7 +7,7 @@
         {{ include('components/online_players.html.twig', {onlineUsers: onlineUsers}) }}
     {% endif %}
 
-    <div class="table-wrapper">
+    <div class="table-wrapper" data-controller="scroll-region">
         <table class="table table--responsive table--striped">
             <caption>{{ 'player.title.active'|trans }}</caption>
             <thead>

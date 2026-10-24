@@ -148,7 +148,7 @@
             <section class="card mt-6" aria-labelledby="team-roster-title">
                 <div class="card__header"><h2 class="card__title" id="team-roster-title">{{ 'team.title.roster'|trans({count: team.memberCount}) }}</h2></div>
                 <div class="card__body">
-                    <div class="table-wrapper">
+                    <div class="table-wrapper" data-controller="scroll-region">
                         <table class="table roster">
                             <caption class="team-page__sr">{{ 'team.label.roster_caption'|trans({team: team.name}) }}</caption>
                             <thead>
@@ -208,7 +208,7 @@
                     {% if teamPage.matches is empty %}
                         <p class="team-empty">{{ 'team.message.no_matches'|trans }}</p>
                     {% else %}
-                        <div class="table-wrapper team-matches">
+                        <div class="table-wrapper team-matches" data-controller="scroll-region">
                             <table class="table team-matches__table">
                                 <caption class="team-matches__caption">{{ 'team.help.matches'|trans }}</caption>
                                 <thead>
@@ -271,7 +271,7 @@
                 {% if teamPage.ledger is not empty %}
                     <details class="team-rating__details">
                         <summary>{{ 'team.action.show_ledger'|trans({count: teamPage.ledger|length}) }}</summary>
-                        <div class="table-wrapper">
+                        <div class="table-wrapper" data-controller="scroll-region">
                             {{ include('components/team_ledger.html.twig', {
                                 rows: teamPage.ledger,
                                 caption: 'team.label.ledger_caption'|trans({team: team.name}),
@@ -291,7 +291,7 @@
                     <p class="team-empty">{{ 'team.message.no_opponents'|trans }}</p>
                 {% else %}
                     {% set totals = teamPage.opponentTotals %}
-                    <div class="table-wrapper">
+                    <div class="table-wrapper" data-controller="scroll-region">
                         <table class="table team-opponents">
                             <caption class="team-page__sr">{{ 'team.label.opponents_caption'|trans({team: team.name}) }}</caption>
                             <thead>

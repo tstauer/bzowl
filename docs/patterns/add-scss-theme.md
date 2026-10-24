@@ -159,6 +159,13 @@ The record pie (`assets/styles/components/_record-pie.scss`) takes three tokens:
 - `tests/e2e/theme_contrast.spec.ts` pins every theme's three colours and checks 3:1 on
   the card. Add a new theme to its `outcomeColours` list.
 
+## Wide table edge shadow
+
+A table wider than its box shows a shadow at the side where more is hidden
+(`assets/styles/components/_tables.scss`). Its shade is `--table-edge-shadow`,
+default `rgb(0 0 0 / 0.16)`. A theme with a dark table sets it stronger (`dark`: 0.5),
+or the shadow disappears.
+
 ## Checklist
 
 - [ ] New case added to `ThemeEnum` with a kebab-case string value

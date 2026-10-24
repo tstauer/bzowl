@@ -15,6 +15,11 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Wide tables work by keyboard: a table wider than its box becomes a tab stop named by its
+  caption while it is wide, so the arrow keys scroll it, with the site's focus ring; a
+  shadow at a side shows where more of it is hidden. Tables that fit are no tab stop.
+  Confirmation pages give their tables a hidden caption. Safari needs this most: it does
+  not let Tab reach scroll boxes on its own.
 - Record pie on the team page's statistics: won, drawn, and lost of
   the official two-team matches as a pie beside the numbers, with each outcome's share
   under its count and a swatch as legend. Colours per theme (won and lost in the rating

@@ -17,7 +17,7 @@
            teamless players. Management actions (edit/deactivate/delete) live on the
            team detail page, reachable via the linked team name. #}
         {% set showActions = isTeamless and activeTeams|filter(t => t.isPubliclyJoinable)|length > 0 %}
-        <div class="table-wrapper">
+        <div class="table-wrapper" data-controller="scroll-region">
             <table class="table table--responsive table--striped">
                 <caption>{{ 'team.title.active'|trans }}</caption>
                 <thead>

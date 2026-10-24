@@ -214,6 +214,22 @@ carries the value; the image only helps scanning and is hidden from screen reade
   attributes (no inline style, CSP). Forced colours keep the slice colours; print keeps
   them too.
 
+## Wide tables
+
+- A table wider than its box scrolls sideways inside its frame, never up and down.
+- While it is wider (by more than a pixel), the frame is a tab stop named by the table's
+  caption (`role="region"`), so the arrow keys scroll it, also where rows have no links.
+  A table that fits is no tab stop. Every table in a frame has a caption, a hidden one
+  where the page heading already says what it shows.
+- The frame takes the same focus ring as links and buttons: it says "this box scrolls,
+  use the arrow keys". Keep it that ring; never a box-shadow (forced colours drop it).
+- A soft shadow at a side shows there is more of the table hidden there, at the end when
+  scrolled to the start, at both sides in between. Themes set its shade with
+  `--table-edge-shadow` (stronger on dark tables). No transition with reduced motion.
+- Why our own markup: browsers decide themselves whether Tab reaches a scroll box, and
+  none names it; Safari does not reach it at all. Details and sources:
+  `assets/controllers/scroll_region_controller.js`.
+
 ## Lazy parts
 
 - Only the parts that differ per viewer load on their own, in a lazy Turbo frame; the

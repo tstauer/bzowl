@@ -14,7 +14,7 @@
     {% if stats|length < 1 %}
         <p>{{ 'server.message.not_found'|trans }}</p>
     {% else %}
-        <div class="table-wrapper">
+        <div class="table-wrapper" data-controller="scroll-region">
             <table class="table table--responsive table--striped">
                 <caption>{{ 'server.title.active'|trans }}</caption>
                 <thead>

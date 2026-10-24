@@ -10,8 +10,9 @@
         <div class="card__body">
             <p class="mb-6">{{ 'team.message.join_confirm'|trans }}</p>
 
-            <div class="table-wrapper mb-6">
+            <div class="table-wrapper mb-6" data-controller="scroll-region">
                 <table class="table">
+                    <caption class="visually-hidden">{{ 'team.label.join_caption'|trans }}</caption>
                     <thead>
                     <tr>
                         <th>{{ 'common.label.name'|trans }}</th>

@@ -29,6 +29,65 @@
     // --table-shadow; otherwise the table inherits the card shadow.
     box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
 
+    // A wide table is a tab stop (scroll_region_controller.js): the same ring
+    // as links and buttons says "this box scrolls, use the arrow keys".
+    &[tabindex]:focus-visible {
+        outline: 2px solid var(--focus-color, var(--primary-color));
+        outline-offset: 2px;
+    }
+
+    // Edge shadows: while the table is wide (scroll_region_controller.js), a
+    // strip at each side shows there is more to scroll there. The strips
+    // stick to the box's sides over the table, so the frame and the focus
+    // ring stay untouched; the controller turns each side on.
+    &::before,
+    &::after {
+        opacity: 0;
+    }
+
+    &.is-wide {
+        display: flex;
+
+        > .table {
+            flex: 1 0 auto;
+        }
+
+        &::before,
+        &::after {
+            content: "";
+            flex: 0 0 1.5rem;
+            position: sticky;
+            z-index: 1;
+            pointer-events: none;
+            transition: opacity var(--transition-fast, 150ms) ease;
+        }
+
+        &::before {
+            order: -1;
+            inset-inline-start: 0;
+            margin-inline-end: -1.5rem;
+            background: linear-gradient(to right, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent);
+        }
+
+        &::after {
+            inset-inline-end: 0;
+            margin-inline-start: -1.5rem;
+            background: linear-gradient(to left, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent);
+        }
+    }
+
+    &.has-more-start::before,
+    &.has-more-end::after {
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &.is-wide::before,
+        &.is-wide::after {
+            transition: none;
+        }
+    }
+
     // Base (mobile): in stacked mode the rows are individual cards, so the
     // wrapper's card chrome (border/radius) would double-frame them — remove it.
     &:has(.table--responsive) {

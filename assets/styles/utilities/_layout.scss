@@ -157,3 +157,15 @@ main {
 // Width utilities
 .w-full { width: 100%; }
 .max-w-full { max-width: 100%; }
+
+// Text for screen readers only, e.g. a table caption whose heading is
+// already on the page. Its box must stay inside a positioned ancestor
+// (a table wrapper is one), or it can make the page scroll sideways.
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

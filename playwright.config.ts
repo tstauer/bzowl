@@ -30,7 +30,15 @@ export default defineConfig({
         // fine pointer (2) plus hover (4).
         launchOptions: { firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 } },
       },
-      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts', 'table_wrapper.spec.ts'],
+      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts', 'table_wrapper.spec.ts', 'table_scroll_region.spec.ts'],
+    },
+    // Safari does not make scroll boxes keyboard-focusable on its own (WebKit
+    // bug 277290), which is why wide tables get a tab stop of their own; the
+    // spec for it runs in WebKit too.
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: ['table_scroll_region.spec.ts'],
     },
   ],
 });

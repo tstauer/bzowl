@@ -365,5 +365,10 @@
     "team.state.invitations_error_title": "Could not load the invitations.",
     "team.state.invitations_error_text": "The rest of the page still works.",
     "team.state.invitations_offline": "The invitations will load when you are back online. The rest of the page still works.",
-    "team.label.share": "{share, number, percent}"
+    "team.label.share": "{share, number, percent}",
+    "team.label.join_caption": "The team you are about to join",
+    "team.label.leave_caption": "The team you are about to leave",
+    "team.label.delete_caption": "The team you are about to delete",
+    "team.label.deactivate_caption": "The team you are about to deactivate",
+    "server.label.delete_caption": "The server you are about to delete"
 }
