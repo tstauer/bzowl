@@ -53,8 +53,18 @@ final readonly class MatchViewData
      */
     public function daysEnteredLate(): ?int
     {
-        $end = $this->timestamp->add($this->duration);
-        $days = intdiv($this->createdAt->getTimestamp() - $end->getTimestamp(), 86400);
+        return self::lateDays($this->timestamp, $this->duration, $this->createdAt);
+    }
+
+    /**
+     * The same rule for any match, so the match list and the team page agree:
+     * full days from the end of the match to its entry, when more than
+     * LATE_ENTRY_DAYS; null otherwise.
+     */
+    public static function lateDays(DateTimeImmutable $timestamp, DateInterval $duration, DateTimeImmutable $createdAt): ?int
+    {
+        $end = $timestamp->add($duration);
+        $days = intdiv($createdAt->getTimestamp() - $end->getTimestamp(), 86400);
 
         return $days > self::LATE_ENTRY_DAYS ? $days : null;
     }

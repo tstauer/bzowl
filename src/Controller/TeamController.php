@@ -18,13 +18,16 @@ use App\Form\Type\TeamReactivateType;
 use App\Message\AcceptTeamInvitationMessage;
 use App\Message\DeclineTeamInvitationMessage;
 use App\Message\RevokeTeamInvitationMessage;
+use App\Enum\TeamMatchSortEnum;
 use App\Repository\TeamInvitationRepository;
+use App\Service\TeamFormService;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
@@ -33,6 +36,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class TeamController extends AbstractController
 {
+    /** The ids of the frames the per-viewer fragments answer (the frame contract). */
+    public const string ACTIONS_FRAME = 'team-actions';
+    public const string INVITATIONS_FRAME = 'team-invitations';
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly TeamService $teamService,
@@ -60,40 +67,108 @@ final class TeamController extends AbstractController
         ]);
     }
 
+    /**
+     * The team page is the same for every viewer: the actions and the pending
+     * invitations load in lazy frames (actions(), invitations()). The match
+     * list sorts and pages through query parameters, so it works without
+     * JavaScript too.
+     */
     #[Route('/teams/{id}/show', name: 'app_team_show')]
     #[IsGranted(PermissionEnum::TEAM_VIEW->value, subject: 'teamEntity')]
     public function show(
         TeamEntity $teamEntity,
+        TeamFormService $teamFormService,
+        #[MapQueryParameter] string $sort = TeamMatchSortEnum::NUMBER_DESC->value,
+        #[MapQueryParameter] int $page = 1,
     ): Response {
         if ($teamEntity->isDeactivated) {
             throw $this->createNotFoundException('Team not found.');
         }
 
-        $canInvite = $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $teamEntity);
-        $canJoin = $this->isGranted(PermissionEnum::TEAM_JOIN->value, $teamEntity);
-        $canLeave = $this->isGranted(PermissionEnum::TEAM_LEAVE->value, $teamEntity);
-        $team = $this->teamService->getViewData($teamEntity, true);
+        $teamPage = $teamFormService->getTeamPageViewData(
+            $teamEntity,
+            TeamMatchSortEnum::tryFrom($sort) ?? TeamMatchSortEnum::NUMBER_DESC,
+            $page,
+        );
+        if ($teamPage === null) {
+            throw $this->createNotFoundException(sprintf('Match list page %d does not exist.', $page));
+        }
 
-        // Show pending invitations to team members, owners, and admins
-        $pendingInvitations = [];
-        if ($this->isGranted(PermissionEnum::TEAM_INVITATION_VIEW->value, $teamEntity)) {
-            $pendingInvitations = $this->teamInvitationRepository->findPendingInvitationsForTeam($teamEntity);
+        return $this->render('pages/team/show.html.twig', [
+            'team' => $this->teamService->getViewData($teamEntity, true),
+            'teamPage' => $teamPage,
+            'actionsFrameId' => self::ACTIONS_FRAME,
+            'invitationsFrameId' => self::INVITATIONS_FRAME,
+        ]);
+    }
+
+    /**
+     * The viewer's actions on the team page, for the lazy frame in its head:
+     * join, leave, edit, message, and deactivate or delete. The root also
+     * says who the viewer is and whether they may remove members, so the
+     * page can mark "You" in the roster and show the Remove buttons
+     * (team_viewer_controller.js).
+     */
+    #[Route('/teams/{id}/actions', name: 'app_team_actions', methods: ['GET'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_VIEW->value, subject: 'teamEntity')]
+    public function actions(TeamEntity $teamEntity, #[CurrentUser] UserEntity $user): Response
+    {
+        if ($teamEntity->isDeactivated) {
+            throw $this->createNotFoundException('Team not found.');
         }
 
         // "Message the team" opens the form with this team already chosen;
         // a team without members would reach nobody.
-        $canMessage = $this->getUser() instanceof UserEntity
-            && !$teamEntity->members->isEmpty()
+        $canMessage = !$teamEntity->members->isEmpty()
             && $this->isGranted(PermissionEnum::MESSAGE_CREATE->value);
 
-        return $this->render('pages/team/show.html.twig', [
-            'team' => $team,
+        $response = $this->render('pages/team/_actions.html.twig', [
+            'frameId' => self::ACTIONS_FRAME,
+            'team' => $this->teamService->getViewData($teamEntity, false),
+            'viewerId' => $user->id,
+            'canJoin' => $this->isGranted(PermissionEnum::TEAM_JOIN->value, $teamEntity),
+            'canLeave' => $this->isGranted(PermissionEnum::TEAM_LEAVE->value, $teamEntity),
             'canMessage' => $canMessage,
-            'canJoin' => $canJoin,
-            'canLeave' => $canLeave,
-            'canInvite' => $canInvite,
-            'pendingInvitations' => $pendingInvitations,
+            // Only the captain is never removable: a team of one has no Remove column.
+            'canRemoveMembers' => $teamEntity->members->count() > 1
+                && $this->isGranted(PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value, $teamEntity),
         ]);
+
+        // Per viewer: never stored by a shared cache.
+        $response->setPrivate();
+
+        return $response;
+    }
+
+    /**
+     * The pending invitations of a team, for the lazy frame beside the
+     * statistics. Members, the captain, and admins see them; for anyone else
+     * the frame comes back empty and the section stays hidden.
+     */
+    #[Route('/teams/{id}/invitations', name: 'app_team_invitations', methods: ['GET'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_VIEW->value, subject: 'teamEntity')]
+    public function invitations(TeamEntity $teamEntity): Response
+    {
+        if ($teamEntity->isDeactivated) {
+            throw $this->createNotFoundException('Team not found.');
+        }
+
+        $canView = $this->isGranted(PermissionEnum::TEAM_INVITATION_VIEW->value, $teamEntity);
+
+        $response = $this->render('pages/team/_invitations.html.twig', [
+            'frameId' => self::INVITATIONS_FRAME,
+            'teamName' => $teamEntity->name,
+            'canView' => $canView,
+            'canRevoke' => $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $teamEntity),
+            'pendingInvitations' => $canView ? $this->teamInvitationRepository->findPendingInvitationsForTeam($teamEntity) : [],
+        ]);
+
+        // Per viewer: never stored by a shared cache.
+        $response->setPrivate();
+
+        return $response;
     }
 
     #[Route('/teams/create', name: 'app_team_create')]

@@ -61,7 +61,13 @@ final class TeamFormPageTest extends WebTestCase
         $crumb = $crawler->filter('nav.breadcrumb a');
         self::assertSame('/teams', $crumb->attr('href'));
         self::assertSame($team->name, $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
-        $primary = $crawler->filter('.card__header.has-page-actions .page-actions .btn--primary');
+        // The actions sit in the page head and load in a lazy frame.
+        $frame = $crawler->filter('.team-head.has-page-actions turbo-frame[loading="lazy"]');
+        self::assertSame(sprintf('/teams/%d/actions', $team->id), $frame->attr('src'));
+
+        $crawler = $this->client->request('GET', (string) $frame->attr('src'));
+        self::assertResponseIsSuccessful();
+        $primary = $crawler->filter('.page-actions .btn--primary');
         self::assertCount(1, $primary, 'one primary action per page');
         self::assertSame(sprintf('/teams/%d/join', $team->id), $primary->attr('href'));
         $edit = $crawler->filter(sprintf('.page-actions a[href="/teams/%d/edit"]', $team->id));

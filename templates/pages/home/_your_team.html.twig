@@ -6,16 +6,6 @@
 
     yourTeam: App\Dto\YourTeamViewData, or null for a player without a team
 #}
-{% macro signed(change) -%}
-    {{ change > 0 ? '+' ~ change : (change < 0 ? '−' ~ change|abs : '±0') }}
-{%- endmacro %}
-{% macro names(opponents) -%}
-    {%- for opponent in opponents -%}
-        {%- if not loop.first %}{{ loop.last ? ' ' ~ 'home.your_team.and'|trans ~ ' ' : ', ' }}{% endif -%}
-        <a href="{{ path('app_team_show', {id: opponent.id}) }}">{{ opponent.name }}</a>
-    {%- endfor -%}
-{%- endmacro %}
-{% import _self as ui %}
 {# target="_top": every link in the block opens a full page, not the frame. #}
 <turbo-frame id="{{ frameId }}" target="_top">
     {% if yourTeam is null %}
@@ -24,7 +14,6 @@
             <a class="btn btn--secondary" href="{{ path('app_team_list') }}">{{ 'home.action.find_team'|trans }}</a>
         </div>
     {% else %}
-        {% set record = yourTeam.record %}
         <div class="your-team" data-your-team-id="{{ yourTeam.teamId }}">
             <p class="your-team__head">
                 <a class="your-team__name" href="{{ path('app_team_show', {id: yourTeam.teamId}) }}">{{ yourTeam.teamName }}</a>
@@ -32,73 +21,16 @@
                 <span class="your-team__rank">{{ 'team.label.rank_of'|trans({rank: yourTeam.rank, count: yourTeam.rankedTeams}) }}</span>
             </p>
 
-            <dl class="stats">
-                <div class="stats__item"><dt>{{ 'team.label.won'|trans }}</dt><dd class="stats__num">{{ record.won }}</dd></div>
-                <div class="stats__item"><dt>{{ 'team.label.drawn'|trans }}</dt><dd class="stats__num">{{ record.drawn }}</dd></div>
-                <div class="stats__item"><dt>{{ 'team.label.lost'|trans }}</dt><dd class="stats__num">{{ record.lost }}</dd></div>
-                <div class="stats__item stats__item--total"><dt>{{ 'team.label.official_matches'|trans }}</dt><dd class="stats__num">{{ record.counted }}</dd></div>
-            </dl>
-            <p class="stats__note">
-                {{ 'team.help.counted'|trans }}
-                {% if record.notCountedTotal > 0 %}
-                    {% set items = [] %}
-                    {% for item in record.notCounted %}
-                        {% set date = time_tag(item.date, 'short') %}
-                        {% set items = items|merge([
-                            item.fun ? 'team.label.not_counted_fun'|trans({date: date})
-                            : (item.teamCount < 2 ? 'team.label.not_counted_single'|trans({date: date})
-                            : 'team.label.not_counted_teams'|trans({date: date, count: item.teamCount}))
-                        ]) %}
-                    {% endfor %}
-                    {% set more = record.notCountedTotal - record.notCounted|length %}
-                    {% if more > 0 %}{% set items = items|merge(['team.label.not_counted_more'|trans({count: more})]) %}{% endif %}
-                    {{ 'team.label.not_counted'|trans({list: items|join('; ')})|raw }}
-                {% endif %}
-            </p>
+            {{ include('components/team_record.html.twig', {record: yourTeam.record}, with_context = false) }}
 
             {{ include('pages/home/_rating_line.html.twig', {yourTeam: yourTeam}) }}
 
             {% if yourTeam.lastMatches is not empty %}
                 <div class="table-wrapper your-team__matches">
-                    <table class="table ledger">
-                        <caption class="ledger__caption">{{ 'home.title.last_matches'|trans({count: yourTeam.lastMatches|length}) }}</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col" class="ledger__date">{{ 'home.label.played'|trans }}</th>
-                                <th scope="col">{{ 'home.label.match'|trans }}</th>
-                                <th scope="col" class="ledger__change">{{ 'match.label.change'|trans }}</th>
-                                <th scope="col" class="ledger__after">{{ 'match.label.rating_after'|trans }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for row in yourTeam.lastMatches %}
-                                {% set score = row.otherScore is null ? '' : row.ownScore ~ ':' ~ row.otherScore %}
-                                <tr>
-                                    <td class="ledger__date"><a href="{{ path('app_match_show', {id: row.matchId}) }}">{{ time_tag(row.timestamp, 'datetime') }}</a></td>
-                                    <th scope="row" class="ledger__match">
-                                        {%- if row.outcome == 'single' -%}
-                                            {{ 'match.label.only_one_result'|trans }}
-                                        {%- elseif row.outcome == 'place' -%}
-                                            {{ ('home.your_team.place')|trans({place: row.place, count: row.teamCount, opponents: ui.names(row.opponents)})|raw }}
-                                        {%- else -%}
-                                            {{ ('home.your_team.' ~ row.outcome)|trans({score: score, opponent: ui.names(row.opponents)})|raw }}
-                                        {%- endif -%}
-                                        {%- if row.fun %} <span class="badge badge--info">{{ 'match.type.fun'|trans }}</span>{% endif -%}
-                                        {#- Narrow boxes drop the Played column; the date moves here. -#}
-                                        <a class="ledger__when" href="{{ path('app_match_show', {id: row.matchId}) }}">{{ time_tag(row.timestamp, 'datetime') }}</a>
-                                    </th>
-                                    {% if row.rated %}
-                                        {% set direction = row.change is null ? 'zero' : (row.change > 0 ? 'up' : (row.change < 0 ? 'down' : 'zero')) %}
-                                        <td class="ledger__change"><span class="rating-cell rating-cell--{{ direction }}"><span class="rating-change">{{ row.change is null ? '' : ui.signed(row.change) }}</span></span></td>
-                                        <td class="ledger__after">{{ row.ratingAfter }}</td>
-                                    {% else %}
-                                        <td class="ledger__change"><span class="ledger__none">{{ 'match.label.not_rated'|trans }}</span></td>
-                                        <td class="ledger__after"></td>
-                                    {% endif %}
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                    {{ include('components/team_ledger.html.twig', {
+                        rows: yourTeam.lastMatches,
+                        caption: 'home.title.last_matches'|trans({count: yourTeam.lastMatches|length}),
+                    }, with_context = false) }}
                 </div>
             {% endif %}
 

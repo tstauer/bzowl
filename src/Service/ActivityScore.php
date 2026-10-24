@@ -14,13 +14,20 @@ use DateTimeImmutable;
  */
 final readonly class ActivityScore
 {
-    private const int BASELINE_MINUTES = 15;
+    /** Minutes of match time per point; the team page names it. */
+    public const int BASELINE_MINUTES = 15;
 
     /**
      * How far back "current" activity looks, for teams and players alike: long
      * enough to cover a quiet month, short enough that stopping shows soon.
      */
     public const string RECENT_WINDOW = 'P45D';
+
+    /** The length of RECENT_WINDOW in days, for the sentence that explains the number. */
+    public static function recentDays(): int
+    {
+        return (new DateInterval(self::RECENT_WINDOW))->d;
+    }
 
     public function recentSince(DateTimeImmutable $now): DateTimeImmutable
     {

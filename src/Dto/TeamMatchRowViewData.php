@@ -7,8 +7,9 @@ namespace App\Dto;
 use DateTimeImmutable;
 
 /**
- * One row of "Last 3 matches played", seen from one team: "Won 5:3 against
- * X" for two teams, "1st of 3 with …" for more.
+ * One match seen from one team: "Won 5:3 against X" for two teams, "1st of
+ * 3 with …" for more. Used by "Last 3 matches played" on the home page and
+ * by the match list, the ledger, and the opponents on the team page.
  */
 final readonly class TeamMatchRowViewData
 {
@@ -24,6 +25,9 @@ final readonly class TeamMatchRowViewData
      * @param list<array{id: int, name: string}> $opponents the other teams, in recorded order
      * @param int|null $change the rating change; null when the match was not rated
      * @param int|null $ratingAfter the rating after the match; null when it was not rated
+     * @param ParticipantViewData|null $enteredBy who entered the match; null where a list does not show it
+     * @param DateTimeImmutable|null $enteredAt when the match was entered; null like $enteredBy
+     * @param int|null $daysEnteredLate days from the end of the match to its entry, when it was entered late (MatchViewData::lateDays)
      */
     public function __construct(
         public int $matchId,
@@ -37,6 +41,9 @@ final readonly class TeamMatchRowViewData
         public bool $fun,
         public ?int $change,
         public ?int $ratingAfter,
+        public ?ParticipantViewData $enteredBy = null,
+        public ?DateTimeImmutable $enteredAt = null,
+        public ?int $daysEnteredLate = null,
     ) {
     }
 

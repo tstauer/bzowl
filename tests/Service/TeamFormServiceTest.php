@@ -10,6 +10,7 @@ use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
 use App\Service\EloCalculator;
@@ -184,6 +185,7 @@ final class TeamFormServiceTest extends TestCase
             $teams,
             new EloCalculator(new EloParameters()),
             new RatingLineBuilder(),
+            $this->createStub(MatchParticipationRepository::class),
         );
     }
 

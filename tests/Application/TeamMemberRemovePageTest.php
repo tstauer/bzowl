@@ -57,9 +57,11 @@ final class TeamMemberRemovePageTest extends WebTestCase
     }
 
     /**
-     * The roster is a table like the legacy one (name, country, role, last
-     * login); only the captain gets the actions column, and each remove
-     * button names its member for screen readers.
+     * The roster is a table of callsign, country, rating, and last login,
+     * the same for every viewer. The Remove column is there but hidden; the
+     * actions frame says whether this viewer may use it
+     * (team_viewer_controller.js). Each remove button names its member for
+     * screen readers.
      */
     public function testRosterIsATableWithNamedRemoveActions(): void
     {
@@ -75,11 +77,12 @@ final class TeamMemberRemovePageTest extends WebTestCase
         $roster = $crawler->filter('table.roster');
         self::assertCount(1, $roster);
         self::assertSame(
-            ['Name', 'Country', 'Role', 'Last Login', 'Actions'],
+            ['Callsign', 'Country', 'Rating', 'Last Login', 'Actions'],
             $roster->filter('thead th')->each(static fn($th): string => trim($th->text())),
         );
+        self::assertNotNull($roster->filter('thead th.roster__action')->attr('hidden'), 'hidden until the actions frame allows it');
         foreach ($roster->filter('tbody tr') as $row) {
-            self::assertSame(5, $row->getElementsByTagName('td')->length, 'every row has one cell per column');
+            self::assertSame(4, $row->getElementsByTagName('td')->length, 'every row has one cell per column besides the name');
         }
         $captainRow = $roster->filter('tbody tr')->reduce(static fn($row): bool => str_contains($row->text(), 'teamleader1'));
         self::assertStringContainsString('Captain', $captainRow->text());
@@ -87,6 +90,10 @@ final class TeamMemberRemovePageTest extends WebTestCase
         $removeLink = $roster->filter(sprintf('a[href="%s"]', $this->removePath($team, $member)));
         self::assertSame('Remove player2 from team', $removeLink->attr('aria-label'));
         self::assertSame('Remove from team', trim($removeLink->text()));
+
+        $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
+        self::assertResponseIsSuccessful();
+        self::assertSame('1', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
     }
 
     public function testRosterHasNoActionsColumnForPlainMembers(): void
@@ -97,13 +104,10 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         $this->logInAsFixturePersona('player2');
 
-        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+        $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
 
         self::assertResponseIsSuccessful();
-        self::assertSame(
-            ['Name', 'Country', 'Role', 'Last Login'],
-            $crawler->filter('table.roster thead th')->each(static fn($th): string => trim($th->text())),
-        );
+        self::assertSame('0', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
     }
 
     public function testRosterHasNoActionsColumnWithoutRemovableMembers(): void
@@ -112,13 +116,10 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         $this->logInAsFixturePersona('teamleader1');
 
-        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+        $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
 
         self::assertResponseIsSuccessful();
-        self::assertSame(
-            ['Name', 'Country', 'Role', 'Last Login'],
-            $crawler->filter('table.roster thead th')->each(static fn($th): string => trim($th->text())),
-        );
+        self::assertSame('0', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
     }
 
     public function testCaptainRemovesMemberAndMemberIsNotified(): void
@@ -154,9 +155,9 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         $this->logInAsFixturePersona('player1');
 
-        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+        $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter(sprintf('a[href="%s"]', $this->removePath($team, $member))));
+        self::assertSame('0', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
 
         $this->client->request('GET', $this->removePath($team, $member));
         self::assertResponseStatusCodeSame(403);

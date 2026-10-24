@@ -170,19 +170,21 @@ class MatchResultRepository extends ServiceEntityRepository
 
     /**
      * Every result of one team, in played order (kickoff, then recording
-     * order), for the home page's "Your team". Each result's match comes with
-     * all of its results and their teams in the same query, so the opponents
-     * and the team count are read without one query per match.
+     * order), for the home page's "Your team" and the team page. Each
+     * result's match comes with all of its results and their teams, and with
+     * who entered it, in the same query, so the opponents, the team count,
+     * and the entry are read without one query per match.
      *
      * @return list<MatchResultEntity>
      */
     public function findTeamHistory(int $teamId): array
     {
         return $this->createQueryBuilder('r')
-            ->addSelect('m', 'mr', 'mt')
+            ->addSelect('m', 'mr', 'mt', 'cb')
             ->join('r.match', 'm')
             ->join('m.results', 'mr')
             ->join('mr.team', 'mt')
+            ->join('m.createdBy', 'cb')
             ->where('r.team = :team')
             ->setParameter('team', $teamId)
             ->orderBy('m.timestamp', 'ASC')

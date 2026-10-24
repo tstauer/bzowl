@@ -1,0 +1,42 @@
+{#
+    The pending invitations of a team: the fragment the lazy frame
+    <turbo-frame id="team-invitations"> loads (TeamController::invitations).
+    Members, the captain, and admins see the list; for anyone else the root
+    says data-team-invitations="hidden" and team_viewer_controller.js keeps
+    the section hidden.
+
+    teamName, canView, canRevoke, pendingInvitations (list<TeamInvitationEntity>)
+#}
+{# target="_top": revoking and the player links open a full page, not the frame. #}
+<turbo-frame id="{{ frameId }}" target="_top">
+    {% if not canView %}
+        <div data-team-invitations="hidden"></div>
+    {% elseif pendingInvitations is empty %}
+        <p class="team-invitations__none" data-team-invitations="shown">{{ 'team.message.no_invitations'|trans }}</p>
+    {% else %}
+        <ul class="team-invitations" data-team-invitations="shown" aria-label="{{ 'team.label.invitations_to'|trans({team: teamName}) }}">
+            {% for invitation in pendingInvitations %}
+                <li class="team-invitations__item">
+                    <span class="team-invitations__text">
+                        <a class="team-invitations__name" href="{{ path('app_user_show', {id: invitation.invitedUser.id}) }}">{{ invitation.invitedUser.username }}</a>
+                        <span class="team-invitations__meta">
+                            {# |raw for the <time> tags; the name is escaped first. #}
+                            {{ 'team.label.invitation_meta'|trans({
+                                inviter: invitation.inviter.username|e,
+                                sent: time_tag(invitation.createdAt, 'datetime'),
+                                expires: time_tag(invitation.expiresAt, 'datetime'),
+                            })|raw }}
+                        </span>
+                    </span>
+                    {% if canRevoke %}
+                        <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('revoke' ~ invitation.id) }}">
+                            <button type="submit" class="btn btn--secondary btn--small"
+                                    aria-label="{{ 'team.action.revoke_invitation'|trans({username: invitation.invitedUser.username}) }}">{{ 'common.action.revoke'|trans }}</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</turbo-frame>

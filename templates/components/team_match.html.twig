@@ -1,0 +1,47 @@
+{#
+    Macros for one match seen from one team (App\Dto\TeamMatchRowViewData):
+    the home page's "Your team" and the team page use the same words and
+    numbers. Import with {% import 'components/team_match.html.twig' as team_match %}.
+#}
+
+{# A rating change with its sign: +14, −12 (a real minus), ±0. #}
+{% macro signed(change) -%}
+    {{ change > 0 ? '+' ~ change : (change < 0 ? '−' ~ change|abs : '±0') }}
+{%- endmacro %}
+
+{# "up", "down", or "zero": the colour and arrow of a change (components/_rating-cell.scss). #}
+{% macro direction(change) -%}
+    {{ change is null ? 'zero' : (change > 0 ? 'up' : (change < 0 ? 'down' : 'zero')) }}
+{%- endmacro %}
+
+{# The other teams as links: "A", "A and B", "A, B and C". #}
+{% macro names(opponents) -%}
+    {%- for opponent in opponents -%}
+        {%- if not loop.first %}{{ loop.last ? ' ' ~ 'home.your_team.and'|trans ~ ' ' : ', ' }}{% endif -%}
+        <a href="{{ path('app_team_show', {id: opponent.id}) }}">{{ opponent.name }}</a>
+    {%- endfor -%}
+{%- endmacro %}
+
+{# "Won 5:3 against X", "1st of 3 with X and Y", or the note for a lone result, with the fun badge. #}
+{% macro outcome(row) -%}
+    {%- import _self as self -%}
+    {%- set score = row.otherScore is null ? '' : row.ownScore ~ ':' ~ row.otherScore -%}
+    {%- if row.outcome == 'single' -%}
+        {{ 'match.label.only_one_result'|trans }}
+    {%- elseif row.outcome == 'place' -%}
+        {{ 'home.your_team.place'|trans({place: row.place, count: row.teamCount, opponents: self.names(row.opponents)})|raw }}
+    {%- else -%}
+        {{ ('home.your_team.' ~ row.outcome)|trans({score: score, opponent: self.names(row.opponents)})|raw }}
+    {%- endif -%}
+    {%- if row.fun %} <span class="badge badge--info">{{ 'match.type.fun'|trans }}</span>{% endif -%}
+{%- endmacro %}
+
+{# The rating change of a row as a coloured cell, or "Not rated". #}
+{% macro change(row) -%}
+    {%- import _self as self -%}
+    {%- if row.rated -%}
+        <span class="rating-cell rating-cell--{{ self.direction(row.change) }}"><span class="rating-change">{{ row.change is null ? '' : self.signed(row.change) }}</span></span>
+    {%- else -%}
+        <span class="ledger__none">{{ 'match.label.not_rated'|trans }}</span>
+    {%- endif -%}
+{%- endmacro %}

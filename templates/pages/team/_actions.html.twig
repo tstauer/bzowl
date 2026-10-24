@@ -1,0 +1,36 @@
+{#
+    The viewer's actions on the team page: the fragment the lazy frame
+    <turbo-frame id="team-actions"> loads (TeamController::actions). One
+    primary action: joining for outsiders, otherwise editing, otherwise
+    messaging the team. A team with matches can only be deactivated (its
+    results stay), one without can be deleted.
+
+    The root also says who the viewer is and whether they may remove members
+    (data-team-viewer-id, data-team-can-remove), so team_viewer_controller.js
+    can mark "You" in the roster and show the Remove buttons there.
+
+    team: App\Dto\TeamViewData (without roster), viewerId, canJoin, canLeave,
+    canMessage, canRemoveMembers
+#}
+{# target="_top": every link opens a full page, not the frame. #}
+<turbo-frame id="{{ frameId }}" target="_top">
+    <div class="page-actions" data-team-viewer-id="{{ viewerId }}" data-team-can-remove="{{ canRemoveMembers ? '1' : '0' }}">
+        {% if canJoin %}
+            <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">{{ 'team.action.join'|trans }}</a>
+        {% endif %}
+        {% if canLeave %}
+            <a class="btn btn--secondary" href="{{ path('app_team_leave', {id: team.id}) }}">{{ 'team.action.leave'|trans }}</a>
+        {% endif %}
+        {% if team.canEdit %}
+            <a class="btn {{ canJoin ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_team_edit', {id: team.id}) }}">{{ 'common.action.edit'|trans }}</a>
+        {% endif %}
+        {% if canMessage %}
+            <a class="btn {{ canJoin or team.canEdit ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_message_create', {team: team.id}) }}">{{ 'message.action.message_team'|trans }}</a>
+        {% endif %}
+        {% if team.hasMatches and team.canDeactivate %}
+            <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>
+        {% elseif not team.hasMatches and team.canDelete %}
+            {{ include('components/delete_button.html.twig', {url: path('app_team_delete', {id: team.id})}) }}
+        {% endif %}
+    </div>
+</turbo-frame>

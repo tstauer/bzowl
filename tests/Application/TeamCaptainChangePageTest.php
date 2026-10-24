@@ -72,7 +72,7 @@ final class TeamCaptainChangePageTest extends WebTestCase
         );
 
         // no longer captain, the previous captain can leave the team now
-        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
         self::assertCount(1, $crawler->filter(sprintf('a[href="/teams/%d/leave"]', $team->id)));
     }
 

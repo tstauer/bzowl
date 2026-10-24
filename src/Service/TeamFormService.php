@@ -4,19 +4,28 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Dto\MatchViewData;
+use App\Dto\PaginationViewData;
+use App\Dto\ParticipantViewData;
 use App\Dto\TeamMatchRowViewData;
+use App\Dto\TeamOpponentRecordViewData;
+use App\Dto\TeamPageViewData;
 use App\Dto\TeamRecordViewData;
 use App\Dto\YourTeamViewData;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\TeamMatchSortEnum;
+use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
 
 /**
- * The form of one team for the home page's "Your team": its rating and
- * place, its record, the rating line, and the last matches it played. One
- * query for the team's history, one for the league's current ratings.
+ * The form of one team: its rating and place, its record, the rating line,
+ * and its matches. The home page's "Your team" shows the last three; the
+ * team page adds the match list, the ledger, and the record against each
+ * opponent. One query for the team's history, one for the league's current
+ * ratings.
  *
  * The record counts only official matches between exactly two teams, the
  * ones that move the rating (MatchRatingService); the outcome follows
@@ -27,19 +36,78 @@ final readonly class TeamFormService
     /** Rows in "Last 3 matches played". */
     public const int LAST_MATCHES = 3;
 
+    /** Rows per page of the match list on the team page. */
+    public const int MATCHES_PER_PAGE = 10;
+
     public function __construct(
         private MatchResultRepository $matchResultRepository,
         private TeamRepository $teamRepository,
         private EloCalculator $eloCalculator,
         private RatingLineBuilder $ratingLineBuilder,
+        private MatchParticipationRepository $participationRepository,
         private MatchRanking $matchRanking = new MatchRanking(),
     ) {
     }
 
     public function getYourTeamViewData(TeamEntity $team): YourTeamViewData
     {
+        $history = $this->matchResultRepository->findTeamHistory((int) $team->id);
+
+        return $this->form($team, $history, self::LAST_MATCHES);
+    }
+
+    /**
+     * Everything the team page shows beyond the team itself. Null when $page
+     * is past the last page of the match list (an empty list has page 1).
+     */
+    public function getTeamPageViewData(TeamEntity $team, TeamMatchSortEnum $sort, int $page): ?TeamPageViewData
+    {
+        $history = $this->matchResultRepository->findTeamHistory((int) $team->id);
+
+        $pagination = new PaginationViewData($page, self::MATCHES_PER_PAGE, count($history));
+        if ($pagination->isOutOfRange()) {
+            return null;
+        }
+
+        // History comes in played order (oldest first), so the ledger and the
+        // "last" match per opponent read it backwards.
+        $rows = array_map(fn (MatchResultEntity $result): TeamMatchRowViewData => $this->toRow($result, true), $history);
+        $ledger = array_reverse($rows);
+
+        $listed = $rows;
+        usort($listed, static fn (TeamMatchRowViewData $a, TeamMatchRowViewData $b): int => match ($sort->column()) {
+            // Entry order is the match id; played order breaks ties by id, like the history.
+            'no' => $a->matchId <=> $b->matchId,
+            default => [$a->timestamp, $a->matchId] <=> [$b->timestamp, $b->matchId],
+        });
+        if ($sort->isDescending()) {
+            $listed = array_reverse($listed);
+        }
+
+        [$opponents, $totals] = $this->opponents($history, $ledger);
+
+        return new TeamPageViewData(
+            form: $this->form($team, $history, 0),
+            foundedAt: $team->created,
+            lastPlayedAt: $ledger === [] ? null : $ledger[0]->timestamp,
+            memberRatings: $this->memberRatings($team),
+            matches: array_slice($listed, $pagination->offset(), $pagination->perPage),
+            pagination: $pagination,
+            sort: $sort,
+            ledger: $ledger,
+            opponents: $opponents,
+            opponentTotals: $totals,
+            activityDays: ActivityScore::recentDays(),
+            activityMinutes: ActivityScore::BASELINE_MINUTES,
+        );
+    }
+
+    /**
+     * @param list<MatchResultEntity> $history the team's results in played order
+     */
+    private function form(TeamEntity $team, array $history, int $lastMatches): YourTeamViewData
+    {
         $teamId = (int) $team->id;
-        $history = $this->matchResultRepository->findTeamHistory($teamId);
         $startRating = $this->eloCalculator->getDefaultRating();
 
         $won = $drawn = $lost = 0;
@@ -49,7 +117,7 @@ final readonly class TeamFormService
             $match = $result->match;
             $teamCount = $match->results->count();
 
-            if ($match->type === MatchTypeEnum::OFFICIAL && $teamCount === 2) {
+            if (self::isCounted($result)) {
                 match ($this->outcome($result)) {
                     TeamMatchRowViewData::OUTCOME_WON => $won++,
                     TeamMatchRowViewData::OUTCOME_DRAWN => $drawn++,
@@ -99,12 +167,91 @@ final readonly class TeamFormService
             ratingLineNarrow: $hasLine
                 ? $this->ratingLineBuilder->build($startRating, $steps, RatingLineBuilder::NARROW['width'], RatingLineBuilder::NARROW['height'])
                 : null,
-            lastMatches: array_map(
-                $this->toRow(...),
-                array_reverse(array_slice($history, -self::LAST_MATCHES)),
+            lastMatches: $lastMatches === 0 ? [] : array_map(
+                fn (MatchResultEntity $result): TeamMatchRowViewData => $this->toRow($result),
+                array_reverse(array_slice($history, -$lastMatches)),
             ),
             totalMatches: count($history),
         );
+    }
+
+    /**
+     * The record against each opponent over the matches the statistics count,
+     * and the sums over all of them. Most matches first, then by name, so the
+     * regular opponents lead.
+     *
+     * @param list<MatchResultEntity> $history played order
+     * @param list<TeamMatchRowViewData> $ledger the same matches as rows, most recently played first
+     *
+     * @return array{list<TeamOpponentRecordViewData>, TeamOpponentRecordViewData}
+     */
+    private function opponents(array $history, array $ledger): array
+    {
+        $counted = [];
+        foreach ($history as $result) {
+            if (self::isCounted($result)) {
+                $counted[(int) $result->match->id] = true;
+            }
+        }
+
+        $byTeam = [];
+        foreach ($ledger as $row) {
+            if (!isset($counted[$row->matchId])) {
+                continue;
+            }
+            $opponent = $row->opponents[0];
+            $entry = $byTeam[$opponent['id']] ?? ['name' => $opponent['name'], 'won' => 0, 'drawn' => 0, 'lost' => 0, 'change' => 0, 'last' => $row];
+            match ($row->outcome) {
+                TeamMatchRowViewData::OUTCOME_WON => $entry['won']++,
+                TeamMatchRowViewData::OUTCOME_DRAWN => $entry['drawn']++,
+                default => $entry['lost']++,
+            };
+            $entry['change'] += $row->change ?? 0;
+            $byTeam[$opponent['id']] = $entry;
+        }
+
+        $records = [];
+        foreach ($byTeam as $teamId => $entry) {
+            $records[] = new TeamOpponentRecordViewData($teamId, $entry['name'], $entry['won'], $entry['drawn'], $entry['lost'], $entry['change'], $entry['last']);
+        }
+        usort($records, static fn (TeamOpponentRecordViewData $a, TeamOpponentRecordViewData $b): int => [$b->matches(), mb_strtolower($a->name)] <=> [$a->matches(), mb_strtolower($b->name)]);
+
+        $totals = new TeamOpponentRecordViewData(
+            0,
+            '',
+            array_sum(array_map(static fn (TeamOpponentRecordViewData $r): int => $r->won, $records)),
+            array_sum(array_map(static fn (TeamOpponentRecordViewData $r): int => $r->drawn, $records)),
+            array_sum(array_map(static fn (TeamOpponentRecordViewData $r): int => $r->lost, $records)),
+            array_sum(array_map(static fn (TeamOpponentRecordViewData $r): int => $r->change, $records)),
+            null,
+        );
+
+        return [$records, $totals];
+    }
+
+    /**
+     * The current rating of each member, like on their player page: the
+     * latest rated match, or the start rating before the first one.
+     *
+     * @return array<int, int>
+     */
+    private function memberRatings(TeamEntity $team): array
+    {
+        $ratings = [];
+        foreach ($team->members as $member) {
+            if ($member->id !== null) {
+                $ratings[$member->id] = $this->participationRepository->findLatestRatingForUser($member->id)
+                    ?? $this->eloCalculator->getDefaultRating();
+            }
+        }
+
+        return $ratings;
+    }
+
+    /** The matches the record counts: official, between exactly two teams (the ones that move the rating). */
+    private static function isCounted(MatchResultEntity $result): bool
+    {
+        return $result->match->type === MatchTypeEnum::OFFICIAL && $result->match->results->count() === 2;
     }
 
     /**
@@ -137,7 +284,10 @@ final readonly class TeamFormService
         return [$higher + 1, $isActive ? $ranked : $ranked + 1];
     }
 
-    private function toRow(MatchResultEntity $result): TeamMatchRowViewData
+    /**
+     * @param bool $withEntry also who entered the match and when, for the team page
+     */
+    private function toRow(MatchResultEntity $result, bool $withEntry = false): TeamMatchRowViewData
     {
         $match = $result->match;
         $results = array_values($match->results->toArray());
@@ -166,6 +316,9 @@ final readonly class TeamFormService
             fun: !$match->type->isRated(),
             change: $rated && $result->oldRating !== null ? $result->newRating - $result->oldRating : null,
             ratingAfter: $rated ? $result->newRating : null,
+            enteredBy: $withEntry ? new ParticipantViewData((int) $match->createdBy->id, $match->createdBy->username) : null,
+            enteredAt: $withEntry ? $match->createdAt : null,
+            daysEnteredLate: $withEntry ? MatchViewData::lateDays($match->timestamp, $match->duration, $match->createdAt) : null,
         );
     }
 

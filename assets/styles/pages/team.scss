@@ -1,31 +1,101 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// assets/styles/pages/_team.scss
-.team-profile-layout {
-    display: grid;
-    gap: 2rem;
+// Team page (templates/pages/team/show.html.twig): the head with the
+// viewer's actions, About beside Statistics and Invitations, then Roster,
+// Recent matches, Rating, and the record against each opponent, full width.
+// Plain and variable-based so every theme works.
 
-    // Switch to 2 columns on tablet+
-    @include bp.md {
-        grid-template-columns: 300px 1fr;
+// For screen readers only (the pattern of components/_time.scss).
+.team-page__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+// ---- Head: picture, name, rating, place, members; the actions beside ----
+
+.team-head {
+    margin-block-end: var(--space-6);
+}
+
+.team-head__id {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.team-head__avatar {
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+}
+
+.team-head__title {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.team-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    margin: var(--space-1) 0 0;
+    color: var(--color-on-surface-variant);
+}
+
+// The actions frame: its loading note must not push the title around.
+.team-head__actions {
+    min-width: 0;
+
+    .live-state {
+        padding: var(--space-2) var(--space-3);
+        font-size: var(--text-sm);
     }
 }
 
-.team-sidebar {
-    .team-card {
-        text-align: center;
-        border: 1px solid #ddd;
-        padding: 1.5rem;
-        border-radius: 8px;
-    }
+// ---- Top row: About, and Statistics with Invitations beside it -----------
+// One column; About takes the wider side from lg. Only About sits beside the
+// side column, so the rows below never leave a blank column.
 
-    .logo-placeholder {
-        background: #eee;
-        height: 150px;
-        width: 150px;
-        margin: 0 auto 1rem;
-        border-radius: 50%;
+.team-cols {
+    display: grid;
+    gap: var(--space-6);
+
+    @include bp.lg {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: start;
     }
+}
+
+.team-cols__side {
+    display: grid;
+    gap: var(--space-6);
+    min-width: 0;
+
+    // The record lays out by the box it is in (components/_stats.scss).
+    .card__body {
+        container-type: inline-size;
+    }
+}
+
+.team-about__muted {
+    color: var(--color-on-surface-variant);
+}
+
+.team-about__num {
+    font-variant-numeric: tabular-nums;
+}
+
+.team-about__description {
+    margin-block-start: var(--space-6);
+    overflow-wrap: anywhere;
 
     img {
         max-width: 100%;
@@ -33,31 +103,212 @@
     }
 }
 
-.team-stats {
-    display: flex;
-    justify-content: center;
-    gap: 1.5rem;
-    margin: 1rem 0;
+// ---- Pending invitations (lazy frame) ------------------------------------
 
-    .stat {
-        text-align: center;
-        dt { font-size: 0.8em; text-transform: uppercase; color: #666; }
-        dd { font-size: 1.5em; font-weight: bold; margin: 0; }
+.team-invitations {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.team-invitations__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+
+    form {
+        margin: 0;
     }
 }
 
-.team-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+.team-invitations__text {
+    display: grid;
+    min-width: 0;
+}
 
-    a {
-        padding: 0.5rem 1rem;
-        text-decoration: none;
-        border-radius: 4px;
-        text-align: center;
+.team-invitations__name {
+    font-weight: var(--font-bold);
+    overflow-wrap: anywhere;
+}
 
-        &.action-edit { background: #eef; color: #33d; }
-        &.action-delete { background: #fee; color: #d33; }
+.team-invitations__meta,
+.team-invitations__none {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+// ---- Roster ----------------------------------------------------------------
+
+.roster {
+    width: 100%;
+
+    .roster__player {
+        font-weight: var(--font-normal);
+        text-align: start;
+        overflow-wrap: anywhere;
     }
+
+    .roster__rating {
+        white-space: nowrap;
+    }
+
+    .roster__action {
+        text-align: end;
+    }
+
+    // Phones keep name, rating, and the action; country and last login go.
+    @container (width < 36rem) {
+        .roster__wide {
+            display: none;
+        }
+    }
+}
+
+// ---- Recent matches: newest entry first, sortable, ten per page ----------
+
+.team-matches__table {
+    width: 100%;
+
+    th,
+    td {
+        vertical-align: baseline;
+    }
+}
+
+.team-matches__caption {
+    padding-block: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+    text-align: start;
+    caption-side: top;
+}
+
+// The headings are links: a click sorts by that column (the other way round
+// on a second click). Big enough to hit on a phone.
+.team-matches__sort {
+    display: inline-block;
+    padding-block: var(--space-2);
+    white-space: nowrap;
+}
+
+.team-matches__no,
+.team-matches__played,
+.team-matches__entered {
+    white-space: nowrap;
+}
+
+.team-matches__table .team-matches__match {
+    font-weight: var(--font-normal);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.team-matches__change {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.team-matches__by {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+// A match entered more than a week after it was played: tinted, and it says
+// by how much.
+.team-matches__table tr.is-late > * {
+    background-color: var(--color-surface-variant, rgba(0, 0, 0, 0.04));
+}
+
+.team-matches__late,
+.ledger__late {
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: var(--font-bold);
+}
+
+// Narrow boxes: the Played and Entered columns go; the played date shows
+// under the match instead. Wider boxes show the columns and hide the copy.
+.team-matches__when {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+@container (width < 40rem) {
+    .team-matches__played,
+    .team-matches__entered {
+        display: none;
+    }
+}
+
+@container (width >= 40rem) {
+    .team-matches__when {
+        display: none;
+    }
+}
+
+// ---- Rating: the line, with every match folded under it -------------------
+
+.team-rating__details {
+    margin-block-start: var(--space-4);
+
+    > summary {
+        padding-block: var(--space-2);
+        font-weight: var(--font-bold);
+        cursor: pointer;
+    }
+}
+
+// ---- Record against each opponent ------------------------------------------
+
+.team-opponents__lede {
+    margin: 0 0 var(--space-3);
+    color: var(--color-on-surface-variant);
+}
+
+.team-opponents {
+    width: 100%;
+
+    th {
+        text-align: start;
+    }
+
+    tbody th {
+        font-weight: var(--font-normal);
+        overflow-wrap: anywhere;
+    }
+
+    tfoot th,
+    tfoot td {
+        font-weight: var(--font-bold);
+    }
+
+    abbr {
+        text-decoration: none;
+    }
+
+    @container (width < 36rem) {
+        .team-opponents__wide {
+            display: none;
+        }
+    }
+}
+
+.team-opponents__num {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.team-empty {
+    margin: 0;
+    color: var(--color-on-surface-variant);
 }

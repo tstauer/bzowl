@@ -3,10 +3,14 @@
       pagination  App\Dto\PaginationViewData
       route       route name of the list; other query parameters are kept
       label       accessible name of the navigation (e.g. "Player pages")
+      routeParams optional: the route's own parameters (e.g. {id: 5} for a team page)
+      frame       optional: the id of the Turbo frame the page links load in
     Renders nothing for a single page.
 #}
 {% if pagination.pageCount > 1 %}
-    {% set query = app.request.query.all %}
+    {# The route's own parameters win over a stray query parameter of the same name. #}
+    {% set query = app.request.query.all|merge(routeParams ?? {}) %}
+    {% set frameAttr = frame is defined and frame ? ' data-turbo-frame="' ~ frame|e('html_attr') ~ '"' : '' %}
     <nav class="pagination" aria-label="{{ label }}">
         <p class="pagination__status">
             {{ 'common.pagination.status'|trans({from: pagination.from, to: pagination.to, total: pagination.total}) }}
@@ -14,7 +18,7 @@
         <ul class="pagination__list">
             <li>
                 {% if pagination.hasPrevious %}
-                    <a class="pagination__link" href="{{ path(route, query|merge({page: pagination.page - 1})) }}" rel="prev">{{ 'common.pagination.previous'|trans }}</a>
+                    <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({page: pagination.page - 1})) }}" rel="prev">{{ 'common.pagination.previous'|trans }}</a>
                 {% else %}
                     <span class="pagination__link is-disabled" aria-disabled="true">{{ 'common.pagination.previous'|trans }}</span>
                 {% endif %}
@@ -24,15 +28,15 @@
                     {% if number is null %}
                         <span class="pagination__gap" aria-hidden="true">…</span>
                     {% elseif number == pagination.page %}
-                        <a class="pagination__link" href="{{ path(route, query|merge({page: number})) }}" aria-current="page">{{ number }}</a>
+                        <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({page: number})) }}" aria-current="page">{{ number }}</a>
                     {% else %}
-                        <a class="pagination__link" href="{{ path(route, query|merge({page: number})) }}">{{ number }}</a>
+                        <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({page: number})) }}">{{ number }}</a>
                     {% endif %}
                 </li>
             {% endfor %}
             <li>
                 {% if pagination.hasNext %}
-                    <a class="pagination__link" href="{{ path(route, query|merge({page: pagination.page + 1})) }}" rel="next">{{ 'common.pagination.next'|trans }}</a>
+                    <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({page: pagination.page + 1})) }}" rel="next">{{ 'common.pagination.next'|trans }}</a>
                 {% else %}
                     <span class="pagination__link is-disabled" aria-disabled="true">{{ 'common.pagination.next'|trans }}</span>
                 {% endif %}

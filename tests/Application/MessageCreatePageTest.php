@@ -362,7 +362,8 @@ final class MessageCreatePageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player->id));
         self::assertCount(0, $crawler->filter('.page-actions a[href^="/messages/create"]'));
 
-        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+        // The team page's actions load in a lazy frame (TeamController::actions).
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
         self::assertCount(1, $crawler->filter(sprintf('.page-actions a[href="/messages/create?team=%d"]', $team->id)));
     }
 

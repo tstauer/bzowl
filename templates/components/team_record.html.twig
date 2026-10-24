@@ -1,0 +1,31 @@
+{#
+    A team's record: won, drawn, lost, and the official matches they add up
+    to, with a note on what counts and which matches did not. The home
+    page's "Your team" and the team page's statistics show the same.
+
+    Parameters:
+      record  App\Dto\TeamRecordViewData
+#}
+<dl class="stats">
+    <div class="stats__item"><dt>{{ 'team.label.won'|trans }}</dt><dd class="stats__num">{{ record.won }}</dd></div>
+    <div class="stats__item"><dt>{{ 'team.label.drawn'|trans }}</dt><dd class="stats__num">{{ record.drawn }}</dd></div>
+    <div class="stats__item"><dt>{{ 'team.label.lost'|trans }}</dt><dd class="stats__num">{{ record.lost }}</dd></div>
+    <div class="stats__item stats__item--total"><dt>{{ 'team.label.official_matches'|trans }}</dt><dd class="stats__num">{{ record.counted }}</dd></div>
+</dl>
+<p class="stats__note">
+    {{ 'team.help.counted'|trans }}
+    {% if record.notCountedTotal > 0 %}
+        {% set items = [] %}
+        {% for item in record.notCounted %}
+            {% set date = time_tag(item.date, 'short') %}
+            {% set items = items|merge([
+                item.fun ? 'team.label.not_counted_fun'|trans({date: date})
+                : (item.teamCount < 2 ? 'team.label.not_counted_single'|trans({date: date})
+                : 'team.label.not_counted_teams'|trans({date: date, count: item.teamCount}))
+            ]) %}
+        {% endfor %}
+        {% set more = record.notCountedTotal - record.notCounted|length %}
+        {% if more > 0 %}{% set items = items|merge(['team.label.not_counted_more'|trans({count: more})]) %}{% endif %}
+        {{ 'team.label.not_counted'|trans({list: items|join('; ')})|raw }}
+    {% endif %}
+</p>

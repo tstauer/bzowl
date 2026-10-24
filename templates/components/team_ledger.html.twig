@@ -1,0 +1,41 @@
+{#
+    The rating ledger: one team's matches, most recently played first, each
+    with its rating change and the rating after it. The home page's "Your
+    team" shows the last three, the team page every match under the rating
+    line. Narrow boxes drop the Played column and show the date under the
+    match (pages/home.scss, .ledger__when); the box around the table needs
+    container-type: inline-size.
+
+    Parameters:
+      rows      list<App\Dto\TeamMatchRowViewData>
+      caption   the table caption
+      showLate  the match cell says "Entered N days after the match" for a late entry (needs rows with daysEnteredLate)
+#}
+{% import 'components/team_match.html.twig' as team_match %}
+{% set showLate = showLate ?? false %}
+<table class="table ledger">
+    <caption class="ledger__caption">{{ caption }}</caption>
+    <thead>
+        <tr>
+            <th scope="col" class="ledger__date">{{ 'home.label.played'|trans }}</th>
+            <th scope="col">{{ 'home.label.match'|trans }}</th>
+            <th scope="col" class="ledger__change">{{ 'match.label.change'|trans }}</th>
+            <th scope="col" class="ledger__after">{{ 'match.label.rating_after'|trans }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+            <tr>
+                <td class="ledger__date"><a href="{{ path('app_match_show', {id: row.matchId}) }}">{{ time_tag(row.timestamp, 'datetime') }}</a></td>
+                <th scope="row" class="ledger__match">
+                    {{- team_match.outcome(row) -}}
+                    {#- Narrow boxes drop the Played column; the date moves here. -#}
+                    <a class="ledger__when" href="{{ path('app_match_show', {id: row.matchId}) }}">{{ time_tag(row.timestamp, 'datetime') }}</a>
+                    {%- if showLate and row.daysEnteredLate %}<span class="ledger__late">{{ 'match.label.entered_late'|trans({days: row.daysEnteredLate}) }}</span>{% endif -%}
+                </th>
+                <td class="ledger__change">{{ team_match.change(row) }}</td>
+                <td class="ledger__after">{{ row.rated ? row.ratingAfter : '' }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
