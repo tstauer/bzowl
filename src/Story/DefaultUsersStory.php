@@ -160,18 +160,31 @@ final class DefaultUsersStory extends Story
             PermissionEnum::USER_EDIT->value,
         ]);
 
-        // The one persona in a team: it owns "Captain Team" (DemoDataStory),
-        // so the home page's "Your team" has a team to show and mark
-        // (tests/e2e/home.spec.ts). Read-only, like player1 otherwise; the
-        // other personas stay teamless.
-        self::createPersona('captain1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+        // Owns "Captain Team" (DemoDataStory), so the home page's "Your team"
+        // has a team to show and mark (tests/e2e/home.spec.ts). Read-only,
+        // like player1 otherwise.
+        self::createTeamOwnerPersona('captain1');
+
+        // For looking at "Your team" and the team page by eye, under names that
+        // survive every fixture reload: viewer1 owns "Active Team1" with a
+        // full history, viewer2 "Active Team2" with one rated match
+        // (DemoDataStory). No spec may change their data.
+        // One fixed zone, so their dates read the same after every reload.
+        self::createTeamOwnerPersona('viewer1', 'Europe/Berlin');
+        self::createTeamOwnerPersona('viewer2', 'Europe/Berlin');
+    }
+
+    /** Read-only, so their team's pages look the same on every visit. */
+    private static function createTeamOwnerPersona(string $username, ?string $timezone = null): void
+    {
+        self::createPersona($username, [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
             PermissionEnum::SERVER_VIEW->value,
             PermissionEnum::MATCH_VIEW->value,
             PermissionEnum::SEASON_VIEW->value,
             PermissionEnum::MESSAGE_VIEW->value,
             PermissionEnum::TEAM_VIEW->value,
             PermissionEnum::USER_VIEW->value,
-        ]);
+        ], $timezone);
     }
 
     /**
@@ -182,13 +195,14 @@ final class DefaultUsersStory extends Story
      * @param list<string> $roles
      * @param list<string> $permissions
      */
-    private static function createPersona(string $username, array $roles, array $permissions): void
+    private static function createPersona(string $username, array $roles, array $permissions, ?string $timezone = null): void
     {
         UserEntityFactory::createOne([
             'username' => $username,
             'password' => null,
             'roles' => $roles,
             'permissions' => $permissions,
+            ...($timezone === null ? [] : ['timezone' => $timezone]),
         ]);
     }
 }

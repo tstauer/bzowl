@@ -148,6 +148,62 @@ final class DemoDataStory extends Story
             );
         }
 
+        // 3a2. Two teams for looking at "Your team" and the team page by eye
+        // (tests/Application/VisualCheckTeamsTest.php). Their opponents come
+        // from the random league, never Captain Team, whose record the tests
+        // pin. Dated relative to the load, so both are active when the
+        // fixtures are loaded (ActivityScore::RECENT_WINDOW).
+        // Active Team1: two losses take the rating line below the start, then
+        // it climbs; a draw, and a fun match named under "Not counted".
+        // Active Team2: one rated match, so its line is the sentence alone.
+        $league = array_values(array_filter(
+            TeamEntityFactory::repository()->findBy([], ['id' => 'ASC']),
+            static fn(TeamEntity $team): bool => $team->id !== $captainTeam->id,
+        ));
+        if (count($league) < 10) {
+            throw new RuntimeException('The visual check teams need 10 league teams as opponents.');
+        }
+        $activeTeam1 = TeamEntityFactory::createOne([
+            'name' => 'Active Team1',
+            'owner' => $this->findPersona('viewer1'),
+        ]);
+        // [days ago, [score, opponent's score]]: lost, lost, won, drawn, won, won, lost, won.
+        $history = [
+            [44, [2, 5]],
+            [39, [1, 4]],
+            [34, [6, 3]],
+            [29, [3, 3]],
+            [24, [5, 2]],
+            [19, [4, 1]],
+            [14, [2, 3]],
+            [9, [6, 4]],
+        ];
+        foreach ($history as $index => [$daysAgo, $scores]) {
+            $this->createFixtureMatch(
+                [$activeTeam1, $league[$index]],
+                $scores,
+                (new DateTimeImmutable('-' . $daysAgo . ' days'))->modify('+45 minutes'),
+                $this->findPersona('referee1'),
+            );
+        }
+        $this->createFixtureMatch(
+            [$activeTeam1, $league[8]],
+            [3, 2],
+            (new DateTimeImmutable('-6 days'))->modify('+45 minutes'),
+            $this->findPersona('referee1'),
+            type: MatchTypeEnum::FUN,
+        );
+        $activeTeam2 = TeamEntityFactory::createOne([
+            'name' => 'Active Team2',
+            'owner' => $this->findPersona('viewer2'),
+        ]);
+        $this->createFixtureMatch(
+            [$activeTeam2, $league[9]],
+            [5, 3],
+            (new DateTimeImmutable('-12 days'))->modify('+45 minutes'),
+            $this->findPersona('referee1'),
+        );
+
         // 3b. Two dedicated fixture matches pin the summary states for the E2E match-view
         // tests (tests/e2e/match_show.spec.ts): the random matches above rarely produce a
         // draw, so the draw presentation would otherwise almost never be exercised. Fixed

@@ -165,7 +165,9 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
 | `player1`     | verified player set: messaging, invitations, team read      | read-heavy specs (never mutated) |
 | `player2`     | same as `player1`                                           | message recipient |
 | `teamleader1` | team create/edit/delete (mutation-dedicated)                | team-create spec |
-| `captain1`    | read-only player who owns "Captain Team" (the only persona in a team) | home page "Your team" |
+| `captain1`    | read-only player who owns "Captain Team"                    | home page "Your team" |
+| `viewer1`     | read-only player who owns "Active Team1": 8 official matches (dips below the start rating, one draw) and a fun match, dated so the team is active when the fixtures are loaded | looking at "Your team" and the team page by eye: record, pie, rating line with its low, "Not counted" |
+| `viewer2`     | read-only player who owns "Active Team2": one rated match   | the rating line's one-match state (the sentence alone) |
 
 **Rules of thumb:**
 
@@ -174,6 +176,10 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
   `teamleader1` briefly owns a team, no other spec may read team or message
   pages through the same user (403s and stale lazy team references otherwise).
 - Read-only specs share `player1`/`player2`.
+- `viewer1` and `viewer2` are for people and mockup scripts looking at the
+  pages (`/login/test/viewer1`); no spec may change their data. Both see
+  times in Europe/Berlin, while the other personas get a random zone on each load. Their teams
+  are pinned by `tests/Application/VisualCheckTeamsTest.php`.
 
 ### Text Contrast (Readability)
 
