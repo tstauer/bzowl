@@ -1,20 +1,25 @@
 {#
     A team's record: won, drawn, lost, and the official matches they add up
     to, with a note on what counts and which matches did not. The home
-    page's "Your team" and the team page's statistics show the same.
+    page's "Your team" and the team page's statistics show the same numbers.
 
-    With a counted match, a pie shows the same record (docs/design/daylight.md,
-    "Record pie"). The numbers stay the words: each label gets a swatch as its
-    legend, each count its share on a line under it, and the SVG is hidden
-    from screen readers. The geometry comes from TeamRecordViewData::slices();
-    attributes only, no inline style (CSP). record_pie_controller.js links a
-    slice with its number and draws the pie in; without it the pie is complete.
+    On the team page, with a counted match, a pie shows the same record
+    (docs/design/daylight.md, "Record pie"). The numbers stay the words: each
+    label gets a swatch as its legend, each count its share on a line under
+    it, and the SVG is hidden from screen readers. The geometry comes from
+    TeamRecordViewData::slices(); attributes only, no inline style (CSP).
+    record_pie_controller.js links a slice with its number and draws the pie
+    in; without it the pie is complete. The home page leaves the pie out: its
+    one chart is the rating line.
 
     Parameters:
       record  App\Dto\TeamRecordViewData
+      pie     bool, default true
 #}
+{# Not |default(true): the default filter would turn an explicit false back into true. #}
+{% set pie = pie ?? true %}
 {% set outcomes = {won: record.won, drawn: record.drawn, lost: record.lost} %}
-{% if record.counted > 0 %}
+{% if pie and record.counted > 0 %}
     {% set slices = record.slices %}
     <div class="record" data-controller="record-pie">
         <div class="record__layout">

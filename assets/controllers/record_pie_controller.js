@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * The record pie on the team page and in "Your team"
+ * The record pie on the team page
  * (templates/components/team_record.html.twig). An extra on a pie that is
  * complete without it; it only adds and removes classes, and the styles
  * live in components/_record-pie.scss.

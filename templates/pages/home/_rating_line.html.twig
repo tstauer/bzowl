@@ -5,20 +5,21 @@
     the box shows one (components/_rating-line.scss). Attributes and classes only:
     no inline style (CSP).
 
-    The sentence above the line says the same in words; the SVG is an image
-    labelled by it. With fewer than two rated matches there is no line, only
-    the sentence.
+    The sentence above the line says the same in words and is its text
+    alternative, so the SVGs are hidden from screen readers (they would only
+    repeat it). With fewer than two rated matches there is no line, only the
+    sentence, and no note on how to read a line.
 
     yourTeam: App\Dto\YourTeamViewData
 #}
 {% macro signed(change) -%}
     {{ change > 0 ? '+' ~ change : (change < 0 ? '−' ~ change|abs : '±0') }}
 {%- endmacro %}
-{% macro svg(line, id, summaryId) %}
+{% macro svg(line, id) %}
     {% import _self as ui %}
     {% set arrow = line.diff > 0 ? '↑ ' : (line.diff < 0 ? '↓ ' : '') %}
     <div class="rline__plot rline__plot--{{ line.width < 400 ? 'narrow' : 'wide' }}">
-    <svg class="rline__svg" viewBox="{{ line.viewBox }}" width="{{ line.width }}" height="{{ line.height }}" role="img" aria-labelledby="{{ summaryId }}" focusable="false">
+    <svg class="rline__svg" viewBox="{{ line.viewBox }}" width="{{ line.width }}" height="{{ line.height }}" aria-hidden="true" focusable="false">
         <defs>
             <clipPath id="{{ id }}-up"><rect x="0" y="0" width="{{ line.width }}" height="{{ line.baseY }}"/></clipPath>
             <clipPath id="{{ id }}-down"><rect x="0" y="{{ line.baseY }}" width="{{ line.width }}" height="{{ line.height - line.baseY }}"/></clipPath>
@@ -52,14 +53,13 @@
 {% endmacro %}
 {% import _self as ui %}
 {# Ratings go into the messages as strings: ICU would print 1200 as "1,200". #}
-{% set summaryId = 'rline-' ~ yourTeam.teamId ~ '-summary' %}
 {% set diff = ui.signed(yourTeam.rating - yourTeam.startRating) %}
 <figure class="rline">
     <figcaption class="rline__head">
         <span class="rline__title">{{ 'rating_line.title'|trans }}</span>
-        <span class="rline__note">{{ 'rating_line.note'|trans }}</span>
+        {% if yourTeam.ratingLine %}<span class="rline__note">{{ 'rating_line.note'|trans }}</span>{% endif %}
     </figcaption>
-    <p class="rline__summary" id="{{ summaryId }}">
+    <p class="rline__summary">
         {%- if yourTeam.ratingLine -%}
             {{ 'rating_line.summary'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff, count: yourTeam.ratedMatches, lowest: yourTeam.ratingLine.lowest ~ ''}) }}
         {%- elseif yourTeam.ratedMatches == 1 -%}
@@ -69,7 +69,7 @@
         {%- endif -%}
     </p>
     {% if yourTeam.ratingLine %}
-        {{ ui.svg(yourTeam.ratingLineNarrow, 'rline-' ~ yourTeam.teamId ~ '-n', summaryId) }}
-        {{ ui.svg(yourTeam.ratingLine, 'rline-' ~ yourTeam.teamId ~ '-w', summaryId) }}
+        {{ ui.svg(yourTeam.ratingLineNarrow, 'rline-' ~ yourTeam.teamId ~ '-n') }}
+        {{ ui.svg(yourTeam.ratingLine, 'rline-' ~ yourTeam.teamId ~ '-w') }}
     {% endif %}
 </figure>

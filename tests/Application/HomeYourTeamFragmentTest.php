@@ -52,41 +52,38 @@ final class HomeYourTeamFragmentTest extends WebTestCase
 
         // The fixture history (DemoDataStory): won 5:3, lost 2:4, won 6:1,
         // then the late 4:2 win against Late Team. All official, two teams.
-        // The count only: won, drawn, and lost also carry their share.
         $stats = [];
         $frame->filter('.stats__item')->each(static function ($item) use (&$stats): void {
-            $count = $item->filter('.stats__count');
-            $stats[trim($item->filter('dt')->text())] = trim(($count->count() > 0 ? $count : $item->filter('dd'))->text());
+            $stats[trim($item->filter('dt')->text())] = trim($item->filter('dd')->text());
         });
         self::assertSame(['Won' => '3', 'Drawn' => '0', 'Lost' => '1', 'Official matches' => '4'], $stats);
 
+        // The sentence is the line's text alternative; the two SVGs (CSS shows
+        // one) would only repeat it to a screen reader.
         $svg = $frame->filter('svg.rline__svg');
         self::assertCount(2, $svg, 'Narrow and wide line, CSS shows one.');
-        self::assertSame('img', $svg->first()->attr('role'));
-        $summaryId = $svg->first()->attr('aria-labelledby');
-        self::assertNotEmpty(trim($frame->filter('#' . $summaryId)->text()));
-        self::assertStringContainsString('over 4 rated matches', $frame->filter('#' . $summaryId)->text());
+        self::assertSame(['true', 'true'], $svg->each(static fn ($s): string => (string) $s->attr('aria-hidden')));
+        self::assertCount(0, $frame->filter('svg.rline__svg[role], svg.rline__svg[aria-labelledby]'));
+        self::assertStringContainsString('over 4 rated matches', $frame->filter('.rline__summary')->text());
+        self::assertCount(1, $frame->filter('.rline__note'), 'With a line, the note says how to read it.');
 
         self::assertCount(3, $frame->filter('.ledger tbody tr'));
         self::assertSame('/teams/' . $team->id . '/show', $frame->filter('.your-team__more a')->attr('href'));
     }
 
-    public function testRecordShowsAPieWithOneSlicePerOutcome(): void
+    public function testRecordShowsTheNumbersWithoutThePie(): void
     {
         $this->logInAs('captain1');
 
         $crawler = $this->client->request('GET', '/home/your-team');
 
-        // Captain Team: 3 won, 1 lost (see above).
-        $record = $crawler->filter('turbo-frame#home-your-team .record');
-        self::assertCount(1, $record);
-        self::assertSame('record-pie', $record->attr('data-controller'));
-        $slices = $record->filter('svg.record-pie circle.record-pie__slice');
-        self::assertSame(['75 100', '25 100'], $slices->each(static fn ($c): string => (string) $c->attr('stroke-dasharray')));
-        self::assertSame(['-0', '-75'], $slices->each(static fn ($c): string => (string) $c->attr('stroke-dashoffset')));
-        self::assertSame('true', $record->filter('svg.record-pie')->attr('aria-hidden'));
-        self::assertSame(['75%', '0%', '25%'], $record->filter('.stats__share')->each(static fn ($s): string => trim($s->text())));
-        self::assertCount(0, $record->filter('[style]'), 'No inline style: the CSP forbids it.');
+        // The rating line is the one chart on the home page; the pie stays on
+        // the team page (docs/design/daylight.md, "Home page").
+        $frame = $crawler->filter('turbo-frame#home-your-team');
+        self::assertCount(0, $frame->filter('[data-controller~="record-pie"], .record, svg.record-pie, .stats__swatch, .stats__share'));
+        self::assertCount(4, $frame->filter('.stats__item'));
+        self::assertStringContainsString('the ones that move the rating', $frame->filter('.stats__note')->text());
+        self::assertCount(2, $frame->filter('svg.rline__svg'));
     }
 
     public function testPlayerWithoutTeamGetsTheNote(): void

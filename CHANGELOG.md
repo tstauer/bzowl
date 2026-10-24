@@ -15,7 +15,7 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
-- Record pie on the team page's statistics and in "Your team": won, drawn, and lost of
+- Record pie on the team page's statistics: won, drawn, and lost of
   the official two-team matches as a pie beside the numbers, with each outcome's share
   under its count and a swatch as legend. Colours per theme (won and lost in the rating
   gain and fall colours, never red), checked for 3:1 and for colour vision deficiency.
@@ -27,8 +27,9 @@ read-only under `web/` during the transition.
   the text moved below the entry title; and "Latest results", the four most recently
   entered matches in the match-list table, newest entry first. A match entered more than
   7 days after it ended says "Entered N days after the match". Signed-in players also get "Your team", loaded
-  lazily: rating and place, won, drawn, and lost over official two-team matches, the
-  rating line (SVG, with a sentence as text alternative), and the last three matches; their
+  lazily: rating and place, won, drawn, and lost over official two-team matches as
+  numbers (the pie stays on the team page), the rating line (SVG, with a sentence as text
+  alternative), and the last three matches; their
   team is marked in "Latest results". Loading, error ("Try again"), offline, and no-JavaScript
   states come from a reusable `live_frame` Stimulus controller. Online now and Top teams
   follow later.

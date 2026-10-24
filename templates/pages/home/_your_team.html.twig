@@ -21,7 +21,7 @@
                 <span class="your-team__rank">{{ 'team.label.rank_of'|trans({rank: yourTeam.rank, count: yourTeam.rankedTeams}) }}</span>
             </p>
 
-            {{ include('components/team_record.html.twig', {record: yourTeam.record}, with_context = false) }}
+            {{ include('components/team_record.html.twig', {record: yourTeam.record, pie: false}, with_context = false) }}
 
             {{ include('pages/home/_rating_line.html.twig', {yourTeam: yourTeam}) }}
 

@@ -146,11 +146,13 @@ carries the value; the image only helps scanning and is hidden from screen reade
   more than 7 days after it ended (`MatchViewData::daysEnteredLate`). The match list
   itself stays in kickoff order.
 - Your team: signed-in players only, loaded on its own (see Lazy parts). Team name with
-  rating and place ("rank 5 of 20"); the record pie with Won, Drawn, Lost (each with its
-  share), and Official matches, counted over official matches between exactly two teams,
-  the others listed as "Not counted" (see Record pie); the
-  rating line; the last three matches played; a link to the team page. From `lg` it
-  stands beside Latest results; a visitor sees Latest results alone.
+  rating and place ("rank 5 of 20"); Won, Drawn, Lost, and Official matches as numbers,
+  counted over official matches between exactly two teams, the others listed as "Not
+  counted"; the rating line; the last three matches played; a link to the team page.
+  From `lg` it stands beside Latest results; a visitor sees Latest results alone.
+- No pie on the home page: the rating line is the one chart there, since how the rating
+  moves matters more to a player than the shares of the record. The pie stays in the
+  team page's Statistics card (see Record pie).
 - The last matches (the rating ledger, also on the team page): below 30rem the Played
   column goes and its date sits under the match. Below 24rem (phones) each match takes
   the full width and its change and rating sit on a line below, under their headers, so
@@ -166,8 +168,9 @@ carries the value; the image only helps scanning and is hidden from screen reade
   "1200 start". The lowest step below the start carries its number. The dates of the first
   and last match stand under the line's ends, in the viewer's zone (`time_tag`).
 - The span is at least 100 points, so ±3 stays a small step.
-- A sentence above the line says the same in words and labels the SVG (`role="img"`).
-  With fewer than two rated matches there is only the sentence.
+- A sentence above the line says the same in words; it is the text alternative, so the
+  SVGs are `aria-hidden`. With fewer than two rated matches there is only the sentence,
+  without the note "one step per match, in played order".
 - Two sizes (320×190, 640×230); the box picks one with a container query. The geometry
   comes from `src/Service/RatingLineBuilder.php`; the template only draws, with attributes
   and classes (no inline style, CSP).
@@ -176,7 +179,8 @@ carries the value; the image only helps scanning and is hidden from screen reade
 
 - A team's record as a pie: won, drawn, and lost of its official matches between exactly
   two teams, the matches that move the rating. It stands in the team page's Statistics
-  card and in "Your team" on the home page; both use `templates/components/team_record.html.twig`.
+  card only (`templates/components/team_record.html.twig`); "Your team" on the home page
+  shows the same numbers without it.
 - The numbers stay the words. Each label gets a swatch as its legend, and each count gets
   its share on a line of its own under it ("54%"), so every item in a row has the same
   height. The SVG is `aria-hidden`. An empty outcome keeps its swatch and says "0%".

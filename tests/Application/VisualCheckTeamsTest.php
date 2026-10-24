@@ -54,6 +54,8 @@ final class VisualCheckTeamsTest extends WebTestCase
         self::assertSame(['Won' => '1', 'Drawn' => '0', 'Lost' => '0', 'Official matches' => '1'], $this->numbers($frame));
         self::assertStringContainsString('One rated match so far', $frame->filter('.rline__summary')->text());
         self::assertCount(0, $frame->filter('svg.rline__svg'), 'One rated match: the sentence alone.');
+        self::assertCount(0, $frame->filter('.rline__note'), 'No line, so no note on how to read it.');
+        self::assertSame('Rating after each rated match', trim($frame->filter('.rline__title')->text()));
     }
 
     public function testTeamPagesShowThreeSlicesAndOneWholeCircle(): void
