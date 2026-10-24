@@ -30,7 +30,7 @@ export default defineConfig({
         // fine pointer (2) plus hover (4).
         launchOptions: { firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 } },
       },
-      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts'],
+      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts', 'table_wrapper.spec.ts'],
     },
   ],
 });

@@ -13,7 +13,11 @@
 // in every template, so both measure the same width.
 .table-wrapper {
     container-type: inline-size;
+    // Sideways only: the wrapper is always as tall as its table. Firefox
+    // reports a pixel of rounding as vertical overflow, which showed empty
+    // scrollbars (tests/e2e/table_wrapper.spec.ts says more).
     overflow-x: auto;
+    overflow-y: hidden;
     // Text for screen readers only is placed absolutely. Without a positioned
     // wrapper it escapes the scroll box: a header at the far end of a wide
     // table made the whole page scroll sideways on phones.
@@ -28,7 +32,8 @@
     // Base (mobile): in stacked mode the rows are individual cards, so the
     // wrapper's card chrome (border/radius) would double-frame them — remove it.
     &:has(.table--responsive) {
-        overflow-x: visible;
+        // Both axes: one visible axis next to a hidden one would become auto.
+        overflow: visible;
         border: none;
         border-radius: 0;
         background-color: transparent;
@@ -40,6 +45,7 @@
     @container (width >= 37.5rem) {
         &:has(.table--responsive) {
             overflow-x: auto;
+            overflow-y: hidden;
             border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
             border-radius: var(--radius-lg);
             box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
