@@ -110,3 +110,13 @@
     // surface card — same reasoning as the nav user links.
     --folder-link-active-color: #0c4a6e;
 }
+
+// The record pie (components/_record-pie.scss): green, cool grey, and fuchsia, the
+// default for every theme without its own. No red: red means delete or error only.
+// Each slice reaches 3:1 on the card (#ffffff) and the three stay apart for colour
+// vision deficiency (docs/design/daylight.md, "Record pie").
+:root, :root[data-theme="skyblue"] {
+    --outcome-won: #15803d; // 5.02:1
+    --outcome-drawn: #8b93a1; // 3.09:1
+    --outcome-lost: #86198f; // 8.24:1
+}

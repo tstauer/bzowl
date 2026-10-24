@@ -88,3 +88,13 @@
     // Code
     --code-bg: rgba(255, 255, 255, 0.1);
 }
+
+// The record pie (components/_record-pie.scss): light colours on the dark card; lost
+// is a pastel lilac, not red. Each slice reaches 3:1 on the card (#2d2d2d) and the
+// three stay apart for colour vision deficiency (docs/design/daylight.md, "Record
+// pie").
+:root[data-theme="dark"] {
+    --outcome-won: #4ade80; // 7.9:1
+    --outcome-drawn: #7f8794; // 3.8:1
+    --outcome-lost: #f0abfc; // 7.83:1
+}

@@ -52,9 +52,11 @@ final class HomeYourTeamFragmentTest extends WebTestCase
 
         // The fixture history (DemoDataStory): won 5:3, lost 2:4, won 6:1,
         // then the late 4:2 win against Late Team. All official, two teams.
+        // The count only: won, drawn, and lost also carry their share.
         $stats = [];
         $frame->filter('.stats__item')->each(static function ($item) use (&$stats): void {
-            $stats[trim($item->filter('dt')->text())] = trim($item->filter('dd')->text());
+            $count = $item->filter('.stats__count');
+            $stats[trim($item->filter('dt')->text())] = trim(($count->count() > 0 ? $count : $item->filter('dd'))->text());
         });
         self::assertSame(['Won' => '3', 'Drawn' => '0', 'Lost' => '1', 'Official matches' => '4'], $stats);
 
@@ -67,6 +69,24 @@ final class HomeYourTeamFragmentTest extends WebTestCase
 
         self::assertCount(3, $frame->filter('.ledger tbody tr'));
         self::assertSame('/teams/' . $team->id . '/show', $frame->filter('.your-team__more a')->attr('href'));
+    }
+
+    public function testRecordShowsAPieWithOneSlicePerOutcome(): void
+    {
+        $this->logInAs('captain1');
+
+        $crawler = $this->client->request('GET', '/home/your-team');
+
+        // Captain Team: 3 won, 1 lost (see above).
+        $record = $crawler->filter('turbo-frame#home-your-team .record');
+        self::assertCount(1, $record);
+        self::assertSame('record-pie', $record->attr('data-controller'));
+        $slices = $record->filter('svg.record-pie circle.record-pie__slice');
+        self::assertSame(['75 100', '25 100'], $slices->each(static fn ($c): string => (string) $c->attr('stroke-dasharray')));
+        self::assertSame(['-0', '-75'], $slices->each(static fn ($c): string => (string) $c->attr('stroke-dashoffset')));
+        self::assertSame('true', $record->filter('svg.record-pie')->attr('aria-hidden'));
+        self::assertSame(['75%', '0%', '25%'], $record->filter('.stats__share')->each(static fn ($s): string => trim($s->text())));
+        self::assertCount(0, $record->filter('[style]'), 'No inline style: the CSP forbids it.');
     }
 
     public function testPlayerWithoutTeamGetsTheNote(): void

@@ -78,3 +78,13 @@
     --nav-link-active-bg: #a05e2c;
     --nav-link-active-color: #fffaf0;
 }
+
+// The record pie (components/_record-pie.scss): a cool grey for drawn, because a warm
+// one looks like the green to deuteranopia. Each slice reaches 3:1 on the card
+// (#fffaf0) and the three stay apart for colour vision deficiency
+// (docs/design/daylight.md, "Record pie").
+:root[data-theme="cream"] {
+    --outcome-won: #1d7a45; // 5.15:1
+    --outcome-drawn: #868e9b; // 3.18:1
+    --outcome-lost: #86198f; // 7.92:1
+}

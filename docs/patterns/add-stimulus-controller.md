@@ -83,6 +83,25 @@ import Cookies from 'js-cookie';
 
 No `npm install` or build step is needed. Asset Mapper handles resolution and serving.
 
+## A controller that only adds to what is there
+
+Many controllers are an extra on a page that works without JavaScript, for example
+`assets/controllers/record_pie_controller.js`, which links a slice of the record pie with
+its number and draws the pie in once. Keep two rules:
+
+- **JS sets the start state, CSS never hides content on its own.** The pie is complete
+  in the server HTML; only a class the controller adds (`.is-drawing`) starts the
+  animation, so without JavaScript nothing stays hidden.
+- **A visible page never flashes.** Decide from the IntersectionObserver's first report
+  whether the element was in view on load; measuring in `connect()` uses the previous
+  page's scroll after a Turbo visit. Remove such classes in `disconnect()` and on
+  `turbo:before-cache`, so Turbo's snapshot never shows a half-drawn state, and skip the
+  animation entirely under `prefers-reduced-motion: reduce`.
+
+A CSS keyframe with only a `from` step (`from { stroke-dasharray: 0 100; }`) animates
+towards the value the element's attribute gives, so CSS needs no value per element and
+the CSP's ban on `style="…"` is no obstacle.
+
 ## Verify
 
 ```bash

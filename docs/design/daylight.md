@@ -60,6 +60,7 @@ class names, so its CSS carries over to the app unchanged.
 | Signal red | `#c42b2b` | Errors, delete |
 | Leaf green | `#137a3a` | Rating gains, always with ↑ and + (5.4:1 on white, 4.54:1 on the sky hover tint, so that tint must not get darker); also the success button. Token: `--rating-up-color` |
 | Plum | `#8e2c74` | Rating falls, always with ↓ and − (7.6:1 on white, 6.4:1 on sky); it stays apart from the green of a gain for red-green colour vision deficiency. Token: `--rating-down-color` |
+| Draw slate | `#8a8fa8` | The drawn slice of the record pie (3.19:1 on white). A cool grey: a warm grey looks like the green to red-green colour vision deficiency. The won and lost slices use leaf green and plum. Tokens: `--outcome-won`, `--outcome-drawn`, `--outcome-lost` |
 
 Tangerine is 2.3:1 on white: it never carries text itself and always gets ink and the
 darker edge. All text pairs reach WCAG AA or better; the theme file lists the ratios.
@@ -145,8 +146,9 @@ carries the value; the image only helps scanning and is hidden from screen reade
   more than 7 days after it ended (`MatchViewData::daysEnteredLate`). The match list
   itself stays in kickoff order.
 - Your team: signed-in players only, loaded on its own (see Lazy parts). Team name with
-  rating and place ("rank 5 of 20"); Won, Drawn, Lost, and Official matches, counted over
-  official matches between exactly two teams, the others listed as "Not counted"; the
+  rating and place ("rank 5 of 20"); the record pie with Won, Drawn, Lost (each with its
+  share), and Official matches, counted over official matches between exactly two teams,
+  the others listed as "Not counted" (see Record pie); the
   rating line; the last three matches played; a link to the team page. From `lg` it
   stands beside Latest results; a visitor sees Latest results alone.
 - Templates: `templates/pages/home.html.twig`, `templates/pages/home/`; data from
@@ -165,6 +167,31 @@ carries the value; the image only helps scanning and is hidden from screen reade
 - Two sizes (320×190, 640×230); the box picks one with a container query. The geometry
   comes from `src/Service/RatingLineBuilder.php`; the template only draws, with attributes
   and classes (no inline style, CSP).
+
+## Record pie
+
+- A team's record as a pie: won, drawn, and lost of its official matches between exactly
+  two teams, the matches that move the rating. It stands in the team page's Statistics
+  card and in "Your team" on the home page; both use `templates/components/team_record.html.twig`.
+- The numbers stay the words. Each label gets a swatch as its legend, and each count gets
+  its share on a line of its own under it ("54%"), so every item in a row has the same
+  height. The SVG is `aria-hidden`. An empty outcome keeps its swatch and says "0%".
+- Slices run won, drawn, lost, clockwise from 12 o'clock, with a thin line in the card
+  colour between them. A single outcome is a whole circle without lines. No counted match:
+  no pie, the numbers alone.
+- Colours: won and lost are the rating gain and fall colours, drawn is a cool grey. No red,
+  because red means delete or error only. Each theme sets `--outcome-won`,
+  `--outcome-drawn`, and `--outcome-lost`. Each slice must reach 3:1 against the card, and the
+  three must stay apart for protan, deutan, and tritan colour vision deficiency.
+- Layout: the pie stands above the numbers in a narrow box and beside them from a 22rem box
+  (container query), 5.5rem across.
+- Pointing at or tapping a slice or a number links them: the other slices fade, and the number
+  gets an underline in its slice's colour. The pie draws in once when it scrolls into view;
+  never with reduced motion. Without JavaScript the pie is complete
+  (`assets/controllers/record_pie_controller.js`).
+- The geometry comes from `TeamRecordViewData::slices()`; the template only draws it, with
+  attributes (no inline style, CSP). Forced colours keep the slice colours; print keeps
+  them too.
 
 ## Lazy parts
 

@@ -3,15 +3,55 @@
     to, with a note on what counts and which matches did not. The home
     page's "Your team" and the team page's statistics show the same.
 
+    With a counted match, a pie shows the same record (docs/design/daylight.md,
+    "Record pie"). The numbers stay the words: each label gets a swatch as its
+    legend, each count its share on a line under it, and the SVG is hidden
+    from screen readers. The geometry comes from TeamRecordViewData::slices();
+    attributes only, no inline style (CSP). record_pie_controller.js links a
+    slice with its number and draws the pie in; without it the pie is complete.
+
     Parameters:
       record  App\Dto\TeamRecordViewData
 #}
-<dl class="stats">
-    <div class="stats__item"><dt>{{ 'team.label.won'|trans }}</dt><dd class="stats__num">{{ record.won }}</dd></div>
-    <div class="stats__item"><dt>{{ 'team.label.drawn'|trans }}</dt><dd class="stats__num">{{ record.drawn }}</dd></div>
-    <div class="stats__item"><dt>{{ 'team.label.lost'|trans }}</dt><dd class="stats__num">{{ record.lost }}</dd></div>
-    <div class="stats__item stats__item--total"><dt>{{ 'team.label.official_matches'|trans }}</dt><dd class="stats__num">{{ record.counted }}</dd></div>
-</dl>
+{% set outcomes = {won: record.won, drawn: record.drawn, lost: record.lost} %}
+{% if record.counted > 0 %}
+    {% set slices = record.slices %}
+    <div class="record" data-controller="record-pie">
+        <div class="record__layout">
+            <svg class="record-pie" viewBox="0 0 32 32" width="88" height="88" aria-hidden="true" focusable="false">
+                {% for slice in slices %}
+                    <circle class="record-pie__slice record-pie__slice--{{ slice.outcome }}" cx="16" cy="16" r="8" pathLength="100"
+                            stroke-dasharray="{{ slice.share }} {{ slice.gap }}" stroke-dashoffset="-{{ slice.offset }}" transform="rotate(-90 16 16)"
+                            data-outcome="{{ slice.outcome }}" data-record-pie-target="slice"
+                            data-action="mouseenter->record-pie#link mouseleave->record-pie#unlink click->record-pie#toggle"></circle>
+                {% endfor %}
+                {# One line from the centre straight up, turned to each slice's start. #}
+                {% if slices|length > 1 %}
+                    {% for slice in slices %}
+                        <line class="record-pie__gap" x1="16" y1="16" x2="16" y2="-0.5" transform="rotate({{ slice.angle }} 16 16)"></line>
+                    {% endfor %}
+                {% endif %}
+            </svg>
+            <dl class="stats">
+                {% for outcome, count in outcomes %}
+                    <div class="stats__item" data-outcome="{{ outcome }}" data-record-pie-target="item"
+                         data-action="mouseenter->record-pie#link mouseleave->record-pie#unlink click->record-pie#toggle">
+                        <dt><span class="stats__swatch stats__swatch--{{ outcome }}" aria-hidden="true"></span><span>{{ ('team.label.' ~ outcome)|trans }}</span></dt>
+                        <dd class="stats__num"><span class="stats__count">{{ count }}</span><span class="stats__share">{{ 'team.label.share'|trans({share: record.fraction(outcome)}) }}</span></dd>
+                    </div>
+                {% endfor %}
+                <div class="stats__item stats__item--total"><dt>{{ 'team.label.official_matches'|trans }}</dt><dd class="stats__num">{{ record.counted }}</dd></div>
+            </dl>
+        </div>
+    </div>
+{% else %}
+    <dl class="stats">
+        {% for outcome, count in outcomes %}
+            <div class="stats__item"><dt>{{ ('team.label.' ~ outcome)|trans }}</dt><dd class="stats__num">{{ count }}</dd></div>
+        {% endfor %}
+        <div class="stats__item stats__item--total"><dt>{{ 'team.label.official_matches'|trans }}</dt><dd class="stats__num">{{ record.counted }}</dd></div>
+    </dl>
+{% endif %}
 <p class="stats__note">
     {{ 'team.help.counted'|trans }}
     {% if record.notCountedTotal > 0 %}

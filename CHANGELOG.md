@@ -15,6 +15,12 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Record pie on the team page's statistics and in "Your team": won, drawn, and lost of
+  the official two-team matches as a pie beside the numbers, with each outcome's share
+  under its count and a swatch as legend. Colours per theme (won and lost in the rating
+  gain and fall colours, never red), checked for 3:1 and for colour vision deficiency.
+  Pointing at or tapping a slice or a number links them; the pie draws in once when it
+  scrolls into view, never with reduced motion, and is complete without JavaScript.
 - Home page with data: a short welcome with "Browse teams" instead of the hero; the newest
   news entry in full with its formatting (paragraphs, lists, links, images), followed by
   the next ones only while they are at most 14 days old (three at most), with headings in

@@ -69,3 +69,13 @@
     --nav-link-active-bg: #5f6f52;
     --nav-link-active-color: #ffffff;
 }
+
+// The record pie (components/_record-pie.scss): the won green sits near the olive
+// brand on purpose; moving it apart would bring the slices closer to each other. Each
+// slice reaches 3:1 on the card (#ffffff) and the three stay apart for colour vision
+// deficiency (docs/design/daylight.md, "Record pie").
+:root[data-theme="eggshell"] {
+    --outcome-won: #18794e; // 5.41:1
+    --outcome-drawn: #8b93a1; // 3.09:1
+    --outcome-lost: #86198f; // 8.24:1
+}

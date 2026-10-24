@@ -362,5 +362,6 @@
     "team.state.invitations_loading": "Loading the invitations…",
     "team.state.invitations_error_title": "Could not load the invitations.",
     "team.state.invitations_error_text": "The rest of the page still works.",
-    "team.state.invitations_offline": "The invitations will load when you are back online. The rest of the page still works."
+    "team.state.invitations_offline": "The invitations will load when you are back online. The rest of the page still works.",
+    "team.label.share": "{share, number, percent}"
 }

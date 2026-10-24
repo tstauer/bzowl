@@ -100,3 +100,13 @@
     // Code
     --code-bg: #f6eaf6;
 }
+
+// The record pie (components/_record-pie.scss): lost is indigo, because plum would
+// clash with the pink-plum brand. Each slice reaches 3:1 on the card (#fffafc) and the
+// three stay apart for colour vision deficiency (docs/design/daylight.md, "Record
+// pie").
+:root[data-theme="blossom"] {
+    --outcome-won: #2f7a4f; // 5.06:1
+    --outcome-drawn: #9a8a95; // 3.16:1
+    --outcome-lost: #4c3a8c; // 8.87:1
+}

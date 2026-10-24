@@ -167,3 +167,12 @@
         }
     }
 }
+
+// The record pie (components/_record-pie.scss): the plum for lost stays apart from the
+// violet links. Each slice reaches 3:1 on the card (#ffffff) and the three stay apart
+// for colour vision deficiency (docs/design/daylight.md, "Record pie").
+:root[data-theme="fabulous"] {
+    --outcome-won: #137a3a; // 5.42:1
+    --outcome-drawn: #8a8fa8; // 3.19:1
+    --outcome-lost: #8e2c74; // 7.6:1
+}

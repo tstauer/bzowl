@@ -141,6 +141,24 @@ Without the tokens the change is muted on the match page and takes the text colo
 match list. `daylight` is the reference; it also makes the change bold and adds an arrow
 icon through the `rating-cell--up` and `rating-cell--down` classes.
 
+## Record pie colours
+
+The record pie (`assets/styles/components/_record-pie.scss`) takes three tokens:
+
+| Token | Colours |
+|-------|---------|
+| `--outcome-won` | The won slice and its swatch |
+| `--outcome-drawn` | The drawn slice and its swatch |
+| `--outcome-lost` | The lost slice and its swatch |
+
+- `skyblue` sets the default for every theme (green, cool grey, fuchsia). A theme sets
+  all three or none.
+- Each needs 3:1 on the card. The three must stay apart for protan, deutan, and tritan
+  colour vision deficiency; a warm grey for drawn looks like the green to deuteranopia.
+  No red: red means delete or error only.
+- `tests/e2e/theme_contrast.spec.ts` pins every theme's three colours and checks 3:1 on
+  the card. Add a new theme to its `outcomeColours` list.
+
 ## Checklist
 
 - [ ] New case added to `ThemeEnum` with a kebab-case string value
@@ -153,6 +171,7 @@ icon through the `rating-cell--up` and `rating-cell--down` classes.
 - [ ] `--table-row-hover-bg` differs visibly from `--table-stripe-bg` (classic layout only; hover additionally requires `(hover: hover)` — see `assets/styles/components/_tables.scss`)
 - [ ] `--link-hover-color` keeps 4.5:1 on `--table-row-hover-bg`: links in a tinted row of the match list take it
 - [ ] `--rating-up-color` and `--rating-down-color`: both set or neither (see "Optional rating colours")
+- [ ] `--outcome-won`, `--outcome-drawn`, `--outcome-lost`: all three or none, and the theme in `outcomeColours` in `tests/e2e/theme_contrast.spec.ts` (see "Record pie colours")
 - [ ] Theme added to the `themes` list in `tests/e2e/country_flag.spec.ts`; `--flag-border-color` set if the default hairline is too faint on the theme's surfaces
 - [ ] Media queries use the mixins from `assets/styles/utilities/_breakpoints.scss` (`below-md` for mobile-only theme polish) -- no raw viewport widths
 - [ ] Focus outlines remain visible for keyboard navigation

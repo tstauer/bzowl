@@ -885,3 +885,13 @@
         border-top: 1px solid #dde1ee;
     }
 }
+
+// The record pie (components/_record-pie.scss): won and lost are the rating gain and
+// fall, drawn is the draw slate. Each slice reaches 3:1 on the card (#ffffff) and the
+// three stay apart for colour vision deficiency (docs/design/daylight.md, "Record
+// pie").
+:root[data-theme="daylight"] {
+    --outcome-won: var(--rating-up-color); // #137a3a, 5.42:1
+    --outcome-drawn: #8a8fa8; // 3.19:1
+    --outcome-lost: var(--rating-down-color); // #8e2c74, 7.6:1
+}

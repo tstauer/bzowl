@@ -1,0 +1,133 @@
+// The record pie beside a team's Won, Drawn, Lost (templates/components/
+// team_record.html.twig; rules in docs/design/daylight.md, "Record pie").
+// The pie stands above the numbers in a narrow box and beside them from 22rem.
+// Each theme sets --outcome-won, --outcome-drawn, and --outcome-lost.
+//
+// Attributes draw the slices (pathLength="100", dasharray, offset), so the
+// pie is complete without JavaScript. record_pie_controller.js only adds
+// classes: .is-linking with .is-linked on one outcome, and .is-drawing once.
+
+.record {
+    container-type: inline-size;
+    margin: var(--space-3) 0 0;
+
+    .stats {
+        margin: 0;
+        column-gap: var(--space-4);
+    }
+
+    // The swatch stays on its label's line; a long label wraps beside it.
+    .stats__item dt {
+        display: flex;
+        gap: 0.35em;
+        align-items: baseline;
+    }
+}
+
+.record__layout {
+    display: grid;
+    gap: var(--space-3);
+
+    @container (width >= 22rem) {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-5);
+    }
+}
+
+.record-pie {
+    display: block;
+    width: 5.5rem;
+    height: 5.5rem;
+    overflow: visible;
+    // The legend and the slices keep their colours in forced colours and print,
+    // so they still match each other.
+    forced-color-adjust: none;
+    print-color-adjust: exact;
+}
+
+.record-pie__slice {
+    fill: none;
+    // Twice the radius: the stroke fills the circle from the centre out.
+    stroke-width: 16;
+    transition: opacity 150ms ease;
+}
+
+.record-pie__slice--won { stroke: var(--outcome-won, currentColor); }
+.record-pie__slice--drawn { stroke: var(--outcome-drawn, currentColor); }
+.record-pie__slice--lost { stroke: var(--outcome-lost, currentColor); }
+
+// Thin lines in the card's colour between the slices.
+.record-pie__gap {
+    stroke: var(--card-bg, var(--color-surface, white));
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+    // The pointer goes through to the slice beneath.
+    pointer-events: none;
+}
+
+.stats__swatch {
+    flex: none;
+    align-self: center;
+    width: 0.75em;
+    height: 0.75em;
+    border-radius: 2px;
+    forced-color-adjust: none;
+    print-color-adjust: exact;
+}
+
+.stats__swatch--won { background: var(--outcome-won, currentColor); }
+.stats__swatch--drawn { background: var(--outcome-drawn, currentColor); }
+.stats__swatch--lost { background: var(--outcome-lost, currentColor); }
+
+// The share sits on a line of its own under the count, so every item in a
+// row has the same height. The count is a span of its own, so the link's
+// underline below stays on the count.
+.stats__share {
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: var(--font-bold);
+    line-height: 1.3;
+    color: var(--color-on-surface-variant);
+}
+
+// A slice and its number linked by pointer or tap: the other slices step
+// back, the count gets an underline in the slice's colour. No box.
+.record.is-linking .record-pie__slice:not(.is-linked) {
+    opacity: 0.3;
+}
+
+.stats__item.is-linked .stats__count {
+    text-decoration: underline;
+    text-decoration-thickness: 0.12em;
+    text-underline-offset: 0.15em;
+}
+
+.stats__item.is-linked[data-outcome="won"] .stats__count { text-decoration-color: var(--outcome-won); }
+.stats__item.is-linked[data-outcome="drawn"] .stats__count { text-decoration-color: var(--outcome-drawn); }
+.stats__item.is-linked[data-outcome="lost"] .stats__count { text-decoration-color: var(--outcome-lost); }
+
+// The draw-in: each slice grows from its start to the length its attribute
+// gives. Only JS adds .is-drawing, so without JS the pie is complete; with
+// reduced motion nothing here applies, so it stays complete too.
+@media (prefers-reduced-motion: no-preference) {
+    .record.is-drawing {
+        .record-pie__slice {
+            animation: record-pie-draw 700ms ease-out both;
+        }
+
+        .record-pie__gap {
+            opacity: 0;
+        }
+    }
+}
+
+@keyframes record-pie-draw {
+    from { stroke-dasharray: 0 100; }
+}
+
+@media (forced-colors: active) {
+    .record-pie__gap {
+        stroke: Canvas;
+    }
+}

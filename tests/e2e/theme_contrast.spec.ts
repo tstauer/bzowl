@@ -30,6 +30,42 @@ const surfaces: Array<{ label: string; path: string; persona?: string; followFir
     { label: 'seasons', path: '/seasons' },
 ];
 
+// The record pie's colours per theme (--outcome-won, --outcome-drawn,
+// --outcome-lost): approved 2026-10-24 for 3:1 on the card and for staying
+// apart under colour vision deficiency (docs/design/daylight.md, "Record pie").
+const outcomeColours: Record<string, [string, string, string]> = {
+    'daylight': ['#137a3a', '#8a8fa8', '#8e2c74'],
+    'snow': ['#15803d', '#8b93a1', '#86198f'],
+    'white': ['#15803d', '#8b93a1', '#86198f'],
+    'skyblue': ['#15803d', '#8b93a1', '#86198f'],
+    'dark': ['#4ade80', '#7f8794', '#f0abfc'],
+    'eggshell': ['#18794e', '#8b93a1', '#86198f'],
+    'cream': ['#1d7a45', '#868e9b', '#86198f'],
+    'simple-orange': ['#15803d', '#8b93a1', '#86198f'],
+    'fabulous': ['#137a3a', '#8a8fa8', '#8e2c74'],
+    'blossom': ['#2f7a4f', '#9a8a95', '#4c3a8c'],
+    '42': ['#15803d', '#8b93a1', '#86198f'],
+    '6x7': ['#15803d', '#8b93a1', '#86198f'],
+};
+
+// WCAG relative luminance contrast of two CSS rgb() colours.
+const contrast = (a: string, b: string): number => {
+    const luminance = (rgb: string): number => {
+        const [r, g, bl] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((c) => {
+            const v = Number(c) / 255;
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+};
+
+const hexToRgb = (hex: string): string => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
+};
+
 // axe-core is injected as a page script, which the strict CSP would otherwise
 // block; the test browser context opts out (the app's own policy is untouched).
 test.use({ bypassCSP: true });
@@ -73,6 +109,29 @@ for (const theme of themes) {
                 expectReadable(results);
             });
         }
+
+        // The record pie on a team page: Captain Team won 3 and lost 1, so it
+        // has a won and a lost slice and a swatch for every outcome.
+        test("record pie slices take the theme's outcome colours", async ({ page }) => {
+            await useTheme(page, theme);
+            await page.goto('/teams', { waitUntil: 'networkidle' });
+            await page.getByRole('link', { name: 'Captain Team', exact: true }).first().click();
+            await page.waitForURL(/\/teams\/\d+\/show/);
+
+            const card = page.locator('section[aria-labelledby="team-stats-title"]');
+            const cardColour = await card.evaluate((el) => window.getComputedStyle(el).backgroundColor);
+            const expected = outcomeColours[theme].map(hexToRgb);
+
+            const swatches = await card.locator('.stats__swatch').evaluateAll((els) => els.map((el) => window.getComputedStyle(el).backgroundColor));
+            expect(swatches).toEqual(expected);
+            expect(new Set(swatches).size, 'three different colours').toBe(3);
+            for (const colour of swatches) {
+                expect(contrast(colour, cardColour), `${colour} on the card ${cardColour}`).toBeGreaterThanOrEqual(3);
+            }
+
+            const slices = await card.locator('.record-pie__slice').evaluateAll((els) => els.map((el) => window.getComputedStyle(el).stroke));
+            expect(slices).toEqual([expected[0], expected[2]]);
+        });
 
         // The match list tints the team row under the pointer, and the whole
         // match that holds the keyboard focus. Names, numbers, and the rating
