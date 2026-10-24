@@ -245,3 +245,15 @@ the team page's rating card) at 320 px.
 | Review | Three independent reviewers (UI designer, Symfony engineer, frontend developer) chose four sizes; the user approved on 2026-10-24. After the change a frontend team (CSS and responsive, accessibility, browsers and markup) approved with changes, all applied; Chromium, Firefox, and WebKit agree. Gallery and shots: `var/mockups/rline-size/`. |
 | In the app | `RatingLineBuilder::SIZES` and `buildSizes()`, `YourTeamViewData::$ratingLines`, `RatingLineViewData::dots()`, `components/_rating-line.scss`; checked by `tests/e2e/rating_line.spec.ts`. |
 
+## Wide tables: keyboard and edge shadow (2026-10-25)
+
+| Point | Decision |
+|---|---|
+| What | A table wider than its frame is a tab stop named by its caption while it is wide; the arrow keys scroll it. A shadow at a side shows more is hidden there. |
+| Why | The HTML Standard leaves it to each browser whether Tab reaches a scroll box and gives it no name; Firefox and Chrome 130+ reach boxes without links, Safari none (WebKit bug 277290). |
+| How | A small controller sets tabindex, role region, and aria-labelledby only while the table is wider by more than a pixel; never while the box has focus. The ring is the links' ring. The shadow strips stick to the frame's sides over the table, so frame and ring stay whole. |
+| Rejected | Fixed tabindex in Twig (empty tab stops on desktop); doing nothing (Safari, no name); scroll shadows as backgrounds (the table's own backgrounds cover them); a mask (it cuts off the frame and the ring); a fade into the table colour (invisible at the start). |
+| Review | Independent UI designer, Symfony engineer, and frontend accessibility reviewer approved; the user signed off on 2026-10-25. Shots: `var/mockups/table-focus/`. |
+| This mockup | The specimen shows "Wide table": the opponents table in a narrow box, at rest with the shadow at the end and reached with Tab. The frame's padding moves to the table there, because a sticky strip stops at the padding (the app's frame has none). |
+| In the app | Rule in `docs/design/daylight.md`, "Wide tables". |
+

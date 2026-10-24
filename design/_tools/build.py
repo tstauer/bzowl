@@ -338,6 +338,24 @@ def shift_headings(body: str, title_level: int) -> str:
     return re.sub(r'<(/?)h([1-6])(?=[\s>/])', lambda m: f'<{m[1]}h{min(6, int(m[2]) + title_level)}', body)
 
 
+def wide_table_demo(i: int, label: str) -> str:
+    """A wide table in a narrow box (templates/pages/team/show.html.twig,
+    "Record against each opponent"), as scroll_region_controller.js leaves it
+    at the start: a named tab stop with the shadow at the end."""
+    rows = ''.join(
+        f'<tr><th scope="row"><a href="#team">{e(n)}</a></th><td class="num">{w}</td><td class="num">{dr}</td><td class="num">{l}</td><td class="num">{c}</td><td>15 Oct, won 6:4</td></tr>'
+        for n, w, dr, l, c in WIDE_ROWS)
+    focus = ' is-focus-demo' if i == 1 else ''
+    return (f'<div class="ds-wide"><p class="ds-type__label">{e(label)}</p>'
+            f'<div class="table-wrap is-wide has-more-end{focus}" tabindex="0" role="region" aria-labelledby="ds-wide-{i}">'
+            f'<table class="data-table"><caption id="ds-wide-{i}" class="visually-hidden">Record of Active Team1 against each opponent</caption>'
+            f'<thead><tr><th scope="col">Opponent</th><th scope="col" class="col-num">W</th><th scope="col" class="col-num">D</th><th scope="col" class="col-num">L</th>'
+            f'<th scope="col" class="col-num">Change</th><th scope="col">Last</th></tr></thead><tbody>{rows}</tbody></table></div></div>')
+
+
+WIDE_ROWS = [('Beatty, Cummings and Herzog', 0, 0, 1, '−32'), ('Dietrich, Braun and Morar', 0, 0, 1, '−19'), ('Gislason, Brown and Graham', 1, 0, 0, '+22'), ('Howell LLC', 1, 0, 0, '+21')]
+
+
 def record_slices(won: int, drawn: int, lost: int) -> list[dict]:
     """The slices of the record pie, as TeamRecordViewData::slices() builds
     them: on a circle of length 100 (SVG pathLength), won, drawn, lost from
@@ -1378,6 +1396,9 @@ def specimen(s: dict) -> str:
 <h3>Rating line</h3>
 <p>How the rating moved: one step per rated match, in played order, against the start rating as the base line. Gains above it are tinted green, falls below it plum; the sentence says the same in words. The pie stays on the team page; on the home page the line follows the numbers.</p>
 <div class="ds-records">{"".join(f'<div class="ds-record"><p class="ds-type__label">{e(label)}</p>{rating_line_block(start, steps, f"rline-sample-{i}")}</div>' for i, (start, steps, label) in enumerate(d.RATING_LINE_SAMPLES))}</div>
+<h3>Wide table</h3>
+<p>A table wider than its box scrolls sideways inside its frame. While it is wider, the frame is a tab stop named by the caption, so the arrow keys scroll it; the ring is the links' ring. A shadow shows the side where more is hidden. A table that fits gets none of this.</p>
+<div class="ds-wides">{"".join(wide_table_demo(i, state) for i, state in enumerate(("At rest: more to the right", "Reached with Tab")))}</div>
 <h3>Notices</h3>
 <div class="ds-stack">
   <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">Info</p><p>Season 12 starts on 3 October.</p></div></div>

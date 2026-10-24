@@ -165,7 +165,21 @@ main:focus { outline: none; }
 
 /* ---- Tables ----------------------------------------------------------- */
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; overflow-y: hidden; }
+/* A wide table (scroll_region_controller.js in the app): shadow strips stick
+   to the frame's sides over the table; .has-more-start/-end turn them on. */
+.table-wrap.is-wide { display: flex; }
+.table-wrap.is-wide > table { flex: 1 0 auto; }
+/* A sticky strip stops at the frame's padding, so the padding moves to the table. */
+.table-wrap.is-wide { padding-inline: 0; }
+.table-wrap.is-wide > table { margin-inline: 1rem; }
+.table-wrap.is-wide::before, .table-wrap.is-wide::after { content: ""; flex: 0 0 1.5rem; position: sticky; z-index: 1; pointer-events: none; opacity: 0; }
+.table-wrap.is-wide::before { order: -1; inset-inline-start: 0; margin-inline-end: -1.5rem; background: linear-gradient(to right, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent); }
+.table-wrap.is-wide::after { inset-inline-end: 0; margin-inline-start: -1.5rem; background: linear-gradient(to left, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent); }
+.table-wrap.has-more-start::before, .table-wrap.has-more-end::after { opacity: 1; }
+.ds-wides { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 20rem)); }
+.ds-wide .table-wrap { max-width: 20rem; }
+.ds-wide .data-table td, .ds-wide .data-table th { white-space: nowrap; }
 .data-table { width: 100%; }
 .data-table th, .data-table td { text-align: start; vertical-align: middle; }
 .data-table .col-num { text-align: end; }
