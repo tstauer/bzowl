@@ -247,6 +247,59 @@
     }
 }
 
+// Phones (boxes under 24rem): three columns leave the match a few letters per
+// line ("agains t") and cut off "Rating after". Each match takes the full
+// width instead, with its change and rating on a line below, under their
+// headers. Subgrid keeps those numbers lined up from row to row, at any
+// header length or text size.
+@container (width < 24rem) {
+    .ledger {
+        display: grid;
+        grid-template-columns: minmax(min-content, 1fr) auto auto;
+    }
+
+    .ledger .ledger__caption {
+        display: block;
+        grid-column: 1 / -1;
+    }
+
+    .ledger thead,
+    .ledger tbody,
+    .ledger tr {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+    }
+
+    // The row lines move from the cells to the rows, which now hold two lines.
+    .ledger tbody tr + tr {
+        border-top: 1px solid var(--table-border-color, var(--color-border));
+    }
+
+    .ledger th,
+    .ledger td {
+        padding-inline: var(--space-2);
+        border-top: 0;
+    }
+
+    .ledger thead th {
+        white-space: normal;
+    }
+
+    .ledger tbody .ledger__match {
+        grid-column: 1 / -1;
+        padding-block-end: 0;
+    }
+
+    .ledger tbody .ledger__change {
+        grid-column: 2;
+    }
+
+    .ledger tbody .ledger__after {
+        grid-column: 3;
+    }
+}
+
 .ledger__none {
     font-size: var(--text-sm);
     color: var(--color-on-surface-variant);

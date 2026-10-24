@@ -96,6 +96,43 @@ test.describe('Home page: Your team', () => {
   });
 });
 
+// On a 320 px phone the last matches must fit the box: no column cut off and
+// no word split across two lines ("agains t"). Breaks at a hyphen are fine.
+test.describe('Home page: Your team on a narrow phone', () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  test('the last matches fit the box without splitting words', async ({ page }) => {
+    await loginAs(page, 'captain1');
+
+    const frame = page.locator('turbo-frame#home-your-team');
+    await frame.scrollIntoViewIfNeeded();
+    const wrapper = frame.locator('.your-team__matches');
+    await expect(wrapper.locator('table tbody tr')).toHaveCount(3);
+
+    const fit = await wrapper.evaluate((box) => {
+      const overflowing = [...box.querySelectorAll('th, td')]
+        .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        .map((cell) => cell.textContent?.trim());
+      const split: string[] = [];
+      const walker = document.createTreeWalker(box.querySelector('table')!, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const word of (node as Text).data.matchAll(/[^\s-]+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index!);
+          range.setEnd(node, word.index! + word[0].length);
+          const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+          if (lines.size > 1) split.push(word[0]);
+        }
+      }
+      return { box: box.clientWidth, table: box.scrollWidth, overflowing, split };
+    });
+
+    expect(fit.table, 'table wider than its box').toBeLessThanOrEqual(fit.box);
+    expect(fit.overflowing, 'cells whose content overflows').toEqual([]);
+    expect(fit.split, 'words split across lines').toEqual([]);
+  });
+});
+
 test.describe('Home page without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 

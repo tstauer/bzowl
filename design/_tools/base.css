@@ -383,6 +383,17 @@ legend { padding: 0; }
 .ledger .ledger__change, .ledger .ledger__after { text-align: end; white-space: nowrap; }
 .ledger .ledger__date { display: none; }
 @container (min-width: 30rem) { .ledger .ledger__date { display: table-cell; } }
+/* Phones: each match takes the full width, its change and rating on a line below
+   under their headers (subgrid keeps them lined up); see assets/styles/pages/home.scss. */
+@container (width < 24rem) {
+  .ledger { display: grid; grid-template-columns: minmax(min-content, 1fr) auto auto; }
+  .ledger .ledger__caption { display: block; grid-column: 1 / -1; }
+  .ledger thead, .ledger tbody, .ledger tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .ledger thead th { white-space: normal; }
+  .ledger tbody .ledger__match { grid-column: 1 / -1; padding-block-end: 0; }
+  .ledger tbody .ledger__change { grid-column: 2; }
+  .ledger tbody .ledger__after { grid-column: 3; }
+}
 .your-team-label { display: inline-block; margin-inline-start: 0.25rem; padding: 0 0.4rem; border: 1px solid; }
 
 /* ---- Specimen page ---------------------------------------------------- */

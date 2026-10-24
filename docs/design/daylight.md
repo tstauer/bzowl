@@ -151,6 +151,10 @@ carries the value; the image only helps scanning and is hidden from screen reade
   the others listed as "Not counted" (see Record pie); the
   rating line; the last three matches played; a link to the team page. From `lg` it
   stands beside Latest results; a visitor sees Latest results alone.
+- The last matches (the rating ledger, also on the team page): below 30rem the Played
+  column goes and its date sits under the match. Below 24rem (phones) each match takes
+  the full width and its change and rating sit on a line below, under their headers, so
+  no word splits and no column is cut off at 320 px. Checked by `tests/e2e/home.spec.ts`.
 - Templates: `templates/pages/home.html.twig`, `templates/pages/home/`; data from
   `src/Service/HomePageService.php` and `src/Service/TeamFormService.php`.
 
