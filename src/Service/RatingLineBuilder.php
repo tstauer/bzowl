@@ -24,9 +24,19 @@ final readonly class RatingLineBuilder
     /** Smallest vertical span in rating points. */
     public const int MIN_SPAN = 100;
 
-    /** The two sizes of the line: phones and wider screens (CSS shows one). */
-    public const array NARROW = ['width' => 320, 'height' => 190];
-    public const array WIDE = ['width' => 640, 'height' => 230];
+    /**
+     * The sizes of the line, smallest first. The box shows the largest that
+     * fits and never enlarges it (components/_rating-line.scss), so the
+     * 14-unit labels stay near 14 px on every screen.
+     *
+     * @var list<array{width: int, height: int}>
+     */
+    public const array SIZES = [
+        ['width' => 240, 'height' => 170],
+        ['width' => 320, 'height' => 190],
+        ['width' => 480, 'height' => 210],
+        ['width' => 640, 'height' => 230],
+    ];
 
     private const float LEFT = 8.0;
     private const float LABEL_ROOM = 92.0;
@@ -34,6 +44,21 @@ final readonly class RatingLineBuilder
     private const float BOTTOM_ROOM = 28.0;
     /** Text baseline offsets and the minimum gap between two label lines. */
     private const float LABEL_GAP = 18.0;
+
+    /**
+     * The same line in every size of SIZES, smallest first.
+     *
+     * @param list<array{date: DateTimeImmutable, rating: int}> $steps the rating after each rated match, in played order
+     *
+     * @return list<RatingLineViewData>
+     */
+    public function buildSizes(int $start, array $steps): array
+    {
+        return array_map(
+            fn (array $size): RatingLineViewData => $this->build($start, $steps, $size['width'], $size['height']),
+            self::SIZES,
+        );
+    }
 
     /**
      * @param int $start the rating before the first match (the base line)

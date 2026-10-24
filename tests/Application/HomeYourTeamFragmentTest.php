@@ -58,13 +58,22 @@ final class HomeYourTeamFragmentTest extends WebTestCase
         });
         self::assertSame(['Won' => '3', 'Drawn' => '0', 'Lost' => '1', 'Official matches' => '4'], $stats);
 
-        // The sentence is the line's text alternative; the two SVGs (CSS shows
-        // one) would only repeat it to a screen reader.
+        // One SVG per size (CSS shows one); the sentence is the line's text
+        // alternative, so the SVGs would only repeat it to a screen reader.
         $svg = $frame->filter('svg.rline__svg');
-        self::assertCount(2, $svg, 'Narrow and wide line, CSS shows one.');
-        self::assertSame(['true', 'true'], $svg->each(static fn ($s): string => (string) $s->attr('aria-hidden')));
+        self::assertSame(['240', '320', '480', '640'], $svg->each(static fn ($s): string => (string) $s->attr('width')));
+        self::assertSame(
+            ['rline__plot rline__plot--s240', 'rline__plot rline__plot--s320', 'rline__plot rline__plot--s480', 'rline__plot rline__plot--s640'],
+            $frame->filter('.rline__plot')->each(static fn ($p): string => (string) $p->attr('class')),
+        );
+        self::assertSame(['true', 'true', 'true', 'true'], $svg->each(static fn ($s): string => (string) $s->attr('aria-hidden')));
         self::assertCount(0, $frame->filter('svg.rline__svg[role], svg.rline__svg[aria-labelledby]'));
         self::assertStringContainsString('over 4 rated matches', $frame->filter('.rline__summary')->text());
+        // A screen reader reads the dates under the line; they say what they are.
+        $dates = $frame->filter('.rline__plot--s640 .rline__dates .rline__sr');
+        self::assertSame(['First rated match:', 'Last rated match:'], $dates->each(static fn ($d): string => trim($d->text())));
+        // A narrow no-break space keeps the arrow with its number ("↑ +37").
+        self::assertMatchesRegularExpression('/^([↑↓]\x{202F}[+−]\d+|±0)$/u', trim($frame->filter('.rline__plot--s640 .rline__label--diff')->text()));
         self::assertCount(1, $frame->filter('.rline__note'), 'With a line, the note says how to read it.');
 
         self::assertCount(3, $frame->filter('.ledger tbody tr'));
@@ -83,7 +92,7 @@ final class HomeYourTeamFragmentTest extends WebTestCase
         self::assertCount(0, $frame->filter('[data-controller~="record-pie"], .record, svg.record-pie, .stats__swatch, .stats__share'));
         self::assertCount(4, $frame->filter('.stats__item'));
         self::assertStringContainsString('the ones that move the rating', $frame->filter('.stats__note')->text());
-        self::assertCount(2, $frame->filter('svg.rline__svg'));
+        self::assertCount(4, $frame->filter('svg.rline__svg'));
     }
 
     public function testPlayerWithoutTeamGetsTheNote(): void

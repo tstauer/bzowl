@@ -35,11 +35,11 @@ final class VisualCheckTeamsTest extends WebTestCase
         // Lost, lost, won, drawn, won, won, lost, won: all official, two teams.
         self::assertSame(['Won' => '4', 'Drawn' => '1', 'Lost' => '3', 'Official matches' => '8'], $this->numbers($frame));
 
-        self::assertCount(2, $frame->filter('svg.rline__svg'), 'Narrow and wide line.');
+        self::assertCount(4, $frame->filter('svg.rline__svg'), 'One line per size.');
         self::assertStringContainsString('over 8 rated matches', $frame->filter('.rline__summary')->text());
         // The two opening losses take the line below the start, and the low
         // is not the last point: it carries its own label.
-        self::assertCount(2, $frame->filter('.rline__label--down.rline__num'), 'The low is labelled in both sizes.');
+        self::assertCount(4, $frame->filter('.rline__label--down.rline__num'), 'The low is labelled in every size.');
 
         // The fun match is named, not counted.
         self::assertStringContainsString('fun match', $frame->filter('.stats__note')->text());

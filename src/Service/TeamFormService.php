@@ -161,12 +161,7 @@ final readonly class TeamFormService
             rankedTeams: $rankedTeams,
             record: $record,
             ratedMatches: count($steps),
-            ratingLine: $hasLine
-                ? $this->ratingLineBuilder->build($startRating, $steps, RatingLineBuilder::WIDE['width'], RatingLineBuilder::WIDE['height'])
-                : null,
-            ratingLineNarrow: $hasLine
-                ? $this->ratingLineBuilder->build($startRating, $steps, RatingLineBuilder::NARROW['width'], RatingLineBuilder::NARROW['height'])
-                : null,
+            ratingLines: $hasLine ? $this->ratingLineBuilder->buildSizes($startRating, $steps) : [],
             lastMatches: $lastMatches === 0 ? [] : array_map(
                 fn (MatchResultEntity $result): TeamMatchRowViewData => $this->toRow($result),
                 array_reverse(array_slice($history, -$lastMatches)),

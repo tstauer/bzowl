@@ -28,8 +28,9 @@ read-only under `web/` during the transition.
   entered matches in the match-list table, newest entry first. A match entered more than
   7 days after it ended says "Entered N days after the match". Signed-in players also get "Your team", loaded
   lazily: rating and place, won, drawn, and lost over official two-team matches as
-  numbers (the pie stays on the team page), the rating line (SVG, with a sentence as text
-  alternative), and the last three matches; their
+  numbers (the pie stays on the team page), the rating line (SVG in four sizes, so its
+  labels stay readable on every screen, with a sentence as text alternative), and the last
+  three matches; their
   team is marked in "Latest results". Loading, error ("Try again"), offline, and no-JavaScript
   states come from a reusable `live_frame` Stimulus controller. Online now and Top teams
   follow later.

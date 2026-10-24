@@ -231,6 +231,17 @@ the team page's rating card) at 320 px.
 | Order | A: numbers, then the line, as the rules already said. Rejected B (the line first): it separates the note on what counts from the numbers, and the sentence says "over 8 rated matches" before the reader sees what 8 counts. |
 | Accessibility | The sentence is the line's text alternative, so the SVGs are `aria-hidden` (one was hidden by CSS anyway, the other repeated the sentence). With one rated match the note "one step per match" goes, since there is no line to read. |
 | Review | Three independent reviewers (UI designer, Symfony engineer, frontend developer); all approved with changes, two chose A. The user approved A on 2026-10-24. Gallery and shots: `var/mockups/home-rating-line/`. |
-| Open | The label size: the SVG scales with its box, so its 14 px labels render at about 11 px (320 px phone) to 18 px (1024 px). A separate next step, with its own test. |
+| Label size | Done as the next step; see "Rating line: four sizes" below. |
 | In the app | `pie: false` for `templates/components/team_record.html.twig` in `templates/pages/home/_your_team.html.twig`; `templates/pages/home/_rating_line.html.twig`. |
+
+## Rating line: four sizes (2026-10-24)
+
+| Point | Decision |
+|---|---|
+| Problem | The line's SVG scaled with its box, so its 14-unit labels rendered at 9.7 px (team page, 320 px phone) to 18.1 px (home, 1024 px). |
+| What | Four sizes, 240, 320, 480, and 640 units wide; the box shows the largest that fits and never enlarges it. Labels now stay at 12.9 to 14 px on the home and team page at every width. |
+| Rejected | CSS only (cap the 320 line at 360 px, the 640 line from a 640 px box): phones kept 9.7 to 12.1 px. Three sizes: up to 239 px left empty. One SVG with labels outside it: needs inline positions, which the CSP forbids. |
+| Details | Thresholds in px (300, 440, 600), since the labels are measured in px; only `>=` queries in ascending order, since ranges per size showed two lines at a fractional box just under a threshold (found by the frontend review). The dates under the line say "First rated match:" and "Last rated match:" to a screen reader. Dots only while a step is at least 10 units wide. A narrow no-break space keeps "↑ +31" together. Forced colours use system colours; print keeps the line on one page. |
+| Review | Three independent reviewers (UI designer, Symfony engineer, frontend developer) chose four sizes; the user approved on 2026-10-24. After the change a frontend team (CSS and responsive, accessibility, browsers and markup) approved with changes, all applied; Chromium, Firefox, and WebKit agree. Gallery and shots: `var/mockups/rline-size/`. |
+| In the app | `RatingLineBuilder::SIZES` and `buildSizes()`, `YourTeamViewData::$ratingLines`, `RatingLineViewData::dots()`, `components/_rating-line.scss`; checked by `tests/e2e/rating_line.spec.ts`. |
 

@@ -1,7 +1,8 @@
 // The rating line (templates/pages/home/_rating_line.html.twig): one step per
-// rated match against the start rating. Two sizes in the HTML; the box the
-// line sits in picks one (container query), so it also fits a half-width
-// column. Colours come from the theme's text and rating colours; a theme
+// rated match against the start rating. One SVG per size in the HTML
+// (RatingLineBuilder::SIZES); the box the line sits in shows the largest that
+// fits and never enlarges it, so the 14-unit labels stay near 14 px on every
+// screen. Colours come from the theme's text and rating colours; a theme
 // without rating colours still reads by the arrows and signs.
 
 .rline {
@@ -33,8 +34,28 @@
     margin: 0;
 }
 
+// Each size and the box width from which it is shown. The thresholds are px
+// on purpose: the labels are measured in px, and a size shrinks to at most
+// about 92 % before the next smaller one takes over. The labels do not follow
+// the user's font size (the label room is a fixed 92 units); the sentence
+// above the line is the text that does.
+$rline-sizes: (
+    240: null,
+    320: 300px,
+    480: 440px,
+    640: 600px,
+);
+
+// The smallest shows by default; from each threshold, in ascending order, a
+// later rule hides the others and shows the next size. Only ">=" comparisons:
+// with a range per size, sub-pixel rounding just under a threshold (browser
+// zoom) matched two ranges at once and showed two lines.
 .rline__plot {
-    max-width: 640px;
+    display: none;
+}
+
+.rline__plot--s240 {
+    display: block;
 }
 
 .rline__svg {
@@ -44,25 +65,14 @@
     overflow: visible;
 }
 
-.rline__plot--wide {
-    display: none;
-}
-
-@container (width >= 30rem) {
-    .rline__plot--narrow {
-        display: none;
-    }
-
-    .rline__plot--wide {
-        display: block;
-    }
-}
-
 // The dates of the first and the last match, under the line's two ends: the
 // plot keeps its right-hand part for the labels (RatingLineBuilder::LABEL_ROOM,
-// 92 of 320 or 640 units).
+// 92 units at every size).
 .rline__dates {
+    // Keeps the screen-reader text inside the box (it is placed absolutely).
+    position: relative;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2);
     margin: 0;
@@ -70,12 +80,36 @@
     color: var(--color-on-surface-variant);
 }
 
-.rline__plot--narrow .rline__dates {
-    padding-inline-end: calc(100% * 92 / 320);
+// For screen readers only (the pattern of components/_time.scss).
+.rline__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-.rline__plot--wide .rline__dates {
-    padding-inline-end: calc(100% * 92 / 640);
+@each $width, $from in $rline-sizes {
+    .rline__plot--s#{$width} {
+        max-width: #{$width}px;
+
+        .rline__dates {
+            padding-inline-end: calc(100% * 92 / #{$width});
+        }
+    }
+
+    @if $from {
+        @container (width >= #{$from}) {
+            .rline__plot {
+                display: none;
+            }
+
+            .rline__plot--s#{$width} {
+                display: block;
+            }
+        }
+    }
 }
 
 .rline__area {
@@ -136,4 +170,41 @@
 
 .rline__label--down {
     fill: var(--rating-down-color, currentColor);
+}
+
+
+// Forced colours: the system colours, since the theme's may be replaced.
+@media (forced-colors: active) {
+    .rline__line,
+    .rline__base {
+        stroke: CanvasText;
+    }
+
+    .rline__label,
+    .rline__label--start,
+    .rline__label--up,
+    .rline__label--down {
+        fill: CanvasText;
+    }
+
+    .rline__dot {
+        fill: Canvas;
+        stroke: CanvasText;
+    }
+
+    .rline__now {
+        fill: CanvasText;
+        stroke: Canvas;
+    }
+
+    .rline__area--rise,
+    .rline__area--fall {
+        fill: GrayText;
+    }
+}
+
+@media print {
+    .rline {
+        break-inside: avoid;
+    }
 }

@@ -437,6 +437,10 @@ def date_tag(day: str) -> str:
     return f'<time datetime="{datetime.strptime(day, "%d %b %Y").date().isoformat()}">{day}</time>'
 
 
+# RatingLineViewData::MIN_DOT_STEP: dots only while a step is this many units wide.
+MIN_DOT_STEP = 10
+
+
 def signed(change: int) -> str:
     return f'+{change}' if change > 0 else f'−{abs(change)}' if change < 0 else '±0'
 
@@ -444,17 +448,17 @@ def signed(change: int) -> str:
 def rating_line_svg(g: dict, uid: str) -> str:
     """One size of the line, as the svg macro in _rating_line.html.twig draws it."""
     w, h = g['width'], g['height']
-    arrow = '↑ ' if g['diff'] > 0 else '↓ ' if g['diff'] < 0 else ''
+    arrow = '↑\u202f' if g['diff'] > 0 else '↓\u202f' if g['diff'] < 0 else ''
     direction = 'up' if g['diff'] > 0 else 'down' if g['diff'] < 0 else 'zero'
     pts = g['points']
     dots = ''.join(f'<circle class="rline__dot" cx="{px:g}" cy="{py:g}" r="3.5"/>' for px, py in pts[1:-1]) \
-        if len(pts) - 1 <= 40 else ''
+        if (g['right'] - g['left']) / (len(pts) - 1) >= MIN_DOT_STEP else ''
     low = ''
     if g['low']:
         lx, ly, lr = g['low']
         anchor = 'start' if lx < 24 else 'end' if lx > g['right'] - 24 else 'middle'
         low = f'<text class="rline__label rline__label--down rline__num" x="{lx:g}" y="{ly + 20:g}" text-anchor="{anchor}">{lr}</text>'
-    return f'''<div class="rline__plot rline__plot--{"narrow" if w < 400 else "wide"}">
+    return f'''<div class="rline__plot rline__plot--s{w}">
     <svg class="rline__svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" aria-hidden="true" focusable="false">
       <defs><clipPath id="{uid}-up"><rect x="0" y="0" width="{w}" height="{g["base_y"]:g}"/></clipPath>
         <clipPath id="{uid}-down"><rect x="0" y="{g["base_y"]:g}" width="{w}" height="{h - g["base_y"]:g}"/></clipPath></defs>
@@ -468,20 +472,20 @@ def rating_line_svg(g: dict, uid: str) -> str:
       <text class="rline__label rline__label--start" x="{g["label_x"]:g}" y="{g["start_y"]:g}"><tspan class="rline__num">{g["start"]}</tspan> start</text>
       {low}
     </svg>
-    <p class="rline__dates"><span>{date_tag(g["first_date"])}</span><span>{date_tag(g["last_date"])}</span></p>
+    <p class="rline__dates"><span><span class="rline__sr">First rated match:</span> {date_tag(g["first_date"])}</span><span><span class="rline__sr">Last rated match:</span> {date_tag(g["last_date"])}</span></p>
   </div>'''
 
 
 def rating_line_block(start: int, steps: list[tuple[str, int]], uid: str) -> str:
     """The team's rating line (templates/pages/home/_rating_line.html.twig):
-    the sentence says it in words and is the text alternative; two sizes,
-    the box shows one."""
+    the sentence says it in words and is the text alternative; four sizes,
+    the box shows the largest that fits, never enlarged."""
     if len(steps) >= 2:
         lowest = min(start, *(r for _, r in steps))
         summary = (f'From {start} at the start to {steps[-1][1]} now ({signed(steps[-1][1] - start)}) '
                    f'over {len(steps)} rated matches; the lowest was {lowest}.')
-        plots = (rating_line_svg(rating_line_geometry(start, steps, 320, 190), f'{uid}-n')
-                 + rating_line_svg(rating_line_geometry(start, steps, 640, 230), f'{uid}-w'))
+        plots = ''.join(rating_line_svg(rating_line_geometry(start, steps, w, h), f'{uid}-{w}')
+                        for w, h in ((240, 170), (320, 190), (480, 210), (640, 230)))
     elif steps:
         summary = f'One rated match so far: from {start} at the start to {steps[0][1]} now ({signed(steps[0][1] - start)}).'
         plots = ''

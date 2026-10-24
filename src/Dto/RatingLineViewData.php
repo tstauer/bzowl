@@ -15,6 +15,12 @@ use DateTimeImmutable;
 final readonly class RatingLineViewData
 {
     /**
+     * Dots only while they stay apart: a step narrower than this many units
+     * would make them touch, and a long history then reads as a line.
+     */
+    public const float MIN_DOT_STEP = 10.0;
+
+    /**
      * @param list<array{x: float, y: float}> $points the start, then one point per rated match
      * @param array{x: float, y: float, rating: int} $now the last point
      * @param array{x: float, y: float, rating: int, date: DateTimeImmutable}|null $low the lowest step below the start; null when there is none or it is the last point
@@ -52,6 +58,11 @@ final readonly class RatingLineViewData
     public function steps(): int
     {
         return count($this->points) - 1;
+    }
+
+    public function dots(): bool
+    {
+        return ($this->right - $this->left) / $this->steps() >= self::MIN_DOT_STEP;
     }
 
     /** "up", "down", or "zero": the colour and arrow of the difference. */

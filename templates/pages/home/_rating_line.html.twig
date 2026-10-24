@@ -1,9 +1,10 @@
 {#
     The team's rating line: one step per rated match, in played order,
     against the start rating. The geometry comes ready-made from
-    App\Service\RatingLineBuilder; this template only draws it. Two sizes,
-    the box shows one (components/_rating-line.scss). Attributes and classes only:
-    no inline style (CSP).
+    App\Service\RatingLineBuilder; this template only draws it, once per size
+    (RatingLineBuilder::SIZES). The box shows the largest that fits and never
+    enlarges it (components/_rating-line.scss), so the labels stay near 14 px.
+    Attributes and classes only: no inline style (CSP).
 
     The sentence above the line says the same in words and is its text
     alternative, so the SVGs are hidden from screen readers (they would only
@@ -17,8 +18,9 @@
 {%- endmacro %}
 {% macro svg(line, id) %}
     {% import _self as ui %}
-    {% set arrow = line.diff > 0 ? '↑ ' : (line.diff < 0 ? '↓ ' : '') %}
-    <div class="rline__plot rline__plot--{{ line.width < 400 ? 'narrow' : 'wide' }}">
+    {# A narrow no-break space keeps the arrow with its number. #}
+    {% set arrow = line.diff > 0 ? '↑ ' : (line.diff < 0 ? '↓ ' : '') %}
+    <div class="rline__plot rline__plot--s{{ line.width }}">
     <svg class="rline__svg" viewBox="{{ line.viewBox }}" width="{{ line.width }}" height="{{ line.height }}" aria-hidden="true" focusable="false">
         <defs>
             <clipPath id="{{ id }}-up"><rect x="0" y="0" width="{{ line.width }}" height="{{ line.baseY }}"/></clipPath>
@@ -29,7 +31,7 @@
         <line class="rline__base" x1="{{ line.left }}" y1="{{ line.baseY }}" x2="{{ line.right + 4 }}" y2="{{ line.baseY }}"/>
         <polyline class="rline__line" points="{% for point in line.points %}{{ point.x }},{{ point.y }}{{ loop.last ? '' : ' ' }}{% endfor %}"/>
         {# Dots only while they stay apart; a long history is a line. #}
-        {% if line.steps <= 40 %}
+        {% if line.dots %}
             {% for point in line.points|slice(1, line.steps - 1) %}
                 <circle class="rline__dot" cx="{{ point.x }}" cy="{{ point.y }}" r="3.5"/>
             {% endfor %}
@@ -44,10 +46,11 @@
         {% endif %}
     </svg>
     {# The dates of the first and the last rated match, under the line's ends:
-       HTML, so they show in the viewer's zone like every date (time_tag). #}
+       HTML, so they show in the viewer's zone like every date (time_tag). A
+       screen reader gets what they are; the line itself is hidden from it. #}
     <p class="rline__dates">
-        <span>{{ time_tag(line.firstDate, 'short') }}</span>
-        <span>{{ time_tag(line.lastDate, 'short') }}</span>
+        <span><span class="rline__sr">{{ 'rating_line.first'|trans }}</span> {{ time_tag(line.firstDate, 'short') }}</span>
+        <span><span class="rline__sr">{{ 'rating_line.last'|trans }}</span> {{ time_tag(line.lastDate, 'short') }}</span>
     </p>
     </div>
 {% endmacro %}
@@ -57,19 +60,18 @@
 <figure class="rline">
     <figcaption class="rline__head">
         <span class="rline__title">{{ 'rating_line.title'|trans }}</span>
-        {% if yourTeam.ratingLine %}<span class="rline__note">{{ 'rating_line.note'|trans }}</span>{% endif %}
+        {% if yourTeam.ratingLines is not empty %}<span class="rline__note">{{ 'rating_line.note'|trans }}</span>{% endif %}
     </figcaption>
     <p class="rline__summary">
-        {%- if yourTeam.ratingLine -%}
-            {{ 'rating_line.summary'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff, count: yourTeam.ratedMatches, lowest: yourTeam.ratingLine.lowest ~ ''}) }}
+        {%- if yourTeam.ratingLines is not empty -%}
+            {{ 'rating_line.summary'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff, count: yourTeam.ratedMatches, lowest: yourTeam.ratingLines[0].lowest ~ ''}) }}
         {%- elseif yourTeam.ratedMatches == 1 -%}
             {{ 'rating_line.one'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff}) }}
         {%- else -%}
             {{ 'rating_line.none'|trans({start: yourTeam.startRating ~ ''}) }}
         {%- endif -%}
     </p>
-    {% if yourTeam.ratingLine %}
-        {{ ui.svg(yourTeam.ratingLineNarrow, 'rline-' ~ yourTeam.teamId ~ '-n') }}
-        {{ ui.svg(yourTeam.ratingLine, 'rline-' ~ yourTeam.teamId ~ '-w') }}
-    {% endif %}
+    {% for line in yourTeam.ratingLines %}
+        {{ ui.svg(line, 'rline-' ~ yourTeam.teamId ~ '-' ~ line.width) }}
+    {% endfor %}
 </figure>

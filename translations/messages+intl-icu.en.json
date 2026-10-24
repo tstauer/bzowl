@@ -310,6 +310,8 @@
     "rating_line.note": "one step per match, in played order",
     "rating_line.now": "now",
     "rating_line.start": "start",
+    "rating_line.first": "First rated match:",
+    "rating_line.last": "Last rated match:",
     "rating_line.summary": "From {start} at the start to {now} now ({diff}) over {count, plural, one {# rated match} other {# rated matches}}; the lowest was {lowest}.",
     "rating_line.one": "One rated match so far: from {start} at the start to {now} now ({diff}).",
     "rating_line.none": "No rated match yet: the team stands at the start rating of {start}.",

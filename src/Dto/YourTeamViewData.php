@@ -12,8 +12,7 @@ namespace App\Dto;
 final readonly class YourTeamViewData
 {
     /**
-     * @param RatingLineViewData|null $ratingLine wide variant; null with fewer than two rated matches
-     * @param RatingLineViewData|null $ratingLineNarrow the same line for phones; null like $ratingLine
+     * @param list<RatingLineViewData> $ratingLines the line in every size, smallest first (RatingLineBuilder::SIZES); empty with fewer than two rated matches
      * @param list<TeamMatchRowViewData> $lastMatches newest played first, at most TeamFormService::LAST_MATCHES
      */
     public function __construct(
@@ -25,8 +24,7 @@ final readonly class YourTeamViewData
         public int $rankedTeams,
         public TeamRecordViewData $record,
         public int $ratedMatches,
-        public ?RatingLineViewData $ratingLine,
-        public ?RatingLineViewData $ratingLineNarrow,
+        public array $ratingLines,
         public array $lastMatches,
         public int $totalMatches,
     ) {

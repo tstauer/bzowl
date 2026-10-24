@@ -106,8 +106,11 @@ final class RatingLineBuilderTest extends TestCase
     {
         yield 'rising, narrow' => [[1210, 1260, 1340], 320, 190];
         yield 'falling, wide' => [[1150, 1080, 1010], 640, 230];
+        yield 'falling, small' => [[1150, 1080, 1010], 240, 170];
+        yield 'rising, medium' => [[1210, 1260, 1340], 480, 210];
         yield 'flat' => [[1200, 1200], 320, 190];
         yield 'long history' => [array_map(static fn (int $i): int => 1200 + (int) round(80 * sin($i / 5)), range(1, 120)), 640, 230];
+        yield 'long history, small' => [array_map(static fn (int $i): int => 1200 + (int) round(80 * sin($i / 5)), range(1, 120)), 240, 170];
     }
 
     /** @param list<int> $ratings */
@@ -130,6 +133,30 @@ final class RatingLineBuilderTest extends TestCase
         self::assertSame(count($ratings) + 1, count($line->points));
         self::assertStringStartsWith(sprintf('M%.1F,%.1F L', $line->left, $line->baseY), $line->areaPath);
         self::assertStringEndsWith(' Z', $line->areaPath);
+    }
+
+    public function testBuildSizesGivesOneLinePerSizeSmallestFirst(): void
+    {
+        $lines = new RatingLineBuilder()->buildSizes(1200, self::steps(1180, 1150, 1230));
+
+        self::assertSame([240, 320, 480, 640], array_map(static fn (RatingLineViewData $l): int => $l->width, $lines));
+        self::assertSame([170, 190, 210, 230], array_map(static fn (RatingLineViewData $l): int => $l->height, $lines));
+        foreach ($lines as $line) {
+            self::assertSame(1150, $line->lowest);
+            self::assertSame(30, $line->diff);
+        }
+    }
+
+    public function testDotsOnlyWhileAStepIsAtLeastTenUnitsWide(): void
+    {
+        $builder = new RatingLineBuilder();
+        $forty = self::steps(...array_fill(0, 40, 1210));
+
+        // 140 units of plot in the smallest size: 8 steps of 17.5, 40 of 3.5.
+        self::assertTrue($builder->build(1200, self::steps(...array_fill(0, 8, 1210)), 240, 170)->dots());
+        self::assertFalse($builder->build(1200, $forty, 240, 170)->dots());
+        // 540 units in the widest: 40 steps of 13.5.
+        self::assertTrue($builder->build(1200, $forty, 640, 230)->dots());
     }
 
     public function testStartLabelMovesAwayFromTheNowLabel(): void

@@ -76,13 +76,12 @@ final class TeamFormServiceTest extends TestCase
         self::assertSame(1260, $view->rating);
         self::assertSame(1200, $view->startRating);
         self::assertSame(3, $view->ratedMatches);
-        self::assertNotNull($view->ratingLine);
-        self::assertNotNull($view->ratingLineNarrow);
-        self::assertSame(640, $view->ratingLine->width);
-        self::assertSame(320, $view->ratingLineNarrow->width);
-        self::assertSame(3, $view->ratingLine->steps());
-        self::assertSame(60, $view->ratingLine->diff);
-        self::assertSame(1190, $view->ratingLine->low['rating'] ?? null);
+        // One line per size, smallest first (RatingLineBuilder::SIZES).
+        self::assertSame([240, 320, 480, 640], array_map(static fn ($line): int => $line->width, $view->ratingLines));
+        $line = $view->ratingLines[0];
+        self::assertSame(3, $line->steps());
+        self::assertSame(60, $line->diff);
+        self::assertSame(1190, $line->low['rating'] ?? null);
     }
 
     public function testLastThreeMatchesAreNewestPlayedFirst(): void
@@ -128,8 +127,7 @@ final class TeamFormServiceTest extends TestCase
 
         self::assertSame(1200, $view->rating);
         self::assertSame(0, $view->ratedMatches);
-        self::assertNull($view->ratingLine);
-        self::assertNull($view->ratingLineNarrow);
+        self::assertSame([], $view->ratingLines);
         self::assertSame(0, $view->record->counted());
     }
 
@@ -141,7 +139,7 @@ final class TeamFormServiceTest extends TestCase
 
         self::assertSame(1225, $view->rating);
         self::assertSame(1, $view->ratedMatches);
-        self::assertNull($view->ratingLine);
+        self::assertSame([], $view->ratingLines);
     }
 
     public function testEmptyHistory(): void

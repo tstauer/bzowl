@@ -19,7 +19,8 @@ export default defineConfig({
     // Firefox lays out tables and container queries differently in places: the
     // match list showed a scrollbar and an overflowing rating cell only there.
     // The specs for the tables with fixed columns (match list, match page) and
-    // for readability in every theme run in Firefox too.
+    // for readability in every theme run in Firefox too, and the rating line,
+    // whose size is chosen by container queries alone.
     {
       name: 'firefox',
       use: {
@@ -29,7 +30,7 @@ export default defineConfig({
         // fine pointer (2) plus hover (4).
         launchOptions: { firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 } },
       },
-      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts'],
+      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts'],
     },
   ],
 });

@@ -169,11 +169,24 @@ carries the value; the image only helps scanning and is hidden from screen reade
   and last match stand under the line's ends, in the viewer's zone (`time_tag`).
 - The span is at least 100 points, so ±3 stays a small step.
 - A sentence above the line says the same in words; it is the text alternative, so the
-  SVGs are `aria-hidden`. With fewer than two rated matches there is only the sentence,
+  SVGs are `aria-hidden`. The dates under the line say what they are to a screen reader
+  ("First rated match:", "Last rated match:"). With fewer than two rated matches there is only the sentence,
   without the note "one step per match, in played order".
-- Two sizes (320×190, 640×230); the box picks one with a container query. The geometry
-  comes from `src/Service/RatingLineBuilder.php`; the template only draws, with attributes
-  and classes (no inline style, CSP).
+- Four sizes (240×170, 320×190, 480×210, 640×230 units, `RatingLineBuilder::SIZES`). The
+  box shows the largest that fits and never enlarges it: 240 below a 300 px box, 320 from
+  300, 480 from 440, 640 from 600 (container queries in px, only `>=` in ascending order,
+  so a fractional box just under a threshold never shows two lines). So the 14-unit labels stay at
+  about 13 to 14 px; the target is 12 to 16 px, checked by `tests/e2e/rating_line.spec.ts`
+  on the home and team page from 320 to 1280 px. Below a 216 px box (a phone with a much
+  larger text size) the smallest line shrinks further rather than overflow.
+- The labels do not follow the user's text size, since the label room is a fixed 92 units;
+  the sentence above the line does.
+- Dots for the matches only while a step is at least 10 units wide
+  (`RatingLineViewData::MIN_DOT_STEP`); a long history is a line. The arrow and the
+  difference ("↑ +31") are kept together by a narrow no-break space.
+- Forced colours use the system colours; in print the line is not split across pages.
+- The geometry comes from `src/Service/RatingLineBuilder.php`; the template only draws,
+  with attributes and classes (no inline style, CSP).
 
 ## Record pie
 

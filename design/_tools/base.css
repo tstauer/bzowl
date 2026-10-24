@@ -383,13 +383,20 @@ legend { padding: 0; }
 .rline__title { font-weight: 700; }
 .rline__note, .rline__summary { font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
 .rline__summary { max-width: 65ch; margin: 0; }
-.rline__plot { max-width: 640px; }
+.rline__plot { display: none; }
+.rline__plot--s240 { display: block; }
 .rline__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.rline__plot--wide { display: none; }
-@container (min-width: 30rem) { .rline__plot--narrow { display: none; } .rline__plot--wide { display: block; } }
-.rline__dates { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
-.rline__plot--narrow .rline__dates { padding-inline-end: calc(100% * 92 / 320); }
-.rline__plot--wide .rline__dates { padding-inline-end: calc(100% * 92 / 640); }
+.rline__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rline__dates { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
+/* Four sizes: the largest that fits, never enlarged (RatingLineBuilder::SIZES). */
+.rline__plot--s240 { max-width: 240px; } .rline__plot--s240 .rline__dates { padding-inline-end: calc(100% * 92 / 240); }
+.rline__plot--s320 { max-width: 320px; } .rline__plot--s320 .rline__dates { padding-inline-end: calc(100% * 92 / 320); }
+.rline__plot--s480 { max-width: 480px; } .rline__plot--s480 .rline__dates { padding-inline-end: calc(100% * 92 / 480); }
+.rline__plot--s640 { max-width: 640px; } .rline__plot--s640 .rline__dates { padding-inline-end: calc(100% * 92 / 640); }
+/* Only ">=", in ascending order: ranges matched twice just under a threshold. */
+@container (width >= 300px) { .rline__plot { display: none; } .rline__plot--s320 { display: block; } }
+@container (width >= 440px) { .rline__plot { display: none; } .rline__plot--s480 { display: block; } }
+@container (width >= 600px) { .rline__plot { display: none; } .rline__plot--s640 { display: block; } }
 .rline__area { fill-opacity: 0.22; }
 .rline__area--rise { fill: var(--c-success, currentColor); }
 .rline__area--fall { fill: var(--c-fall, currentColor); }
