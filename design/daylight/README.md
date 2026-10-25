@@ -397,3 +397,19 @@ shows it (`templates/base.html.twig`, `themes/_daylight.scss`), rather than as t
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team page for its captain (2026-10-25)
+
+Agreed with the user on its own: `team-captain`, taken over the way the website shows it to
+the captain (`_actions.html.twig`, the roster, `_invitations.html.twig`), not with the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's invite form.
+
+| Point | Decision |
+|---|---|
+| What | The head offers "Edit" (the one main action), "Message the team", and "Deactivate" in red, a little apart, since the team has matches. The captain's own row says "You"; every other member has "Remove from team", named for screen readers ("Remove vhackett from team"). Each pending invitation has "Revoke". |
+| Kept from the team page | The line under the name with the proposal's sizes, and the Rating section with the rating line, as on the member's page (the user asked to keep both). |
+| Not as in the proposal | No "Invite a player" form: the website invites from a player's page. |
+| Phones | The roster with Remove is wider than its box below about 30rem and scrolls inside it. Table frames are positioned now, as the app's `.table-wrapper`, so their hidden headers stay inside and the page itself never scrolls sideways. |
+| Known difference | The website marks such a table as a tab stop and shows a shadow at the side with more (`scroll_region_controller.js`, rule "Wide tables"); these static pages do not. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

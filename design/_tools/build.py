@@ -890,12 +890,15 @@ def opponents_block() -> str:
 </section>'''
 
 
-def invitations_block() -> str:
-    """The pending invitations as a member sees them (_invitations.html.twig):
-    who, invited by whom and when, and when it expires."""
+def invitations_block(revoke: bool = False) -> str:
+    """The pending invitations (_invitations.html.twig): who, invited by whom
+    and when, and when it expires; the captain and admins may revoke."""
+    def button(player: str) -> str:
+        return (f'<form method="post" action="#revoke"><button type="submit" class="btn btn--secondary btn--small" '
+                f'aria-label="Revoke the invitation to {e(player)}">Revoke</button></form>') if revoke else ''
     items = ''.join(f'''<li class="person invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
   <span class="person__name"><a href="#u">{e(player)}</a></span>
-  <span class="person__also">invited by {e(inviter)} {ago(sent)}; expires {ago(expires)}</span></span>
+  <span class="person__also">invited by {e(inviter)} {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
 </li>''' for player, inviter, sent, expires in d.TEAM_INVITATIONS)
     return f'''<section aria-labelledby="team-invitations-title">
     <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
@@ -903,7 +906,7 @@ def invitations_block() -> str:
   </section>'''
 
 
-def roster_block(viewer: str | None) -> str:
+def roster_block(viewer: str | None, manage: bool = False) -> str:
     """The roster (templates/pages/team/show.html.twig), captain first: the
     captain tagged, the viewer's own row marked "You"; on phones country and
     last login move under the name."""
@@ -918,30 +921,52 @@ def roster_block(viewer: str | None) -> str:
   <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(name)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{e(name)}</a>{cap}{you}</span><span class="row-meta">{nation(code)} · {seen}</span></span></span></th>
   <td class="col-wide">{nation(code)}</td>
   <td class="col-rating">{rating_with_rank(rating)}</td>
-  <td class="col-wide col-date">{seen}</td>
+  <td class="col-wide col-date">{seen}</td>{remove_cell(name) if manage else ""}
 </tr>'''
     return f'''<section class="team-roster" aria-labelledby="team-roster-title">
   <header class="section-head"><h2 class="section-head__title" id="team-roster-title">Roster ({len(d.TEAM_ROSTER)})</h2></header>
   <div class="table-wrap">
   <table class="data-table roster">
     <caption class="visually-hidden">Members of {e(d.YOUR_TEAM["team"])}, captain first</caption>
-    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-rating">Rating</th><th scope="col" class="col-wide">Last login</th></tr></thead>
+    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-rating">Rating</th><th scope="col" class="col-wide">Last login</th>{'<th scope="col" class="col-action"><span class="visually-hidden">Actions</span></th>' if manage else ''}</tr></thead>
     <tbody>{rows}</tbody>
   </table>
   </div>
 </section>'''
 
 
-def page_team(s, *, filename: str = 'team.html', member: bool = True):
+# Who sees what on the team page (TeamController::actions(), TeamVoter): the
+# header persona, the head actions, the invitations (and Revoke), whose row
+# says "You", and Remove in the roster.
+TEAM_VIEWERS = {
+    'member': {'persona': 'player', 'actions': [('secondary', 'Leave Team', '#leave'), ('primary', 'Message the team', 'message-compose.html')],
+               'invitations': True, 'manage': False},
+    'visitor': {'persona': None, 'actions': [], 'invitations': False, 'manage': False},
+    'captain': {'persona': 'candido.herzog', 'actions': [('primary', 'Edit', '#edit'), ('secondary', 'Message the team', 'message-compose.html'),
+                                                          ('danger', 'Deactivate', '#deactivate')],
+                'invitations': True, 'manage': True},
+}
+
+
+def remove_cell(name: str) -> str:
+    """Remove for every member but the captain (the remove page checks again)."""
+    link = ('' if name == d.TEAM_PAGE['captain'] else
+            f'<a class="btn btn--secondary btn--small" href="#remove" aria-label="Remove {e(name)} from team">Remove from team</a>')
+    return f'<td class="col-action">{link}</td>'
+
+
+def page_team(s, *, filename: str = 'team.html', viewer: str = 'member'):
     """The team page (templates/pages/team/show.html.twig): head, About the
     team, Statistics with the record pie, pending invitations, the roster,
     recent matches, the rating, and the record against each opponent.
-    Seen by the member "player", or by a visitor who is not logged in: no
-    actions, no invitations, nobody marked "You" (the website's lazy frames
-    load only for logged-in viewers)."""
-    y, t = d.YOUR_TEAM, d.TEAM_PAGE
-    actions = ('<div class="page-head__actions"><a class="btn btn--secondary" href="#leave">Leave Team</a>'
-               '<a class="btn btn--primary" href="message-compose.html">Message the team</a></div>') if member else ''
+    Seen by the member "player", by a visitor who is not logged in (no
+    actions, no invitations, nobody marked "You": the website's lazy frames
+    load only for logged-in viewers), or by the captain (Edit, Deactivate,
+    Remove, Revoke)."""
+    y, t, v = d.YOUR_TEAM, d.TEAM_PAGE, TEAM_VIEWERS[viewer]
+    actions = ('<div class="page-head__actions">'
+               + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])
+               + '</div>') if v['actions'] else ''
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(y["team"])}</span></li></ol></nav>
@@ -974,18 +999,22 @@ def page_team(s, *, filename: str = 'team.html', member: bool = True):
     <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
     <div class="team-stats">{record_block(y["won"], y["drawn"], y["lost"], t["not_counted"])}</div>
   </section>
-  {invitations_block() if member else ""}
+  {invitations_block(revoke=v["manage"]) if v["invitations"] else ""}
   </div>
 </div>
-{roster_block("player" if member else None)}
+{roster_block(v["persona"], manage=v["manage"])}
 {team_matches_block()}
 {team_rating_block()}
 {opponents_block()}'''
-    return page(s, filename, y['team'], body, active='teams', persona='player' if member else None)
+    return page(s, filename, y['team'], body, active='teams', persona=v['persona'])
 
 
 def page_team_visitor(s):
-    return page_team(s, filename='team-visitor.html', member=False)
+    return page_team(s, filename='team-visitor.html', viewer='visitor')
+
+
+def page_team_captain(s):
+    return page_team(s, filename='team-captain.html', viewer='captain')
 
 
 def country(code: str) -> str:
@@ -1601,9 +1630,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_team_visitor, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

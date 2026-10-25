@@ -449,12 +449,12 @@ class TeamHeadMetaTest(unittest.TestCase):
     2026-10-25): a large rating, then rank and members."""
 
     def test_line_reads_rating_rank_and_members(self):
-        for name in ('team', 'team-visitor'):
+        for name in ('team', 'team-visitor', 'team-captain'):
             with self.subTest(page=name):
                 self.assertEqual(load(name).find(cls='team-head__meta').text(), '1260 · rank 1 of 16 · 8 members')
 
     def test_rating_is_the_large_one(self):
-        for name in ('team', 'team-visitor'):
+        for name in ('team', 'team-visitor', 'team-captain'):
             with self.subTest(page=name):
                 rating = load(name).find(cls='team-head__meta').find(cls='rating')
                 self.assertIn('rating--large', rating.classes)
@@ -524,6 +524,45 @@ class HeaderTest(unittest.TestCase):
     def test_the_current_section_is_marked(self):
         current = [li.text() for li in self.entries('team') if li.find('a').attrs.get('aria-current') == 'page']
         self.assertEqual(current, ['Teams'])
+
+
+class TeamCaptainTest(unittest.TestCase):
+    """The team page as the website shows it to its captain (team-captain):
+    _actions.html.twig, the roster's Remove, _invitations.html.twig."""
+
+    def page(self) -> Node:
+        return load('team-captain')
+
+    def rows(self) -> dict[str, Node]:
+        table = self.page().find('table', 'roster')
+        return {r.attrs['data-player']: r for r in table.find('tbody').find_all('tr')}
+
+    def test_header_shows_the_captain(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'candido.herzog')
+
+    def test_captain_may_edit_message_and_deactivate(self):
+        actions = self.page().find('header', 'team-head').find(cls='page-head__actions')
+        kinds = [(next(c for c in b.classes if c.startswith('btn--')), b.text()) for b in actions.find_all(cls='btn')]
+        self.assertEqual(kinds, [('btn--primary', 'Edit'), ('btn--secondary', 'Message the team'), ('btn--danger', 'Deactivate')])
+
+    def test_the_captains_own_row_says_you(self):
+        self.assertEqual([n for n, r in self.rows().items() if r.find(cls='you-tag')], ['candido.herzog'])
+
+    def test_every_member_but_the_captain_can_be_removed(self):
+        removable = [n for n, r in self.rows().items() if r.find(cls='btn') is not None]
+        self.assertEqual(removable, [n for n in self.rows() if n != 'candido.herzog'])
+
+    def test_remove_names_the_member_for_screen_readers(self):
+        button = self.rows()['vhackett'].find(cls='btn')
+        self.assertEqual((button.text(), button.attrs.get('aria-label')), ('Remove from team', 'Remove vhackett from team'))
+
+    def test_invitations_can_be_revoked(self):
+        button = self.page().find('ul', 'invitations').find(cls='btn')
+        self.assertEqual((button.text(), button.attrs.get('aria-label')), ('Revoke', 'Revoke the invitation to blinkfast'))
+
+    def test_sections_are_the_members(self):
+        member = [h.text() for h in load('team').find('main').find_all('h2')]
+        self.assertEqual([h.text() for h in self.page().find('main').find_all('h2')], member)
 
 
 if __name__ == '__main__':
