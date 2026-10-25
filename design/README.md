@@ -22,9 +22,11 @@ design/
     data.py      demo data (reference time Sun 27 Sep 2026, evening)
     base.css     shared structure + accessibility basics (copied)
     menu.js      navigation disclosure
+    scroll-region.js  wide tables: tab stop and edge shadows, as on the website
     shots.mjs    renders via the Playwright container
     contrast.py  WCAG contrasts for the specimen table
     test_pages.py  checks of the parts taken over from a proposal
+    test_wide_tables.mjs  browser check of the wide tables (Playwright container)
     icons/       Lucide icons (the same library as in the app)
     demo/        pictures players uploaded, drawn for the demo
   daylight/
@@ -52,6 +54,10 @@ Check (builds first):
 
 ```bash
 python3 design/_tools/test_pages.py
+```
+
+```bash
+docker compose exec -T playwright node --test design/_tools/test_wide_tables.mjs
 ```
 
 Then open `design/daylight/index.html` in a browser; the renders are in

@@ -264,6 +264,7 @@ def page(system: dict, filename: str, title: str, body: str, *, active: str | No
 <title>{e(title)} · {e(d.LEAGUE)}</title>
 <link rel="stylesheet" href="../css/system.css">
 <script src="../js/menu.js" defer></script>
+<script src="../js/scroll-region.js" defer></script>
 </head>
 <body class="page page--{page_class or filename.removesuffix(".html")}">
 {header(active, persona)}
@@ -1836,6 +1837,7 @@ def build(system_id: str) -> None:
     (sdir / 'pages').mkdir(exist_ok=True)
     (sdir / 'js').mkdir(exist_ok=True)
     shutil.copy(TOOLS / 'menu.js', sdir / 'js' / 'menu.js')
+    shutil.copy(TOOLS / 'scroll-region.js', sdir / 'js' / 'scroll-region.js')
     (sdir / 'css').mkdir(exist_ok=True)
     shutil.copy(TOOLS / 'base.css', sdir / 'css' / 'base.css')
     # The fonts are the app's own (assets/fonts), so the mockup never drifts.

@@ -409,7 +409,19 @@ the captain (`_actions.html.twig`, the roster, `_invitations.html.twig`), not wi
 | Kept from the team page | The line under the name with the proposal's sizes, and the Rating section with the rating line, as on the member's page (the user asked to keep both). |
 | Not as in the proposal | No "Invite a player" form: the website invites from a player's page. |
 | Phones | The roster with Remove is wider than its box below about 30rem and scrolls inside it. Table frames are positioned now, as the app's `.table-wrapper`, so their hidden headers stay inside and the page itself never scrolls sideways. |
-| Known difference | The website marks such a table as a tab stop and shows a shadow at the side with more (`scroll_region_controller.js`, rule "Wide tables"); these static pages do not. |
+| Wide roster | Marked as on the website since the same day: see "Wide tables as on the website". |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Wide tables as on the website (2026-10-25)
+
+Agreed with the user to remove the known difference noted for the captain's page.
+
+| Point | Decision |
+|---|---|
+| What | Every page loads `js/scroll-region.js`, a port of `assets/controllers/scroll_region_controller.js`: while a table is wider than its frame, the frame is a tab stop (`role="region"`, named by the caption), so the arrow keys scroll it, and the existing edge shadows show the side with more. A table that fits is no tab stop. Never changed while the frame has focus. |
+| Where it shows | At 320 px the team pages' roster, recent matches, and opponents and the player list; at 390 px only the captain's roster with Remove; none on desktops. These tables scrolled before as well, without a sign. |
+| Specimen | Keeps its drawn states ("Wide table"); it does not load the script. |
+| Checks | `design/_tools/test_wide_tables.mjs` in the Playwright container: tab stop and name, the shadows at both ends, arrow keys, and no tab stop where the table fits. |
+| Agreed | By the user on 2026-10-25. |
 
