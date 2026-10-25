@@ -27,6 +27,7 @@ design/
     contrast.py  WCAG contrasts for the specimen table
     test_pages.py  checks of the parts taken over from a proposal
     test_wide_tables.mjs  browser check of the wide tables (Playwright container)
+    test_teams.mjs  browser check of the team list (Playwright container)
     icons/       Lucide icons (the same library as in the app)
     demo/        pictures players uploaded, drawn for the demo
   daylight/
@@ -58,6 +59,10 @@ python3 design/_tools/test_pages.py
 
 ```bash
 docker compose exec -T playwright node --test design/_tools/test_wide_tables.mjs
+```
+
+```bash
+docker compose exec -T playwright node --test design/_tools/test_teams.mjs
 ```
 
 Then open `design/daylight/index.html` in a browser; the renders are in

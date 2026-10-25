@@ -1093,9 +1093,14 @@ class TeamsActiveTest(unittest.TestCase):
 
     def test_lede_says_who_is_active_and_where_the_others_are(self):
         lede = self.page().find('p', 'tab-lede')
-        self.assertEqual(lede.text(), 'Teams that played in the last 45 days, or were founded in them: 16 ranked by rating. '
-                                      'Teams that stopped playing are under Inactive, with their matches and last rating.')
+        self.assertTrue(lede.text().startswith('Teams that played in the last 45 days, or were founded in them: 16 ranked by rating. '
+                                               'Teams that stopped playing are under Inactive, with their matches and last rating.'))
         self.assertEqual(lede.find('a').attrs['href'], 'teams-inactive.html')
+
+    def test_lede_explains_activity_where_its_column_shows(self):
+        sentence = self.page().find('p', 'tab-lede').find('span', 'wide-only')
+        self.assertEqual(sentence.text(), 'Activity counts the match minutes of the last 45 days, divided by 15: '
+                                          'one 30-minute match makes 2.00.')
 
     def test_columns_include_the_last_match(self):
         heads = [th.text() for th in self.page().find('main').find('table', 'standings').find('thead').find_all('th')]

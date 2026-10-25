@@ -617,3 +617,16 @@ Agreed with the user on its own, the wish of all five players in the review, as 
 | For the app | The team list needs each team's last match. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py`, including that every active team played in the last 45 days and that the team page names the same last match. |
+
+## Teams: Activity explained (2026-10-25)
+
+Agreed with the user on its own, after four of five players in the review could not read
+"Activity 2.00".
+
+| Point | Decision |
+|---|---|
+| What | The Active tab's lede ends with "Activity counts the match minutes of the last 45 days, divided by 15: one 30-minute match makes 2.00." It shows only on wide screens, where the Activity column is; phones show the last match instead. |
+| Why not a tooltip | The proposal puts the explanation in a tooltip on the column heading, which keyboard and touch users cannot reach; essential help belongs in visible text. |
+| How | `.wide-only` hides text below the same 48em breakpoint as `.col-wide`. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` (the sentence), `design/_tools/test_teams.mjs` (shown on a wide screen, hidden on a phone, like the column). |

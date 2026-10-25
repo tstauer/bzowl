@@ -190,9 +190,12 @@ main:focus { outline: none; }
 .data-table .col-num { text-align: end; }
 .col-wide { display: none; }
 .row-meta { display: block; }
+/* Text about a wide-screen column shows only where that column does. */
+.wide-only { display: none; }
 @media (min-width: 48em) {
     .col-wide { display: table-cell; }
     .row-meta { display: none; }
+    .wide-only { display: inline; }
 }
 .team-cell, .player-cell { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .team-cell__text, .player-cell__text { display: grid; min-width: 0; }

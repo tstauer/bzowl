@@ -757,7 +757,7 @@ def page_teams(s):
     body = f'''
 {page_head("Teams", kicker="League table")}
 {team_tabs("active")}
-<p class="tab-lede">Teams that played in the last 45 days, or were founded in them: {len(rows)} ranked by rating. Teams that stopped playing are under <a href="teams-inactive.html">Inactive</a>, with their matches and last rating.</p>
+<p class="tab-lede">Teams that played in the last 45 days, or were founded in them: {len(rows)} ranked by rating. Teams that stopped playing are under <a href="teams-inactive.html">Inactive</a>, with their matches and last rating.<span class="wide-only"> Activity counts the match minutes of the last 45 days, divided by 15: one 30-minute match makes 2.00.</span></p>
 <div class="table-wrap">
 <table class="data-table standings">
   <caption class="visually-hidden">Active teams ranked by rating</caption>
