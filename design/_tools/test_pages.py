@@ -1070,6 +1070,13 @@ class TeamsTabsTest(unittest.TestCase):
                 self.assertEqual([a.text() for a in self.tabs(name)], ['Active 16', 'Inactive 6'])
                 self.assertEqual([a.attrs['href'] for a in self.tabs(name)], ['teams.html', 'teams-inactive.html'])
 
+    def test_the_rank_legend_is_folded_on_both_tabs(self):
+        for name in ('teams', 'teams-inactive'):
+            with self.subTest(page=name):
+                legend = load(name).find('details', 'legend')
+                self.assertEqual(legend.find('summary').text(), 'What do the rank images mean?')
+                self.assertNotIn('open', legend.attrs)
+
     def test_the_open_tab_is_marked_current(self):
         for name, current in (('teams', 'Active 16'), ('teams-inactive', 'Inactive 6')):
             with self.subTest(page=name):

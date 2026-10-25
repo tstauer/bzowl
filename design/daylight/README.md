@@ -630,3 +630,17 @@ Agreed with the user on its own, after four of five players in the review could 
 | How | `.wide-only` hides text below the same 48em breakpoint as `.col-wide`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` (the sentence), `design/_tools/test_teams.mjs` (shown on a wide screen, hidden on a phone, like the column). |
+
+## Teams: the rank legend folded (2026-10-25)
+
+Agreed with the user on its own, after three of five players in the review found it longer
+than half the list on a phone; as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it.
+
+| Point | Decision |
+|---|---|
+| What | "What do the rank images mean?" is folded on both tabs and opens with a tap or click. |
+| Why everywhere | Folding only on phones would need a script; one click costs nothing on a wide screen. |
+| Side effect | The link "Deactivated teams (1)" now sits right under the folded box, close to the list, which four of five players asked for. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |

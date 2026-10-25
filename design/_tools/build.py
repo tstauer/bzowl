@@ -644,11 +644,12 @@ def team_tabs(current: str) -> str:
 
 
 def rank_legend() -> str:
-    """What the rank images mean, below either tab."""
+    """What the rank images mean, below either tab, folded."""
     if 'rank_images' in FEAT:
         items = ''.join(f'<li>{tier_badge(r, True)}<span>Rating {r if r > 700 else "below 800"}{"+" if r == 1900 else ("–" + str(r + 99) if r > 700 else "")}</span></li>'
                         for r in range(1900, 600, -100))
-        return f'<details class="legend" open><summary class="legend__summary">What do the rank images mean?</summary><ul class="legend__list">{items}</ul></details>'
+        # Folded, as in the data proposal: open, it took half a phone screen.
+        return f'<details class="legend"><summary class="legend__summary">What do the rank images mean?</summary><ul class="legend__list">{items}</ul></details>'
     items = ''.join(
         f'<li>{tier_badge(r, True)}<span>{e(lbl)} — rating {thr}+</span></li>' if thr > 0 else
         f'<li>{tier_badge(r, True)}<span>{e(lbl)} — below {d.DEFAULT_RATING - 20}</span></li>'
