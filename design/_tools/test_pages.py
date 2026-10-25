@@ -1270,9 +1270,15 @@ class PlayerTest(unittest.TestCase):
         self.assertEqual([(a.text(), a.attrs['href']) for a in actions.find_all(cls='btn')], [('Send message', 'message-compose.html')])
         self.assertIn('btn--primary', actions.find(cls='btn').classes)
 
-    def test_the_facts_are_the_websites_with_the_last_login(self):
-        self.assertEqual(list(self.facts()), ['Team', 'Activity (last 45 days)', 'Matches played', 'Country', 'Timezone',
-                                              'Last login', 'Description'])
+    def test_the_facts_are_the_websites_with_rating_and_last_login(self):
+        self.assertEqual(list(self.facts()), ['Team', 'Rating', 'Activity (last 45 days)', 'Matches played', 'Country',
+                                              'Timezone', 'Last login', 'Description'])
+
+    def test_rating_is_the_one_on_the_roster_with_its_rank_image(self):
+        own = next(r[2] for r in build.d.TEAM_ROSTER if r[0] == 'player')
+        item = next(i for i in self.card().find('dl', 'datalist').find_all('div', 'datalist__item') if i.find('dt').text() == 'Rating')
+        self.assertEqual(item.find('dd').text(), str(own))
+        self.assertEqual(item.find(cls='rank').attrs.get('data-rank'), '1100')
 
     def test_team_leads_to_its_page(self):
         link = self.card().find('dl').find('a')

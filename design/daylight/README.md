@@ -698,6 +698,18 @@ two for the list as well.
 | What | Below the recent matches "Rating": one sentence how a player's rating moves ("only in rated matches with them in the line-up, against the other side's average player rating. It starts at 1200, like a team's.", as `docs/domain/matches.md` says), then the rating line from 1200 over 1180 to 1192. |
 | Not taken over | The proposal's list of every match with its change, folded on the team page: "Recent matches" already shows each change and pages through all matches; with hundreds of matches the list would scroll without end on a phone. |
 | Words | "with them in the line-up", the words of "Recent matches", not the proposal's "listed for". |
-| Open, from the players | The current rating is not shown large anywhere (the card is the website's, without a rating); the rating after each match could go into the rows of "Recent matches" ("+12 → 1192"); the rating line puts "1200 start" beside "now" and a date under the start point, not under the match (the same part as on the team and home pages). Each comes as its own point. |
+| Open, from the players | The current rating is not shown large anywhere (the card is the website's, without a rating; since the same day the card lists it, see "Player page: the rating in the card"); the rating after each match could go into the rows of "Recent matches" ("+12 → 1192"); the rating line puts "1200 start" beside "now" and a date under the start point, not under the match (the same part as on the team and home pages). Each comes as its own point. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py`, including that "now" is the rating on the roster. |
+
+## Player page: the rating in the card (2026-10-25)
+
+Agreed with the user on its own, the first open point from the players' review of the rating:
+three of five found the current rating only at the bottom of the page.
+
+| Point | Decision |
+|---|---|
+| What | The card's facts get "Rating" right after "Team": the rank image and the number (1192), as "About the team" shows a team's rating. |
+| Why there | The head stays as on the website; the rating stands where players look for a player's strength, beside team and activity. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py`, including that it is the rating on the roster. |

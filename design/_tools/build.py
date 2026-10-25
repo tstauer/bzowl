@@ -1441,7 +1441,7 @@ def page_player(s):
     name, code = pl['name'], pl['country']
     country = d.COUNTRIES[code]
     team = next(p[1] for p in d.PLAYERS if p[0] == name)
-    login = next(r[3] for r in d.TEAM_ROSTER if r[0] == name)
+    login, rating = next((r[3], r[2]) for r in d.TEAM_ROSTER if r[0] == name)
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><span aria-current="page">{e(name)}</span></li></ol></nav>
 <div class="card player-card">
@@ -1452,6 +1452,7 @@ def page_player(s):
   <div class="card__body">
     <dl class="datalist">
       <div class="datalist__item"><dt>Team</dt><dd><a href="team.html">{e(team)}</a></dd></div>
+      <div class="datalist__item"><dt>Rating</dt><dd>{rating_with_rank(rating)}</dd></div>
       <div class="datalist__item"><dt>Activity (last 45 days)</dt><dd class="num">{pl["activity"]:.2f}</dd></div>
       <div class="datalist__item"><dt>Matches played</dt><dd>{pl["matches"]}</dd></div>
       <div class="datalist__item"><dt>Country</dt><dd>{e(country)}</dd></div>
