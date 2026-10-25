@@ -95,6 +95,11 @@ final readonly class AcceptTeamInvitationMessageHandler
 3. **Perform the state change** (e.g., add user to team, mark invitation accepted)
 4. **Dispatch a domain event** via the event dispatcher for side effects
 
+A refusal that a retry cannot change throws Messenger's
+`UnrecoverableMessageHandlingException` (as `AcceptTeamInvitationMessageHandler` does): no
+retries, and the message goes to the failed transport for the record. A plain
+`RuntimeException` is retried three times first.
+
 ## Domain Events
 
 Events live in `src/Event/` and represent completed domain actions:
@@ -105,13 +110,20 @@ Events live in `src/Event/` and represent completed domain actions:
 | `TeamInvitationAcceptedEvent`      | A user accepts a team invitation       |
 | `TeamInvitationDeclinedEvent`      | A user declines a team invitation      |
 | `TeamInvitationRevokedEvent`       | A team owner/member revokes invitation |
+| `TeamInvitationWithdrawnEvent`     | An accept arrives after the team was deactivated |
+| `TeamDeactivatedEvent`             | A team was deactivated (from `TeamService`, not a handler) |
 
 ## Event Subscribers
 
 `TeamInvitationNotificationSubscriber` at
 `src/Subscriber/TeamInvitationNotificationSubscriber.php` listens for all
 invitation events and sends in-app notifications to relevant users
-(e.g., notifying the team owner when an invitation is accepted).
+(e.g., notifying the team owner when an invitation is accepted, or the
+player when an invitation was withdrawn).
+
+`TeamInvitationCleanupSubscriber` at
+`src/Subscriber/TeamInvitationCleanupSubscriber.php` deletes the open
+invitations of a team when `TeamDeactivatedEvent` arrives.
 
 ## When to Use Async vs. Sync
 

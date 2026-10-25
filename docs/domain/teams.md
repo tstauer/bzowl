@@ -39,7 +39,9 @@ context, spanning team lifecycle, invitation workflow, and async message process
 | expiresAt    | DateTimeImmutable                 | +7 days from creation                         |
 | respondedAt  | DateTimeImmutable, nullable       |                                               |
 
-UniqueConstraint on `(team_id, invited_user_id, status)`.
+UniqueConstraint on `(team_id, invited_user_id, status)`. It allows one row per status for
+a team and player, so an open invitation the app takes back (deactivation, an accept that
+comes too late) is deleted rather than marked REVOKED, which could clash with an older one.
 
 Key methods: `isExpired()`, `isPending()` (pending AND not expired).
 
@@ -70,7 +72,15 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - Invitations expire after 7 days.
 - Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
 - Public teams can be joined freely by any teamless user.
-- Deactivated teams cannot be joined, left, edited, or have members removed.
+- Deactivated teams cannot be joined, edited, or have members removed, and nobody can invite
+  to them.
+- Deactivating a team deletes its open invitations (expired ones too), so nobody can join it
+  through one. An accept that arrives afterwards is refused: the invitation is deleted, and the
+  player gets a private message from the inviter. Both sides lock the team row, so whoever
+  comes second sees the other's change.
+- Whoever is still on a deactivated team (a join in the very moment of deactivating, older
+  data) can leave it, the captain too. "Your team" on the home page says what happened and
+  links to the leave page, whose Cancel leads home (the team page answers "not found").
 
 ## Service layer
 
@@ -82,7 +92,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - `createTeam(UserEntity $owner, TeamEntity)` -- creates team, assigns owner and membership
 - `updateTeam(UserEntity $editor, TeamEntity, ?UserEntity $previousCaptain)` -- persists team
   edits; when the edit form changed the captain, dispatches `TeamCaptainChangedEvent`
-- `deactivateTeam(UserEntity $editor, TeamEntity)` -- soft-deletes team (has match history)
+- `deactivateTeam(UserEntity $editor, TeamEntity)` -- soft-deletes team (has match history): locks
+  and reloads the team row, removes every member and the captain, saves, then dispatches
+  `TeamDeactivatedEvent`
 - `deleteTeam(UserEntity $editor, TeamEntity)` -- hard-deletes team (no match history)
 - `joinTeam(UserEntity, TeamEntity)` -- adds user to team
 - `leaveTeam(UserEntity, TeamEntity)` -- removes user from team
@@ -101,7 +113,23 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 - `DeclineTeamInvitationMessage` (`src/Message/DeclineTeamInvitationMessage.php`)
 - `RevokeTeamInvitationMessage` (`src/Message/RevokeTeamInvitationMessage.php`)
 
+`AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam` and refuses
+an invitation of a deactivated team (see Business rules). Its other refusals (not found, not
+for this player, no longer pending, already on a team) throw
+`UnrecoverableMessageHandlingException`, so Messenger does not retry them.
+
 ### Domain events
+
+- `TeamDeactivatedEvent` (`src/Event/TeamDeactivatedEvent.php`) is dispatched synchronously
+  by `TeamService::deactivateTeam()` after the save. `TeamInvitationCleanupSubscriber`
+  (`src/Subscriber/TeamInvitationCleanupSubscriber.php`) deletes the team's open invitations
+  with `TeamInvitationRepository::deletePendingInvitationsForTeam()`. It runs after the save,
+  not in the same transaction: if it fails, accepting is still refused and the invitations
+  expire.
+- `TeamInvitationWithdrawnEvent` (`src/Event/TeamInvitationWithdrawnEvent.php`) is dispatched
+  by `AcceptTeamInvitationMessageHandler` when the team was deactivated before the accept got
+  through. `TeamInvitationNotificationSubscriber` sends the player a private message from
+  the inviter.
 
 - `TeamMemberRemovedEvent` (`src/Event/TeamMemberRemovedEvent.php`) is dispatched
   synchronously by `TeamService::removeMember()` (not from a Messenger handler, so the
@@ -148,11 +176,13 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - **TEAM_VIEW**: granted via permission check (supports anonymous).
 - **TEAM_CREATE**: denied if user is already on a team; otherwise checks permission.
 - **TEAM_JOIN**: denied if already a member, team is deactivated, or user is on another team. Public teams check permission; non-public teams require a pending invitation.
-- **TEAM_LEAVE**: denied if user is the owner or not a member. Deactivated teams block leaving.
+- **TEAM_LEAVE**: denied if the user is not a member, or is the captain of an active team. On a
+  deactivated team every member may leave, its captain too.
 - **TEAM_CAPTAIN_EDIT / TEAM_CAPTAIN_DEACTIVATE / TEAM_CAPTAIN_DELETE**: granted to the
   captain holding that permission, or to anyone holding the matching `TEAM_ANY_*`
   permission (`GU-LEAGUE.ADMINS`).
-- **TEAM_INVITE_CREATE / TEAM_INVITATION_VIEW / TEAM_INVITATION_REVOKE**: owner always granted; team members can view invitations; other actions check permission.
+- **TEAM_INVITE_CREATE / TEAM_INVITATION_VIEW / TEAM_INVITATION_REVOKE**: denied for a deactivated
+  team; otherwise owner always granted; team members can view invitations; other actions check permission.
 - **TEAM_CAPTAIN_REMOVE_MEMBER**: only the team's captain; the permission string alone
   grants nothing, and it is not assigned to BZBB groups. Denied on deactivated teams.
 - **TEAM_REACTIVATE**: admin-only (always denied for non-admins).
@@ -160,7 +190,8 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 
 ### TeamInvitationVoter (`src/Security/TeamInvitationVoter.php`)
 
-- **TEAM_INVITATION_ACCEPT / DECLINE**: only the invited user can respond, and invitation must be pending.
+- **TEAM_INVITATION_ACCEPT / DECLINE**: only the invited user can respond, the invitation must be
+  pending, and its team must not be deactivated.
 - **TEAM_INVITATION_REVOKE**: team owner can always revoke; team members need TEAM_INVITATION_REVOKE permission. Invitation must be pending.
 - **Admins**: full bypass.
 
@@ -190,7 +221,12 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Message/RevokeTeamInvitationMessage.php`
 - `src/Event/TeamMemberRemovedEvent.php`
 - `src/Event/TeamCaptainChangedEvent.php`
+- `src/Event/TeamDeactivatedEvent.php`
+- `src/Event/TeamInvitationWithdrawnEvent.php`
 - `src/Subscriber/TeamMemberNotificationSubscriber.php`
+- `src/Subscriber/TeamInvitationCleanupSubscriber.php`
+- `src/Subscriber/TeamInvitationNotificationSubscriber.php`
+- `src/Dto/DeactivatedTeamViewData.php` (the home page's "Your team" on a deactivated team)
 
 ## See also
 
