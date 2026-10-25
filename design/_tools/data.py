@@ -237,6 +237,8 @@ PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.p
 PLAYER_PAGE = {
     'name': 'player', 'country': 'DE', 'timezone': 'Europe/Berlin',
     'activity': 5.33, 'matches': 3,
+    # Two official matches (won 1, lost 1); the third had 3 teams and does not count.
+    'won': 1, 'drawn': 0, 'lost': 1, 'not_counted': '27 Sep, 3 teams',
     'description': ('New to league play, on public servers since 2019. Usually around in the '
                     'evening, UTC+2. Happy to fill in for practice matches.'),
 }

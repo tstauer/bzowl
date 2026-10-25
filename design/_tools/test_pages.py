@@ -1290,6 +1290,26 @@ class PlayerTest(unittest.TestCase):
     def test_last_login_as_on_the_roster(self):
         self.assertEqual(self.facts()['Last login'], '20 min ago')
 
+    def stats(self) -> Node:
+        return by_id(self.page(), 'player-stats-title').parent.parent
+
+    def test_statistics_follow_the_card(self):
+        self.assertEqual(by_id(self.page(), 'player-stats-title').text(), 'Statistics')
+        self.assertIsNone(self.card().find(cls='record'))
+
+    def test_statistics_count_the_official_matches(self):
+        items = self.stats().find('dl', 'stats').find_all('div', 'stats__item')
+        numbers = [i.find(cls='stats__count').text() if i.find(cls='stats__count') else i.find('dd').text() for i in items]
+        self.assertEqual(numbers, ['1', '0', '1', '2'])
+
+    def test_statistics_name_the_match_that_does_not_count(self):
+        self.assertEqual(self.stats().find(cls='stats__note').text(),
+                         'Official matches between two teams, the ones that move the rating. Not counted: 27 Sep, 3 teams.')
+
+    def test_official_and_not_counted_make_the_matches_played(self):
+        pl = build.d.PLAYER_PAGE
+        self.assertEqual(pl['won'] + pl['drawn'] + pl['lost'] + 1, pl['matches'])
+
     def test_description_is_their_own_text(self):
         self.assertEqual(self.facts()['Description'], 'New to league play, on public servers since 2019. Usually around in the '
                                                       'evening, UTC+2. Happy to fill in for practice matches.')

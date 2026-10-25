@@ -1376,7 +1376,8 @@ def local_time(zone: str) -> str:
 def page_player(s):
     """Another player's page, seen by Løkke: the head in a card with the
     facts, as on the website (templates/pages/user/show.html.twig), plus the
-    local time and the last login from the data proposal."""
+    local time and the last login from the data proposal; below it the
+    statistics, as on the team page."""
     pl = d.PLAYER_PAGE
     name, code = pl['name'], pl['country']
     country = d.COUNTRIES[code]
@@ -1400,7 +1401,11 @@ def page_player(s):
       <div class="datalist__item"><dt>Description</dt><dd class="pre-wrap">{e(pl["description"])}</dd></div>
     </dl>
   </div>
-</div>'''
+</div>
+<section class="player-stats" aria-labelledby="player-stats-title">
+  <header class="section-head"><h2 class="section-head__title" id="player-stats-title">Statistics</h2></header>
+  <div class="team-stats">{record_block(pl["won"], pl["drawn"], pl["lost"], pl["not_counted"])}</div>
+</section>'''
     return page(s, 'player.html', name, body, active='players', persona='Løkke')
 
 

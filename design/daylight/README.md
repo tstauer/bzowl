@@ -660,3 +660,16 @@ with two facts from the [`daylight-data-2`](../proposals/daylight-data-2/README.
 | Next | The sections below the card (statistics, recent matches, rating) come one at a time. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Player page: statistics (2026-10-25)
+
+Agreed with the user on its own, the second part of `player`, from the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
+
+| Point | Decision |
+|---|---|
+| What | Below the card a section "Statistics", built like the team page's: the record pie, Won 1, Drawn 0, Lost 1 with their share, Official matches 2, and the note what counts ("Not counted: 27 Sep, 3 teams"). |
+| Where | Below the card, not beside "About" as in the proposal, since the card is as wide as on the website. |
+| Why | The website only says how often a player played, not how it went; the team page already has the same part. "Matches played 3" and "Official matches 2" fit: the note names the match that does not count. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
