@@ -1310,6 +1310,40 @@ class PlayerTest(unittest.TestCase):
         pl = build.d.PLAYER_PAGE
         self.assertEqual(pl['won'] + pl['drawn'] + pl['lost'] + 1, pl['matches'])
 
+    def matches(self) -> Node:
+        return by_id(self.page(), 'player-matches-title').parent.parent
+
+    def match_rows(self) -> dict[str, Node]:
+        return {r.attrs['data-match']: r for r in self.matches().find('tbody').find_all('tr')}
+
+    def test_recent_matches_count_the_matches_played(self):
+        self.assertEqual(by_id(self.page(), 'player-matches-title').text(), f'Recent matches ({build.d.PLAYER_PAGE["matches"]})')
+        self.assertEqual(len(self.match_rows()), build.d.PLAYER_PAGE['matches'])
+
+    def test_recent_matches_say_whose_they_are(self):
+        self.assertEqual(self.matches().find('p', 'section-lede').text(), 'Matches with player in the line-up.')
+
+    def test_recent_matches_newest_entry_first(self):
+        self.assertEqual(list(self.match_rows()), ['21', '20', '7'])
+
+    def test_the_rating_column_is_the_players_own(self):
+        heads = [th.text() for th in self.matches().find('thead').find_all('th')]
+        self.assertEqual(heads, ['No.', 'Played', 'Match', 'Their rating', 'Entered'])
+        self.assertIn('+12', self.match_rows()['20'].find('td', 'col-change').text())
+        self.assertIn('−20', self.match_rows()['7'].find('td', 'col-change').text())
+        self.assertEqual(self.match_rows()['21'].find('td', 'col-change').text(), 'not rated')
+
+    def test_each_match_says_which_team_they_played_for(self):
+        texts = {k: r.find('th', 'mt__match').find_all('span')[0].parent.text() for k, r in self.match_rows().items()}
+        self.assertTrue(texts['20'].startswith('Won 5:3 for Treutel-Olson against Leffler-Stark'), texts['20'])
+        self.assertTrue(texts['7'].startswith('Lost 2:3 for Treutel-Olson against Corwin Ltd'), texts['7'])
+        self.assertTrue(texts['21'].startswith('1st of 3 for Treutel-Olson, with Corwin Ltd and Leffler-Stark'), texts['21'])
+
+    def test_the_list_fits_the_statistics(self):
+        pl = build.d.PLAYER_PAGE
+        outcomes = [build.team_outcome(m) for m in build.d.TEAM_HISTORY if m['id'] in pl['changes'] and pl['changes'][m['id']] is not None]
+        self.assertEqual((outcomes.count('won'), outcomes.count('drawn'), outcomes.count('lost')), (pl['won'], pl['drawn'], pl['lost']))
+
     def test_description_is_their_own_text(self):
         self.assertEqual(self.facts()['Description'], 'New to league play, on public servers since 2019. Usually around in the '
                                                       'evening, UTC+2. Happy to fill in for practice matches.')

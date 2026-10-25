@@ -869,20 +869,22 @@ def match_change(m: dict) -> str:
     return delta(0, m['change']) if m['change'] is not None else '<span class="no-value">not rated</span>'
 
 
-def match_result(m: dict) -> str:
-    """The match from the team's side: "Won 5:3 against X", "1st of 3 with X and Y"."""
+def match_result(m: dict, for_team: str | None = None) -> str:
+    """The match from the team's side: "Won 5:3 against X", "1st of 3 with X and Y".
+    On a player's page it says the team they played for: "Won 5:3 for T against X"."""
     outcome = team_outcome(m)
     others = [t for t, _ in m['sides'][1:]]
+    played_for = f'for {e(for_team)}' if for_team else ''
     if outcome == 'place':
         ranked = sorted(m['sides'], key=lambda x: -x[1])
         place = [t for t, _ in ranked].index(m['sides'][0][0]) + 1
         names = ', '.join(others[:-1]) + ' and ' + others[-1]
         return (f'<span class="ledger__outcome">{ORDINAL.get(place, f"{place}th")} of {len(m["sides"])}</span> '
-                f'<span class="mt__against">with {e(names)}</span>')
+                f'<span class="mt__against">{played_for + ", " if played_for else ""}with {e(names)}</span>')
     word = {'won': 'Won', 'drawn': 'Drawn', 'lost': 'Lost'}[outcome]
     link = 'with' if outcome == 'drawn' else 'against'
     return (f'<span class="ledger__outcome">{word}</span> <span class="num">{m["sides"][0][1]}:{m["sides"][1][1]}</span> '
-            f'<span class="mt__against">{link} <a href="#team">{team_name(others[0])}</a></span>')
+            f'<span class="mt__against">{played_for + " " if played_for else ""}{link} <a href="#team">{team_name(others[0])}</a></span>')
 
 
 # The line above the list says the order it shows (from the data proposal).
@@ -943,6 +945,40 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None)
   </table>
   </div>
   {pages}
+</section>'''
+
+
+def player_matches_block(sort: str = 'no-desc') -> str:
+    """A player's recent matches, from the data proposal, built like the team
+    page's list: the matches with the player in the line-up, newest entry
+    first, the team they played for, and their own rating change."""
+    pl = d.PLAYER_PAGE
+    matches = [m for m in d.TEAM_HISTORY if m['id'] in pl['changes']]
+    rows = ''
+    for m in sorted_matches(sort, matches)[:TEAM_MATCHES_PER_PAGE]:
+        change = pl['changes'][m['id']]
+        cell = delta(0, change) if change is not None else '<span class="no-value">not rated</span>'
+        days = late_days(m)
+        late = (f'<span class="late-tag">{icon("clock", "late-tag__icon")}Entered {days} days after the match</span>'
+                if days else '')
+        rows += f'''<tr data-match="{m["id"]}"{' class="is-late"' if days else ''}>
+  <td class="col-no"><a href="match.html">#{m["id"]}</a></td>
+  <td class="col-played">{when(m["played"])}</td>
+  <th scope="row" class="mt__match">{match_result(m, pl["team"])}
+    <span class="row-meta mt__meta">{cell} · entered {when(m["entered"], "short")} by {e(m["by"])}</span>{late}</th>
+  <td class="col-wide col-change">{cell}</td>
+  <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{e(m["by"])}</a></span></td>
+</tr>'''
+    return f'''<section class="team-section player-matches" aria-labelledby="player-matches-title">
+  <header class="section-head"><h2 class="section-head__title" id="player-matches-title">Recent matches ({len(matches)})</h2></header>
+  <p class="section-lede">Matches with {e(pl["name"])} in the line-up.</p>
+  <div class="table-wrap">
+  <table class="data-table matches-table">
+    <caption class="matches-table__caption"><strong>{SORT_WORDS[sort]}.</strong> Numbers count up as matches are entered{SORT_MORE[sort.split("-")[0]]}</caption>
+    <thead><tr>{sort_head("no", "No.", "col-no", sort)}{sort_head("played", "Played", "col-played", sort)}<th scope="col">Match</th><th scope="col" class="col-wide col-change">Their rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table>
+  </div>
 </section>'''
 
 
@@ -1405,7 +1441,8 @@ def page_player(s):
 <section class="player-stats" aria-labelledby="player-stats-title">
   <header class="section-head"><h2 class="section-head__title" id="player-stats-title">Statistics</h2></header>
   <div class="team-stats">{record_block(pl["won"], pl["drawn"], pl["lost"], pl["not_counted"])}</div>
-</section>'''
+</section>
+{player_matches_block()}'''
     return page(s, 'player.html', name, body, active='players', persona='Løkke')
 
 

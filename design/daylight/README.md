@@ -673,3 +673,16 @@ Agreed with the user on its own, the second part of `player`, from the
 | Why | The website only says how often a player played, not how it went; the team page already has the same part. "Matches played 3" and "Official matches 2" fit: the note names the match that does not count. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Player page: recent matches (2026-10-25)
+
+Agreed with the user on its own, the third part of `player`, from the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
+
+| Point | Decision |
+|---|---|
+| What | Below the statistics "Recent matches (3)", "Matches with player in the line-up.", then the team page's list: newest entry first, No. and Played as sortable headings, each match with the team they played for ("Won 5:3 for Treutel-Olson against Leffler-Stark"), "Their rating" with the player's own change (+12, −20, "not rated"), and who entered it when. On phones the change and the entry move under the result. |
+| Data | Treutel-Olson's #7, #20, and #21 have player in the line-up: from 1200 to 1180 and on to 1192. They make the card's "Matches played 3" and the statistics' 1 won, 1 lost. |
+| Why | The website shows no matches on a player's page; the list explains the numbers above it, with the parts players know from the team page. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py`, including that the list fits the card and the statistics. |

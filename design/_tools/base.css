@@ -633,3 +633,5 @@ th[aria-sort] .sort { text-decoration: none; }
 /* The website's labels are longer ("Activity (last 45 days)"): a wider label column from tablets on. */
 @media (min-width: 48em) { .card .datalist__item { grid-template-columns: 11rem minmax(0, 1fr); } }
 .player-stats { margin-block-start: 1.5rem; max-width: 34rem; }
+.player-matches { margin-block-start: 1.5rem; }
+.section-lede { margin: 0 0 0.75rem; max-width: 65ch; }
