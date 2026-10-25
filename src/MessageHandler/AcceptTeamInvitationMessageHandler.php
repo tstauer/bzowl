@@ -63,9 +63,8 @@ final readonly class AcceptTeamInvitationMessageHandler
             $this->entityManager->refresh($invitation->team, LockMode::PESSIMISTIC_WRITE);
 
             if ($invitation->team->isDeactivated) {
-                // Deleted like the cleanup on deactivation does: marking it
-                // revoked would clash with an older revoked invitation to
-                // the same player (unique key on team, player, and status).
+                // Deleted like the cleanup on deactivation does: nothing
+                // shows an invitation once it is no longer open.
                 $this->entityManager->remove($invitation);
 
                 return false;

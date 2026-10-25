@@ -90,8 +90,8 @@ class TeamInvitationRepository extends ServiceEntityRepository
 
     /**
      * Deletes every open invitation of a team, expired ones included, when the
-     * team is deactivated. Deleting rather than revoking keeps the unique key
-     * on (team, player, status) out of the way of an older revoked invitation.
+     * team is deactivated. Nothing shows an invitation once it is no longer
+     * open, so deleting it loses nothing.
      *
      * @return int how many invitations were deleted
      */

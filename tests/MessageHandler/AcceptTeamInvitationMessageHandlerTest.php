@@ -155,7 +155,7 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
         $handler(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
 
         $this->assertNull($user->team, 'the player stays teamless');
-        $this->assertSame(InvitationStatusEnum::PENDING, $invitation->status, 'never marked revoked, which an older revoked invitation would block');
+        $this->assertSame(InvitationStatusEnum::PENDING, $invitation->status, 'deleted, not marked revoked');
     }
 
     public function testDoesNotRetryWhenTheInvitationIsGone(): void

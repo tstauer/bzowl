@@ -12,7 +12,6 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TeamInvitationRepository::class)]
 #[ORM\Table(name: 'bzowl_team_invitation')]
-#[ORM\UniqueConstraint(name: 'unique_team_user_invitation', columns: ['team_id', 'invited_user_id', 'status'])]
 class TeamInvitationEntity
 {
     #[ORM\Id]

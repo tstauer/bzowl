@@ -39,9 +39,12 @@ context, spanning team lifecycle, invitation workflow, and async message process
 | expiresAt    | DateTimeImmutable                 | +7 days from creation                         |
 | respondedAt  | DateTimeImmutable, nullable       |                                               |
 
-UniqueConstraint on `(team_id, invited_user_id, status)`. It allows one row per status for
-a team and player, so an open invitation the app takes back (deactivation, an accept that
-comes too late) is deleted rather than marked REVOKED, which could clash with an older one.
+The only unique key is `token`. A team can invite the same player many times, and the player
+can give the same answer more than once (decline twice, or join, leave, and join again).
+`InviteUserToTeamMessageHandler` keeps it to one open invitation per team and player (see
+Async Messenger messages). An open invitation the app takes back (deactivation, an accept
+that comes too late) is deleted rather than marked REVOKED: nothing shows an invitation once
+it is no longer open.
 
 Key methods: `isExpired()`, `isPending()` (pending AND not expired).
 
@@ -70,6 +73,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - Teams WITHOUT match history are permanently hard-deleted.
 - Only admins can reactivate deactivated teams.
 - Invitations expire after 7 days.
+- A team has at most one open invitation per player. Once it expired, was declined, was
+  revoked, or was accepted and the player left again, the team can invite the player again.
 - Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
 - Public teams can be joined freely by any teamless user.
 - Deactivated teams cannot be joined, edited, or have members removed, and nobody can invite
