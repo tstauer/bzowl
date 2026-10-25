@@ -311,3 +311,18 @@ agreed with the user on its own.
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team page: recent matches (2026-10-25)
+
+Taken over from [`design/proposals/daylight-data-2`](../proposals/daylight-data-2/README.md),
+agreed with the user on its own.
+
+| Point | Decision |
+|---|---|
+| What | Below the roster, "Recent matches (15)": newest entry first, with a line that says why ("Numbers count up as matches are entered …"). Each row: number, played, the result from the team's side ("Won 5:3 against Leffler-Stark", "1st of 3 with …"), the rating change or "not rated", and when and by whom it was entered. A match entered more than a week after it was played is tinted and tagged "Entered 12 days after the match". "No." and "Played" are sort links; 10 matches per page. |
+| Phones | Rating and Entered hide; the change and "entered … by …" move under the result, and the played time wraps after the date. |
+| As in the proposal | Markup, texts, and look; the late tint and tag use Daylight's warning colours, the values the proposal names as tokens. Team names in the list only keep a hyphen together ("Leffler-Stark"), so long names wrap and the table fits a phone. |
+| Data | The team's 15 matches fit this mockup: 9 won, 2 drawn, 3 lost, and the rating line of the home page (`TEAM_HISTORY` in `_tools/data.py`, numbers in entry order, #15, #20, #21 as in the match list). Times read in UTC, as everywhere here. |
+| Not taken over | The page sorted by date played (`team-sorted`); the links are there. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` (the data adds up; the list's rows, late tag, sort heading, paging, phone line) |
+

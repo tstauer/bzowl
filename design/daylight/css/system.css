@@ -667,3 +667,18 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .description strong { font-weight: 800; }
 .ago { color: var(--c-muted); }
 .datalist .rating__num { font-weight: 700; }
+
+/* ---- Recent matches (from daylight-data-2, 2026-10-25) ------------------- */
+.matches-table { font-size: 0.95rem; }
+.matches-table__caption { font-size: var(--text-sm); color: var(--c-muted); }
+.matches-table__caption strong { color: var(--c-ink); }
+.matches-table .col-no { font-family: var(--font-mono); }
+.ledger__outcome { font-weight: 700; }
+.mt__against { color: var(--c-ink); }
+.mt__by { color: var(--c-muted); font-size: var(--text-sm); }
+.sort { color: var(--c-blue); font-weight: 700; text-decoration: underline; }
+th[aria-sort] .sort { color: var(--c-ink); }
+/* A late entry: the row in Daylight's warning tint, and a tag that says by how much. */
+.matches-table tr.is-late > * { background: #fff1d6; }
+.late-tag { background: #fff1d6; border: 1px solid #8a5a00; border-radius: 6px; color: var(--c-ink); font-size: 0.8rem; font-weight: 700; line-height: 1.5; }
+.late-tag__icon { color: #8a5a00; }

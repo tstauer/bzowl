@@ -16,7 +16,7 @@ import json
 import re
 import shutil
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -649,6 +649,31 @@ def page_teams(s):
     return page(s, 'teams.html', 'Teams', body, active='teams')
 
 
+def parse_iso(iso: str) -> datetime:
+    return datetime.fromisoformat(iso.replace('Z', '+00:00'))
+
+
+# MatchViewData::LATE_ENTRY_DAYS
+LATE_ENTRY_DAYS = 7
+MATCH_MINUTES = 30
+
+
+def late_days(m: dict) -> int | None:
+    """Full days from the end of the match to its entry, when more than
+    LATE_ENTRY_DAYS (MatchViewData::lateDays())."""
+    end = parse_iso(m['played']) + timedelta(minutes=MATCH_MINUTES)
+    days = int((parse_iso(m['entered']) - end).total_seconds() // 86400)
+    return days if days > LATE_ENTRY_DAYS else None
+
+
+def team_outcome(m: dict) -> str:
+    """won, drawn, or lost for the team listed first; place for more than two teams."""
+    if len(m['sides']) > 2:
+        return 'place'
+    own, other = m['sides'][0][1], m['sides'][1][1]
+    return 'won' if own > other else 'drawn' if own == other else 'lost'
+
+
 def ago(iso: str) -> str:
     """A relative time as the proposal writes it (js/live.js relative()):
     rounded to the nearest minute, hour, or day, counted from the mockup's
@@ -693,6 +718,71 @@ def avatar_with_picture(name: str) -> str:
         return base
     return (base.replace('class="avatar"', 'class="avatar avatar--img"', 1)
             .replace('</span>', f'<img src="../img/demo/{pic}" alt="" width="36" height="36"></span>', 1))
+
+
+def when(iso: str, style: str = 'datetime') -> str:
+    """A time as a viewer in UTC sees it (time_tag with the when controller):
+    'datetime' "Sat 26 Sep, 19:30 UTC", 'short' "26 Sep"; this year's dates
+    drop the year."""
+    t = parse_iso(iso)
+    year = '' if t.year == 2026 else f' {t.year}'
+    text = f'{t:%a} {t.day} {t:%b}{year}, {t:%H:%M} UTC' if style == 'datetime' else f'{t.day} {t:%b}{year}'
+    return f'<time datetime="{iso}">{text}</time>'
+
+
+TEAM_MATCHES_PER_PAGE = 10  # TeamFormService::MATCHES_PER_PAGE
+
+
+def match_change(m: dict) -> str:
+    """The rating change with arrow, sign, and colour, or "not rated"."""
+    return delta(0, m['change']) if m['change'] is not None else '<span class="no-value">not rated</span>'
+
+
+def match_result(m: dict) -> str:
+    """The match from the team's side: "Won 5:3 against X", "1st of 3 with X and Y"."""
+    outcome = team_outcome(m)
+    others = [t for t, _ in m['sides'][1:]]
+    if outcome == 'place':
+        ranked = sorted(m['sides'], key=lambda x: -x[1])
+        place = [t for t, _ in ranked].index(m['sides'][0][0]) + 1
+        names = ', '.join(others[:-1]) + ' and ' + others[-1]
+        return (f'<span class="ledger__outcome">{ORDINAL.get(place, f"{place}th")} of {len(m["sides"])}</span> '
+                f'<span class="mt__against">with {e(names)}</span>')
+    word = {'won': 'Won', 'drawn': 'Drawn', 'lost': 'Lost'}[outcome]
+    link = 'with' if outcome == 'drawn' else 'against'
+    return (f'<span class="ledger__outcome">{word}</span> <span class="num">{m["sides"][0][1]}:{m["sides"][1][1]}</span> '
+            f'<span class="mt__against">{link} <a href="#team">{team_name(others[0])}</a></span>')
+
+
+def team_matches_block() -> str:
+    """Recent matches (templates/pages/team/show.html.twig, from the data
+    proposal): newest entry first, 10 per page; a late entry is tinted and
+    says how late. On phones the change and the entry move under the result."""
+    rows = ''
+    for m in sorted(d.TEAM_HISTORY, key=lambda m: m['id'], reverse=True)[:TEAM_MATCHES_PER_PAGE]:
+        days = late_days(m)
+        late = (f'<span class="late-tag">{icon("clock", "late-tag__icon")}Entered {days} days after the match</span>'
+                if days else '')
+        rows += f'''<tr data-match="{m["id"]}"{' class="is-late"' if days else ''}>
+  <td class="col-no"><a href="match.html">#{m["id"]}</a></td>
+  <td class="col-played">{when(m["played"])}</td>
+  <th scope="row" class="mt__match">{match_result(m)}
+    <span class="row-meta mt__meta">{match_change(m)} · entered {when(m["entered"], "short")} by {e(m["by"])}</span>{late}</th>
+  <td class="col-wide col-change">{match_change(m)}</td>
+  <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{e(m["by"])}</a></span></td>
+</tr>'''
+    total = len(d.TEAM_HISTORY)
+    return f'''<section class="team-section" aria-labelledby="team-matches-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-matches-title">Recent matches ({total})</h2></header>
+  <div class="table-wrap">
+  <table class="data-table matches-table">
+    <caption class="matches-table__caption"><strong>Newest entry first.</strong> Numbers count up as matches are entered, so a match entered late shows up on top, with the date it was played.</caption>
+    <thead><tr><th scope="col" class="col-no" aria-sort="descending"><a class="sort" href="?sort=no-asc">No.{icon("arrow-down", "sort__icon")}</a></th><th scope="col" class="col-played"><a class="sort" href="?sort=played-desc">Played</a></th><th scope="col">Match</th><th scope="col" class="col-wide col-change">Rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table>
+  </div>
+  <nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p><ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li><li><a class="pagination__link" href="?sort=no-desc&amp;page=1" aria-current="page">1</a></li><li><a class="pagination__link" href="?sort=no-desc&amp;page=2">2</a></li><li><a class="pagination__link" href="?sort=no-desc&amp;page=2">Next</a></li></ul></nav>
+</section>'''
 
 
 def invitations_block() -> str:
@@ -740,8 +830,8 @@ def roster_block(viewer: str | None) -> str:
 def page_team(s):
     """The team page (templates/pages/team/show.html.twig), seen by the member
     "player": head, About the team, Statistics with the record pie, pending
-    invitations, and the roster; matches, rating line, and opponents are
-    left out here."""
+    invitations, the roster, and recent matches; the rating line and the
+    opponents are left out here."""
     y, t = d.YOUR_TEAM, d.TEAM_PAGE
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
@@ -771,7 +861,8 @@ def page_team(s):
   {invitations_block()}
   </div>
 </div>
-{roster_block("player")}'''
+{roster_block("player")}
+{team_matches_block()}'''
     return page(s, 'team.html', y['team'], body, active='teams', persona='player')
 
 

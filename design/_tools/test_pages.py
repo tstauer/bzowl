@@ -154,7 +154,8 @@ class TeamInvitationsTest(unittest.TestCase):
 
     def test_invitations_come_after_statistics_and_before_the_roster(self):
         titles = [h.text() for h in load('team').find('main').find_all('h2')]
-        self.assertEqual(titles, ['About the team', 'Statistics', 'Pending invitations', 'Roster (8)'])
+        i = titles.index('Pending invitations')
+        self.assertEqual(titles[i - 1:i + 2], ['Statistics', 'Pending invitations', 'Roster (8)'])
 
     def test_invitations_share_the_column_with_statistics(self):
         side = load('team').find(cls='team-side')
@@ -217,6 +218,98 @@ class TeamAboutTest(unittest.TestCase):
         self.assertEqual([h.text() for h in text.find_all('h3')], ['Practice', 'Joining'])
         self.assertEqual([li.text() for li in text.find_all('li')], ['your time zone', 'the evenings you can play'])
         self.assertEqual(text.find('strong').text(), 'Summer cup winners 2026.')
+
+
+def played_day(iso: str) -> str:
+    """'2026-08-02T19:00Z' → '2 Aug 2026', the rating line's date style."""
+    return build.parse_iso(iso).strftime('%-d %b %Y').lstrip('0')
+
+
+class TeamMatchDataTest(unittest.TestCase):
+    """Treutel-Olson's matches tell the same story as Statistics and the
+    rating line on the home page (the app builds all three from one history)."""
+
+    def history(self) -> list[dict]:
+        return build.d.TEAM_HISTORY
+
+    def rated_two_team(self) -> list[dict]:
+        return [m for m in self.history() if len(m['sides']) == 2 and m['change'] is not None]
+
+    def test_record_counts_rated_two_team_matches(self):
+        outcomes = [build.team_outcome(m) for m in self.rated_two_team()]
+        y = build.d.YOUR_TEAM
+        self.assertEqual((outcomes.count('won'), outcomes.count('drawn'), outcomes.count('lost')), (y['won'], y['drawn'], y['lost']))
+
+    def test_each_rated_match_adds_its_change_to_the_rating_before(self):
+        rating = build.d.YOUR_TEAM['start']
+        for m in self.rated_two_team():
+            rating += m['change']
+            self.assertEqual(m['after'], rating, f'#{m["id"]}')
+
+    def test_ratings_after_each_match_are_the_home_rating_line(self):
+        self.assertEqual([(played_day(m['played']), m['after']) for m in self.rated_two_team()], build.d.YOUR_TEAM['history'])
+
+    def test_numbers_follow_the_entry_order(self):
+        by_entry = sorted(self.history(), key=lambda m: m['entered'])
+        self.assertEqual([m['id'] for m in by_entry], sorted(m['id'] for m in self.history()))
+
+    def test_only_match_6_is_entered_more_than_a_week_late(self):
+        self.assertEqual({m['id']: build.late_days(m) for m in self.history() if build.late_days(m)}, {6: 12})
+
+    def test_matches_in_the_league_list_have_the_same_scores(self):
+        listed = {m[0]: m for m in build.d.MATCH_LIST}
+        for m in (m for m in self.history() if m['id'] in listed):
+            self.assertEqual(dict(m['sides']), {x[0]: x[1] for x in listed[m['id']][3]}, f'#{m["id"]}')
+
+
+class TeamMatchListTest(unittest.TestCase):
+    """The match list on the team page, taken over from daylight-data-2
+    (2026-10-25), with matches that fit this mockup's numbers."""
+
+    def table(self) -> Node:
+        return load('team').find('table', 'matches-table')
+
+    def rows(self) -> dict[int, Node]:
+        return {int(r.attrs['data-match']): r for r in self.table().find('tbody').find_all('tr')}
+
+    def test_heading_counts_every_match(self):
+        self.assertIn('Recent matches (15)', [h.text() for h in load('team').find('main').find_all('h2')])
+
+    def test_caption_explains_the_order(self):
+        self.assertTrue(self.table().find('caption').text().startswith('Newest entry first. Numbers count up as matches are entered'))
+
+    def test_first_page_shows_the_ten_newest_entries(self):
+        self.assertEqual(list(self.rows()), [21, 20, 15, 12, 11, 10, 9, 8, 7, 6])
+
+    def test_a_late_entry_is_tinted_and_says_how_late(self):
+        late = [n for n, r in self.rows().items() if 'is-late' in r.classes]
+        self.assertEqual(late, [6])
+        self.assertEqual(self.rows()[6].find(cls='late-tag').text(), 'Entered 12 days after the match')
+
+    def test_a_row_shows_number_played_result_change_and_entry(self):
+        row = self.rows()[20]
+        self.assertEqual(row.find('td', 'col-no').text(), '#20')
+        self.assertEqual(row.find('td', 'col-played').text(), 'Sat 26 Sep, 19:30 UTC')
+        self.assertTrue(row.find('th').text().startswith('Won 5:3 against Leffler-Stark'))
+        self.assertTrue(row.find('td', 'col-change').text().endswith('+14'))
+        self.assertEqual(row.find('td', 'col-entered').text(), 'Sat 26 Sep, 20:12 UTC by referee')
+
+    def test_a_match_of_three_teams_is_not_rated(self):
+        row = self.rows()[21]
+        self.assertTrue(row.find('th').text().startswith('1st of 3 with Corwin Ltd and Leffler-Stark'))
+        self.assertEqual(row.find('td', 'col-change').text(), 'not rated')
+
+    def test_phones_get_change_and_entry_under_the_result(self):
+        meta = self.rows()[20].find(cls='mt__meta').text()
+        self.assertTrue(meta.endswith('+14 · entered 26 Sep by referee'), meta)
+
+    def test_number_is_the_active_sort_and_played_a_sort_link(self):
+        heads = {th.attrs.get('class'): th for th in self.table().find('thead').find_all('th')}
+        self.assertEqual(heads['col-no'].attrs.get('aria-sort'), 'descending')
+        self.assertEqual(heads['col-played'].find('a').attrs.get('href'), '?sort=played-desc')
+
+    def test_pagination_says_ten_of_fifteen(self):
+        self.assertEqual(load('team').find(cls='pagination__status').text(), 'Matches 1–10 of 15')
 
 
 if __name__ == '__main__':

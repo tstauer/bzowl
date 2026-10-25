@@ -208,6 +208,44 @@ TEAM_ROSTER = [
 TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')]
 PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png'}
 
+# Treutel-Olson's matches in played order, own team first; change and after
+# are None for a match that is not rated. They fit "Your team" (9 won,
+# 2 drawn, 3 lost; the rating line) and the match list (#15, #20, #21).
+# Numbers follow the entry order: #6 was played on 9 Aug and entered
+# 12 days later, so it sits above matches played after it. 30 minutes each.
+TEAM_HISTORY = [
+    {'id': 1, 'played': '2026-08-02T19:00Z', 'entered': '2026-08-02T19:41Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 2), ('Halvorson-Gulgowski', 4)], 'change': -12, 'after': 1188},
+    {'id': 2, 'played': '2026-08-05T20:00Z', 'entered': '2026-08-05T20:44Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 1), ('Johnston-Hand', 3)], 'change': -12, 'after': 1176},
+    {'id': 6, 'played': '2026-08-09T19:00Z', 'entered': '2026-08-21T20:10Z', 'by': 'nth_degree',
+     'sides': [('Treutel-Olson', 5), ('Kub-Rempel', 2)], 'change': 14, 'after': 1190},
+    {'id': 3, 'played': '2026-08-12T19:30Z', 'entered': '2026-08-12T20:15Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 3), ('Koelpin-Batz', 3)], 'change': -1, 'after': 1189},
+    {'id': 4, 'played': '2026-08-16T18:00Z', 'entered': '2026-08-16T18:47Z', 'by': 'candido.herzog',
+     'sides': [('Treutel-Olson', 4), ('Abbott, Dach and Marquardt', 1)], 'change': 12, 'after': 1201},
+    {'id': 5, 'played': '2026-08-19T20:00Z', 'entered': '2026-08-19T20:39Z', 'by': 'candido.herzog',
+     'sides': [('Treutel-Olson', 3), ('Leffler-Stark', 2)], 'change': 13, 'after': 1214},
+    {'id': 7, 'played': '2026-08-23T19:00Z', 'entered': '2026-08-23T19:52Z', 'by': 'Ştefan.P',
+     'sides': [('Treutel-Olson', 2), ('Corwin Ltd', 3)], 'change': -11, 'after': 1203},
+    {'id': 8, 'played': '2026-08-29T18:30Z', 'entered': '2026-08-29T19:14Z', 'by': 'candido.herzog',
+     'sides': [('Treutel-Olson', 6), ('Johnston-Hand', 2)], 'change': 9, 'after': 1212},
+    {'id': 9, 'played': '2026-09-02T20:00Z', 'entered': '2026-09-02T20:41Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 4), ('Runte-Fadel', 0)], 'change': 8, 'after': 1220},
+    {'id': 10, 'played': '2026-09-06T19:00Z', 'entered': '2026-09-06T19:45Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 2), ('Runte-Fadel', 2)], 'change': -1, 'after': 1219},
+    {'id': 11, 'played': '2026-09-09T20:30Z', 'entered': '2026-09-09T21:12Z', 'by': 'candido.herzog',
+     'sides': [('Treutel-Olson', 5), ('Koelpin-Batz', 1)], 'change': 7, 'after': 1226},
+    {'id': 12, 'played': '2026-09-13T19:00Z', 'entered': '2026-09-13T19:38Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 3), ('Abbott, Dach and Marquardt', 1)], 'change': 6, 'after': 1232},
+    {'id': 15, 'played': '2026-09-19T19:00Z', 'entered': '2026-09-19T19:46Z', 'by': 'candido.herzog',
+     'sides': [('Treutel-Olson', 4), ('Kub-Rempel', 2)], 'change': 14, 'after': 1246},
+    {'id': 20, 'played': '2026-09-26T19:30Z', 'entered': '2026-09-26T20:12Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 5), ('Leffler-Stark', 3)], 'change': 14, 'after': 1260},
+    {'id': 21, 'played': '2026-09-27T18:00Z', 'entered': '2026-09-27T18:52Z', 'by': 'referee',
+     'sides': [('Treutel-Olson', 6), ('Corwin Ltd', 4), ('Leffler-Stark', 1)], 'change': None, 'after': None},
+]
+
 # Record pie samples for the specimen: (won, drawn, lost, label)
 RECORD_SAMPLES = [
     (55, 8, 38, 'A long history'),
