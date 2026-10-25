@@ -931,6 +931,10 @@ class TeamDeactivatedTest(unittest.TestCase):
                          'Its 6 matches stay in the history and in other teams’ ratings. It is not ranked and has no members. '
                          'An admin can reactivate it with a new captain.')
 
+    def test_the_notice_links_an_admin_to_contact(self):
+        link = self.page().find(cls='alert--info').find('a')
+        self.assertEqual((link.text(), link.attrs['href']), ('An admin', '#contact'))
+
     def test_about_holds_the_facts_of_a_deactivated_team(self):
         self.assertEqual(list(self.about()), ['Status', 'Founded', 'Members', 'Last rating', 'Last match'])
 
@@ -1169,6 +1173,10 @@ class TeamsDeactivatedTest(unittest.TestCase):
         self.assertEqual(self.page().find(cls='page-head__lede').text(),
                          'They have no members and are not ranked. Their pages, matches and ratings stay. '
                          'Only an admin can reactivate a team, from its page, with a new captain.')
+
+    def test_an_admin_links_to_contact(self):
+        link = self.page().find(cls='page-head__lede').find('a')
+        self.assertEqual((link.text(), link.attrs['href']), ('an admin', '#contact'))
 
     def test_columns(self):
         heads = [th.text() for th in self.page().find('main').find('table', 'standings').find('thead').find_all('th')]

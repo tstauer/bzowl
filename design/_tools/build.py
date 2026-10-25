@@ -720,9 +720,12 @@ def page_teams_deactivated(s):
   <td class="col-wide col-date">{last_match_cell(last, founded)}</td>
   <td class="col-wide">{when(gone, "short")}</td>
 </tr>'''
+    # "an admin" links to Contact, so players know whom to ask (an admin's idea).
+    lede = ('They have no members and are not ranked. Their pages, matches and ratings stay. '
+            'Only <a href="#contact">an admin</a> can reactivate a team, from its page, with a new captain.')
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">Deactivated teams</span></li></ol></nav>
-{page_head("Deactivated teams", lede="They have no members and are not ranked. Their pages, matches and ratings stay. Only an admin can reactivate a team, from its page, with a new captain.")}
+{page_head("Deactivated teams", lede=lede)}
 <div class="table-wrap">
 <table class="data-table standings standings--inactive">
   <caption class="visually-hidden">Deactivated teams, most recent match first</caption>
@@ -1299,7 +1302,7 @@ def page_team_deactivated(s):
   </div>
   <div class="page-head__actions"><a class="btn btn--primary" href="team-reactivate.html">Reactivate</a></div>
 </header>
-<div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">This team is deactivated</p><p>Its {len(matches)} matches stay in the history and in other teams’ ratings. It is not ranked and has no members. An admin can reactivate it with a new captain.</p></div></div>
+<div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">This team is deactivated</p><p>Its {len(matches)} matches stay in the history and in other teams’ ratings. It is not ranked and has no members. <a href="#contact">An admin</a> can reactivate it with a new captain.</p></div></div>
 <div class="team-cols">
   <section aria-labelledby="team-about-title">
     <header class="section-head"><h2 class="section-head__title" id="team-about-title">About the team</h2></header>

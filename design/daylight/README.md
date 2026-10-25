@@ -591,3 +591,15 @@ reviewed the tabs: deactivated teams leave the Inactive tab for a list of their 
 | Why a link | Admins still find the teams to reactivate, and a third tab would give something rare as much weight as Active and Inactive. One public page, the same for every viewer. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## "An admin" links to Contact (2026-10-25)
+
+Agreed with the user on its own, an idea of the admin in the player review.
+
+| Point | Decision |
+|---|---|
+| What | Where players read that only an admin can reactivate a team, "an admin" links to Contact: in the lede of `teams-deactivated` and in the notice on `team-deactivated`. |
+| Why | Players learn whom to ask, so the question reaches the league without a detour. |
+| Not on | `team-deactivate`: only the captain or an admin sees that confirmation, and it keeps its one red action without extra links. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
