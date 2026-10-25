@@ -752,3 +752,4 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .card__header { border-block-end: 1px solid var(--c-line); }
 .card__title { font-size: 1.4rem; }
 .section-lede { color: var(--c-muted); }
+.rating-after { color: var(--c-muted); }

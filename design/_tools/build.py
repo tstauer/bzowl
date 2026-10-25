@@ -948,16 +948,32 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None)
 </section>'''
 
 
+def player_rating_after() -> dict[int, int | None]:
+    """The player's rating after each of their matches, replayed in played
+    order from the start rating; None where the match is not rated."""
+    pl = d.PLAYER_PAGE
+    rating, after = d.DEFAULT_RATING, {}
+    for m in sorted((m for m in d.TEAM_HISTORY if m['id'] in pl['changes']), key=lambda m: (m['played'], m['id'])):
+        change = pl['changes'][m['id']]
+        if change is not None:
+            rating += change
+        after[m['id']] = rating if change is not None else None
+    return after
+
+
 def player_matches_block(sort: str = 'no-desc') -> str:
     """A player's recent matches, from the data proposal, built like the team
     page's list: the matches with the player in the line-up, newest entry
     first, the team they played for, and their own rating change."""
     pl = d.PLAYER_PAGE
     matches = [m for m in d.TEAM_HISTORY if m['id'] in pl['changes']]
+    after = player_rating_after()
     rows = ''
     for m in sorted_matches(sort, matches)[:TEAM_MATCHES_PER_PAGE]:
         change = pl['changes'][m['id']]
-        cell = delta(0, change) if change is not None else '<span class="no-value">not rated</span>'
+        # The change and the rating it led to: "+12 to 1192".
+        cell = (f'{delta(0, change)} <span class="rating-after">to <span class="num">{after[m["id"]]}</span></span>'
+                if change is not None else '<span class="no-value">not rated</span>')
         days = late_days(m)
         late = (f'<span class="late-tag">{icon("clock", "late-tag__icon")}Entered {days} days after the match</span>'
                 if days else '')
@@ -987,15 +1003,11 @@ def player_rating_block() -> str:
     rating"), then the rating line after each rated match in played order.
     No folded list of every match: "Recent matches" already shows each
     change (the user, after five players weighed in, 2026-10-25)."""
-    pl = d.PLAYER_PAGE
-    rating, steps = d.DEFAULT_RATING, []
-    for m in sorted((m for m in d.TEAM_HISTORY if m['id'] in pl['changes']), key=lambda m: (m['played'], m['id'])):
-        change = pl['changes'][m['id']]
-        if change is None:
-            continue
-        rating += change
+    after = player_rating_after()
+    steps = []
+    for m in sorted((m for m in d.TEAM_HISTORY if after.get(m['id'])), key=lambda m: (m['played'], m['id'])):
         t = parse_iso(m['played'])
-        steps.append((f'{t.day} {t:%b %Y}', rating))
+        steps.append((f'{t.day} {t:%b %Y}', after[m['id']]))
     return f'''<section class="team-section player-rating" aria-labelledby="player-rating-title">
   <header class="section-head"><h2 class="section-head__title" id="player-rating-title">Rating</h2></header>
   <p class="section-lede">A player’s rating moves only in rated matches with them in the line-up, against the other side’s average player rating. It starts at {d.DEFAULT_RATING}, like a team’s.</p>

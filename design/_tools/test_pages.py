@@ -1339,6 +1339,14 @@ class PlayerTest(unittest.TestCase):
         self.assertIn('−20', self.match_rows()['7'].find('td', 'col-change').text())
         self.assertEqual(self.match_rows()['21'].find('td', 'col-change').text(), 'not rated')
 
+    def test_their_rating_says_the_rating_after_the_match(self):
+        rows = self.match_rows()
+        self.assertTrue(rows['20'].find('td', 'col-change').text().endswith('+12 to 1192'), rows['20'].find('td', 'col-change').text())
+        self.assertTrue(rows['7'].find('td', 'col-change').text().endswith('−20 to 1180'), rows['7'].find('td', 'col-change').text())
+
+    def test_on_phones_the_rating_after_moves_under_the_result_too(self):
+        self.assertIn('+12 to 1192 · entered', self.match_rows()['20'].find(cls='mt__meta').text())
+
     def test_each_match_says_which_team_they_played_for(self):
         texts = {k: r.find('th', 'mt__match').find_all('span')[0].parent.text() for k, r in self.match_rows().items()}
         self.assertTrue(texts['20'].startswith('Won 5:3 for Treutel-Olson against Leffler-Stark'), texts['20'])
