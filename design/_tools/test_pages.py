@@ -1042,5 +1042,117 @@ class TeamReactivateTest(unittest.TestCase):
         self.assertEqual(actions.find('a').attrs['href'], 'team-deactivated.html')
 
 
+
+def team_rows(page: Node) -> dict[str, Node]:
+    table = page.find('main').find('table', 'standings')
+    return {r.find(cls='team-cell__name').text(): r for r in table.find('tbody').find_all('tr')}
+
+
+def cells(row: Node) -> list[Node]:
+    return [c for c in row.children if isinstance(c, Node)]
+
+
+class TeamsTabsTest(unittest.TestCase):
+    """The team list in two tabs, as the daylight-data-2 proposal draws it
+    (the user, 2026-10-25): Active holds the teams with a match in the last
+    45 days, ranked; Inactive the others and the deactivated ones."""
+
+    def tabs(self, name: str) -> list[Node]:
+        return load(name).find('nav', 'team-tabs').find_all('a', 'folder-tab')
+
+    def test_both_tabs_name_their_teams_with_a_count(self):
+        for name in ('teams', 'teams-inactive'):
+            with self.subTest(page=name):
+                self.assertEqual([a.text() for a in self.tabs(name)], ['Active 16', 'Inactive 7'])
+                self.assertEqual([a.attrs['href'] for a in self.tabs(name)], ['teams.html', 'teams-inactive.html'])
+
+    def test_the_open_tab_is_marked_current(self):
+        for name, current in (('teams', 'Active 16'), ('teams-inactive', 'Inactive 7')):
+            with self.subTest(page=name):
+                self.assertEqual([a.text() for a in self.tabs(name) if a.attrs.get('aria-current') == 'page'], [current])
+
+
+class TeamsActiveTest(unittest.TestCase):
+    """The Active tab (teams): only teams with a match in the last 45 days."""
+
+    def page(self) -> Node:
+        return load('teams')
+
+    def test_teams_without_a_recent_match_are_not_listed(self):
+        names = list(team_rows(self.page()))
+        self.assertEqual(len(names), 16)
+        self.assertNotIn('Test User Team', names)
+        self.assertNotIn('TS User Team', names)
+
+    def test_ranks_close_up_without_them(self):
+        self.assertEqual(team_rows(self.page())['Abbott, Dach and Marquardt'].find('td', 'col-rank').text(), '10')
+
+    def test_lede_says_who_is_active_and_where_the_others_are(self):
+        lede = self.page().find('p', 'tab-lede')
+        self.assertEqual(lede.text(), 'Teams that played in the last 45 days, or were founded in them: 16 ranked by rating. '
+                                      'Teams that stopped playing are under Inactive, with their matches and last rating.')
+        self.assertEqual(lede.find('a').attrs['href'], 'teams-inactive.html')
+
+    def test_no_separate_link_to_deactivated_teams(self):
+        self.assertNotIn('Show deactivated teams', self.page().find('main').text())
+
+
+class TeamsInactiveTest(unittest.TestCase):
+    """The Inactive tab (teams-inactive): teams without a match in the last
+    45 days, most recent match first, never played last; deactivated teams
+    with a tag and the date. None of them is ranked."""
+
+    def page(self) -> Node:
+        return load('teams-inactive')
+
+    def rows(self) -> dict[str, Node]:
+        return team_rows(self.page())
+
+    def test_title_is_teams(self):
+        self.assertEqual(self.page().find('h1').text(), 'Teams')
+
+    def test_lede_says_what_inactive_means(self):
+        self.assertEqual(self.page().find('p', 'tab-lede').text(),
+                         'No match in the last 45 days, most recent first. They keep their pages, their matches and their last rating, '
+                         'but are not ranked; a match makes them active again. 1 team is deactivated: no members, and only an admin '
+                         'can reactivate it.')
+
+    def test_columns_have_no_rank(self):
+        heads = [th.text() for th in self.page().find('main').find('table', 'standings').find('thead').find_all('th')]
+        self.assertEqual(heads, ['Team', 'Last rating', 'Last match', 'Members', 'Status'])
+
+    def test_most_recent_match_first_never_played_last(self):
+        self.assertEqual(list(self.rows()), ['Night Shift', 'Haag and Sons', 'Bogan Group', 'Mraz-Kuhic', 'Nikolaus-Wehner',
+                                             'Test User Team', 'TS User Team'])
+
+    def test_last_match_with_its_age(self):
+        self.assertEqual(self.rows()['Haag and Sons'].find('td', 'col-date').text(), '21 Jun 2025 1 year ago')
+
+    def test_a_team_that_never_played_says_when_it_was_founded(self):
+        self.assertEqual(self.rows()['Test User Team'].find('td', 'col-date').text(), 'none · founded 16 Oct 2024')
+
+    def test_others_say_inactive(self):
+        self.assertEqual(cells(self.rows()['Haag and Sons'])[-1].text(), 'Inactive')
+
+    def test_a_deactivated_team_shows_the_tag_and_date(self):
+        row = self.rows()['Night Shift']
+        self.assertEqual(cells(row)[-1].text(), 'Deactivated 3 Aug')
+        self.assertIn('is-deactivated', row.classes)
+
+    def test_a_deactivated_team_leads_to_its_page(self):
+        self.assertEqual(self.rows()['Night Shift'].find(cls='team-cell__name').attrs['href'], 'team-deactivated.html')
+
+    def test_a_deactivated_team_shows_the_rating_of_its_page(self):
+        own = load('team-deactivated').find(cls='team-head__meta').find(cls='rating__num').text()
+        self.assertEqual(self.rows()['Night Shift'].find(cls='rating__num').text(), own)
+
+    def test_one_member_is_singular(self):
+        self.assertEqual(self.rows()['Nikolaus-Wehner'].find(cls='row-meta').text(), 'inactive · last match 9 Mar 2021 · 1 member')
+
+    def test_on_phones_the_facts_move_under_the_name(self):
+        self.assertEqual(self.rows()['Night Shift'].find(cls='row-meta').text(), 'deactivated 3 Aug · last match 12 Jul · 0 members')
+        self.assertEqual(self.rows()['Test User Team'].find(cls='row-meta').text(), 'inactive · no match yet · 6 members')
+
+
 if __name__ == '__main__':
     unittest.main()

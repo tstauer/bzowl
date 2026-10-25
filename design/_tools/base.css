@@ -615,3 +615,7 @@ th[aria-sort] .sort { text-decoration: none; }
 .confirm__list[class] { list-style: disc; padding-inline-start: 1.25em; display: grid; gap: 0.5rem; max-width: 65ch; }
 .confirm__why { color: var(--c-muted); max-width: 65ch; }
 .empty { max-width: 60ch; margin: 0; }
+
+/* ---- Teams: Active and Inactive tabs (2026-10-25) ------------------------ */
+.team-tabs { margin-block-start: 0.25rem; }
+.tab-lede { max-width: 70ch; }

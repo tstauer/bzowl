@@ -559,3 +559,20 @@ website has it today.
 | For the app | Today the website has one page for every team, "Reactivate a team", reached from the team list: a list of deactivated teams, "New team owner" with the first player already chosen, "Reactivate team", and no Cancel. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Teams: Active and Inactive tabs (2026-10-25)
+
+Agreed with the user in two steps: teams without a match in the last 45 days leave the
+ranking for an "Inactive" tab, and deactivated teams stand there too, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it (`teams`,
+`teams-inactive`).
+
+| Point | Decision |
+|---|---|
+| What | The team list has Daylight's folder tabs, "Active 16" and "Inactive 7". **Active** ranks the teams that played in the last 45 days, or were founded in them; Test User Team and TS User Team, which never played, move out, so the ranks close up (Abbott, Dach and Marquardt is 10th). **Inactive** lists the others by most recent match, never played last: last rating (not ranked), last match with its age or "none · founded …", members, and the status "Inactive" or "Deactivated" with the date. A deactivated team is muted and leads to its readable page. On phones the facts move under the name. Each tab has a line that says what it holds. |
+| Why | A rank without matches says nothing: two teams that never played stood at 6th. The user's review of the first round asked for active teams by default and inactive ones on request. Ranking lists elsewhere do the same, for example chess rating lists, which leave out players without a rated game for a year. Nothing is lost: a match makes a team active again. 45 days is the window the website already uses for activity. |
+| Deactivated teams | In the Inactive tab with a tag and the date, not behind a separate "Show deactivated teams" link, which is gone. |
+| Not taken over yet | The proposal's Active tab also has a "Last match" column, a "Your team" marker, and a "Not ranked yet" group for new teams; each is its own point. |
+| For the app | The website lists every team that is not deactivated in one table, and shows deactivated teams only to admins, on the reactivate page. It needs the last match per team and the 45-day window for the split. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |

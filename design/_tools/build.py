@@ -306,7 +306,8 @@ def result_row(r) -> str:
 
 
 def ranked_teams():
-    rows = teams()
+    """The Active tab: teams with a match in the last 45 days, ranked."""
+    rows = [t for t in teams() if t[0] not in d.INACTIVE_NAMES]
     counts = {}
     for t in rows:
         counts[t[1]] = counts.get(t[1], 0) + 1
@@ -627,7 +628,85 @@ def page_home_team_deactivated(s):
     return page_home(s, filename='home-team-deactivated.html', deactivated=True)
 
 
+def members_label(count: int) -> str:
+    """"1 member", "6 members"."""
+    return f'{count} member' if count == 1 else f'{count} members'
+
+
+def team_tabs(current: str) -> str:
+    """Active and Inactive as Daylight's folder tabs, each with its count."""
+    active = sum(1 for _ in ranked_teams())
+    tabs = [('active', 'Active', 'teams.html', active), ('inactive', 'Inactive', 'teams-inactive.html', len(d.INACTIVE_TEAMS))]
+    mark = ' aria-current="page"'
+    links = ''.join(f'<a class="folder-tab" href="{href}"{mark if key == current else ""}>{label} '
+                    f'<span class="count count--neutral">{count}</span></a>' for key, label, href, count in tabs)
+    return f'<nav class="folder-tabs team-tabs" aria-label="Which teams">{links}</nav>'
+
+
+def rank_legend() -> str:
+    """What the rank images mean, below either tab."""
+    if 'rank_images' in FEAT:
+        items = ''.join(f'<li>{tier_badge(r, True)}<span>Rating {r if r > 700 else "below 800"}{"+" if r == 1900 else ("–" + str(r + 99) if r > 700 else "")}</span></li>'
+                        for r in range(1900, 600, -100))
+        return f'<details class="legend" open><summary class="legend__summary">What do the rank images mean?</summary><ul class="legend__list">{items}</ul></details>'
+    items = ''.join(
+        f'<li>{tier_badge(r, True)}<span>{e(lbl)} — rating {thr}+</span></li>' if thr > 0 else
+        f'<li>{tier_badge(r, True)}<span>{e(lbl)} — below {d.DEFAULT_RATING - 20}</span></li>'
+        for r, (lvl, _, thr, lbl) in zip([1260, 1225, 1190, 1150], d.TIERS))
+    items += f'<li>{tier_badge(1200, False)}<span>New — no official match yet</span></li>'
+    return f'<details class="legend"><summary class="legend__summary">What do the badges mean?</summary><ul class="legend__list">{items}</ul></details>'
+
+
+def page_teams_inactive(s):
+    """The Inactive tab: no match in the last 45 days, most recent first,
+    never played last; deactivated teams with a tag and the date. Not
+    ranked, so no rank column. On phones the facts move under the name."""
+    rows = ''
+    deactivated = 0
+    for name, rating, last, founded, members, gone in d.INACTIVE_TEAMS:
+        href = 'team-deactivated.html' if gone else '#team'
+        if last:
+            played = f'{when(last, "short")} <span class="ago">{ago(last)}</span>'
+            meta_last = f'last match {when(last, "short")}'
+        else:
+            played = f'<span class="no-value">none</span> <span class="muted">· founded {date_tag(founded)}</span>'
+            meta_last = 'no match yet'
+        if gone:
+            deactivated += 1
+            status = f'<span class="tag tag--quiet">Deactivated</span> <span class="muted">{when(gone, "short")}</span>'
+            meta = f'deactivated {when(gone, "short")} · {meta_last} · {members_label(members)}'
+        else:
+            status, meta = 'Inactive', f'inactive · {meta_last} · {members_label(members)}'
+        rows += f'''<tr{' class="is-deactivated"' if gone else ''}>
+  <th scope="row" class="col-team"><span class="team-cell"><span class="team-cell__text"><a class="team-cell__name" href="{href}">{e(name)}</a><span class="row-meta">{meta}</span></span></span></th>
+  <td class="col-rating">{rating_with_rank(rating)}</td>
+  <td class="col-wide col-date">{played}</td>
+  <td class="col-num col-wide">{members}</td>
+  <td class="col-wide">{status}</td>
+</tr>'''
+    gone_note = (f' {deactivated} team is deactivated: no members, and only an admin can reactivate it.' if deactivated == 1 else
+                 f' {deactivated} teams are deactivated: no members, and only an admin can reactivate them.' if deactivated else '')
+    body = f'''
+{page_head("Teams", kicker="League table")}
+{team_tabs("inactive")}
+<p class="tab-lede">No match in the last 45 days, most recent first. They keep their pages, their matches and their last rating, but are not ranked; a match makes them active again.{gone_note}</p>
+<div class="table-wrap">
+<table class="data-table standings standings--inactive">
+  <caption class="visually-hidden">Inactive and deactivated teams, most recent match first</caption>
+  <thead><tr><th scope="col" class="col-team">Team</th><th scope="col" class="col-rating">Last rating</th>
+    <th scope="col" class="col-wide">Last match</th><th scope="col" class="col-num col-wide">Members</th><th scope="col" class="col-wide">Status</th></tr></thead>
+  <tbody>
+{rows}
+  </tbody>
+</table>
+</div>
+{rank_legend()}'''
+    return page(s, 'teams-inactive.html', 'Inactive teams', body, active='teams')
+
+
 def page_teams(s):
+    """The Active tab: teams with a match in the last 45 days (or founded in
+    them), ranked by rating; the others are under Inactive."""
     rows = []
     for rank, (name, rating, act, members, rated), tied in ranked_teams():
         rows.append(f'''<tr class="standings__row" data-tier="{d.tier_of(rating, rated)[0]}">
@@ -637,16 +716,10 @@ def page_teams(s):
   <td class="col-num col-wide">{act:.2f}</td>
   <td class="col-num col-wide">{members}</td>
 </tr>''')
-    legend = ''.join(
-        f'<li>{tier_badge(r, True)}<span>{e(lbl)} — rating {thr}+</span></li>' if thr > 0 else
-        f'<li>{tier_badge(r, True)}<span>{e(lbl)} — below {d.DEFAULT_RATING - 20}</span></li>'
-        for r, (lvl, _, thr, lbl) in zip([1260, 1225, 1190, 1150], d.TIERS))
-    legend += f'<li>{tier_badge(1200, False)}<span>New — no official match yet</span></li>'
-    if 'rank_images' in FEAT:
-        legend = ''.join(f'<li>{tier_badge(r, True)}<span>Rating {r if r > 700 else "below 800"}{"+" if r == 1900 else ("–" + str(r + 99) if r > 700 else "")}</span></li>'
-                         for r in range(1900, 600, -100))
     body = f'''
-{page_head("Teams", kicker="League table", lede="18 active teams, ranked by rating. Every official match moves the rating of both teams.")}
+{page_head("Teams", kicker="League table")}
+{team_tabs("active")}
+<p class="tab-lede">Teams that played in the last 45 days, or were founded in them: {len(rows)} ranked by rating. Teams that stopped playing are under <a href="teams-inactive.html">Inactive</a>, with their matches and last rating.</p>
 <div class="table-wrap">
 <table class="data-table standings">
   <caption class="visually-hidden">Active teams ranked by rating</caption>
@@ -662,11 +735,7 @@ def page_teams(s):
   </tbody>
 </table>
 </div>
-<details class="legend"{" open" if "rank_images" in FEAT else ""}>
-  <summary class="legend__summary">{"What do the rank images mean?" if "rank_images" in FEAT else "What do the badges mean?"}</summary>
-  <ul class="legend__list">{legend}</ul>
-</details>
-<p class="page-foot"><a href="#deactivated">Show deactivated teams</a></p>'''
+{rank_legend()}'''
     return page(s, 'teams.html', 'Teams', body, active='teams')
 
 
@@ -1886,9 +1955,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

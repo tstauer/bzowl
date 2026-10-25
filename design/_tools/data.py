@@ -248,6 +248,21 @@ NIGHT_SHIFT_HISTORY = [
      'sides': [('Night Shift', 1), ('Kub-Rempel', 2)], 'change': -10, 'after': 1187},
 ]
 
+# Teams without a match in the last 45 days, from the data proposal: the
+# Inactive tab, most recent match first, never played last. They keep their
+# last rating but are not ranked. (team, last rating, last match, founded,
+# members, deactivated)
+INACTIVE_TEAMS = [
+    ('Night Shift', 1187, '2026-07-12T19:00Z', None, 0, '2026-08-03T20:12Z'),
+    ('Haag and Sons', 1242, '2025-06-21T19:00Z', None, 6, None),
+    ('Bogan Group', 1188, '2024-11-03T19:00Z', None, 2, None),
+    ('Mraz-Kuhic', 1311, '2023-02-14T20:00Z', None, 4, None),
+    ('Nikolaus-Wehner', 1096, '2021-03-09T19:00Z', None, 1, None),
+    ('Test User Team', 1200, None, '16 Oct 2024', 6, None),
+    ('TS User Team', 1200, None, '23 Mar 2023', 12, None),
+]
+INACTIVE_NAMES = {row[0] for row in INACTIVE_TEAMS}
+
 TEAM_HISTORY = [
     {'id': 1, 'played': '2026-08-02T19:00Z', 'entered': '2026-08-02T19:41Z', 'by': 'referee',
      'sides': [('Treutel-Olson', 2), ('Halvorson-Gulgowski', 4)], 'change': -12, 'after': 1188},
