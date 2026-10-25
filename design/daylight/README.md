@@ -452,3 +452,18 @@ Agreed with the user on its own: `team-sorted`, the member's team page after a c
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team edit (2026-10-25)
+
+Agreed with the user on its own: `team-edit`, taken over as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it, not as the
+website has it today.
+
+| Point | Decision |
+|---|---|
+| What | Breadcrumb "Teams / Treutel-Olson / Edit" and the title "Edit Treutel-Olson"; four sections: Team (name up to 30 characters, captain picked from the members), Joining (two choice cards, Public or Invite only), Picture (the current one, replace it, remove it; pictures stay on this site), Description (Markdown, optional, with a preview beside it on wide screens and below it on phones; a picture from another website is named, not shown). "Save" is the one main action, "Cancel" a link back to the team page. The captain's and the admin's "Edit" lead here. |
+| Why the proposal | It follows the Daylight rules (breadcrumb, optional in words, Cancel as a link) and holds two wishes from the user's review of the proposal: no logo link, a preview of the description. |
+| Breadcrumb | Every page's breadcrumb now centres its items as the app and the proposal do, so the current page shares the links' line. |
+| For the app | Today the website has one card without a breadcrumb, the fields' own names ("Logo url", "Avatar Image", "Is publicly joinable", "Raw description"), no "optional", a Cancel button, the logo field, and no preview (a new route that renders the description with the code that saves it). |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

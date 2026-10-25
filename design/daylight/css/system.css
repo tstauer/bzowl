@@ -722,3 +722,14 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .team-head__avatar { border-radius: var(--r-lg); }
 .team-head__meta { color: var(--c-muted); }
 .rating--large .rating__num { font-size: 1.5rem; font-weight: 700; color: var(--c-ink); }
+
+/* ---- Team edit (from daylight-data-2, 2026-10-25) ----------------------- */
+.breadcrumb [aria-current] { font-weight: 700; }
+.team-avatar { border-radius: var(--r-sm); background: var(--c-sky); color: var(--c-blue-deep); font-weight: 800; font-size: 1rem; letter-spacing: 0.02em; }
+.team-avatar--large { font-size: 1.4rem; }
+.preview { background: var(--c-page); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.preview__title { font-size: 1.05rem; font-weight: 800; }
+.preview__note { font-size: var(--text-sm); color: var(--c-muted); }
+.preview .preview__body { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); }
+.preview-blocked { border: 1.5px dashed var(--c-control); border-radius: var(--r-sm); font-size: var(--text-sm); }
+.preview-blocked__icon { color: #8a5a00; }

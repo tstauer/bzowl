@@ -104,9 +104,13 @@ main:focus { outline: none; }
 .page-head { display: grid; gap: var(--space-2, 0.5rem); }
 .page-head__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block-start: var(--space-3, 0.75rem); }
 .page-head__lede { max-width: 60ch; }
-.breadcrumb ol { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; }
-.breadcrumb li + li::before { content: "/"; margin-inline-end: 0.5rem; color: var(--c-muted); }
+/* As the app's components/_breadcrumb.scss and the data proposal: each item is
+   a centred row, so a link with touch padding and the current page share one line. */
+.breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; }
+.breadcrumb li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.breadcrumb li + li::before { content: "/"; content: "/" / ""; color: var(--c-muted); }
 .breadcrumb a { display: inline-block; padding-block: 0.35rem; }
+.breadcrumb [aria-current] { overflow-wrap: anywhere; }
 
 /* Management actions (edit, delete) in a detail page's head: below the
    title on phones, beside it from tablet width on. Delete keeps extra
@@ -581,3 +585,26 @@ th[aria-sort] .sort { text-decoration: none; }
 /* Deactivate keeps its distance from the other actions (components/_page-actions.scss). */
 .page-head__actions > :not(.btn--danger) + .btn--danger { margin-inline-start: 0.75rem; }
 .invitation form { margin: 0; }
+
+/* ---- Team edit, from daylight-data-2 (2026-10-25) ----------------------- */
+.team-form { max-width: 48rem; }
+.picture-field { display: flex; align-items: center; gap: 1rem; }
+.team-avatar { position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden; width: 2.75rem; height: 2.75rem; }
+.team-avatar--large { width: 4rem; height: 4rem; }
+.team-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.input--file { padding: 0.5rem; min-height: 48px; }
+.preview { display: grid; gap: 0.5rem; margin-block-start: 1.25rem; padding: 1rem 1.1rem 1.1rem; }
+.preview__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.preview .preview__body { margin: 0; padding: 1rem 1.1rem; }
+.preview-blocked { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.6rem 0.75rem; }
+.preview-blocked__icon { width: 1.1rem; height: 1.1rem; flex: none; margin-block-start: 0.15rem; }
+/* On wide screens the text and its preview side by side. */
+.team-form .form-section--split { max-width: none; }
+@media (min-width: 64em) {
+    .team-form { max-width: none; }
+    .team-form > :not(.form-section--split) { max-width: 48rem; }
+    .desc-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    .desc-split .preview { margin-block-start: 0; }
+    .desc-split .input--area { min-height: 26rem; }
+}
+@media (max-width: 22.5em) { .team-avatar--large { width: 3rem; height: 3rem; } }

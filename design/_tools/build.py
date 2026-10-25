@@ -969,12 +969,12 @@ TEAM_VIEWERS = {
     'member': {'persona': 'player', 'actions': [('secondary', 'Leave Team', '#leave'), ('primary', 'Message the team', 'message-compose.html')],
                'invitations': True, 'manage': False},
     'visitor': {'persona': None, 'actions': [], 'invitations': False, 'manage': False},
-    'captain': {'persona': 'candido.herzog', 'actions': [('primary', 'Edit', '#edit'), ('secondary', 'Message the team', 'message-compose.html'),
+    'captain': {'persona': 'candido.herzog', 'actions': [('primary', 'Edit', 'team-edit.html'), ('secondary', 'Message the team', 'message-compose.html'),
                                                           ('danger', 'Deactivate', '#deactivate')],
                 'invitations': True, 'manage': True},
     # An admin outside the team: the captain's actions; the team only takes
     # invitations, so no "Join team".
-    'admin': {'persona': 'admin', 'actions': [('primary', 'Edit', '#edit'), ('secondary', 'Message the team', 'message-compose.html'),
+    'admin': {'persona': 'admin', 'actions': [('primary', 'Edit', 'team-edit.html'), ('secondary', 'Message the team', 'message-compose.html'),
                                               ('danger', 'Deactivate', '#deactivate')],
               'invitations': True, 'manage': True},
 }
@@ -1039,6 +1039,64 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
 {team_rating_block()}
 {opponents_block()}'''
     return page(s, filename, y['team'], body, active='teams', persona=v['persona'])
+
+
+def page_team_edit(s):
+    """Editing the team as its captain, as the data proposal draws it: Team,
+    Joining, Picture, and Description with a preview rendered by the code
+    that saves it; no logo link; pictures stay on this site."""
+    t, y = d.TEAM_PAGE, d.YOUR_TEAM
+    captain = t['captain']
+    owners = ''.join(f'<option{" selected" if name == captain else ""}>{e(name)}</option>'
+                     for name in sorted((r[0] for r in d.TEAM_ROSTER), key=str.lower))
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><a href="team-captain.html">{e(y["team"])}</a></li><li><span aria-current="page">Edit</span></li></ol></nav>
+<header class="page-head"><h1 class="page-head__title">Edit {e(y["team"])}</h1></header>
+<form class="form team-form" action="#" novalidate>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">Team</legend>
+    <div class="field"><label class="field__label" for="name">Name</label>
+      <input class="input" id="name" maxlength="30" required value="{e(y["team"])}" aria-describedby="name-hint">
+      <p class="field__hint" id="name-hint">Up to 30 characters. It appears in the table and in every result.</p></div>
+    <div class="field"><label class="field__label" for="captain">Captain</label>
+      <select class="select" id="captain" required aria-describedby="captain-hint">{owners}</select>
+      <p class="field__hint" id="captain-hint">Only members can be captain. The previous captain stays on the team as a member; everyone involved gets a message.</p></div>
+  </fieldset>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">Joining</legend>
+    <div class="choice-cards">
+      <label class="choice-card"><input type="radio" name="joining"><span class="choice-card__title">Public</span><span class="choice-card__text">Any player without a team can join right away.</span></label>
+      <label class="choice-card"><input type="radio" name="joining" checked><span class="choice-card__title">Invite only</span><span class="choice-card__text">Players join when you invite them. Invitations expire after 7 days.</span></label>
+    </div>
+  </fieldset>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">Picture</legend>
+    <div class="picture-field"><span class="team-avatar team-avatar--large" aria-hidden="true">TO<img src="../img/demo/treutel-olson.png" alt="" width="64" height="64"></span><p class="field__hint">The current picture. Without one, the team’s initials stand in.</p></div>
+    <div class="field"><label class="field__label" for="avatar">Replace the picture <span class="field__optional">optional</span></label>
+      <input class="input input--file" id="avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-hint">
+      <p class="field__hint" id="avatar-hint">JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.</p></div>
+    <label class="check"><input type="checkbox" name="removeAvatar"> Remove the current picture</label>
+  </fieldset>
+  <fieldset class="form-section form-section--split">
+    <legend class="form-section__legend">Description</legend>
+    <div class="desc-split">
+    <div class="field"><label class="field__label" for="description">About the team <span class="field__optional">optional</span></label>
+      <textarea class="input input--area" id="description" name="rawDescription" rows="12" maxlength="5000" aria-describedby="desc-hint">{e(t["raw_description"])}</textarea>
+      <p class="field__hint" id="desc-hint">Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, &gt; quotes, links.</p></div>
+    <section class="preview" aria-labelledby="preview-title">
+      <header class="preview__head"><h2 class="preview__title" id="preview-title">Preview</h2>
+        <button class="btn btn--secondary btn--small" type="submit" name="preview" value="1">Update preview</button></header>
+      <p class="preview__note">As the team page will show it. Nothing is saved until you press Save.</p>
+      <div class="preview__body user-content description" aria-live="polite">{t["description"]}<p class="preview-blocked">{icon("triangle-alert", "preview-blocked__icon")}<span><strong>Picture not shown:</strong> “Our crest” from i.imgur.example. Pictures from other websites are removed when you save; upload the team picture above instead.</span></p></div>
+    </section>
+    </div>
+  </fieldset>
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">Save</button>
+    <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
+  </div>
+</form>'''
+    return page(s, 'team-edit.html', f'Edit {y["team"]}', body, active='teams', persona=captain)
 
 
 def page_team_visitor(s):
@@ -1671,9 +1729,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

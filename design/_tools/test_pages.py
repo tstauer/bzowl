@@ -636,5 +636,87 @@ class TeamSortedTest(unittest.TestCase):
         self.assertEqual([h.text() for h in load('team-sorted').find('main').find_all('h2')], member)
 
 
+def by_id(root: Node, value: str) -> Node | None:
+    return next((n for n in root.find_all() if n.attrs.get('id') == value), None)
+
+
+class TeamEditTest(unittest.TestCase):
+    """Editing the team as its captain, as the daylight-data-2 proposal draws
+    it (the user, 2026-10-25): sections, the joining choice, the picture kept
+    on this site, no logo link, and the description with its preview."""
+
+    def page(self) -> Node:
+        return load('team-edit')
+
+    def form(self) -> Node:
+        return self.page().find('form', 'team-form')
+
+    def hint(self, control: Node) -> str:
+        return by_id(self.page(), control.attrs['aria-describedby']).text()
+
+    def test_breadcrumb_leads_back_through_the_team(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Treutel-Olson', 'Edit'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['teams.html', 'team-captain.html'])
+
+    def test_title_names_the_team(self):
+        self.assertEqual(self.page().find('h1').text(), 'Edit Treutel-Olson')
+
+    def test_header_shows_the_captain(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'candido.herzog')
+
+    def test_the_form_has_four_sections(self):
+        self.assertEqual([l.text() for l in self.form().find_all('legend')], ['Team', 'Joining', 'Picture', 'Description'])
+
+    def test_name_is_required_and_says_its_limit(self):
+        name = by_id(self.page(), 'name')
+        self.assertEqual((name.attrs.get('maxlength'), 'required' in name.attrs), ('30', True))
+        self.assertEqual(self.hint(name), 'Up to 30 characters. It appears in the table and in every result.')
+
+    def test_captain_is_chosen_from_the_members(self):
+        captain = by_id(self.page(), 'captain')
+        options = [o.text() for o in captain.find_all('option')]
+        self.assertEqual(options, sorted((r[0] for r in build.d.TEAM_ROSTER), key=str.lower))
+        self.assertEqual([o.text() for o in captain.find_all('option') if 'selected' in o.attrs], ['candido.herzog'])
+        self.assertTrue(self.hint(captain).startswith('Only members can be captain.'))
+
+    def test_joining_is_a_choice_of_two_cards(self):
+        cards = self.form().find_all('label', 'choice-card')
+        self.assertEqual([c.find(cls='choice-card__title').text() for c in cards], ['Public', 'Invite only'])
+        self.assertEqual(['checked' in c.find('input').attrs for c in cards], [False, True])
+
+    def test_picture_shows_the_current_one_and_may_be_replaced_or_removed(self):
+        self.assertEqual(self.form().find(cls='picture-field').find('img').attrs['src'], '../img/demo/treutel-olson.png')
+        upload = by_id(self.page(), 'avatar')
+        self.assertEqual(upload.attrs.get('type'), 'file')
+        self.assertIn('optional', by_id(self.page(), 'avatar').parent.find('label').text())
+        self.assertIn('Remove the current picture', self.form().find('label', 'check').text())
+
+    def test_there_is_no_logo_link(self):
+        self.assertNotIn('logo', self.form().text().lower())
+
+    def test_description_is_optional_markdown(self):
+        text = by_id(self.page(), 'description')
+        self.assertIn('**Summer cup winners 2026.**', text.text())
+        self.assertIn('optional', text.parent.find('label').text())
+        self.assertTrue(self.hint(text).startswith('Up to 5,000 characters. Markdown works'))
+
+    def test_preview_shows_the_text_as_the_team_page_will(self):
+        preview = self.form().find('section', 'preview')
+        self.assertEqual(preview.find('h2').text(), 'Preview')
+        self.assertEqual(preview.find('button').text(), 'Update preview')
+        self.assertEqual([h.text() for h in preview.find_all('h3')], ['Practice', 'Joining'])
+
+    def test_preview_names_a_picture_from_another_site(self):
+        blocked = self.form().find(cls='preview-blocked').text()
+        self.assertTrue(blocked.startswith('Picture not shown: “Our crest” from i.imgur.example.'), blocked)
+
+    def test_save_is_the_main_action_and_cancel_a_link(self):
+        actions = self.form().find(cls='form-actions')
+        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
+        self.assertIn('btn--primary', actions.find('button').classes)
+        self.assertEqual(actions.find('a').attrs['href'], 'team-captain.html')
+
+
 if __name__ == '__main__':
     unittest.main()
