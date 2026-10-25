@@ -746,3 +746,8 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .tab-lede { color: var(--c-muted); }
 .standings--inactive td.col-rating { font-weight: 400; font-size: 1rem; }
 .standings .col-date .ago { display: block; font-size: 0.85rem; }
+
+/* ---- Player page: the website's card (2026-10-25) ----------------------- */
+.card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
+.card__header { border-block-end: 1px solid var(--c-line); }
+.card__title { font-size: 1.4rem; }

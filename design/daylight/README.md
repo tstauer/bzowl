@@ -644,3 +644,19 @@ than half the list on a phone; as the
 | Side effect | The link "Deactivated teams (1)" now sits right under the folded box, close to the list, which four of five players asked for. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Player page: the head and the facts (2026-10-25)
+
+Agreed with the user on its own, the first part of `player` (another player's page, seen by
+Løkke), taken over the way the website shows it (`templates/pages/user/show.html.twig`),
+with two facts from the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
+
+| Point | Decision |
+|---|---|
+| What | Breadcrumb "Players / player", then one card as on the website: the callsign with the country's flag and "Send message" in its head, the facts below: Team (a link), Activity (last 45 days), Matches played, Country, Timezone, Last login, Description. |
+| From the proposal | The time where the player is, beside the time zone ("Europe/Berlin · 22:00 UTC+2 for them now"), and the last login ("20 min ago"), as on the roster: captains arrange matches across time zones and want to know who is around. |
+| Not taken over | The proposal's head (rating, team, online now under a large name) and its "Joined". |
+| Layout | The card uses Daylight's frame and the facts list of "About the team"; from tablets on, the labels get a wider column for the website's longer names. |
+| Next | The sections below the card (statistics, recent matches, rating) come one at a time. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |

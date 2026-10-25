@@ -1231,5 +1231,69 @@ class TeamsDeactivatedTest(unittest.TestCase):
     def test_on_phones_the_facts_move_under_the_name(self):
         self.assertEqual(self.rows()['Night Shift'].find(cls='row-meta').text(), 'deactivated 3 Aug · last match 12 Jul')
 
+
+class PlayerTest(unittest.TestCase):
+    """Another player's page (player), seen by Løkke: the head in a card
+    with the facts, as on the website, plus the local time and the last
+    login from the daylight-data-2 proposal (the user, 2026-10-25)."""
+
+    def page(self) -> Node:
+        return load('player')
+
+    def card(self) -> Node:
+        return self.page().find('main').find(cls='card')
+
+    def facts(self) -> dict[str, str]:
+        items = self.card().find('dl', 'datalist').find_all('div', 'datalist__item')
+        return {i.find('dt').text(): i.find('dd').text() for i in items}
+
+    def test_breadcrumb_leads_back_to_the_players(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Players', 'player'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['players.html'])
+
+    def test_header_shows_another_player(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'Løkke')
+
+    def test_the_head_is_in_the_card_with_the_facts(self):
+        self.assertIsNotNone(self.card().find('h1'))
+        self.assertIsNotNone(self.card().find('dl', 'datalist'))
+
+    def test_the_title_is_the_callsign_with_the_flag(self):
+        title = self.card().find('h1')
+        self.assertEqual(title.text(), 'player')
+        flag = title.find('img', 'flag')
+        self.assertEqual((flag.attrs.get('src'), flag.attrs.get('alt')), ('../img/flags/de.svg', 'Germany flag'))
+
+    def test_send_message_is_the_one_action(self):
+        actions = self.card().find(cls='page-head__actions')
+        self.assertEqual([(a.text(), a.attrs['href']) for a in actions.find_all(cls='btn')], [('Send message', 'message-compose.html')])
+        self.assertIn('btn--primary', actions.find(cls='btn').classes)
+
+    def test_the_facts_are_the_websites_with_the_last_login(self):
+        self.assertEqual(list(self.facts()), ['Team', 'Activity (last 45 days)', 'Matches played', 'Country', 'Timezone',
+                                              'Last login', 'Description'])
+
+    def test_team_leads_to_its_page(self):
+        link = self.card().find('dl').find('a')
+        self.assertEqual((link.text(), link.attrs['href']), ('Treutel-Olson', 'team.html'))
+
+    def test_activity_and_matches(self):
+        self.assertEqual((self.facts()['Activity (last 45 days)'], self.facts()['Matches played']), ('5.33', '3'))
+
+    def test_country(self):
+        self.assertEqual(self.facts()['Country'], 'Germany')
+
+    def test_timezone_says_the_time_there_now(self):
+        self.assertEqual(self.facts()['Timezone'], 'Europe/Berlin · 22:00 UTC+2 for them now')
+
+    def test_last_login_as_on_the_roster(self):
+        self.assertEqual(self.facts()['Last login'], '20 min ago')
+
+    def test_description_is_their_own_text(self):
+        self.assertEqual(self.facts()['Description'], 'New to league play, on public servers since 2019. Usually around in the '
+                                                      'evening, UTC+2. Happy to fill in for practice matches.')
+
+
 if __name__ == '__main__':
     unittest.main()

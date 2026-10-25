@@ -231,6 +231,16 @@ TEAM_ROSTER = [
 TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')]
 PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png'}
 
+# The page of "player", from the data proposal: the website's facts, plus
+# the local time and the last login (the user, 2026-10-25). Three matches in
+# the last 45 days, of 20, 30 and 30 minutes: activity 80 / 15.
+PLAYER_PAGE = {
+    'name': 'player', 'country': 'DE', 'timezone': 'Europe/Berlin',
+    'activity': 5.33, 'matches': 3,
+    'description': ('New to league play, on public servers since 2019. Usually around in the '
+                    'evening, UTC+2. Happy to fill in for practice matches.'),
+}
+
 # Treutel-Olson's matches in played order, own team first; change and after
 # are None for a match that is not rated. They fit "Your team" (9 won,
 # 2 drawn, 3 lost; the rating line) and the match list (#15, #20, #21).

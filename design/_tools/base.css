@@ -622,3 +622,13 @@ th[aria-sort] .sort { text-decoration: none; }
 /* ---- Teams: Active and Inactive tabs (2026-10-25) ------------------------ */
 .team-tabs { margin-block-start: 0.25rem; }
 .tab-lede { max-width: 70ch; }
+
+/* ---- Player page: head and facts in one card, as on the website (2026-10-25) */
+.card__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 1.25rem 1.5rem; }
+.card__header .page-head__actions { margin: 0; }
+.card__title { display: flex; align-items: center; gap: 0.6rem; margin: 0; }
+.card__title .flag { width: 1.75rem; height: auto; }
+.card__body { padding: 1.25rem 1.5rem; }
+.pre-wrap { white-space: pre-wrap; }
+/* The website's labels are longer ("Activity (last 45 days)"): a wider label column from tablets on. */
+@media (min-width: 48em) { .card .datalist__item { grid-template-columns: 11rem minmax(0, 1fr); } }
