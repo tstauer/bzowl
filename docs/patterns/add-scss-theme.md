@@ -155,7 +155,7 @@ The record pie (`assets/styles/components/_record-pie.scss`) takes three tokens:
   all three or none.
 - Each needs 3:1 on the card. The three must stay apart for protan, deutan, and tritan
   colour vision deficiency; a warm grey for drawn looks like the green to deuteranopia.
-  No red: red means delete or error only.
+  No red: red means delete, deactivate, or error only.
 - `tests/e2e/theme_contrast.spec.ts` pins every theme's three colours and checks 3:1 on
   the card. Add a new theme to its `outcomeColours` list.
 

@@ -493,7 +493,8 @@ and a mockup: `team-deactivate`, the website's table of the team with the conseq
 | Only sentences that hold | The proposal's "The team moves to the inactive teams" and "Its page stays readable for everyone" are left out: the website has no list of inactive teams, and a deactivated team's page is not found. They can come back with the proposal's `teams-inactive` and `team-deactivated`, each agreed on its own. |
 | The invitation line | Kept as the target, and true on the website since the fix of 2026-10-25: deactivating deletes the team's open invitations, and an accept already on its way is refused. Whoever still ends up on the team can leave it (see "Home page: your team was deactivated"). |
 | Numbers | 15 matches, as the team page lists them (the proposal says 14). Rating and Members are right-aligned as in every Daylight table; the website aligns them left. |
-| Open | Red: the rule says "Red means delete or error only", while the website and the proposal both draw "Deactivate" red. On phones "Cancel" drops to its own line and keeps the link's padding, so it sits slightly indented. |
+| Red | As on the website and in the proposal; the rule covers it since the same day: see "Red for deactivate". |
+| Open | On phones "Cancel" drops to its own line and keeps the link's padding, so it sits slightly indented. |
 | For the app | Today the website has one card, "Deactivate team from the list", with a question, the table, a red "Deactivate team" and a Cancel button: no breadcrumb, no consequences. Naming the matches needs a count of the team's matches. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
@@ -515,3 +516,14 @@ independent reviews (UI design, frontend, Symfony) all chose the plain one, with
 | For the app | Built with the fix: `HomeController::yourTeam`, `templates/pages/home/_your_team.html.twig`, `.your-team__leave` in `assets/styles/pages/home.scss`; the home page's no-JavaScript note also leads to the leave page. |
 | Agreed | By the user on 2026-10-25 ("follow the recommendation"). |
 | Checks | `design/_tools/test_pages.py` |
+
+## Red for deactivate (2026-10-25)
+
+Agreed with the user on its own, after `team-deactivate`.
+
+| Point | Decision |
+|---|---|
+| What | The rule "Red means delete or error only" becomes "Red means delete, deactivate, or error only", in `docs/design/daylight.md` (main action, status in words, the palette, the record pie), `docs/patterns/add-scss-theme.md`, and this reference's `system.json`. |
+| Why | Deactivating cannot easily be undone: every member loses the team, and only an admin can bring it back with a new captain. The website and the proposal already draw "Deactivate" red, on the team page and on its confirmation. A red button for actions with serious consequences that are hard to undo is common practice, for example the [GOV.UK warning button](https://design-system.service.gov.uk/components/button/#warning-buttons). |
+| Not changed | Every other action stays tangerine or an ultramarine outline; a rating fall stays plum. |
+| Agreed | By the user on 2026-10-25. |

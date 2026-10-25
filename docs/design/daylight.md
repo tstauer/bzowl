@@ -14,13 +14,13 @@ and the mockup disagree, this file wins; update the mockup afterwards.
 | Rule | Meaning |
 |---|---|
 | Ultramarine orients, tangerine means "you / here / act" | Ultramarine: header band, links, info, structure. Tangerine: the one main action of a view, the current place (active nav entry), "New", the winner, and everything that concerns the viewer. Counts are tangerine only when they concern the viewer (unread); other tallies stay neutral. |
-| One main action per view | It is tangerine (Reply, Save result, Edit on detail pages). Further actions are ultramarine outlines, Cancel is a link. Red means delete or error only. |
+| One main action per view | It is tangerine (Reply, Save result, Edit on detail pages). Further actions are ultramarine outlines, Cancel is a link. Red means delete, deactivate, or error only. |
 | Symbols sparingly | Buttons are text. A symbol only where it says more than the text (trash on Delete, Log in in the header band) or helps recognition: navigation (header band and tab bar), the Inbox/Sent folders, the trophy on "Winner". An × on a chip removes it and always carries a label ("Remove vhackett"). |
 | Back is navigation | Every sub page has a breadcrumb instead of a "← Back to …" button. Edit and Delete sit in the page head beside the title (below it on phones); Delete keeps extra distance. Exception: a message puts Reply, Reply to all, and Delete below its text. |
 | Legibility before style | At least 17 px body text (18 px from `md`), 1.6 line height, small print not below 14 px, 44–48 px touch targets. Reading text stops at 65 characters. |
 | Smallest width 20rem | Every page fits 20rem: 320 px at the default text size, more with larger text. From there no page scrolls sideways; a wide table scrolls in its own box. No `min-width`: a narrower screen (a phone with zoom) gets the same layout, without promise. Checked on every page by `tests/e2e/min_width.spec.ts`; a new page goes into its list. |
 | Mono digits for compared numbers | Ratings, scores, activity, ranks use Atkinson Hyperlegible Mono. Times and dates do not. |
-| Status in words | Unread is a "New" label, the winner is "Winner", errors name the field and the fix. Colour and icons only reinforce. Rating changes carry arrow, sign, and colour together: a gain is green, a fall is plum, because red means delete or error only. The arrow is an icon drawn as a mask in the colour of the change; screen readers hear the sign. |
+| Status in words | Unread is a "New" label, the winner is "Winner", errors name the field and the fix. Colour and icons only reinforce. Rating changes carry arrow, sign, and colour together: a gain is green, a fall is plum, because red means delete, deactivate, or error only. The arrow is an icon drawn as a mask in the colour of the change; screen readers hear the sign. |
 | Dates day first, in the viewer's zone | "Sun, 27 Sep 2026, 01:30 UTC+2", short "27 Sep" — everywhere the same, never "Sep 26" or ISO in the UI. Every clock time carries its zone as UTC±n ("UTC", "UTC+2", "UTC−4", "UTC+5:30"); relative times ("1 min ago") and bare dates do not. The UTC time is one hover or tap away. Details: [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times). |
 | Optional in words | Required is the default: a required field carries no mark in its label (and `required` or `aria-required` in the markup). An optional field says "optional" after its label, in muted text. No asterisks. |
 | Cards only for things | A match, a message, a widget, a form section may be a card. Lists and tables are one surface with rows — no stripes. |
@@ -58,7 +58,7 @@ class names, so its CSS carries over to the app unchanged.
 | White (surface) | `#ffffff` | Lists, cards, forms |
 | Sky | `#e6eaff` | Selection, info notice, neutral counts |
 | Control | `#6b7190` | Form borders |
-| Signal red | `#c42b2b` | Errors, delete |
+| Signal red | `#c42b2b` | Errors, delete, deactivate |
 | Leaf green | `#137a3a` | Rating gains, always with ↑ and + (5.4:1 on white, 4.54:1 on the sky hover tint, so that tint must not get darker); also the success button. Token: `--rating-up-color` |
 | Plum | `#8e2c74` | Rating falls, always with ↓ and − (7.6:1 on white, 6.4:1 on sky); it stays apart from the green of a gain for red-green colour vision deficiency. Token: `--rating-down-color` |
 | Draw slate | `#8a8fa8` | The drawn slice of the record pie (3.19:1 on white). A cool grey: a warm grey looks like the green to red-green colour vision deficiency. The won and lost slices use leaf green and plum. Tokens: `--outcome-won`, `--outcome-drawn`, `--outcome-lost` |
@@ -209,9 +209,10 @@ carries the value; the image only helps scanning and is hidden from screen reade
   colour between them. A single outcome is a whole circle without lines. No counted match:
   no pie, the numbers alone.
 - Colours: won and lost are the rating gain and fall colours, drawn is a cool grey. No red,
-  because red means delete or error only. Each theme sets `--outcome-won`,
-  `--outcome-drawn`, and `--outcome-lost`. Each slice must reach 3:1 against the card, and the
-  three must stay apart for protan, deutan, and tritan colour vision deficiency.
+  because red means delete, deactivate, or error only. Each theme sets
+  `--outcome-won`, `--outcome-drawn`, and `--outcome-lost`. Each slice must reach 3:1
+  against the card, and the three must stay apart for protan, deutan, and tritan colour
+  vision deficiency.
 - Layout: the pie stands above the numbers in a narrow box and beside them from a 22rem box
   (container query), 5.5rem across.
 - Pointing at or tapping a slice or a number links them: the other slices fade, and the number

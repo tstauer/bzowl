@@ -12,7 +12,7 @@
   "features": ["rank_images"],
   "principles": [
     "<strong>Blue orients, orange means “you / here / act”.</strong> Ultramarine for structure and links; tangerine for the main action of a view, the active place (navigation), new items and everything that concerns “you” (such as unread messages). Other counters stay neutral.",
-    "<strong>One main action per view.</strong> It is tangerine (Reply, Save result, Edit on detail pages). Further actions have a blue outline (Reply to all); Cancel is a link. Red means delete or error only, never any other action.",
+    "<strong>One main action per view.</strong> It is tangerine (Reply, Save result, Edit on detail pages). Further actions have a blue outline (Reply to all); Cancel is a link. Red means delete, deactivate, or error only, never any other action.",
     "<strong>Icons sparingly.</strong> Buttons are text. An icon only when it says something the text does not: the bin on Delete (a warning), Log in in the header band. For recognition, the navigation (header band and tab bar), the Inbox/Sent folders and “Winner” (trophy) carry an icon too.",
     "<strong>Back is navigation.</strong> Every subpage has a breadcrumb line (“Matches / Match #20”) instead of a “← Back to …” button. Actions (Edit, Delete) sit in the page head beside the title, below it on phones. The exception is a message: read first, then reply, so Reply, Reply to all and Delete sit below the text. Delete always keeps its distance.",
     "<strong>Legibility before style.</strong> At least 17 px text, 1.6 line height, 48 px touch targets, mono digits for every number that gets compared. Dates always day first: “Sat, 26 Sep 2026”, short “26 Sep”.",
@@ -32,7 +32,7 @@
     {"token": "--c-surface", "name": "White", "hex": "#ffffff", "role": "Surfaces for lists, cards, forms"},
     {"token": "--c-sky", "name": "Sky", "hex": "#e6eaff", "role": "Selection, info notice"},
     {"token": "--c-control", "name": "Control", "hex": "#6b7190", "role": "Form borders"},
-    {"token": "--c-danger", "name": "Signal red", "hex": "#c42b2b", "role": "Error, delete"},
+    {"token": "--c-danger", "name": "Signal red", "hex": "#c42b2b", "role": "Error, delete, deactivate"},
     {"token": "--c-success", "name": "Leaf green", "hex": "#137a3a", "role": "Success notice, presence, rating gains (always with ↑ and +), and the won slice of the record pie"},
     {"token": "--c-fall", "name": "Plum", "hex": "#8e2c74", "role": "Rating falls (always with ↓ and −) and the lost slice of the record pie; red stays for errors and delete"},
     {"token": "--c-draw", "name": "Draw slate", "hex": "#8a8fa8", "role": "The drawn slice of the record pie; a cool grey, because a warm grey looks like the green to red-green colour vision deficiency"}
@@ -44,7 +44,7 @@
     ["--c-surface", "--c-blue", "Text in the header band", "text"],
     ["--c-ink", "--c-tangerine", "Text on tangerine", "text"],
     ["--c-blue", "--c-sky", "Blue on the selection tint", "text"],
-    ["--c-surface", "--c-danger", "Delete button", "text"],
+    ["--c-surface", "--c-danger", "Delete or deactivate button", "text"],
     ["--c-success", "--c-surface", "Rating gain on white", "text"],
     ["--c-success", "--c-sky", "Rating gain on the hover tint", "text"],
     ["--c-fall", "--c-surface", "Rating fall on white", "text"],
