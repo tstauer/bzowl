@@ -686,3 +686,18 @@ Agreed with the user on its own, the third part of `player`, from the
 | Why | The website shows no matches on a player's page; the list explains the numbers above it, with the parts players know from the team page. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py`, including that the list fits the card and the statistics. |
+
+## Player page: rating (2026-10-25)
+
+Agreed with the user on its own, the last part of `player`, after five players (captain,
+paused team, new player, admin, veteran) weighed in: three for the line without a folded list,
+two for the list as well.
+
+| Point | Decision |
+|---|---|
+| What | Below the recent matches "Rating": one sentence how a player's rating moves ("only in rated matches with them in the line-up, against the other side's average player rating. It starts at 1200, like a team's.", as `docs/domain/matches.md` says), then the rating line from 1200 over 1180 to 1192. |
+| Not taken over | The proposal's list of every match with its change, folded on the team page: "Recent matches" already shows each change and pages through all matches; with hundreds of matches the list would scroll without end on a phone. |
+| Words | "with them in the line-up", the words of "Recent matches", not the proposal's "listed for". |
+| Open, from the players | The current rating is not shown large anywhere (the card is the website's, without a rating); the rating after each match could go into the rows of "Recent matches" ("+12 → 1192"); the rating line puts "1200 start" beside "now" and a date under the start point, not under the match (the same part as on the team and home pages). Each comes as its own point. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py`, including that "now" is the rating on the roster. |

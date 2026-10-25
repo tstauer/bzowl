@@ -635,3 +635,4 @@ th[aria-sort] .sort { text-decoration: none; }
 .player-stats { margin-block-start: 1.5rem; max-width: 34rem; }
 .player-matches { margin-block-start: 1.5rem; }
 .section-lede { margin: 0 0 0.75rem; max-width: 65ch; }
+.player-rating { margin-block-start: 1.5rem; }

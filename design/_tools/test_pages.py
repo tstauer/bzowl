@@ -1344,6 +1344,26 @@ class PlayerTest(unittest.TestCase):
         outcomes = [build.team_outcome(m) for m in build.d.TEAM_HISTORY if m['id'] in pl['changes'] and pl['changes'][m['id']] is not None]
         self.assertEqual((outcomes.count('won'), outcomes.count('drawn'), outcomes.count('lost')), (pl['won'], pl['drawn'], pl['lost']))
 
+    def rating(self) -> Node:
+        return by_id(self.page(), 'player-rating-title').parent.parent
+
+    def test_rating_says_how_a_players_rating_moves(self):
+        self.assertEqual(by_id(self.page(), 'player-rating-title').text(), 'Rating')
+        self.assertEqual(self.rating().find('p', 'section-lede').text(),
+                         'A player’s rating moves only in rated matches with them in the line-up, against the other '
+                         'side’s average player rating. It starts at 1200, like a team’s.')
+
+    def test_the_rating_line_runs_from_the_start_to_now(self):
+        self.assertEqual(self.rating().find(cls='rline__summary').text(),
+                         'From 1200 at the start to 1192 now (−8) over 2 rated matches; the lowest was 1180.')
+
+    def test_now_is_the_rating_on_the_roster(self):
+        own = next(r[2] for r in build.d.TEAM_ROSTER if r[0] == 'player')
+        self.assertIn(f'to {own} now', self.rating().find(cls='rline__summary').text())
+
+    def test_no_folded_list_repeats_the_recent_matches(self):
+        self.assertIsNone(self.rating().find('details'))
+
     def test_description_is_their_own_text(self):
         self.assertEqual(self.facts()['Description'], 'New to league play, on public servers since 2019. Usually around in the '
                                                       'evening, UTC+2. Happy to fill in for practice matches.')

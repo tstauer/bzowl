@@ -982,6 +982,29 @@ def player_matches_block(sort: str = 'no-desc') -> str:
 </section>'''
 
 
+def player_rating_block() -> str:
+    """A player's rating: how it moves (docs/domain/matches.md, "Player
+    rating"), then the rating line after each rated match in played order.
+    No folded list of every match: "Recent matches" already shows each
+    change (the user, after five players weighed in, 2026-10-25)."""
+    pl = d.PLAYER_PAGE
+    rating, steps = d.DEFAULT_RATING, []
+    for m in sorted((m for m in d.TEAM_HISTORY if m['id'] in pl['changes']), key=lambda m: (m['played'], m['id'])):
+        change = pl['changes'][m['id']]
+        if change is None:
+            continue
+        rating += change
+        t = parse_iso(m['played'])
+        steps.append((f'{t.day} {t:%b %Y}', rating))
+    return f'''<section class="team-section player-rating" aria-labelledby="player-rating-title">
+  <header class="section-head"><h2 class="section-head__title" id="player-rating-title">Rating</h2></header>
+  <p class="section-lede">A player’s rating moves only in rated matches with them in the line-up, against the other side’s average player rating. It starts at {d.DEFAULT_RATING}, like a team’s.</p>
+  <div class="team-panel team-rating">
+    {rating_line_block(d.DEFAULT_RATING, steps, "rline-player")}
+  </div>
+</section>'''
+
+
 def ledger_result(m: dict) -> str:
     """The match from the team's side as the ledger says it
     (components/team_match.html.twig outcome): "Won 5:3 against X"."""
@@ -1442,7 +1465,8 @@ def page_player(s):
   <header class="section-head"><h2 class="section-head__title" id="player-stats-title">Statistics</h2></header>
   <div class="team-stats">{record_block(pl["won"], pl["drawn"], pl["lost"], pl["not_counted"])}</div>
 </section>
-{player_matches_block()}'''
+{player_matches_block()}
+{player_rating_block()}'''
     return page(s, 'player.html', name, body, active='players', persona='Løkke')
 
 
