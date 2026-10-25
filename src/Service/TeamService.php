@@ -139,8 +139,10 @@ final readonly class TeamService
 
     public function leaveTeam(UserEntity $user, TeamEntity $teamEntity): void
     {
-        $user->team = null;
+        // Off the member list first: if the list is not loaded yet, reading
+        // it loads it from the database and puts the player back on the team.
         $teamEntity->members->removeElement($user);
+        $user->team = null;
 
         $this->entityManager->flush();
         $this->logger->info('User {userName} left team {teamName}', [
@@ -160,8 +162,9 @@ final readonly class TeamService
             throw new LogicException('The team captain cannot be removed from the team.');
         }
 
-        $member->team = null;
+        // Off the member list first, as in leaveTeam().
         $teamEntity->members->removeElement($member);
+        $member->team = null;
 
         $this->entityManager->flush();
         $this->logger->notice('User {userName} removed from team {teamName} by {actorName}', [

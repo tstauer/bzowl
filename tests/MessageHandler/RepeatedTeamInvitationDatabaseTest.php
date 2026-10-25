@@ -105,14 +105,12 @@ final class RepeatedTeamInvitationDatabaseTest extends KernelTestCase
     }
 
     /**
-     * The player joins, leaves, is invited again, and joins again. Leaving
-     * goes the way the leave page goes: membership is checked first.
+     * The player joins, leaves, is invited again, and joins again.
      */
     public function testAcceptingAgainAfterLeavingTheTeam(): void
     {
         $this->invite();
         $this->accept($this->invitations()[0]);
-        self::assertTrue($this->player->isMember($this->team), 'the player joined');
         self::getContainer()->get(TeamService::class)->leaveTeam($this->player, $this->team);
         $this->invite();
 
