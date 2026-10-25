@@ -833,6 +833,57 @@ def team_rating_block() -> str:
 </section>'''
 
 
+def team_opponents() -> tuple[list[dict], dict]:
+    """The record against each opponent over the official two-team matches,
+    most matches first, then by name (TeamFormService::opponents())."""
+    by_team: dict[str, dict] = {}
+    for m in sorted(d.TEAM_HISTORY, key=lambda m: (m['played'], m['id']), reverse=True):
+        if len(m['sides']) != 2 or m['change'] is None:
+            continue
+        name = m['sides'][1][0]
+        entry = by_team.setdefault(name, {'name': name, 'won': 0, 'drawn': 0, 'lost': 0, 'change': 0, 'last': m})
+        entry[team_outcome(m)] += 1
+        entry['change'] += m['change']
+    records = sorted(by_team.values(), key=lambda r: (-(r['won'] + r['drawn'] + r['lost']), r['name'].lower()))
+    totals = {k: sum(r[k] for r in records) for k in ('won', 'drawn', 'lost', 'change')}
+    return records, totals
+
+
+def opponents_block() -> str:
+    """Record against each opponent as the website shows it; on phones the
+    Matches and Last columns go."""
+    records, totals = team_opponents()
+
+    def numbers(r: dict) -> str:
+        direction = 'up' if r['change'] > 0 else 'down' if r['change'] < 0 else 'zero'
+        return (f'<td class="team-opponents__num num">{r["won"]}</td><td class="team-opponents__num num">{r["drawn"]}</td>'
+                f'<td class="team-opponents__num num">{r["lost"]}</td>'
+                f'<td class="team-opponents__num team-opponents__wide num">{r["won"] + r["drawn"] + r["lost"]}</td>'
+                f'<td class="team-opponents__num"><span class="rating-cell rating-cell--{direction}">{delta(0, r["change"])}</span></td>')
+
+    rows = ''
+    for r in records:
+        last = r['last']
+        result = f'{team_outcome(last)} {last["sides"][0][1]}:{last["sides"][1][1]}'
+        rows += (f'<tr><th scope="row"><a href="#team">{team_name(r["name"])}</a></th>{numbers(r)}'
+                 f'<td class="team-opponents__wide"><a href="match.html">{when(last["played"], "short")}</a> {result}</td></tr>')
+    return f'''<section class="team-section" aria-labelledby="team-opponents-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-opponents-title">Record against each opponent</h2></header>
+  <p class="team-opponents__lede">Official two-team matches, the same as in the statistics.</p>
+  <div class="table-wrap team-opponents__box">
+  <table class="data-table team-opponents">
+    <caption class="visually-hidden">Record of {e(d.YOUR_TEAM["team"])} against each opponent, official two-team matches</caption>
+    <thead><tr><th scope="col">Opponent</th><th scope="col" class="team-opponents__num"><abbr title="Won">W</abbr></th>
+      <th scope="col" class="team-opponents__num"><abbr title="Drawn">D</abbr></th><th scope="col" class="team-opponents__num"><abbr title="Lost">L</abbr></th>
+      <th scope="col" class="team-opponents__num team-opponents__wide">Matches</th><th scope="col" class="team-opponents__num">Change</th>
+      <th scope="col" class="team-opponents__wide">Last</th></tr></thead>
+    <tbody>{rows}</tbody>
+    <tfoot><tr><th scope="row">{len(records)} opponents</th>{numbers(totals)}<td class="team-opponents__wide"></td></tr></tfoot>
+  </table>
+  </div>
+</section>'''
+
+
 def invitations_block() -> str:
     """The pending invitations as a member sees them (_invitations.html.twig):
     who, invited by whom and when, and when it expires."""
@@ -878,8 +929,8 @@ def roster_block(viewer: str | None) -> str:
 def page_team(s):
     """The team page (templates/pages/team/show.html.twig), seen by the member
     "player": head, About the team, Statistics with the record pie, pending
-    invitations, the roster, recent matches, and the rating; the record
-    against each opponent is left out here."""
+    invitations, the roster, recent matches, the rating, and the record
+    against each opponent."""
     y, t = d.YOUR_TEAM, d.TEAM_PAGE
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
@@ -911,7 +962,8 @@ def page_team(s):
 </div>
 {roster_block("player")}
 {team_matches_block()}
-{team_rating_block()}'''
+{team_rating_block()}
+{opponents_block()}'''
     return page(s, 'team.html', y['team'], body, active='teams', persona='player')
 
 

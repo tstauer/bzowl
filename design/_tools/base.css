@@ -551,3 +551,12 @@ th[aria-sort] .sort { text-decoration: none; }
 .ledger__when { display: block; width: fit-content; margin-block-start: 0.25rem; }
 @container (width >= 30rem) { .ledger__when { display: none; } }
 .ledger__late { display: block; }
+
+/* ---- Record against each opponent, as the website shows it (2026-10-25) -- */
+.team-opponents__lede { margin: 0 0 0.75rem; max-width: 65ch; }
+.team-opponents__box { container-type: inline-size; }
+.data-table .team-opponents__num { text-align: end; white-space: nowrap; }
+.team-opponents abbr { text-decoration: none; }
+.team-opponents tbody th { overflow-wrap: anywhere; }
+/* Phones keep the record and the change; Matches and Last go. */
+@container (width < 36rem) { .team-opponents .team-opponents__wide { display: none; } }

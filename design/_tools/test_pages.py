@@ -365,5 +365,62 @@ class TeamRatingTest(unittest.TestCase):
         self.assertTrue(late[0].endswith('Entered 12 days after the match'))
 
 
+class TeamOpponentsTest(unittest.TestCase):
+    """The record against each opponent as the website shows it
+    (templates/pages/team/show.html.twig, TeamFormService::opponents()),
+    over the official two-team matches of TEAM_HISTORY."""
+
+    def section(self) -> Node:
+        return next(s for s in load('team').find('main').find_all('section')
+                    if s.find('h2') is not None and s.find('h2').text() == 'Record against each opponent')
+
+    def table(self) -> Node:
+        return self.section().find('table', 'team-opponents')
+
+    def rows(self) -> dict[str, list[str]]:
+        return {r.find('th').text(): [c.text() for c in r.find_all('td')] for r in self.table().find('tbody').find_all('tr')}
+
+    def test_section_follows_rating(self):
+        titles = [h.text() for h in load('team').find('main').find_all('h2')]
+        self.assertEqual(titles[titles.index('Rating') + 1], 'Record against each opponent')
+
+    def test_lede_says_which_matches_count(self):
+        self.assertEqual(self.section().find('p', 'team-opponents__lede').text(), 'Official two-team matches, the same as in the statistics.')
+
+    def test_caption_names_the_table(self):
+        self.assertEqual(self.table().find('caption').text(), 'Record of Treutel-Olson against each opponent, official two-team matches')
+
+    def test_columns_are_the_websites(self):
+        self.assertEqual([th.text() for th in self.table().find('thead').find_all('th')], ['Opponent', 'W', 'D', 'L', 'Matches', 'Change', 'Last'])
+
+    def test_short_headings_spell_themselves_out(self):
+        abbrs = [a.attrs.get('title') for a in self.table().find('thead').find_all('abbr')]
+        self.assertEqual(abbrs, ['Won', 'Drawn', 'Lost'])
+
+    def test_opponents_with_most_matches_come_first_then_by_name(self):
+        self.assertEqual(list(self.rows()), ['Abbott, Dach and Marquardt', 'Johnston-Hand', 'Koelpin-Batz', 'Kub-Rempel',
+                                             'Leffler-Stark', 'Runte-Fadel', 'Corwin Ltd', 'Halvorson-Gulgowski'])
+
+    def test_a_row_counts_the_record_change_and_last_meeting(self):
+        row = self.rows()['Kub-Rempel']
+        self.assertEqual(row[:4], ['2', '0', '0', '2'])
+        self.assertTrue(row[4].endswith('+28'), row[4])
+        self.assertEqual(row[5], '19 Sep won 4:2')
+
+    def test_a_draw_reads_drawn(self):
+        self.assertEqual(self.rows()['Runte-Fadel'][5], '6 Sep drawn 2:2')
+
+    def test_totals_are_the_record_and_the_rating_gain(self):
+        foot = self.table().find('tfoot').find('tr')
+        self.assertEqual(foot.find('th').text(), '8 opponents')
+        cells = [c.text() for c in foot.find_all('td')]
+        self.assertEqual(cells[:4], ['9', '2', '3', '14'])
+        self.assertTrue(cells[4].endswith('+60'), cells[4])
+
+    def test_phones_drop_matches_and_last(self):
+        wide = [th.text() for th in self.table().find('thead').find_all('th') if 'team-opponents__wide' in th.classes]
+        self.assertEqual(wide, ['Matches', 'Last'])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -340,3 +340,17 @@ well, taken over the way the website shows it, as the user asked ("so wie auf li
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team page: record against each opponent (2026-10-25)
+
+The section the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal has as
+well, taken over the way the website shows it, as the user chose.
+
+| Point | Decision |
+|---|---|
+| What | Below Rating, "Record against each opponent" with the line "Official two-team matches, the same as in the statistics." One row per opponent, most matches first, then by name: W, D, L (spelled out for screen readers), Matches, the rating change with arrow, sign, and colour, and the last meeting ("19 Sep won 4:2", "6 Sep drawn 2:2"). A footer row sums it up: "8 opponents", 9, 2, 3, 14, +60. On phones Matches and Last go. |
+| Not as in the proposal | The proposal says "Rating change", "Last meeting", and "draw", and sets the names bold; the website says "Change", "Last", and "drawn", in the regular weight. |
+| Heading | Above the box, like the other sections here; the table is the box, so there is no second frame as in the website's card. |
+| Data | Computed from `TEAM_HISTORY`, so the rows add up to Statistics and the rating line. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+
