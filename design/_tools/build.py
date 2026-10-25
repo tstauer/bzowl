@@ -785,6 +785,54 @@ def team_matches_block() -> str:
 </section>'''
 
 
+def ledger_result(m: dict) -> str:
+    """The match from the team's side as the ledger says it
+    (components/team_match.html.twig outcome): "Won 5:3 against X"."""
+    others = [f'<a href="#team">{team_name(t)}</a>' for t, _ in m['sides'][1:]]
+    outcome = team_outcome(m)
+    if outcome == 'place':
+        ranked = sorted(m['sides'], key=lambda x: -x[1])
+        place = [t for t, _ in ranked].index(m['sides'][0][0]) + 1
+        return f'{ORDINAL.get(place, f"{place}th")} of {len(m["sides"])} with {", ".join(others[:-1])} and {others[-1]}'
+    word = {'won': 'Won', 'drawn': 'Drawn', 'lost': 'Lost'}[outcome]
+    return f'{word} {m["sides"][0][1]}:{m["sides"][1][1]} {"with" if outcome == "drawn" else "against"} {others[0]}'
+
+
+def team_rating_block() -> str:
+    """Rating as the website shows it on the team page: the rating line of
+    "Your team", then every match folded under it, most recently played
+    first, a late entry marked (components/team_ledger.html.twig)."""
+    y = d.YOUR_TEAM
+    rows = ''
+    for m in sorted(d.TEAM_HISTORY, key=lambda m: (m['played'], m['id']), reverse=True):
+        days = late_days(m)
+        late = f'<span class="ledger__late">Entered {days} days after the match</span>' if days else ''
+        if m['change'] is None:
+            numbers = '<td class="ledger__change"><span class="ledger__none">Not rated</span></td><td class="ledger__after"></td>'
+        else:
+            direction = 'up' if m['change'] > 0 else 'down' if m['change'] < 0 else 'zero'
+            numbers = (f'<td class="ledger__change"><span class="rating-cell rating-cell--{direction}">{delta(m["after"] - m["change"], m["after"])}</span></td>'
+                       f'<td class="ledger__after num">{m["after"]}</td>')
+        rows += (f'<tr><td class="ledger__date"><a href="match.html">{when(m["played"])}</a></td>'
+                 f'<th scope="row" class="ledger__match">{ledger_result(m)}<a class="ledger__when" href="match.html">{when(m["played"])}</a>{late}</th>'
+                 f'{numbers}</tr>')
+    return f'''<section class="team-section" aria-labelledby="team-rating-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
+  <div class="team-panel team-rating">
+    {rating_line_block(y["start"], y["history"], "rline-team")}
+    <details class="team-rating__details">
+      <summary>Every match with its rating change ({len(d.TEAM_HISTORY)})</summary>
+      <table class="ledger">
+        <caption class="ledger__caption">Every match of {e(y["team"])}, most recently played first</caption>
+        <thead><tr><th scope="col" class="ledger__date">Played</th><th scope="col">Match</th>
+          <th scope="col" class="ledger__change">Change</th><th scope="col" class="ledger__after">Rating after</th></tr></thead>
+        <tbody>{rows}</tbody>
+      </table>
+    </details>
+  </div>
+</section>'''
+
+
 def invitations_block() -> str:
     """The pending invitations as a member sees them (_invitations.html.twig):
     who, invited by whom and when, and when it expires."""
@@ -830,8 +878,8 @@ def roster_block(viewer: str | None) -> str:
 def page_team(s):
     """The team page (templates/pages/team/show.html.twig), seen by the member
     "player": head, About the team, Statistics with the record pie, pending
-    invitations, the roster, and recent matches; the rating line and the
-    opponents are left out here."""
+    invitations, the roster, recent matches, and the rating; the record
+    against each opponent is left out here."""
     y, t = d.YOUR_TEAM, d.TEAM_PAGE
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
@@ -862,7 +910,8 @@ def page_team(s):
   </div>
 </div>
 {roster_block("player")}
-{team_matches_block()}'''
+{team_matches_block()}
+{team_rating_block()}'''
     return page(s, 'team.html', y['team'], body, active='teams', persona='player')
 
 

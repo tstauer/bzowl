@@ -682,3 +682,8 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .matches-table tr.is-late > * { background: #fff1d6; }
 .late-tag { background: #fff1d6; border: 1px solid #8a5a00; border-radius: 6px; color: var(--c-ink); font-size: 0.8rem; font-weight: 700; line-height: 1.5; }
 .late-tag__icon { color: #8a5a00; }
+
+/* ---- Rating on the team page (2026-10-25) ------------------------------- */
+.team-rating__details > summary { font-weight: 700; }
+.ledger__when { font-size: var(--text-sm); }
+.ledger__late { font-size: var(--text-sm); font-weight: 700; }

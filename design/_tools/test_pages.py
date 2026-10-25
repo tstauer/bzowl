@@ -312,5 +312,58 @@ class TeamMatchListTest(unittest.TestCase):
         self.assertEqual(load('team').find(cls='pagination__status').text(), 'Matches 1–10 of 15')
 
 
+class TeamRatingTest(unittest.TestCase):
+    """The Rating section on the team page as the website shows it
+    (templates/pages/team/show.html.twig): the rating line of the home page,
+    then every match folded under it (components/team_ledger.html.twig)."""
+
+    def section(self) -> Node:
+        return next(s for s in load('team').find('main').find_all('section')
+                    if s.find('h2') is not None and s.find('h2').text() == 'Rating')
+
+    def ledger_rows(self) -> list[Node]:
+        return self.section().find('table', 'ledger').find('tbody').find_all('tr')
+
+    def test_rating_follows_recent_matches(self):
+        titles = [h.text() for h in load('team').find('main').find_all('h2')]
+        self.assertEqual(titles[titles.index('Recent matches (15)') + 1], 'Rating')
+
+    def test_line_says_the_same_as_on_the_home_page(self):
+        home = load('home').find(cls='rline__summary').text()
+        self.assertEqual(self.section().find(cls='rline__summary').text(), home)
+
+    def test_line_comes_in_the_four_sizes(self):
+        self.assertEqual(len(self.section().find_all(cls='rline__plot')), 4)
+
+    def test_every_match_folds_out_under_the_line(self):
+        summary = self.section().find('details', 'team-rating__details').find('summary')
+        self.assertEqual(summary.text(), 'Every match with its rating change (15)')
+
+    def test_ledger_lists_every_match_most_recently_played_first(self):
+        rows = self.ledger_rows()
+        self.assertEqual(len(rows), 15)
+        self.assertTrue(rows[0].find('th').text().startswith('1st of 3 with Corwin Ltd and Leffler-Stark'))
+        self.assertTrue(rows[-1].find('th').text().startswith('Lost 2:4 against Halvorson-Gulgowski'))
+
+    def test_ledger_caption_names_the_team(self):
+        caption = self.section().find('table', 'ledger').find('caption').text()
+        self.assertEqual(caption, 'Every match of Treutel-Olson, most recently played first')
+
+    def test_ledger_shows_the_change_and_the_rating_after(self):
+        row = next(r for r in self.ledger_rows() if r.find('th').text().startswith('Won 5:3 against Leffler-Stark'))
+        self.assertTrue(row.find('td', 'ledger__change').text().endswith('+14'))
+        self.assertEqual(row.find('td', 'ledger__after').text(), '1260')
+
+    def test_ledger_says_not_rated_without_a_rating(self):
+        first = self.ledger_rows()[0]
+        self.assertEqual((first.find('td', 'ledger__change').text(), first.find('td', 'ledger__after').text()), ('Not rated', ''))
+
+    def test_ledger_marks_the_late_entry(self):
+        late = [r.find('th').text() for r in self.ledger_rows() if r.find(cls='ledger__late')]
+        self.assertEqual(len(late), 1)
+        self.assertTrue(late[0].startswith('Won 5:2 against Kub-Rempel'))
+        self.assertTrue(late[0].endswith('Entered 12 days after the match'))
+
+
 if __name__ == '__main__':
     unittest.main()

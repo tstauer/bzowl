@@ -326,3 +326,17 @@ agreed with the user on its own.
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` (the data adds up; the list's rows, late tag, sort heading, paging, phone line) |
 
+## Team page: rating (2026-10-25)
+
+The section the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal has as
+well, taken over the way the website shows it, as the user asked ("so wie auf live").
+
+| Point | Decision |
+|---|---|
+| What | Below Recent matches, "Rating": the rating line of "Your team" on the home page (the sentence above the line, four sizes), then "Every match with its rating change (15)", folded: every match, most recently played first, with Played, Match, Change, and Rating after. A late entry says "Entered 12 days after the match"; a match that is not rated says "Not rated". In narrow boxes the date moves under the match, below 24rem each match takes the full width (the home page's ledger rules). |
+| Not as in the proposal | The proposal puts the sentence beside the line on wide screens; the website and the home page keep it above, so the line looks the same everywhere. |
+| Heading | Above the box, like the other sections here (the website puts it in the card's header). |
+| Known difference | The dates under the line keep the year ("2 Aug 2026"); the website leaves this year's out ("25 Feb"). The same holds for the home page's line. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

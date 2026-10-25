@@ -541,3 +541,13 @@ th[aria-sort] .sort { text-decoration: none; }
 .sort__icon { width: 1rem; height: 1rem; }
 .late-tag { display: flex; width: fit-content; align-items: center; gap: 0.3rem; margin-block-start: 0.3rem; padding: 0.05rem 0.5rem 0.05rem 0.35rem; }
 .late-tag__icon { width: 1rem; height: 1rem; flex: none; }
+
+/* ---- Rating on the team page, as the website shows it (2026-10-25) ------ */
+.team-rating { container-type: inline-size; }
+.team-rating__details { margin-block-start: 1rem; }
+/* As on the website: the browser's disclosure triangle, bold ink text. */
+.team-rating__details > summary { padding-block: 0.5rem; cursor: pointer; }
+/* Narrow boxes: the Played column goes, its date sits under the match. */
+.ledger__when { display: block; width: fit-content; margin-block-start: 0.25rem; }
+@container (width >= 30rem) { .ledger__when { display: none; } }
+.ledger__late { display: block; }
