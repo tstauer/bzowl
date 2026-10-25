@@ -90,6 +90,14 @@ def rank_image(rating: int) -> str:
     return f'<span class="rank" data-rank="{step}" aria-hidden="true"></span>'
 
 
+def large_rating(rating: int) -> str:
+    """The rating in a page head, as the data proposal draws it: a 32 px rank
+    image and a larger, bold number."""
+    step = max(700, min(1900, rating // 100 * 100))
+    return (f'<span class="rating rating--large"><span class="rank rank--l" data-rank="{step}" aria-hidden="true"></span>'
+            f'<span class="rating__num num">{rating}</span></span>')
+
+
 def rating_with_rank(rating: int) -> str:
     """Image and number together, as the app's rating component renders them."""
     return f'<span class="rating">{rank_image(rating)}<span class="rating__num num">{rating}</span></span>'
@@ -926,12 +934,16 @@ def roster_block(viewer: str | None) -> str:
 </section>'''
 
 
-def page_team(s):
-    """The team page (templates/pages/team/show.html.twig), seen by the member
-    "player": head, About the team, Statistics with the record pie, pending
-    invitations, the roster, recent matches, the rating, and the record
-    against each opponent."""
+def page_team(s, *, filename: str = 'team.html', member: bool = True):
+    """The team page (templates/pages/team/show.html.twig): head, About the
+    team, Statistics with the record pie, pending invitations, the roster,
+    recent matches, the rating, and the record against each opponent.
+    Seen by the member "player", or by a visitor who is not logged in: no
+    actions, no invitations, nobody marked "You" (the website's lazy frames
+    load only for logged-in viewers)."""
     y, t = d.YOUR_TEAM, d.TEAM_PAGE
+    actions = ('<div class="page-head__actions"><a class="btn btn--secondary" href="#leave">Leave Team</a>'
+               '<a class="btn btn--primary" href="message-compose.html">Message the team</a></div>') if member else ''
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(y["team"])}</span></li></ol></nav>
@@ -939,9 +951,9 @@ def page_team(s):
   <div class="team-head__id">
     <img class="team-head__avatar" src="../img/demo/treutel-olson.png" alt="" width="64" height="64">
     <div><h1 class="page-head__title">{e(y["team"])}</h1>
-      <p class="page-head__lede">{rating_with_rank(y["rating"])} · rank {y["rank"]} of {ranked} · {t["members"]} members</p></div>
+      <p class="team-head__meta">{large_rating(y["rating"])} <span>· rank {y["rank"]} of {ranked}</span> <span>· {t["members"]} members</span></p></div>
   </div>
-  <div class="page-head__actions"><a class="btn btn--secondary" href="#leave">Leave Team</a><a class="btn btn--primary" href="message-compose.html">Message the team</a></div>
+  {actions}
 </header>
 <div class="team-cols">
   <section aria-labelledby="team-about-title">
@@ -964,14 +976,18 @@ def page_team(s):
     <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
     <div class="team-stats">{record_block(y["won"], y["drawn"], y["lost"], t["not_counted"])}</div>
   </section>
-  {invitations_block()}
+  {invitations_block() if member else ""}
   </div>
 </div>
-{roster_block("player")}
+{roster_block("player" if member else None)}
 {team_matches_block()}
 {team_rating_block()}
 {opponents_block()}'''
-    return page(s, 'team.html', y['team'], body, active='teams', persona='player')
+    return page(s, filename, y['team'], body, active='teams', persona='player' if member else None)
+
+
+def page_team_visitor(s):
+    return page_team(s, filename='team-visitor.html', member=False)
 
 
 def country(code: str) -> str:
@@ -1587,9 +1603,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_team_visitor, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page (about, statistics with the record pie)', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

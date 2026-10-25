@@ -121,7 +121,7 @@ class TeamRosterTest(unittest.TestCase):
         self.assertIn('Roster (8)', titles)
 
     def test_team_head_counts_the_same_members(self):
-        self.assertIn('8 members', load('team').find(cls='page-head__lede').text())
+        self.assertIn('8 members', load('team').find(cls='team-head__meta').text())
 
 
 class RelativeTimeTest(unittest.TestCase):
@@ -442,6 +442,46 @@ class TeamHeadTest(unittest.TestCase):
     def test_head_has_no_kicker_and_no_your_team_tag(self):
         self.assertIsNone(self.head().find(cls='page-head__kicker'))
         self.assertIsNone(self.head().find(cls='your-team-label'))
+
+
+class TeamHeadMetaTest(unittest.TestCase):
+    """The line under the team's name takes the proposal's sizes (the user,
+    2026-10-25): a large rating, then rank and members."""
+
+    def test_line_reads_rating_rank_and_members(self):
+        for name in ('team', 'team-visitor'):
+            with self.subTest(page=name):
+                self.assertEqual(load(name).find(cls='team-head__meta').text(), '1260 · rank 1 of 16 · 8 members')
+
+    def test_rating_is_the_large_one(self):
+        for name in ('team', 'team-visitor'):
+            with self.subTest(page=name):
+                rating = load(name).find(cls='team-head__meta').find(cls='rating')
+                self.assertIn('rating--large', rating.classes)
+                self.assertIn('rank--l', rating.find(cls='rank').classes)
+
+
+class TeamVisitorTest(unittest.TestCase):
+    """The team page for a visitor who is not logged in, as the website
+    and the proposal show it (team-visitor)."""
+
+    def page(self) -> Node:
+        return load('team-visitor')
+
+    def test_header_offers_log_in(self):
+        self.assertIsNotNone(self.page().find(cls='account__login'))
+        self.assertIsNone(self.page().find(cls='account__user'))
+
+    def test_head_has_no_actions(self):
+        self.assertIsNone(self.page().find('header', 'team-head').find(cls='page-head__actions'))
+
+    def test_sections_are_the_members_without_invitations(self):
+        member = [h.text() for h in load('team').find('main').find_all('h2')]
+        visitor = [h.text() for h in self.page().find('main').find_all('h2')]
+        self.assertEqual(visitor, [t for t in member if t != 'Pending invitations'])
+
+    def test_roster_marks_nobody_as_you(self):
+        self.assertEqual(self.page().find('table', 'roster').find_all(cls='you-tag'), [])
 
 
 if __name__ == '__main__':

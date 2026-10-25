@@ -570,3 +570,7 @@ th[aria-sort] .sort { text-decoration: none; }
 .team-head__id { display: flex; align-items: center; gap: 1rem; min-width: 0; }
 .team-head__avatar { flex: none; width: 4rem; height: 4rem; object-fit: cover; }
 .team-head .page-head__title { overflow-wrap: anywhere; }
+/* The line under the team's name, with the proposal's sizes (the user, 2026-10-25). */
+.team-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.25rem 0 0; }
+.rank--l { width: 32px; height: 32px; }
+.rating--large { gap: 0.6rem; }

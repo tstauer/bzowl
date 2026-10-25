@@ -362,8 +362,21 @@ Taken over the way the website shows it to a member, as the user chose over the
 | Point | Decision |
 |---|---|
 | What | The team's picture (64 px, the demo picture from the proposal) beside the name, with rating, rank, and members below it. The member's actions: "Leave Team" (outline) and "Message the team", the one main action, in that order, as `_actions.html.twig` has them. Beside the name on wide screens, below it when there is no room (`components/_page-actions.scss`). |
-| Not as in the proposal | No "Team" above the name, no "Your team" tag, the rating number in the regular weight, and the website's button texts ("Message team" and "Leave team" in the proposal). |
+| Not as in the proposal | No "Team" above the name, no "Your team" tag, and the website's button texts ("Message team" and "Leave team" in the proposal). |
+| The line under the name | With the proposal's sizes, not the website's (the user, 2026-10-25: the website's are slightly off): a 32 px rank image and the rating at 1.5rem, bold, in ink; rank and members in the muted body text, all on one centre line. |
 | Known difference | The reference's page titles are larger than the website's, on every page. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Team page for visitors (2026-10-25)
+
+Agreed with the user on its own: `team-visitor`, the team page for someone who is not
+logged in, as the website and the [`daylight-data-2`](../proposals/daylight-data-2/README.md)
+proposal both show it.
+
+| Point | Decision |
+|---|---|
+| What | The same page as `team`, with "Log in" in the header instead of the inbox and the avatar; no actions in the head, no "Pending invitations", and nobody marked "You" in the roster. The website loads those parts only for logged-in viewers. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
