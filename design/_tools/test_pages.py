@@ -30,7 +30,7 @@ class Node:
         return (self.attrs.get('class') or '').split()
 
     def text(self) -> str:
-        return ' '.join(''.join(c if isinstance(c, str) else f' {c.text()} ' for c in self.children).split())
+        return ' '.join(''.join(c if isinstance(c, str) else c.text() for c in self.children).split())
 
     def find_all(self, tag: str | None = None, cls: str | None = None) -> list[Node]:
         found = []
@@ -122,6 +122,55 @@ class TeamRosterTest(unittest.TestCase):
 
     def test_team_head_counts_the_same_members(self):
         self.assertIn('8 members', load('team').find(cls='page-head__lede').text())
+
+
+class RelativeTimeTest(unittest.TestCase):
+    """Relative times as the proposal writes them (js/live.js relative()),
+    counted from the reference time Sun 27 Sep 2026, 20:00 UTC."""
+
+    def text(self, iso: str) -> str:
+        return build.ago(iso).split('>', 1)[1].removesuffix('</time>')
+
+    def test_minutes_and_hours_round_to_the_nearest(self):
+        self.assertEqual(self.text('2026-09-27T19:12Z'), '48 min ago')
+        self.assertEqual(self.text('2026-09-27T17:20Z'), '3 h ago')
+
+    def test_days_round_to_the_nearest(self):
+        self.assertEqual(self.text('2026-09-25T21:10Z'), '2 days ago')
+
+    def test_one_day_back_is_yesterday(self):
+        self.assertEqual(self.text('2026-09-26T19:00Z'), 'yesterday')
+
+    def test_a_time_ahead_says_in(self):
+        self.assertEqual(self.text('2026-10-02T21:10Z'), 'in 5 days')
+
+
+class TeamInvitationsTest(unittest.TestCase):
+    """The pending invitations on the team page, taken over from
+    daylight-data-2 (2026-10-25): seen by the member "player"."""
+
+    def box(self) -> Node:
+        return load('team').find('ul', 'invitations')
+
+    def test_invitations_come_after_statistics_and_before_the_roster(self):
+        titles = [h.text() for h in load('team').find('main').find_all('h2')]
+        self.assertEqual(titles, ['About', 'Statistics', 'Pending invitations', 'Roster (8)'])
+
+    def test_invitations_share_the_column_with_statistics(self):
+        side = load('team').find(cls='team-side')
+        self.assertEqual([h.text() for h in side.find_all('h2')], ['Statistics', 'Pending invitations'])
+
+    def test_an_invitation_names_the_player(self):
+        self.assertEqual([n.text() for n in self.box().find_all(cls='person__name')], ['blinkfast'])
+
+    def test_an_invitation_says_who_invited_and_when_it_expires(self):
+        self.assertEqual(self.box().find(cls='person__also').text(), 'invited by candido.herzog 2 days ago; expires in 5 days')
+
+    def test_the_list_is_named_for_screen_readers(self):
+        self.assertEqual(self.box().attrs.get('aria-label'), 'Pending invitations to Treutel-Olson')
+
+    def test_a_member_sees_no_revoke(self):
+        self.assertEqual(self.box().find_all(cls='btn'), [])
 
 
 if __name__ == '__main__':

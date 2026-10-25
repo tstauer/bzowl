@@ -283,3 +283,17 @@ one part at a time: every part is agreed with the user before it goes in.
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team page: pending invitations (2026-10-25)
+
+Taken over from [`design/proposals/daylight-data-2`](../proposals/daylight-data-2/README.md),
+agreed with the user on its own.
+
+| Point | Decision |
+|---|---|
+| What | Below Statistics, in the same column, a box "Pending invitations" lists each player the team invited: avatar, callsign, "invited by candido.herzog 2 days ago; expires in 5 days". |
+| As in the proposal | Markup, data, and look of the proposal, as a member sees it. Not taken over: Revoke and the invite form for the captain and admins. |
+| Times | Relative times follow the proposal's rule: rounded to the nearest minute, hour, or day; one day is "yesterday"; a time ahead says "in …". The roster's last logins use the same rule. |
+| Heading | Above the box, like the other sections on this page. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

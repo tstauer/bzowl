@@ -194,6 +194,9 @@ TEAM_ROSTER = [
     ('Quillon', 'CA', 1200, None),
     ('ripcord', 'SE', 1201, '2026-09-26T21:00Z'),
 ]
+# Pending invitations of Treutel-Olson (from the data proposal):
+# (player, invited by, sent, expires).
+TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')]
 PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png'}
 
 # Record pie samples for the specimen: (won, drawn, lost, label)

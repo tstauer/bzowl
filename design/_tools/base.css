@@ -499,3 +499,11 @@ legend { padding: 0; }
 tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .roster .row-meta { display: flex; flex-wrap: wrap; gap: 0 0.35rem; align-items: center; }
 @media (min-width: 48em) { .roster .row-meta { display: none; } }
+
+/* ---- Pending invitations on the team page (from daylight-data-2, 2026-10-25) ---- */
+.team-side { display: grid; gap: 2rem; align-content: start; min-width: 0; }
+.people { display: grid; margin: 0; padding: 0; list-style: none; }
+.person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding-block: 0.4rem; padding-inline-start: 0.6rem; }
+.person__text { display: grid; min-width: 0; line-height: 1.35; }
+.person__name { overflow-wrap: anywhere; }
+.person__also { overflow-wrap: anywhere; }

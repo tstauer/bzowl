@@ -650,16 +650,32 @@ def page_teams(s):
 
 
 def ago(iso: str) -> str:
-    """A relative time as the app writes it ("48 min ago", "2 h ago", "3 days ago"),
-    counted from the mockup's reference time."""
-    seconds = (datetime.fromisoformat(d.NOW_ISO.replace('Z', '+00:00'))
-               - datetime.fromisoformat(iso.replace('Z', '+00:00'))).total_seconds()
-    if seconds < 3600:
-        text = f'{int(seconds // 60)} min ago'
-    elif seconds < 86400:
-        text = f'{int(seconds // 3600)} h ago'
+    """A relative time as the proposal writes it (js/live.js relative()):
+    rounded to the nearest minute, hour, or day, counted from the mockup's
+    reference time; ahead of it says "in …"."""
+    now = datetime.fromisoformat(d.NOW_ISO.replace('Z', '+00:00'))
+    then = datetime.fromisoformat(iso.replace('Z', '+00:00'))
+    past = then <= now
+    minutes = round(abs((now - then).total_seconds()) / 60)
+    if minutes < 1:
+        text = 'just now'
+    elif minutes < 60:
+        text = f'{minutes} min'
+    elif minutes < 60 * 24:
+        text = f'{round(minutes / 60)} h'
     else:
-        text = f'{int(seconds // 86400)} days ago'
+        days = round(minutes / (60 * 24))
+        if days == 1:
+            text = 'yesterday' if past else 'tomorrow'
+        elif days < 45:
+            text = f'{days} days'
+        elif days < 365:
+            text = f'{round(days / 30.4)} months'
+        else:
+            years = round(days / 365)
+            text = '1 year' if years == 1 else f'{years} years'
+    if text not in ('just now', 'yesterday', 'tomorrow'):
+        text = f'{text} ago' if past else f'in {text}'
     return f'<time datetime="{iso}">{text}</time>'
 
 
@@ -677,6 +693,19 @@ def avatar_with_picture(name: str) -> str:
         return base
     return (base.replace('class="avatar"', 'class="avatar avatar--img"', 1)
             .replace('</span>', f'<img src="../img/demo/{pic}" alt="" width="36" height="36"></span>', 1))
+
+
+def invitations_block() -> str:
+    """The pending invitations as a member sees them (_invitations.html.twig):
+    who, invited by whom and when, and when it expires."""
+    items = ''.join(f'''<li class="person invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
+  <span class="person__name"><a href="#u">{e(player)}</a></span>
+  <span class="person__also">invited by {e(inviter)} {ago(sent)}; expires {ago(expires)}</span></span>
+</li>''' for player, inviter, sent, expires in d.TEAM_INVITATIONS)
+    return f'''<section aria-labelledby="team-invitations-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
+    <div class="team-panel"><ul class="people invitations" aria-label="Pending invitations to {e(d.YOUR_TEAM["team"])}">{items}</ul></div>
+  </section>'''
 
 
 def roster_block(viewer: str | None) -> str:
@@ -728,10 +757,13 @@ def page_team(s):
       <div class="facts__item"><dt>Last match</dt><dd>{t["last_match"]}</dd></div>
     </dl>
   </section>
+  <div class="team-side">
   <section aria-labelledby="team-stats-title">
     <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
     <div class="team-stats">{record_block(y["won"], y["drawn"], y["lost"], t["not_counted"])}</div>
   </section>
+  {invitations_block()}
+  </div>
 </div>
 {roster_block("player")}'''
     return page(s, 'team.html', y['team'], body, active='teams', persona='player')

@@ -653,3 +653,8 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 }
 .no-value { color: var(--c-muted); font-weight: 400; font-style: normal; }
 .nation .flag { width: 20px; height: 15px; object-fit: cover; }
+
+/* ---- Pending invitations (from daylight-data-2, 2026-10-25) -------------- */
+.team-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
+.person__name { font-weight: 700; }
+.person__also { font-size: var(--text-sm); color: var(--c-muted); }
