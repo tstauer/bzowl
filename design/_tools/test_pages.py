@@ -920,6 +920,10 @@ class TeamDeactivatedTest(unittest.TestCase):
         kinds = [(next(c for c in b.classes if c.startswith('btn--')), b.text()) for b in actions.find_all(cls='btn')]
         self.assertEqual(kinds, [('btn--primary', 'Reactivate')])
 
+    def test_reactivate_leads_to_its_page(self):
+        button = self.page().find('header', 'team-head').find(cls='btn--primary')
+        self.assertEqual(button.attrs.get('href'), 'team-reactivate.html')
+
     def test_a_notice_says_what_stays(self):
         notice = self.page().find(cls='alert--info')
         self.assertEqual(notice.find(cls='alert__title').text(), 'This team is deactivated')
@@ -983,6 +987,59 @@ class TeamDeactivatedTest(unittest.TestCase):
         self.assertIsNone(by_id(self.page(), 'team-invitations-title'))
         self.assertNotIn('Captain', [dt.text() for dt in main.find_all('dt')])
         self.assertNotIn('Joining', [dt.text() for dt in main.find_all('dt')])
+
+
+
+class TeamReactivateTest(unittest.TestCase):
+    """Reactivating a deactivated team as an admin (team-reactivate), as the
+    daylight-data-2 proposal draws it (the user, 2026-10-25): one team, named
+    in the title; a new captain picked from the players without a team."""
+
+    def page(self) -> Node:
+        return load('team-reactivate')
+
+    def form(self) -> Node:
+        return self.page().find('main').find('form')
+
+    def test_breadcrumb_leads_back_through_the_team(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Night Shift', 'Reactivate'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['teams.html', 'team-deactivated.html'])
+
+    def test_title_names_the_team(self):
+        self.assertEqual(self.page().find('h1').text(), 'Reactivate Night Shift')
+
+    def test_lede_says_what_the_captain_is_for(self):
+        self.assertEqual(self.page().find(cls='page-head__lede').text(),
+                         'A team needs a captain. Choose a player without a team; they become its first member, '
+                         'the others join or are invited as usual.')
+
+    def test_header_shows_the_admin(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'admin')
+
+    def test_the_form_asks_only_for_a_new_captain(self):
+        self.assertEqual([l.text() for l in self.form().find_all('legend')], ['New captain'])
+
+    def test_captain_is_a_required_search_named_captain(self):
+        field = by_id(self.page(), 'captain')
+        self.assertEqual((field.attrs.get('role'), field.attrs.get('aria-required')), ('combobox', 'true'))
+        self.assertEqual(by_id(self.page(), field.attrs['aria-labelledby']).text(), 'Captain')
+
+    def test_suggestions_are_players_without_a_team(self):
+        group = self.form().find(cls='optgroup')
+        self.assertEqual(group.find(cls='optgroup-header').text(), 'Players without a team')
+        self.assertEqual([o.find(cls='picker__name').text() for o in group.find_all(cls='option')], ['blinkfast'])
+
+    def test_hint_names_every_player_without_a_team(self):
+        field = by_id(self.page(), 'captain')
+        hint = by_id(self.page(), field.attrs['aria-describedby'])
+        self.assertEqual(hint.text(), 'Only players without a team: referee, blinkfast, admin right now.')
+
+    def test_reactivate_is_the_main_action_and_cancel_a_link(self):
+        actions = self.form().find(cls='form-actions')
+        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Reactivate'), ('a', 'Cancel')])
+        self.assertIn('btn--primary', actions.find('button').classes)
+        self.assertEqual(actions.find('a').attrs['href'], 'team-deactivated.html')
 
 
 if __name__ == '__main__':

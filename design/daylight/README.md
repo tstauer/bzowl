@@ -541,6 +541,21 @@ draws it, seen by an admin.
 | Breadcrumb | "Teams / Night Shift", without an "Inactive" level (the user). |
 | The deactivate page | Says so again: "The team disappears from the team list." and "Its page stays readable for everyone." |
 | Sections | As on the Daylight team page (rating with the folded list, record as on the website), not the proposal's panels. |
-| For the app | `TeamController::show` answers 404 for a deactivated team, for admins too; reactivating is its own page, "Reactivate a team", reached from the team list. "Reactivate" here waits for `team-reactivate`. |
+| For the app | `TeamController::show` answers 404 for a deactivated team, for admins too; reactivating is its own page, "Reactivate a team", reached from the team list. "Reactivate" leads to `team-reactivate` since the same day. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Team reactivate (2026-10-25)
+
+Agreed with the user on its own: `team-reactivate`, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it, not as the
+website has it today.
+
+| Point | Decision |
+|---|---|
+| What | Reached from the deactivated team's "Reactivate". Breadcrumb "Teams / Night Shift / Reactivate", the title "Reactivate Night Shift", and a lede: a team needs a captain, a player without a team becomes its first member. One section, "New captain": the player picker, required and empty at first, offering only players without a team (shown with "b" typed); its hint names them ("referee, blinkfast, admin"). "Reactivate" is the one main action, "Cancel" a link back to the team's page. |
+| Why the proposal | One team per page, the one the admin is looking at, so neither a wrong team nor a preselected player slips through. It follows the Daylight rules (breadcrumb, Cancel as a link, "captain" as on every other page) and reuses the picker of the message form. |
+| Kept from the website | Only players without a team are offered (`TeamReactivateType`), which the review of the proposal praised. |
+| For the app | Today the website has one page for every team, "Reactivate a team", reached from the team list: a list of deactivated teams, "New team owner" with the first player already chosen, "Reactivate team", and no Cancel. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |

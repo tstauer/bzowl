@@ -1196,7 +1196,7 @@ def page_team_deactivated(s):
     <div><h1 class="page-head__title">{e(team)}</h1>
       <p class="team-head__meta">{deactivated} {large_rating(last["after"])} <span>· not ranked</span></p></div>
   </div>
-  <div class="page-head__actions"><a class="btn btn--primary" href="#reactivate">Reactivate</a></div>
+  <div class="page-head__actions"><a class="btn btn--primary" href="team-reactivate.html">Reactivate</a></div>
 </header>
 <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">This team is deactivated</p><p>Its {len(matches)} matches stay in the history and in other teams’ ratings. It is not ranked and has no members. An admin can reactivate it with a new captain.</p></div></div>
 <div class="team-cols">
@@ -1227,6 +1227,33 @@ def page_team_deactivated(s):
 {team_rating_block(team, n["start"], steps, matches)}
 {opponents_block(team, matches)}'''
     return page(s, 'team-deactivated.html', team, body, active='teams', persona='admin')
+
+
+def page_team_reactivate(s):
+    """Reactivating a deactivated team as an admin, as the data proposal
+    draws it: the team is the one whose page leads here; the new captain is
+    picked from the players without a team (TeamReactivateType), shown with
+    "b" typed."""
+    team = d.NIGHT_SHIFT['team']
+    teamless = [p[0] for p in d.PLAYERS if not p[1]]
+    query = 'b'
+    captain = picker('captain', 'Captain', kind='player', query=query,
+                     groups=[('Players without a team', picker_search(query, among=teamless))],
+                     hint=f'Only players without a team: {", ".join(e(n) for n in teamless)} right now.')
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><a href="team-deactivated.html">{e(team)}</a></li><li><span aria-current="page">Reactivate</span></li></ol></nav>
+{page_head(f"Reactivate {e(team)}", lede="A team needs a captain. Choose a player without a team; they become its first member, the others join or are invited as usual.")}
+<form class="form team-form" action="#" novalidate>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">New captain</legend>
+    {captain}
+  </fieldset>
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">Reactivate</button>
+    <a class="btn btn--quiet" href="team-deactivated.html">Cancel</a>
+  </div>
+</form>'''
+    return page(s, 'team-reactivate.html', f'Reactivate {team}', body, active='teams', persona='admin')
 
 
 def page_team_visitor(s):
@@ -1859,9 +1886,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
