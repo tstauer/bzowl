@@ -13,7 +13,9 @@ use App\Message\DeclineTeamInvitationMessage;
 use App\MessageHandler\DeclineTeamInvitationMessageHandler;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class DeclineTeamInvitationMessageHandlerTest extends TestCase
@@ -25,7 +27,7 @@ class DeclineTeamInvitationMessageHandlerTest extends TestCase
         return new DeclineTeamInvitationMessageHandler($entityManager, $eventDispatcher);
     }
 
-    private function makePendingInvitation(UserEntity $invitedUser): TeamInvitationEntity
+    private static function makePendingInvitation(UserEntity $invitedUser): TeamInvitationEntity
     {
         $owner = new UserEntity();
         $owner->id = 100;
@@ -45,7 +47,7 @@ class DeclineTeamInvitationMessageHandlerTest extends TestCase
     {
         $user = new UserEntity();
         $user->id = 2;
-        $invitation = $this->makePendingInvitation($user);
+        $invitation = self::makePendingInvitation($user);
 
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $invitationRepo = $this->createStub(EntityRepository::class);
@@ -68,31 +70,46 @@ class DeclineTeamInvitationMessageHandlerTest extends TestCase
         $this->assertSame(InvitationStatusEnum::DECLINED, $invitation->status);
     }
 
-    public function testThrowsWhenInvitationIsNotForUser(): void
+    /**
+     * @return iterable<string, array{?TeamInvitationEntity, ?UserEntity}>
+     */
+    public static function refusalsARetryCannotChange(): iterable
     {
-        $invitedUser = new UserEntity();
-        $invitedUser->id = 2;
-        $invitation = $this->makePendingInvitation($invitedUser);
+        $user = new UserEntity();
+        $user->id = 2;
+        yield 'the invitation is gone' => [null, $user];
+
+        yield 'the player is gone' => [self::makePendingInvitation($user), null];
 
         $wrongUser = new UserEntity();
         $wrongUser->id = 3;
+        yield 'the invitation is for another player' => [self::makePendingInvitation($user), $wrongUser];
 
-        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $answered = self::makePendingInvitation($user);
+        $answered->status = InvitationStatusEnum::ACCEPTED;
+        yield 'the invitation is no longer pending' => [$answered, $user];
+    }
+
+    #[DataProvider('refusalsARetryCannotChange')]
+    public function testRefusesWithoutRetry(?TeamInvitationEntity $invitation, ?UserEntity $user): void
+    {
+        $entityManager = $this->createMock(EntityManagerInterface::class);
         $invitationRepo = $this->createStub(EntityRepository::class);
         $invitationRepo->method('find')->willReturn($invitation);
         $userRepo = $this->createStub(EntityRepository::class);
-        $userRepo->method('find')->willReturn($wrongUser);
+        $userRepo->method('find')->willReturn($user);
         $entityManager->method('getRepository')->willReturnMap([
             [TeamInvitationEntity::class, $invitationRepo],
             [UserEntity::class, $userRepo],
         ]);
+        $entityManager->expects($this->never())->method('flush');
 
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');
 
         $handler = $this->createHandler($entityManager, $eventDispatcher);
 
-        $this->expectException(\RuntimeException::class);
-        $handler(new DeclineTeamInvitationMessage(invitationId: $invitation->id, userId: $wrongUser->id));
+        $this->expectException(UnrecoverableMessageHandlingException::class);
+        $handler(new DeclineTeamInvitationMessage(invitationId: $invitation->id ?? 1, userId: $user->id ?? 2));
     }
 }

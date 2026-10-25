@@ -12,10 +12,14 @@ use App\Event\TeamInvitationCreatedEvent;
 use App\Message\InviteUserToTeamMessage;
 use App\Repository\TeamInvitationRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use RuntimeException;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
+/**
+ * Every refusal is unrecoverable: trying the same message again would give
+ * the same answer, so it goes straight to the failed queue for the record.
+ */
 #[AsMessageHandler]
 final readonly class InviteUserToTeamMessageHandler
 {
@@ -33,25 +37,25 @@ final readonly class InviteUserToTeamMessageHandler
         $inviter = $this->entityManager->getRepository(UserEntity::class)->find($message->inviterId);
 
         if (!$team || !$invitedUser || !$inviter) {
-            throw new RuntimeException('Team, invited user, or inviter not found.');
+            throw new UnrecoverableMessageHandlingException('Team, invited user, or inviter not found.');
         }
 
         // Validate: inviter is a team member with invite permission
         if ($inviter->team?->id !== $team->id) {
-            throw new RuntimeException('Only team members can send invitations.');
+            throw new UnrecoverableMessageHandlingException('Only team members can send invitations.');
         }
         if (!$inviter->isTeamOwner($team) && !$inviter->hasPermission(PermissionEnum::TEAM_INVITE_CREATE->value)) {
-            throw new RuntimeException('You do not have permission to send invitations.');
+            throw new UnrecoverableMessageHandlingException('You do not have permission to send invitations.');
         }
 
         // Validate: user is teamless
         if ($invitedUser->team !== null) {
-            throw new RuntimeException('User is already in a team.');
+            throw new UnrecoverableMessageHandlingException('User is already in a team.');
         }
 
         // Validate: no pending invitation exists
         if ($this->invitationRepository->hasPendingInvitation($team, $invitedUser)) {
-            throw new RuntimeException('An active invitation already exists for this user.');
+            throw new UnrecoverableMessageHandlingException('An active invitation already exists for this user.');
         }
 
         // Create invitation

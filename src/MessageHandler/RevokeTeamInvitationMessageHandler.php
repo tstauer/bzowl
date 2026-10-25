@@ -11,10 +11,14 @@ use App\Event\TeamInvitationRevokedEvent;
 use App\Message\RevokeTeamInvitationMessage;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use RuntimeException;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
+/**
+ * Every refusal is unrecoverable: trying the same message again would give
+ * the same answer, so it goes straight to the failed queue for the record.
+ */
 #[AsMessageHandler]
 final readonly class RevokeTeamInvitationMessageHandler
 {
@@ -30,17 +34,17 @@ final readonly class RevokeTeamInvitationMessageHandler
         $revoker = $this->entityManager->getRepository(UserEntity::class)->find($message->revokerId);
 
         if (!$invitation || !$revoker) {
-            throw new RuntimeException('Invitation or revoker not found.');
+            throw new UnrecoverableMessageHandlingException('Invitation or revoker not found.');
         }
 
         // Validate: revoker is team owner
         if ($invitation->team->owner?->id !== $revoker->id) {
-            throw new RuntimeException('Only team owners can revoke invitations.');
+            throw new UnrecoverableMessageHandlingException('Only team owners can revoke invitations.');
         }
 
         // Validate: invitation is still pending
         if ($invitation->status !== InvitationStatusEnum::PENDING) {
-            throw new RuntimeException('Only pending invitations can be revoked.');
+            throw new UnrecoverableMessageHandlingException('Only pending invitations can be revoked.');
         }
 
         // Revoke invitation

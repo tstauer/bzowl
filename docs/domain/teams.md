@@ -114,9 +114,11 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 - `RevokeTeamInvitationMessage` (`src/Message/RevokeTeamInvitationMessage.php`)
 
 `AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam` and refuses
-an invitation of a deactivated team (see Business rules). Its other refusals (not found, not
-for this player, no longer pending, already on a team) throw
-`UnrecoverableMessageHandlingException`, so Messenger does not retry them.
+an invitation of a deactivated team (see Business rules).
+
+Every refusal of the four invitation handlers (for example not found, not for this player,
+no longer pending, or not allowed) throws `UnrecoverableMessageHandlingException`, so
+Messenger does not retry it.
 
 ### Domain events
 

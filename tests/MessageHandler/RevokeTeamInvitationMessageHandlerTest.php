@@ -8,12 +8,15 @@ use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\InvitationStatusEnum;
+use App\Enum\PermissionEnum;
 use App\Event\TeamInvitationRevokedEvent;
 use App\Message\RevokeTeamInvitationMessage;
 use App\MessageHandler\RevokeTeamInvitationMessageHandler;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class RevokeTeamInvitationMessageHandlerTest extends TestCase
@@ -25,75 +28,110 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
         return new RevokeTeamInvitationMessageHandler($entityManager, $eventDispatcher);
     }
 
-    private function makePendingInvitation(UserEntity $owner): TeamInvitationEntity
+    private static function makeUser(int $id): UserEntity
     {
-        $team = new TeamEntity($owner);
-        $team->id = 10;
+        $user = new UserEntity();
+        $user->id = $id;
 
-        $invitedUser = new UserEntity();
-        $invitedUser->id = 2;
+        return $user;
+    }
+
+    private static function join(UserEntity $user, TeamEntity $team): UserEntity
+    {
+        $team->members->add($user);
+        $user->team = $team;
+
+        return $user;
+    }
+
+    private static function makePendingInvitation(UserEntity $captain): TeamInvitationEntity
+    {
+        $team = new TeamEntity($captain);
+        $team->id = 10;
+        self::join($captain, $team);
 
         $invitation = new TeamInvitationEntity();
         $invitation->id = 1;
         $invitation->team = $team;
-        $invitation->invitedUser = $invitedUser;
-        $invitation->inviter = $owner;
+        $invitation->invitedUser = self::makeUser(2);
+        $invitation->inviter = $captain;
 
         return $invitation;
     }
 
-    public function testDispatchesRevokedEventOnSuccess(): void
+    /**
+     * An entity manager that finds the given invitation and revoker, and
+     * expects one save when the revoke goes through, none when it is refused.
+     */
+    private function entityManagerFinding(?TeamInvitationEntity $invitation, ?UserEntity $revoker, bool $saves): EntityManagerInterface
     {
-        $owner = new UserEntity();
-        $owner->id = 1;
-        $invitation = $this->makePendingInvitation($owner);
-
-        $entityManager = $this->createStub(EntityManagerInterface::class);
         $invitationRepo = $this->createStub(EntityRepository::class);
         $invitationRepo->method('find')->willReturn($invitation);
         $userRepo = $this->createStub(EntityRepository::class);
-        $userRepo->method('find')->willReturn($owner);
+        $userRepo->method('find')->willReturn($revoker);
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->method('getRepository')->willReturnMap([
             [TeamInvitationEntity::class, $invitationRepo],
             [UserEntity::class, $userRepo],
         ]);
+        $entityManager->expects($saves ? $this->once() : $this->never())->method('flush');
 
+        return $entityManager;
+    }
+
+    private function assertRevokedBy(UserEntity $revoker, TeamInvitationEntity $invitation): void
+    {
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->once())
             ->method('dispatch')
             ->with($this->isInstanceOf(TeamInvitationRevokedEvent::class));
 
-        $handler = $this->createHandler($entityManager, $eventDispatcher);
-        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $owner->id));
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker, saves: true), $eventDispatcher);
+        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $revoker->id));
 
         $this->assertSame(InvitationStatusEnum::REVOKED, $invitation->status);
+        $this->assertNotNull($invitation->respondedAt);
     }
 
-    public function testThrowsWhenRevokerIsNotOwner(): void
+    public function testCaptainRevokes(): void
     {
-        $owner = new UserEntity();
-        $owner->id = 1;
-        $invitation = $this->makePendingInvitation($owner);
+        $captain = self::makeUser(1);
 
-        $nonOwner = new UserEntity();
-        $nonOwner->id = 3;
+        $this->assertRevokedBy($captain, self::makePendingInvitation($captain));
+    }
 
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $invitationRepo = $this->createStub(EntityRepository::class);
-        $invitationRepo->method('find')->willReturn($invitation);
-        $userRepo = $this->createStub(EntityRepository::class);
-        $userRepo->method('find')->willReturn($nonOwner);
-        $entityManager->method('getRepository')->willReturnMap([
-            [TeamInvitationEntity::class, $invitationRepo],
-            [UserEntity::class, $userRepo],
-        ]);
+    /**
+     * @return iterable<string, array{?TeamInvitationEntity, ?UserEntity}>
+     */
+    public static function refusalsARetryCannotChange(): iterable
+    {
+        $captain = self::makeUser(1);
+        yield 'the invitation is gone' => [null, $captain];
 
+        yield 'the revoker is gone' => [self::makePendingInvitation(self::makeUser(1)), null];
+
+        $answered = self::makePendingInvitation(self::makeUser(1));
+        $answered->status = InvitationStatusEnum::DECLINED;
+        yield 'the invitation is no longer pending' => [$answered, $answered->team->owner];
+
+        $invitation = self::makePendingInvitation(self::makeUser(1));
+        yield 'a member without the revoke permission' => [$invitation, self::join(self::makeUser(3), $invitation->team)];
+
+        $outsider = self::makeUser(5);
+        $outsider->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);
+        yield 'a player of another team with the revoke permission' => [self::makePendingInvitation(self::makeUser(1)), $outsider];
+    }
+
+    #[DataProvider('refusalsARetryCannotChange')]
+    public function testRefusesWithoutRetry(?TeamInvitationEntity $invitation, ?UserEntity $revoker): void
+    {
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');
 
-        $handler = $this->createHandler($entityManager, $eventDispatcher);
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker, saves: false), $eventDispatcher);
 
-        $this->expectException(\RuntimeException::class);
-        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $nonOwner->id));
+        $this->expectException(UnrecoverableMessageHandlingException::class);
+        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id ?? 1, revokerId: $revoker->id ?? 3));
     }
 }

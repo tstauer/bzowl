@@ -11,10 +11,14 @@ use App\Event\TeamInvitationDeclinedEvent;
 use App\Message\DeclineTeamInvitationMessage;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use RuntimeException;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
+/**
+ * Every refusal is unrecoverable: trying the same message again would give
+ * the same answer, so it goes straight to the failed queue for the record.
+ */
 #[AsMessageHandler]
 final readonly class DeclineTeamInvitationMessageHandler
 {
@@ -30,17 +34,17 @@ final readonly class DeclineTeamInvitationMessageHandler
         $user = $this->entityManager->getRepository(UserEntity::class)->find($message->userId);
 
         if (!$invitation || !$user) {
-            throw new RuntimeException('Invitation or user not found.');
+            throw new UnrecoverableMessageHandlingException('Invitation or user not found.');
         }
 
         // Validate: invitation is for this user
         if ($invitation->invitedUser->id !== $user->id) {
-            throw new RuntimeException('This invitation is not for you.');
+            throw new UnrecoverableMessageHandlingException('This invitation is not for you.');
         }
 
         // Validate: invitation is still pending
         if (!$invitation->isPending()) {
-            throw new RuntimeException('This invitation is no longer valid.');
+            throw new UnrecoverableMessageHandlingException('This invitation is no longer valid.');
         }
 
         // Decline invitation

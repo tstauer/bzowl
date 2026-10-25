@@ -96,9 +96,9 @@ final readonly class AcceptTeamInvitationMessageHandler
 4. **Dispatch a domain event** via the event dispatcher for side effects
 
 A refusal that a retry cannot change throws Messenger's
-`UnrecoverableMessageHandlingException` (as `AcceptTeamInvitationMessageHandler` does): no
-retries, and the message goes to the failed transport for the record. A plain
-`RuntimeException` is retried three times first.
+`UnrecoverableMessageHandlingException` (all four invitation handlers do): no retries, and
+the message goes to the failed transport for the record. A plain `RuntimeException` is
+retried three times first.
 
 ## Domain Events
 

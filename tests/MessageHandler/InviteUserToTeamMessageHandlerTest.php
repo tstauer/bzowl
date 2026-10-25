@@ -14,8 +14,9 @@ use App\MessageHandler\InviteUserToTeamMessageHandler;
 use App\Repository\TeamInvitationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class InviteUserToTeamMessageHandlerTest extends TestCase
@@ -28,7 +29,10 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         return new InviteUserToTeamMessageHandler($entityManager, $invitationRepository, $eventDispatcher);
     }
 
-    private function makeTeamWithOwner(): array
+    /**
+     * @return array{TeamEntity, UserEntity}
+     */
+    private static function makeTeamWithOwner(): array
     {
         $owner = new UserEntity();
         $owner->id = 1;
@@ -43,7 +47,7 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
 
     public function testDispatchesCreatedEventOnSuccess(): void
     {
-        [$team, $owner] = $this->makeTeamWithOwner();
+        [$team, $owner] = self::makeTeamWithOwner();
 
         $invitedUser = new UserEntity();
         $invitedUser->id = 2;
@@ -75,73 +79,78 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         );
     }
 
-    public function testThrowsWhenInviterIsNotTeamMember(): void
+    /**
+     * @return iterable<string, array{?TeamEntity, ?UserEntity, ?UserEntity, bool}>
+     */
+    public static function refusalsARetryCannotChange(): iterable
     {
-        [$team, $owner] = $this->makeTeamWithOwner();
-
         $invitedUser = new UserEntity();
         $invitedUser->id = 2;
 
+        [$team, $owner] = self::makeTeamWithOwner();
+        yield 'the team is gone' => [null, $invitedUser, $owner, false];
+
+        [$team, $owner] = self::makeTeamWithOwner();
+        yield 'the invited player is gone' => [$team, null, $owner, false];
+
+        [$team] = self::makeTeamWithOwner();
+        yield 'the inviter is gone' => [$team, $invitedUser, null, false];
+
+        [$team] = self::makeTeamWithOwner();
         $outsider = new UserEntity();
         $outsider->id = 3;
         $outsider->team = new TeamEntity(new UserEntity());
         $outsider->team->id = 99;
+        yield 'the inviter is not on the team' => [$team, $invitedUser, $outsider, false];
 
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $teamRepo = $this->createStub(EntityRepository::class);
-        $teamRepo->method('find')->willReturn($team);
-        $userRepo = $this->createStub(EntityRepository::class);
-        $userRepo->method('find')->willReturnMap([
-            [$invitedUser->id, $invitedUser],
-            [$outsider->id, $outsider],
-        ]);
-        $entityManager->method('getRepository')->willReturnMap([
-            [TeamEntity::class, $teamRepo],
-            [UserEntity::class, $userRepo],
-        ]);
+        [$team] = self::makeTeamWithOwner();
+        $member = new UserEntity();
+        $member->id = 3;
+        $team->members->add($member);
+        $member->team = $team;
+        yield 'the inviter has no invite permission' => [$team, $invitedUser, $member, false];
 
-        $invitationRepository = $this->createStub(TeamInvitationRepository::class);
-        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
-        $eventDispatcher->expects($this->never())->method('dispatch');
+        [$team, $owner] = self::makeTeamWithOwner();
+        $playerOnATeam = new UserEntity();
+        $playerOnATeam->id = 2;
+        $playerOnATeam->team = new TeamEntity(new UserEntity());
+        yield 'the invited player is already on a team' => [$team, $playerOnATeam, $owner, false];
 
-        $handler = $this->createHandler($entityManager, $invitationRepository, $eventDispatcher);
-
-        $this->expectException(RuntimeException::class);
-        $handler(
-            new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $outsider->id)
-        );
+        [$team, $owner] = self::makeTeamWithOwner();
+        yield 'the player already has an open invitation' => [$team, $invitedUser, $owner, true];
     }
 
-    public function testThrowsWhenInvitedUserAlreadyInTeam(): void
+    #[DataProvider('refusalsARetryCannotChange')]
+    public function testRefusesWithoutRetry(?TeamEntity $team, ?UserEntity $invitedUser, ?UserEntity $inviter, bool $hasPendingInvitation): void
     {
-        [$team, $owner] = $this->makeTeamWithOwner();
+        $invitedUserId = $invitedUser->id ?? 2;
+        $inviterId = $inviter->id ?? 1;
 
-        $invitedUser = new UserEntity();
-        $invitedUser->id = 2;
-        $invitedUser->team = new TeamEntity(new UserEntity());
-
-        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
         $teamRepo = $this->createStub(EntityRepository::class);
         $teamRepo->method('find')->willReturn($team);
         $userRepo = $this->createStub(EntityRepository::class);
         $userRepo->method('find')->willReturnMap([
-            [$invitedUser->id, $invitedUser],
-            [$owner->id, $owner],
+            [$invitedUserId, $invitedUser],
+            [$inviterId, $inviter],
         ]);
         $entityManager->method('getRepository')->willReturnMap([
             [TeamEntity::class, $teamRepo],
             [UserEntity::class, $userRepo],
         ]);
+        $entityManager->expects($this->never())->method('persist');
 
         $invitationRepository = $this->createStub(TeamInvitationRepository::class);
+        $invitationRepository->method('hasPendingInvitation')->willReturn($hasPendingInvitation);
+
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');
 
         $handler = $this->createHandler($entityManager, $invitationRepository, $eventDispatcher);
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(UnrecoverableMessageHandlingException::class);
         $handler(
-            new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id)
+            new InviteUserToTeamMessage(teamId: $team->id ?? 10, invitedUserId: $invitedUserId, inviterId: $inviterId)
         );
     }
 }
