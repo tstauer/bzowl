@@ -425,3 +425,17 @@ Agreed with the user to remove the known difference noted for the captain's page
 | Checks | `design/_tools/test_wide_tables.mjs` in the Playwright container: tab stop and name, the shadows at both ends, arrow keys, and no tab stop where the table fits. |
 | Agreed | By the user on 2026-10-25. |
 
+## Team page for an admin (2026-10-25)
+
+Agreed with the user on its own: `team-admin`, taken over the way the website shows it to an
+admin outside the team, without the [`daylight-data-2`](../proposals/daylight-data-2/README.md)
+proposal's invite form.
+
+| Point | Decision |
+|---|---|
+| What | As the captain's view: "Edit", "Message the team", and "Deactivate" in the head, "Remove from team" for every member but the captain, "Revoke" on each invitation. The header shows `admin`, and nobody in the roster is marked "You". |
+| Not shown | On a team anyone may join, the website offers an admin without a team "Join team" as the main action; Treutel-Olson takes invitations only. |
+| Kept from the team page | The line under the name with the proposal's sizes, and the Rating section with the rating line. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

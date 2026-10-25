@@ -946,6 +946,11 @@ TEAM_VIEWERS = {
     'captain': {'persona': 'candido.herzog', 'actions': [('primary', 'Edit', '#edit'), ('secondary', 'Message the team', 'message-compose.html'),
                                                           ('danger', 'Deactivate', '#deactivate')],
                 'invitations': True, 'manage': True},
+    # An admin outside the team: the captain's actions; the team only takes
+    # invitations, so no "Join team".
+    'admin': {'persona': 'admin', 'actions': [('primary', 'Edit', '#edit'), ('secondary', 'Message the team', 'message-compose.html'),
+                                              ('danger', 'Deactivate', '#deactivate')],
+              'invitations': True, 'manage': True},
 }
 
 
@@ -962,8 +967,8 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member'):
     recent matches, the rating, and the record against each opponent.
     Seen by the member "player", by a visitor who is not logged in (no
     actions, no invitations, nobody marked "You": the website's lazy frames
-    load only for logged-in viewers), or by the captain (Edit, Deactivate,
-    Remove, Revoke)."""
+    load only for logged-in viewers), by the captain (Edit, Deactivate,
+    Remove, Revoke), or by an admin outside the team (the same, no "You")."""
     y, t, v = d.YOUR_TEAM, d.TEAM_PAGE, TEAM_VIEWERS[viewer]
     actions = ('<div class="page-head__actions">'
                + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])
@@ -1016,6 +1021,10 @@ def page_team_visitor(s):
 
 def page_team_captain(s):
     return page_team(s, filename='team-captain.html', viewer='captain')
+
+
+def page_team_admin(s):
+    return page_team(s, filename='team-admin.html', viewer='admin')
 
 
 def country(code: str) -> str:
@@ -1631,9 +1640,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
