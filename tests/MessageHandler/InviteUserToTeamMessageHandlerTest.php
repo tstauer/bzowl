@@ -12,6 +12,7 @@ use App\Event\TeamInvitationCreatedEvent;
 use App\Message\InviteUserToTeamMessage;
 use App\MessageHandler\InviteUserToTeamMessageHandler;
 use App\Repository\TeamInvitationRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -64,6 +65,9 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
             [TeamEntity::class, $teamRepo],
             [UserEntity::class, $userRepo],
         ]);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static fn(callable $func): mixed => $func($entityManager),
+        );
 
         $invitationRepository = $this->createStub(TeamInvitationRepository::class);
         $invitationRepository->method('hasPendingInvitation')->willReturn(false);
@@ -74,6 +78,71 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
             ->with($this->isInstanceOf(TeamInvitationCreatedEvent::class));
 
         $handler = $this->createHandler($entityManager, $invitationRepository, $eventDispatcher);
+        $handler(
+            new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id)
+        );
+    }
+
+    /**
+     * Two invitations for the same player at the same moment: the second
+     * waits for the team row and then sees the first one's invitation. So the
+     * check for an open invitation and the save both happen under the lock.
+     */
+    public function testChecksAndSavesWhileTheTeamIsLocked(): void
+    {
+        [$team, $owner] = self::makeTeamWithOwner();
+
+        $invitedUser = new UserEntity();
+        $invitedUser->id = 2;
+
+        $inTransaction = false;
+        $locked = false;
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $teamRepo = $this->createStub(EntityRepository::class);
+        $teamRepo->method('find')->willReturn($team);
+        $userRepo = $this->createStub(EntityRepository::class);
+        $userRepo->method('find')->willReturnMap([
+            [$invitedUser->id, $invitedUser],
+            [$owner->id, $owner],
+        ]);
+        $entityManager->method('getRepository')->willReturnMap([
+            [TeamEntity::class, $teamRepo],
+            [UserEntity::class, $userRepo],
+        ]);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static function (callable $func) use ($entityManager, &$inTransaction, &$locked): mixed {
+                $inTransaction = true;
+                $result = $func($entityManager);
+                $inTransaction = false;
+                $locked = false;
+
+                return $result;
+            },
+        );
+        $entityManager->expects($this->once())
+            ->method('refresh')
+            ->with($team, LockMode::PESSIMISTIC_WRITE)
+            ->willReturnCallback(function () use (&$inTransaction, &$locked): void {
+                $this->assertTrue($inTransaction, 'a row lock only holds inside a transaction');
+                $locked = true;
+            });
+        $entityManager->expects($this->once())
+            ->method('persist')
+            ->with($this->isInstanceOf(TeamInvitationEntity::class))
+            ->willReturnCallback(function () use (&$locked): void {
+                $this->assertTrue($locked, 'saved before the lock is released');
+            });
+
+        $invitationRepository = $this->createMock(TeamInvitationRepository::class);
+        $invitationRepository->expects($this->once())
+            ->method('hasPendingInvitation')
+            ->willReturnCallback(function () use (&$locked): bool {
+                $this->assertTrue($locked, 'checked under the lock, so an invitation saved meanwhile counts');
+
+                return false;
+            });
+
+        $handler = $this->createHandler($entityManager, $invitationRepository, $this->createStub(EventDispatcherInterface::class));
         $handler(
             new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id)
         );
@@ -138,6 +207,9 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
             [TeamEntity::class, $teamRepo],
             [UserEntity::class, $userRepo],
         ]);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static fn(callable $func): mixed => $func($entityManager),
+        );
         $entityManager->expects($this->never())->method('persist');
 
         $invitationRepository = $this->createStub(TeamInvitationRepository::class);

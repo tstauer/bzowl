@@ -113,6 +113,10 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 - `DeclineTeamInvitationMessage` (`src/Message/DeclineTeamInvitationMessage.php`)
 - `RevokeTeamInvitationMessage` (`src/Message/RevokeTeamInvitationMessage.php`)
 
+`InviteUserToTeamMessageHandler` locks the team row, then checks `hasPendingInvitation()`
+(expired invitations do not count) and saves the new invitation before the lock is released.
+Two invitations for the same player at the same moment therefore give one, not two.
+
 `AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam` and refuses
 an invitation of a deactivated team (see Business rules).
 

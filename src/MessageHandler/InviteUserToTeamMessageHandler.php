@@ -11,6 +11,7 @@ use App\Enum\PermissionEnum;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Message\InviteUserToTeamMessage;
 use App\Repository\TeamInvitationRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -53,19 +54,29 @@ final readonly class InviteUserToTeamMessageHandler
             throw new UnrecoverableMessageHandlingException('User is already in a team.');
         }
 
-        // Validate: no pending invitation exists
-        if ($this->invitationRepository->hasPendingInvitation($team, $invitedUser)) {
+        $invitation = $this->entityManager->wrapInTransaction(function () use ($team, $invitedUser, $inviter): ?TeamInvitationEntity {
+            // Two invitations for the same player at the same moment: the
+            // second waits here until the first is saved, and then finds it.
+            // Accepting and deactivating lock the same row.
+            $this->entityManager->refresh($team, LockMode::PESSIMISTIC_WRITE);
+
+            // Validate: no pending invitation exists
+            if ($this->invitationRepository->hasPendingInvitation($team, $invitedUser)) {
+                return null;
+            }
+
+            $invitation = new TeamInvitationEntity();
+            $invitation->team = $team;
+            $invitation->invitedUser = $invitedUser;
+            $invitation->inviter = $inviter;
+            $this->entityManager->persist($invitation);
+
+            return $invitation;
+        });
+
+        if ($invitation === null) {
             throw new UnrecoverableMessageHandlingException('An active invitation already exists for this user.');
         }
-
-        // Create invitation
-        $invitation = new TeamInvitationEntity();
-        $invitation->team = $team;
-        $invitation->invitedUser = $invitedUser;
-        $invitation->inviter = $inviter;
-
-        $this->entityManager->persist($invitation);
-        $this->entityManager->flush();
 
         $this->eventDispatcher->dispatch(new TeamInvitationCreatedEvent($invitation));
     }
