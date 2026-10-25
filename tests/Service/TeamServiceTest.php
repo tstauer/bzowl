@@ -10,6 +10,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Event\TeamCaptainChangedEvent;
+use App\Event\TeamDeactivatedEvent;
 use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
@@ -18,8 +19,10 @@ use App\Service\EloCalculator;
 use App\Service\EloParameters;
 use App\Service\TeamService;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -47,6 +50,7 @@ class TeamServiceTest extends TestCase
         $team->owner = $owner;
 
         // Expectations
+        $this->runsTransactions($entityManager);
         $entityManager->expects($this->never())
             ->method('remove');
         $entityManager->expects($this->once())
@@ -83,6 +87,7 @@ class TeamServiceTest extends TestCase
         $team->members->add($owner);
 
         // Expectations
+        $this->runsTransactions($entityManager);
         $entityManager->expects($this->once())
             ->method('flush');
 
@@ -97,6 +102,77 @@ class TeamServiceTest extends TestCase
         $this->assertNull($owner->team, 'Owner should be dissociated from the team');
         $this->assertTrue($team->isDeactivated, 'Team should be marked as deactivated');
         $this->assertNull($team->owner, 'Team should be owned by nobody after deactivation');
+    }
+
+    /**
+     * Listeners such as the invitation cleanup react to the saved state, so
+     * the event follows the save, as with the other team events.
+     */
+    public function testDeactivateTeamDispatchesTeamDeactivatedEventAfterSaving(): void
+    {
+        $captain = new UserEntity();
+        $team = new TeamEntity($captain);
+        $team->members->add($captain);
+        $captain->team = $team;
+
+        $steps = [];
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $this->runsTransactions($entityManager);
+        $entityManager->method('flush')->willReturnCallback(static function () use (&$steps): void {
+            $steps[] = 'save';
+        });
+        $dispatched = null;
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->once())
+            ->method('dispatch')
+            ->willReturnCallback(static function (object $event) use (&$steps, &$dispatched): object {
+                $steps[] = 'event';
+                $dispatched = $event;
+
+                return $event;
+            });
+
+        $this->buildService(entityManager: $entityManager, eventDispatcher: $eventDispatcher)->deactivateTeam($captain, $team);
+
+        $this->assertSame(['save', 'event'], $steps);
+        $this->assertInstanceOf(TeamDeactivatedEvent::class, $dispatched);
+        $this->assertSame($team, $dispatched->team);
+        $this->assertSame($captain, $dispatched->deactivatedBy);
+    }
+
+    /**
+     * Accepting an invitation locks the team row too. Whoever comes second
+     * waits and then sees the other's change: a player who joined a moment
+     * before is removed with everybody else, and an accept that comes after
+     * sees the team deactivated.
+     */
+    public function testDeactivateTeamLocksAndReloadsTheTeamInsideTheTransaction(): void
+    {
+        $captain = new UserEntity();
+        $team = new TeamEntity($captain);
+
+        $inTransaction = false;
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static function (callable $func) use ($entityManager, &$inTransaction): mixed {
+                $inTransaction = true;
+                $result = $func($entityManager);
+                $entityManager->flush();
+                $inTransaction = false;
+
+                return $result;
+            },
+        );
+        $entityManager->expects($this->once())
+            ->method('refresh')
+            ->with($team, LockMode::PESSIMISTIC_WRITE)
+            ->willReturnCallback(function () use (&$inTransaction): void {
+                $this->assertTrue($inTransaction, 'a row lock only holds inside a transaction');
+            });
+
+        $this->buildService(entityManager: $entityManager)->deactivateTeam($captain, $team);
+
+        $this->assertTrue($team->isDeactivated);
     }
 
     public function testDeleteTeamDeletesWhenNoMatchesExist(): void
@@ -396,6 +472,21 @@ class TeamServiceTest extends TestCase
         $this->assertSame(
             [['Bravo', 1500], ['Charlie', 1200], ['Delta', 1200], ['Alpha', 1100]],
             array_map(static fn($team): array => [$team->name, $team->score], $list),
+        );
+    }
+
+    /**
+     * Runs the callback like Doctrine does: the work, then one save.
+     */
+    private function runsTransactions(Stub&EntityManagerInterface $entityManager): void
+    {
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static function (callable $func) use ($entityManager): mixed {
+                $result = $func($entityManager);
+                $entityManager->flush();
+
+                return $result;
+            },
         );
     }
 

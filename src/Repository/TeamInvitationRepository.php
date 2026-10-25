@@ -89,6 +89,25 @@ class TeamInvitationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Deletes every open invitation of a team, expired ones included, when the
+     * team is deactivated. Deleting rather than revoking keeps the unique key
+     * on (team, player, status) out of the way of an older revoked invitation.
+     *
+     * @return int how many invitations were deleted
+     */
+    public function deletePendingInvitationsForTeam(TeamEntity $team): int
+    {
+        return $this->createQueryBuilder('i')
+            ->delete()
+            ->where('i.team = :team')
+            ->andWhere('i.status = :status')
+            ->setParameter('team', $team)
+            ->setParameter('status', InvitationStatusEnum::PENDING)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * Delete expired invitations
      */
     public function deleteExpiredInvitations(): int

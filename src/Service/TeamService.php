@@ -10,10 +10,12 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Event\TeamCaptainChangedEvent;
+use App\Event\TeamDeactivatedEvent;
 use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
 use DateInterval;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Psr\Log\LoggerInterface;
@@ -85,14 +87,21 @@ final readonly class TeamService
 
     public function deactivateTeam(UserInterface $user, TeamEntity $teamEntity): void
     {
-        $this->clearMembership($teamEntity);
-        $teamEntity->isDeactivated = true;
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($teamEntity): void {
+            // Accepting an invitation locks the same row. Reloading under the
+            // lock also picks up a player who joined a moment ago, so they
+            // leave with everybody else instead of staying on a dead team.
+            $this->entityManager->refresh($teamEntity, LockMode::PESSIMISTIC_WRITE);
+            $this->clearMembership($teamEntity);
+            $teamEntity->isDeactivated = true;
+        });
 
         $this->logger->notice('Team {teamName} deactivated', [
             'teamName' => $teamEntity->name,
             'userId' => $user instanceof UserEntity ? $user->id : null,
         ]);
+
+        $this->eventDispatcher->dispatch(new TeamDeactivatedEvent($teamEntity, $user));
     }
 
     public function deleteTeam(UserInterface $user, TeamEntity $teamEntity): void

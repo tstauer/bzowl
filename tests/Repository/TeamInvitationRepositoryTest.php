@@ -101,6 +101,33 @@ final class TeamInvitationRepositoryTest extends KernelTestCase
     }
 
     /**
+     * A deactivated team leaves no invitation open, expired ones included:
+     * they would only block inviting the same player again later.
+     */
+    public function testDeletePendingInvitationsForTeamRemovesOnlyItsOpenOnes(): void
+    {
+        $open = $this->invite('+1 hour');
+        $expired = $this->invite('-1 hour');
+        $declined = $this->invite('+1 hour');
+        $declined->status = InvitationStatusEnum::DECLINED;
+        $ofAnotherTeam = $this->invite('+1 hour', null, $this->createTeam());
+        $this->entityManager->flush();
+        $openId = $open->id;
+        $expiredId = $expired->id;
+        $declinedId = $declined->id;
+        $ofAnotherTeamId = $ofAnotherTeam->id;
+
+        $deleted = $this->repository->deletePendingInvitationsForTeam($this->team);
+        $this->entityManager->clear();
+
+        self::assertSame(2, $deleted);
+        self::assertNull($this->repository->find($openId));
+        self::assertNull($this->repository->find($expiredId));
+        self::assertNotNull($this->repository->find($declinedId), 'an answered invitation stays');
+        self::assertNotNull($this->repository->find($ofAnotherTeamId), 'other teams keep theirs');
+    }
+
+    /**
      * An invitation written by a process running in UTC, expiring relative to now.
      */
     private function invite(string $expiresIn, ?UserEntity $invitedUser = null, ?TeamEntity $team = null): TeamInvitationEntity

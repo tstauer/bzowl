@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
+use App\Repository\TeamInvitationRepository;
+use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -64,6 +69,43 @@ final class TeamInvitationListPageTest extends WebTestCase
         self::assertSelectorTextContains('.card__body', 'You have no pending team invitations.');
     }
 
+    /**
+     * Deactivating a team withdraws its open invitations: the invited player
+     * no longer sees one and so cannot accept it. An older revoked invitation
+     * to the same player must not get in the way.
+     */
+    public function testDeactivatingTheTeamWithdrawsItsOpenInvitations(): void
+    {
+        $captain = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'teamleader1']);
+        self::assertNotNull($captain, 'The test database must contain the fixture persona "teamleader1" (DefaultUsersStory).');
+        $team = new TeamEntity($captain);
+        $team->name = 'invitation-list-' . bin2hex(random_bytes(6));
+        $this->entityManager->persist($team);
+        $this->persistMatchFor($team);
+        $player = $this->persistUser();
+        $revoked = $this->persistInvitation($team, $player);
+        $revoked->status = InvitationStatusEnum::REVOKED;
+        $this->entityManager->flush();
+        $open = $this->persistInvitation($team, $player);
+        $openId = $open->id;
+        $revokedId = $revoked->id;
+
+        $this->logInAs('teamleader1');
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/deactivate', $team->id));
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('Deactivate team')->form());
+        self::assertResponseRedirects('/teams');
+
+        $this->logInAs($player->username);
+        $this->client->request('GET', '/teams/invitations');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.card__body', 'You have no pending team invitations.');
+        $invitations = static::getContainer()->get(TeamInvitationRepository::class);
+        self::assertNull($invitations->find($openId), 'the open invitation is gone');
+        self::assertNotNull($invitations->find($revokedId), 'an answered invitation stays');
+    }
+
     private function persistUser(): UserEntity
     {
         $user = new UserEntity();
@@ -84,13 +126,30 @@ final class TeamInvitationListPageTest extends WebTestCase
         return $team;
     }
 
-    private function persistInvitation(TeamEntity $team, UserEntity $invitedUser): void
+    private function persistInvitation(TeamEntity $team, UserEntity $invitedUser): TeamInvitationEntity
     {
         $invitation = new TeamInvitationEntity();
         $invitation->team = $team;
         $invitation->inviter = $team->owner;
         $invitation->invitedUser = $invitedUser;
         $this->entityManager->persist($invitation);
+        $this->entityManager->flush();
+
+        return $invitation;
+    }
+
+    /**
+     * One result row is enough for the team to have matches, so it is
+     * deactivated rather than deleted.
+     */
+    private function persistMatchFor(TeamEntity $team): void
+    {
+        $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
+        $result = new MatchResultEntity();
+        $result->team = $team;
+        $match->addResult($result);
+
+        $this->entityManager->persist($match);
         $this->entityManager->flush();
     }
 
