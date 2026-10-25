@@ -359,6 +359,33 @@ class TeamServiceTest extends TestCase
         $service->updateTeam($captain, $team, $captain);
     }
 
+    /**
+     * A deactivated team never has a captain, so its leave page must not
+     * report a missing one as an error.
+     */
+    public function testViewDataOfADeactivatedTeamLogsNoMissingCaptain(): void
+    {
+        $team = new TeamEntity();
+        $team->id = 7;
+        $team->isDeactivated = true;
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('error');
+        $service = new TeamService(
+            $this->createStub(EntityManagerInterface::class),
+            $logger,
+            new EloCalculator(new EloParameters()),
+            $this->createStub(MatchResultRepository::class),
+            $this->createStub(TeamRepository::class),
+            $this->createStub(Security::class),
+            $this->createStub(EventDispatcherInterface::class),
+        );
+
+        $viewData = $service->getViewData($team, false);
+
+        $this->assertTrue($viewData->isDeactivated);
+    }
+
     public function testGetViewDataRosterCarriesCountryAndLastLogin(): void
     {
         $team = $this->buildTeam(1, 'Alpha');

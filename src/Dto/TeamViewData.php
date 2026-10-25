@@ -23,6 +23,8 @@ final readonly class TeamViewData
         public bool $canEdit,
         public bool $canDeactivate,
         public bool $canDelete,
+        /** Its page answers "not found"; links lead elsewhere (the leave page's Cancel). */
+        public bool $isDeactivated = false,
     ) {
     }
 }

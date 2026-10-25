@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\DeactivatedTeamViewData;
 use App\Entity\UserEntity;
 use App\Service\TeamFormService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,10 +31,13 @@ final class HomeController extends AbstractController
     public function yourTeam(#[CurrentUser] UserEntity $user, TeamFormService $teamFormService): Response
     {
         $team = $user->team;
+        // A deactivated team no longer plays: no numbers, only the way out.
+        $isDeactivated = $team !== null && $team->isDeactivated;
 
         $response = $this->render('pages/home/_your_team.html.twig', [
             'frameId' => self::YOUR_TEAM_FRAME,
-            'yourTeam' => $team !== null ? $teamFormService->getYourTeamViewData($team) : null,
+            'deactivatedTeam' => $isDeactivated ? new DeactivatedTeamViewData($team->id, $team->name) : null,
+            'yourTeam' => $team !== null && !$isDeactivated ? $teamFormService->getYourTeamViewData($team) : null,
         ]);
 
         // Per viewer: never stored by a shared cache.

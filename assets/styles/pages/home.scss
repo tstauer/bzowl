@@ -179,6 +179,19 @@
     margin: 0 0 var(--space-3);
 }
 
+// A deactivated team: a name of up to 30 characters must fit 320 px, in the
+// sentence and on the button, so this button may wrap (others do not).
+.your-team--deactivated .your-team__none {
+    overflow-wrap: anywhere;
+}
+
+.your-team__leave {
+    max-width: 100%;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .your-team__more {
     margin: var(--space-3) 0 0;
 

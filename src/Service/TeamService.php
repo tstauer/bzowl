@@ -251,7 +251,8 @@ final readonly class TeamService
             }
         }
 
-        if (!$teamEntity->owner) {
+        // A deactivated team has no captain by design (deactivateTeam).
+        if (!$teamEntity->owner && !$teamEntity->isDeactivated) {
             $this->logger->error('Team {teamId} has no owner', [
                 'teamId' => $teamEntity->id,
             ]);
@@ -289,6 +290,7 @@ final readonly class TeamService
             $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_EDIT->value, $teamEntity),
             $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value, $teamEntity),
             $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_DELETE->value, $teamEntity),
+            $teamEntity->isDeactivated,
         );
     }
 

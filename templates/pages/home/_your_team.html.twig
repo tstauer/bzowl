@@ -4,11 +4,22 @@
     root carries data-your-team-id, so your_team_controller.js can mark the
     team's rows in "Latest results"; a player without a team gets no id.
 
+    deactivatedTeam: App\Dto\DeactivatedTeamViewData for a player still on a
+        deactivated team, else null. Its page answers "not found", so the
+        block offers the one way out: leaving (docs/design/daylight.md,
+        "Home page").
     yourTeam: App\Dto\YourTeamViewData, or null for a player without a team
+        or on a deactivated team
 #}
 {# target="_top": every link in the block opens a full page, not the frame. #}
 <turbo-frame id="{{ frameId }}" target="_top">
-    {% if yourTeam is null %}
+    {% if deactivatedTeam is not null %}
+        <div class="your-team your-team--deactivated" data-your-team-id="">
+            {# The name is escaped before the trusted sentence wraps it in bold. #}
+            <p class="your-team__none">{{ 'home.message.team_deactivated'|trans({team: '<strong>' ~ deactivatedTeam.teamName|e ~ '</strong>'})|raw }}</p>
+            <a class="btn btn--secondary your-team__leave" href="{{ path('app_team_leave', {id: deactivatedTeam.teamId}) }}">{{ 'home.action.leave_team'|trans({team: deactivatedTeam.teamName}) }}</a>
+        </div>
+    {% elseif yourTeam is null %}
         <div class="your-team your-team--none" data-your-team-id="">
             <p class="your-team__none">{{ 'home.message.no_team'|trans }}</p>
             <a class="btn btn--secondary" href="{{ path('app_team_list') }}">{{ 'home.action.find_team'|trans }}</a>

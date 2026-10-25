@@ -286,6 +286,8 @@
     "home.action.find_team": "Find a team",
     "home.action.team_page": "{team}: team page",
     "home.message.no_team": "You are not in a team yet.",
+    "home.message.team_deactivated": "{team} has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.",
+    "home.action.leave_team": "Leave {team}",
     "home.title.last_matches": "Last {count, plural, one {match} other {# matches}} played",
     "home.label.played": "Played",
     "home.label.match": "Match",

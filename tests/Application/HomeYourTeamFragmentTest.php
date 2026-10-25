@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -108,6 +110,60 @@ final class HomeYourTeamFragmentTest extends WebTestCase
         self::assertSame('', $frame->filter('[data-your-team-id]')->attr('data-your-team-id'));
         self::assertStringContainsString('You are not in a team yet.', $frame->text());
         self::assertSame('/teams', $frame->filter('a')->attr('href'));
+    }
+
+    /**
+     * A player can still end up on a deactivated team (a join in the moment
+     * of deactivating, older data). Its page answers "not found", so the box
+     * says what happened and offers the one way out: leaving. The name in the
+     * sentence is bold, and still escaped.
+     */
+    public function testPlayerOnADeactivatedTeamGetsTheWayOut(): void
+    {
+        $this->client->disableReboot();
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager->beginTransaction();
+        try {
+            $player = new UserEntity();
+            $player->username = 'deactivated-member-' . bin2hex(random_bytes(4));
+            $team = new TeamEntity();
+            $team->name = 'Gone <i>' . bin2hex(random_bytes(4));
+            $team->isDeactivated = true;
+            $player->team = $team;
+            $team->members->add($player);
+            $entityManager->persist($player);
+            $entityManager->persist($team);
+            $entityManager->flush();
+            $this->logInAs($player->username);
+
+            $crawler = $this->client->request('GET', '/home/your-team');
+
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('private', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+            $frame = $crawler->filter('turbo-frame#home-your-team');
+            self::assertCount(1, $frame->filter('.your-team--deactivated'));
+            self::assertSame('', $frame->filter('[data-your-team-id]')->attr('data-your-team-id'), 'no row in Latest results is marked as yours');
+            self::assertSame($team->name, $frame->filter('.your-team__none strong')->text());
+            self::assertStringContainsString(
+                ' has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.',
+                $frame->filter('.your-team__none')->text(),
+            );
+            $links = $frame->filter('a');
+            self::assertCount(1, $links, 'leaving is the only way, the team page answers "not found"');
+            self::assertSame(sprintf('/teams/%d/leave', $team->id), $links->attr('href'));
+            self::assertSame('Leave ' . $team->name, trim($links->text()));
+            self::assertCount(0, $frame->filter('.stats__item, .rline, .ledger'), 'no numbers of a team that no longer plays');
+
+            // Without JavaScript the home page's note leads there too.
+            $this->client->request('GET', '/');
+            self::assertResponseIsSuccessful();
+            $home = (string) $this->client->getResponse()->getContent();
+            self::assertStringContainsString(sprintf('href="/teams/%d/leave"', $team->id), $home);
+            self::assertStringNotContainsString(sprintf('href="/teams/%d/show"', $team->id), $home);
+        } finally {
+            $entityManager->rollback();
+        }
     }
 
     private function logInAs(string $username): void

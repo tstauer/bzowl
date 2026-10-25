@@ -40,7 +40,10 @@
                     <noscript>
                         <p class="live-state live-state--nojs">
                             {{ 'home.state.no_js'|trans }}
-                            {% if app.user.team %}
+                            {% if app.user.team and app.user.team.isDeactivated %}
+                                {# Its page answers "not found"; leaving is the way out. #}
+                                <a href="{{ path('app_team_leave', {id: app.user.team.id}) }}">{{ 'home.action.leave_team'|trans({team: app.user.team.name}) }}</a>
+                            {% elseif app.user.team %}
                                 <a href="{{ path('app_team_show', {id: app.user.team.id}) }}">{{ 'home.action.open_team'|trans }}</a>
                             {% else %}
                                 <a href="{{ path('app_team_list') }}">{{ 'home.action.find_team'|trans }}</a>
