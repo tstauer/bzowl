@@ -737,3 +737,7 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .preview .preview__body { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); }
 .preview-blocked { border: 1.5px dashed var(--c-control); border-radius: var(--r-sm); font-size: var(--text-sm); }
 .preview-blocked__icon { color: #8a5a00; }
+
+/* ---- Deactivated team (from daylight-data-2, 2026-10-25) ---------------- */
+.tag--quiet { background: var(--c-surface); color: var(--c-muted); border: 1px solid var(--c-control); }
+.empty { color: var(--c-muted); }

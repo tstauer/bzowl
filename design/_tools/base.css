@@ -614,3 +614,4 @@ th[aria-sort] .sort { text-decoration: none; }
 .deactivate { max-width: 48rem; display: grid; gap: 1.5rem; }
 .confirm__list[class] { list-style: disc; padding-inline-start: 1.25em; display: grid; gap: 0.5rem; max-width: 65ch; }
 .confirm__why { color: var(--c-muted); max-width: 65ch; }
+.empty { max-width: 60ch; margin: 0; }

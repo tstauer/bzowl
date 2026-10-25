@@ -490,7 +490,7 @@ and a mockup: `team-deactivate`, the website's table of the team with the conseq
 | Point | Decision |
 |---|---|
 | What | Breadcrumb "Teams / Treutel-Olson / Deactivate" and the title "Deactivate Treutel-Olson?". Below it the website's table: Name, Rating with its rank image, Members, named for screen readers ("The team you are about to deactivate"). Then "What happens": every member by name, captain first; the captain loses the role; the team leaves the team list and its page closes; its 15 matches and every rating stay; the pending invitation can no longer be accepted; only an admin can reactivate it, with a new captain. A note says why it is deactivated, not deleted. "Deactivate Treutel-Olson" in red, "Cancel" a link back to the team page. The captain's and the admin's "Deactivate" lead here. |
-| Only sentences that hold | The proposal's "The team moves to the inactive teams" and "Its page stays readable for everyone" are left out: the website has no list of inactive teams, and a deactivated team's page is not found. They can come back with the proposal's `teams-inactive` and `team-deactivated`, each agreed on its own. |
+| Only sentences that hold | The proposal's "The team moves to the inactive teams" and "Its page stays readable for everyone" are left out: the website has no list of inactive teams, and a deactivated team's page is not found. They can come back with the proposal's `teams-inactive` and `team-deactivated`, each agreed on its own. Revised the same day: the page stays readable, see "Deactivated team". |
 | The invitation line | Kept as the target, and true on the website since the fix of 2026-10-25: deactivating deletes the team's open invitations, and an accept already on its way is refused. Whoever still ends up on the team can leave it (see "Home page: your team was deactivated"). |
 | Numbers | 15 matches, as the team page lists them (the proposal says 14). Rating and Members are right-aligned as in every Daylight table; the website aligns them left. |
 | Red | As on the website and in the proposal; the rule covers it since the same day: see "Red for deactivate". |
@@ -527,3 +527,20 @@ Agreed with the user on its own, after `team-deactivate`.
 | Why | Deactivating cannot easily be undone: every member loses the team, and only an admin can bring it back with a new captain. The website and the proposal already draw "Deactivate" red, on the team page and on its confirmation. A red button for actions with serious consequences that are hard to undo is common practice, for example the [GOV.UK warning button](https://design-system.service.gov.uk/components/button/#warning-buttons). |
 | Not changed | Every other action stays tangerine or an ultramarine outline; a rating fall stays plum. |
 | Agreed | By the user on 2026-10-25. |
+
+## Deactivated team (2026-10-25)
+
+Agreed with the user on its own: `team-deactivated`, the page of a deactivated team, readable
+for everyone, as the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal
+draws it, seen by an admin.
+
+| Point | Decision |
+|---|---|
+| What | Night Shift, deactivated on 3 Aug by its captain then. The head shows the initials (no picture), "Deactivated", the last rating, and "not ranked"; an admin gets "Reactivate". A notice says what stays: the 6 matches, in the history and in other teams' ratings. About the team: status with date and by whom, founded, "none: deactivating removed all 5", the last rating "not ranked while deactivated", the last match. Then the team page's sections: statistics, an empty roster that says why, all 6 matches (no page links for one page), the rating line with every match under it, and the record against each opponent. |
+| Why readable | Match lists, season tables, and the record against opponents link to every team. A page that answers "not found" leaves dead ends and old results that cannot be checked. |
+| Breadcrumb | "Teams / Night Shift", without an "Inactive" level (the user). |
+| The deactivate page | Says so again: "The team disappears from the team list." and "Its page stays readable for everyone." |
+| Sections | As on the Daylight team page (rating with the folded list, record as on the website), not the proposal's panels. |
+| For the app | `TeamController::show` answers 404 for a deactivated team, for admins too; reactivating is its own page, "Reactivate a team", reached from the team list. "Reactivate" here waits for `team-reactivate`. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |

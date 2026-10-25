@@ -782,11 +782,11 @@ SORT_MORE = {'no': ', so a match entered late shows up on top, with the date it 
              'played': '; sort by number to see what was entered last.'}
 
 
-def sorted_matches(sort: str) -> list[dict]:
+def sorted_matches(sort: str, matches: list[dict] | None = None) -> list[dict]:
     """By number (the entry order) or by date played, ties by number (TeamFormService)."""
     column, direction = sort.split('-')
     key = (lambda m: m['id']) if column == 'no' else (lambda m: (m['played'], m['id']))
-    return sorted(d.TEAM_HISTORY, key=key, reverse=direction == 'desc')
+    return sorted(d.TEAM_HISTORY if matches is None else matches, key=key, reverse=direction == 'desc')
 
 
 def sort_head(column: str, label: str, cls: str, sort: str) -> str:
@@ -800,13 +800,14 @@ def sort_head(column: str, label: str, cls: str, sort: str) -> str:
     return f'<th scope="col" class="{cls}"{aria}><a class="sort" href="?sort={target}">{label}{arrow}</a></th>'
 
 
-def team_matches_block(sort: str = 'no-desc') -> str:
+def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None) -> str:
     """Recent matches (templates/pages/team/show.html.twig, from the data
     proposal): newest entry first, or sorted by date played; 10 per page; a
     late entry is tinted and says how late. On phones the change and the
     entry move under the result."""
+    matches = d.TEAM_HISTORY if matches is None else matches
     rows = ''
-    for m in sorted_matches(sort)[:TEAM_MATCHES_PER_PAGE]:
+    for m in sorted_matches(sort, matches)[:TEAM_MATCHES_PER_PAGE]:
         days = late_days(m)
         late = (f'<span class="late-tag">{icon("clock", "late-tag__icon")}Entered {days} days after the match</span>'
                 if days else '')
@@ -818,7 +819,10 @@ def team_matches_block(sort: str = 'no-desc') -> str:
   <td class="col-wide col-change">{match_change(m)}</td>
   <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{e(m["by"])}</a></span></td>
 </tr>'''
-    total = len(d.TEAM_HISTORY)
+    total = len(matches)
+    # One page needs no page links (components/pagination.html.twig).
+    pages = (f'<nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p><ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li><li><a class="pagination__link" href="?sort={sort}&amp;page=1" aria-current="page">1</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">2</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">Next</a></li></ul></nav>'
+             if total > TEAM_MATCHES_PER_PAGE else '')
     return f'''<section class="team-section" aria-labelledby="team-matches-title">
   <header class="section-head"><h2 class="section-head__title" id="team-matches-title">Recent matches ({total})</h2></header>
   <div class="table-wrap">
@@ -828,7 +832,7 @@ def team_matches_block(sort: str = 'no-desc') -> str:
     <tbody>{rows}</tbody>
   </table>
   </div>
-  <nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p><ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li><li><a class="pagination__link" href="?sort={sort}&amp;page=1" aria-current="page">1</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">2</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">Next</a></li></ul></nav>
+  {pages}
 </section>'''
 
 
@@ -845,13 +849,19 @@ def ledger_result(m: dict) -> str:
     return f'{word} {m["sides"][0][1]}:{m["sides"][1][1]} {"with" if outcome == "drawn" else "against"} {others[0]}'
 
 
-def team_rating_block() -> str:
+def team_rating_block(team: str | None = None, start: int | None = None,
+                      steps: list[tuple[str, int]] | None = None, matches: list[dict] | None = None) -> str:
     """Rating as the website shows it on the team page: the rating line of
     "Your team", then every match folded under it, most recently played
-    first, a late entry marked (components/team_ledger.html.twig)."""
+    first, a late entry marked (components/team_ledger.html.twig). Another
+    team passes its name, start rating, line, and matches."""
     y = d.YOUR_TEAM
+    team = y['team'] if team is None else team
+    start = y['start'] if start is None else start
+    steps = y['history'] if steps is None else steps
+    matches = d.TEAM_HISTORY if matches is None else matches
     rows = ''
-    for m in sorted(d.TEAM_HISTORY, key=lambda m: (m['played'], m['id']), reverse=True):
+    for m in sorted(matches, key=lambda m: (m['played'], m['id']), reverse=True):
         days = late_days(m)
         late = f'<span class="ledger__late">Entered {days} days after the match</span>' if days else ''
         if m['change'] is None:
@@ -866,11 +876,11 @@ def team_rating_block() -> str:
     return f'''<section class="team-section" aria-labelledby="team-rating-title">
   <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
   <div class="team-panel team-rating">
-    {rating_line_block(y["start"], y["history"], "rline-team")}
+    {rating_line_block(start, steps, "rline-team")}
     <details class="team-rating__details">
-      <summary>Every match with its rating change ({len(d.TEAM_HISTORY)})</summary>
+      <summary>Every match with its rating change ({len(matches)})</summary>
       <table class="ledger">
-        <caption class="ledger__caption">Every match of {e(y["team"])}, most recently played first</caption>
+        <caption class="ledger__caption">Every match of {e(team)}, most recently played first</caption>
         <thead><tr><th scope="col" class="ledger__date">Played</th><th scope="col">Match</th>
           <th scope="col" class="ledger__change">Change</th><th scope="col" class="ledger__after">Rating after</th></tr></thead>
         <tbody>{rows}</tbody>
@@ -880,11 +890,11 @@ def team_rating_block() -> str:
 </section>'''
 
 
-def team_opponents() -> tuple[list[dict], dict]:
+def team_opponents(matches: list[dict] | None = None) -> tuple[list[dict], dict]:
     """The record against each opponent over the official two-team matches,
     most matches first, then by name (TeamFormService::opponents())."""
     by_team: dict[str, dict] = {}
-    for m in sorted(d.TEAM_HISTORY, key=lambda m: (m['played'], m['id']), reverse=True):
+    for m in sorted(d.TEAM_HISTORY if matches is None else matches, key=lambda m: (m['played'], m['id']), reverse=True):
         if len(m['sides']) != 2 or m['change'] is None:
             continue
         name = m['sides'][1][0]
@@ -896,10 +906,11 @@ def team_opponents() -> tuple[list[dict], dict]:
     return records, totals
 
 
-def opponents_block() -> str:
+def opponents_block(team: str | None = None, matches: list[dict] | None = None) -> str:
     """Record against each opponent as the website shows it; on phones the
     Matches and Last columns go."""
-    records, totals = team_opponents()
+    team = d.YOUR_TEAM['team'] if team is None else team
+    records, totals = team_opponents(matches)
 
     def numbers(r: dict) -> str:
         direction = 'up' if r['change'] > 0 else 'down' if r['change'] < 0 else 'zero'
@@ -919,7 +930,7 @@ def opponents_block() -> str:
   <p class="team-opponents__lede">Official two-team matches, the same as in the statistics.</p>
   <div class="table-wrap team-opponents__box">
   <table class="data-table team-opponents">
-    <caption class="visually-hidden">Record of {e(d.YOUR_TEAM["team"])} against each opponent, official two-team matches</caption>
+    <caption class="visually-hidden">Record of {e(team)} against each opponent, official two-team matches</caption>
     <thead><tr><th scope="col">Opponent</th><th scope="col" class="team-opponents__num"><abbr title="Won">W</abbr></th>
       <th scope="col" class="team-opponents__num"><abbr title="Drawn">D</abbr></th><th scope="col" class="team-opponents__num"><abbr title="Lost">L</abbr></th>
       <th scope="col" class="team-opponents__num team-opponents__wide">Matches</th><th scope="col" class="team-opponents__num">Change</th>
@@ -1127,8 +1138,8 @@ def page_team_edit_error(s):
 
 def page_team_deactivate(s):
     """Deactivating the team as its captain: the website's table of the team
-    (Name, Rating, Members) above the proposal's consequences. Only sentences
-    that hold on the website: no list of inactive teams, no readable page."""
+    (Name, Rating, Members) above the proposal's consequences. No list of
+    inactive teams yet; the page stays readable (team-deactivated)."""
     y, t = d.YOUR_TEAM, d.TEAM_PAGE
     team, captain = y['team'], t['captain']
     rating = next(r for n, r, *_ in d.TEAMS if n == team)
@@ -1150,12 +1161,12 @@ def page_team_deactivate(s):
   <ul class="confirm__list">
     <li>All {len(members)} members leave the team: {", ".join(e(m) for m in members)}. Each can join or found another team.</li>
     <li>{e(captain)} is no longer captain.</li>
-    <li>The team disappears from the team list, and its page can no longer be opened.</li>
+    <li>The team disappears from the team list.</li>
     <li>Its {len(d.TEAM_HISTORY)} matches stay in the history, and every rating stays as it is.</li>
     <li>The pending invitation to {e(invited)} can no longer be accepted.</li>
     <li>Only an admin can reactivate it, with a new captain.</li>
   </ul>
-  <p class="confirm__why">A team with matches is deactivated, not deleted, so that results and ratings stay correct.</p>
+  <p class="confirm__why">A team with matches is deactivated, not deleted, so that results and ratings stay correct. Its page stays readable for everyone.</p>
   <form class="form-actions" action="#" method="post">
     <button class="btn btn--danger" type="submit">Deactivate {e(team)}</button>
     <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
@@ -1163,6 +1174,59 @@ def page_team_deactivate(s):
 </section>
 </div>'''
     return page(s, 'team-deactivate.html', f'Deactivate {team}', body, active='teams', persona=captain)
+
+
+def page_team_deactivated(s):
+    """The page of a deactivated team, readable for everyone, as the data
+    proposal draws it, seen by an admin: the team page's sections without
+    members, a notice of what stays, and Reactivate. No "Inactive" level in
+    the breadcrumb (the user, 2026-10-25)."""
+    n, matches = d.NIGHT_SHIFT, d.NIGHT_SHIFT_HISTORY
+    team = n['team']
+    by_played = sorted(matches, key=lambda m: (m['played'], m['id']))
+    last = by_played[-1]
+    won, drawn, lost = (sum(1 for m in matches if team_outcome(m) == o) for o in ('won', 'drawn', 'lost'))
+    steps = [(f'{parse_iso(m["played"]).day} {parse_iso(m["played"]):%b %Y}', m['after']) for m in by_played if m['change'] is not None]
+    deactivated = '<span class="tag tag--quiet">Deactivated</span>'
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(team)}</span></li></ol></nav>
+<header class="page-head team-head">
+  <div class="team-head__id">
+    <span class="team-avatar team-avatar--large" aria-hidden="true">{e(n["initials"])}</span>
+    <div><h1 class="page-head__title">{e(team)}</h1>
+      <p class="team-head__meta">{deactivated} {large_rating(last["after"])} <span>· not ranked</span></p></div>
+  </div>
+  <div class="page-head__actions"><a class="btn btn--primary" href="#reactivate">Reactivate</a></div>
+</header>
+<div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">This team is deactivated</p><p>Its {len(matches)} matches stay in the history and in other teams’ ratings. It is not ranked and has no members. An admin can reactivate it with a new captain.</p></div></div>
+<div class="team-cols">
+  <section aria-labelledby="team-about-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-about-title">About the team</h2></header>
+    <div class="team-panel">
+      <dl class="datalist">
+        <div class="datalist__item"><dt>Status</dt><dd>{deactivated} on <time datetime="{n["deactivated"][1]}">{n["deactivated"][0]}</time>, by <a href="#u">{e(n["by"])}</a>, its captain then</dd></div>
+        <div class="datalist__item"><dt>Founded</dt><dd>{date_tag(n["founded"])}</dd></div>
+        <div class="datalist__item"><dt>Members</dt><dd><span class="no-value">none</span>: deactivating removed all {n["members_before"]}</dd></div>
+        <div class="datalist__item"><dt>Last rating</dt><dd>{rating_with_rank(last["after"])} <span class="muted">not ranked while deactivated</span></dd></div>
+        <div class="datalist__item"><dt>Last match</dt><dd>{when(last["played"], "short")} <span class="ago">{ago(last["played"])}</span></dd></div>
+      </dl>
+    </div>
+  </section>
+  <div class="team-side">
+  <section aria-labelledby="team-stats-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
+    <div class="team-stats">{record_block(won, drawn, lost)}</div>
+  </section>
+  </div>
+</div>
+<section class="team-roster" aria-labelledby="team-roster-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-roster-title">Roster</h2></header>
+  <div class="team-panel"><p class="empty">No members. Deactivating a team removes everyone from it, the captain too; they can join or found other teams.</p></div>
+</section>
+{team_matches_block(matches=matches)}
+{team_rating_block(team, n["start"], steps, matches)}
+{opponents_block(team, matches)}'''
+    return page(s, 'team-deactivated.html', team, body, active='teams', persona='admin')
 
 
 def page_team_visitor(s):
@@ -1795,9 +1859,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

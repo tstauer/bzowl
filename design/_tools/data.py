@@ -225,6 +225,29 @@ PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.p
 # 2 drawn, 3 lost; the rating line) and the match list (#15, #20, #21).
 # Numbers follow the entry order: #6 was played on 9 Aug and entered
 # 12 days later, so it sits above matches played after it. 30 minutes each.
+# A deactivated team, from the data proposal: it has matches, so it was
+# deactivated, not deleted; deactivating removed its 5 members, the captain
+# too. Entered as the proposal enters them: 12 to 52 minutes after the end.
+NIGHT_SHIFT = {
+    'team': 'Night Shift', 'initials': 'NS', 'founded': '2 Apr 2024',
+    'deactivated': ('3 Aug', '2026-08-03T20:12Z'), 'by': 'Łukasz.W', 'members_before': 5,
+    'start': 1200,
+}
+NIGHT_SHIFT_HISTORY = [
+    {'id': 385, 'played': '2026-04-05T19:00Z', 'entered': '2026-04-05T20:12Z', 'by': 'kbatz',
+     'sides': [('Night Shift', 3), ('Koelpin-Batz', 1)], 'change': 14, 'after': 1214},
+    {'id': 389, 'played': '2026-04-19T19:00Z', 'entered': '2026-04-19T19:59Z', 'by': 'jhand',
+     'sides': [('Night Shift', 1), ('Johnston-Hand', 4)], 'change': -13, 'after': 1201},
+    {'id': 392, 'played': '2026-05-03T19:00Z', 'entered': '2026-05-03T20:20Z', 'by': 'Łukasz.W',
+     'sides': [('Night Shift', 2), ('Runte-Fadel', 2)], 'change': -1, 'after': 1200},
+    {'id': 395, 'played': '2026-05-24T19:00Z', 'entered': '2026-05-24T20:00Z', 'by': 'randi.borer',
+     'sides': [('Night Shift', 0), ('Halvorson-Gulgowski', 3)], 'change': -15, 'after': 1185},
+    {'id': 399, 'played': '2026-06-14T19:00Z', 'entered': '2026-06-14T19:47Z', 'by': 'referee',
+     'sides': [('Night Shift', 4), ('Win Team B', 2)], 'change': 12, 'after': 1197},
+    {'id': 404, 'played': '2026-07-12T19:00Z', 'entered': '2026-07-12T20:22Z', 'by': 'Łukasz.W',
+     'sides': [('Night Shift', 1), ('Kub-Rempel', 2)], 'change': -10, 'after': 1187},
+]
+
 TEAM_HISTORY = [
     {'id': 1, 'played': '2026-08-02T19:00Z', 'entered': '2026-08-02T19:41Z', 'by': 'referee',
      'sides': [('Treutel-Olson', 2), ('Halvorson-Gulgowski', 4)], 'change': -12, 'after': 1188},

@@ -803,8 +803,8 @@ class TeamDeactivateTest(unittest.TestCase):
     def test_the_captain_loses_the_role(self):
         self.assertEqual(self.consequences()[1], 'candido.herzog is no longer captain.')
 
-    def test_the_team_leaves_the_list_and_its_page_closes(self):
-        self.assertEqual(self.consequences()[2], 'The team disappears from the team list, and its page can no longer be opened.')
+    def test_the_team_leaves_the_list(self):
+        self.assertEqual(self.consequences()[2], 'The team disappears from the team list.')
 
     def test_matches_and_ratings_stay_as_many_as_the_team_page_lists(self):
         count = len(build.d.TEAM_HISTORY)
@@ -816,14 +816,13 @@ class TeamDeactivateTest(unittest.TestCase):
     def test_only_an_admin_can_reactivate(self):
         self.assertEqual(self.consequences()[5:], ['Only an admin can reactivate it, with a new captain.'])
 
-    def test_no_sentence_promises_a_list_or_page_the_website_lacks(self):
-        text = self.page().find('main').text()
-        self.assertNotIn('inactive teams', text)
-        self.assertNotIn('readable', text)
+    def test_no_sentence_promises_a_list_of_inactive_teams(self):
+        self.assertNotIn('inactive teams', self.page().find('main').text())
 
-    def test_note_says_why_it_is_not_deleted(self):
+    def test_note_says_why_it_is_not_deleted_and_that_its_page_stays(self):
         self.assertEqual(self.page().find(cls='confirm__why').text(),
-                         'A team with matches is deactivated, not deleted, so that results and ratings stay correct.')
+                         'A team with matches is deactivated, not deleted, so that results and ratings stay correct. '
+                         'Its page stays readable for everyone.')
 
     def test_deactivate_is_red_and_names_the_team(self):
         button = self.page().find('section', 'confirm').find('button')
@@ -878,6 +877,112 @@ class HomeTeamDeactivatedTest(unittest.TestCase):
     def test_no_row_in_latest_results_is_marked_as_yours(self):
         self.assertEqual(self.page().find_all(cls='is-your-team'), [])
         self.assertEqual(self.page().find_all(cls='your-team-label'), [])
+
+
+
+class TeamDeactivatedTest(unittest.TestCase):
+    """The page of a deactivated team, readable for everyone, seen by an
+    admin (team-deactivated), as the daylight-data-2 proposal draws it; the
+    user chose on 2026-10-25 to keep it readable and to leave "Inactive" out
+    of the breadcrumb. Its sections are the team page's."""
+
+    def page(self) -> Node:
+        return load('team-deactivated')
+
+    def section(self, title_id: str) -> Node:
+        return by_id(self.page(), title_id).parent.parent
+
+    def about(self) -> dict[str, str]:
+        items = self.section('team-about-title').find('dl', 'datalist').find_all('div', 'datalist__item')
+        return {i.find('dt').text(): i.find('dd').text() for i in items}
+
+    def test_breadcrumb_has_no_inactive_level(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Night Shift'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['teams.html'])
+
+    def test_title_is_the_team(self):
+        self.assertEqual(self.page().find('h1').text(), 'Night Shift')
+
+    def test_header_shows_the_admin(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'admin')
+
+    def test_without_a_picture_the_initials_stand_in(self):
+        self.assertEqual(self.page().find('header', 'team-head').find(cls='team-avatar').text(), 'NS')
+
+    def test_head_says_deactivated_and_not_ranked(self):
+        meta = self.page().find(cls='team-head__meta')
+        self.assertEqual(meta.text(), 'Deactivated 1187 · not ranked')
+        self.assertIsNotNone(meta.find(cls='rating--large'))
+
+    def test_an_admin_may_reactivate(self):
+        actions = self.page().find('header', 'team-head').find(cls='page-head__actions')
+        kinds = [(next(c for c in b.classes if c.startswith('btn--')), b.text()) for b in actions.find_all(cls='btn')]
+        self.assertEqual(kinds, [('btn--primary', 'Reactivate')])
+
+    def test_a_notice_says_what_stays(self):
+        notice = self.page().find(cls='alert--info')
+        self.assertEqual(notice.find(cls='alert__title').text(), 'This team is deactivated')
+        self.assertEqual(notice.find(cls='alert__body').find_all('p')[1].text(),
+                         'Its 6 matches stay in the history and in other teams’ ratings. It is not ranked and has no members. '
+                         'An admin can reactivate it with a new captain.')
+
+    def test_about_holds_the_facts_of_a_deactivated_team(self):
+        self.assertEqual(list(self.about()), ['Status', 'Founded', 'Members', 'Last rating', 'Last match'])
+
+    def test_status_says_when_and_by_whom(self):
+        self.assertEqual(self.about()['Status'], 'Deactivated on 3 Aug, by Łukasz.W, its captain then')
+
+    def test_founded(self):
+        self.assertEqual(self.about()['Founded'], '2 Apr 2024')
+
+    def test_members_says_deactivating_removed_them(self):
+        self.assertEqual(self.about()['Members'], 'none: deactivating removed all 5')
+
+    def test_last_rating_is_not_ranked(self):
+        self.assertEqual(self.about()['Last rating'], '1187 not ranked while deactivated')
+
+    def test_last_match_with_its_age(self):
+        self.assertEqual(self.about()['Last match'], '12 Jul 3 months ago')
+
+    def test_statistics_count_the_record(self):
+        stats = self.section('team-stats-title').find('dl', 'stats')
+        self.assertEqual([i.find('dd').find(cls='stats__count').text() if i.find(cls='stats__count') else i.find('dd').text()
+                          for i in stats.find_all('div', 'stats__item')], ['2', '1', '3', '6'])
+
+    def test_roster_says_why_it_is_empty(self):
+        roster = self.section('team-roster-title')
+        self.assertEqual(by_id(self.page(), 'team-roster-title').text(), 'Roster')
+        self.assertIsNone(roster.find('table'))
+        self.assertEqual(roster.find('p', 'empty').text(),
+                         'No members. Deactivating a team removes everyone from it, the captain too; they can join or found other teams.')
+
+    def test_matches_list_all_six_newest_entry_first(self):
+        rows = self.section('team-matches-title').find('tbody').find_all('tr')
+        self.assertEqual(by_id(self.page(), 'team-matches-title').text(), 'Recent matches (6)')
+        self.assertEqual([r.attrs['data-match'] for r in rows], ['404', '399', '395', '392', '389', '385'])
+
+    def test_six_matches_need_no_pages(self):
+        self.assertIsNone(self.section('team-matches-title').find('nav', 'pagination'))
+
+    def test_the_rating_line_ends_at_the_last_rating(self):
+        summary = self.section('team-rating-title').find(cls='rline__summary').text()
+        self.assertEqual(summary, 'From 1200 at the start to 1187 now (−13) over 6 rated matches; the lowest was 1185.')
+
+    def test_every_match_with_its_rating_change(self):
+        details = self.section('team-rating-title').find('details')
+        self.assertEqual(details.find('summary').text(), 'Every match with its rating change (6)')
+        self.assertEqual(len(details.find('tbody').find_all('tr')), 6)
+
+    def test_record_against_six_opponents(self):
+        foot = self.section('team-opponents-title').find('tfoot')
+        self.assertEqual([c.text() for c in foot.find('tr').children if isinstance(c, Node)][:5], ['6 opponents', '2', '1', '3', '6'])
+
+    def test_nothing_of_a_team_with_members(self):
+        main = self.page().find('main')
+        self.assertIsNone(by_id(self.page(), 'team-invitations-title'))
+        self.assertNotIn('Captain', [dt.text() for dt in main.find_all('dt')])
+        self.assertNotIn('Joining', [dt.text() for dt in main.find_all('dt')])
 
 
 if __name__ == '__main__':
