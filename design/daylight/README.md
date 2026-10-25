@@ -297,3 +297,17 @@ agreed with the user on its own.
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team page: About the team (2026-10-25)
+
+Taken over from [`design/proposals/daylight-data-2`](../proposals/daylight-data-2/README.md),
+agreed with the user on its own.
+
+| Point | Decision |
+|---|---|
+| What | "About the team" lists, label beside value: Captain (with the uploaded picture), Founded, Members, Joining ("Invite only: players join when the captain invites them"), Rating with rank image and "rank 1 of 16", Activity with how it is counted, Last match with its age ("27 Sep 2 h ago"). Below a line, the team's description with its formatting (bold, headings, a list). |
+| As in the proposal | Markup, texts, and look; the rating number is bold here. The top row splits 7 : 5, so About is wider than Statistics and the invitations; the record pie still stands beside its numbers there. |
+| Data | This mockup keeps its own founding date (12 Mar 2019) and activity (4.20); the description is the proposal's. |
+| Heading | Above the box, like the other sections on this page and on the home page. The user chose this on 2026-10-25 over the proposal's heading inside the box: one pattern on every page, the headings form the page's outline at its left edge, and the box stays a plain surface. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

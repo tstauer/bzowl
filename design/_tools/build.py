@@ -738,24 +738,30 @@ def roster_block(viewer: str | None) -> str:
 
 
 def page_team(s):
-    """The team page (templates/pages/team/show.html.twig), head, About, and
-    Statistics with the record pie; roster, matches, rating line, and
-    opponents are left out here."""
+    """The team page (templates/pages/team/show.html.twig), seen by the member
+    "player": head, About the team, Statistics with the record pie, pending
+    invitations, and the roster; matches, rating line, and opponents are
+    left out here."""
     y, t = d.YOUR_TEAM, d.TEAM_PAGE
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(y["team"])}</span></li></ol></nav>
 {page_head(e(y["team"]), lede=f'{rating_with_rank(y["rating"])} · rank {y["rank"]} of {ranked} · {t["members"]} members')}
-<div class="home-cols home-cols--two">
+<div class="team-cols">
   <section aria-labelledby="team-about-title">
-    <header class="section-head"><h2 class="section-head__title" id="team-about-title">About</h2></header>
-    <dl class="facts">
-      <div class="facts__item"><dt>Captain</dt><dd><a href="players.html">{e(t["captain"])}</a></dd></div>
-      <div class="facts__item"><dt>Founded</dt><dd>{t["founded"]}</dd></div>
-      <div class="facts__item"><dt>Joining</dt><dd>{t["joining"]}</dd></div>
-      <div class="facts__item"><dt>Activity</dt><dd class="num">{t["activity"]:.2f}</dd></div>
-      <div class="facts__item"><dt>Last match</dt><dd>{t["last_match"]}</dd></div>
-    </dl>
+    <header class="section-head"><h2 class="section-head__title" id="team-about-title">About the team</h2></header>
+    <div class="team-panel">
+      <dl class="datalist">
+        <div class="datalist__item"><dt>Captain</dt><dd><span class="player-cell">{avatar_with_picture(t["captain"])}<a href="#u">{e(t["captain"])}</a></span></dd></div>
+        <div class="datalist__item"><dt>Founded</dt><dd>{date_tag(t["founded"])}</dd></div>
+        <div class="datalist__item"><dt>Members</dt><dd>{t["members"]}</dd></div>
+        <div class="datalist__item"><dt>Joining</dt><dd>{e(t["joining"])}</dd></div>
+        <div class="datalist__item"><dt>Rating</dt><dd>{rating_with_rank(y["rating"])} <span class="muted">rank {y["rank"]} of {ranked}</span></dd></div>
+        <div class="datalist__item"><dt>Activity</dt><dd><span class="num">{t["activity"]:.2f}</span> <span class="muted">match minutes in the last 45 days, divided by 15</span></dd></div>
+        <div class="datalist__item"><dt>Last match</dt><dd><time datetime="{t["last_match"][1]}">{t["last_match"][0]}</time> <span class="ago">{ago(t["last_match"][1])}</span></dd></div>
+      </dl>
+      <div class="user-content description">{t["description"]}</div>
+    </div>
   </section>
   <div class="team-side">
   <section aria-labelledby="team-stats-title">

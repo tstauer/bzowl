@@ -177,8 +177,17 @@ RATING_LINE_SAMPLES = [
 # record as "Your team", plus the facts of the About card.
 TEAM_PAGE = {
     'captain': 'candido.herzog', 'founded': '12 Mar 2019', 'members': 8,
-    'joining': 'By invitation', 'activity': 4.20, 'last_match': '27 Sep',
+    'joining': 'Invite only: players join when the captain invites them',
+    'activity': 4.20, 'last_match': ('27 Sep', '2026-09-27T18:00Z'),
     'not_counted': '27 Sep, 3 teams',
+    # The description as the app stores it after Markdown and the sanitizer
+    # (from the data proposal).
+    'description': (
+        '<p>Capture the flag since 2019, mostly on League 1. <strong>Summer cup winners 2026.</strong></p>'
+        '<h3>Practice</h3><p>Wednesdays from 19:00 UTC on the Practice server. Guests are welcome, no need to ask.</p>'
+        '<h3>Joining</h3><p>We play invite only. Write to candido.herzog with:</p>'
+        '<ul><li>your time zone</li><li>the evenings you can play</li></ul>'
+    ),
 }
 
 # The roster of Treutel-Olson, captain first (from the data proposal, with

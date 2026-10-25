@@ -154,7 +154,7 @@ class TeamInvitationsTest(unittest.TestCase):
 
     def test_invitations_come_after_statistics_and_before_the_roster(self):
         titles = [h.text() for h in load('team').find('main').find_all('h2')]
-        self.assertEqual(titles, ['About', 'Statistics', 'Pending invitations', 'Roster (8)'])
+        self.assertEqual(titles, ['About the team', 'Statistics', 'Pending invitations', 'Roster (8)'])
 
     def test_invitations_share_the_column_with_statistics(self):
         side = load('team').find(cls='team-side')
@@ -171,6 +171,52 @@ class TeamInvitationsTest(unittest.TestCase):
 
     def test_a_member_sees_no_revoke(self):
         self.assertEqual(self.box().find_all(cls='btn'), [])
+
+
+class TeamAboutTest(unittest.TestCase):
+    """"About the team" on the team page, taken over from daylight-data-2
+    (2026-10-25), with this mockup's founding date and activity."""
+
+    def facts(self) -> dict[str, Node]:
+        dl = load('team').find('dl', 'datalist')
+        return {i.find('dt').text(): i.find('dd') for i in dl.find_all(cls='datalist__item')}
+
+    def test_heading_says_about_the_team(self):
+        self.assertEqual(load('team').find('main').find('h2').text(), 'About the team')
+
+    def test_facts_follow_the_proposals_order(self):
+        self.assertEqual(list(self.facts()), ['Captain', 'Founded', 'Members', 'Joining', 'Rating', 'Activity', 'Last match'])
+
+    def test_captain_shows_the_uploaded_picture(self):
+        captain = self.facts()['Captain']
+        self.assertEqual(captain.find('a').text(), 'candido.herzog')
+        self.assertEqual(captain.find('img').attrs['src'], '../img/demo/candido-herzog.png')
+
+    def test_founded_keeps_this_mockups_date(self):
+        self.assertEqual(self.facts()['Founded'].text(), '12 Mar 2019')
+
+    def test_members_counts_the_roster(self):
+        self.assertEqual(self.facts()['Members'].text(), '8')
+
+    def test_joining_says_how_players_join(self):
+        self.assertEqual(self.facts()['Joining'].text(), 'Invite only: players join when the captain invites them')
+
+    def test_rating_shows_the_rank_image_and_the_place(self):
+        rating = self.facts()['Rating']
+        self.assertEqual(rating.text(), '1260 rank 1 of 16')
+        self.assertIsNotNone(rating.find(cls='rank'))
+
+    def test_activity_explains_how_it_is_counted(self):
+        self.assertEqual(self.facts()['Activity'].text(), '4.20 match minutes in the last 45 days, divided by 15')
+
+    def test_last_match_adds_its_age(self):
+        self.assertEqual(self.facts()['Last match'].text(), '27 Sep 2 h ago')
+
+    def test_description_shows_the_teams_formatted_text(self):
+        text = load('team').find(cls='description')
+        self.assertEqual([h.text() for h in text.find_all('h3')], ['Practice', 'Joining'])
+        self.assertEqual([li.text() for li in text.find_all('li')], ['your time zone', 'the evenings you can play'])
+        self.assertEqual(text.find('strong').text(), 'Summer cup winners 2026.')
 
 
 if __name__ == '__main__':

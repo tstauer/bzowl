@@ -658,3 +658,12 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .team-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
 .person__name { font-weight: 700; }
 .person__also { font-size: var(--text-sm); color: var(--c-muted); }
+
+/* ---- About the team (from daylight-data-2, 2026-10-25) ------------------- */
+.datalist dt { font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); }
+.datalist .avatar { --avatar: 1.75rem; font-size: 0.85rem; }
+.description { border-block-start: 1px solid var(--c-line); }
+.description h3 { font-size: 1.05rem; margin-block-start: 1.1em; }
+.description strong { font-weight: 800; }
+.ago { color: var(--c-muted); }
+.datalist .rating__num { font-weight: 700; }
