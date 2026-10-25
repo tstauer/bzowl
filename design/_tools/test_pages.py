@@ -599,5 +599,42 @@ class TeamAdminTest(unittest.TestCase):
         self.assertEqual([h.text() for h in self.page().find('main').find_all('h2')], member)
 
 
+class TeamSortedTest(unittest.TestCase):
+    """The member's team page after a click on "Played" (team-sorted), with
+    the proposal's line above the list (the user, 2026-10-25)."""
+
+    def table(self) -> Node:
+        return load('team-sorted').find('table', 'matches-table')
+
+    def heads(self) -> dict[str, Node]:
+        return {th.attrs.get('class'): th for th in self.table().find('thead').find_all('th')}
+
+    def test_most_recently_played_comes_first(self):
+        rows = self.table().find('tbody').find_all('tr')
+        self.assertEqual([int(r.attrs['data-match']) for r in rows], [21, 20, 15, 12, 11, 10, 9, 8, 7, 5])
+
+    def test_the_line_says_the_order_it_shows(self):
+        self.assertEqual(self.table().find('caption').text(),
+                         'Most recently played first. Numbers count up as matches are entered; sort by number to see what was entered last.')
+
+    def test_played_is_the_active_sort(self):
+        played = self.heads()['col-played']
+        self.assertEqual(played.attrs.get('aria-sort'), 'descending')
+        self.assertEqual(played.find('a').attrs.get('href'), '?sort=played-asc')
+
+    def test_number_sorts_by_entry_again(self):
+        number = self.heads()['col-no']
+        self.assertIsNone(number.attrs.get('aria-sort'))
+        self.assertEqual(number.find('a').attrs.get('href'), '?sort=no-desc')
+
+    def test_paging_keeps_the_order(self):
+        links = [a.attrs.get('href') for a in load('team-sorted').find(cls='pagination').find_all('a')]
+        self.assertTrue(all('sort=played-desc' in h for h in links), links)
+
+    def test_the_rest_is_the_members_page(self):
+        member = [h.text() for h in load('team').find('main').find_all('h2')]
+        self.assertEqual([h.text() for h in load('team-sorted').find('main').find_all('h2')], member)
+
+
 if __name__ == '__main__':
     unittest.main()

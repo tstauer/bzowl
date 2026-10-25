@@ -761,12 +761,38 @@ def match_result(m: dict) -> str:
             f'<span class="mt__against">{link} <a href="#team">{team_name(others[0])}</a></span>')
 
 
-def team_matches_block() -> str:
+# The line above the list says the order it shows (from the data proposal).
+SORT_WORDS = {'no-desc': 'Newest entry first', 'no-asc': 'Oldest entry first',
+              'played-desc': 'Most recently played first', 'played-asc': 'Earliest played first'}
+SORT_MORE = {'no': ', so a match entered late shows up on top, with the date it was played.',
+             'played': '; sort by number to see what was entered last.'}
+
+
+def sorted_matches(sort: str) -> list[dict]:
+    """By number (the entry order) or by date played, ties by number (TeamFormService)."""
+    column, direction = sort.split('-')
+    key = (lambda m: m['id']) if column == 'no' else (lambda m: (m['played'], m['id']))
+    return sorted(d.TEAM_HISTORY, key=key, reverse=direction == 'desc')
+
+
+def sort_head(column: str, label: str, cls: str, sort: str) -> str:
+    """A sortable heading is a link; the active one says its order with an
+    arrow and aria-sort, and a second click turns it round."""
+    current, direction = sort.split('-')
+    active = column == current
+    target = f'{column}-{"asc" if active and direction == "desc" else "desc"}'
+    arrow = icon('arrow-down' if direction == 'desc' else 'arrow-up', 'sort__icon') if active else ''
+    aria = f' aria-sort="{"descending" if direction == "desc" else "ascending"}"' if active else ''
+    return f'<th scope="col" class="{cls}"{aria}><a class="sort" href="?sort={target}">{label}{arrow}</a></th>'
+
+
+def team_matches_block(sort: str = 'no-desc') -> str:
     """Recent matches (templates/pages/team/show.html.twig, from the data
-    proposal): newest entry first, 10 per page; a late entry is tinted and
-    says how late. On phones the change and the entry move under the result."""
+    proposal): newest entry first, or sorted by date played; 10 per page; a
+    late entry is tinted and says how late. On phones the change and the
+    entry move under the result."""
     rows = ''
-    for m in sorted(d.TEAM_HISTORY, key=lambda m: m['id'], reverse=True)[:TEAM_MATCHES_PER_PAGE]:
+    for m in sorted_matches(sort)[:TEAM_MATCHES_PER_PAGE]:
         days = late_days(m)
         late = (f'<span class="late-tag">{icon("clock", "late-tag__icon")}Entered {days} days after the match</span>'
                 if days else '')
@@ -783,12 +809,12 @@ def team_matches_block() -> str:
   <header class="section-head"><h2 class="section-head__title" id="team-matches-title">Recent matches ({total})</h2></header>
   <div class="table-wrap">
   <table class="data-table matches-table">
-    <caption class="matches-table__caption"><strong>Newest entry first.</strong> Numbers count up as matches are entered, so a match entered late shows up on top, with the date it was played.</caption>
-    <thead><tr><th scope="col" class="col-no" aria-sort="descending"><a class="sort" href="?sort=no-asc">No.{icon("arrow-down", "sort__icon")}</a></th><th scope="col" class="col-played"><a class="sort" href="?sort=played-desc">Played</a></th><th scope="col">Match</th><th scope="col" class="col-wide col-change">Rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
+    <caption class="matches-table__caption"><strong>{SORT_WORDS[sort]}.</strong> Numbers count up as matches are entered{SORT_MORE[sort.split("-")[0]]}</caption>
+    <thead><tr>{sort_head("no", "No.", "col-no", sort)}{sort_head("played", "Played", "col-played", sort)}<th scope="col">Match</th><th scope="col" class="col-wide col-change">Rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
   </div>
-  <nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p><ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li><li><a class="pagination__link" href="?sort=no-desc&amp;page=1" aria-current="page">1</a></li><li><a class="pagination__link" href="?sort=no-desc&amp;page=2">2</a></li><li><a class="pagination__link" href="?sort=no-desc&amp;page=2">Next</a></li></ul></nav>
+  <nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p><ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li><li><a class="pagination__link" href="?sort={sort}&amp;page=1" aria-current="page">1</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">2</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">Next</a></li></ul></nav>
 </section>'''
 
 
@@ -961,7 +987,7 @@ def remove_cell(name: str) -> str:
     return f'<td class="col-action">{link}</td>'
 
 
-def page_team(s, *, filename: str = 'team.html', viewer: str = 'member'):
+def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: str = 'no-desc'):
     """The team page (templates/pages/team/show.html.twig): head, About the
     team, Statistics with the record pie, pending invitations, the roster,
     recent matches, the rating, and the record against each opponent.
@@ -1009,7 +1035,7 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member'):
   </div>
 </div>
 {roster_block(v["persona"], manage=v["manage"])}
-{team_matches_block()}
+{team_matches_block(sort)}
 {team_rating_block()}
 {opponents_block()}'''
     return page(s, filename, y['team'], body, active='teams', persona=v['persona'])
@@ -1025,6 +1051,11 @@ def page_team_captain(s):
 
 def page_team_admin(s):
     return page_team(s, filename='team-admin.html', viewer='admin')
+
+
+def page_team_sorted(s):
+    """The member's page after a click on "Played"."""
+    return page_team(s, filename='team-sorted.html', sort='played-desc')
 
 
 def country(code: str) -> str:
@@ -1640,9 +1671,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

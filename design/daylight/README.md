@@ -322,7 +322,7 @@ agreed with the user on its own.
 | Phones | Rating and Entered hide; the change and "entered … by …" move under the result, and the played time wraps after the date. |
 | As in the proposal | Markup, texts, and look; the late tint and tag use Daylight's warning colours, the values the proposal names as tokens. Team names in the list only keep a hyphen together ("Leffler-Stark"), so long names wrap and the table fits a phone. |
 | Data | The team's 15 matches fit this mockup: 9 won, 2 drawn, 3 lost, and the rating line of the home page (`TEAM_HISTORY` in `_tools/data.py`, numbers in entry order, #15, #20, #21 as in the match list). Times read in UTC, as everywhere here. |
-| Not taken over | The page sorted by date played (`team-sorted`); the links are there. |
+| Sorted by date played | Taken over the same day: see "Team page: matches sorted by date played". |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` (the data adds up; the list's rows, late tag, sort heading, paging, phone line) |
 
@@ -436,6 +436,19 @@ proposal's invite form.
 | What | As the captain's view: "Edit", "Message the team", and "Deactivate" in the head, "Remove from team" for every member but the captain, "Revoke" on each invitation. The header shows `admin`, and nobody in the roster is marked "You". |
 | Not shown | On a team anyone may join, the website offers an admin without a team "Join team" as the main action; Treutel-Olson takes invitations only. |
 | Kept from the team page | The line under the name with the proposal's sizes, and the Rating section with the rating line. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Team page: matches sorted by date played (2026-10-25)
+
+Agreed with the user on its own: `team-sorted`, the member's team page after a click on
+"Played", from the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
+
+| Point | Decision |
+|---|---|
+| What | The list shows the most recently played match first (#21, #20, #15 … #5; the late #6 moves to page 2). "Played" is the active heading with its arrow and `aria-sort`, and a second click would turn it round; "No." is a link back to the entry order. Paging keeps the order. |
+| The line above the list | As in the proposal, it says the order it shows: "Most recently played first. Numbers count up as matches are entered; sort by number to see what was entered last." |
+| Not as on the website | The website keeps "Newest entry first …" when sorted by date played, which is wrong there: one to fix in the app. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
