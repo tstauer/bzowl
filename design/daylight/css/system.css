@@ -744,6 +744,5 @@ th[aria-sort] .sort { color: var(--c-ink); }
 
 /* ---- Teams: Active and Inactive tabs (from daylight-data-2, 2026-10-25) -- */
 .tab-lede { color: var(--c-muted); }
-.standings .is-deactivated th, .standings .is-deactivated td { color: var(--c-muted); }
 .standings--inactive td.col-rating { font-weight: 400; font-size: 1rem; }
 .standings--inactive .col-date .ago { display: block; font-size: 0.85rem; }

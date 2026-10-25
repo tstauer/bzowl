@@ -571,8 +571,23 @@ ranking for an "Inactive" tab, and deactivated teams stand there too, as the
 |---|---|
 | What | The team list has Daylight's folder tabs, "Active 16" and "Inactive 7". **Active** ranks the teams that played in the last 45 days, or were founded in them; Test User Team and TS User Team, which never played, move out, so the ranks close up (Abbott, Dach and Marquardt is 10th). **Inactive** lists the others by most recent match, never played last: last rating (not ranked), last match with its age or "none · founded …", members, and the status "Inactive" or "Deactivated" with the date. A deactivated team is muted and leads to its readable page. On phones the facts move under the name. Each tab has a line that says what it holds. |
 | Why | A rank without matches says nothing: two teams that never played stood at 6th. The user's review of the first round asked for active teams by default and inactive ones on request. Ranking lists elsewhere do the same, for example chess rating lists, which leave out players without a rated game for a year. Nothing is lost: a match makes a team active again. 45 days is the window the website already uses for activity. |
-| Deactivated teams | In the Inactive tab with a tag and the date, not behind a separate "Show deactivated teams" link, which is gone. |
+| Deactivated teams | In the Inactive tab with a tag and the date, not behind a separate "Show deactivated teams" link, which is gone. Revised the same day: see "Deactivated teams in their own list". |
 | Not taken over yet | The proposal's Active tab also has a "Last match" column, a "Your team" marker, and a "Not ranked yet" group for new teams; each is its own point. |
 | For the app | The website lists every team that is not deactivated in one table, and shows deactivated teams only to admins, on the reactivate page. It needs the last match per team and the 45-day window for the split. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Deactivated teams in their own list (2026-10-25)
+
+Agreed with the user after five players (captain, paused team, new player, admin, veteran)
+reviewed the tabs: deactivated teams leave the Inactive tab for a list of their own,
+`teams-deactivated`.
+
+| Point | Decision |
+|---|---|
+| Why | All five players found the Status column empty of meaning ("Inactive" on a tab called Inactive), and three said a deactivated team at the top makes a paused team look next in line to be deactivated. |
+| Inactive tab | Six teams ("Inactive 6"), without the Status column; on phones the line under the name drops the repeated "inactive ·". A link under the tab, "Deactivated teams (1)", leads to the new list. |
+| The new list | Breadcrumb "Teams / Deactivated teams", a lede (no members, not ranked, pages and ratings stay, only an admin reactivates from the team's page), then Team, Last rating, Last match, and the date it was deactivated. Each team leads to its readable page. |
+| Why a link | Admins still find the teams to reactivate, and a third tab would give something rare as much weight as Active and Inactive. One public page, the same for every viewer. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
