@@ -7,10 +7,15 @@ import { loginAs } from './helpers/auth';
 // Runs in WebKit too: Safari does not focus scroll boxes on its own.
 //
 // Active Team1 (fixture viewer1's team): on a 375 px phone its opponents
-// table and its match list are wider than their boxes.
+// table and its match list are wider than their boxes. Its roster fits,
+// because long callsigns wrap.
 
 const OPPONENTS = /^Record of Active Team1 against each opponent/;
 const MATCHES = /^Newest entry first/;
+
+// The longest callsign the league allows: 31 characters with no place to
+// wrap at (as in match_show.spec.ts). The fixture callsigns are random.
+const LONGEST_CALLSIGN = 'LongestCallsignWithThirtyOneChr';
 
 const openActiveTeam1 = async (page: Page): Promise<void> => {
     await page.goto('/teams');
@@ -132,7 +137,10 @@ test.describe('edge shadows on a phone', () => {
     test('a table that fits has none', async ({ page }) => {
         await openActiveTeam1(page);
         const roster = page.locator('section[aria-labelledby="team-roster-title"] .table-wrapper');
+        await roster.locator('tbody th a').evaluateAll((links, name) => links.forEach((link) => { link.textContent = name; }), LONGEST_CALLSIGN);
 
+        const overflow = await roster.evaluate((el) => el.scrollWidth - el.clientWidth);
+        expect(overflow, 'the roster fits, even with the longest callsign in every row').toBeLessThanOrEqual(1);
         await expect.poll(() => edges(roster)).toEqual({ start: '0', end: '0' });
     });
 });
