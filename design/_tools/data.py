@@ -34,6 +34,17 @@ TEAMS = [
     ('Koelpin-Batz', 1139, 5.20, 10, True),
 ]
 
+# The last match of each active team, from the data proposal (the Active
+# tab's "Last match"); every one lies within the 45 days before NOW_ISO.
+LAST_MATCH = {
+    'Treutel-Olson': '2026-09-27T18:00Z', 'Wilkinson, Swift and Fadel': '2026-09-24T19:00Z',
+    'Leffler-Stark': '2026-09-27T18:00Z', 'Corwin Ltd': '2026-09-27T18:00Z', 'Win Team A': '2026-09-12T19:00Z',
+    'Draw Team A': '2026-09-25T19:00Z', 'Draw Team B': '2026-09-25T19:00Z', 'Fun Team A': '2026-09-21T17:00Z',
+    'Fun Team B': '2026-09-21T17:00Z', 'Abbott, Dach and Marquardt': '2026-09-23T18:30Z',
+    'Kub-Rempel': '2026-09-19T19:00Z', 'Win Team B': '2026-09-14T20:00Z', 'Johnston-Hand': '2026-09-22T19:00Z',
+    'Runte-Fadel': '2026-09-18T19:00Z', 'Halvorson-Gulgowski': '2026-09-23T18:30Z', 'Koelpin-Batz': '2026-09-22T19:00Z',
+}
+
 # Rating tiers (proposal): thresholds relative to the configured default
 # rating, so a league that tunes elo.default_rating keeps sensible badges.
 # Tier 0 = no official match yet ("new"), never "worst".

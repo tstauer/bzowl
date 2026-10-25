@@ -1097,6 +1097,27 @@ class TeamsActiveTest(unittest.TestCase):
                                       'Teams that stopped playing are under Inactive, with their matches and last rating.')
         self.assertEqual(lede.find('a').attrs['href'], 'teams-inactive.html')
 
+    def test_columns_include_the_last_match(self):
+        heads = [th.text() for th in self.page().find('main').find('table', 'standings').find('thead').find_all('th')]
+        self.assertEqual(heads, ['#', 'Team', 'Rating', 'Activity', 'Last match', 'Members'])
+
+    def test_last_match_with_its_age(self):
+        rows = team_rows(self.page())
+        self.assertEqual(rows['Treutel-Olson'].find('td', 'col-date').text(), '27 Sep 2 h ago')
+        self.assertEqual(rows['Win Team A'].find('td', 'col-date').text(), '12 Sep 15 days ago')
+
+    def test_on_phones_the_last_match_moves_under_the_name(self):
+        self.assertEqual(team_rows(self.page())['Treutel-Olson'].find(cls='row-meta').text(), '8 members · last match 27 Sep')
+
+    def test_every_active_team_played_in_the_last_45_days(self):
+        now = build.parse_iso(build.d.NOW_ISO)
+        for name in team_rows(self.page()):
+            with self.subTest(team=name):
+                self.assertLessEqual((now - build.parse_iso(build.d.LAST_MATCH[name])).days, 45)
+
+    def test_the_team_page_names_the_same_last_match(self):
+        self.assertEqual(build.d.TEAM_PAGE['last_match'][1], build.d.LAST_MATCH['Treutel-Olson'])
+
     def test_no_separate_link_to_deactivated_teams(self):
         self.assertNotIn('Show deactivated teams', self.page().find('main').text())
 

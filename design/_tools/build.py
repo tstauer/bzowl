@@ -741,14 +741,17 @@ def page_teams_deactivated(s):
 
 def page_teams(s):
     """The Active tab: teams with a match in the last 45 days (or founded in
-    them), ranked by rating; the others are under Inactive."""
+    them), ranked by rating, with the last match; the others are under
+    Inactive. On phones the last match moves under the name."""
     rows = []
     for rank, (name, rating, act, members, rated), tied in ranked_teams():
+        last = d.LAST_MATCH[name]
         rows.append(f'''<tr class="standings__row" data-tier="{d.tier_of(rating, rated)[0]}">
   <td class="col-rank">{rank_cell(rank, tied)}</td>
-  <th scope="row" class="col-team"><span class="team-cell">{'' if 'rank_images' in FEAT else tier_badge(rating, rated)}<span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{members} members · activity <span class="num">{act:.2f}</span></span></span></span></th>
+  <th scope="row" class="col-team"><span class="team-cell">{'' if 'rank_images' in FEAT else tier_badge(rating, rated)}<span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{members_label(members)} · last match {when(last, "short")}</span></span></span></th>
   <td class="col-num col-rating">{rating_with_rank(rating) if 'rank_images' in FEAT else rating}</td>
   <td class="col-num col-wide">{act:.2f}</td>
+  <td class="col-wide col-date">{last_match_cell(last, None)}</td>
   <td class="col-num col-wide">{members}</td>
 </tr>''')
     body = f'''
@@ -763,6 +766,7 @@ def page_teams(s):
     <th scope="col" class="col-team">Team</th>
     <th scope="col" class="col-num col-rating">Rating</th>
     <th scope="col" class="col-num col-wide">Activity</th>
+    <th scope="col" class="col-wide">Last match</th>
     <th scope="col" class="col-num col-wide">Members</th>
   </tr></thead>
   <tbody>

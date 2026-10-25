@@ -572,7 +572,7 @@ ranking for an "Inactive" tab, and deactivated teams stand there too, as the
 | What | The team list has Daylight's folder tabs, "Active 16" and "Inactive 7". **Active** ranks the teams that played in the last 45 days, or were founded in them; Test User Team and TS User Team, which never played, move out, so the ranks close up (Abbott, Dach and Marquardt is 10th). **Inactive** lists the others by most recent match, never played last: last rating (not ranked), last match with its age or "none · founded …", members, and the status "Inactive" or "Deactivated" with the date. A deactivated team is muted and leads to its readable page. On phones the facts move under the name. Each tab has a line that says what it holds. |
 | Why | A rank without matches says nothing: two teams that never played stood at 6th. The user's review of the first round asked for active teams by default and inactive ones on request. Ranking lists elsewhere do the same, for example chess rating lists, which leave out players without a rated game for a year. Nothing is lost: a match makes a team active again. 45 days is the window the website already uses for activity. |
 | Deactivated teams | In the Inactive tab with a tag and the date, not behind a separate "Show deactivated teams" link, which is gone. Revised the same day: see "Deactivated teams in their own list". |
-| Not taken over yet | The proposal's Active tab also has a "Last match" column, a "Your team" marker, and a "Not ranked yet" group for new teams; each is its own point. |
+| Not taken over yet | The proposal's Active tab also has a "Last match" column, a "Your team" marker, and a "Not ranked yet" group for new teams; each is its own point ("Last match" since the same day). |
 | For the app | The website lists every team that is not deactivated in one table, and shows deactivated teams only to admins, on the reactivate page. It needs the last match per team and the 45-day window for the split. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
@@ -603,3 +603,17 @@ Agreed with the user on its own, an idea of the admin in the player review.
 | Not on | `team-deactivate`: only the captain or an admin sees that confirmation, and it keeps its one red action without extra links. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Teams: the last match on the Active tab (2026-10-25)
+
+Agreed with the user on its own, the wish of all five players in the review, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it.
+
+| Point | Decision |
+|---|---|
+| What | A "Last match" column between Activity and Members: the date and, below it, its age ("27 Sep", "2 h ago"). On phones the line under the name says "8 members · last match 27 Sep" instead of the activity, which stays on wide screens. |
+| Why | Captains pick opponents by who plays now, and "2 h ago" says that better than "2.00"; a team also sees how close it is to the 45 days. The Inactive tab shows the last match the same way. |
+| Phones | With a long name the date can take a third line. |
+| For the app | The team list needs each team's last match. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py`, including that every active team played in the last 45 days and that the team page names the same last match. |
