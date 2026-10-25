@@ -116,6 +116,10 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 `AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam` and refuses
 an invitation of a deactivated team (see Business rules).
 
+`RevokeTeamInvitationMessageHandler` asks `TeamInvitationVoter` with
+`isGrantedForUser()` (see Voter rules), so the worker lets through exactly the people who
+see the Revoke button: the captain, members with the revoke permission, and admins.
+
 Every refusal of the four invitation handlers (for example not found, not for this player,
 no longer pending, or not allowed) throws `UnrecoverableMessageHandlingException`, so
 Messenger does not retry it.
@@ -195,6 +199,7 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - **TEAM_INVITATION_ACCEPT / DECLINE**: only the invited user can respond, the invitation must be
   pending, and its team must not be deactivated.
 - **TEAM_INVITATION_REVOKE**: team owner can always revoke; team members need TEAM_INVITATION_REVOKE permission. Invitation must be pending.
+  `RevokeTeamInvitationMessageHandler` asks this voter too, so the worker follows the same rule.
 - **Admins**: full bypass.
 
 ## Related files

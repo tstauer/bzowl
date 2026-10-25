@@ -100,6 +100,12 @@ A refusal that a retry cannot change throws Messenger's
 the message goes to the failed transport for the record. A plain `RuntimeException` is
 retried three times first.
 
+A worker has no logged-in user, so `isGranted()` cannot answer there. A handler that checks
+a permission asks the voter for the user in the message with
+`UserAuthorizationCheckerInterface::isGrantedForUser()` instead of repeating the voter's
+rule, so the website and the worker cannot disagree. `RevokeTeamInvitationMessageHandler`
+does this and puts the voter's reasons into the exception message.
+
 ## Domain Events
 
 Events live in `src/Event/` and represent completed domain actions:
@@ -109,7 +115,7 @@ Events live in `src/Event/` and represent completed domain actions:
 | `TeamInvitationCreatedEvent`       | A new invitation is created            |
 | `TeamInvitationAcceptedEvent`      | A user accepts a team invitation       |
 | `TeamInvitationDeclinedEvent`      | A user declines a team invitation      |
-| `TeamInvitationRevokedEvent`       | A team owner/member revokes invitation |
+| `TeamInvitationRevokedEvent`       | The captain, a member with the revoke permission, or an admin revokes an invitation |
 | `TeamInvitationWithdrawnEvent`     | An accept arrives after the team was deactivated |
 | `TeamDeactivatedEvent`             | A team was deactivated (from `TeamService`, not a handler) |
 

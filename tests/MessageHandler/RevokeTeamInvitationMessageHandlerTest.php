@@ -12,11 +12,15 @@ use App\Enum\PermissionEnum;
 use App\Event\TeamInvitationRevokedEvent;
 use App\Message\RevokeTeamInvitationMessage;
 use App\MessageHandler\RevokeTeamInvitationMessageHandler;
+use App\Security\TeamInvitationVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
+use Symfony\Component\Security\Core\Authorization\AuthorizationChecker;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class RevokeTeamInvitationMessageHandlerTest extends TestCase
@@ -25,7 +29,14 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
         EntityManagerInterface $entityManager,
         EventDispatcherInterface $eventDispatcher,
     ): RevokeTeamInvitationMessageHandler {
-        return new RevokeTeamInvitationMessageHandler($entityManager, $eventDispatcher);
+        // The real voter decides, as it does for the Revoke button, so these
+        // tests also show that the website and the worker agree.
+        $authorizationChecker = new AuthorizationChecker(
+            new TokenStorage(),
+            new AccessDecisionManager([new TeamInvitationVoter()]),
+        );
+
+        return new RevokeTeamInvitationMessageHandler($entityManager, $eventDispatcher, $authorizationChecker);
     }
 
     private static function makeUser(int $id): UserEntity
@@ -99,6 +110,24 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
         $captain = self::makeUser(1);
 
         $this->assertRevokedBy($captain, self::makePendingInvitation($captain));
+    }
+
+    public function testMemberWithRevokePermissionRevokes(): void
+    {
+        $invitation = self::makePendingInvitation(self::makeUser(1));
+        $member = self::join(self::makeUser(3), $invitation->team);
+        $member->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);
+
+        $this->assertRevokedBy($member, $invitation);
+    }
+
+    public function testAdminRevokes(): void
+    {
+        $invitation = self::makePendingInvitation(self::makeUser(1));
+        $admin = self::makeUser(4);
+        $admin->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+
+        $this->assertRevokedBy($admin, $invitation);
     }
 
     /**
