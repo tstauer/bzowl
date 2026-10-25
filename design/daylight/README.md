@@ -467,3 +467,16 @@ website has it today.
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team edit with an error (2026-10-25)
+
+Agreed with the user on its own: `team-edit-error`, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it.
+
+| Point | Decision |
+|---|---|
+| What | After saving a name another team has: a red summary on top, "1 problem needs your attention", with a link to the field ("Name: choose a name no other team has"); the field keeps the name typed, gets the red border, and says "“Leffler-Stark” is already a team. Choose another name." before its hint. The field points to both (`aria-invalid`, `aria-describedby`). |
+| Why | The Daylight rule for errors: the message at the field names the fix, a summary sits on top. |
+| For the app | The website does not check a team's name for duplicates, and writes other errors as a list under the field: no summary, no red border, not tied to the field. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

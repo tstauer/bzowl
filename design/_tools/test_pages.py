@@ -718,5 +718,41 @@ class TeamEditTest(unittest.TestCase):
         self.assertEqual(actions.find('a').attrs['href'], 'team-captain.html')
 
 
+class TeamEditErrorTest(unittest.TestCase):
+    """Team edit after saving a name another team has (team-edit-error), as
+    the proposal shows it: a summary on top, the message at the field."""
+
+    def page(self) -> Node:
+        return load('team-edit-error')
+
+    def test_summary_counts_the_problems(self):
+        summary = self.page().find(cls='alert--error')
+        self.assertEqual(summary.find(cls='alert__title').text(), '1 problem needs your attention')
+
+    def test_summary_links_to_the_field_with_the_fix(self):
+        link = self.page().find(cls='alert--error').find('a')
+        self.assertEqual((link.text(), link.attrs['href']), ('Name: choose a name no other team has', '#name'))
+
+    def test_the_field_keeps_the_name_typed(self):
+        self.assertEqual(by_id(self.page(), 'name').attrs.get('value'), 'Leffler-Stark')
+
+    def test_the_field_is_invalid_and_says_why(self):
+        name = by_id(self.page(), 'name')
+        self.assertEqual(name.attrs.get('aria-invalid'), 'true')
+        error_id = name.attrs['aria-describedby'].split()[0]
+        self.assertEqual(by_id(self.page(), error_id).text(), '“Leffler-Stark” is already a team. Choose another name.')
+        self.assertIn('has-error', name.parent.classes)
+
+    def test_the_hint_stays_described(self):
+        self.assertIn('name-hint', by_id(self.page(), 'name').attrs['aria-describedby'].split())
+
+    def test_the_rest_is_the_edit_form(self):
+        legends = [l.text() for l in self.page().find('form').find_all('legend')]
+        self.assertEqual(legends, ['Team', 'Joining', 'Picture', 'Description'])
+
+    def test_the_edit_form_without_errors_has_no_summary(self):
+        self.assertIsNone(load('team-edit').find(cls='alert--error'))
+
+
 if __name__ == '__main__':
     unittest.main()

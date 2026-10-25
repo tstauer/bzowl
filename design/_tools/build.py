@@ -1041,11 +1041,18 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
     return page(s, filename, y['team'], body, active='teams', persona=v['persona'])
 
 
-def page_team_edit(s):
+def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
     """Editing the team as its captain, as the data proposal draws it: Team,
     Joining, Picture, and Description with a preview rendered by the code
-    that saves it; no logo link; pictures stay on this site."""
+    that saves it; no logo link; pictures stay on this site. With error, the
+    name another team has: a summary on top, the message at the field."""
     t, y = d.TEAM_PAGE, d.YOUR_TEAM
+    name = 'Leffler-Stark' if error else y['team']
+    summary = (f'<div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
+               '<p class="alert__title">1 problem needs your attention</p>'
+               '<p><a href="#name">Name: choose a name no other team has</a></p></div></div>') if error else ''
+    name_error = (f'<p class="field__error" id="name-error">{icon("circle-alert", "field__error-icon")}'
+                  f'“{e(name)}” is already a team. Choose another name.</p>') if error else ''
     captain = t['captain']
     owners = ''.join(f'<option{" selected" if name == captain else ""}>{e(name)}</option>'
                      for name in sorted((r[0] for r in d.TEAM_ROSTER), key=str.lower))
@@ -1053,10 +1060,11 @@ def page_team_edit(s):
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><a href="team-captain.html">{e(y["team"])}</a></li><li><span aria-current="page">Edit</span></li></ol></nav>
 <header class="page-head"><h1 class="page-head__title">Edit {e(y["team"])}</h1></header>
 <form class="form team-form" action="#" novalidate>
+  {summary}
   <fieldset class="form-section">
     <legend class="form-section__legend">Team</legend>
-    <div class="field"><label class="field__label" for="name">Name</label>
-      <input class="input" id="name" maxlength="30" required value="{e(y["team"])}" aria-describedby="name-hint">
+    <div class="field{" has-error" if error else ""}"><label class="field__label" for="name">Name</label>
+      <input class="input" id="name" maxlength="30" required value="{e(name)}"{' aria-invalid="true" aria-describedby="name-error name-hint"' if error else ' aria-describedby="name-hint"'}>{name_error}
       <p class="field__hint" id="name-hint">Up to 30 characters. It appears in the table and in every result.</p></div>
     <div class="field"><label class="field__label" for="captain">Captain</label>
       <select class="select" id="captain" required aria-describedby="captain-hint">{owners}</select>
@@ -1096,7 +1104,11 @@ def page_team_edit(s):
     <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
   </div>
 </form>'''
-    return page(s, 'team-edit.html', f'Edit {y["team"]}', body, active='teams', persona=captain)
+    return page(s, filename, f'Edit {y["team"]}', body, active='teams', persona=captain)
+
+
+def page_team_edit_error(s):
+    return page_team_edit(s, filename='team-edit-error.html', error=True)
 
 
 def page_team_visitor(s):
@@ -1729,9 +1741,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
