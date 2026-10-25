@@ -65,6 +65,12 @@ final class TeamInvitationVoter extends Voter
             return false;
         }
 
+        if ($invitation->team->isDeactivated) {
+            $vote?->addReason('The team is deactivated.');
+
+            return false;
+        }
+
         return true;
     }
 

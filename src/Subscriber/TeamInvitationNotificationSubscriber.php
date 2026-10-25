@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Subscriber;
 
+use App\Entity\MessageEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Enum\DateStyleEnum;
 use App\Event\TeamInvitationAcceptedEvent;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Event\TeamInvitationDeclinedEvent;
+use App\Event\TeamInvitationWithdrawnEvent;
 use App\Service\DateTimeFormatter;
+use App\Service\MessageService;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
@@ -19,6 +22,7 @@ final readonly class TeamInvitationNotificationSubscriber
     public function __construct(
         private MailerInterface $mailer,
         private DateTimeFormatter $dateTimeFormatter,
+        private MessageService $messageService,
     ) {
     }
 
@@ -38,6 +42,25 @@ final readonly class TeamInvitationNotificationSubscriber
     public function onInvitationDeclined(TeamInvitationDeclinedEvent $event): void
     {
         // TODO: Notify team owner that invitation was declined
+    }
+
+    /**
+     * Tells the player why they did not join: the team was deactivated while
+     * they accepted. The inviter sends it, so the player can ask them.
+     */
+    #[AsEventListener]
+    public function onInvitationWithdrawn(TeamInvitationWithdrawnEvent $event): void
+    {
+        $team = $event->invitation->team;
+        $message = new MessageEntity();
+        $message->subject = sprintf('%s was deactivated', $team->name);
+        $message->content = sprintf(
+            '%s has been deactivated, so you could not join it. It no longer plays in the league. You can join another team or start your own.',
+            $team->name,
+        );
+        $message->addressedUsers->add($event->invitation->invitedUser);
+
+        $this->messageService->createMessage($event->invitation->inviter, $message);
     }
 
     private function sendInvitationEmail(TeamInvitationEntity $invitation): void

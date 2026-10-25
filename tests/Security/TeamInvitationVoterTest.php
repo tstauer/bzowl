@@ -95,10 +95,21 @@ class TeamInvitationVoterTest extends TestCase
 
         $team = new TeamEntity(new UserEntity());
 
+        // Its open invitations are deleted on deactivation; one that is left
+        // over (older data, a failed cleanup) must not lead onto the team.
+        $deactivatedTeam = new TeamEntity(new UserEntity());
+        $deactivatedTeam->isDeactivated = true;
+        $deactivatedTeam->owner = null;
+
         return [
             'anonymous denied' => [
                 null,
                 self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'invited user denied for an invitation of a deactivated team' => [
+                $invitedUser,
+                self::makePendingInvitation($invitedUser, $deactivatedTeam),
                 VoterInterface::ACCESS_DENIED,
             ],
             'invited user can accept pending invitation' => [
