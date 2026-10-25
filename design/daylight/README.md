@@ -354,3 +354,16 @@ well, taken over the way the website shows it, as the user chose.
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Team page: the head (2026-10-25)
+
+Taken over the way the website shows it to a member, as the user chose over the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's head.
+
+| Point | Decision |
+|---|---|
+| What | The team's picture (64 px, the demo picture from the proposal) beside the name, with rating, rank, and members below it. The member's actions: "Leave Team" (outline) and "Message the team", the one main action, in that order, as `_actions.html.twig` has them. Beside the name on wide screens, below it when there is no room (`components/_page-actions.scss`). |
+| Not as in the proposal | No "Team" above the name, no "Your team" tag, the rating number in the regular weight, and the website's button texts ("Message team" and "Leave team" in the proposal). |
+| Known difference | The reference's page titles are larger than the website's, on every page. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

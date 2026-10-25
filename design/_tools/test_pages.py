@@ -422,5 +422,27 @@ class TeamOpponentsTest(unittest.TestCase):
         self.assertEqual(wide, ['Matches', 'Last'])
 
 
+class TeamHeadTest(unittest.TestCase):
+    """The head of the team page as the website shows it to a member
+    (show.html.twig team-head, _actions.html.twig)."""
+
+    def head(self) -> Node:
+        return load('team').find('header', 'team-head')
+
+    def test_head_shows_the_teams_picture_beside_the_name(self):
+        picture = self.head().find('img', 'team-head__avatar')
+        self.assertEqual((picture.attrs['src'], picture.attrs['alt']), ('../img/demo/treutel-olson.png', ''))
+        self.assertEqual(self.head().find('h1').text(), 'Treutel-Olson')
+
+    def test_a_member_may_leave_or_message_the_team(self):
+        actions = self.head().find(cls='page-head__actions')
+        kinds = [(next(c for c in b.classes if c.startswith('btn--')), b.text()) for b in actions.find_all(cls='btn')]
+        self.assertEqual(kinds, [('btn--secondary', 'Leave Team'), ('btn--primary', 'Message the team')])
+
+    def test_head_has_no_kicker_and_no_your_team_tag(self):
+        self.assertIsNone(self.head().find(cls='page-head__kicker'))
+        self.assertIsNone(self.head().find(cls='your-team-label'))
+
+
 if __name__ == '__main__':
     unittest.main()

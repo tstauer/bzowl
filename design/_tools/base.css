@@ -560,3 +560,13 @@ th[aria-sort] .sort { text-decoration: none; }
 .team-opponents tbody th { overflow-wrap: anywhere; }
 /* Phones keep the record and the change; Matches and Last go. */
 @container (width < 36rem) { .team-opponents .team-opponents__wide { display: none; } }
+
+/* ---- Head of the team page, as the website shows it (2026-10-25): the
+ * team's picture beside the name; the actions beside it on wide screens and
+ * below it when there is no room (components/_page-actions.scss). ---- */
+.team-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 2rem; }
+.team-head > :first-child { flex: 1 1 20rem; min-width: 0; }
+.team-head .page-head__actions { margin-block-start: 0; }
+.team-head__id { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.team-head__avatar { flex: none; width: 4rem; height: 4rem; object-fit: cover; }
+.team-head .page-head__title { overflow-wrap: anywhere; }

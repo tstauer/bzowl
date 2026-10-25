@@ -935,7 +935,14 @@ def page_team(s):
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(y["team"])}</span></li></ol></nav>
-{page_head(e(y["team"]), lede=f'{rating_with_rank(y["rating"])} · rank {y["rank"]} of {ranked} · {t["members"]} members')}
+<header class="page-head team-head">
+  <div class="team-head__id">
+    <img class="team-head__avatar" src="../img/demo/treutel-olson.png" alt="" width="64" height="64">
+    <div><h1 class="page-head__title">{e(y["team"])}</h1>
+      <p class="page-head__lede">{rating_with_rank(y["rating"])} · rank {y["rank"]} of {ranked} · {t["members"]} members</p></div>
+  </div>
+  <div class="page-head__actions"><a class="btn btn--secondary" href="#leave">Leave Team</a><a class="btn btn--primary" href="message-compose.html">Message the team</a></div>
+</header>
 <div class="team-cols">
   <section aria-labelledby="team-about-title">
     <header class="section-head"><h2 class="section-head__title" id="team-about-title">About the team</h2></header>
