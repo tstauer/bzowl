@@ -754,5 +754,93 @@ class TeamEditErrorTest(unittest.TestCase):
         self.assertIsNone(load('team-edit').find(cls='alert--error'))
 
 
+class TeamDeactivateTest(unittest.TestCase):
+    """Deactivating the team as its captain (team-deactivate), as the user
+    chose on 2026-10-25: the website's table of the team (Name, Rating,
+    Members) above the proposal's consequences, only sentences that hold."""
+
+    def page(self) -> Node:
+        return load('team-deactivate')
+
+    def table(self) -> Node:
+        return self.page().find('main').find('table')
+
+    def consequences(self) -> list[str]:
+        return [li.text() for li in self.page().find('ul', 'confirm__list').find_all('li')]
+
+    def test_breadcrumb_leads_back_through_the_team(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Treutel-Olson', 'Deactivate'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['teams.html', 'team-captain.html'])
+
+    def test_title_asks_about_the_team(self):
+        self.assertEqual(self.page().find('h1').text(), 'Deactivate Treutel-Olson?')
+
+    def test_header_shows_the_captain(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'candido.herzog')
+
+    def test_table_has_the_websites_columns(self):
+        self.assertEqual([th.text() for th in self.table().find('thead').find_all('th')], ['Name', 'Rating', 'Members'])
+
+    def test_table_shows_the_team_with_its_rating_and_members(self):
+        row = self.table().find('tbody').find('tr')
+        self.assertEqual([c.text() for c in row.children if isinstance(c, Node)], ['Treutel-Olson', '1260', '8'])
+
+    def test_rating_carries_its_rank_image(self):
+        self.assertEqual(self.table().find(cls='rank').attrs.get('data-rank'), '1200')
+
+    def test_table_is_named_for_screen_readers(self):
+        self.assertEqual(self.table().find('caption').text(), 'The team you are about to deactivate')
+
+    def test_consequences_are_a_section_named_what_happens(self):
+        section = self.page().find('section', 'confirm')
+        self.assertEqual(by_id(self.page(), section.attrs['aria-labelledby']).text(), 'What happens')
+
+    def test_every_member_is_named_captain_first(self):
+        self.assertEqual(self.consequences()[0], 'All 8 members leave the team: candido.herzog, vhackett, player, tankgirl, '
+                                                 'Saxifrage, mo.otto, Quillon, ripcord. Each can join or found another team.')
+
+    def test_the_captain_loses_the_role(self):
+        self.assertEqual(self.consequences()[1], 'candido.herzog is no longer captain.')
+
+    def test_the_team_leaves_the_list_and_its_page_closes(self):
+        self.assertEqual(self.consequences()[2], 'The team disappears from the team list, and its page can no longer be opened.')
+
+    def test_matches_and_ratings_stay_as_many_as_the_team_page_lists(self):
+        count = len(build.d.TEAM_HISTORY)
+        self.assertEqual(self.consequences()[3], f'Its {count} matches stay in the history, and every rating stays as it is.')
+
+    def test_the_pending_invitation_ends(self):
+        self.assertEqual(self.consequences()[4], 'The pending invitation to blinkfast can no longer be accepted.')
+
+    def test_only_an_admin_can_reactivate(self):
+        self.assertEqual(self.consequences()[5:], ['Only an admin can reactivate it, with a new captain.'])
+
+    def test_no_sentence_promises_a_list_or_page_the_website_lacks(self):
+        text = self.page().find('main').text()
+        self.assertNotIn('inactive teams', text)
+        self.assertNotIn('readable', text)
+
+    def test_note_says_why_it_is_not_deleted(self):
+        self.assertEqual(self.page().find(cls='confirm__why').text(),
+                         'A team with matches is deactivated, not deleted, so that results and ratings stay correct.')
+
+    def test_deactivate_is_red_and_names_the_team(self):
+        button = self.page().find('section', 'confirm').find('button')
+        self.assertEqual((button.text(), 'btn--danger' in button.classes), ('Deactivate Treutel-Olson', True))
+
+    def test_cancel_is_a_link_back_to_the_team(self):
+        actions = self.page().find('section', 'confirm').find(cls='form-actions')
+        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Deactivate Treutel-Olson'), ('a', 'Cancel')])
+        cancel = actions.find('a')
+        self.assertEqual((cancel.attrs['href'], 'btn--quiet' in cancel.classes), ('team-captain.html', True))
+
+    def test_captain_and_admin_reach_it_from_the_team_page(self):
+        for name in ('team-captain', 'team-admin'):
+            with self.subTest(page=name):
+                button = load(name).find('header', 'team-head').find(cls='btn--danger')
+                self.assertEqual(button.attrs.get('href'), 'team-deactivate.html')
+
+
 if __name__ == '__main__':
     unittest.main()

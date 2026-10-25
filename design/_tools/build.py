@@ -970,12 +970,12 @@ TEAM_VIEWERS = {
                'invitations': True, 'manage': False},
     'visitor': {'persona': None, 'actions': [], 'invitations': False, 'manage': False},
     'captain': {'persona': 'candido.herzog', 'actions': [('primary', 'Edit', 'team-edit.html'), ('secondary', 'Message the team', 'message-compose.html'),
-                                                          ('danger', 'Deactivate', '#deactivate')],
+                                                          ('danger', 'Deactivate', 'team-deactivate.html')],
                 'invitations': True, 'manage': True},
     # An admin outside the team: the captain's actions; the team only takes
     # invitations, so no "Join team".
     'admin': {'persona': 'admin', 'actions': [('primary', 'Edit', 'team-edit.html'), ('secondary', 'Message the team', 'message-compose.html'),
-                                              ('danger', 'Deactivate', '#deactivate')],
+                                              ('danger', 'Deactivate', 'team-deactivate.html')],
               'invitations': True, 'manage': True},
 }
 
@@ -1109,6 +1109,46 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
 
 def page_team_edit_error(s):
     return page_team_edit(s, filename='team-edit-error.html', error=True)
+
+
+def page_team_deactivate(s):
+    """Deactivating the team as its captain: the website's table of the team
+    (Name, Rating, Members) above the proposal's consequences. Only sentences
+    that hold on the website: no list of inactive teams, no readable page."""
+    y, t = d.YOUR_TEAM, d.TEAM_PAGE
+    team, captain = y['team'], t['captain']
+    rating = next(r for n, r, *_ in d.TEAMS if n == team)
+    members = [r[0] for r in d.TEAM_ROSTER]
+    invited = d.TEAM_INVITATIONS[0][0]
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><a href="team-captain.html">{e(team)}</a></li><li><span aria-current="page">Deactivate</span></li></ol></nav>
+<header class="page-head"><h1 class="page-head__title">Deactivate {e(team)}?</h1></header>
+<div class="deactivate">
+<div class="table-wrap">
+<table class="data-table">
+  <caption class="visually-hidden">The team you are about to deactivate</caption>
+  <thead><tr><th scope="col">Name</th><th scope="col" class="col-num">Rating</th><th scope="col" class="col-num">Members</th></tr></thead>
+  <tbody><tr><th scope="row">{e(team)}</th><td class="col-num">{rating_with_rank(rating)}</td><td class="col-num">{len(members)}</td></tr></tbody>
+</table>
+</div>
+<section class="widget confirm" aria-labelledby="what">
+  <h2 class="widget__title" id="what">What happens</h2>
+  <ul class="confirm__list">
+    <li>All {len(members)} members leave the team: {", ".join(e(m) for m in members)}. Each can join or found another team.</li>
+    <li>{e(captain)} is no longer captain.</li>
+    <li>The team disappears from the team list, and its page can no longer be opened.</li>
+    <li>Its {len(d.TEAM_HISTORY)} matches stay in the history, and every rating stays as it is.</li>
+    <li>The pending invitation to {e(invited)} can no longer be accepted.</li>
+    <li>Only an admin can reactivate it, with a new captain.</li>
+  </ul>
+  <p class="confirm__why">A team with matches is deactivated, not deleted, so that results and ratings stay correct.</p>
+  <form class="form-actions" action="#" method="post">
+    <button class="btn btn--danger" type="submit">Deactivate {e(team)}</button>
+    <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
+  </form>
+</section>
+</div>'''
+    return page(s, 'team-deactivate.html', f'Deactivate {team}', body, active='teams', persona=captain)
 
 
 def page_team_visitor(s):
@@ -1741,9 +1781,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

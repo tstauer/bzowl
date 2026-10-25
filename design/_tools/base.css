@@ -608,3 +608,9 @@ th[aria-sort] .sort { text-decoration: none; }
     .desc-split .input--area { min-height: 26rem; }
 }
 @media (max-width: 22.5em) { .team-avatar--large { width: 3rem; height: 3rem; } }
+
+/* ---- Team deactivate (2026-10-25): the website's team table above the
+   proposal's consequences ------------------------------------------------- */
+.deactivate { max-width: 48rem; display: grid; gap: 1.5rem; }
+.confirm__list[class] { list-style: disc; padding-inline-start: 1.25em; display: grid; gap: 0.5rem; max-width: 65ch; }
+.confirm__why { color: var(--c-muted); max-width: 65ch; }

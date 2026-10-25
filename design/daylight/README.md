@@ -480,3 +480,20 @@ Agreed with the user on its own: `team-edit-error`, as the
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+
+## Team deactivate (2026-10-25)
+
+Agreed with the user on its own, after three independent reviews (UX, accessibility, Symfony)
+and a mockup: `team-deactivate`, the website's table of the team with the consequences from the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
+
+| Point | Decision |
+|---|---|
+| What | Breadcrumb "Teams / Treutel-Olson / Deactivate" and the title "Deactivate Treutel-Olson?". Below it the website's table: Name, Rating with its rank image, Members, named for screen readers ("The team you are about to deactivate"). Then "What happens": every member by name, captain first; the captain loses the role; the team leaves the team list and its page closes; its 15 matches and every rating stay; the pending invitation can no longer be accepted; only an admin can reactivate it, with a new captain. A note says why it is deactivated, not deleted. "Deactivate Treutel-Olson" in red, "Cancel" a link back to the team page. The captain's and the admin's "Deactivate" lead here. |
+| Only sentences that hold | The proposal's "The team moves to the inactive teams" and "Its page stays readable for everyone" are left out: the website has no list of inactive teams, and a deactivated team's page is not found. They can come back with the proposal's `teams-inactive` and `team-deactivated`, each agreed on its own. |
+| The invitation line | Kept as the target. On the website a pending invitation stays open and can still be accepted, which leaves the player stuck in the deactivated team: a bug, to be fixed in the app on its own branch. |
+| Numbers | 15 matches, as the team page lists them (the proposal says 14). Rating and Members are right-aligned as in every Daylight table; the website aligns them left. |
+| Open | Red: the rule says "Red means delete or error only", while the website and the proposal both draw "Deactivate" red. On phones "Cancel" drops to its own line and keeps the link's padding, so it sits slightly indented. |
+| For the app | Today the website has one card, "Deactivate team from the list", with a question, the table, a red "Deactivate team" and a Cancel button: no breadcrumb, no consequences. Naming the matches needs a count of the team's matches. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
