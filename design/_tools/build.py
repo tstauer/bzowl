@@ -124,13 +124,8 @@ def type_tag(kind: str) -> str:
     return '<span class="tag tag--official">Official</span>'
 
 
-BRAND_MARK = (
-    '<svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'
-    '<path class="brand__head" d="M4 11 7.5 2.5 13 7.5h6l5.5-5L28 11v12a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7Z"/>'
-    '<circle class="brand__eye" cx="11" cy="17" r="5"/><circle class="brand__eye" cx="21" cy="17" r="5"/>'
-    '<circle class="brand__pupil" cx="11.6" cy="17.4" r="2.2"/><circle class="brand__pupil" cx="21.6" cy="17.4" r="2.2"/>'
-    '</svg>'
-)
+# The app's own owl (assets/images/owl-favicon.svg), on a white disc in the band.
+BRAND_MARK = '<img class="brand__mark" src="../img/owl-favicon.svg" alt="" width="32" height="32">'
 
 
 # --------------------------------------------------------------------------
@@ -141,14 +136,18 @@ NAV = [
     ('news', 'News', 'newspaper', 'news.html', 'latest: 27 Sep'),
     ('teams', 'Teams', 'users', 'teams.html', '18 active'),
     ('matches', 'Matches', 'swords', 'matches.html', 'last: yesterday'),
+    ('seasons', 'Seasons', 'calendar', '#seasons', None),
     ('players', 'Players', 'user', 'players.html', '8 online'),
-    ('servers', 'Servers', 'server', 'players.html#servers', '4 playing'),
 ]
 
 
+# The entries the phone tab bar keeps, as the website's menu macro marks them
+# primary; the rest open from "Menu".
+PRIMARY_NAV = {'news', 'teams', 'matches', 'players'}
+
 # Priority order for the variants: seeing other players and arranging
 # matches come first, results second, news last (product brief).
-PRIORITY_NAV = ['players', 'matches', 'teams', 'news', 'servers']
+PRIORITY_NAV = ['players', 'matches', 'teams', 'news', 'seasons']
 LEGACY_ICONS = {'players', 'matches', 'teams', 'news', 'servers', 'more'}
 
 
@@ -180,11 +179,10 @@ def header(active: str | None, persona: str | None, unread: int = 2) -> str:
         nav = sorted(NAV, key=lambda n: PRIORITY_NAV.index(n[0]))
     for key, label, ico, href, meta in nav:
         current = ' aria-current="page"' if key == active else ''
-        meta_html = f'<span class="site-nav__meta">{e(meta)}</span>' if meta else ''
-        secondary = ' site-nav__item--secondary' if 'priority_nav' in FEAT and key == 'servers' else ''
+        primary = ' site-nav__item--primary' if key in PRIMARY_NAV else ''
         items.append(
-            f'<li class="site-nav__item{secondary}"><a class="site-nav__link" href="{href}"{current}>'
-            f'{nav_icon(key, ico)}<span class="site-nav__label">{label}</span>{meta_html}</a></li>'
+            f'<li class="site-nav__item{primary}"><a class="site-nav__link" href="{href}"{current}>'
+            f'{nav_icon(key, ico)}<span class="site-nav__label">{label}</span></a></li>'
         )
     panel = ''
     if 'priority_nav' in FEAT:
@@ -202,12 +200,12 @@ def header(active: str | None, persona: str | None, unread: int = 2) -> str:
     else:
         # Navigates to the BZBB login (GET), so semantically a link — styled
         # and treated as the page's call to action.
-        account = f'<a class="btn btn--cta account__login" href="#login">{icon("log-in", "btn__icon")}<span>Log in</span></a>'
+        account = f'<a class="btn btn--cta account__login" href="#login">{icon("log-in", "btn__icon")}<span>Login</span></a>'
 
     return f'''<a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="site-header__inner">
-    <a class="brand" href="home.html">{BRAND_MARK}<span class="brand__name">{e(d.LEAGUE)}</span></a>
+    <a class="brand" href="home.html">{BRAND_MARK}<span class="brand__name">BZOWL</span></a>
     <nav class="site-nav" aria-label="Main">
       <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-list">{icon("menu", "site-nav__toggle-icon")}<span class="site-nav__toggle-label">Menu</span></button>
       <ul class="site-nav__list" id="site-nav-list">
@@ -1793,6 +1791,7 @@ def copy_assets(sdir: Path) -> None:
     (sdir / 'img/flags').mkdir(parents=True, exist_ok=True)
     for code in d.COUNTRIES:
         shutil.copy(REPO / f'vendor/lipis/flag-icons/flags/4x3/{code.lower()}.svg', sdir / f'img/flags/{code.lower()}.svg')
+    shutil.copy(REPO / 'assets/images/owl-favicon.svg', sdir / 'img/owl-favicon.svg')
     # Pictures players uploaded, drawn for the demo.
     (sdir / 'img/demo').mkdir(parents=True, exist_ok=True)
     for f in (TOOLS / 'demo').iterdir():

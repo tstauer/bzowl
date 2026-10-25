@@ -380,3 +380,20 @@ proposal both show it.
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
+## Page header as on the website (2026-10-25)
+
+Agreed with the user on its own: the header of every page, taken over the way the website
+shows it (`templates/base.html.twig`, `themes/_daylight.scss`), rather than as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal or this mockup had it.
+
+| Point | Decision |
+|---|---|
+| Brand | The app's owl (`assets/images/owl-favicon.svg`) on a white disc, then "BZOWL". It replaces this mockup's own owl mark and "Owl League" in the band; page titles and the footer keep the league's name. |
+| Entries | News, Teams, Matches, Seasons, Players. Seasons is new here (no page yet, the link goes nowhere); Servers left the band, as on the website. |
+| Desktop | From 1024 px the entries follow the brand on the left; the account stays at the far end. |
+| Phones and tablets | The tab bar keeps the four main entries; its fifth slot, "Menu", opens every entry as a sheet above the bar, with a scrim behind it. Rendered as `mobile/menu-open.png`. |
+| Login | "Login", as the app's translation says (the user's choice in the proposal's review). |
+| Signed in | Stays inbox and avatar, as agreed for Daylight before. The website still shows "Hello player1! (Logout)" there on desktops, and its menu adds "PM" and "Server Tracker": a separate point. |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+

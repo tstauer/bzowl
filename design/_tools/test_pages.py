@@ -484,5 +484,47 @@ class TeamVisitorTest(unittest.TestCase):
         self.assertEqual(self.page().find('table', 'roster').find_all(cls='you-tag'), [])
 
 
+class HeaderTest(unittest.TestCase):
+    """The page header as the website shows it (templates/base.html.twig,
+    themes/_daylight.scss): the app's owl and BZOWL, the main entries, a
+    tab bar with "Menu" on phones, and "Login"."""
+
+    PAGES = ['home', 'teams', 'team', 'team-visitor', 'matches']
+
+    def header(self, name: str) -> Node:
+        return load(name).find('header', 'site-header')
+
+    def entries(self, name: str) -> list[Node]:
+        return self.header(name).find('ul', 'site-nav__list').find_all('li')
+
+    def test_brand_is_the_apps_owl_and_bzowl(self):
+        for name in self.PAGES:
+            with self.subTest(page=name):
+                brand = self.header(name).find('a', 'brand')
+                self.assertEqual(brand.find('img').attrs['src'], '../img/owl-favicon.svg')
+                self.assertEqual(brand.text(), 'BZOWL')
+
+    def test_main_entries_are_the_websites(self):
+        for name in self.PAGES:
+            with self.subTest(page=name):
+                self.assertEqual([li.text() for li in self.entries(name)], ['News', 'Teams', 'Matches', 'Seasons', 'Players'])
+
+    def test_the_tab_bar_keeps_four_entries(self):
+        primary = [li.text() for li in self.entries('team') if 'site-nav__item--primary' in li.classes]
+        self.assertEqual(primary, ['News', 'Teams', 'Matches', 'Players'])
+
+    def test_menu_opens_every_entry(self):
+        toggle = self.header('team').find('button', 'site-nav__toggle')
+        self.assertEqual(toggle.text(), 'Menu')
+        self.assertEqual((toggle.attrs['aria-controls'], toggle.attrs['aria-expanded']), ('site-nav-list', 'false'))
+
+    def test_a_visitor_gets_login(self):
+        self.assertEqual(self.header('team-visitor').find(cls='account__login').text(), 'Login')
+
+    def test_the_current_section_is_marked(self):
+        current = [li.text() for li in self.entries('team') if li.find('a').attrs.get('aria-current') == 'page']
+        self.assertEqual(current, ['Teams'])
+
+
 if __name__ == '__main__':
     unittest.main()
