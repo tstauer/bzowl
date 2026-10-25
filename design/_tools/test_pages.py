@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Checks pages of the Daylight reference that were taken over from a
+proposal, so a later change cannot quietly undo them.
+
+Usage:  python3 design/_tools/test_pages.py
+The checks build the reference first.
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import build  # noqa: E402
+
+PAGES_DIR = build.ROOT / 'daylight' / 'pages'
+
+
+class Node:
+    def __init__(self, tag: str, attrs: dict, parent: Node | None):
+        self.tag, self.attrs, self.parent = tag, attrs, parent
+        self.children: list = []
+
+    @property
+    def classes(self) -> list[str]:
+        return (self.attrs.get('class') or '').split()
+
+    def text(self) -> str:
+        return ' '.join(''.join(c if isinstance(c, str) else f' {c.text()} ' for c in self.children).split())
+
+    def find_all(self, tag: str | None = None, cls: str | None = None) -> list[Node]:
+        found = []
+        for c in self.children:
+            if isinstance(c, Node):
+                if (tag is None or c.tag == tag) and (cls is None or cls in c.classes):
+                    found.append(c)
+                found.extend(c.find_all(tag, cls))
+        return found
+
+    def find(self, tag: str | None = None, cls: str | None = None) -> Node | None:
+        hits = self.find_all(tag, cls)
+        return hits[0] if hits else None
+
+
+class TreeBuilder(HTMLParser):
+    VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = Node('#document', {}, None)
+        self.current = self.root
+
+    def handle_starttag(self, tag, attrs):
+        node = Node(tag, dict(attrs), self.current)
+        self.current.children.append(node)
+        if tag not in self.VOID:
+            self.current = node
+
+    def handle_startendtag(self, tag, attrs):
+        self.current.children.append(Node(tag, dict(attrs), self.current))
+
+    def handle_endtag(self, tag):
+        node = self.current
+        while node is not self.root and node.tag != tag:
+            node = node.parent
+        if node is not self.root:
+            self.current = node.parent
+
+    def handle_data(self, data):
+        self.current.children.append(data)
+
+
+def load(name: str) -> Node:
+    parser = TreeBuilder()
+    parser.feed((PAGES_DIR / f'{name}.html').read_text())
+    return parser.root
+
+
+def setUpModule():
+    build.build('daylight')
+
+
+class TeamRosterTest(unittest.TestCase):
+    """The roster on the team page, taken over from daylight-data-2
+    (2026-10-25): seen by the member "player"."""
+
+    def rows(self) -> dict[str, Node]:
+        table = load('team').find('table', 'roster')
+        return {r.attrs['data-player']: r for r in table.find('tbody').find_all('tr')}
+
+    def test_roster_lists_the_eight_members_captain_first(self):
+        self.assertEqual(list(self.rows()), ['candido.herzog', 'vhackett', 'player', 'tankgirl',
+                                             'Saxifrage', 'mo.otto', 'Quillon', 'ripcord'])
+
+    def test_only_the_captain_carries_the_captain_tag(self):
+        tagged = [n for n, r in self.rows().items() if r.find(cls='tag--captain')]
+        self.assertEqual(tagged, ['candido.herzog'])
+
+    def test_only_the_viewers_own_row_says_you(self):
+        marked = [n for n, r in self.rows().items() if r.find(cls='you-tag')]
+        self.assertEqual(marked, ['player'])
+        self.assertIn('is-you', self.rows()['player'].classes)
+
+    def test_a_row_shows_country_rating_and_last_login(self):
+        cells = [c.text() for c in self.rows()['vhackett'].find_all('td')]
+        self.assertEqual(cells, ['United States', '1209', '48 min ago'])
+
+    def test_a_member_who_never_logged_in_says_never(self):
+        self.assertEqual(self.rows()['Quillon'].find_all('td')[-1].text(), 'never')
+
+    def test_phones_get_country_and_last_login_under_the_name(self):
+        meta = self.rows()['vhackett'].find(cls='row-meta')
+        self.assertEqual(meta.text(), 'United States · 48 min ago')
+
+    def test_heading_counts_the_members(self):
+        titles = [h.text() for h in load('team').find('main').find_all('h2')]
+        self.assertIn('Roster (8)', titles)
+
+    def test_team_head_counts_the_same_members(self):
+        self.assertIn('8 members', load('team').find(cls='page-head__lede').text())
+
+
+if __name__ == '__main__':
+    unittest.main()

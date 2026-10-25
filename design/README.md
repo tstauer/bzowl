@@ -24,7 +24,9 @@ design/
     menu.js      navigation disclosure
     shots.mjs    renders via the Playwright container
     contrast.py  WCAG contrasts for the specimen table
+    test_pages.py  checks of the parts taken over from a proposal
     icons/       Lucide icons (the same library as in the app)
+    demo/        pictures players uploaded, drawn for the demo
   daylight/
     system.json  palette, texts, principles
     css/system.css
@@ -44,6 +46,12 @@ python3 design/_tools/build.py
 
 ```bash
 docker compose exec -T playwright node design/_tools/shots.mjs
+```
+
+Check (builds first):
+
+```bash
+python3 design/_tools/test_pages.py
 ```
 
 Then open `design/daylight/index.html` in a browser; the renders are in

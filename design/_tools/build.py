@@ -649,6 +649,65 @@ def page_teams(s):
     return page(s, 'teams.html', 'Teams', body, active='teams')
 
 
+def ago(iso: str) -> str:
+    """A relative time as the app writes it ("48 min ago", "2 h ago", "3 days ago"),
+    counted from the mockup's reference time."""
+    seconds = (datetime.fromisoformat(d.NOW_ISO.replace('Z', '+00:00'))
+               - datetime.fromisoformat(iso.replace('Z', '+00:00'))).total_seconds()
+    if seconds < 3600:
+        text = f'{int(seconds // 60)} min ago'
+    elif seconds < 86400:
+        text = f'{int(seconds // 3600)} h ago'
+    else:
+        text = f'{int(seconds // 86400)} days ago'
+    return f'<time datetime="{iso}">{text}</time>'
+
+
+def nation(code: str) -> str:
+    """Flag and country name, as the app shows a player's country."""
+    return f'<span class="nation"><img class="flag" src="../img/flags/{code.lower()}.svg" alt="" width="20" height="15">{e(d.COUNTRIES[code])}</span>'
+
+
+def avatar_with_picture(name: str) -> str:
+    """The avatar (the initial), with the uploaded picture on top when the
+    player has one; a picture that fails to load leaves the initial."""
+    pic = d.PLAYER_PICTURES.get(name)
+    base = avatar(name)
+    if not pic:
+        return base
+    return (base.replace('class="avatar"', 'class="avatar avatar--img"', 1)
+            .replace('</span>', f'<img src="../img/demo/{pic}" alt="" width="36" height="36"></span>', 1))
+
+
+def roster_block(viewer: str | None) -> str:
+    """The roster (templates/pages/team/show.html.twig), captain first: the
+    captain tagged, the viewer's own row marked "You"; on phones country and
+    last login move under the name."""
+    captain = d.TEAM_PAGE['captain']
+    rows = ''
+    for name, code, rating, login in d.TEAM_ROSTER:
+        cap = '<span class="tag tag--captain">Captain</span>' if name == captain else ''
+        you = '<span class="you-tag">You</span>' if name == viewer else ''
+        seen = ago(login) if login else '<span class="no-value">never</span>'
+        row_cls = ' class="is-you"' if name == viewer else ''
+        rows += f'''<tr data-player="{e(name)}"{row_cls}>
+  <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(name)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{e(name)}</a>{cap}{you}</span><span class="row-meta">{nation(code)} · {seen}</span></span></span></th>
+  <td class="col-wide">{nation(code)}</td>
+  <td class="col-rating">{rating_with_rank(rating)}</td>
+  <td class="col-wide col-date">{seen}</td>
+</tr>'''
+    return f'''<section class="team-roster" aria-labelledby="team-roster-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-roster-title">Roster ({len(d.TEAM_ROSTER)})</h2></header>
+  <div class="table-wrap">
+  <table class="data-table roster">
+    <caption class="visually-hidden">Members of {e(d.YOUR_TEAM["team"])}, captain first</caption>
+    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-rating">Rating</th><th scope="col" class="col-wide">Last login</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table>
+  </div>
+</section>'''
+
+
 def page_team(s):
     """The team page (templates/pages/team/show.html.twig), head, About, and
     Statistics with the record pie; roster, matches, rating line, and
@@ -673,8 +732,9 @@ def page_team(s):
     <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
     <div class="team-stats">{record_block(y["won"], y["drawn"], y["lost"], t["not_counted"])}</div>
   </section>
-</div>'''
-    return page(s, 'team.html', y['team'], body, active='teams')
+</div>
+{roster_block("player")}'''
+    return page(s, 'team.html', y['team'], body, active='teams', persona='player')
 
 
 def country(code: str) -> str:
@@ -1475,11 +1535,15 @@ def copy_assets(sdir: Path) -> None:
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(src, target)
-    if 'flags' in FEAT:
-        (sdir / 'img/flags').mkdir(parents=True, exist_ok=True)
-        # Same flags as the app: the lipis/flag-icons Composer package.
-        for code in d.COUNTRIES:
-            shutil.copy(REPO / f'vendor/lipis/flag-icons/flags/4x3/{code.lower()}.svg', sdir / f'img/flags/{code.lower()}.svg')
+    # Same flags as the app: the lipis/flag-icons Composer package. The roster
+    # always shows them; the player list only with the "flags" feature.
+    (sdir / 'img/flags').mkdir(parents=True, exist_ok=True)
+    for code in d.COUNTRIES:
+        shutil.copy(REPO / f'vendor/lipis/flag-icons/flags/4x3/{code.lower()}.svg', sdir / f'img/flags/{code.lower()}.svg')
+    # Pictures players uploaded, drawn for the demo.
+    (sdir / 'img/demo').mkdir(parents=True, exist_ok=True)
+    for f in (TOOLS / 'demo').iterdir():
+        shutil.copy(f, sdir / 'img/demo' / f.name)
 
 
 def build(system_id: str) -> None:

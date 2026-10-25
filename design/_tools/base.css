@@ -487,3 +487,15 @@ legend { padding: 0; }
 @media (max-width: 29.99em) {
     .pagination__list li:not(:first-child, :last-child, :has([aria-current])) { display: none; }
 }
+
+/* ---- Roster on the team page (from daylight-data-2, 2026-10-25) --------- */
+.team-roster { margin-block-start: 2rem; }
+.roster .player-cell__text > span:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0; }
+.roster .col-rating { white-space: nowrap; }
+.nation { display: inline-flex; align-items: center; gap: 0.4rem; }
+.avatar--img { position: relative; overflow: hidden; }
+.avatar--img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* The row that is you gets the tangerine bar Daylight uses for "you are here". */
+tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
+.roster .row-meta { display: flex; flex-wrap: wrap; gap: 0 0.35rem; align-items: center; }
+@media (min-width: 48em) { .roster .row-meta { display: none; } }

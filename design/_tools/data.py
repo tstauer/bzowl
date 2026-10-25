@@ -176,10 +176,25 @@ RATING_LINE_SAMPLES = [
 # Team page of Treutel-Olson (templates/pages/team/show.html.twig): the same
 # record as "Your team", plus the facts of the About card.
 TEAM_PAGE = {
-    'captain': 'candido.herzog', 'founded': '12 Mar 2019', 'members': 4,
+    'captain': 'candido.herzog', 'founded': '12 Mar 2019', 'members': 8,
     'joining': 'By invitation', 'activity': 4.20, 'last_match': '27 Sep',
     'not_counted': '27 Sep, 3 teams',
 }
+
+# The roster of Treutel-Olson, captain first (from the data proposal, with
+# its player1 as this mockup's "player"): country, the member's own
+# rating, last login (None: never). Two members have uploaded a picture.
+TEAM_ROSTER = [
+    ('candido.herzog', 'DE', 1240, '2026-09-27T18:00Z'),
+    ('vhackett', 'US', 1209, '2026-09-27T19:12Z'),
+    ('player', 'DE', 1192, '2026-09-27T19:40Z'),
+    ('tankgirl', 'IE', 1228, '2026-09-24T20:00Z'),
+    ('Saxifrage', 'GB', 1215, '2026-09-24T14:00Z'),
+    ('mo.otto', 'DE', 1188, '2026-09-20T18:00Z'),
+    ('Quillon', 'CA', 1200, None),
+    ('ripcord', 'SE', 1201, '2026-09-26T21:00Z'),
+]
+PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png'}
 
 # Record pie samples for the specimen: (won, drawn, lost, label)
 RECORD_SAMPLES = [

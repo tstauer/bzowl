@@ -267,3 +267,19 @@ the team page's rating card) at 320 px.
 | Rejected | A fixed `min-width` (zoomed phones would scroll sideways); rewriting the viewport by script (undoes the user's zoom); 320 px alone (misses a larger default font); a lower floor such as 240 px (the theme switcher and the Login button would need changes). |
 | Review | Three independent frontend reviewers (accessibility, CSS architecture, devices and design systems); the user first chose 320 px and then left 320 px or 20rem to me on 2026-10-25. All pages met it already. |
 | In the app | Rule in `docs/design/daylight.md`; checked on every page by `tests/e2e/min_width.spec.ts`. |
+
+## Team page: the roster (2026-10-25)
+
+Taken over from [`design/proposals/daylight-data-2`](../proposals/daylight-data-2/README.md),
+one part at a time: every part is agreed with the user before it goes in.
+
+| Point | Decision |
+|---|---|
+| What | The team page lists every member under "Roster (8)": the captain first with a "Captain" tag, the viewer's own row marked "You" with the tangerine bar, then country with flag, the rating with its rank image, and the last login ("48 min ago", or "never"). On phones the country and the last login move under the callsign. |
+| As in the proposal | Markup, data, and look of the proposal's roster; two members show the picture they uploaded. Not taken over: the "Remove" buttons for captain and admins. |
+| Data | The proposal's eight members, with its `player1` as this mockup's `player`. The team now has 8 members on its page too, as in the team list. |
+| Viewer | `team` is seen by the member `player`, as in the proposal, so the header shows the inbox and the avatar. |
+| Heading | Above the box, like About and Statistics on this page (the proposal puts it inside). |
+| Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+
