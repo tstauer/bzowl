@@ -367,9 +367,19 @@ class TeamVoterTest extends TestCase
         $nonMember = new UserEntity();
         $nonMember->id = 30;
 
+        // As TeamService::deactivateTeam leaves it: no captain. A player can
+        // still end up on it, and must be able to get out again.
         $deactivatedTeam = new TeamEntity(new UserEntity());
         $deactivatedTeam->isDeactivated = true;
+        $deactivatedTeam->owner = null;
         $deactivatedTeam->members->add($member);
+
+        // Older data: a deactivated team that kept its captain.
+        $staleCaptain = new UserEntity();
+        $staleCaptain->id = 60;
+        $deactivatedTeamWithCaptain = new TeamEntity($staleCaptain);
+        $deactivatedTeamWithCaptain->isDeactivated = true;
+        $deactivatedTeamWithCaptain->members->add($staleCaptain);
 
         $adminOwner = new UserEntity();
         $adminOwner->id = 40;
@@ -399,8 +409,18 @@ class TeamVoterTest extends TestCase
                 $teamWithMember,
                 VoterInterface::ACCESS_DENIED,
             ],
-            'deactivated team denied' => [
+            'member of a deactivated team allowed' => [
                 $member,
+                $deactivatedTeam,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'captain of a deactivated team allowed' => [
+                $staleCaptain,
+                $deactivatedTeamWithCaptain,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'non-member of a deactivated team denied' => [
+                $nonMember,
                 $deactivatedTeam,
                 VoterInterface::ACCESS_DENIED,
             ],
@@ -453,7 +473,28 @@ class TeamVoterTest extends TestCase
         $nonMember = new UserEntity();
         $nonMember->id = 50;
 
+        // A deactivated team invites nobody: whoever is still on it (older
+        // data or a join in the moment of deactivating) can only leave.
+        $staleCaptain = new UserEntity();
+        $staleCaptain->id = 60;
+        $deactivatedTeam = new TeamEntity($staleCaptain);
+        $deactivatedTeam->isDeactivated = true;
+        $deactivatedTeam->members->add($staleCaptain);
+        $deactivatedTeam->members->add($memberWithCreatePermission);
+
         return [
+            'captain of a deactivated team cannot create invitations' => [
+                $staleCaptain,
+                $deactivatedTeam,
+                PermissionEnum::TEAM_INVITE_CREATE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'member of a deactivated team cannot create invitations' => [
+                $memberWithCreatePermission,
+                $deactivatedTeam,
+                PermissionEnum::TEAM_INVITE_CREATE->value,
+                VoterInterface::ACCESS_DENIED,
+            ],
             'owner can create invitations' => [
                 $owner,
                 $ownedTeam,

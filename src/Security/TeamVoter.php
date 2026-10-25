@@ -155,19 +155,15 @@ final class TeamVoter extends Voter
 
     private function canLeave(UserEntity $user, TeamEntity $team, ?Vote $vote): bool
     {
-        if ($team->isDeactivated) {
-            $vote?->addReason('The team is deactivated.');
-
-            return false;
-        }
-
         if (!$user->isMember($team)) {
             $vote?->addReason('The user is not a member of this team.');
 
             return false;
         }
 
-        if ($user->isTeamOwner($team)) {
+        // A deactivated team needs no captain, and whoever is still on it
+        // (a join in the moment of deactivating, older data) must get out.
+        if (!$team->isDeactivated && $user->isTeamOwner($team)) {
             $vote?->addReason('The team captain cannot leave the team.');
 
             return false;
@@ -196,6 +192,13 @@ final class TeamVoter extends Voter
 
     private function canInvite(UserEntity $user, TeamEntity $team, string $attribute, ?Vote $vote): bool
     {
+        // Nobody can join a deactivated team, so it has no invitations to manage.
+        if ($team->isDeactivated) {
+            $vote?->addReason('The team is deactivated.');
+
+            return false;
+        }
+
         if ($user->isTeamOwner($team)) {
             return true;
         }
