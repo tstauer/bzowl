@@ -502,6 +502,10 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .your-team__name { font-size: 1.25rem; font-weight: 800; color: var(--c-ink); }
 .your-team__rank { font-size: var(--text-sm); color: var(--c-muted); }
 .your-team__more a { display: inline-block; padding-block: 0.75rem; font-weight: 700; }
+/* A deactivated team: a name of up to 30 characters fits 320 px, so this button may wrap. */
+.your-team__none { margin: 0 0 0.75rem; }
+.your-team--deactivated .your-team__none { overflow-wrap: anywhere; }
+.your-team__leave { max-width: 100%; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .stats__item dt { font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); }
 .stats__num { font-family: var(--font-mono); font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
 .ledger__caption { font-weight: 700; }

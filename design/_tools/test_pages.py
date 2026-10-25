@@ -842,5 +842,43 @@ class TeamDeactivateTest(unittest.TestCase):
                 self.assertEqual(button.attrs.get('href'), 'team-deactivate.html')
 
 
+
+class HomeTeamDeactivatedTest(unittest.TestCase):
+    """"Your team" for a player still on a deactivated team
+    (home-team-deactivated), as the user chose on 2026-10-25 (draft a′, the
+    pick of three reviewers): one sentence with the team in bold and the one
+    way out, leaving. The team page answers "not found", so nothing links there,
+    and a team that no longer plays shows no numbers."""
+
+    def page(self) -> Node:
+        return load('home-team-deactivated')
+
+    def box(self) -> Node:
+        return self.page().find(cls='your-team')
+
+    def team(self) -> str:
+        return build.d.YOUR_TEAM['team']
+
+    def test_the_sentence_names_the_team_in_bold(self):
+        sentence = self.box().find('p', 'your-team__none')
+        self.assertEqual(sentence.find('strong').text(), self.team())
+        self.assertEqual(sentence.text(), f'{self.team()} has been deactivated. It no longer plays in the league. '
+                                          'Leave it, then you can join another team or start your own.')
+
+    def test_leaving_is_the_only_link(self):
+        links = self.box().find_all('a')
+        self.assertEqual([(a.text(), a.attrs.get('href')) for a in links], [(f'Leave {self.team()}', '#leave')])
+        self.assertEqual(links[0].classes, ['btn', 'btn--secondary', 'your-team__leave'])
+
+    def test_no_numbers_of_a_team_that_no_longer_plays(self):
+        for cls in ('your-team__rank', 'stats', 'rline', 'ledger'):
+            with self.subTest(part=cls):
+                self.assertIsNone(self.box().find(cls=cls))
+
+    def test_no_row_in_latest_results_is_marked_as_yours(self):
+        self.assertEqual(self.page().find_all(cls='is-your-team'), [])
+        self.assertEqual(self.page().find_all(cls='your-team-label'), [])
+
+
 if __name__ == '__main__':
     unittest.main()

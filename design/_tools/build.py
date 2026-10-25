@@ -525,11 +525,18 @@ def rating_line_block(start: int, steps: list[tuple[str, int]], uid: str) -> str
   </figure>'''
 
 
-def your_team_block() -> str:
+def your_team_block(*, deactivated: bool = False) -> str:
     """"Your team" as the lazy frame shows it for persona "player"
     (templates/pages/home/_your_team.html.twig): the record as numbers, the
-    pie stays on the team page; then the rating line."""
+    pie stays on the team page; then the rating line. On a deactivated team
+    (chosen 2026-10-25) only a sentence and the way out: its page answers
+    "not found", and a team that no longer plays shows no numbers."""
     y = d.YOUR_TEAM
+    if deactivated:
+        return f'''<div class="your-team your-team--deactivated">
+      <p class="your-team__none"><strong>{e(y["team"])}</strong> has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.</p>
+      <a class="btn btn--secondary your-team__leave" href="#leave">Leave {e(y["team"])}</a>
+    </div>'''
     ranked = sum(1 for t in teams() if t[4])
     rows = ''
     for mid, played, sentence, change, after in y['last']:
@@ -558,9 +565,10 @@ def your_team_block() -> str:
     </div>'''
 
 
-def page_home(s):
+def page_home(s, *, filename: str = 'home.html', deactivated: bool = False):
     """The shipped home page (templates/pages/home.html.twig) as persona
-    "player": a short welcome, the news, "Your team", and "Latest results"."""
+    "player": a short welcome, the news, "Your team", and "Latest results".
+    With `deactivated`, the player is still on a team that was deactivated."""
     news = keep_fresh(d.NEWS, d.NOW_ISO, d.NEWS_FRESH_DAYS)
     entries = ''.join(
         f'''<li class="news-feed__item"><article class="news-entry" aria-labelledby="news-entry-{i}">
@@ -569,7 +577,9 @@ def page_home(s):
       <div class="news-entry__text user-content">{shift_headings(body, 3)}</div>
     </article></li>'''
         for i, (t, date, iso, author, body) in enumerate(news, 1))
-    groups = ''.join(match_list_group(*m, mine=d.YOUR_TEAM['team']) for m in d.MATCH_LIST[:4])
+    # A deactivated team sends no id, so no row is marked as the viewer's.
+    mine = None if deactivated else d.YOUR_TEAM['team']
+    groups = ''.join(match_list_group(*m, mine=mine) for m in d.MATCH_LIST[:4])
     body = f'''
 <section class="home-intro" aria-labelledby="home-intro-title">
   <h1 class="home-intro__title" id="home-intro-title">Welcome to {e(d.LEAGUE)}</h1>
@@ -590,7 +600,7 @@ def page_home(s):
 <div class="home-cols home-cols--two">
   <section class="home-your-team" aria-labelledby="home-your-team-title">
     <header class="section-head"><h2 class="section-head__title" id="home-your-team-title">Your team</h2></header>
-    {your_team_block()}
+    {your_team_block(deactivated=deactivated)}
   </section>
   <section class="home-results" aria-labelledby="home-results-title">
     <header class="section-head">
@@ -610,7 +620,11 @@ def page_home(s):
     </div>
   </section>
 </div>'''
-    return page(s, 'home.html', 'Home', body, active=None, persona='player')
+    return page(s, filename, 'Home', body, active=None, persona='player')
+
+
+def page_home_team_deactivated(s):
+    return page_home(s, filename='home-team-deactivated.html', deactivated=True)
 
 
 def page_teams(s):
@@ -1781,7 +1795,7 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',

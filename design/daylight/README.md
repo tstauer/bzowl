@@ -491,9 +491,27 @@ and a mockup: `team-deactivate`, the website's table of the team with the conseq
 |---|---|
 | What | Breadcrumb "Teams / Treutel-Olson / Deactivate" and the title "Deactivate Treutel-Olson?". Below it the website's table: Name, Rating with its rank image, Members, named for screen readers ("The team you are about to deactivate"). Then "What happens": every member by name, captain first; the captain loses the role; the team leaves the team list and its page closes; its 15 matches and every rating stay; the pending invitation can no longer be accepted; only an admin can reactivate it, with a new captain. A note says why it is deactivated, not deleted. "Deactivate Treutel-Olson" in red, "Cancel" a link back to the team page. The captain's and the admin's "Deactivate" lead here. |
 | Only sentences that hold | The proposal's "The team moves to the inactive teams" and "Its page stays readable for everyone" are left out: the website has no list of inactive teams, and a deactivated team's page is not found. They can come back with the proposal's `teams-inactive` and `team-deactivated`, each agreed on its own. |
-| The invitation line | Kept as the target. On the website a pending invitation stays open and can still be accepted, which leaves the player stuck in the deactivated team: a bug, to be fixed in the app on its own branch. |
+| The invitation line | Kept as the target, and true on the website since the fix of 2026-10-25: deactivating deletes the team's open invitations, and an accept already on its way is refused. Whoever still ends up on the team can leave it (see "Home page: your team was deactivated"). |
 | Numbers | 15 matches, as the team page lists them (the proposal says 14). Rating and Members are right-aligned as in every Daylight table; the website aligns them left. |
 | Open | Red: the rule says "Red means delete or error only", while the website and the proposal both draw "Deactivate" red. On phones "Cancel" drops to its own line and keeps the link's padding, so it sits slightly indented. |
 | For the app | Today the website has one card, "Deactivate team from the list", with a question, the table, a red "Deactivate team" and a Cancel button: no breadcrumb, no consequences. Naming the matches needs a count of the team's matches. |
 | Agreed | By the user on 2026-10-25. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Home page: your team was deactivated (2026-10-25)
+
+New in this reference, not from a proposal: the way out for a player who is still on a
+deactivated team (a join in the very moment of deactivating, or older data). Three drafts and
+today's state were shown with phones, tablet, and desktop in Daylight and Dark; three
+independent reviews (UI design, frontend, Symfony) all chose the plain one, with changes:
+`home-team-deactivated`.
+
+| Point | Decision |
+|---|---|
+| What | "Your team" shows one sentence, "**Treutel-Olson** has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.", and the button "Leave Treutel-Olson" (outline). It leads to the leave page, whose Cancel leads home. |
+| Not chosen | The team name with an amber notice inside the box: that notice is the frame's "Could not load your team", so it would read like a loading error, and in Dark it is grey. The full block with numbers and the notice: the numbers say the team still plays, and its rank is wrong. |
+| No numbers, no team page | The team's page answers "not found" and a deactivated team is in no ranking, so the block has no rating, record, rating line, or last matches, and no link to the team. "Latest results" marks no row as "Your team". |
+| Long names | A team name has up to 30 characters. So this button may wrap (`.your-team__leave`) and the sentence breaks a long name; other buttons do not wrap. Checked at 320 px with "Pfannerstill-Hackett-Schneider". |
+| For the app | Built with the fix: `HomeController::yourTeam`, `templates/pages/home/_your_team.html.twig`, `.your-team__leave` in `assets/styles/pages/home.scss`; the home page's no-JavaScript note also leads to the leave page. |
+| Agreed | By the user on 2026-10-25 ("follow the recommendation"). |
 | Checks | `design/_tools/test_pages.py` |
