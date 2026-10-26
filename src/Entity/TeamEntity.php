@@ -15,12 +15,15 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'bzowl_team')]
 class TeamEntity
 {
+    /** The team forms check the same length (TeamNameType). */
+    public const int NAME_MAX_LENGTH = 50;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     public ?int $id = null;
 
-    #[ORM\Column(type: Types::STRING, length: 30, unique: true)]
+    #[ORM\Column(type: Types::STRING, length: self::NAME_MAX_LENGTH, unique: true)]
     public string $name = 'think of a good name';
 
     #[ORM\OneToOne(targetEntity: UserEntity::class)]
