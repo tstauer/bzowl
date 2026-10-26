@@ -236,6 +236,8 @@ the team page's rating card) at 320 px.
 
 ## Rating line: four sizes (2026-10-24)
 
+The labels and the dates changed on 2026-10-26: see "Rating line: start on the left, the span in the note".
+
 | Point | Decision |
 |---|---|
 | Problem | The line's SVG scaled with its box, so its 14-unit labels rendered at 9.7 px (team page, 320 px phone) to 18.1 px (home, 1024 px). |
@@ -698,7 +700,7 @@ two for the list as well.
 | What | Below the recent matches "Rating": one sentence how a player's rating moves ("only in rated matches with them in the line-up, against the other side's average player rating. It starts at 1200, like a team's.", as `docs/domain/matches.md` says), then the rating line from 1200 over 1180 to 1192. |
 | Not taken over | The proposal's list of every match with its change, folded on the team page: "Recent matches" already shows each change and pages through all matches; with hundreds of matches the list would scroll without end on a phone. |
 | Words | "with them in the line-up", the words of "Recent matches", not the proposal's "listed for". |
-| Open, from the players | The current rating is not shown large anywhere (the card is the website's, without a rating; since the same day the card lists it, see "Player page: the rating in the card"); the rating after each match could go into the rows of "Recent matches" ("+12 → 1192"; done the same day, see "Player page: the rating after each match"); the rating line puts "1200 start" beside "now" and a date under the start point, not under the match (the same part as on the team and home pages). Each comes as its own point. |
+| Open, from the players | The current rating is not shown large anywhere (the card is the website's, without a rating; since the same day the card lists it, see "Player page: the rating in the card"); the rating after each match could go into the rows of "Recent matches" ("+12 → 1192"; done the same day, see "Player page: the rating after each match"); the rating line puts "1200 start" beside "now" and a date under the start point, not under the match (the same part as on the team and home pages; changed on 2026-10-26, see "Rating line: start on the left, the span in the note"). Each comes as its own point. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py`, including that "now" is the rating on the roster. |
 
@@ -726,3 +728,20 @@ Agreed with the user on its own, the veteran's idea in the players' review of th
 | Team page | Unchanged: its folded list already has "Rating after". |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Rating line: start on the left, the span in the note (2026-10-26)
+
+Agreed with the user after a review in several rounds; it changes the line on the home, team,
+player, and deactivated team pages and in the specimen. Mockups: `var/mockups/rline-labels/`
+and `var/mockups/rline-blind/`.
+
+| Point | Decision |
+|---|---|
+| Problem | Three of five players misread the line: "1200 start" at the right end beside "now" read as an end point, and the first date under the left end (the start point) read as the date of the dip after it. |
+| Rounds | Two variants (V1: words only; V2: start label left, dates in the graphic). All five players chose V2; the frontend and Symfony reviewers rejected it (dates inside the SVG cannot show in the viewer's zone, hidden tab stops, frozen text size, collisions) and preferred V1; the designer proposed V3. All five players then chose V3; both developers found it sound with changes, about a day of work. |
+| Blind test | Six new players, who knew nothing of the review, read the website's line and V3 with the same data (two teams from the website, 8 and 80 rated matches, the same 240-unit size), half of them the website first. All answered correctly with both. Sure of their answers: 2.8 of 5 with the website at first sight, 3.7 with V3; each of the three who saw the website first doubted whether the left date meant the start or the first match, none of those who saw V3 first. Afterwards four of six preferred V3, though most preferred whichever they saw second. |
+| What | The base line dashed, muted, 1.5 units. "1200" (bold) with "start" under it left of where the line begins, in a 44-unit room; the right strip (80 units) holds only the change and "now". No dates under the line; the note says "one step per match, in played order, 2 Aug to 26 Sep". Dots of radius 3 down to 8 units a step, so the team page keeps them at 320 px. The lowest number centred under its point unless it would reach into the left room. |
+| Open | Five of six blind testers first read "↑ +31" beside the last point as the last match's change, with the website's line and with V3; only the sentence above settles it. Its own point. |
+| For the app | `RatingLineBuilder`: the left room (44), the right strip (80), the start label's x, no start-label collision rule; `RatingLineViewData`: `startLabelX` instead of `startLabelY`, `MIN_DOT_STEP` 8; the template: two texts for "1200" and "start", no date row, the note with two `time_tag()` calls using the real match times (the browser drops this year's year; no server rule), `white-space: nowrap` on them; the SCSS: the dashed base line, no `.rline__dates`; translations: `rating_line.to`, without `first` and `last`; tests: a rule and a unit test that the lowest number never covers "start", an e2e check that every label stays inside its SVG, `HomeYourTeamFragmentTest` and `RatingLineBuilderTest` updated. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_rating_line.mjs` (every label inside its graphic and the lowest number clear of "start", on four pages at 320, 390, and 1280 px). |

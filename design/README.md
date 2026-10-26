@@ -28,6 +28,7 @@ design/
     test_pages.py  checks of the parts taken over from a proposal
     test_wide_tables.mjs  browser check of the wide tables (Playwright container)
     test_teams.mjs  browser check of the team list (Playwright container)
+    test_rating_line.mjs  browser check of the rating line's labels (Playwright container)
     icons/       Lucide icons (the same library as in the app)
     demo/        pictures players uploaded, drawn for the demo
   daylight/
@@ -63,6 +64,10 @@ docker compose exec -T playwright node --test design/_tools/test_wide_tables.mjs
 
 ```bash
 docker compose exec -T playwright node --test design/_tools/test_teams.mjs
+```
+
+```bash
+docker compose exec -T playwright node --test design/_tools/test_rating_line.mjs
 ```
 
 Then open `design/daylight/index.html` in a browser; the renders are in

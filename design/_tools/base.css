@@ -398,8 +398,9 @@ legend { padding: 0; }
 .stats__swatch--drawn { background: var(--outcome-drawn); }
 .stats__swatch--lost { background: var(--outcome-lost); }
 @media (forced-colors: active) { .record-pie__gap { stroke: Canvas; } }
-/* The rating line (components/_rating-line.scss): two sizes in the HTML, the
-   box picks one; the dates keep clear of the 92 label units on the right. */
+/* The rating line (components/_rating-line.scss): four sizes in the HTML, the
+   box picks one. "1200 / start" stands left of the line, the change and "now"
+   right of it; the note names the span of matches (V3, 2026-10-26). */
 .rline { container-type: inline-size; display: grid; gap: 0.5rem; margin: 1rem 0; }
 .rline__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; }
 .rline__title { font-weight: 700; }
@@ -408,13 +409,12 @@ legend { padding: 0; }
 .rline__plot { display: none; }
 .rline__plot--s240 { display: block; }
 .rline__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.rline__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.rline__dates { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
+.rline__note time { white-space: nowrap; }
 /* Four sizes: the largest that fits, never enlarged (RatingLineBuilder::SIZES). */
-.rline__plot--s240 { max-width: 240px; } .rline__plot--s240 .rline__dates { padding-inline-end: calc(100% * 92 / 240); }
-.rline__plot--s320 { max-width: 320px; } .rline__plot--s320 .rline__dates { padding-inline-end: calc(100% * 92 / 320); }
-.rline__plot--s480 { max-width: 480px; } .rline__plot--s480 .rline__dates { padding-inline-end: calc(100% * 92 / 480); }
-.rline__plot--s640 { max-width: 640px; } .rline__plot--s640 .rline__dates { padding-inline-end: calc(100% * 92 / 640); }
+.rline__plot--s240 { max-width: 240px; }
+.rline__plot--s320 { max-width: 320px; }
+.rline__plot--s480 { max-width: 480px; }
+.rline__plot--s640 { max-width: 640px; }
 /* Only ">=", in ascending order: ranges matched twice just under a threshold. */
 @container (width >= 300px) { .rline__plot { display: none; } .rline__plot--s320 { display: block; } }
 @container (width >= 440px) { .rline__plot { display: none; } .rline__plot--s480 { display: block; } }
@@ -422,12 +422,14 @@ legend { padding: 0; }
 .rline__area { fill-opacity: 0.22; }
 .rline__area--rise { fill: var(--c-success, currentColor); }
 .rline__area--fall { fill: var(--c-fall, currentColor); }
-.rline__base { stroke: currentColor; stroke-width: 1.5; }
+/* A reference, not a second series: dashed and muted, 1.5 so it stays visible at the smallest scale. */
+.rline__base { stroke: var(--c-muted, currentColor); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .rline__line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .rline__dot { fill: var(--c-surface, #fff); stroke: currentColor; stroke-width: 1.5; }
 .rline__now { fill: currentColor; stroke: var(--c-surface, #fff); stroke-width: 2; }
 .rline__label { font-size: 14px; fill: currentColor; }
 .rline__label--start { fill: var(--c-muted); }
+.rline__label--start.rline__num { fill: currentColor; }
 .rline__num, .rline__label--diff { font-variant-numeric: tabular-nums; font-weight: 700; }
 .rline__label--up { fill: var(--c-success, currentColor); }
 .rline__label--down { fill: var(--c-fall, currentColor); }

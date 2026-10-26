@@ -1383,5 +1383,87 @@ class PlayerTest(unittest.TestCase):
                                                       'evening, UTC+2. Happy to fill in for practice matches.')
 
 
+
+def parse(html: str) -> Node:
+    parser = TreeBuilder()
+    parser.feed(html)
+    return parser.root
+
+
+class RatingLineTest(unittest.TestCase):
+    """The rating line after five players and six blind testers misread or
+    doubted today's labels (the user, 2026-10-26): "1200 / start" left of
+    where the line begins, only the change and "now" on the right, a dashed
+    base line, no dates under the ends, the span of matches in the note."""
+
+    def team_line(self) -> Node:
+        return load('team').find(cls='team-rating').find('figure', 'rline')
+
+    def plots(self, line: Node) -> list[Node]:
+        return line.find_all('div', 'rline__plot')
+
+    def texts(self, svg: Node) -> list[Node]:
+        return svg.find_all('text')
+
+    def test_start_label_stands_left_of_where_the_line_begins(self):
+        for plot in self.plots(self.team_line()):
+            with self.subTest(plot=plot.classes[-1]):
+                svg = plot.find('svg')
+                starts = [t for t in self.texts(svg) if 'rline__label--start' in t.classes]
+                self.assertEqual([t.text() for t in starts], ['1200', 'start'])
+                begin = float(svg.find('polyline').attrs['points'].split()[0].split(',')[0])
+                for t in starts:
+                    self.assertEqual(t.attrs.get('text-anchor'), 'end')
+                    self.assertLess(float(t.attrs['x']), begin)
+
+    def test_the_right_strip_holds_only_the_change_and_now(self):
+        for plot in self.plots(self.team_line()):
+            with self.subTest(plot=plot.classes[-1]):
+                svg = plot.find('svg')
+                right = float(svg.find('line', 'rline__base').attrs['x2'])
+                strip = [t.text() for t in self.texts(svg) if float(t.attrs['x']) > right]
+                self.assertEqual(len(strip), 2)
+                self.assertTrue(strip[0].endswith('+60'), strip)
+                self.assertEqual(strip[1], '1260 now')
+
+    def test_no_dates_under_the_line(self):
+        for name in ('home', 'team', 'player', 'team-deactivated'):
+            with self.subTest(page=name):
+                self.assertIsNone(load(name).find('p', 'rline__dates'))
+
+    def test_the_note_names_the_span_of_matches(self):
+        for name, span, days in (('team', '2 Aug to 26 Sep', ['2026-08-02', '2026-09-26']),
+                                 ('player', '23 Aug to 26 Sep', ['2026-08-23', '2026-09-26'])):
+            with self.subTest(page=name):
+                note = load(name).find('figure', 'rline').find(cls='rline__note')
+                self.assertEqual(note.text(), f'one step per match, in played order, {span}')
+                self.assertEqual([t.attrs['datetime'] for t in note.find_all('time')], days)
+
+    def test_fourteen_matches_keep_their_dots_at_the_smallest_size(self):
+        svg = next(p for p in self.plots(self.team_line()) if 'rline__plot--s240' in p.classes).find('svg')
+        self.assertEqual(len(svg.find_all('circle', 'rline__dot')), 13)
+
+    def test_dots_never_touch(self):
+        svg = self.plots(self.team_line())[0].find('svg')
+        radius = float(svg.find('circle', 'rline__dot').attrs['r'])
+        outline = 1.5  # .rline__dot stroke-width in base.css
+        self.assertLessEqual(2 * (radius + outline / 2), build.MIN_DOT_STEP)
+
+    def test_the_lowest_number_never_enters_the_left_room(self):
+        steps = [('1 Jan 2026', 1195)] + [(f'{d} Jan 2026', 1200 + 5 * d) for d in range(2, 15)]
+        g = build.rating_line_geometry(1200, steps, 240, 170)
+        svg = parse(build.rating_line_svg(g, 'test'))
+        low = next(t for t in svg.find_all('text') if 'rline__label--down' in t.classes and t.text() == '1195')
+        x, anchor = float(low.attrs['x']), low.attrs.get('text-anchor')
+        left = g['left']
+        self.assertGreaterEqual(x - (build.LOW_LABEL_HALF if anchor == 'middle' else 0), left)
+
+    def test_a_lowest_number_with_room_stays_centred_under_its_point(self):
+        svg = load('player').find('figure', 'rline').find('svg')
+        low = next(t for t in svg.find_all('text') if t.text() == '1180')
+        dip = svg.find('circle', 'rline__dot')
+        self.assertEqual((low.attrs.get('text-anchor'), low.attrs['x']), ('middle', dip.attrs['cx']))
+
+
 if __name__ == '__main__':
     unittest.main()

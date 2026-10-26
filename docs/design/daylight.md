@@ -171,27 +171,34 @@ carries the value; the image only helps scanning and is hidden from screen reade
 ## Rating line
 
 - One step per rated match, in played order, against the start rating (1200) as the base
-  line. Gains above the base are tinted in the gain colour, falls below it in plum.
-- Labels on the right: the difference with arrow and sign ("↑ +37"), "1237 now", and
-  "1200 start". The lowest step below the start carries its number. The dates of the first
-  and last match stand under the line's ends, in the viewer's zone (`time_tag`).
+  line. Gains above the base are tinted in the gain colour, falls below it in plum. The base
+  line is a reference, not a series: dashed, muted, 1.5 units.
+- Labels: "1200" with "start" under it stand left of where the line begins, outside the plot,
+  so they never touch it. The right strip holds only the difference with arrow and sign
+  ("↑ +37") and "1237 now". The lowest step below the start carries its number, centred under
+  its point unless that would reach into the left room.
+- No dates under the line: its steps count matches, not days, so dates at its ends read as a
+  time axis. The note names the span instead: "one step per match, in played order, 2 Aug to
+  26 Sep", as time tags with the real match times in the viewer's zone (this year's dates
+  without the year, each kept on one line).
 - The span is at least 100 points, so ±3 stays a small step.
 - A sentence above the line says the same in words; it is the text alternative, so the
-  SVGs are `aria-hidden`. The dates under the line say what they are to a screen reader
-  ("First rated match:", "Last rated match:"). With fewer than two rated matches there is only the sentence,
-  without the note "one step per match, in played order".
-- Four sizes (240×170, 320×190, 480×210, 640×230 units, `RatingLineBuilder::SIZES`). The
-  box shows the largest that fits and never enlarges it: 240 below a 300 px box, 320 from
+  SVGs are `aria-hidden`. With fewer than two rated matches there is only the sentence,
+  without the note.
+- Four sizes (240×170, 320×190, 480×210, 640×230 units, `RatingLineBuilder::SIZES`), each
+  with 44 units on the left for the start label and 80 on the right for the change and "now".
+  The box shows the largest that fits and never enlarges it: 240 below a 300 px box, 320 from
   300, 480 from 440, 640 from 600 (container queries in px, only `>=` in ascending order,
   so a fractional box just under a threshold never shows two lines). So the 14-unit labels stay at
   about 13 to 14 px; the target is 12 to 16 px, checked by `tests/e2e/rating_line.spec.ts`
   on the home and team page from 320 to 1280 px. Below a 216 px box (a phone with a much
   larger text size) the smallest line shrinks further rather than overflow.
-- The labels do not follow the user's text size, since the label room is a fixed 92 units;
-  the sentence above the line does.
-- Dots for the matches only while a step is at least 10 units wide
-  (`RatingLineViewData::MIN_DOT_STEP`); a long history is a line. The arrow and the
-  difference ("↑ +31") are kept together by a narrow no-break space.
+- The labels do not follow the user's text size, since their rooms are fixed units; the
+  sentence and the note above the line do.
+- Dots for the matches while a step is at least 8 units wide
+  (`RatingLineViewData::MIN_DOT_STEP`); with a radius of 3 and their outline they never
+  touch. A long history is a line. The arrow and the difference ("↑ +31") are kept together
+  by a narrow no-break space.
 - Forced colours use the system colours; in print the line is not split across pages.
 - The geometry comes from `src/Service/RatingLineBuilder.php`; the template only draws,
   with attributes and classes (no inline style, CSP).
