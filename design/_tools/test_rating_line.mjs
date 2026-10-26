@@ -68,8 +68,7 @@ for (const [name, width] of cases) {
 test('the lowest number never covers the start labels, even when the low comes first', async () => {
     for (const [name, width] of cases) {
         const { boxes } = await labels(name, width);
-        // The lowest number, not the change: both carry the falling colour.
-        const low = boxes.find((b) => b.cls.includes('rline__label--down') && !b.cls.includes('rline__label--diff'));
+        const low = boxes.find((b) => b.cls.includes('rline__label--down'));
         if (!low) continue;
         for (const s of boxes.filter((b) => b.cls.includes('rline__label--start'))) {
             const apart = low.right <= s.x || s.right <= low.x || low.bottom <= s.y || s.bottom <= low.y;

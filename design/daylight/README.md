@@ -741,7 +741,20 @@ and `var/mockups/rline-blind/`.
 | Rounds | Two variants (V1: words only; V2: start label left, dates in the graphic). All five players chose V2; the frontend and Symfony reviewers rejected it (dates inside the SVG cannot show in the viewer's zone, hidden tab stops, frozen text size, collisions) and preferred V1; the designer proposed V3. All five players then chose V3; both developers found it sound with changes, about a day of work. |
 | Blind test | Six new players, who knew nothing of the review, read the website's line and V3 with the same data (two teams from the website, 8 and 80 rated matches, the same 240-unit size), half of them the website first. All answered correctly with both. Sure of their answers: 2.8 of 5 with the website at first sight, 3.7 with V3; each of the three who saw the website first doubted whether the left date meant the start or the first match, none of those who saw V3 first. Afterwards four of six preferred V3, though most preferred whichever they saw second. |
 | What | The base line dashed, muted, 1.5 units. "1200" (bold) with "start" under it left of where the line begins, in a 44-unit room; the right strip (80 units) holds only the change and "now". No dates under the line; the note says "one step per match, in played order, 2 Aug to 26 Sep". Dots of radius 3 down to 8 units a step, so the team page keeps them at 320 px. The lowest number centred under its point unless it would reach into the left room. |
-| Open | Five of six blind testers first read "↑ +31" beside the last point as the last match's change, with the website's line and with V3; only the sentence above settles it. Its own point. |
+| Open | Five of six blind testers first read "↑ +31" beside the last point as the last match's change, with the website's line and with V3; only the sentence above settles it. Done the same day: see "Rating line: the change in the sentence only". |
 | For the app | `RatingLineBuilder`: the left room (44), the right strip (80), the start label's x, no start-label collision rule; `RatingLineViewData`: `startLabelX` instead of `startLabelY`, `MIN_DOT_STEP` 8; the template: two texts for "1200" and "start", no date row, the note with two `time_tag()` calls using the real match times (the browser drops this year's year; no server rule), `white-space: nowrap` on them; the SCSS: the dashed base line, no `.rline__dates`; translations: `rating_line.to`, without `first` and `last`; tests: a rule and a unit test that the lowest number never covers "start", an e2e check that every label stays inside its SVG, `HomeYourTeamFragmentTest` and `RatingLineBuilderTest` updated. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_rating_line.mjs` (every label inside its graphic and the lowest number clear of "start", on four pages at 320, 390, and 1280 px). |
+
+## Rating line: the change in the sentence only (2026-10-26)
+
+Agreed with the user on its own, the open point of the blind test.
+
+| Point | Decision |
+|---|---|
+| What | The graphic no longer shows the change ("↑ +31"); the right strip holds only "1231 now". The sentence above keeps it: "From 1200 at the start to 1231 now (+31)". The tint above or below the base line still shows the direction. |
+| Why | Five of six blind testers first read the number beside the last point as the last match's change, with the website's line and with V3. A clearer label ("+31 since start") does not fit the right strip at the smallest size. |
+| Cost | Who looks only at the graphic compares "1200 start" and "1231 now" themselves. |
+| For the app | Drop the change label and its position (`diffY`) from `RatingLineBuilder`, `RatingLineViewData`, and the template; the arrow's no-break space goes with it. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |

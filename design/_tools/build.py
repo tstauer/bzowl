@@ -426,8 +426,7 @@ def php_round(value: float) -> float:
 
 
 # The rating line's label rooms, in units (V3, 2026-10-26): "1200 / start"
-# stands left of where the line begins; the right strip holds only the change
-# and "now".
+# stands left of where the line begins; the right strip holds only "now".
 RLINE_LEFT, RLINE_LABEL_ROOM = 44.0, 80.0
 
 
@@ -458,7 +457,7 @@ def rating_line_geometry(start: int, steps: list[tuple[str, int]], width: int, h
     return {'width': width, 'height': height, 'start': start, 'base_y': base_y, 'left': left, 'right': right,
             'points': points, 'now': now, 'last': last, 'diff': last - start, 'low': low,
             'lowest': int(min(start, *ratings)),
-            'label_x': right + 10, 'start_x': left - 6, 'diff_y': php_round(now[1] - 12), 'now_y': php_round(now[1] + 6),
+            'label_x': right + 10, 'start_x': left - 6, 'now_y': php_round(now[1] + 6),
             'area': f'M{points[0][0]:.1f},{base_y:.1f} L{line} L{now[0]:.1f},{base_y:.1f} Z'}
 
 
@@ -483,11 +482,10 @@ def signed(change: int) -> str:
 
 def rating_line_svg(g: dict, uid: str) -> str:
     """One size of the line, as the svg macro in _rating_line.html.twig draws
-    it: "1200 / start" left of the line, the change and "now" on the right,
-    no dates (the note names the span)."""
+    it: "1200 / start" left of the line, "now" on the right, no dates (the
+    note names the span) and no change: beside the last point it read as the
+    last match's (2026-10-26); the sentence above says it."""
     w, h = g['width'], g['height']
-    arrow = '↑\u202f' if g['diff'] > 0 else '↓\u202f' if g['diff'] < 0 else ''
-    direction = 'up' if g['diff'] > 0 else 'down' if g['diff'] < 0 else 'zero'
     pts = g['points']
     dots = ''.join(f'<circle class="rline__dot" cx="{px:g}" cy="{py:g}" r="{DOT_RADIUS}"/>' for px, py in pts[1:-1]) \
         if (g['right'] - g['left']) / (len(pts) - 1) >= MIN_DOT_STEP else ''
@@ -510,7 +508,6 @@ def rating_line_svg(g: dict, uid: str) -> str:
       {dots}<circle class="rline__now" cx="{g["now"][0]:g}" cy="{g["now"][1]:g}" r="6"/>
       <text class="rline__label rline__label--start rline__num" x="{g["start_x"]:g}" y="{g["base_y"] + 5:g}" text-anchor="end">{g["start"]}</text>
       <text class="rline__label rline__label--start" x="{g["start_x"]:g}" y="{g["base_y"] + 18:g}" text-anchor="end">start</text>
-      <text class="rline__label rline__label--diff rline__label--{direction}" x="{g["label_x"]:g}" y="{g["diff_y"]:g}">{arrow}{signed(g["diff"])}</text>
       <text class="rline__label" x="{g["label_x"]:g}" y="{g["now_y"]:g}"><tspan class="rline__num">{g["last"]}</tspan> now</text>
       {low}
     </svg>
@@ -2241,7 +2238,7 @@ def specimen(s: dict) -> str:
 <p>Won, drawn, and lost of a team's official two-team matches. The numbers stay the words, the pie only reinforces them; every share stands under its number. No red: won and lost use the rating gain and fall colours.</p>
 <div class="ds-records">{"".join(f'<div class="ds-record"><p class="ds-type__label">{e(label)}</p>{record_block(w, dr, l)}</div>' for w, dr, l, label in d.RECORD_SAMPLES)}</div>
 <h3>Rating line</h3>
-<p>How the rating moved: one step per rated match, in played order, against the start rating as the base line. Gains above it are tinted green, falls below it plum; the sentence says the same in words. The start rating stands left of where the line begins, the change and “now” right of it; the note names the span of matches. The pie stays on the team page; on the home page the line follows the numbers.</p>
+<p>How the rating moved: one step per rated match, in played order, against the start rating as the base line. Gains above it are tinted green, falls below it plum; the sentence says the same in words, with the change since the start. The start rating stands left of where the line begins, “now” right of it; the note names the span of matches. The pie stays on the team page; on the home page the line follows the numbers.</p>
 <div class="ds-records">{"".join(f'<div class="ds-record"><p class="ds-type__label">{e(label)}</p>{rating_line_block(start, steps, f"rline-sample-{i}")}</div>' for i, (start, steps, label) in enumerate(d.RATING_LINE_SAMPLES))}</div>
 <h3>Wide table</h3>
 <p>A table wider than its box scrolls sideways inside its frame. While it is wider, the frame is a tab stop named by the caption, so the arrow keys scroll it; the ring is the links' ring. A shadow shows the side where more is hidden. A table that fits gets none of this.</p>

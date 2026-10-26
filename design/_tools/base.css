@@ -399,8 +399,8 @@ legend { padding: 0; }
 .stats__swatch--lost { background: var(--outcome-lost); }
 @media (forced-colors: active) { .record-pie__gap { stroke: Canvas; } }
 /* The rating line (components/_rating-line.scss): four sizes in the HTML, the
-   box picks one. "1200 / start" stands left of the line, the change and "now"
-   right of it; the note names the span of matches (V3, 2026-10-26). */
+   box picks one. "1200 / start" stands left of the line, "now" right of it;
+   the note names the span of matches (V3, 2026-10-26). */
 .rline { container-type: inline-size; display: grid; gap: 0.5rem; margin: 1rem 0; }
 .rline__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; }
 .rline__title { font-weight: 700; }
@@ -430,8 +430,7 @@ legend { padding: 0; }
 .rline__label { font-size: 14px; fill: currentColor; }
 .rline__label--start { fill: var(--c-muted); }
 .rline__label--start.rline__num { fill: currentColor; }
-.rline__num, .rline__label--diff { font-variant-numeric: tabular-nums; font-weight: 700; }
-.rline__label--up { fill: var(--c-success, currentColor); }
+.rline__num { font-variant-numeric: tabular-nums; font-weight: 700; }
 .rline__label--down { fill: var(--c-fall, currentColor); }
 .ledger { width: 100%; border-collapse: collapse; }
 .ledger th, .ledger td { padding: 0.5rem 0.4rem; vertical-align: baseline; text-align: start; }

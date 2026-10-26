@@ -1416,15 +1416,20 @@ class RatingLineTest(unittest.TestCase):
                     self.assertEqual(t.attrs.get('text-anchor'), 'end')
                     self.assertLess(float(t.attrs['x']), begin)
 
-    def test_the_right_strip_holds_only_the_change_and_now(self):
+    def test_the_right_strip_holds_only_now(self):
         for plot in self.plots(self.team_line()):
             with self.subTest(plot=plot.classes[-1]):
                 svg = plot.find('svg')
                 right = float(svg.find('line', 'rline__base').attrs['x2'])
-                strip = [t.text() for t in self.texts(svg) if float(t.attrs['x']) > right]
-                self.assertEqual(len(strip), 2)
-                self.assertTrue(strip[0].endswith('+60'), strip)
-                self.assertEqual(strip[1], '1260 now')
+                self.assertEqual([t.text() for t in self.texts(svg) if float(t.attrs['x']) > right], ['1260 now'])
+
+    def test_the_change_since_the_start_stands_in_the_sentence_only(self):
+        # Five of six blind testers read "↑ +31" beside the last point as the last match's change.
+        for name in ('home', 'team', 'player', 'team-deactivated'):
+            with self.subTest(page=name):
+                line = load(name).find('figure', 'rline')
+                self.assertEqual([t for t in line.find_all('text') if 'rline__label--diff' in t.classes], [])
+                self.assertRegex(line.find(cls='rline__summary').text(), r'now \([+−]\d+\)')
 
     def test_no_dates_under_the_line(self):
         for name in ('home', 'team', 'player', 'team-deactivated'):
