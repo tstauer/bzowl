@@ -219,6 +219,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A team cannot be named "no team", "none", or "teamless" when it is created or renamed,
+  whatever the case, spaces, or punctuation ("No Team", "(no-team)"): the player list
+  shows "no team" for players without a team, and the form says so. Operators can change
+  the list with the `team.reserved_names` parameter (`TeamNameType`).
 - Players no longer change their own username on the profile form; admins still can, so
   they can fix an inappropriate name (`PermissionEnum::USER_RENAME`, which no group holds).
   Referees lose the field too. The next forum login sets the name back to the forum's,

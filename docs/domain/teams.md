@@ -69,6 +69,13 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   team. A captain without `TEAM_CAPTAIN_*` (for example an unverified member made
   captain) cannot manage the team.
 - The team description is optional on create and edit, as in legacy bz-owl (stored as `''`).
+- A team cannot be named "no team", "none", or "teamless", because the player list shows
+  "no team" for players without a team. Only letters and digits are compared, ignoring
+  case, so "No Team", "noteam", and "(no-team)" are refused too; "No Team Spirit" is not.
+  Creating and renaming share the check in `TeamNameType`. The list is the
+  `team.reserved_names` parameter in `config/services.yaml`; an empty list allows every
+  name. A team that already has such a name keeps it until someone saves its edit form,
+  which then asks for another name.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
 - Only admins can reactivate deactivated teams.
@@ -226,6 +233,7 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Repository/TeamInvitationRepository.php`
 - `src/Form/Type/TeamCreateType.php`
 - `src/Form/Type/TeamEditType.php`
+- `src/Form/Type/TeamNameType.php`
 - `src/Form/Type/TeamDeleteType.php`
 - `src/Form/Type/TeamJoinType.php`
 - `src/Form/Type/TeamLeaveType.php`

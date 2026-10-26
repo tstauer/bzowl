@@ -37,6 +37,12 @@ parameters:
     # it would rewrite a rating history everyone relies on. The teams are told as well.
     match_api.max_report_age_seconds: 604800
 
+    # Team names that are refused (App\Form\Type\TeamNameType). The player list shows
+    # "no team" for players without a team, so a team must not be called that. Only
+    # letters and digits are compared, ignoring case: "No-Team" counts as "no team".
+    # An empty list allows every name.
+    team.reserved_names: ['no team', 'none', 'teamless']
+
 services:
     # default configuration for services in *this* file
     _defaults:
@@ -167,6 +173,11 @@ services:
             $minDurationSeconds: '%match_api.min_duration_seconds%'
             $lateReportSeconds: '%match_api.late_report_seconds%'
             $maxReportAgeSeconds: '%match_api.max_report_age_seconds%'
+
+    # Team names that are refused, see team.reserved_names above
+    App\Form\Type\TeamNameType:
+        arguments:
+            $reservedNames: '%team.reserved_names%'
 
     # Test-only E2E login: the environment part of the fence, plus an explicit
     # APP_TEST_LOGIN flag. The flag's default (off everywhere) lives in the
