@@ -50,6 +50,8 @@ enum PermissionEnum: string
     // user permissions
     case USER_VIEW = 'allow_user_view';
     case USER_EDIT = 'allow_user_edit';
+    // change a username, e.g. an inappropriate one; no group holds it, so only admins may
+    case USER_RENAME = 'allow_user_rename';
     case USER_ADMIN_COMMENTS = 'allow_user_admin_comments';
     case USER_DELETE = 'allow_user_delete';
     case USER_DISABLE = 'allow_user_disable';

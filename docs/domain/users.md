@@ -117,6 +117,7 @@ Uses `AnonVoterTrait` (anonymous viewing) and `AdminVoterTrait` (admin bypass).
 
 - **USER_VIEW**: granted if the user (or anon) holds the permission.
 - **USER_EDIT / USER_DELETE**: owner can edit/delete their own profile; admins can edit/delete any user; otherwise denied.
+- **USER_RENAME**: no group in `$groupConfiguration` holds it, so only admins get it, through the admin bypass. `UserEditType` adds the username field only with it: players and referees edit the rest of their profile, and admins can change an inappropriate name. Every forum login sets the name back to the forum's (`BzbbAuthenticator`), unless an admin disables the login.
 - **Admins**: full bypass for all user operations via `AdminVoterTrait`.
 - **USER_ADMIN_COMMENTS**: checked separately in the controller, not in the voter.
 
@@ -124,7 +125,7 @@ Uses `AnonVoterTrait` (anonymous viewing) and `AdminVoterTrait` (admin bypass).
 
 - `src/Entity/UserEntity.php`
 - `src/Enum/UserStatusEnum.php`
-- `src/Enum/PermissionEnum.php` (USER_VIEW, USER_EDIT, USER_DELETE, USER_DISABLE, USER_ENABLE, USER_ADMIN_COMMENTS)
+- `src/Enum/PermissionEnum.php` (USER_VIEW, USER_EDIT, USER_RENAME, USER_DELETE, USER_DISABLE, USER_ENABLE, USER_ADMIN_COMMENTS)
 - `src/Service/UserService.php`
 - `src/Service/AvatarManager.php`
 - `src/Controller/UserController.php`

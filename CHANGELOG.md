@@ -219,6 +219,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Players no longer change their own username on the profile form; admins still can, so
+  they can fix an inappropriate name (`PermissionEnum::USER_RENAME`, which no group holds).
+  Referees lose the field too. The next forum login sets the name back to the forum's,
+  unless an admin disables the login.
 - A visitor who has not chosen a theme gets Daylight; before, it was snow. A chosen theme
   stays as it is (`ThemeEnum::getDefault()`).
 - The match list shows who won: one table with a row group per match and one row per team

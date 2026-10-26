@@ -176,6 +176,57 @@ class UserVoterTest extends TestCase
         $this->assertSame($expected, $result);
     }
 
+    /**
+     * Only admins change a username, so they can fix an inappropriate name.
+     * Players keep editing the rest of their own profile.
+     */
+    public static function provideRenameDecisions(): array
+    {
+        $self = new UserEntity();
+        $self->id = 10;
+
+        $other = new UserEntity();
+        $other->id = 20;
+
+        $admin = new UserEntity();
+        $admin->id = 30;
+        $admin->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+
+        return [
+            'player cannot rename self, even with the edit permission' => [
+                (clone $self)->setPermissions([PermissionEnum::USER_EDIT->value]),
+                $self,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'anonymous denied' => [
+                null,
+                $other,
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin can rename other' => [
+                $admin,
+                $other,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+            'admin can rename self' => [
+                $admin,
+                $admin,
+                VoterInterface::ACCESS_GRANTED,
+            ],
+        ];
+    }
+
+    #[DataProvider('provideRenameDecisions')]
+    public function testRenameDecisions(?UserEntity $currentUser, UserEntity $targetUser, int $expected): void
+    {
+        $voter = new UserVoter([]);
+        $token = $this->makeToken($currentUser);
+
+        $result = $voter->vote($token, $targetUser, [PermissionEnum::USER_RENAME->value]);
+
+        $this->assertSame($expected, $result);
+    }
+
     public function testDenyExplainsTheReason(): void
     {
         $currentUser = new UserEntity();

@@ -126,8 +126,9 @@ enum. Categories:
 | **Team Invitation**| `TEAM_INVITE_CREATE`, `TEAM_INVITATION_VIEW`,                          |
 |                    | `TEAM_INVITATION_ACCEPT`, `TEAM_INVITATION_DECLINE`,                   |
 |                    | `TEAM_INVITATION_REVOKE`                                               |
-| **User**           | `USER_VIEW`, `USER_EDIT`, `USER_ADMIN_COMMENTS`, `USER_DELETE`,        |
-|                    | `USER_DISABLE`, `USER_ENABLE`                                          |
+| **User**           | `USER_VIEW`, `USER_EDIT`, `USER_RENAME`, `USER_ADMIN_COMMENTS`,        |
+|                    | `USER_DELETE`, `USER_DISABLE`, `USER_ENABLE` -- no group holds         |
+|                    | `USER_RENAME`, so only admins change a username                        |
 | **Match**          | `MATCH_VIEW`, `MATCH_CREATE`, `MATCH_EDIT`, `MATCH_DELETE`             |
 | **Message**        | `MESSAGE_VIEW`, `MESSAGE_CREATE`, `MESSAGE_DELETE`                     |
 | **CMS**            | `EDIT_STATIC_PAGES`                                                    |

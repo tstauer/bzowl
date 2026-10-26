@@ -817,7 +817,7 @@ picture can be removed.
 | From the proposal | Breadcrumb "Players / player / Edit" and the title "Edit your profile"; three sections: Where you are (country, time zone), Picture, About you (profile text, plain text). Every field says "optional" and why it is there. "Save" is the one main action, "Cancel" a link back to the own page. |
 | From the website | "Remove the current picture", as on "Team edit": the current picture, "Replace the picture", and the box to remove it. |
 | Data | "player" now has a picture drawn for the demo (`design/_tools/demo/player.png`); it also shows in Treutel-Olson's roster. The country's empty choice is the app's "Here be dragons"; the time zones are listed by their names, as the profile shows them. |
-| Username | Not here: the player cannot change their own name, as in the proposal. An admin can, so an inappropriate name can be changed (the user, 2026-10-26). On the website every player may change their own name. |
+| Username | Not here: the player cannot change their own name, as in the proposal. An admin can, so an inappropriate name can be changed (the user, 2026-10-26). The website does the same since 2026-10-26 (`PermissionEnum::USER_RENAME`). |
 | Admin | An admin edits through the same form, with a section of their own on top (`player-edit-admin`, below). |
 | For the app | Today the website has one card without a breadcrumb, the fields' own names ("Bio / Description", "Avatar Image", "Remove current avatar"), no "optional" and no hints, no current picture, "Save Changes", and a Cancel button. |
 | Agreed | By the user on 2026-10-26. |

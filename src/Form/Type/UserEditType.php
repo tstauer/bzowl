@@ -42,7 +42,8 @@ final class UserEditType extends AbstractType
             throw new LogicException('Edited user must be set.');
         }
 
-        if ($this->security->isGranted(PermissionEnum::USER_EDIT->value, $editedUser)) {
+        // Without the field, a posted username makes the form invalid ("extra fields").
+        if ($this->security->isGranted(PermissionEnum::USER_RENAME->value, $editedUser)) {
             $builder->add('username', TextType::class, [
                 'label' => 'Username',
                 'help' => 'Changing this will desync it from BZBB if locked.',
