@@ -24,6 +24,7 @@ final class TeamEditType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => TeamEntity::class,
+            'constraints' => [TeamNameType::takenName()],
         ]);
     }
 

@@ -13,7 +13,7 @@ context, spanning team lifecycle, invitation workflow, and async message process
 | Field              | Type / Mapping                           | Notes                                    |
 |--------------------|------------------------------------------|------------------------------------------|
 | id                 | int, auto-generated                      | Primary key                              |
-| name               | string(30), unique                       | Default: 'think of a good name'         |
+| name               | string(50), unique (`NAME_MAX_LENGTH`)   | Default: 'think of a good name'         |
 | owner              | OneToOne -> UserEntity                   | Team captain, nullable                   |
 | members            | OneToMany -> UserEntity (mappedBy: team) | All current members                      |
 | matchHistory       | OneToMany -> MatchResultEntity           | Past match results; the displayed rating is derived from these (see matches.md) — there is no score column |
@@ -69,6 +69,21 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   team. A captain without `TEAM_CAPTAIN_*` (for example an unverified member made
   captain) cannot manage the team.
 - The team description is optional on create and edit, as in legacy bz-owl (stored as `''`).
+- Team names follow the rules in `TeamNameType`, shared by creating and renaming:
+  - Several spaces in a row count as one ("Night  Shift" is stored as "Night Shift");
+    spaces at the ends are removed, and accents are stored joined to their letter.
+  - A name is required and has at most 50 characters, as many as the column holds.
+  - Only letters of any language (with their vowel signs and accents), digits, spaces,
+    punctuation, and maths and currency symbols such as `+ < = > | ~ $ €`, plus `^` and
+    the backtick. Emoji, pictures such as ★, control characters, and invisible characters
+    (Unicode's Default_Ignorable_Code_Point) are refused: they look different on every
+    phone, are read out as words, do not show in the game, or make two names look the
+    same. So are characters above U+FFFF (bold maths letters such as "𝐍", rare Chinese
+    characters): the `utf8mb3` column cannot store them. Look-alike letters from other
+    alphabets (a Cyrillic "і" in "Nіght") are still accepted.
+  - Another team's name is taken, a deactivated team's too (the column is unique). On
+    MySQL names are compared without case or accents; the tests run on SQLite, which
+    compares exactly.
 - A team cannot be named "no team", "none", or "teamless", because the player list shows
   "no team" for players without a team. Only letters and digits are compared, ignoring
   case, so "No Team", "noteam", and "(no-team)" are refused too; "No Team Spirit" is not.

@@ -12,6 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The player list shows "no team" for players without a team, so a team must
@@ -104,6 +105,112 @@ final class TeamNamePageTest extends WebTestCase
         self::assertResponseRedirects(sprintf('/teams/%d/show', $team->id));
         $this->entityManager->clear();
         self::assertSame($newName, static::getContainer()->get(TeamRepository::class)->find($team->id)?->name);
+    }
+
+    /**
+     * The name column is unique, so a taken name used to end on an error
+     * page. Here SQLite compares names exactly; MySQL also ignores case and
+     * accents, so there "night shift" is taken by "Night Shift" as well.
+     */
+    public function testCreatingATeamWithATakenNameIsRefused(): void
+    {
+        $taken = $this->persistTeamWithoutCaptain();
+
+        $this->submitCreateForm($taken->name);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'Another team already has this name.');
+        self::assertCount(1, static::getContainer()->get(TeamRepository::class)->findBy(['name' => $taken->name]));
+    }
+
+    /** "Night  Shift" is stored as "Night Shift", so it is the same name. */
+    public function testANameThatDiffersOnlyInSpacesIsTaken(): void
+    {
+        $taken = $this->persistTeamWithoutCaptain();
+
+        $crawler = $this->submitCreateForm(str_replace(' ', '   ', $taken->name));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'Another team already has this name.');
+        self::assertSame($taken->name, $crawler->filter('#team_create_name')->attr('value'));
+    }
+
+    public function testRenamingATeamToATakenNameIsRefused(): void
+    {
+        $taken = $this->persistTeamWithoutCaptain();
+        $team = $this->persistTeamOwnedBy('teamleader1');
+        $oldName = $team->name;
+
+        $this->submitEditForm($team, $taken->name);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'Another team already has this name.');
+        $this->entityManager->clear();
+        self::assertSame($oldName, static::getContainer()->get(TeamRepository::class)->find($team->id)?->name);
+    }
+
+    /**
+     * The team's own name is not "another team's" name. SQLite compares
+     * exactly, so this only matters on MySQL, where "NIGHT SHIFT" finds the
+     * team's own "Night Shift".
+     */
+    public function testATeamCanChangeTheCaseOfItsOwnName(): void
+    {
+        $team = $this->persistTeamOwnedBy('teamleader1');
+        $newName = strtoupper($team->name);
+
+        $this->submitEditForm($team, $newName);
+
+        self::assertResponseRedirects(sprintf('/teams/%d/show', $team->id));
+        $this->entityManager->clear();
+        self::assertSame($newName, static::getContainer()->get(TeamRepository::class)->find($team->id)?->name);
+    }
+
+    /** An empty name, or a longer one than the column holds, used to end on an error page. */
+    public function testEmptyAndTooLongNamesGetAMessageInsteadOfAnErrorPage(): void
+    {
+        $team = $this->persistTeamOwnedBy('teamleader1');
+
+        $this->submitEditForm($team, '   ');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'A team needs a name.');
+
+        $this->submitEditForm($team, str_repeat('x', 51));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-error', 'A team name can have at most 50 characters (this one has 51).');
+    }
+
+    private function submitCreateForm(string $name): Crawler
+    {
+        $captain = $this->fixturePersona('teamleader1');
+        $this->logInAsFixturePersona('teamleader1');
+
+        $form = $this->client->request('GET', '/teams/create')->selectButton('Create team')->form();
+        $form['team_create[name]'] = $name;
+        $form['team_create[owner]']->select((string) $captain->id);
+
+        return $this->client->submit($form);
+    }
+
+    private function submitEditForm(TeamEntity $team, string $name): Crawler
+    {
+        $this->logInAsFixturePersona('teamleader1');
+
+        $form = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id))->filter('form[name="team_edit"]')->form();
+        $form['team_edit[name]'] = $name;
+
+        return $this->client->submit($form);
+    }
+
+    private function persistTeamWithoutCaptain(): TeamEntity
+    {
+        $team = new TeamEntity();
+        $team->name = 'Night Shift ' . bin2hex(random_bytes(4));
+
+        $this->entityManager->persist($team);
+        $this->entityManager->flush();
+
+        return $team;
     }
 
     private function persistTeamOwnedBy(string $personaName): TeamEntity

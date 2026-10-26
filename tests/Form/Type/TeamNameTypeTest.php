@@ -124,6 +124,144 @@ final class TeamNameTypeTest extends KernelTestCase
         self::assertFalse($form->isValid());
     }
 
+    /**
+     * "Night  Shift" would sit next to "Night Shift" in a list, look the same,
+     * and sound the same to a screen reader, so it is stored as "Night Shift".
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function spacedNames(): iterable
+    {
+        yield 'two spaces' => ['Night  Shift'];
+        yield 'tab' => ["Night\tShift"];
+        yield 'newline' => ["Night\nShift"];
+        yield 'no-break space' => ["Night\u{00A0}Shift"];
+        yield 'ideographic space' => ["Night\u{3000}Shift"];
+        yield 'spaces at the ends' => ['  Night   Shift  '];
+        yield 'tab and no-break space at the ends' => ["\t\u{00A0}Night Shift\u{00A0}\n"];
+    }
+
+    #[DataProvider('spacedNames')]
+    public function testSeveralSpacesInARowCountAsOne(string $name): void
+    {
+        $form = $this->containerFormFactory()->create(TeamNameType::class);
+        $form->submit($name);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors());
+        self::assertSame('Night Shift', $form->getData());
+        self::assertSame('Night Shift', $form->getViewData(), 'the form shows the name as it is stored');
+    }
+
+    /** Some keyboards send "é" as "e" plus an accent; stored, it is one letter either way. */
+    public function testAccentsAreStoredAsOneLetter(): void
+    {
+        $form = $this->containerFormFactory()->create(TeamNameType::class);
+        $form->submit("Cafe\u{0301}");
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors());
+        self::assertSame("Caf\u{00E9}", $form->getData());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function emptyNames(): iterable
+    {
+        yield 'nothing' => [''];
+        yield 'only spaces' => ['   '];
+    }
+
+    /** An empty name used to end on an error page. */
+    #[DataProvider('emptyNames')]
+    public function testAnEmptyNameIsRefused(string $name): void
+    {
+        $form = $this->containerFormFactory()->create(TeamNameType::class);
+        $form->submit($name);
+
+        self::assertFalse($form->isValid());
+        self::assertSame('A team needs a name.', $form->getErrors()[0]->getMessage());
+    }
+
+    public function testNamesUpTo50CharactersAreAccepted(): void
+    {
+        $form = $this->containerFormFactory()->create(TeamNameType::class);
+        $form->submit(str_repeat('x', 50));
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors());
+        self::assertSame(50, $form->createView()->vars['attr']['maxlength'] ?? null);
+    }
+
+    /** The database column holds 50 characters; a longer name used to end on an error page. */
+    public function testLongerNamesAreRefusedWithTheirLength(): void
+    {
+        $form = $this->containerFormFactory()->create(TeamNameType::class);
+        $form->submit(str_repeat('x', 52));
+
+        self::assertFalse($form->isValid());
+        self::assertSame(
+            'A team name can have at most 50 characters (this one has 52).',
+            $form->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * Emoji and pictures differ from phone to phone, are read out as words
+     * ("owl"), and cannot show in the game; invisible characters make two
+     * names look the same. The database cannot store emoji either.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function namesWithPicturesOrInvisibleCharacters(): iterable
+    {
+        yield 'emoji' => ['Night Shift 🦉'];
+        yield 'keycap emoji' => ["1\u{FE0F}\u{20E3} Team"];
+        yield 'picture symbol' => ['★ Stars'];
+        yield 'zero-width space' => ["Night\u{200B}Shift"];
+        yield 'zero-width joiner' => ["Night\u{200D}Shift"];
+        yield 'control character' => ["Night\u{0007}Shift"];
+        yield 'invisible filler that counts as a letter' => ["Night\u{3164}Shift"];
+        yield 'only an invisible filler' => ["\u{3164}"];
+        yield 'accent without a letter' => ["\u{0301}Night"];
+        // The name column stores up to three bytes per character; these need four.
+        yield 'bold maths letter' => ["\u{1D40D}ight Shift"];
+        yield 'bold maths digit' => ["Team \u{1D7CE}"];
+        yield 'rare Chinese character' => ["\u{20000} Team"];
+    }
+
+    #[DataProvider('namesWithPicturesOrInvisibleCharacters')]
+    public function testEmojiPicturesAndInvisibleCharactersAreRefused(string $name): void
+    {
+        $form = $this->containerFormFactory()->create(TeamNameType::class);
+        $form->submit($name);
+
+        self::assertFalse($form->isValid());
+        self::assertSame(
+            'A team name can use letters, digits, spaces, punctuation, and keyboard symbols, but no emoji.',
+            $form->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function namesWithEverydayCharacters(): iterable
+    {
+        yield 'clan tag and accent' => ['|OG| Café'];
+        yield 'hyphen and apostrophe' => ["Kuphal-D'Amore"];
+        yield 'umlaut and ampersand' => ['Müller & Co.'];
+        yield 'every keyboard symbol' => ['!"#$%&\'()*+,-./:;<=>?@[\]^_`{|}~'];
+        yield 'Greek letters' => ['Ελληνική ομάδα'];
+        yield 'Hindi, with vowel signs' => ['हिन्दी टीम'];
+        yield 'Thai, with vowel signs' => ['ทีมไทย'];
+        yield 'Hebrew, with vowel points' => ['שָׁלוֹם'];
+        yield 'maths and currency symbols' => ['∞ € ←'];
+    }
+
+    #[DataProvider('namesWithEverydayCharacters')]
+    public function testLettersDigitsPunctuationAndKeyboardSymbolsAreAllowed(string $name): void
+    {
+        $form = $this->containerFormFactory()->create(TeamNameType::class);
+        $form->submit($name);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors());
+    }
+
     private function containerFormFactory(): FormFactoryInterface
     {
         self::bootKernel();

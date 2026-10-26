@@ -223,6 +223,11 @@ read-only under `web/` during the transition.
   whatever the case, spaces, or punctuation ("No Team", "(no-team)"): the player list
   shows "no team" for players without a team, and the form says so. Operators can change
   the list with the `team.reserved_names` parameter (`TeamNameType`).
+- Team names may have up to 50 characters (before 30; a migration widens the column).
+  A longer, empty, or taken name gets a message on the form instead of an error page;
+  several spaces in a row count as one, so "Night  Shift" is the name "Night Shift".
+  Emoji, pictures such as ★, and invisible characters are refused; letters of any
+  language, digits, spaces, punctuation, and symbols such as `+ | ~ $ €` remain.
 - Players no longer change their own username on the profile form; admins still can, so
   they can fix an inappropriate name (`PermissionEnum::USER_RENAME`, which no group holds).
   Referees lose the field too. The next forum login sets the name back to the forum's,
