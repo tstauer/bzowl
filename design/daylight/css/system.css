@@ -753,3 +753,4 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .card__title { font-size: 1.4rem; }
 .section-lede { color: var(--c-muted); }
 .rating-after { color: var(--c-muted); }
+.rline-tip { background: var(--c-ink); color: var(--c-surface); box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }

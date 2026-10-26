@@ -1470,5 +1470,59 @@ class RatingLineTest(unittest.TestCase):
         self.assertEqual((low.attrs.get('text-anchor'), low.attrs['x']), ('middle', dip.attrs['cx']))
 
 
+
+class RatingLineTooltipTest(unittest.TestCase):
+    """A tooltip per match step of the rating line (the user, 2026-10-26):
+    one text per rated match in played order, in data-tips on the figure,
+    opened by js/rline-tooltip.js; keyboard and screen reader users keep the
+    sentence and the match list."""
+
+    PAGES = ('home', 'team', 'player', 'team-deactivated')
+
+    def tips(self, name: str) -> tuple[Node, list[str]]:
+        import json
+        figure = next(f for f in load(name).find_all('figure', 'rline') if f.find('svg'))
+        return figure, json.loads(figure.attrs.get('data-tips', '[]'))
+
+    def test_each_line_carries_one_text_per_rated_match(self):
+        for name in self.PAGES:
+            with self.subTest(page=name):
+                figure, tips = self.tips(name)
+                for svg in figure.find_all('svg'):
+                    steps = len(svg.find('polyline').attrs['points'].split()) - 1
+                    self.assertEqual(len(tips), steps)
+
+    def test_a_team_text_says_match_result_change_and_rating_after(self):
+        _, tips = self.tips('team')
+        self.assertEqual(tips[0], '#1 · Lost 2:4 against Halvorson-Gulgowski · −12, now 1188')
+        self.assertEqual(tips[-1], '#20 · Won 5:3 against Leffler-Stark · +14, now 1260')
+
+    def test_a_player_text_names_the_team_they_played_for(self):
+        _, tips = self.tips('player')
+        self.assertEqual(tips, ['#7 · Lost 2:3 for Treutel-Olson against Corwin Ltd · −20, now 1180',
+                                '#20 · Won 5:3 for Treutel-Olson against Leffler-Stark · +12, now 1192'])
+
+    def test_the_texts_carry_no_dates(self):
+        # Dates written on the server would show in UTC, not in the viewer's zone.
+        _, tips = self.tips('team')
+        self.assertFalse(any(month in tip for tip in tips for month in ('Aug', 'Sep')))
+
+    def test_the_script_is_loaded_on_every_page(self):
+        for name in self.PAGES:
+            with self.subTest(page=name):
+                srcs = [sc.attrs.get('src') for sc in load(name).find_all('script')]
+                self.assertIn('../js/rline-tooltip.js', srcs)
+
+    def test_a_wrong_number_of_texts_is_refused(self):
+        steps = [('1 Sep 2026', 1210), ('2 Sep 2026', 1220)]
+        with self.assertRaises(ValueError):
+            build.rating_line_block(1200, steps, 'x', tips=['only one'])
+
+    def test_the_home_line_keeps_its_link_to_the_whole_list(self):
+        # Home lists only three matches; the rest of the texts are one link away.
+        link = load('home').find(cls='your-team__more').find('a')
+        self.assertEqual(link.text(), 'Treutel-Olson: team page')
+
+
 if __name__ == '__main__':
     unittest.main()

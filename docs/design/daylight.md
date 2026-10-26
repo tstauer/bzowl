@@ -182,6 +182,14 @@ carries the value; the image only helps scanning and is hidden from screen reade
   time axis. The note names the span instead: "one step per match, in played order, 2 Aug to
   26 Sep", as time tags with the real match times in the viewer's zone (this year's dates
   without the year, each kept on one line).
+- A tooltip per match step: the mouse shows the step nearest to the pointer at once, a tap
+  shows it, and a finger sliding sideways moves along the line ("#20 · Won 5:3 against
+  Leffler-Stark · +14, now 1260"; on a player's page "for" their team). A touch outside,
+  Escape, or a change of size closes it. No dates in it, so nothing is written in UTC. The
+  texts come from one data attribute on the figure, one per rated match in played order and
+  checked against the steps; the HTML is the same for every viewer. The steps are not
+  focusable: keyboard and screen reader users have the sentence and the match list, so every
+  fact in a tooltip is also in the page's list or one link away.
 - The span is at least 100 points, so ±3 stays a small step.
 - A sentence above the line says the same in words; it is the text alternative, so the
   SVGs are `aria-hidden`. With fewer than two rated matches there is only the sentence,

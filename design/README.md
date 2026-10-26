@@ -23,6 +23,7 @@ design/
     base.css     shared structure + accessibility basics (copied)
     menu.js      navigation disclosure
     scroll-region.js  wide tables: tab stop and edge shadows, as on the website
+    rline-tooltip.js  the rating line's tooltip per match step
     shots.mjs    renders via the Playwright container
     contrast.py  WCAG contrasts for the specimen table
     test_pages.py  checks of the parts taken over from a proposal

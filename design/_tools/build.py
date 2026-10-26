@@ -266,6 +266,7 @@ def page(system: dict, filename: str, title: str, body: str, *, active: str | No
 <link rel="stylesheet" href="../css/system.css">
 <script src="../js/menu.js" defer></script>
 <script src="../js/scroll-region.js" defer></script>
+<script src="../js/rline-tooltip.js" defer></script>
 </head>
 <body class="page page--{page_class or filename.removesuffix(".html")}">
 {header(active, persona)}
@@ -514,6 +515,27 @@ def rating_line_svg(g: dict, uid: str) -> str:
   </div>'''
 
 
+def tip_result(m: dict, for_team: str | None = None) -> str:
+    """The match in plain words for a tooltip: "Won 5:3 against X", "1st of 3"."""
+    outcome = team_outcome(m)
+    played_for = f' for {for_team}' if for_team else ''
+    if outcome == 'place':
+        ranked = sorted(m['sides'], key=lambda x: -x[1])
+        place = [t for t, _ in ranked].index(m['sides'][0][0]) + 1
+        return f'{ORDINAL.get(place, f"{place}th")} of {len(m["sides"])}{played_for}'
+    word = {'won': 'Won', 'drawn': 'Drawn', 'lost': 'Lost'}[outcome]
+    link = 'with' if outcome == 'drawn' else 'against'
+    return f'{word} {m["sides"][0][1]}:{m["sides"][1][1]}{played_for} {link} {m["sides"][1][0]}'
+
+
+def line_tips(matches: list[dict], change, after, for_team: str | None = None) -> list[str]:
+    """One tooltip text per rated match, in played order, as the line's steps:
+    "#20 · Won 5:3 against X · +14, now 1260". No dates: written here they
+    would show in UTC, not in the viewer's zone."""
+    rated = sorted((m for m in matches if change(m) is not None), key=lambda m: (m['played'], m['id']))
+    return [f'#{m["id"]} · {tip_result(m, for_team)} · {signed(change(m))}, now {after(m)}' for m in rated]
+
+
 def match_span(first: str, last: str) -> str:
     """The span of the line's matches for its note, "2 Aug to 26 Sep": time
     tags, this year's dates without the year, as the browser shows them."""
@@ -524,7 +546,7 @@ def match_span(first: str, last: str) -> str:
     return f'{tag(first)} to {tag(last)}'
 
 
-def rating_line_block(start: int, steps: list[tuple[str, int]], uid: str) -> str:
+def rating_line_block(start: int, steps: list[tuple[str, int]], uid: str, tips: list[str] | None = None) -> str:
     """The team's rating line (templates/pages/home/_rating_line.html.twig):
     the sentence says it in words and is the text alternative; four sizes,
     the box shows the largest that fits, never enlarged."""
@@ -540,7 +562,10 @@ def rating_line_block(start: int, steps: list[tuple[str, int]], uid: str) -> str
     else:
         summary = f'No rated match yet: the team stands at the start rating of {start}.'
         plots = ''
-    return f'''<figure class="rline">
+    if tips is not None and len(tips) != len(steps):
+        raise ValueError(f'{len(tips)} tooltip texts for {len(steps)} steps')
+    data = f' data-tips="{e(json.dumps(tips, ensure_ascii=False))}"' if tips and plots else ''
+    return f'''<figure class="rline"{data}>
     <figcaption class="rline__head"><span class="rline__title">Rating after each rated match</span>
       {f'<span class="rline__note">one step per match, in played order, {match_span(steps[0][0], steps[-1][0])}</span>' if plots else ''}</figcaption>
     <p class="rline__summary">{summary}</p>
@@ -575,7 +600,7 @@ def your_team_block(*, deactivated: bool = False) -> str:
       <p class="your-team__head"><a class="your-team__name" href="#team">{e(y["team"])}</a> {rating_with_rank(y["rating"])}
         <span class="your-team__rank">{ORDINAL.get(y["rank"], f'{y["rank"]}th')} of {ranked}</span></p>
       {record_block(y["won"], y["drawn"], y["lost"], d.TEAM_PAGE["not_counted"], pie=False)}
-      {rating_line_block(y["start"], y["history"], "rline-your-team")}
+      {rating_line_block(y["start"], y["history"], "rline-your-team", line_tips(d.TEAM_HISTORY, lambda m: m['change'], lambda m: m['after']))}
       <div class="your-team__matches">
         <table class="ledger">
           <caption class="ledger__caption">Last {len(y["last"])} matches played</caption>
@@ -1024,6 +1049,7 @@ def player_rating_block() -> str:
     rating"), then the rating line after each rated match in played order.
     No folded list of every match: "Recent matches" already shows each
     change (the user, after five players weighed in, 2026-10-25)."""
+    pl = d.PLAYER_PAGE
     after = player_rating_after()
     steps = []
     for m in sorted((m for m in d.TEAM_HISTORY if after.get(m['id'])), key=lambda m: (m['played'], m['id'])):
@@ -1033,7 +1059,7 @@ def player_rating_block() -> str:
   <header class="section-head"><h2 class="section-head__title" id="player-rating-title">Rating</h2></header>
   <p class="section-lede">A player’s rating moves only in rated matches with them in the line-up, against the other side’s average player rating. It starts at {d.DEFAULT_RATING}, like a team’s.</p>
   <div class="team-panel team-rating">
-    {rating_line_block(d.DEFAULT_RATING, steps, "rline-player")}
+    {rating_line_block(d.DEFAULT_RATING, steps, "rline-player", line_tips(d.TEAM_HISTORY, lambda m: pl['changes'].get(m['id']), lambda m: after[m['id']], pl['team']))}
   </div>
 </section>'''
 
@@ -1078,7 +1104,7 @@ def team_rating_block(team: str | None = None, start: int | None = None,
     return f'''<section class="team-section" aria-labelledby="team-rating-title">
   <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
   <div class="team-panel team-rating">
-    {rating_line_block(start, steps, "rline-team")}
+    {rating_line_block(start, steps, "rline-team", line_tips(matches, lambda m: m['change'], lambda m: m['after']))}
     <details class="team-rating__details">
       <summary>Every match with its rating change ({len(matches)})</summary>
       <table class="ledger">
@@ -2341,6 +2367,7 @@ def build(system_id: str) -> None:
     (sdir / 'js').mkdir(exist_ok=True)
     shutil.copy(TOOLS / 'menu.js', sdir / 'js' / 'menu.js')
     shutil.copy(TOOLS / 'scroll-region.js', sdir / 'js' / 'scroll-region.js')
+    shutil.copy(TOOLS / 'rline-tooltip.js', sdir / 'js' / 'rline-tooltip.js')
     (sdir / 'css').mkdir(exist_ok=True)
     shutil.copy(TOOLS / 'base.css', sdir / 'css' / 'base.css')
     # The fonts are the app's own (assets/fonts), so the mockup never drifts.

@@ -758,3 +758,21 @@ Agreed with the user on its own, the open point of the blind test.
 | For the app | Drop the change label and its position (`diffY`) from `RatingLineBuilder`, `RatingLineViewData`, and the template; the arrow's no-break space goes with it. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Rating line: a tooltip per match (2026-10-26)
+
+Agreed with the user on its own, the user's idea after the change left the graphic; built as a
+mockup and checked by the frontend reviewer ("sound with changes", all applied). Mockup and
+shots: `var/mockups/rline-tooltip/`.
+
+| Point | Decision |
+|---|---|
+| What | On every rating line (home, team, player, deactivated team) each rated match has a tooltip: "#20 · Won 5:3 against Leffler-Stark · +14, now 1260", on the player's page "for Treutel-Olson". A ring marks the point. |
+| How it opens | The mouse shows the step nearest to the pointer at once. A tap shows it; a finger sliding sideways moves from step to step (`touch-action: pan-y`, so vertical swipes still scroll). A touch outside the line (`pointerdown`, since phones often send no click for the page background), Escape, or a change of size (the visible line may swap) closes it. |
+| Why a script | The browser's own tooltip on an SVG title comes late, looks different everywhere, and never opens by tap. |
+| Data | One JSON array in `data-tips` on the figure, one text per rated match in played order; the build refuses a wrong count and the script stays off rather than show "undefined". No dates: written on the server they would show in UTC. The same HTML for every viewer. |
+| Accessibility | The graphic stays hidden from screen readers and the steps are not focusable; the sentence above and the match list below carry the same facts (home: the last three, the rest one link away on the team page). The tooltip has a transparent border, so forced colours give it an edge; it sets only plain text. |
+| CSP | The script positions the tooltip through the element's style object, which the CSP allows; no style attributes in the HTML. |
+| For the app | A Stimulus controller with the same behaviour (`design/_tools/rline-tooltip.js`); on disconnect it removes its document listeners, the tooltip, and the ring, so a cached page never comes back with one open. `RatingLineBuilder` or the view data gives each step its number, result, change, and rating after; a server test checks the count. Watch the size of `data-tips` on the home page's frame for long histories. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` (the texts, their count, the script on every page, the home link), `design/_tools/test_rating_line.mjs` (mouse, tap, sliding finger, touch outside, Escape, a change of size, the tooltip inside its figure at 320 px). |

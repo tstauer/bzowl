@@ -76,3 +76,91 @@ test('the lowest number never covers the start labels, even when the low comes f
         }
     }
 });
+
+// The tooltip per match step (js/rline-tooltip.js).
+
+async function open(name, context) {
+    const page = await (await browser.newContext(context)).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('figure.rline[data-tips]').first().scrollIntoViewIfNeeded();
+    return page;
+}
+
+// Where step i (1 = the first match) of the visible line is on the screen.
+function step(page, i) {
+    return page.evaluate((index) => {
+        const figure = document.querySelector('figure.rline[data-tips]');
+        const svg = [...figure.querySelectorAll('.rline__svg')].find((s) => s.getBoundingClientRect().width > 0);
+        const p = svg.querySelector('.rline__line').points.getItem(index);
+        const at = new DOMPoint(p.x, p.y).matrixTransform(svg.getScreenCTM());
+        return { x: at.x, y: at.y, text: JSON.parse(figure.dataset.tips)[index - 1] };
+    }, i);
+}
+
+function tip(page) {
+    return page.evaluate(() => {
+        const t = document.querySelector('.rline-tip');
+        return t && !t.hidden ? t.textContent : null;
+    });
+}
+
+const desktop = { viewport: { width: 1280, height: 900 } };
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+test('the mouse shows the nearest step at once and hides it on leaving', async () => {
+    const page = await open('team', desktop);
+    const s = await step(page, 9);
+    await page.mouse.move(s.x, s.y);
+    assert.equal(await tip(page), s.text);
+    assert.equal(await page.locator('.rline__focus').count(), 1);
+    await page.mouse.move(5, 5);
+    assert.equal(await tip(page), null);
+});
+
+test('a tap shows a step and a touch outside the line closes it', async () => {
+    const page = await open('player', phone);
+    const s = await step(page, 1);
+    await page.touchscreen.tap(s.x, s.y);
+    assert.equal(await tip(page), s.text);
+    await page.touchscreen.tap(20, 80);
+    assert.equal(await tip(page), null);
+});
+
+test('sliding a finger along the line moves from step to step', async () => {
+    const page = await open('team', phone);
+    const a = await step(page, 3);
+    const b = await step(page, 10);
+    await page.evaluate(([from, to]) => {
+        const svg = [...document.querySelectorAll('figure.rline[data-tips] .rline__svg')].find((s) => s.getBoundingClientRect().width > 0);
+        const fire = (type, at) => svg.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true, buttons: 1, clientX: at.x, clientY: at.y, bubbles: true }));
+        fire('pointerdown', from);
+        fire('pointermove', to);
+    }, [a, b]);
+    assert.equal(await tip(page), b.text);
+});
+
+test('Escape closes the tip', async () => {
+    const page = await open('team', desktop);
+    const s = await step(page, 5);
+    await page.mouse.move(s.x, s.y);
+    await page.keyboard.press('Escape');
+    assert.equal(await tip(page), null);
+});
+
+test('a change of size closes the tip, so it never points at a hidden line', async () => {
+    const page = await open('team', desktop);
+    const s = await step(page, 5);
+    await page.mouse.move(s.x, s.y);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => document.querySelector('.rline-tip').hidden, null, { timeout: 2000 });
+});
+
+test('the tip stays inside its figure at the left edge of a small phone', async () => {
+    const page = await open('team', { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+    const s = await step(page, 1);
+    await page.touchscreen.tap(s.x, s.y);
+    const [t, f] = await page.evaluate(() => [document.querySelector('.rline-tip').getBoundingClientRect().toJSON(),
+        document.querySelector('figure.rline[data-tips]').getBoundingClientRect().toJSON()]);
+    assert.ok(t.left >= f.left - 0.5 && t.right <= f.right + 0.5, `tip ${t.left}–${t.right} in figure ${f.left}–${f.right}`);
+});
