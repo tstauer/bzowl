@@ -893,8 +893,8 @@ be named "no team".
 | First round | Five players (captain, member of a paused team, new player with English as a second language, admin, veteran) saw three variants blind: "no team" grey, "(teamless)" grey, "(teamless)" in ink. Four chose "no team" grey, the veteran "(teamless)" grey. All found the grey helpful; none read it as inactive or banned. Three briefly took "(teamless)" in ink for a team's name. |
 | Second round | Asked by the user: how to tell it from a team really named "no team" (accessibility). Seven players, adding one with low colour vision and one with a screen reader, looked at the list with such a team, also in greyscale. All found it only when warned: in colour 4 of 5 sure, in greyscale 2 to 3, with a screen reader 1 from the row names. The grey and the link blue are almost equally dark (1.07:1), so without colour only the underline differs; a screen reader only adds "link". |
 | Ratings | Average of seven (1 to 5): as it is 1.7, "(no team)" in brackets 3.0, an icon 2.4, no team may be named "no team" 4.4. All seven picked the name rule; four with the grey "no team" as it is. |
-| Name rule | No team may be named "no team", whatever its case, spaces or punctuation ("No Team", "noteam", "(no team)"). Then the words in the column cannot belong to a team. |
-| For the app | The team name check (creating and editing a team); the list itself then follows this page. |
+| Name rule | No team may be named "no team", whatever its case, spaces, or punctuation ("No Team", "noteam", "(no team)"). Then the words in the column cannot belong to a team. Also refused, decided by the user on 2026-10-26: "none" and "teamless". |
+| For the app | The website refuses these names when a team is created or renamed (`TeamNameType`, list in `team.reserved_names`). The list itself still has to follow this page. |
 | Later | A player asked whether the list can say if someone left a team or never had one; another suggested a "Without team" filter. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
