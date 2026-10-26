@@ -1,0 +1,85 @@
+// The player list in a browser: Activity on tablets and desktops, Joined on
+// desktops only, neither on phones; Activity apart from Joined, and its
+// header in the headers' font. Build the reference first, then:
+//
+//   docker compose exec -T playwright node --test design/_tools/test_players.mjs
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from '@playwright/test';
+
+const root = new URL('..', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+let server;
+let browser;
+const port = 8151;
+
+before(async () => {
+    server = createServer(async (req, res) => {
+        const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+        try {
+            const body = await readFile(join(root, path));
+            res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
+            res.end(body);
+        } catch {
+            res.writeHead(404).end();
+        }
+    });
+    await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+    browser = await chromium.launch();
+});
+
+after(async () => {
+    await browser.close();
+    server.close();
+});
+
+async function players(width) {
+    const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/players.html`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    return page;
+}
+
+const header = (page, text) => page.locator('table.players-table thead th', { hasText: text });
+
+for (const [width, activity, joined] of [[390, false, false], [1024, true, false], [1280, true, true]]) {
+    test(`at ${width} px Activity ${activity ? 'shows' : 'hides'} and Joined ${joined ? 'shows' : 'hides'}`, async () => {
+        const page = await players(width);
+        assert.equal(await header(page, 'Activity').isVisible(), activity);
+        assert.equal(await header(page, 'Joined').isVisible(), joined);
+    });
+}
+
+test('on a tablet the table fits without a sideways scroll', async () => {
+    const page = await players(1024);
+    const wrap = await page.evaluate(() => {
+        const box = document.querySelector('.players-table').closest('.table-wrap');
+        return box.scrollWidth - box.clientWidth;
+    });
+    assert.equal(wrap, 0);
+});
+
+test('Activity stands clearly apart from Joined', async () => {
+    const page = await players(1280);
+    const gap = await page.evaluate(() => {
+        const row = document.querySelector('.players-table tbody tr');
+        const text = (td) => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect(); };
+        return text(row.querySelector('.col-joined')).left - text(row.querySelector('.col-activity')).right;
+    });
+    assert.ok(gap >= 32, `gap ${gap}`);
+});
+
+test("Activity's header is set in the font of the other headers", async () => {
+    const page = await players(1280);
+    const font = (text) => header(page, text).evaluate((th) => getComputedStyle(th).fontFamily);
+    assert.equal(await font('Activity'), await font('Rating'));
+});
+
+test("on a phone the cards in \"Online now\" name the team", async () => {
+    const page = await players(390);
+    assert.equal(await page.locator('section.online .player-chip__team').first().isVisible(), true);
+});

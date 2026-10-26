@@ -670,8 +670,9 @@ class TeamEditTest(unittest.TestCase):
 
     def test_name_is_required_and_says_its_limit(self):
         name = by_id(self.page(), 'name')
-        self.assertEqual((name.attrs.get('maxlength'), 'required' in name.attrs), ('30', True))
-        self.assertEqual(self.hint(name), 'Up to 30 characters. It appears in the table and in every result.')
+        # 50, after five players found 100 too long (the user, 2026-10-26).
+        self.assertEqual((name.attrs.get('maxlength'), 'required' in name.attrs), ('50', True))
+        self.assertEqual(self.hint(name), 'Up to 50 characters. It appears in the table and in every result.')
 
     def test_captain_is_chosen_from_the_members(self):
         captain = by_id(self.page(), 'captain')
@@ -1826,10 +1827,138 @@ class PlayersTableTest(unittest.TestCase):
                     cell = row.find_all('td')[0]
                     self.assertEqual((cell.text(), cell.find('span').classes), ('no team', ['no-value']))
 
+    def test_rating_follows_country_on_wide_screens_only(self):
+        # Too narrow on phones: "Last seen" would be cut off (the user, 2026-10-26).
+        head = load('players').find('table', 'players-table').find('thead').find_all('th')
+        self.assertEqual([h.text() for h in head], ['Callsign', 'Team', 'Country', 'Rating', 'Activity', 'Joined', 'Last seen'])
+        self.assertIn('col-wide', head[3].classes)
+
+    def test_activity_follows_rating_with_two_decimals(self):
+        # As in the team list; seven players chose it (the user, 2026-10-26).
+        for row, (name, *_) in zip(self.rows(), build.d.PLAYERS):
+            with self.subTest(player=name):
+                cell = row.find_all('td')[3]
+                self.assertEqual(cell.classes, ['col-wide', 'col-num', 'col-activity'])
+                self.assertEqual(cell.text(), f'{build.d.PLAYER_ACTIVITY[name]:.2f}')
+
+    def test_activity_matches_the_player_page(self):
+        self.assertEqual(build.d.PLAYER_ACTIVITY['player'], build.d.PLAYER_PAGE['activity'])
+
+    def test_activity_header_is_set_like_the_other_headers(self):
+        # Not in the numbers' font: players took it for a different kind of heading.
+        head = load('players').find('table', 'players-table').find('thead').find_all('th')[4]
+        self.assertEqual(head.classes, ['col-wide', 'col-activity'])
+
+    def test_joined_is_for_desktops(self):
+        # Tablets show Activity instead (the user, 2026-10-26).
+        table = load('players').find('table', 'players-table')
+        self.assertIn('col-joined', table.find('thead').find_all('th')[5].classes)
+        for row in self.rows():
+            self.assertIn('col-joined', row.find_all('td')[4].classes)
+
+    def test_the_intro_explains_activity_on_wide_screens(self):
+        lede = load('players').find(cls='page-head__lede').find(cls='wide-only').text()
+        self.assertEqual(lede, 'Activity counts the match minutes of the last 45 days, divided by 15: one 30-minute match makes 2.00.')
+
+    def test_rating_shows_rank_and_number(self):
+        for row, (name, *_) in zip(self.rows(), build.d.PLAYERS):
+            with self.subTest(player=name):
+                cell = row.find_all('td')[2]
+                self.assertEqual(cell.classes, ['col-wide', 'col-rating'])
+                self.assertIsNotNone(cell.find(cls='rank'))
+                self.assertEqual(cell.find(cls='rating__num').text(), str(build.d.PLAYER_RATINGS[name]))
+
+    def test_ratings_match_the_roster(self):
+        for name, _, rating, _ in build.d.TEAM_ROSTER:
+            if name in build.d.PLAYER_RATINGS:
+                with self.subTest(player=name):
+                    self.assertEqual(build.d.PLAYER_RATINGS[name], rating)
+
+    def test_last_seen_is_a_time_for_everyone(self):
+        # No "online": the box above says who is here now (the user, 2026-10-26).
+        for row, (name, *_) in zip(self.rows(), build.d.PLAYERS):
+            with self.subTest(player=name):
+                cell = row.find('td', 'col-seen')
+                time = cell.find('time')
+                self.assertEqual(time.attrs['datetime'], build.d.PLAYER_SEEN[name])
+                self.assertEqual(cell.text(), parse(build.ago(build.d.PLAYER_SEEN[name])).text())
+                self.assertIsNone(cell.find(cls='presence'))
+
+    def test_the_viewer_was_seen_just_now(self):
+        own = next(r for r in self.rows() if 'is-you' in r.classes)
+        self.assertEqual(own.find('td', 'col-seen').text(), 'just now')
+
     def test_phones_name_the_country_under_the_player(self):
         for row, (name, team, code, *_) in zip(self.rows(), build.d.PLAYERS):
             with self.subTest(player=name):
                 self.assertTrue(row.find(cls='row-meta').text().endswith(f' · {build.d.COUNTRIES[code]}'))
+
+
+
+class PlayersOnlineTest(unittest.TestCase):
+    """"Online now" above the player table, as seven independent players drew
+    it (the user, 2026-10-26): everyone once; the game servers first, each
+    with its address and its players, who say whether they are on the website
+    too; then "Only on this website"; the team on every width; no summary
+    sentence and no "Message" links."""
+
+    def box(self) -> Node:
+        return load('players').find('section', 'online')
+
+    def groups(self) -> list[Node]:
+        return self.box().find_all('section', 'online-group')
+
+    def names(self, group: Node) -> list[str]:
+        return [c.find(cls='player-chip__name').text() for c in group.find_all(cls='player-chip')]
+
+    def test_servers_with_players_come_first_then_the_website(self):
+        heads = [g.find('h3').text() for g in self.groups()]
+        self.assertEqual(heads, ['League 1 3 playing', 'Practice 1 playing', 'Only on this website 5'])
+
+    def test_each_server_says_its_address(self):
+        hosts = [g.find(cls='online-group__host').text() for g in self.groups()[:2]]
+        self.assertEqual(hosts, ['league.bzflag.example:5154', 'practice.example.org:5154'])
+
+    def test_a_server_without_players_is_one_line(self):
+        empty = self.box().find('p', 'online-group--empty')
+        self.assertEqual(empty.text(), 'League 2 league.bzflag.example:5155 nobody playing')
+
+    def test_server_players_say_whether_they_are_on_the_website(self):
+        league, practice = self.groups()[:2]
+        self.assertEqual(self.names(league), ['candido.herzog', 'vhackett', 'Løkke'])
+        self.assertEqual([w.text() for w in league.find_all(cls='player-chip__where')], ['also on this website'] * 3)
+        self.assertEqual(self.names(practice), ['blinkfast'])
+        self.assertEqual(practice.find(cls='player-chip__where').text(), 'not on this website')
+
+    def test_everyone_online_appears_once(self):
+        shown = [c.find(cls='player-chip__name').text() for c in self.box().find_all(cls='player-chip')]
+        online = {p[0] for p in build.d.PLAYERS if p[5]} | {n for *_, ns in build.d.SERVERS_ONLINE for n in ns}
+        self.assertEqual(sorted(shown), sorted(online))
+
+    def test_the_website_group_holds_the_rest(self):
+        on_server = {n for *_, ns in build.d.SERVERS_ONLINE for n in ns}
+        rest = [p[0] for p in build.d.PLAYERS if p[5] and p[0] not in on_server]
+        self.assertEqual(self.names(self.groups()[-1]), rest)
+        self.assertIsNone(self.groups()[-1].find(cls='player-chip__where'))
+
+    def test_every_card_names_the_team(self):
+        team = {p[0]: p[1] for p in build.d.PLAYERS}
+        for chip in self.box().find_all(cls='player-chip'):
+            name = chip.find(cls='player-chip__name').text()
+            with self.subTest(player=name):
+                self.assertEqual(chip.find(cls='player-chip__team').text(), team[name] or 'no team')
+
+    def test_no_summary_and_no_message_links(self):
+        self.assertNotIn('Message', self.box().text())
+        self.assertNotIn('9 online', self.box().text())
+
+    def test_the_servers_links_land_on_the_box(self):
+        # The menu's "Servers" and the footer's "Server tracker" lead to players.html#servers.
+        target = by_id(load('players'), 'servers')
+        self.assertEqual((target.tag, target.classes), ('section', ['online']))
+
+    def test_the_note_says_when_and_links_the_tracker(self):
+        self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server tracker')
 
 
 if __name__ == '__main__':

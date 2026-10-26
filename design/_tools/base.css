@@ -209,12 +209,13 @@ main:focus { outline: none; }
 .chip-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .player-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; text-decoration: none; color: inherit; }
 .player-chip__team { display: none; }
-.online__groups { display: grid; gap: var(--space-5, 1.5rem); }
-@media (min-width: 64em) { .online__groups { grid-template-columns: 2fr 1fr; } }
-.server-list { display: grid; }
-.server-row { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding-block: 0.6rem; }
-.server-row__host { grid-row: 2; font-size: var(--text-sm); color: var(--c-muted); overflow-wrap: anywhere; }
-.server-row__count { grid-row: 1 / span 2; align-self: center; white-space: nowrap; }
+.online-group { display: grid; gap: 0.35rem; padding-block: 0.75rem; }
+.online-group .online__subtitle { margin: 0; }
+.online-group__host { margin: 0 0 0.25rem; overflow-wrap: anywhere; }
+.online-group--empty { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; margin: 0; }
+/* "Online now" names the team on every width: players look there for "no team". */
+.online .player-chip__team { display: inline; }
+.player-chip__text { display: grid; line-height: 1.3; padding-block: 0.15rem; }
 .section-title { display: flex; align-items: center; gap: 0.5rem; }
 .presence { display: inline-flex; align-items: center; gap: 0.4rem; }
 
@@ -589,6 +590,14 @@ th[aria-sort] .sort { text-decoration: none; }
 /* Deactivate keeps its distance from the other actions (components/_page-actions.scss). */
 .page-head__actions > :not(.btn--danger) + .btn--danger { margin-inline-start: 0.75rem; }
 .invitation form { margin: 0; }
+
+/* ---- Player list: Activity and Joined (2026-10-26) ------------------------ */
+/* The header in the headers' font; only the numbers are set as numbers. */
+.players-table th.col-activity { text-align: end; }
+/* Right-aligned numbers next to left-aligned dates read as one value without room. */
+.players-table .col-activity { padding-inline-end: 2.5rem; }
+/* Seven columns need about 1100 px: tablets show Activity instead of Joined. */
+@media (max-width: 74.99em) { .players-table .col-joined { display: none; } }
 
 /* ---- Team edit, from daylight-data-2 (2026-10-25) ----------------------- */
 .team-form, .profile-form { max-width: 48rem; }

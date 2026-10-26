@@ -156,7 +156,7 @@ carries the value; the image only helps scanning and is hidden from screen reade
   with the team in bold ("… has been deactivated. It no longer plays in the league. Leave it,
   then you can join another team or start your own.") and the button "Leave {team}" to the
   leave page, whose Cancel leads home. No numbers and no link to the team; "Latest results"
-  marks no row as the viewer's. A team name has up to 30 characters, so this one button may
+  marks no row as the viewer's. A team name has up to 50 characters, so this one button may
   wrap (`.your-team__leave`); other buttons do not.
 - No pie on the home page: the rating line is the one chart there, since how the rating
   moves matters more to a player than the shares of the record. The pie stays in the

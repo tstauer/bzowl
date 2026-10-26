@@ -86,10 +86,40 @@ PLAYERS = [
     ('admin', None, 'DE', 'Sep 2026', '1 week ago', False),
 ]
 
+# The player list's Rating column (the data proposal's numbers; the same as in
+# the roster and the matches).
+PLAYER_RATINGS = {
+    'candido.herzog': 1240, 'vhackett': 1209, 'Løkke': 1251, 'randi.borer': 1188,
+    'Zoë_K': 1236, 'referee': 1200, 'Ştefan.P': 1219, 'player': 1192, 'player2': 1171,
+    'Mirabelle': 1204, 'nth_degree': 1197, 'blinkfast': 1200, 'Kreuzfeuer': 1183,
+    'tankgirl': 1228, 'Łukasz.W': 1166, 'admin': 1200,
+}
+
+# The player list's Activity column: match minutes of the last 45 days / 15,
+# made up for the demo; "player" has its page's number.
+PLAYER_ACTIVITY = {
+    'candido.herzog': 6.00, 'vhackett': 4.00, 'Løkke': 8.00, 'randi.borer': 2.00,
+    'Zoë_K': 5.33, 'referee': 0.00, 'Ştefan.P': 3.33, 'player': 5.33, 'player2': 2.00,
+    'Mirabelle': 6.67, 'nth_degree': 1.33, 'blinkfast': 0.00, 'Kreuzfeuer': 4.00,
+    'tankgirl': 2.67, 'Łukasz.W': 3.33, 'admin': 0.00,
+}
+
+# The player list's Last seen: when the player's browser last had the site
+# open (the presence heartbeat), for everyone; "now" is NOW_ISO.
+PLAYER_SEEN = {
+    'candido.herzog': '2026-09-27T19:58Z', 'vhackett': '2026-09-27T19:55Z', 'Løkke': '2026-09-27T19:54Z',
+    'randi.borer': '2026-09-27T19:51Z', 'Zoë_K': '2026-09-27T19:49Z', 'referee': '2026-09-27T19:48Z',
+    'Ştefan.P': '2026-09-27T19:46Z', 'player': '2026-09-27T20:00Z', 'player2': '2026-09-27T19:00Z',
+    'Mirabelle': '2026-09-27T17:00Z', 'nth_degree': '2026-09-26T18:00Z', 'blinkfast': '2026-09-26T12:00Z',
+    'Kreuzfeuer': '2026-09-25T20:00Z', 'tankgirl': '2026-09-24T19:00Z', 'Łukasz.W': '2026-09-22T20:00Z',
+    'admin': '2026-09-20T20:00Z',
+}
+
+# Who plays on each game server now (the data proposal's callsigns per server).
 SERVERS_ONLINE = [
-    ('league.bzflag.example:5154', 'League 1', 3),
-    ('league.bzflag.example:5155', 'League 2', 0),
-    ('practice.example.org:5154', 'Practice', 1),
+    ('league.bzflag.example:5154', 'League 1', ['candido.herzog', 'vhackett', 'Løkke']),
+    ('league.bzflag.example:5155', 'League 2', []),
+    ('practice.example.org:5154', 'Practice', ['blinkfast']),
 ]
 
 # Match detail (match #20)

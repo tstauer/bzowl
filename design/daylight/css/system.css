@@ -84,7 +84,7 @@
 }
 @media (min-width: 48em) { :root[data-theme="daylight"] { --gutter: 2rem; --text-base: 1.125rem; --header-h: 4.75rem; --flow: 2.5rem; } }
 
-.num, .col-num, .count, .delta, .side__score, .result__score, .mini-standing__rating, .server-row__count strong, .input--num,
+.num, .col-num, .count, .delta, .side__score, .result__score, .mini-standing__rating, .input--num,
 .ds-numbers { font-family: var(--font-mono); font-variant-numeric: normal; }
 .col-num, .num { letter-spacing: -0.02em; }
 
@@ -261,12 +261,12 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .player-chip { background: var(--c-page); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: 0.25rem 0.8rem 0.25rem 0.3rem; }
 .player-chip__name { font-weight: 700; color: var(--c-ink); }
 @media (hover: hover) { .player-chip:hover { border-color: var(--c-blue); background: var(--c-sky); } }
-@media (min-width: 48em) { .online .player-chip__team { display: inline; font-size: 0.85rem; color: var(--c-muted); } }
-.server-row { border-block-end: 1px solid var(--c-line); }
-.server-row:last-child { border: 0; }
-.server-row__name { font-weight: 700; }
-.server-row__count strong { font-size: 1.35rem; }
-.server-row.is-empty { color: var(--c-muted); }
+.online .player-chip__team { font-size: 0.85rem; color: var(--c-muted); }
+.online-group { border-block-start: 1px solid var(--c-line); }
+.online-group__what, .online-group__host { font-size: var(--text-sm); color: var(--c-muted); font-weight: 400; }
+.online-group--empty { color: var(--c-muted); }
+.online-group__name { font-weight: 700; color: var(--c-ink); }
+.player-chip__where { font-size: 0.8rem; color: var(--c-muted); }
 .online__note { font-size: var(--text-sm); color: var(--c-muted); padding-block-start: 0.5rem; }
 .presence { color: var(--c-success); font-weight: 700; }
 

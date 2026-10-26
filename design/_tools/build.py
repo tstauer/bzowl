@@ -1317,8 +1317,8 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
   <fieldset class="form-section">
     <legend class="form-section__legend">Team</legend>
     <div class="field{" has-error" if error else ""}"><label class="field__label" for="name">Name</label>
-      <input class="input" id="name" maxlength="30" required value="{e(name)}"{' aria-invalid="true" aria-describedby="name-error name-hint"' if error else ' aria-describedby="name-hint"'}>{name_error}
-      <p class="field__hint" id="name-hint">Up to 30 characters. It appears in the table and in every result.</p></div>
+      <input class="input" id="name" maxlength="50" required value="{e(name)}"{' aria-invalid="true" aria-describedby="name-error name-hint"' if error else ' aria-describedby="name-hint"'}>{name_error}
+      <p class="field__hint" id="name-hint">Up to 50 characters. It appears in the table and in every result.</p></div>
     <div class="field"><label class="field__label" for="captain">Captain</label>
       <select class="select" id="captain" required aria-describedby="captain-hint">{owners}</select>
       <p class="field__hint" id="captain-hint">Only members can be captain. The previous captain stays on the team as a member; everyone involved gets a message.</p></div>
@@ -1653,9 +1653,8 @@ def page_team_sorted(s):
     return page_team(s, filename='team-sorted.html', sort='played-desc')
 
 
-def row_class(online: bool, own: bool) -> str:
-    names = [c for c, on in (('is-online', online), ('is-you', own)) if on]
-    return f' class="{" ".join(names)}"' if names else ''
+def row_class(own: bool) -> str:
+    return ' class="is-you"' if own else ''
 
 
 def you_tag(own: bool) -> str:
@@ -1664,47 +1663,76 @@ def you_tag(own: bool) -> str:
     return '<span class="you-tag">You</span>' if own else ''
 
 
+# The team list's sentence: the column shows on wide screens only.
+PLAYERS_LEDE = ('112 registered players. See who is around and send them a message to arrange a match.'
+                '<span class="wide-only"> Activity counts the match minutes of the last 45 days, divided by 15: '
+                'one 30-minute match makes 2.00.</span>')
+
+
+def online_chips(names, *, where: bool = False) -> str:
+    """Name and team (or "no team") on every width; a server player also says
+    in words whether they are on the website, which tells who can be written to."""
+    team = {p[0]: p[1] for p in d.PLAYERS}
+    on_site = {p[0] for p in d.PLAYERS if p[5]}
+
+    def chip(n):
+        t = f'<span class="player-chip__team">{e(team[n]) if team[n] else "no team"}</span>'
+        if not where:
+            return f'{avatar(n)}<span class="player-chip__name">{e(n)}</span>{t}'
+        note = 'also on this website' if n in on_site else 'not on this website'
+        return (f'{avatar(n)}<span class="player-chip__text"><span><span class="player-chip__name">{e(n)}</span> {t}</span>'
+                f'<span class="player-chip__where">{note}</span></span>')
+    return ''.join(f'<li><a class="player-chip" href="#u">{chip(n)}</a></li>' for n in names)
+
+
+def online_box() -> str:
+    """Who is online, each player once: the game servers first, each with its
+    address and its players, then "Only on this website" (seven players chose
+    it, the user, 2026-10-26)."""
+    on_server = {n for *_, names in d.SERVERS_ONLINE for n in names}
+    site_only = [p[0] for p in d.PLAYERS if p[5] and p[0] not in on_server]
+    groups = ''
+    for i, (host, name, names) in enumerate(d.SERVERS_ONLINE, 1):
+        if not names:
+            groups += (f'<p class="online-group online-group--empty"><span class="online-group__name">{e(name)}</span> '
+                       f'<span class="online-group__host">{e(host)}</span> <span>nobody playing</span></p>\n  ')
+            continue
+        groups += f'''<section class="online-group" aria-labelledby="server-{i}">
+    <h3 class="online__subtitle" id="server-{i}">{e(name)} <span class="count count--neutral">{len(names)}</span> <span class="online-group__what">playing</span></h3>
+    <p class="online-group__host">{e(host)}</p>
+    <ul class="chip-list">{online_chips(names, where=True)}</ul>
+  </section>
+  '''
+    return f'''<section class="online" id="servers" aria-labelledby="online-title">
+  <h2 class="online__title section-title" id="online-title"><span class="live-dot" aria-hidden="true"></span>Online now</h2>
+  {groups}<section class="online-group" aria-labelledby="site-only">
+    <h3 class="online__subtitle" id="site-only">Only on this website <span class="count count--neutral">{len(site_only)}</span></h3>
+    <ul class="chip-list">{online_chips(site_only)}</ul>
+  </section>
+  <p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>
+</section>'''
+
+
 def page_players(s):
-    online = [p for p in d.PLAYERS if p[5]]
-    chips = ''.join(
-        f'<li><a class="player-chip" href="#u">{avatar(n)}<span class="player-chip__name">{e(n)}</span>'
-        f'<span class="player-chip__team">{e(t) if t else "no team"}</span></a></li>'
-        for n, t, *_ in online)
-    servers = ''.join(
-        f'<li class="server-row{" is-empty" if c == 0 else ""}"><span class="server-row__name">{e(name)}</span>'
-        f'<span class="server-row__host">{e(host)}</span>'
-        f'<span class="server-row__count"><strong>{c}</strong> {"player" if c == 1 else "players"}</span></li>'
-        for host, name, c in d.SERVERS_ONLINE)
     viewer = 'player'
-    rows = ''.join(f'''<tr{row_class(on, n == viewer)}>
+    rows = ''.join(f'''<tr{row_class(n == viewer)}>
   <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(n)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{e(n)}</a>{you_tag(n == viewer)}</span><span class="row-meta">{e(t) if t else "No team"} · {e(d.COUNTRIES[c])}</span></span></span></th>
   <td class="col-wide">{f'<a href="#team">{e(t)}</a>' if t else '<span class="no-value">no team</span>'}</td>
   <td class="col-wide">{nation(c)}</td>
-  <td class="col-wide">{j}</td>
-  <td class="col-seen">{'<span class="presence"><span class="live-dot" aria-hidden="true"></span>online</span>' if on else e(seen)}</td>
-</tr>''' for n, t, c, j, seen, on in d.PLAYERS)
+  <td class="col-wide col-rating">{rating_with_rank(d.PLAYER_RATINGS[n])}</td>
+  <td class="col-wide col-num col-activity">{d.PLAYER_ACTIVITY[n]:.2f}</td>
+  <td class="col-wide col-joined">{j}</td>
+  <td class="col-seen">{ago(d.PLAYER_SEEN[n])}</td>
+</tr>''' for n, t, c, j, *_ in d.PLAYERS)
     body = f'''
-{page_head("Players", kicker="Community", lede="112 registered players. See who is around and send them a message to arrange a match.")}
-<section class="online" aria-labelledby="online-title">
-  <h2 class="online__title section-title" id="online-title"><span class="live-dot" aria-hidden="true"></span>Online now</h2>
-  <div class="online__groups">
-    <div class="online__group">
-      <h3 class="online__subtitle">On this website <span class="count count--neutral">{len(online)}</span></h3>
-      <ul class="chip-list">{chips}</ul>
-    </div>
-    <div class="online__group" id="servers">
-      <h3 class="online__subtitle">On game servers <span class="count count--neutral">4</span></h3>
-      <ul class="server-list">{servers}</ul>
-      <p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>
-    </div>
-  </div>
-</section>
+{page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
+{online_box()}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>
   <div class="table-wrap">
   <table class="data-table players-table">
     <caption class="visually-hidden">All players, most recently seen first</caption>
-    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Team</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-wide">Joined</th><th scope="col" class="col-seen">Last seen</th></tr></thead>
+    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Team</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-wide col-rating">Rating</th><th scope="col" class="col-wide col-activity">Activity</th><th scope="col" class="col-wide col-joined">Joined</th><th scope="col" class="col-seen">Last seen</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
   </div>
@@ -2388,7 +2416,7 @@ def specimen(s: dict) -> str:
 </div>
 <h3>Form</h3>
 <div class="ds-form">
-  <div class="field"><label class="field__label" for="ds1">Team name</label><input class="input" id="ds1" value="Night Owls"><p class="field__hint">Up to 30 characters.</p></div>
+  <div class="field"><label class="field__label" for="ds1">Team name</label><input class="input" id="ds1" value="Night Owls"><p class="field__hint">Up to 50 characters.</p></div>
   <div class="field has-error"><label class="field__label" for="ds2">Score</label><input class="input input--num" id="ds2" value="abc" aria-invalid="true" aria-describedby="ds2e"><p class="field__error" id="ds2e">{icon("circle-alert", "field__error-icon")}Enter a whole number.</p></div>
   <div class="field"><label class="field__label" for="ds5">Location <span class="field__optional">optional</span></label><input class="input" id="ds5" value=""><p class="field__hint">Required fields stay unmarked (and carry <code>required</code>); only optional fields say “optional”.</p></div>
   <div class="field"><label class="field__label" for="ds3">Duration</label><select class="select" id="ds3"><option>30 minutes</option></select></div>

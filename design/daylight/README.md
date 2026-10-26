@@ -462,7 +462,7 @@ website has it today.
 
 | Point | Decision |
 |---|---|
-| What | Breadcrumb "Teams / Treutel-Olson / Edit" and the title "Edit Treutel-Olson"; four sections: Team (name up to 30 characters, captain picked from the members), Joining (two choice cards, Public or Invite only), Picture (the current one, replace it, remove it; pictures stay on this site), Description (Markdown, optional, with a preview beside it on wide screens and below it on phones; a picture from another website is named, not shown). "Save" is the one main action, "Cancel" a link back to the team page. The captain's and the admin's "Edit" lead here. |
+| What | Breadcrumb "Teams / Treutel-Olson / Edit" and the title "Edit Treutel-Olson"; four sections: Team (name up to 30 characters, 50 since 2026-10-26; captain picked from the members), Joining (two choice cards, Public or Invite only), Picture (the current one, replace it, remove it; pictures stay on this site), Description (Markdown, optional, with a preview beside it on wide screens and below it on phones; a picture from another website is named, not shown). "Save" is the one main action, "Cancel" a link back to the team page. The captain's and the admin's "Edit" lead here. |
 | Why the proposal | It follows the Daylight rules (breadcrumb, optional in words, Cancel as a link) and holds two wishes from the user's review of the proposal: no logo link, a preview of the description. |
 | Breadcrumb | Every page's breadcrumb now centres its items as the app and the proposal do, so the current page shares the links' line. |
 | For the app | Today the website has one card without a breadcrumb, the fields' own names ("Logo url", "Avatar Image", "Is publicly joinable", "Raw description"), no "optional", a Cancel button, the logo field, and no preview (a new route that renders the description with the code that saves it). |
@@ -514,7 +514,7 @@ independent reviews (UI design, frontend, Symfony) all chose the plain one, with
 | What | "Your team" shows one sentence, "**Treutel-Olson** has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.", and the button "Leave Treutel-Olson" (outline). It leads to the leave page, whose Cancel leads home. |
 | Not chosen | The team name with an amber notice inside the box: that notice is the frame's "Could not load your team", so it would read like a loading error, and in Dark it is grey. The full block with numbers and the notice: the numbers say the team still plays, and its rank is wrong. |
 | No numbers, no team page | The team's page answers "not found" and a deactivated team is in no ranking, so the block has no rating, record, rating line, or last matches, and no link to the team. "Latest results" marks no row as "Your team". |
-| Long names | A team name has up to 30 characters. So this button may wrap (`.your-team__leave`) and the sentence breaks a long name; other buttons do not wrap. Checked at 320 px with "Pfannerstill-Hackett-Schneider". |
+| Long names | A team name has up to 50 characters (30 until 2026-10-26). So this button may wrap (`.your-team__leave`) and the sentence breaks a long name; other buttons do not wrap. Checked at 320 px with "Pfannerstill-Hackett-Schneider". |
 | For the app | Built with the fix: `HomeController::yourTeam`, `templates/pages/home/_your_team.html.twig`, `.your-team__leave` in `assets/styles/pages/home.scss`; the home page's no-JavaScript note also leads to the leave page. |
 | Agreed | By the user on 2026-10-25 ("follow the recommendation"). |
 | Checks | `design/_tools/test_pages.py` |
@@ -898,3 +898,84 @@ be named "no team".
 | Later | A player asked whether the list can say if someone left a team or never had one; another suggested a "Without team" filter. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Players: the rating (2026-10-26)
+
+Agreed with the user on its own, after a mockup: a Rating column in the table of all players,
+as the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it, but on
+wide screens only.
+
+| Point | Decision |
+|---|---|
+| What | After Country: the rank image and the number, as the roster and the player page show a rating. The numbers are the proposal's, the same as in the roster and the matches. |
+| Wide screens only | On a phone a third column cuts "Last seen" off ("online" with its dot does not wrap); the proposal fits only because its relative times wrap. Phones keep the name, the line under it, and "Last seen". |
+| Joined | Stays, unlike in the proposal, which drops it for the rating (the user, 2026-10-26). |
+| For the app | The website shows no rating in the list. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: activity, and Joined on desktops (2026-10-26)
+
+Agreed with the user on its own, after a mockup and seven independent players: the website's
+Activity column in the table of all players, after Rating, as the team list has it.
+
+| Point | Decision |
+|---|---|
+| What | Activity with two decimals, the team list's number for a player (match minutes of the last 45 days, divided by 15). On wide screens the intro explains it with the team list's sentence. |
+| Tablets and desktops | Seven columns need about 1100 px. From 75em both Activity and Joined show; below, on tablets, Activity instead of Joined; phones show neither. The user's idea. |
+| Players | All seven (captain, member of a paused team, new player, admin, veteran, one with low colour vision, one with a screen reader) chose Activity instead of Joined on tablets and both on desktops: Activity shows who really plays, Joined rarely changes what they do, and the player page has it. |
+| Room and font | Six of six sighted players read "6.00 Mar 2019" as one value, so Activity keeps room before Joined. Six found the Activity header in another font (the numbers' mono); it is now set like the other headers. |
+| The sentence | Five took a bare "6.00" next to the rating for a second score and skip the intro; the screen reader user wanted the sentence right before the table. It stays in the intro, as in the team list (the user, 2026-10-26). |
+| Later | Six want to sort by Activity. Also named: two decimals look falsely exact; a paused team's "0.00" reads as "gone"; tablets lose a mark for new players; the rank images need explaining. |
+| For the app | The website shows Activity as its last column, and Joined and Last Login on every width. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs` |
+
+## Team names up to 50 characters (2026-10-26)
+
+Agreed with the user on its own, while the app got its team name check: a team name has up to
+50 characters, not 30.
+
+| Point | Decision |
+|---|---|
+| What | Team edit: `maxlength` 50 and the hint "Up to 50 characters. It appears in the table and in every result."; the specimen's example field and the rule for the Leave button say 50 too. |
+| Why | The app allowed 100. Five independent players (captain, new player, admin, veteran, screen reader user) found 100 too long; four suggested 40, the screen reader user 50. The user chose 50. |
+| Found while checking | At 320 px a long hyphenated word ("Pfannerstill-Hackett-Schneider") sticks out of the home page's results table by 7 px, because a team name never breaks at its own hyphen (`team_name()`). It happens at 30 characters already; 50 make longer words possible. A point of its own. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: last seen, a time for everyone (2026-10-26)
+
+Agreed with the user on its own, after seven independent players: the last column of the table
+of all players stays "Last seen" and shows a time for every player, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it.
+
+| Point | Decision |
+|---|---|
+| What | "2 min ago", "3 h ago", "yesterday", the viewer's own row "just now", in a `<time>` with the moment. No green "online" in the table: the box "Online now" above says who is here now. |
+| Data | When the player's browser last had the site open: the presence heartbeat the app keeps per player (`UserPresenceEntity::lastSeenAt`), the same that fills "Online now". |
+| Players | Seven players (captain, member of a paused team, new player, admin, veteran, one with low colour vision, one with a screen reader) rated five options (1 to 5): "Last seen" with "online" 2.7, "Last seen" as a time 3.3, "Last activity" 1.6, "Last login" 1.0, "Last match" 4.3. Five picked "Last match", the admin and the paused member "Last seen" as a time; the user chose "Last seen". |
+| What they read | "Last activity" next to Activity reads as the last match for all seven. "Last seen" leaves open where; three think of the game servers first. "online" sounds like "in the game" and repeats the box. "Last login" goes stale for players who stay logged in. |
+| Their ideas | A small green dot by the name for those in "Online now"; "Last match" in a tooltip or on the player page; "Last seen" as the latest of website and game server, with the time and place in a tooltip. |
+| For the app | The website shows "Last Login", the forum login's date ("Never" for many). |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: "Online now", each player once (2026-10-26)
+
+Agreed with the user on its own, after three rounds of seven independent players: the box
+"Online now" above the player table, neither Daylight's old box nor the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's, but the form the players
+drew themselves.
+
+| Point | Decision |
+|---|---|
+| What | Each player once. The game servers first: name, "3 playing", the address, the players there as cards, each saying "also on this website" or "not on this website". A server without players is one line ("League 2 … nobody playing"). Then "Only on this website" with the rest. The team, or "no team", on every width. Below: "Updated 1 min ago · Server tracker". `#servers` (menu, footer) leads to the box. |
+| Not taken | The proposal's summary sentence ("9 online: 8 …, 3 of them on both"), its "Message" link per player, its second full list of the website, and its long footnote; Daylight's two columns with only a count per server. |
+| Round 1 | Names per server: Daylight's box with names versus the proposal's. Desktop 4 to 3, phone 5 to 2 for Daylight's; five proposed the same third form on their own. All seven need the server address to join; six found the summary sentence arithmetic; five found the "Message" links noise. |
+| Round 2 | The third form without the website note lost whether a server player can be written to (the user's catch); four had named it helpful. The note came back as words, not colour. |
+| Round 3 | All seven rated the third form 4 of 5, the best of the three. |
+| Next | Asked one at a time: names that look like links (six), only the exception "not on this website" (four; the screen reader user wants only "also"), "Your team" and "You" (four), copying the address (three), a coloured mark for "on the website too" (the user's idea). |
+| Data | Who plays on which server (`SERVERS_ONLINE` in the demo data). The website today gets only a count per server; the names are new data from the game servers. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs` |
