@@ -242,6 +242,8 @@ PLAYER_PAGE = {
     # The matches with player in the line-up (Treutel-Olson's #7, #20, #21) and
     # their own rating change: from 1200 to 1180 and on to 1192.
     'team': 'Treutel-Olson', 'changes': {7: -20, 20: 12, 21: None},
+    # Admins only (UserEntity::adminComments), from the data proposal.
+    'admin_comments': 'Played as “pl4yer” until 12 Sep 2026; renamed on request. Same forum account.',
     'description': ('New to league play, on public servers since 2019. Usually around in the '
                     'evening, UTC+2. Happy to fill in for practice matches.'),
 }

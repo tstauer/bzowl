@@ -1562,5 +1562,51 @@ class PlayerSelfTest(unittest.TestCase):
         self.assertEqual(facts(self.page()), facts(load('player')))
 
 
+
+class PlayerAdminTest(unittest.TestCase):
+    """A player's page seen by an admin (player-admin): the website's actions
+    (Edit, Send message, Delete) and the admin comments in a box of their own,
+    as the daylight-data-2 proposal draws it (the user, 2026-10-26)."""
+
+    def page(self) -> Node:
+        return load('player-admin')
+
+    def comments(self) -> Node:
+        return by_id(self.page(), 'player-admin-title').parent.parent
+
+    def test_header_shows_the_admin(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'admin')
+
+    def test_the_actions_are_the_websites(self):
+        actions = self.page().find('main').find(cls='card').find(cls='page-head__actions')
+        kinds = [(next(c for c in b.classes if c.startswith('btn--')), b.text()) for b in actions.find_all(cls='btn')]
+        self.assertEqual(kinds, [('btn--primary', 'Edit'), ('btn--secondary', 'Send message'), ('btn--danger', 'Delete')])
+
+    def test_delete_carries_the_bin(self):
+        delete = self.page().find('main').find(cls='btn--danger')
+        self.assertIsNotNone(delete.find('svg'))
+
+    def test_admin_comments_are_a_box_of_their_own(self):
+        self.assertEqual(by_id(self.page(), 'player-admin-title').text(), 'Admin comments')
+        self.assertNotIn('Admin comments', [dt.text() for dt in self.page().find('main').find(cls='card').find_all('dt')])
+
+    def test_admin_comments_say_who_sees_them(self):
+        self.assertEqual(self.comments().find('p', 'section-lede').text(), 'Visible to admins only.')
+
+    def test_admin_comments_hold_the_text(self):
+        self.assertEqual(self.comments().find('p', 'pre-wrap').text(),
+                         'Played as “pl4yer” until 12 Sep 2026; renamed on request. Same forum account.')
+
+    def test_admin_comments_follow_the_card_before_the_statistics(self):
+        heads = [h.text() for h in self.page().find('main').find_all('h2')]
+        self.assertEqual(heads, ['Admin comments', 'Statistics', 'Recent matches (3)', 'Rating'])
+
+    def test_no_one_else_sees_admin_comments(self):
+        for name in ('player', 'player-self'):
+            with self.subTest(page=name):
+                self.assertIsNone(by_id(load(name), 'player-admin-title'))
+                self.assertNotIn('pl4yer', load(name).find('main').text())
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1492,10 +1492,16 @@ def local_time(zone: str) -> str:
 
 
 # Who sees the player page: another player sends a message; the player
-# themself is marked "You" and edits their profile (the data proposal).
+# themself is marked "You" and edits their profile (the data proposal); an
+# admin has the website's actions and the admin comments.
 PLAYER_VIEWERS = {
-    'other': {'persona': 'Løkke', 'you': False, 'action': ('Send message', 'message-compose.html')},
-    'self': {'persona': 'player', 'you': True, 'action': ('Edit profile', '#edit')},
+    'other': {'persona': 'Løkke', 'you': False, 'admin': False,
+              'actions': [('primary', 'Send message', 'message-compose.html')]},
+    'self': {'persona': 'player', 'you': True, 'admin': False,
+             'actions': [('primary', 'Edit profile', '#edit')]},
+    'admin': {'persona': 'admin', 'you': False, 'admin': True,
+              'actions': [('primary', 'Edit', '#edit'), ('secondary', 'Send message', 'message-compose.html'),
+                          ('danger', 'Delete', '#delete')]},
 }
 
 
@@ -1505,19 +1511,27 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other'):
     login from the data proposal; below it the statistics, the recent
     matches, and the rating. Seen by Løkke, or by the player themself."""
     v = PLAYER_VIEWERS[viewer]
-    label, href = v['action']
+    actions = ''.join(
+        f'<a class="btn btn--{kind}" href="{href}">{icon("trash-2", "btn__icon") if kind == "danger" else ""}'
+        f'{f"<span>{label}</span>" if kind == "danger" else label}</a>' for kind, label, href in v['actions'])
     you = ' <span class="you-tag">You</span>' if v['you'] else ''
     pl = d.PLAYER_PAGE
     name, code = pl['name'], pl['country']
     country = d.COUNTRIES[code]
     team = next(p[1] for p in d.PLAYERS if p[0] == name)
     login, rating = next((r[3], r[2]) for r in d.TEAM_ROSTER if r[0] == name)
+    # Private: in a box of its own that says so (and can load apart from the page).
+    admin_comments = f'''<section class="admin-note" aria-labelledby="player-admin-title">
+  <header class="section-head"><h2 class="section-head__title" id="player-admin-title">Admin comments</h2></header>
+  <div class="team-panel"><p class="section-lede">Visible to admins only.</p><p class="pre-wrap">{e(pl["admin_comments"])}</p></div>
+</section>
+''' if v['admin'] else ''
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><span aria-current="page">{e(name)}</span></li></ol></nav>
 <div class="card player-card">
   <header class="card__header">
     <h1 class="card__title">{e(name)} <img class="flag" src="../img/flags/{code.lower()}.svg" alt="{e(country)} flag" title="{e(country)}" width="28" height="21">{you}</h1>
-    <div class="page-head__actions"><a class="btn btn--primary" href="{href}">{label}</a></div>
+    <div class="page-head__actions">{actions}</div>
   </header>
   <div class="card__body">
     <dl class="datalist">
@@ -1532,7 +1546,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other'):
     </dl>
   </div>
 </div>
-<section class="player-stats" aria-labelledby="player-stats-title">
+{admin_comments}<section class="player-stats" aria-labelledby="player-stats-title">
   <header class="section-head"><h2 class="section-head__title" id="player-stats-title">Statistics</h2></header>
   <div class="team-stats">{record_block(pl["won"], pl["drawn"], pl["lost"], pl["not_counted"])}</div>
 </section>
@@ -1543,6 +1557,10 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other'):
 
 def page_player_self(s):
     return page_player(s, filename='player-self.html', viewer='self')
+
+
+def page_player_admin(s):
+    return page_player(s, filename='player-admin.html', viewer='admin')
 
 
 def page_team_visitor(s):
@@ -2175,9 +2193,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

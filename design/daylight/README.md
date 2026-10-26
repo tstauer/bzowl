@@ -789,3 +789,18 @@ the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's two d
 | Next | "Edit profile" leads nowhere yet; editing the profile is its own point (`player-edit`). |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Player page for an admin (2026-10-26)
+
+Agreed with the user on its own: `player-admin`, the player page seen by an admin, with the
+website's actions and the [`daylight-data-2`](../proposals/daylight-data-2/README.md)
+proposal's box for the admin comments.
+
+| Point | Decision |
+|---|---|
+| Actions | As on the website (`templates/pages/user/show.html.twig`, and in the proposal alike): "Edit" the main action, "Send message" an outline, "Delete" in red with the bin, a little apart. |
+| Admin comments | A box of their own under the card, "Admin comments", with "Visible to admins only." and the text, before the statistics. The website lists them as one more row of the facts, unmarked. |
+| Why a box | An admin sees at once that the text is private. A section of its own can load apart from the page later, so the shared page carries nothing for single viewers (the caching goal). |
+| Data | The proposal's comment, with "Same forum account" for the forum's name. Another player's page and the own page show no comments. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
