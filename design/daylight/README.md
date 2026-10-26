@@ -834,6 +834,67 @@ the website's (`src/Form/Type/UserEditType.php`).
 | What | Title "Edit player", breadcrumb "Players / player / Edit" back to the admin's view of the player. A section "Admin" first, with "Only admins see and change these fields.": Username, Account status (Active, Login disabled, Deleted), Admin comments. Below it the player's own form, unchanged, its texts still speaking to the player. |
 | Why on top | Renaming, locking out, and notes are why an admin opens the form. The user wants admins to be able to change an inappropriate name. |
 | Username hint | The website's, word for word, as the user asked: "Changing this will desync it from BZBB if locked." |
-| For the app | Every login sets the name back to the forum's (`src/Integration/BZFlag/Bzbb/BzbbAuthenticator.php`), and there is no lock yet, so an admin's new name lasts only until the next login. On the website the three fields stand among the others, unmarked ("Hidden Admin Comments" at the end), and the status shows the enum's names ("ACTIVE"). |
+| New name and login | Every login sets the name back to the forum's (`src/Integration/BZFlag/Bzbb/BzbbAuthenticator.php`). That stays: no lock on the name. To keep a new name, an admin disables the login (the user, 2026-10-26). |
+| For the app | On the website the three fields stand among the others, unmarked ("Hidden Admin Comments" at the end), and the status shows the enum's names ("ACTIVE"). |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: the country with its flag (2026-10-26)
+
+Agreed with the user on its own: the Country column of the table of all players, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it. The rest of the
+player list follows point by point.
+
+| Point | Decision |
+|---|---|
+| What | The Country column shows the flag and the country's name, as the team roster does. On phones, where the column is hidden, the line under the player names the country after the team. |
+| Why | The profile form promises it ("Shown with its flag … in the player list"), and the player page shows the flag too. |
+| Not as before | Daylight showed the two-letter code, or the flag with the code; that tag is gone from the generator and the CSS. |
+| For the app | The website shows the flag right after the name, without the country's name and without a column. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: the player's picture (2026-10-26)
+
+Agreed with the user on its own: the Callsign column of the table of all players, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it.
+
+| Point | Decision |
+|---|---|
+| What | The player's picture in the round avatar, as in the team roster; without one, the initial stands in. |
+| Demo pictures | "candido.herzog" and "player", and from the proposal "Løkke", "Zoë_K" and "Mirabelle" (agreed on its own, 2026-10-26), so the list mixes pictures and initials as the proposal does. |
+| Not yet | "Online now" keeps its initials; it is a point of its own. |
+| For the app | The website shows no picture in the list. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: the own row (2026-10-26)
+
+Agreed with the user on its own: the viewer's own row in the table of all players, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it.
+
+| Point | Decision |
+|---|---|
+| What | The tag "You" after the name and the tangerine bar on the left of the row, as in the team roster. The reference is seen by "player". |
+| For the app | The browser adds the mark, so the page stays the same for every viewer (the caching goal). The website marks nothing. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: a player without a team (2026-10-26)
+
+Agreed with the user on its own, after two rounds of independent players: the Team column of
+the table of all players shows "no team" in grey, as the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws it, and no team may
+be named "no team".
+
+| Point | Decision |
+|---|---|
+| What | "no team" in the muted grey of an empty value (`.no-value`), not a link. Before, Daylight showed a dash; the website shows "(teamless)" in ink. |
+| First round | Five players (captain, member of a paused team, new player with English as a second language, admin, veteran) saw three variants blind: "no team" grey, "(teamless)" grey, "(teamless)" in ink. Four chose "no team" grey, the veteran "(teamless)" grey. All found the grey helpful; none read it as inactive or banned. Three briefly took "(teamless)" in ink for a team's name. |
+| Second round | Asked by the user: how to tell it from a team really named "no team" (accessibility). Seven players, adding one with low colour vision and one with a screen reader, looked at the list with such a team, also in greyscale. All found it only when warned: in colour 4 of 5 sure, in greyscale 2 to 3, with a screen reader 1 from the row names. The grey and the link blue are almost equally dark (1.07:1), so without colour only the underline differs; a screen reader only adds "link". |
+| Ratings | Average of seven (1 to 5): as it is 1.7, "(no team)" in brackets 3.0, an icon 2.4, no team may be named "no team" 4.4. All seven picked the name rule; four with the grey "no team" as it is. |
+| Name rule | No team may be named "no team", whatever its case, spaces or punctuation ("No Team", "noteam", "(no team)"). Then the words in the column cannot belong to a team. |
+| For the app | The team name check (creating and editing a team); the list itself then follows this page. |
+| Later | A player asked whether the list can say if someone left a team or never had one; another suggested a "Without team" filter. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |

@@ -1780,5 +1780,57 @@ class PlayerEditAdminTest(unittest.TestCase):
         self.assertNotIn('pl4yer', load('player-edit').find('main').text())
 
 
+class PlayersTableTest(unittest.TestCase):
+    """The table of all players: the country as flag and name, as the
+    daylight-data-2 proposal draws it (the user, 2026-10-26)."""
+
+    def rows(self) -> list[Node]:
+        return load('players').find('table', 'players-table').find('tbody').find_all('tr')
+
+    def test_country_shows_flag_and_name(self):
+        for row, (name, _, code, *_) in zip(self.rows(), build.d.PLAYERS):
+            with self.subTest(player=name):
+                cell = row.find_all('td')[1].find(cls='nation')
+                flag = cell.find('img', 'flag')
+                self.assertEqual((flag.attrs['src'], flag.attrs.get('alt')), (f'../img/flags/{code.lower()}.svg', ''))
+                self.assertEqual(cell.text(), build.d.COUNTRIES[code])
+
+    def test_callsign_shows_the_picture_or_the_initial(self):
+        # As the roster does (the user, 2026-10-26).
+        for row, (name, *_) in zip(self.rows(), build.d.PLAYERS):
+            with self.subTest(player=name):
+                pic = build.d.PLAYER_PICTURES.get(name)
+                img = row.find(cls='avatar').find('img')
+                self.assertEqual(img.attrs['src'] if img else None, pic and f'../img/demo/{pic}')
+
+    def test_the_proposals_demo_pictures_show(self):
+        # Pictures and initials side by side, as the proposal shows them (the user, 2026-10-26).
+        rows = {r.find(cls='player-cell__name').text(): r for r in self.rows()}
+        for name, file in (('Løkke', 'lokke.png'), ('Zoë_K', 'zoe-k.png'), ('Mirabelle', 'mirabelle.png')):
+            with self.subTest(player=name):
+                self.assertTrue((build.TOOLS / 'demo' / file).is_file())
+                self.assertEqual(rows[name].find(cls='avatar').find('img').attrs['src'], f'../img/demo/{file}')
+
+    def test_only_the_viewers_own_row_says_you(self):
+        # Marked as in the roster (the user, 2026-10-26); the viewer is "player".
+        self.assertEqual(load('players').find(cls='account__name').text(), 'player')
+        name = lambda r: r.find(cls='player-cell__name').text()
+        self.assertEqual([name(r) for r in self.rows() if r.find(cls='you-tag')], ['player'])
+        self.assertEqual([name(r) for r in self.rows() if 'is-you' in r.classes], ['player'])
+
+    def test_a_player_without_a_team_says_no_team(self):
+        # Words, not a dash (the user, 2026-10-26).
+        for row, (name, team, *_) in zip(self.rows(), build.d.PLAYERS):
+            if team is None:
+                with self.subTest(player=name):
+                    cell = row.find_all('td')[0]
+                    self.assertEqual((cell.text(), cell.find('span').classes), ('no team', ['no-value']))
+
+    def test_phones_name_the_country_under_the_player(self):
+        for row, (name, team, code, *_) in zip(self.rows(), build.d.PLAYERS):
+            with self.subTest(player=name):
+                self.assertTrue(row.find(cls='row-meta').text().endswith(f' · {build.d.COUNTRIES[code]}'))
+
+
 if __name__ == '__main__':
     unittest.main()

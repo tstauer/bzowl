@@ -1653,12 +1653,15 @@ def page_team_sorted(s):
     return page_team(s, filename='team-sorted.html', sort='played-desc')
 
 
-def country(code: str) -> str:
-    if 'flags' not in FEAT:
-        return f'<span class="country">{code}</span>'
-    name = d.COUNTRIES[code]
-    return (f'<span class="country country--flag"><img class="flag" src="../img/flags/{code.lower()}.svg" width="28" height="21" alt="">'
-            f'<abbr title="{e(name)}">{code}</abbr></span>')
+def row_class(online: bool, own: bool) -> str:
+    names = [c for c, on in (('is-online', online), ('is-you', own)) if on]
+    return f' class="{" ".join(names)}"' if names else ''
+
+
+def you_tag(own: bool) -> str:
+    """The roster's "You"; in the app the browser adds it, so the page stays
+    the same for every viewer."""
+    return '<span class="you-tag">You</span>' if own else ''
 
 
 def page_players(s):
@@ -1672,10 +1675,11 @@ def page_players(s):
         f'<span class="server-row__host">{e(host)}</span>'
         f'<span class="server-row__count"><strong>{c}</strong> {"player" if c == 1 else "players"}</span></li>'
         for host, name, c in d.SERVERS_ONLINE)
-    rows = ''.join(f'''<tr{' class="is-online"' if on else ''}>
-  <th scope="row" class="col-player"><span class="player-cell">{avatar(n)}<span class="player-cell__text"><a class="player-cell__name" href="#u">{e(n)}</a><span class="row-meta">{e(t) if t else "No team"} · {c}</span></span></span></th>
-  <td class="col-wide">{f'<a href="#team">{e(t)}</a>' if t else '<span class="muted">—</span>'}</td>
-  <td class="col-wide">{country(c)}</td>
+    viewer = 'player'
+    rows = ''.join(f'''<tr{row_class(on, n == viewer)}>
+  <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(n)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{e(n)}</a>{you_tag(n == viewer)}</span><span class="row-meta">{e(t) if t else "No team"} · {e(d.COUNTRIES[c])}</span></span></span></th>
+  <td class="col-wide">{f'<a href="#team">{e(t)}</a>' if t else '<span class="no-value">no team</span>'}</td>
+  <td class="col-wide">{nation(c)}</td>
   <td class="col-wide">{j}</td>
   <td class="col-seen">{'<span class="presence"><span class="live-dot" aria-hidden="true"></span>online</span>' if on else e(seen)}</td>
 </tr>''' for n, t, c, j, seen, on in d.PLAYERS)
@@ -1717,7 +1721,7 @@ def page_players(s):
     </ul>
   </nav>
 </section>'''
-    return page(s, 'players.html', 'Players', body, active='players', persona='player')
+    return page(s, 'players.html', 'Players', body, active='players', persona=viewer)
 
 
 def page_match(s, *, filename: str = 'match.html', persona: str | None = None, head_actions: str = ''):
@@ -2451,8 +2455,7 @@ def copy_assets(sdir: Path) -> None:
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(src, target)
-    # Same flags as the app: the lipis/flag-icons Composer package. The roster
-    # always shows them; the player list only with the "flags" feature.
+    # Same flags as the app: the lipis/flag-icons Composer package.
     (sdir / 'img/flags').mkdir(parents=True, exist_ok=True)
     for code in d.COUNTRIES:
         shutil.copy(REPO / f'vendor/lipis/flag-icons/flags/4x3/{code.lower()}.svg', sdir / f'img/flags/{code.lower()}.svg')

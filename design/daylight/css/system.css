@@ -268,7 +268,6 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .server-row__count strong { font-size: 1.35rem; }
 .server-row.is-empty { color: var(--c-muted); }
 .online__note { font-size: var(--text-sm); color: var(--c-muted); padding-block-start: 0.5rem; }
-.country { font: 700 0.85rem var(--font-mono); background: var(--c-page); border-radius: 6px; padding: 0.1rem 0.4rem; }
 .presence { color: var(--c-success); font-weight: 700; }
 
 /* ---- Results --------------------------------------------------------- */
@@ -574,8 +573,6 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 @media (min-width: 48em) { .footer-links--groups { grid-template-columns: repeat(2, max-content); } }
 
 /* ---- Country flags --------------------------------------------------- */
-.country--flag { display: inline-flex; align-items: center; gap: 0.45rem; background: none; padding: 0; font: 700 0.85rem var(--font-mono); }
-.country--flag abbr { text-decoration: none; }
 .flag { width: 28px; height: 17px; box-shadow: 0 0 0 1px rgb(23 26 43 / 0.15); flex: none; }
 
 /* ---- Ties, multi-team ------------------------------------------------ */

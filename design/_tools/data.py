@@ -229,7 +229,8 @@ TEAM_ROSTER = [
 # Pending invitations of Treutel-Olson (from the data proposal):
 # (player, invited by, sent, expires).
 TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')]
-PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png', 'player': 'player.png'}
+PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png', 'player': 'player.png',
+                   'Løkke': 'lokke.png', 'Zoë_K': 'zoe-k.png', 'Mirabelle': 'mirabelle.png'}
 
 # The page of "player", from the data proposal: the website's facts, plus
 # the local time and the last login (the user, 2026-10-25). Three matches in
