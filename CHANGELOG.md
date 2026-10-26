@@ -219,6 +219,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- The match form says "A match must have exactly 2 teams." at the teams again; before,
+  this error was shown nowhere.
 - A team cannot be named "no team", "none", or "teamless" when it is created or renamed,
   whatever the case, spaces, or punctuation ("No Team", "(no-team)"): the player list
   shows "no team" for players without a team, and the form says so. Operators can change
