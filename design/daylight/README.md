@@ -984,3 +984,19 @@ drew themselves.
 | Data | Who plays on which server (`SERVERS_ONLINE` in the demo data). The website today gets only a count per server; the names are new data from the game servers. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs` |
+
+## Errors at the field (2026-10-26)
+
+Agreed with the user point by point, after a screen reader player reported that the website's
+form errors are not tied to their fields, and after three independent reviews (Symfony,
+frontend, the screen reader player). New rule in `docs/design/daylight.md`: "Errors at the field".
+
+| Point | Decision |
+|---|---|
+| Order | The error right below its field, the hint below the error; the field points to the error, then the hint (`aria-describedby`), so a screen reader reads them in the order shown. The user asked for common practice: sources agree on tying the error to the field, not on where it stands, so the order of `team-edit-error` stays. |
+| Groups | Fields made of several controls (radio buttons, a duration, the teams of a match) are a `fieldset` named by its `legend`, without a frame. The group points to its error and hint; its own controls carry `aria-invalid`, since screen readers seldom say "invalid" for a group. The group's error stands at its end, as below a field (not after the legend as some design systems do: those put every error above its field). |
+| Focus | After a refused save, the first field with an error has the focus, so a screen reader says at once that saving failed. The summary on top (`team-edit-error`) stays a task of its own. |
+| Specimen | "Score" shows its error and then a hint, the "Team name" hint is tied to its field, and a new group "Type" shows an error at its end. |
+| For the app | Today the website writes errors as a list after the hint, not tied to the field; groups are a `div` with an unattached label. In Dark the error border falls back to a red with 2.85:1 on the card; the user chose Dark's error text red `#f87171` (4.98:1). |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
