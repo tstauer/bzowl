@@ -786,7 +786,7 @@ the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's two d
 |---|---|
 | What | The same card, statistics, recent matches, and rating as another player's page; the title adds "You" (the roster's tag) after the flag, and "Edit profile" is the one main action instead of "Send message". The facts stay those of another player's page, the local time "for them now" included, as the proposal draws it. |
 | Not as on the website | The website shows "Edit" and no "You". |
-| Next | "Edit profile" leads nowhere yet; editing the profile is its own point (`player-edit`). |
+| Edit profile | Leads to `player-edit` since 2026-10-26. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -802,5 +802,38 @@ proposal's box for the admin comments.
 | Admin comments | A box of their own under the card, "Admin comments", with "Visible to admins only." and the text, before the statistics. The website lists them as one more row of the facts, unmarked. |
 | Why a box | An admin sees at once that the text is private. A section of its own can load apart from the page later, so the shared page carries nothing for single viewers (the caching goal). |
 | Data | The proposal's comment, with "Same forum account" for the forum's name. Another player's page and the own page show no comments. |
+| Edit | Leads to `player-edit-admin` since 2026-10-26. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Edit your profile (2026-10-26)
+
+Agreed with the user on its own: `player-edit`, editing the own profile, a mix of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal and the website, so the
+picture can be removed.
+
+| Point | Decision |
+|---|---|
+| From the proposal | Breadcrumb "Players / player / Edit" and the title "Edit your profile"; three sections: Where you are (country, time zone), Picture, About you (profile text, plain text). Every field says "optional" and why it is there. "Save" is the one main action, "Cancel" a link back to the own page. |
+| From the website | "Remove the current picture", as on "Team edit": the current picture, "Replace the picture", and the box to remove it. |
+| Data | "player" now has a picture drawn for the demo (`design/_tools/demo/player.png`); it also shows in Treutel-Olson's roster. The country's empty choice is the app's "Here be dragons"; the time zones are listed by their names, as the profile shows them. |
+| Username | Not here: the player cannot change their own name, as in the proposal. An admin can, so an inappropriate name can be changed (the user, 2026-10-26). On the website every player may change their own name. |
+| Admin | An admin edits through the same form, with a section of their own on top (`player-edit-admin`, below). |
+| For the app | Today the website has one card without a breadcrumb, the fields' own names ("Bio / Description", "Avatar Image", "Remove current avatar"), no "optional" and no hints, no current picture, "Save Changes", and a Cancel button. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Edit a player as an admin (2026-10-26)
+
+Agreed with the user on its own: `player-edit-admin`, the profile form as an admin sees it. The
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal draws none; the fields are
+the website's (`src/Form/Type/UserEditType.php`).
+
+| Point | Decision |
+|---|---|
+| What | Title "Edit player", breadcrumb "Players / player / Edit" back to the admin's view of the player. A section "Admin" first, with "Only admins see and change these fields.": Username, Account status (Active, Login disabled, Deleted), Admin comments. Below it the player's own form, unchanged, its texts still speaking to the player. |
+| Why on top | Renaming, locking out, and notes are why an admin opens the form. The user wants admins to be able to change an inappropriate name. |
+| Username hint | The website's, word for word, as the user asked: "Changing this will desync it from BZBB if locked." |
+| For the app | Every login sets the name back to the forum's (`src/Integration/BZFlag/Bzbb/BzbbAuthenticator.php`), and there is no lock yet, so an admin's new name lasts only until the next login. On the website the three fields stand among the others, unmarked ("Hidden Admin Comments" at the end), and the status shows the enum's names ("ACTIVE"). |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |

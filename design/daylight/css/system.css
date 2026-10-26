@@ -731,6 +731,9 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .breadcrumb [aria-current] { font-weight: 700; }
 .team-avatar { border-radius: var(--r-sm); background: var(--c-sky); color: var(--c-blue-deep); font-weight: 800; font-size: 1rem; letter-spacing: 0.02em; }
 .team-avatar--large { font-size: 1.4rem; }
+/* The player's picture beside its hint, as large as a team's. */
+.picture-field .avatar { --avatar: 4rem; font-size: 1.4rem; }
+@media (max-width: 22.5em) { .picture-field .avatar { --avatar: 3rem; } }
 .preview { background: var(--c-page); border: 1px solid var(--c-line); border-radius: var(--r-md); }
 .preview__title { font-size: 1.05rem; font-weight: 800; }
 .preview__note { font-size: var(--text-sm); color: var(--c-muted); }

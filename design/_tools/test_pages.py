@@ -1608,5 +1608,177 @@ class PlayerAdminTest(unittest.TestCase):
                 self.assertNotIn('pl4yer', load(name).find('main').text())
 
 
+class PlayerEditTest(unittest.TestCase):
+    """Editing the own profile (player-edit): the sections, hints and
+    "optional" of the daylight-data-2 proposal, plus the website's way to
+    remove the picture (the user, 2026-10-26)."""
+
+    def page(self) -> Node:
+        return load('player-edit')
+
+    def form(self) -> Node:
+        return self.page().find('form', 'profile-form')
+
+    def hint(self, control: Node) -> str:
+        return by_id(self.page(), control.attrs['aria-describedby']).text()
+
+    def label(self, control: Node) -> str:
+        return next(l for l in self.form().find_all('label') if l.attrs.get('for') == control.attrs['id']).text()
+
+    def test_breadcrumb_leads_back_through_the_own_page(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Players', 'player', 'Edit'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['players.html', 'player-self.html'])
+
+    def test_title_speaks_to_the_player(self):
+        self.assertEqual(self.page().find('h1').text(), 'Edit your profile')
+
+    def test_header_shows_the_player_themself(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'player')
+
+    def test_the_form_has_three_sections(self):
+        self.assertEqual([l.text() for l in self.form().find_all('legend')], ['Where you are', 'Picture', 'About you'])
+
+    def test_country_is_optional_and_says_where_it_shows(self):
+        country = by_id(self.page(), 'country')
+        self.assertEqual(self.label(country), 'Country optional')
+        self.assertEqual([o.text() for o in country.find_all('option') if 'selected' in o.attrs], ['Germany'])
+        self.assertEqual(country.find('option').attrs.get('value'), '')
+        self.assertEqual(self.hint(country), 'Shown with its flag on your profile, in your team’s roster, and in the player list.')
+
+    def test_time_zone_is_optional_and_says_what_others_see(self):
+        zone = by_id(self.page(), 'timezone')
+        self.assertEqual(self.label(zone), 'Time zone optional')
+        self.assertEqual([o.text() for o in zone.find_all('option') if 'selected' in o.attrs], ['Europe/Berlin'])
+        self.assertEqual(zone.find('option').attrs.get('value'), '')
+        self.assertEqual(self.hint(zone), 'Others see your local time on your profile, so they know when to write to you.')
+
+    def test_picture_shows_the_current_one(self):
+        field = self.form().find(cls='picture-field')
+        self.assertEqual(field.find('img').attrs['src'], '../img/demo/player.png')
+        self.assertEqual(field.find('p').text(), 'The current picture. Without one, your initial stands in.')
+        self.assertTrue((build.TOOLS / 'demo' / 'player.png').is_file())
+
+    def test_picture_may_be_replaced(self):
+        upload = by_id(self.page(), 'avatar')
+        self.assertEqual((upload.attrs.get('type'), upload.attrs.get('accept')), ('file', 'image/jpeg,image/png,image/webp'))
+        self.assertEqual(self.label(upload), 'Replace the picture optional')
+        self.assertEqual(self.hint(upload), 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best.')
+
+    def test_picture_may_be_removed(self):
+        check = self.form().find('label', 'check')
+        self.assertEqual(check.text(), 'Remove the current picture')
+        self.assertEqual((check.find('input').attrs.get('type'), check.find('input').attrs.get('name')), ('checkbox', 'removeAvatar'))
+
+    def test_profile_text_is_optional_plain_text(self):
+        text = by_id(self.page(), 'description')
+        self.assertEqual(text.tag, 'textarea')
+        self.assertEqual(text.text(), build.d.PLAYER_PAGE['description'])
+        self.assertEqual(self.label(text), 'Profile text optional')
+        self.assertEqual(self.hint(text), 'Plain text, shown as you type it. What you play, when you are around, what you are looking for.')
+
+    def test_save_is_the_main_action_and_cancel_a_link(self):
+        actions = self.form().find(cls='form-actions')
+        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
+        self.assertIn('btn--primary', actions.find('button').classes)
+        self.assertEqual(actions.find('a').attrs['href'], 'player-self.html')
+
+    def test_the_player_cannot_change_their_name(self):
+        # Only an admin renames, to fix an inappropriate name (the user, 2026-10-26).
+        self.assertIsNone(by_id(self.page(), 'username'))
+        self.assertNotIn('username', self.form().text().lower())
+
+    def test_edit_profile_on_the_own_page_leads_here(self):
+        actions = load('player-self').find('main').find(cls='page-head__actions')
+        self.assertEqual(actions.find(cls='btn').attrs['href'], 'player-edit.html')
+
+    def test_the_roster_shows_the_new_picture(self):
+        cell = next(n.parent.parent.parent for n in load('team').find('main').find_all(cls='player-cell__name')
+                    if n.text() == 'player')
+        self.assertEqual(cell.find(cls='avatar').find('img').attrs['src'], '../img/demo/player.png')
+
+
+class PlayerEditAdminTest(unittest.TestCase):
+    """Editing a player as an admin (player-edit-admin): the player's own
+    form with a section "Admin" on top: username, account status, admin
+    comments; the username hint as on the website (the user, 2026-10-26)."""
+
+    def page(self) -> Node:
+        return load('player-edit-admin')
+
+    def form(self) -> Node:
+        return self.page().find('form', 'profile-form')
+
+    def admin(self) -> Node:
+        return self.form().find('fieldset')
+
+    def hint(self, control: Node) -> str:
+        return by_id(self.page(), control.attrs['aria-describedby']).text()
+
+    def label(self, control: Node) -> str:
+        return next(l for l in self.form().find_all('label') if l.attrs.get('for') == control.attrs['id']).text()
+
+    def test_header_shows_the_admin(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'admin')
+
+    def test_breadcrumb_leads_back_to_the_admins_view(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Players', 'player', 'Edit'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['players.html', 'player-admin.html'])
+
+    def test_title_names_the_task(self):
+        self.assertEqual(self.page().find('h1').text(), 'Edit player')
+
+    def test_admin_comes_first_then_the_players_sections(self):
+        self.assertEqual([l.text() for l in self.form().find_all('legend')], ['Admin', 'Where you are', 'Picture', 'About you'])
+
+    def test_admin_section_says_who_sees_it(self):
+        self.assertEqual(self.admin().find('p', 'section-lede').text(), 'Only admins see and change these fields.')
+
+    def test_username_may_be_changed_with_the_websites_hint(self):
+        name = by_id(self.page(), 'username')
+        self.assertEqual((name.attrs.get('value'), 'required' in name.attrs), ('player', True))
+        self.assertEqual(self.label(name), 'Username')
+        self.assertEqual(self.hint(name), 'Changing this will desync it from BZBB if locked.')
+
+    def test_account_status_is_a_choice_of_three(self):
+        status = by_id(self.page(), 'status')
+        self.assertEqual(self.label(status), 'Account status')
+        self.assertEqual([o.text() for o in status.find_all('option')], ['Active', 'Login disabled', 'Deleted'])
+        self.assertEqual([o.text() for o in status.find_all('option') if 'selected' in o.attrs], ['Active'])
+        self.assertEqual(self.hint(status), 'With login disabled, the player cannot log in; their page and results stay.')
+
+    def test_admin_comments_hold_the_text(self):
+        notes = by_id(self.page(), 'admin-comments')
+        self.assertEqual(notes.tag, 'textarea')
+        self.assertEqual(notes.text(), build.d.PLAYER_PAGE['admin_comments'])
+        self.assertEqual(self.label(notes), 'Admin comments optional')
+        self.assertEqual(self.hint(notes), 'Notes for other admins, such as earlier names.')
+
+    def test_the_admin_fields_sit_in_the_admin_section(self):
+        ids = [c.attrs.get('id') for c in self.admin().find_all() if c.tag in ('input', 'select', 'textarea')]
+        self.assertEqual(ids, ['username', 'status', 'admin-comments'])
+
+    def test_the_players_fields_are_those_of_the_own_form(self):
+        def controls(form: Node) -> list:
+            return [(c.tag, c.attrs.get('id'), c.attrs.get('name')) for c in form.find_all()
+                    if c.tag in ('input', 'select', 'textarea')]
+        own = controls(load('player-edit').find('form', 'profile-form'))
+        self.assertEqual(controls(self.form())[3:], own)
+
+    def test_cancel_leads_back_to_the_admins_view(self):
+        actions = self.form().find(cls='form-actions')
+        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
+        self.assertEqual(actions.find('a').attrs['href'], 'player-admin.html')
+
+    def test_edit_on_the_admins_view_leads_here(self):
+        edit = next(b for b in load('player-admin').find('main').find_all(cls='btn') if b.text() == 'Edit')
+        self.assertEqual(edit.attrs['href'], 'player-edit-admin.html')
+
+    def test_the_player_sees_no_admin_section(self):
+        self.assertIsNone(by_id(load('player-edit'), 'status'))
+        self.assertNotIn('pl4yer', load('player-edit').find('main').text())
+
+
 if __name__ == '__main__':
     unittest.main()

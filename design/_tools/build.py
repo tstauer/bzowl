@@ -17,7 +17,7 @@ import re
 import shutil
 import sys
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -886,7 +886,7 @@ def nation(code: str) -> str:
     return f'<span class="nation"><img class="flag" src="../img/flags/{code.lower()}.svg" alt="" width="20" height="15">{e(d.COUNTRIES[code])}</span>'
 
 
-def avatar_with_picture(name: str) -> str:
+def avatar_with_picture(name: str, size: int = 36) -> str:
     """The avatar (the initial), with the uploaded picture on top when the
     player has one; a picture that fails to load leaves the initial."""
     pic = d.PLAYER_PICTURES.get(name)
@@ -894,7 +894,7 @@ def avatar_with_picture(name: str) -> str:
     if not pic:
         return base
     return (base.replace('class="avatar"', 'class="avatar avatar--img"', 1)
-            .replace('</span>', f'<img src="../img/demo/{pic}" alt="" width="36" height="36"></span>', 1))
+            .replace('</span>', f'<img src="../img/demo/{pic}" alt="" width="{size}" height="{size}"></span>', 1))
 
 
 def when(iso: str, style: str = 'datetime') -> str:
@@ -1498,9 +1498,9 @@ PLAYER_VIEWERS = {
     'other': {'persona': 'Løkke', 'you': False, 'admin': False,
               'actions': [('primary', 'Send message', 'message-compose.html')]},
     'self': {'persona': 'player', 'you': True, 'admin': False,
-             'actions': [('primary', 'Edit profile', '#edit')]},
+             'actions': [('primary', 'Edit profile', 'player-edit.html')]},
     'admin': {'persona': 'admin', 'you': False, 'admin': True,
-              'actions': [('primary', 'Edit', '#edit'), ('secondary', 'Send message', 'message-compose.html'),
+              'actions': [('primary', 'Edit', 'player-edit-admin.html'), ('secondary', 'Send message', 'message-compose.html'),
                           ('danger', 'Delete', '#delete')]},
 }
 
@@ -1561,6 +1561,79 @@ def page_player_self(s):
 
 def page_player_admin(s):
     return page_player(s, filename='player-admin.html', viewer='admin')
+
+
+PLAYER_EDITORS = {
+    'self': {'file': 'player-edit.html', 'title': 'Edit your profile', 'persona': 'player', 'back': 'player-self.html'},
+    'admin': {'file': 'player-edit-admin.html', 'title': 'Edit player', 'persona': 'admin', 'back': 'player-admin.html'},
+}
+
+
+def page_player_edit(s, *, editor: str = 'self'):
+    """Editing the own profile: the sections, hints and "optional" of the
+    data proposal, and from the website the box that removes the picture
+    (the user, 2026-10-26). No username: only an admin renames, to fix an
+    inappropriate name. An admin gets the same form with a section of their
+    own on top, since renaming, locking out and notes are why they come."""
+    ed = PLAYER_EDITORS[editor]
+    pl = d.PLAYER_PAGE
+    name = pl['name']
+    admin = f'''
+  <fieldset class="form-section">
+    <legend class="form-section__legend">Admin</legend>
+    <p class="section-lede">Only admins see and change these fields.</p>
+    <div class="field"><label class="field__label" for="username">Username</label>
+      <input class="input" id="username" required value="{e(name)}" aria-describedby="username-hint">
+      <p class="field__hint" id="username-hint">Changing this will desync it from BZBB if locked.</p></div>
+    <div class="field"><label class="field__label" for="status">Account status</label>
+      <select class="select" id="status" aria-describedby="status-hint"><option selected>Active</option><option>Login disabled</option><option>Deleted</option></select>
+      <p class="field__hint" id="status-hint">With login disabled, the player cannot log in; their page and results stay.</p></div>
+    <div class="field"><label class="field__label" for="admin-comments">Admin comments <span class="field__optional">optional</span></label>
+      <textarea class="input input--area" id="admin-comments" rows="3" aria-describedby="admin-comments-hint">{e(pl["admin_comments"])}</textarea>
+      <p class="field__hint" id="admin-comments-hint">Notes for other admins, such as earlier names.</p></div>
+  </fieldset>''' if editor == 'admin' else ''
+    countries = ''.join(f'<option value="{code}"{" selected" if code == pl["country"] else ""}>{e(label)}</option>'
+                        for code, label in sorted(d.COUNTRIES.items(), key=lambda c: c[1]))
+    zones = ''.join(f'<option{" selected" if z == pl["timezone"] else ""}>{e(z)}</option>'
+                    for z in sorted(z for z in available_timezones()
+                                    if re.match(r'(Africa|America|Asia|Atlantic|Australia|Europe|Indian|Pacific)/', z)))
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><a href="{ed["back"]}">{e(name)}</a></li><li><span aria-current="page">Edit</span></li></ol></nav>
+<header class="page-head"><h1 class="page-head__title">{ed["title"]}</h1></header>
+<form class="form profile-form" action="#" novalidate>{admin}
+  <fieldset class="form-section">
+    <legend class="form-section__legend">Where you are</legend>
+    <div class="field"><label class="field__label" for="country">Country <span class="field__optional">optional</span></label>
+      <select class="select" id="country" aria-describedby="country-hint"><option value="">Here be dragons</option>{countries}</select>
+      <p class="field__hint" id="country-hint">Shown with its flag on your profile, in your team’s roster, and in the player list.</p></div>
+    <div class="field"><label class="field__label" for="timezone">Time zone <span class="field__optional">optional</span></label>
+      <select class="select" id="timezone" aria-describedby="timezone-hint"><option value=""></option>{zones}</select>
+      <p class="field__hint" id="timezone-hint">Others see your local time on your profile, so they know when to write to you.</p></div>
+  </fieldset>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">Picture</legend>
+    <div class="picture-field">{avatar_with_picture(name, 64)}<p class="field__hint">The current picture. Without one, your initial stands in.</p></div>
+    <div class="field"><label class="field__label" for="avatar">Replace the picture <span class="field__optional">optional</span></label>
+      <input class="input input--file" id="avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-hint">
+      <p class="field__hint" id="avatar-hint">JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best.</p></div>
+    <label class="check"><input type="checkbox" name="removeAvatar"> Remove the current picture</label>
+  </fieldset>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">About you</legend>
+    <div class="field"><label class="field__label" for="description">Profile text <span class="field__optional">optional</span></label>
+      <textarea class="input input--area" id="description" rows="6" aria-describedby="description-hint">{e(pl["description"])}</textarea>
+      <p class="field__hint" id="description-hint">Plain text, shown as you type it. What you play, when you are around, what you are looking for.</p></div>
+  </fieldset>
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">Save</button>
+    <a class="btn btn--quiet" href="{ed["back"]}">Cancel</a>
+  </div>
+</form>'''
+    return page(s, ed['file'], ed['title'], body, active='players', persona=ed['persona'])
+
+
+def page_player_edit_admin(s):
+    return page_player_edit(s, editor='admin')
 
 
 def page_team_visitor(s):
@@ -2193,9 +2266,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
