@@ -49,7 +49,9 @@ select[data-picker] {
         box-shadow: 0 0 0 3px var(--input-focus-ring-color, rgba(59, 130, 246, 0.1));
     }
 
-    .form-group:has(.form-error) & {
+    // Red only for the picker's own error (assets/picker.js copies the mark to
+    // its input), not for an error of a group it sits in, e.g. the teams of a match.
+    &:has(> input[aria-invalid="true"]) {
         border-color: var(--input-error-border-color, #dc2626);
     }
 

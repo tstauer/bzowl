@@ -130,3 +130,35 @@ test('"Send message" on a profile starts the form with that player', async ({ pa
   await expect(page).toHaveURL(/\/messages\/create\?user=\d+$/);
   await expect(chips(page, 'To')).toHaveText(['player2']);
 });
+
+// A screen reader player found that form errors were not tied to their fields.
+// In the picker a screen reader lands on Tom Select's own input box, not on the
+// hidden <select>, so that box carries the invalid mark, points to the error
+// and then the hint, and gets the focus after a refused send.
+test('A refused message points the picker to its error and hint and focuses it', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  await page.fill('#message_edit_subject', `E2E no recipient ${Date.now()}`);
+  await page.fill('#message_edit_content', 'Nobody gets this.');
+  // The browser would stop the empty field itself; the server's answer is under test.
+  await page.locator('form[name="message_edit"]').evaluate((form: HTMLFormElement) => { form.noValidate = true; });
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  const box = page.getByRole('combobox', { name: 'To' });
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await expect(box).toHaveAttribute('aria-describedby', 'message_edit_recipients_error1 message_edit_recipients_help');
+  await expect(page.locator('#message_edit_recipients_error1')).toHaveText('Add at least one player or team.');
+  await expect(box).toBeFocused();
+  // The focus alone opens no list of suggestions.
+  await expect(page.locator('.ts-dropdown')).toBeHidden();
+});
+
+test('Without an error the picker points to its hint only', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+
+  const box = page.getByRole('combobox', { name: 'To' });
+  await expect(box).toHaveAttribute('aria-describedby', 'message_edit_recipients_help');
+  await expect(box).not.toHaveAttribute('aria-invalid', /.*/);
+  await expect(box).not.toBeFocused();
+});

@@ -13,12 +13,15 @@
                 {{ form_row(form.duration) }}
                 {{ form_row(form.type) }}
 
-                <div class="form-group match-results-collection"
+                {#- The teams are a group of their own (Daylight "Errors at the field"):
+                    named by the legend, pointing to their errors at the end. -#}
+                <fieldset class="form-group match-results-collection"
+                     {%- if form.results.vars.errors|length > 0 %} aria-describedby="{% for error in form.results.vars.errors %}{{ form.results.vars.id }}_error{{ loop.index }}{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}
                      data-controller="collection"
                      data-collection-prototype-value="{{ form_widget(form.results.vars.prototype)|e('html_attr') }}"
                      data-collection-min-value="{{ form.results.vars.attr['data-collection-min-value'] }}"
                      data-collection-max-value="{{ form.results.vars.attr['data-collection-max-value'] }}">
-                    {{ form_label(form.results) }}
+                    {{ form_label(form.results, null, {element: 'legend'}) }}
                     <div data-collection-target="list">
                         {% for result in form.results %}
                             <div class="match-result-item">
@@ -29,7 +32,7 @@
                     </div>
                     <button type="button" class="btn btn--secondary" data-action="collection#addItem">{{ 'team.action.add'|trans }}</button>
                     {{ form_errors(form.results) }}
-                </div>
+                </fieldset>
 
                 <div class="form-actions">
                     <button type="submit" class="btn btn--primary">{{ 'match.action.create'|trans }}</button>

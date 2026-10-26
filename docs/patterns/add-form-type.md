@@ -138,6 +138,24 @@ if ($form->isSubmitted() && $form->isValid()) {
 return $this->render('pages/xxx/edit.html.twig', ['form' => $form]);
 ```
 
+### 5. Let the theme show errors and hints
+
+Render fields with `form_row()` (or `form_widget(form)` for the whole form). The shared
+theme `templates/form/form_theme.html.twig` follows the Daylight rule "Errors at the
+field" ([design/daylight.md](../design/daylight.md)): the error right below its field,
+then the help text, and the field points to both (`aria-invalid`, `aria-describedby`).
+A field made of several controls (expanded choices, a duration, a collection with a
+label) becomes a `fieldset` with a `legend`. After a refused save the first field with
+an error has the focus (`src/Form/Extension/FieldErrorAttributesExtension.php`).
+
+- A page that writes a group by hand (the teams of a match in
+  `templates/pages/match/create.html.twig`) uses a `fieldset`, `form_label(…, null,
+  {element: 'legend'})`, and the group's `form_errors()` at its end.
+- An error must reach a field the page shows. A compound field passes its errors up to
+  the whole form by default (`error_bubbling`), and pages do not show those: set
+  `'error_bubbling' => false` where the error belongs to the group (as on
+  `MatchEditType`'s `results`).
+
 ## Verify
 
 ```bash

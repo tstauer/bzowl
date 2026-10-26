@@ -219,6 +219,12 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Form errors reach screen reader users: a field with an error is marked invalid and
+  tied to its error, then its help text, so both are read with the field; the error
+  stands right below the field, framed in red (in Dark in the lighter error red, which
+  reaches 3:1). Fields made of several controls (the match type, the duration, the
+  teams of a match) are one named group. After a refused save the cursor is in the
+  first field with an error. The player picker passes all of this on to its own input.
 - The match form says "A match must have exactly 2 teams." at the teams again; before,
   this error was shown nowhere.
 - A team cannot be named "no team", "none", or "teamless" when it is created or renamed,
