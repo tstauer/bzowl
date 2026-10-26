@@ -776,3 +776,16 @@ shots: `var/mockups/rline-tooltip/`.
 | For the app | A Stimulus controller with the same behaviour (`design/_tools/rline-tooltip.js`); on disconnect it removes its document listeners, the tooltip, and the ring, so a cached page never comes back with one open. `RatingLineBuilder` or the view data gives each step its number, result, change, and rating after; a server test checks the count. Watch the size of `data-tips` on the home page's frame for long histories. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` (the texts, their count, the script on every page, the home link), `design/_tools/test_rating_line.mjs` (mouse, tap, sliding finger, touch outside, Escape, a change of size, the tooltip inside its figure at 320 px). |
+
+## Own player page (2026-10-26)
+
+Agreed with the user on its own: `player-self`, the player page seen by "player" themself, with
+the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's two differences.
+
+| Point | Decision |
+|---|---|
+| What | The same card, statistics, recent matches, and rating as another player's page; the title adds "You" (the roster's tag) after the flag, and "Edit profile" is the one main action instead of "Send message". The facts stay those of another player's page, the local time "for them now" included, as the proposal draws it. |
+| Not as on the website | The website shows "Edit" and no "You". |
+| Next | "Edit profile" leads nowhere yet; editing the profile is its own point (`player-edit`). |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |

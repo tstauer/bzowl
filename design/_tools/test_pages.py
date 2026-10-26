@@ -1524,5 +1524,43 @@ class RatingLineTooltipTest(unittest.TestCase):
         self.assertEqual(link.text(), 'Treutel-Olson: team page')
 
 
+
+class PlayerSelfTest(unittest.TestCase):
+    """The own player page (player-self): the player page seen by "player"
+    themself, with "You" and "Edit profile" as the daylight-data-2 proposal
+    draws it (the user, 2026-10-26)."""
+
+    def page(self) -> Node:
+        return load('player-self')
+
+    def card(self) -> Node:
+        return self.page().find('main').find(cls='card')
+
+    def test_header_shows_the_player_themself(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'player')
+
+    def test_the_title_says_you(self):
+        title = self.card().find('h1')
+        self.assertEqual(title.find(cls='you-tag').text(), 'You')
+        self.assertIsNotNone(title.find('img', 'flag'))
+
+    def test_edit_profile_is_the_one_action(self):
+        actions = self.card().find(cls='page-head__actions')
+        self.assertEqual([b.text() for b in actions.find_all(cls='btn')], ['Edit profile'])
+        self.assertIn('btn--primary', actions.find(cls='btn').classes)
+
+    def test_another_players_page_says_no_you(self):
+        self.assertIsNone(load('player').find('main').find(cls='you-tag'))
+
+    def test_the_sections_are_those_of_another_players_page(self):
+        other = [h.text() for h in load('player').find('main').find_all('h2')]
+        self.assertEqual([h.text() for h in self.page().find('main').find_all('h2')], other)
+
+    def test_the_facts_are_those_of_another_players_page(self):
+        def facts(node: Node) -> list[str]:
+            return [i.text() for i in node.find('main').find(cls='card').find_all('div', 'datalist__item')]
+        self.assertEqual(facts(self.page()), facts(load('player')))
+
+
 if __name__ == '__main__':
     unittest.main()
