@@ -267,6 +267,8 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .online-group--empty { color: var(--c-muted); }
 .online-group__name { font-weight: 700; color: var(--c-ink); }
 .player-chip__where { font-size: 0.8rem; color: var(--c-muted); }
+/* A link like the table's names. */
+.player-chip a.player-chip__name { color: var(--c-blue); text-decoration: underline; }
 .online__note { font-size: var(--text-sm); color: var(--c-muted); padding-block-start: 0.5rem; }
 .presence { color: var(--c-success); font-weight: 700; }
 

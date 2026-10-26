@@ -1945,12 +1945,39 @@ class PlayersOnlineTest(unittest.TestCase):
         team = {p[0]: p[1] for p in build.d.PLAYERS}
         for chip in self.box().find_all(cls='player-chip'):
             name = chip.find(cls='player-chip__name').text()
+            if name == 'player':
+                continue  # the own card says "You" instead
             with self.subTest(player=name):
                 self.assertEqual(chip.find(cls='player-chip__team').text(), team[name] or 'no team')
 
     def test_no_summary_and_no_message_links(self):
         self.assertNotIn('Message', self.box().text())
         self.assertNotIn('9 online', self.box().text())
+
+    def test_only_the_name_is_the_link(self):
+        # A screen reader hears just the name as the link (the user, 2026-10-26).
+        for chip in self.box().find_all(cls='player-chip'):
+            with self.subTest(chip=chip.text()):
+                self.assertEqual(chip.tag, 'span')
+                links = chip.find_all('a')
+                self.assertEqual([(a.classes, a.text()) for a in links], [(['player-chip__name'], chip.find(cls='player-chip__name').text())])
+                self.assertIsNone(links[0].find(cls='player-chip__team'))
+
+    def chip_of(self, name: str) -> Node:
+        return next(c for c in self.box().find_all(cls='player-chip') if c.find(cls='player-chip__name').text() == name)
+
+    def test_the_viewer_finds_themself_as_you(self):
+        # As in the table; the viewer is "player" (the user, 2026-10-26).
+        marked = [c.find(cls='player-chip__name').text() for c in self.box().find_all(cls='player-chip') if c.find(cls='you-tag')]
+        self.assertEqual(marked, ['player'])
+        self.assertEqual(self.chip_of('player').find(cls='you-tag').text(), 'You')
+        self.assertIsNone(self.chip_of('player').find(cls='player-chip__team'))
+
+    def test_teammates_say_your_team(self):
+        team = {p[0]: p[1] for p in build.d.PLAYERS}
+        mates = [c.find(cls='player-chip__name').text() for c in self.box().find_all(cls='player-chip') if c.find(cls='your-team-label')]
+        self.assertEqual(mates, ['candido.herzog', 'vhackett'])
+        self.assertTrue(all(team[n] == team['player'] for n in mates))
 
     def test_the_servers_links_land_on_the_box(self):
         # The menu's "Servers" and the footer's "Server tracker" lead to players.html#servers.

@@ -216,6 +216,9 @@ main:focus { outline: none; }
 /* "Online now" names the team on every width: players look there for "no team". */
 .online .player-chip__team { display: inline; }
 .player-chip__text { display: grid; line-height: 1.3; padding-block: 0.15rem; }
+/* The name is the link, the whole card its target. */
+span.player-chip { position: relative; }
+.player-chip a.player-chip__name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .section-title { display: flex; align-items: center; gap: 0.5rem; }
 .presence { display: inline-flex; align-items: center; gap: 0.4rem; }
 

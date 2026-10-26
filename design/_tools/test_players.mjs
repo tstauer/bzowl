@@ -83,3 +83,19 @@ test("on a phone the cards in \"Online now\" name the team", async () => {
     const page = await players(390);
     assert.equal(await page.locator('section.online .player-chip__team').first().isVisible(), true);
 });
+
+test('in "Online now" the name looks like a link, and the whole card is its target', async () => {
+    for (const width of [390, 1280]) {
+        const page = await players(width);
+        const chip = page.locator('section.online .player-chip').first();
+        const name = chip.locator('a.player-chip__name');
+        assert.match(await name.evaluate((a) => getComputedStyle(a).textDecorationLine), /underline/);
+        const hit = await chip.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            const at = document.elementFromPoint(box.right - 6, box.bottom - 6);
+            return at?.closest('a')?.className;
+        });
+        assert.equal(hit, 'player-chip__name', `at ${width} px`);
+        await page.close();
+    }
+});

@@ -1669,23 +1669,33 @@ PLAYERS_LEDE = ('112 registered players. See who is around and send them a messa
                 'one 30-minute match makes 2.00.</span>')
 
 
-def online_chips(names, *, where: bool = False) -> str:
+def online_chips(names, viewer: str, *, where: bool = False) -> str:
     """Name and team (or "no team") on every width; a server player also says
-    in words whether they are on the website, which tells who can be written to."""
+    in words whether they are on the website, which tells who can be written to.
+    The viewer's card says "You", teammates' cards "Your team", as the table
+    and the match list mark them (in the app the browser adds both)."""
     team = {p[0]: p[1] for p in d.PLAYERS}
     on_site = {p[0] for p in d.PLAYERS if p[5]}
+    mine = team.get(viewer)
 
     def chip(n):
-        t = f'<span class="player-chip__team">{e(team[n]) if team[n] else "no team"}</span>'
+        # Only the name is the link, so a screen reader hears just the name;
+        # the card stays its target (CSS stretches the link over it).
+        name = f'<a class="player-chip__name" href="#u">{e(n)}</a>'
+        if n == viewer:
+            t = f' {you_tag(True)}'
+        else:
+            mate = ' <span class="your-team-label">Your team</span>' if mine and team[n] == mine else ''
+            t = f'<span class="player-chip__team">{e(team[n]) if team[n] else "no team"}</span>{mate}'
         if not where:
-            return f'{avatar(n)}<span class="player-chip__name">{e(n)}</span>{t}'
+            return f'{avatar(n)}{name}{t}'
         note = 'also on this website' if n in on_site else 'not on this website'
-        return (f'{avatar(n)}<span class="player-chip__text"><span><span class="player-chip__name">{e(n)}</span> {t}</span>'
+        return (f'{avatar(n)}<span class="player-chip__text"><span>{name} {t}</span>'
                 f'<span class="player-chip__where">{note}</span></span>')
-    return ''.join(f'<li><a class="player-chip" href="#u">{chip(n)}</a></li>' for n in names)
+    return ''.join(f'<li><span class="player-chip">{chip(n)}</span></li>' for n in names)
 
 
-def online_box() -> str:
+def online_box(viewer: str) -> str:
     """Who is online, each player once: the game servers first, each with its
     address and its players, then "Only on this website" (seven players chose
     it, the user, 2026-10-26)."""
@@ -1700,14 +1710,14 @@ def online_box() -> str:
         groups += f'''<section class="online-group" aria-labelledby="server-{i}">
     <h3 class="online__subtitle" id="server-{i}">{e(name)} <span class="count count--neutral">{len(names)}</span> <span class="online-group__what">playing</span></h3>
     <p class="online-group__host">{e(host)}</p>
-    <ul class="chip-list">{online_chips(names, where=True)}</ul>
+    <ul class="chip-list">{online_chips(names, viewer, where=True)}</ul>
   </section>
   '''
     return f'''<section class="online" id="servers" aria-labelledby="online-title">
   <h2 class="online__title section-title" id="online-title"><span class="live-dot" aria-hidden="true"></span>Online now</h2>
   {groups}<section class="online-group" aria-labelledby="site-only">
     <h3 class="online__subtitle" id="site-only">Only on this website <span class="count count--neutral">{len(site_only)}</span></h3>
-    <ul class="chip-list">{online_chips(site_only)}</ul>
+    <ul class="chip-list">{online_chips(site_only, viewer)}</ul>
   </section>
   <p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>
 </section>'''
@@ -1726,7 +1736,7 @@ def page_players(s):
 </tr>''' for n, t, c, j, *_ in d.PLAYERS)
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
-{online_box()}
+{online_box(viewer)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>
   <div class="table-wrap">
