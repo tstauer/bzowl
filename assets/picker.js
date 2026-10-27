@@ -116,11 +116,34 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
 
 document.addEventListener('autocomplete:connect', (event) => {
     const select = event.target;
-    if (!(select instanceof HTMLSelectElement) || !select.dataset.picker) {
+    if (!(select instanceof HTMLSelectElement)) {
         return;
     }
 
     const { tomSelect } = event.detail;
+    // A screen reader lands on Tom Select's input box, not on the hidden
+    // <select>, so the box takes over the field's invalid mark and what it
+    // points to: its error, then its hint (Daylight "Errors at the field").
+    // Tom Select sets neither itself. Copied on every connect, also after Turbo
+    // brings the page back.
+    for (const name of ['aria-invalid', 'aria-describedby']) {
+        if (select.hasAttribute(name)) {
+            tomSelect.control_input.setAttribute(name, select.getAttribute(name));
+        } else {
+            tomSelect.control_input.removeAttribute(name);
+        }
+    }
+    // After a refused save the first field with an error has the focus. Turbo
+    // gives it to the <select>, which Tom Select hides but which can still take
+    // the focus: the <select> passes it on to the box, whenever it comes.
+    select.addEventListener('focus', () => tomSelect.control_input.focus());
+    if (select.autofocus) {
+        tomSelect.control_input.focus();
+    }
+
+    if (!select.dataset.picker) {
+        return;
+    }
     const text = select.dataset;
 
     tomSelect.control_input.setAttribute('enterkeyhint', 'done');

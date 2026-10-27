@@ -2414,8 +2414,9 @@ def specimen(s: dict) -> str:
 </div>
 <h3>Form</h3>
 <div class="ds-form">
-  <div class="field"><label class="field__label" for="ds1">Team name</label><input class="input" id="ds1" value="Night Owls"><p class="field__hint">Up to 50 characters.</p></div>
-  <div class="field has-error"><label class="field__label" for="ds2">Score</label><input class="input input--num" id="ds2" value="abc" aria-invalid="true" aria-describedby="ds2e"><p class="field__error" id="ds2e">{icon("circle-alert", "field__error-icon")}Enter a whole number.</p></div>
+  <div class="field"><label class="field__label" for="ds1">Team name</label><input class="input" id="ds1" value="Night Owls" aria-describedby="ds1h"><p class="field__hint" id="ds1h">Up to 50 characters.</p></div>
+  <div class="field has-error"><label class="field__label" for="ds2">Score</label><input class="input input--num" id="ds2" value="abc" aria-invalid="true" aria-describedby="ds2e ds2h"><p class="field__error" id="ds2e">{icon("circle-alert", "field__error-icon")}Enter a whole number.</p><p class="field__hint" id="ds2h">Whole numbers, 0 or more.</p></div>
+  <fieldset class="field has-error" aria-describedby="ds6e ds6h"><legend class="field__label">Type</legend><label class="check"><input type="radio" name="ds6" aria-invalid="true"> Official match</label><label class="check"><input type="radio" name="ds6" aria-invalid="true"> Fun match</label><p class="field__error" id="ds6e">{icon("circle-alert", "field__error-icon")}Choose official or fun.</p><p class="field__hint" id="ds6h">Official matches count toward the team rating, fun matches don’t.</p></fieldset>
   <div class="field"><label class="field__label" for="ds5">Location <span class="field__optional">optional</span></label><input class="input" id="ds5" value=""><p class="field__hint">Required fields stay unmarked (and carry <code>required</code>); only optional fields say “optional”.</p></div>
   <div class="field"><label class="field__label" for="ds3">Duration</label><select class="select" id="ds3"><option>30 minutes</option></select></div>
   <div class="field"><label class="field__label" for="ds4">Focus state</label><input class="input is-focus-demo" id="ds4" value="focused"></div>

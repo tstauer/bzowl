@@ -66,6 +66,17 @@ final class MatchEditTypeTest extends KernelTestCase
         self::assertSame('2026-09-26T23:30', $view['timestamp']->vars['value']);
     }
 
+    public function testAMissingTeamIsAnErrorOfTheTeamsNotOfTheWholeForm(): void
+    {
+        $form = $this->formFactory->create(MatchEditType::class, new MatchEntity(new UserEntity()), ['csrf_protection' => false]);
+        $form->submit(['results' => [['score' => '1']]], false);
+
+        $messages = static fn(iterable $errors): array => array_map(static fn($error) => $error->getMessage(), [...$errors]);
+        // The page shows the teams' errors in their group; the whole form's errors it never shows.
+        self::assertContains('A match must have exactly 2 teams.', $messages($form->get('results')->getErrors()));
+        self::assertNotContains('A match must have exactly 2 teams.', $messages($form->getErrors()));
+    }
+
     public function testTheFieldSaysItIsUtc(): void
     {
         $view = $this->formFactory->create(MatchEditType::class, new MatchEntity(new UserEntity()), ['csrf_protection' => false])->createView();

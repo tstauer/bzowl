@@ -75,6 +75,9 @@ final class MatchEditType extends AbstractType
                 'by_reference' => false,
                 'label' => 'Teams & Scores',
                 'prototype' => true,
+                // The count error belongs to the teams: the page shows it at the end
+                // of their group. Passed up, it reached a part the page never shows.
+                'error_bubbling' => false,
                 'attr' => [
                     'class' => 'match-results-collection',
                     'data-collection-min-value' => self::MIN_TEAMS,

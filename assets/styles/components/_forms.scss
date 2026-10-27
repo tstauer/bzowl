@@ -2,6 +2,20 @@
     margin-block-end: var(--space-5);
 }
 
+// A field made of several controls (radio buttons, a duration, the teams of a
+// match) is a fieldset named by its legend, so a screen reader hears them as
+// one field. It looks like any other field: no frame, no indent.
+fieldset.form-group {
+    min-inline-size: 0;
+    margin-inline: 0;
+    padding: 0;
+    border: 0;
+
+    > legend {
+        padding: 0;
+    }
+}
+
 .form-label {
     display: block;
     margin-block-end: var(--space-2);

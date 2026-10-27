@@ -1989,6 +1989,54 @@ class PlayersOnlineTest(unittest.TestCase):
         self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server tracker')
 
 
+class FormSpecimenTest(unittest.TestCase):
+    """The specimen's form block shows the rule "Errors at the field" (the user,
+    2026-10-26): the error right below its field, then the hint, and the field
+    points to both in that order; a group of choices is a fieldset whose error
+    stands at its end and whose own controls carry the invalid mark."""
+
+    def form(self) -> Node:
+        parser = TreeBuilder()
+        parser.feed((build.ROOT / 'daylight' / 'index.html').read_text())
+        return parser.root.find('div', 'ds-form')
+
+    def described(self, node: Node) -> list[Node]:
+        ids = node.attrs.get('aria-describedby', '').split()
+        return [by_id(self.form(), i) for i in ids]
+
+    def test_every_description_points_to_text_in_the_block(self):
+        for node in self.form().find_all():
+            for target in self.described(node) if 'aria-describedby' in node.attrs else []:
+                self.assertIsNotNone(target, node.attrs['aria-describedby'])
+                self.assertTrue(target.text())
+
+    def test_a_hint_is_tied_to_its_field(self):
+        self.assertEqual(self.described(by_id(self.form(), 'ds1'))[0].text(), 'Up to 50 characters.')
+
+    def test_a_field_with_an_error_points_to_the_error_then_the_hint(self):
+        score = by_id(self.form(), 'ds2')
+        self.assertEqual(score.attrs.get('aria-invalid'), 'true')
+        error, hint = self.described(score)
+        self.assertEqual((error.classes, hint.classes), (['field__error'], ['field__hint']))
+        self.assertEqual(hint.text(), 'Whole numbers, 0 or more.')
+
+    def test_a_group_is_a_fieldset_named_by_its_legend(self):
+        group = self.form().find('fieldset')
+        self.assertIsNotNone(group)
+        self.assertEqual(group.find('legend').text(), 'Type')
+
+    def test_a_groups_error_stands_at_its_end_then_its_hint(self):
+        group = self.form().find('fieldset')
+        error, hint = self.described(group)
+        self.assertEqual(error.text(), 'Choose official or fun.')
+        order = [n.attrs.get('id') for n in group.children if isinstance(n, Node)]
+        self.assertEqual(order[-2:], [error.attrs['id'], hint.attrs['id']])
+
+    def test_a_groups_own_controls_carry_the_invalid_mark(self):
+        radios = self.form().find('fieldset').find_all('input')
+        self.assertEqual([r.attrs.get('aria-invalid') for r in radios], ['true', 'true'])
+        self.assertNotIn('aria-invalid', self.form().find('fieldset').attrs)
+
 
 class MessagesListTest(unittest.TestCase):
     """The message list (messages): the sender's picture where they have one,
