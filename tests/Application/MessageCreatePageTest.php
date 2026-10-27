@@ -197,6 +197,64 @@ final class MessageCreatePageTest extends WebTestCase
     }
 
     /**
+     * Browsers stop an empty subject or text, but not every client does (an
+     * old browser, a script). The form refuses it at the field and says what
+     * to do, instead of an error page.
+     */
+    #[DataProvider('provideEmptyFields')]
+    public function testMessageWithAnEmptyFieldIsRejectedAtThatField(string $field, ?string $value, string $error): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $this->logInAsFixturePersona('player1');
+        $crawler = $this->client->request('GET', '/messages/create');
+
+        $values = $crawler->filter('form.compose')->form()->getPhpValues();
+        $values['message_edit']['subject'] = 'Empty field test';
+        $values['message_edit']['content'] = 'Empty field test.';
+        $values['message_edit']['recipients'] = [sprintf('player:%d', $player2->id)];
+        if ($value === null) {
+            unset($values['message_edit'][$field]);
+        } else {
+            $values['message_edit'][$field] = $value;
+        }
+        $this->client->request('POST', '/messages/create', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$error], $this->errorsAt($field));
+        $messages = static::getContainer()->get(MessageRepository::class);
+        self::assertNull($messages->findOneBy(['subject' => 'Empty field test']));
+        self::assertNull($messages->findOneBy(['content' => 'Empty field test.']));
+    }
+
+    public static function provideEmptyFields(): iterable
+    {
+        yield 'empty subject' => ['subject', '', 'Enter a subject.'];
+        yield 'subject of spaces' => ['subject', '   ', 'Enter a subject.'];
+        yield 'no subject sent' => ['subject', null, 'Enter a subject.'];
+        yield 'empty text' => ['content', '', 'Write your message.'];
+        yield 'text of spaces' => ['content', "  \n ", 'Write your message.'];
+        yield 'no text sent' => ['content', null, 'Write your message.'];
+    }
+
+    public function testReplyWithAnEmptySubjectIsRejectedAtThatField(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $player2 = $this->fixturePersona('player2');
+        $message = $this->persistIncomingMessageFrom($player2, $player);
+        $this->logInAsFixturePersona('player1');
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+
+        $this->client->submit($crawler->filter('form.compose')->form(), [
+            'message_edit[subject]' => '',
+            'message_edit[content]' => 'A reply without a subject.',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['Enter a subject.'], $this->errorsAt('subject'));
+        self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['content' => 'A reply without a subject.']));
+    }
+
+    /**
      * A message to a player who cannot log in would be accepted and answered
      * by nobody. The sender is told when sending, not left waiting.
      */
@@ -591,6 +649,21 @@ final class MessageCreatePageTest extends WebTestCase
         sort($values);
 
         return $values;
+    }
+
+    /**
+     * The errors shown in the same row as the field, so a message about the
+     * subject cannot pass for one about the text.
+     *
+     * @return list<string>
+     */
+    private function errorsAt(string $field): array
+    {
+        $row = sprintf('//div[contains(concat(" ", normalize-space(@class), " "), " form-group ")][.//*[@id="message_edit_%s"]]', $field);
+
+        return $this->client->getCrawler()
+            ->filterXPath($row . '//*[contains(concat(" ", normalize-space(@class), " "), " form-error ")]')
+            ->each(static fn(\Symfony\Component\DomCrawler\Crawler $error): string => trim($error->text()));
     }
 
     private function postRecipients(string $subject, array $recipients): void

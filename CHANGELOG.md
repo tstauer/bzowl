@@ -228,6 +228,9 @@ read-only under `web/` during the transition.
   several spaces in a row count as one, so "Night  Shift" is the name "Night Shift".
   Emoji, pictures such as ★, and invisible characters are refused; letters of any
   language, digits, spaces, punctuation, and symbols such as `+ | ~ $ €` remain.
+- A message or reply without a subject or text gets "Enter a subject." or "Write your
+  message." at the field instead of an error page; a subject or text of only spaces
+  counts as empty (`MessageEditType`).
 - Players no longer change their own username on the profile form; admins still can, so
   they can fix an inappropriate name (`PermissionEnum::USER_RENAME`, which no group holds).
   Referees lose the field too. The next forum login sets the name back to the forum's,

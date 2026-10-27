@@ -14,6 +14,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class MessageEditType extends AbstractType
 {
@@ -35,13 +36,19 @@ final class MessageEditType extends AbstractType
                 'help' => 'picker.recipient.hint',
                 'mapped' => false,
             ])
+            // An empty field stays an empty string, so the check below can
+            // name it; null would not fit the message and end in an error page.
             ->add('subject', TextType::class, [
                 'label' => 'message.label.subject',
                 'attr' => ['maxlength' => 255],
+                'empty_data' => '',
+                'constraints' => [new NotBlank(message: 'Enter a subject.')],
             ])
             ->add('content', TextareaType::class, [
                 'label' => 'message.label.text',
                 'attr' => ['maxlength' => 65535, 'rows' => 10],
+                'empty_data' => '',
+                'constraints' => [new NotBlank(message: 'Write your message.')],
             ]);
 
         // Chosen before the form opens (a reply, a "Send message" link).
