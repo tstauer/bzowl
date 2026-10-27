@@ -452,6 +452,39 @@ MATCH3 = {
 }
 
 
+# A six-team match, from the data proposal's match-6: two teams share 4th,
+# Kub-Rempel has no recorded colour, and no players were recorded. Not rated,
+# as matches of more than two teams are not.
+MATCH6 = {
+    'id': 8,
+    'type': 'official',
+    'when': 'Sun, 30 Aug 2026',
+    'time': '19:00 UTC',
+    'datetime': '2026-08-30T19:00Z',
+    'duration': 30,
+    'server': 'League 1',
+    'entered_by': 'referee',
+    'entered_at': 'Sun, 30 Aug 2026, 20:15 UTC',
+    'edited_by': 'referee',
+    'edited_at': 'Sun, 30 Aug 2026, 20:41 UTC',
+    'sides': [
+        {'team': 'Treutel-Olson', 'score': 9, 'color': 'red', 'color_label': 'Red', 'players': []},
+        {'team': 'Leffler-Stark', 'score': 7, 'color': 'green', 'color_label': 'Green', 'players': []},
+        {'team': 'Wilkinson, Swift and Fadel', 'score': 5, 'color': 'blue', 'color_label': 'Blue', 'players': []},
+        {'team': 'Corwin Ltd', 'score': 3, 'color': 'purple', 'color_label': 'Purple', 'players': []},
+        {'team': 'Abbott, Dach and Marquardt', 'score': 3, 'color': 'rogue', 'color_label': 'Rogue', 'players': []},
+        {'team': 'Kub-Rempel', 'score': 0, 'color': '', 'color_label': '', 'players': []},
+    ],
+}
+
+# The other matches between any two of MATCH6's teams, by date played.
+MATCH6_BETWEEN = [
+    (20, 'Sat 26 Sep, 19:30 UTC', 'official', [('Treutel-Olson', 5, 1246, 1260), ('Leffler-Stark', 3, 1258, 1244)]),
+    (19, 'Thu 24 Sep, 20:00 UTC', 'official', [('Wilkinson, Swift and Fadel', 4, 1262, 1259), ('Corwin Ltd', 4, 1234, 1237)]),
+    (15, 'Sat 19 Sep, 19:00 UTC', 'official', [('Kub-Rempel', 2, 1195, 1181), ('Treutel-Olson', 4, 1232, 1246)]),
+    (11, 'Sat 12 Sep, 19:30 UTC', 'official', [('Leffler-Stark', 4, 1250, 1262), ('Treutel-Olson', 2, 1244, 1232)]),
+]
+
 # The match list, newest first: (id, played, type, [(team, score[, old, new]), ...])
 # with the teams in the order they were entered. Rated two-team matches carry
 # each team's rating before and after (the same numbers as MATCH for #20); the

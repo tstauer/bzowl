@@ -2213,5 +2213,236 @@ class OldMatchCssTest(unittest.TestCase):
         self.assertIn('standing__num', samples[score].classes)
 
 
+class HeadlineTest(unittest.TestCase):
+    """The match headline. From four teams on it names the winner, the score
+    against the runner-up and how many others played; listing every team
+    blurred names with commas and "and" (nine people chose so, the user,
+    2026-10-27). Two and three teams keep naming every team."""
+
+    @staticmethod
+    def text(*scores) -> str:
+        names = ['Treutel-Olson', 'Leffler-Stark', 'Wilkinson, Swift and Fadel', 'Corwin Ltd',
+                 'Abbott, Dach and Marquardt', 'Kub-Rempel']
+        return parse(build.headline([{'team': n, 'score': s} for n, s in zip(names, scores)])).text()
+
+    def test_six_teams_name_the_winner_the_runner_up_and_the_rest(self):
+        self.assertEqual(self.text(9, 7, 5, 3, 3, 0), 'Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams')
+
+    def test_four_teams(self):
+        self.assertEqual(self.text(4, 6, 2, 1), 'Leffler-Stark won 6–4 ahead of Treutel-Olson and 2 other teams')
+
+    def test_three_teams_name_every_team(self):
+        self.assertEqual(self.text(6, 4, 1), 'Treutel-Olson won ahead of Leffler-Stark and Wilkinson, Swift and Fadel (6–4–1)')
+
+    def test_two_teams(self):
+        self.assertEqual(self.text(5, 3), 'Treutel-Olson beat Leffler-Stark 5–3')
+
+    # Shared places from four teams on: a team is named where it holds its
+    # place alone, or where two share the win; else the teams are counted
+    # (nine people chose so, the user, 2026-10-27).
+    def test_a_shared_second_place_is_counted(self):
+        self.assertEqual(self.text(9, 7, 7, 3, 3, 0), 'Treutel-Olson won 9–7 ahead of 5 other teams')
+
+    def test_two_teams_sharing_the_win_are_named(self):
+        self.assertEqual(self.text(9, 9, 5, 3, 3, 0),
+                         'Treutel-Olson and Leffler-Stark shared the win 9–9 ahead of 4 other teams')
+
+    def test_more_teams_sharing_the_win_are_counted_and_one_team_behind_is_named(self):
+        self.assertEqual(self.text(3, 3, 3, 3, 3, 0), '5 teams shared the win 3–0 ahead of Kub-Rempel')
+
+    def test_more_teams_sharing_the_win_ahead_of_several(self):
+        self.assertEqual(self.text(5, 5, 5, 2, 1, 0), '3 teams shared the win 5–2 ahead of 3 other teams')
+
+    def test_all_teams_level(self):
+        self.assertEqual(self.text(3, 3, 3, 3, 3, 3), 'All 6 teams drew, 3 each')
+
+    def test_the_score_never_breaks_across_lines(self):
+        """Six of nine saw "9–" and "7" on two lines on a desktop."""
+        names = ['Treutel-Olson', 'Leffler-Stark', 'Corwin Ltd', 'Kub-Rempel', 'Runte-Fadel', 'Koelpin-Batz']
+        for scores, score in (((5, 3), '5–3'), ((4, 4), '4–4'), ((6, 4, 1), '(6–4–1)'), ((6, 6, 1), '(6–6–1)'),
+                              ((9, 7, 5, 3, 3, 0), '9–7'), ((9, 7, 7, 3), '9–7'), ((9, 9, 5, 3), '9–9'),
+                              ((3, 3, 3, 0), '3–0')):
+            sides = [{'team': n, 'score': s} for n, s in zip(names, scores)]
+            kept = [s.text() for s in parse(build.headline(sides)).find_all('span', 'nobr')]
+            self.assertIn(score, kept, scores)
+
+
+class StandingWinnerTest(unittest.TestCase):
+    """The winner's bar in the result: every team on 1st carries it when the
+    win is shared (the user, 2026-10-27); when every team is level nobody won,
+    so no row carries it."""
+
+    @staticmethod
+    def winners(*scores) -> list[bool]:
+        names = ['Treutel-Olson', 'Leffler-Stark', 'Corwin Ltd', 'Kub-Rempel', 'Runte-Fadel', 'Koelpin-Batz']
+        sides = [{'team': n, 'score': s, 'color': 'red', 'color_label': 'Red'} for n, s in zip(names, scores)]
+        return [('is-winner' in r.classes) for r in parse(build.standing(sides)).find_all('li', 'standing__row')]
+
+    def test_one_winner(self):
+        self.assertEqual(self.winners(9, 7, 5, 3), [True, False, False, False])
+
+    def test_a_shared_win_marks_every_winner(self):
+        self.assertEqual(self.winners(3, 3, 3, 3, 3, 0), [True, True, True, True, True, False])
+
+    def test_two_teams_sharing_the_win(self):
+        self.assertEqual(self.winners(9, 9, 5, 3), [True, True, False, False])
+
+    def test_everyone_level_marks_nobody(self):
+        self.assertEqual(self.winners(4, 4), [False, False])
+        self.assertEqual(self.winners(3, 3, 3, 3), [False, False, False, False])
+
+
+class StandingSharedTest(unittest.TestCase):
+    """A shared place says so in a small "shared" under it, for everyone:
+    nine people chose it over "=2nd" and over a word only screen readers hear
+    (the user, 2026-10-27). It must read well: at least 7:1 on white."""
+
+    @staticmethod
+    def places(*scores) -> list[str]:
+        names = ['Treutel-Olson', 'Leffler-Stark', 'Corwin Ltd', 'Kub-Rempel', 'Runte-Fadel', 'Koelpin-Batz']
+        sides = [{'team': n, 'score': s, 'color': 'red', 'color_label': 'Red'} for n, s in zip(names, scores)]
+        return [r.find(cls='standing__place').text() for r in parse(build.standing(sides)).find_all('li', 'standing__row')]
+
+    def test_shared_places_say_shared(self):
+        self.assertEqual(self.places(9, 7, 7, 3, 3, 0),
+                         ['1st', '2nd shared', '2nd shared', '4th shared', '4th shared', '6th'])
+
+    def test_a_shared_win_and_a_draw(self):
+        self.assertEqual(self.places(3, 3, 3, 0), ['1st shared', '1st shared', '1st shared', '4th'])
+        self.assertEqual(self.places(4, 4), ['1st shared', '1st shared'])
+
+    def test_places_held_alone_say_nothing_more(self):
+        self.assertEqual(self.places(9, 7, 5), ['1st', '2nd', '3rd'])
+
+    def test_shared_reads_well(self):
+        from contrast import ratio
+        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+        rule = re.search(r'\.standing__shared\s*\{([^}]*)\}', css)
+        self.assertIsNotNone(rule, 'no rule for .standing__shared')
+        token = re.search(r'(?<![-\w])color:\s*var\((--[\w-]+)\)', rule.group(1)).group(1)
+        palette = {c['token']: c['hex'] for c in build.load_system('daylight')['palette']}
+        self.assertGreaterEqual(ratio(palette[token], palette['--c-surface']), 7)
+
+
+class StandingColourTest(unittest.TestCase):
+    """A team without a recorded colour shows only its name: an empty circle
+    read as white or observer, words repeated six times when no team had one
+    (nine people chose so, the user, 2026-10-27)."""
+
+    @staticmethod
+    def rows(*colours) -> list[Node]:
+        names = ['Treutel-Olson', 'Leffler-Stark', 'Kub-Rempel']
+        sides = [{'team': n, 'score': 3 - i, 'color': c, 'color_label': c.title()}
+                 for i, (n, c) in enumerate(zip(names, colours))]
+        return parse(build.standing(sides)).find_all('li', 'standing__row')
+
+    def test_a_team_without_a_colour_shows_its_name_only(self):
+        last = self.rows('red', 'green', '')[2]
+        self.assertIsNone(last.find(cls='standing__colour'))
+        self.assertIsNone(last.find(cls='swatch'))
+        self.assertEqual(last.find(cls='standing__team').text(), 'Kub-Rempel')
+
+    def test_teams_with_a_colour_keep_it(self):
+        first = self.rows('red', 'green', '')[0]
+        self.assertEqual(first.find(cls='standing__colour').text(), 'Red')
+
+    def test_no_team_with_a_colour(self):
+        self.assertEqual([r.find(cls='standing__colour') for r in self.rows('', '', '')], [None, None, None])
+
+
+class LineupsMissingTest(unittest.TestCase):
+    """Players not recorded for a match: one sentence instead of empty boxes,
+    with the rating effect in rated matches; the recorded teams keep their
+    boxes (nine people chose so, the user, 2026-10-27)."""
+
+    RATED = 'Recording them is optional; without them, player ratings stay as they were.'
+
+    @staticmethod
+    def lineups(*players, rated=False) -> Node:
+        names = ['Treutel-Olson', 'Leffler-Stark', 'Corwin Ltd', 'Kub-Rempel', 'Runte-Fadel', 'Koelpin-Batz']
+        sides = []
+        for n, p in zip(names, players):
+            side = {'team': n, 'players': [(x, 1200, 1210) for x in p] if rated else list(p)}
+            if rated:
+                side.update(old=1200, new=1210)
+            sides.append(side)
+        return parse(build.lineups(sides))
+
+    def note(self, root: Node) -> str | None:
+        found = root.find('p', 'lineups-note')
+        return found.text() if found else None
+
+    def test_a_rated_match_without_players(self):
+        root = self.lineups([], [], rated=True)
+        self.assertEqual(root.find_all(cls='lineup'), [])
+        self.assertEqual(self.note(root), f'Players were not recorded for this match. {self.RATED}')
+
+    def test_an_unrated_match_without_players(self):
+        root = self.lineups([], [], [], [], [], [])
+        self.assertEqual(root.find_all(cls='lineup'), [])
+        self.assertEqual(self.note(root), 'Players were not recorded for this match.')
+
+    def test_some_teams_recorded(self):
+        root = self.lineups(['candido.herzog', 'vhackett'], ['Løkke'], [], [], [], [])
+        self.assertEqual([b.find('h3').text() for b in root.find_all('div', 'lineup')], ['Treutel-Olson', 'Leffler-Stark'])
+        self.assertEqual(self.note(root), 'Players were not recorded for the other 4 teams.')
+
+    def test_one_team_of_a_rated_match_recorded(self):
+        root = self.lineups(['candido.herzog'], [], rated=True)
+        self.assertEqual(self.note(root), f'Players were not recorded for the other team. {self.RATED}')
+
+    def test_every_team_recorded_says_nothing_more(self):
+        self.assertIsNone(self.note(self.lineups(['candido.herzog'], ['Løkke'], rated=True)))
+
+
+class Match6PageTest(unittest.TestCase):
+    """A match of six teams (match-6) from the data proposal, on the match
+    page with the decisions of 2026-10-27: the short headline, "shared" at a
+    shared place, no colour where none was recorded, one sentence for
+    players not recorded."""
+
+    def page(self) -> Node:
+        return load('match-6')
+
+    def article(self) -> Node:
+        return self.page().find('article', 'match')
+
+    def test_the_head(self):
+        self.assertEqual(self.article().find('p', 'match__meta').text(),
+                         'Official 6 teams Sun, 30 Aug 2026 · 19:00 UTC 30 min League 1')
+        self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams')
+
+    def test_the_result(self):
+        rows = self.article().find('ol', 'standing').find_all('li', 'standing__row')
+        got = [(r.find(cls='standing__place').text(), r.find(cls='standing__name').text(), r.find(cls='standing__num').text())
+               for r in rows]
+        self.assertEqual(got, [('1st', 'Treutel-Olson', '9'), ('2nd', 'Leffler-Stark', '7'),
+                               ('3rd', 'Wilkinson, Swift and Fadel', '5'), ('4th shared', 'Corwin Ltd', '3'),
+                               ('4th shared', 'Abbott, Dach and Marquardt', '3'), ('6th', 'Kub-Rempel', '0')])
+        self.assertEqual([('is-winner' in r.classes) for r in rows], [True] + [False] * 5)
+        self.assertIsNone(rows[5].find(cls='standing__colour'))
+        self.assertEqual(self.article().find('p', 'standing-note').text(),
+                         'Not rated: the league rates matches between two teams only. It decides later how matches with 6 teams count.')
+
+    def test_players_were_not_recorded(self):
+        section = by_id(self.page(), 'lineup-title').parent
+        self.assertEqual(section.find_all(cls='lineup'), [])
+        self.assertEqual(section.find('p', 'lineups-note').text(), 'Players were not recorded for this match.')
+
+    def test_the_entry_line(self):
+        self.assertEqual(self.article().find('p', 'footnote').text(),
+                         'Entered Sun, 30 Aug 2026, 20:15 UTC by referee · last edited Sun, 30 Aug 2026, 20:41 UTC by referee')
+
+    def test_below_the_matches_between_two_of_these_teams(self):
+        below = by_id(self.page(), 'more')
+        self.assertEqual(below.text(), 'Other matches between two of these teams')
+        dates = [r.find('time').text() for r in below.parent.find_all('tr', 'match-table__date-row')]
+        self.assertEqual(dates, ['Sat 26 Sep, 19:30 UTC', 'Thu 24 Sep, 20:00 UTC', 'Sat 19 Sep, 19:00 UTC', 'Sat 12 Sep, 19:30 UTC'])
+
+    def test_the_specimen_lists_it(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        self.assertIn('href="pages/match-6.html"', index)
+
+
 if __name__ == '__main__':
     unittest.main()

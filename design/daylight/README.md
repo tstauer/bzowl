@@ -1064,3 +1064,84 @@ since the match page and `match-3` show the result by place.
 | Result list | Also gone: the result list for two teams (one line per match, "5 : 3", the winner's score on an orange tile), with its code (`result_row`) and demo data (`RESULTS`). Its last page was the old three-team page's "Recent matches"; match lists now use the match list's table everywhere. |
 | Agreed | By the user on 2026-10-27. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Match headline from four teams on (2026-10-27)
+
+Agreed with the user on its own, after two rounds of nine independent players and admins: from
+four teams on, the match headline names the winner, the score against the runner-up and how many
+others played, as the players proposed themselves. It comes from the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's `match-6`, whose other
+points are asked one at a time.
+
+| Point | Decision |
+|---|---|
+| What | "Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams". Two teams keep "Treutel-Olson beat Leffler-Stark 5–3", three teams "Treutel-Olson won ahead of Corwin Ltd and Leffler-Stark (6–4–1)". |
+| Round 1 | Every team in the headline (E, as built) 1.0 against the proposal's "won among 6 teams, 2 points ahead of …" (F) 4.1; all nine picked F. Team names with commas and "and" ran together in E ("Abbott, Dach and Marquardt and Kub-Rempel"); the new player miscounted; on phones it took eight lines and broke inside the score. Eight wanted the score instead of "2 points", which the new player read as rating points; six wrote the form taken here. |
+| Round 2 | "6-team match" (G) 2.1 and the players' own form (H) 4.9; all nine picked H. G only repeats the "6 teams" tag and is the one headline that does not say who won; in a screen reader's list of headings every big match sounds alike. H reads like "beat … 5–3" and stays three lines on phones. |
+| Shared places | A team is named where it holds its place alone, or where two share the win; otherwise the teams are counted. "Treutel-Olson won 9–7 ahead of 5 other teams" (2nd shared); "Treutel-Olson and Leffler-Stark shared the win 9–9 ahead of 4 other teams"; "5 teams shared the win 3–0 ahead of Kub-Rempel" (the user's case: five level, one behind; several behind: "3 teams shared the win 5–2 ahead of 3 other teams"); "All 6 teams drew, 3 each". |
+| Round 3 | Three cases, each with three ways (1 to 5), all nine picking the same in each. Two share 1st: every score 2.9, names and "9–9 ahead of 4 other teams" 4.8, "6-team match" 2.0. Two share 2nd: one runner-up named 2.0 (it suggests that team was second alone), both named 1.6 (the screen reader user counted four teams), counted 4.7. Five share 1st: five names 1.0, counted 4.4, "6-team match" 2.1; four asked for the score where H has it ("3–0 ahead of"). The veteran and the player with low colour vision would count two winners too, since two names with "and" blur as well (the user, 2026-10-27). |
+| Score | The score never breaks across lines ("9–" and "7" on a desktop, six of nine), in every headline, two and three teams included. |
+| For the app | The website writes no result sentence yet; `MatchRanking` already orders the teams by place. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Match result: shared places (2026-10-27)
+
+Agreed with the user on its own, after two rounds of nine independent players and admins: in
+the result of a match page a shared place says "shared" under it, and every team on 1st carries
+the winner's bar. From the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's
+`match-6`, which writes "=4th".
+
+| Point | Decision |
+|---|---|
+| What | "2nd" and a small "shared" under it, for everyone, in muted ink (7.4:1 on white, AAA; the user asked for it to read well). A place held alone says nothing more. A draw reads "1st shared" twice. The next place after a shared one is skipped, as before (two at 2nd, then 4th). |
+| Winner's bar | Every team on 1st carries it, also when they share the win; when every team is level nobody won and no row carries it (the user, 2026-10-27; the level case is the reference's guess). |
+| Round 1 | "2nd" twice (J) 3.9 against "=2nd" (L) 3.3; six picked J, three L. For L: two "2nd" rows and the missing 3rd look like a typo or a data error, and players would ask the admins. Against L: "=" is a British sports habit many do not know, the screen reader reads "equals 2nd", in small type the player with low colour vision saw a minus. The screen reader user proposed a hidden ", shared"; the new player and the veteran a visible "2nd (tie)" or "2nd (shared)". |
+| Round 2 | J with the hidden word 3.6, L 2.9, a visible "shared" under the place (N) 4.8; all nine picked N: one plain word answers "is this a mistake?", nobody decodes a symbol, and sighted and screen reader users get the same word. Three found it small and pale on desktops; the second league admin would put it on one line there. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Match result: a team without a colour (2026-10-27)
+
+Agreed with the user on its own, after nine independent players and admins: in the result of a
+match page a team without a recorded colour shows only its name. Not the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "no colour recorded".
+
+| Point | Decision |
+|---|---|
+| What | No circle, no words, no dash: only the team name. Teams with a colour keep the circle and its name. The colour comes from the game server's report; a referee entering a match by hand may leave it out for one, several or all teams. |
+| Players | Four ways, each with one team and with no team without a colour (1 to 5): an empty circle (as built) 2.2, "no colour recorded" 3.1, nothing 4.3, "—" (the website today) 2.3; all nine picked nothing. The empty circle read as white, observer or a picture that did not load; the player with low colour vision barely saw it. "no colour recorded" was clear for one team but six times when no team had one, like the dropped "not rated" beside every player. The dash looked like a missing score (alone on a line on phones) and a screen reader read it into the score. The colour is a side detail of a past match; the league admin sees a missing one in the edit form. |
+| For the app | The website shows "—" in its results table. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Match page: players not recorded (2026-10-27)
+
+Agreed with the user on its own, after nine independent players and admins: when players were
+not recorded for a match, the Players section says so in one sentence instead of empty boxes.
+From the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's `match-6`, worded
+with "Players" (the new player's wish, the user, 2026-10-27).
+
+| Point | Decision |
+|---|---|
+| What | No team recorded: "Players were not recorded for this match." Some teams recorded: their boxes, then "Players were not recorded for the other 4 teams." ("the other team" for one). In a rated match the sentence adds "Recording them is optional; without them, player ratings stay as they were." The proposal's "They are optional" became "Recording them is optional", since "they" would now mean the players (the user, 2026-10-27). |
+| Players | Three cases, four ways each (1 to 5): empty boxes per team (as built) 1.1, 1.0 and 1.2; one sentence 5.0, 5.0 and 4.4; leaving the section or the missing teams out 2.7, 1.8 and 2.2; a box per team saying "not recorded" 2.9, 3.0 and 3.4. All nine picked the sentence in all three cases. Empty boxes look broken or still loading, and a screen reader hits team headings with nothing under them. Leaving out hides why a player's rating did not move, and missing teams look forgotten or deleted; for the colour, leaving out was right, but players matter more. Six "not recorded" boxes repeat like the dropped "not rated" beside every player. Three asked to drop the rating clause where nothing is rated. |
+| Later | The captain's idea: tell players how to get them added ("a captain can ask the referee"). |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Match page: six teams (2026-10-27)
+
+Agreed with the user on its own: the [`daylight-data-2`](../proposals/daylight-data-2/README.md)
+proposal's `match-6` becomes `match-6`, the match page with six teams, built with the decisions
+above (headline from four teams on, shared places, a team without a colour, players not
+recorded).
+
+| Point | Decision |
+|---|---|
+| What | The proposal's six teams and scores (9–7–5–3–3–0): Corwin Ltd and Abbott, Dach and Marquardt share 4th, Kub-Rempel has no colour, no players were recorded. Headline "Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams"; "Not rated" once; "Players were not recorded for this match."; entered and last edited by the referee; below, "Other matches between two of these teams". |
+| Not taken | The proposal's match title "Summer cup final" (the app has no title for a match), its "Winner" tag and "=4th", and its latest results of the whole league below. |
+| Number | Match #8 with the proposal's date (Sun, 30 Aug 2026): older than the first page of the match list. The demo data's numbers already differ between the team history and the match list. |
+| Later | The match list still shows a shared place as the same number twice ("1, 1" in a draw), without "shared"; whether lists take the match page's "shared" is open. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_match.mjs` |

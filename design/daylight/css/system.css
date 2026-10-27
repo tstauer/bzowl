@@ -286,13 +286,15 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .standing__row.is-winner { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .standing__header { font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); border-block-end-width: 2px; }
 .standing__rank { font-family: var(--font-mono); font-weight: 700; }
+/* A shared place says so in words; muted ink keeps it at 7:1 on white. */
+.standing__shared { font-size: var(--text-sm); color: var(--c-muted); }
 .standing__name { font-weight: 700; }
 .standing__name a { color: var(--c-ink); text-decoration: none; }
 .standing__colour { font-size: var(--text-sm); color: var(--c-muted); }
 .standing__num { font-size: 1.35rem; font-weight: 700; }
 .standing__delta { font-size: 0.95rem; }
 .standing__rating { font-family: var(--font-mono); font-size: 0.85rem; color: var(--c-muted); }
-.standing-note { font-size: var(--text-sm); color: var(--c-muted); }
+.standing-note, .lineups-note { font-size: var(--text-sm); color: var(--c-muted); }
 .lineup__title { font-size: 0.95rem; color: var(--c-muted); }
 .lineup__player { border-block-end: 1px solid var(--c-line); }
 .lineup__player:last-child { border: 0; }

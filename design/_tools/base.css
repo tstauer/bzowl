@@ -587,7 +587,7 @@ th[aria-sort] .sort { text-decoration: none; }
         grid-template-areas: "place team score";
     }
 }
-.standing-note { margin: 0; max-width: 65ch; }
+.standing-note, .lineups-note { margin: 0; max-width: 65ch; }
 .lineups { display: grid; gap: 1rem; }
 @media (min-width: 48em) { .lineups { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); } }
 .lineups .lineup { margin: 0; }

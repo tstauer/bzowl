@@ -1750,20 +1750,26 @@ def standing(sides) -> str:
     """The result, one row per team by place, for any number of teams: place,
     team and colour, score, and the rating before and after (the data
     proposal; seven players chose it over a two-sided scoreboard). No
-    "Winner" tag: the headline and "1st" say it, and a draw shares "=1st".
+    "Winner" tag: the headline and "1st" say it. Every team on 1st carries
+    the winner's bar, unless every team is level; a shared place says
+    "shared" under it, for everyone; a team without a recorded colour shows
+    only its name (the user, 2026-10-27).
     Unrated matches (more than two teams) have no rating column."""
     scores = [x['score'] for x in sides]
     rated = all('old' in x for x in sides)
     rows = ''
     for x in sorted(sides, key=lambda x: -x['score']):
         place = 1 + sum(1 for other in scores if other > x['score'])
-        win = place == 1 and scores.count(x['score']) == 1
+        win = place == 1 and scores.count(x['score']) < len(scores)
+        shared = ' <span class="standing__shared">shared</span>' if scores.count(x['score']) > 1 else ''
+        colour = (f'<span class="standing__colour">{swatch(x["color"], x["color_label"])}</span>'
+                  if x.get('color') else '')
         rating = (f'<span class="standing__delta">{delta(x["old"], x["new"])}'
                   f'<span class="standing__rating"><span class="num">{x["old"]}</span> → <span class="num">{x["new"]}</span></span></span>'
                   if rated else '')
         rows += f'''<li class="standing__row{" is-winner" if win else ""}">
-  <span class="standing__place"><span class="standing__rank">{ORDINAL.get(place, f"{place}th")}</span></span>
-  <span class="standing__team"><span class="standing__name"><a href="#team">{team_name(x["team"])}</a></span><span class="standing__colour">{swatch(x["color"], x["color_label"])}</span></span>
+  <span class="standing__place"><span class="standing__rank">{ORDINAL.get(place, f"{place}th")}</span>{shared}</span>
+  <span class="standing__team"><span class="standing__name"><a href="#team">{team_name(x["team"])}</a></span>{colour}</span>
   <span class="standing__score"><span class="standing__num num">{num(x["score"])}</span></span>
   {rating}
 </li>'''
@@ -1774,17 +1780,29 @@ def standing(sides) -> str:
 
 def lineups(sides) -> str:
     """The players per team, each with their rating after the match and its
-    change; unrated matches list the names only."""
+    change; unrated matches list the names only. Players are optional: teams
+    without them get no box but one sentence, which in a rated match says
+    the player ratings stay (nine people chose so, 2026-10-27)."""
     def player(p) -> str:
         if isinstance(p, str):
             return f'<li class="lineup__player"><a href="#u">{e(p)}</a></li>'
         n, old, new = p
         return f'<li class="lineup__player"><a href="#u">{e(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
+    recorded = [x for x in sides if x['players']]
     teams = ''.join(
         f'<div class="lineup"><h3 class="lineup__title">{team_name(x["team"])}</h3><ul class="lineup__list">'
         + ''.join(player(p) for p in x['players'])
-        + '</ul></div>' for x in sides)
-    return f'<div class="lineups">{teams}</div>'
+        + '</ul></div>' for x in recorded)
+    boxes = f'<div class="lineups">{teams}</div>' if recorded else ''
+    missing = len(sides) - len(recorded)
+    if not missing:
+        return boxes
+    whom = ('this match' if not recorded else 'the other team' if missing == 1
+            else f'the other {missing} teams')
+    note = f'Players were not recorded for {whom}.'
+    if all('old' in x for x in sides):
+        note += ' Recording them is optional; without them, player ratings stay as they were.'
+    return f'{boxes}<p class="lineups-note">{note}</p>'
 
 
 def matches_between(sides, matches) -> str:
@@ -2202,24 +2220,51 @@ def team_name(name: str) -> str:
 
 
 def headline(sides) -> str:
-    """The result as a sentence, for any number of teams (mirrors MatchRanking)."""
+    """The result as a sentence, for any number of teams. Two and three teams
+    name every team. From four teams on a list of every team blurred names
+    with commas and "and", so a team is named only where it holds its place
+    alone, or where two share the win; otherwise the teams are counted (nine
+    people chose so, 2026-10-27). The score never breaks across lines."""
     ranked = sorted(sides, key=lambda x: -x['score'])
-    scores = '–'.join(num(x['score']) for x in ranked)
-    top = [x for x in ranked if x['score'] == ranked[0]['score']]
+    scores = [x['score'] for x in ranked]
     names = [team_name(x['team']) for x in ranked]
-    if len(top) == len(ranked):
-        return f'{" and ".join(names)} drew {scores}'
-    if len(top) > 1:
-        return f'{" and ".join(team_name(x["team"]) for x in top)} shared the win ({scores})'
-    if len(ranked) == 2:
-        return f'{names[0]} beat {names[1]} {scores}'
-    return f'{names[0]} won ahead of {", ".join(names[1:-1])} and {names[-1]} ({scores})'
+    teams, top = len(ranked), scores.count(scores[0])
+
+    def score(*points, brackets=False) -> str:
+        text = '–'.join(num(n) for n in points)
+        return f'<span class="nobr">{f"({text})" if brackets else text}</span>'
+
+    if teams > 3:
+        if top == teams:
+            return f'All {teams} teams drew, {num(scores[0])} each'
+        behind = teams - top
+        rest = names[top] if behind == 1 else f'{behind} other teams'
+        if top == 2:
+            return f'{names[0]} and {names[1]} shared the win {score(scores[0], scores[1])} ahead of {rest}'
+        if top > 2:
+            return f'{top} teams shared the win {score(scores[0], scores[top])} ahead of {rest}'
+        if scores.count(scores[1]) == 1:
+            return f'{names[0]} won {score(scores[0], scores[1])} ahead of {names[1]} and {teams - 2} other teams'
+        return f'{names[0]} won {score(scores[0], scores[1])} ahead of {teams - 1} other teams'
+    if top == teams:
+        return f'{" and ".join(names)} drew {score(*scores)}'
+    if top > 1:
+        return f'{" and ".join(names[:top])} shared the win {score(*scores, brackets=True)}'
+    if teams == 2:
+        return f'{names[0]} beat {names[1]} {score(*scores)}'
+    return f'{names[0]} won ahead of {", ".join(names[1:-1])} and {names[-1]} {score(*scores, brackets=True)}'
 
 
 def page_match3(s):
     """A match of three teams on the match page (the user, 2026-10-27; nine
     players and admins chose it over the proposal's page)."""
     return page_match(s, m=d.MATCH3, between=d.MATCH3_BETWEEN, filename='match-3.html')
+
+
+def page_match6(s):
+    """A match of six teams from the data proposal, with the decisions of
+    2026-10-27: a shared 4th, a team without a colour, no players recorded."""
+    return page_match(s, m=d.MATCH6, between=d.MATCH6_BETWEEN, filename='match-6.html')
 
 
 def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None) -> str:
@@ -2296,7 +2341,7 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match3, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match3, page_match6, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
@@ -2304,6 +2349,7 @@ PAGE_TITLES = {
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',
+    'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)',
     'match-referee': 'Match detail as referee (edit)',
     'match-admin': 'Match detail as admin (edit, delete)',
 }
