@@ -239,6 +239,10 @@ read-only under `web/` during the transition.
   labelled. The numbers stand together at the right edge, each under its own header: Score,
   Rating after, and Change (rating and change are hidden on phones). The pointer tints the
   team row it is on. It no longer turns into cards on phones.
+- A team plays a match at most once: the match form refuses a team chosen twice and
+  says so at the repeat ("Choose a team other than team 1."), on create and on edit.
+  Before, saving the new-match form as it opens stored the first team against itself
+  and rated it (`MatchEditType`).
 - Daylight: a falling rating is plum instead of red; red stays for delete and errors. The
   arrow before a rating change is an icon in the colour of the change.
 - Themes colour a rating gain and fall through two tokens, `--rating-up-color` and
