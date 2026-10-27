@@ -84,7 +84,7 @@
 }
 @media (min-width: 48em) { :root[data-theme="daylight"] { --gutter: 2rem; --text-base: 1.125rem; --header-h: 4.75rem; --flow: 2.5rem; } }
 
-.num, .col-num, .count, .delta, .side__score, .result__score, .mini-standing__rating, .input--num,
+.num, .col-num, .count, .delta, .mini-standing__rating, .input--num,
 .ds-numbers { font-family: var(--font-mono); font-variant-numeric: normal; }
 .col-num, .num { letter-spacing: -0.02em; }
 
@@ -227,7 +227,7 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 
 /* ---- Panels ---------------------------------------------------------- */
 
-.table-wrap, .message-list, .online, .widget, .scoreboard, .side-form, .form-section, .message, .thread, .news-item, .cms-text, .legend {
+.table-wrap, .message-list, .online, .widget, .side-form, .form-section, .message, .thread, .news-item, .cms-text, .legend {
     background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg);
 }
 .online, .widget, .side-form, .form-section, .message, .thread, .news-item, .cms-text, .legend { padding: 1.25rem; }
@@ -272,37 +272,12 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .online__note { font-size: var(--text-sm); color: var(--c-muted); padding-block-start: 0.5rem; }
 .presence { color: var(--c-success); font-weight: 700; }
 
-/* ---- Results --------------------------------------------------------- */
-
-.result { border-block-end: 1px solid var(--c-line); }
-.result:last-child { border: 0; }
-.result__link { text-decoration: none; color: var(--c-ink); }
-.result__date { font-size: 0.85rem; color: var(--c-muted); }
-.result__team { font-weight: 400; line-height: 1.3; }
-.result__team.is-winner { font-weight: 800; }
-.result__score { font-size: 1.2rem; font-weight: 700; }
-.result__num { display: inline-grid; place-items: center; min-width: 2.1rem; height: 2.1rem; border-radius: 8px; background: var(--c-page); }
-.result__num.is-winner { background: var(--c-tangerine); }
-.result__sep { align-self: center; color: var(--c-muted); }
-@media (hover: hover) { .result__link:hover .result__team { color: var(--c-blue); text-decoration: underline; } }
-.more-results .result-list { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 0.25rem 1rem; }
-
 /* ---- Match ----------------------------------------------------------- */
 
 .match__meta { color: var(--c-muted); }
 .match__meta time { color: var(--c-ink); }
 /* No separator dots: the flex gap separates, so a wrapped "30 min" never starts with "·". */
 .match__headline { font-size: clamp(1.9rem, 6.5vw, 3rem); max-width: 22ch; text-wrap: balance; }
-.scoreboard { padding: 1.25rem; gap: 1.25rem; }
-.side { gap: 0.4rem; }
-.side + .scoreboard__sep + .side { border-block-start: 1px solid var(--c-line); padding-block-start: 1.25rem; }
-.side__outcome { font-weight: 700; color: var(--c-muted); }
-.side--winner .side__outcome { background: var(--c-tangerine); color: var(--c-ink); padding: 0.15rem 0.6rem 0.15rem 0.45rem; border-radius: 8px; justify-self: start; }
-.side__team { font-size: 1.5rem; font-weight: 800; }
-.side__team a { color: var(--c-ink); text-decoration: none; }
-.side__score { font-size: clamp(4rem, 18vw, 6rem); font-weight: 700; }
-.side__rating { color: var(--c-muted); }
-.side__rating .num { color: var(--c-ink); font-weight: 700; }
 .lineup { margin-block-start: 0.5rem; background: var(--c-page); border-radius: var(--r-md); padding: 0.75rem 1rem; }
 /* Match page result (2026-10-27). */
 .standing__row, .standing__header { border-block-end: 1px solid var(--c-line); }
@@ -323,14 +298,6 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .lineup__player:last-child { border: 0; }
 .lineup__player a { font-weight: 700; }
 .lineup__rating { font-family: var(--font-mono); font-size: 0.9rem; }
-.scoreboard__sep { display: none; }
-@media (min-width: 48em) {
-    .scoreboard { grid-template-columns: 1fr 1fr; padding: 2rem; gap: 2.5rem; }
-    .side + .scoreboard__sep + .side { border-block-start: 0; padding-block-start: 0; }
-    .side--b .side__outcome { justify-self: end; }
-}
-.facts { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.25rem 1.5rem; }
-.facts dt { font-size: var(--text-sm); color: var(--c-muted); font-weight: 700; }
 .footnote { font-size: var(--text-sm); color: var(--c-muted); }
 
 /* ---- Forms ----------------------------------------------------------- */
@@ -591,18 +558,7 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 /* ---- Country flags --------------------------------------------------- */
 .flag { width: 28px; height: 17px; box-shadow: 0 0 0 1px rgb(23 26 43 / 0.15); flex: none; }
 
-/* ---- Ties, multi-team ------------------------------------------------ */
-.scoreboard--multi { list-style: none; }
-.scoreboard--multi .side + .side { border-block-start: 1px solid var(--c-line); padding-block-start: 1.25rem; }
-@media (min-width: 48em) {
-    .scoreboard.scoreboard--multi { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-    .scoreboard--multi .side + .side { border-block-start: 0; padding-block-start: 0; border-inline-start: 1px solid var(--c-line); padding-inline-start: 1.5rem; }
-}
-.side__outcome { justify-self: start; }
-.result__place { font-size: 0.8rem; font-weight: 700; color: var(--c-muted); }
-.result--multi .result__num { min-width: 1.9rem; height: 1.9rem; font-weight: 700; font-size: 1.1rem; }
-.result__entry.is-winner .result__team { font-weight: 800; }
-.result__entry.is-winner .result__num { background: var(--c-tangerine); }
+/* ---- Multi-team ------------------------------------------------------ */
 .add-team { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
 .btn--small { min-height: 40px; padding: 0.35rem 0.8rem; font-size: 0.95rem; }
 
@@ -666,26 +622,6 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
     .match-table__col-change { width: 5rem; }
 }
 
-/* ---- Results on narrow surfaces: one row per team, score on the right.
- * Long team names get the full width, and the same pattern works for any
- * number of teams (phones, and the home widgets at every width). ------- */
-@media (max-width: 47.99em) {
-    .result__link { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "date date" "a sa" "b sb"; row-gap: 0.35rem; }
-    .result__score { display: contents; }
-    .result__score > .result__num:first-child { grid-area: sa; }
-    .result__score > .result__num:last-child { grid-area: sb; }
-    .result__sep { display: none; }
-    .result__team--a { text-align: start; }
-    .result--multi .result__link { grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "ranking"; }
-    .result__ranking { display: grid; gap: 0.35rem; }
-    .result__entry { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; }
-}
-.home-grid .result__link { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "date date" "a sa" "b sb"; row-gap: 0.35rem; }
-.home-grid .result__score { display: contents; }
-.home-grid .result__score > .result__num:first-child { grid-area: sa; }
-.home-grid .result__score > .result__num:last-child { grid-area: sb; }
-.home-grid .result__sep { display: none; }
-.home-grid .result__team--a { text-align: start; }
 /* Home's top teams with a rank image: rank, team, then rating with its image. */
 .mini-standing--rank { grid-template-columns: 1.75rem 1fr auto; }
 

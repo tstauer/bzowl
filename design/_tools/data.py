@@ -128,6 +128,7 @@ MATCH = {
     'type': 'official',
     'when': 'Sat, 26 Sep 2026',
     'time': '19:30 UTC',
+    'datetime': '2026-09-26T19:30Z',
     'duration': 30,
     'server': 'League 1',
     'entered_by': 'candido.herzog',
@@ -157,12 +158,11 @@ MATCH_BETWEEN = [
     (3, 'Sat 15 Aug, 19:00 UTC', 'official', [('Treutel-Olson', 6, 1226, 1238), ('Leffler-Stark', 1, 1262, 1250)]),
 ]
 
-# Compact results for widgets: (id, date, team a, score a, score b, team b, type)
-RESULTS = [
-    (20, '26 Sep', 'Treutel-Olson', 5, 3, 'Leffler-Stark', 'official'),
-    (19, '24 Sep', 'Wilkinson, Swift and Fadel', 4, 4, 'Corwin Ltd', 'official'),
-    (18, '23 Sep', 'Abbott, Dach and Marquardt', 3, 0, 'Halvorson-Gulgowski', 'official'),
-    (17, '21 Sep', 'Fun Team A', 6, 2, 'Fun Team B', 'fun'),
+# The other matches between any two of MATCH3's teams, by date played (made up).
+MATCH3_BETWEEN = [
+    (20, 'Sat 26 Sep, 19:30 UTC', 'official', [('Treutel-Olson', 5, 1246, 1260), ('Leffler-Stark', 3, 1258, 1244)]),
+    (11, 'Sat 12 Sep, 19:30 UTC', 'official', [('Leffler-Stark', 4, 1250, 1262), ('Treutel-Olson', 2, 1244, 1232)]),
+    (9, 'Sat 5 Sep, 19:00 UTC', 'official', [('Corwin Ltd', 2, 1240, 1234), ('Treutel-Olson', 4, 1238, 1244)]),
 ]
 
 # News, newest first: (title, date, ISO date, author, body as sanitized HTML,
@@ -429,15 +429,18 @@ TEAMS_WIDE = [
 TEAMS_WIDE.sort(key=lambda t: (-t[1], t[0]))
 
 # A three-team match (the league considers it for the future). Rated
-# matches are two-team only today, so it is shown as "not rated yet".
+# matches are two-team only today, so it is shown as "not rated". Entered
+# once and never edited, so its entry line has no "last edited".
 MATCH3 = {
     'id': 21,
     'type': 'official',
     'when': 'Sun, 27 Sep 2026',
     'time': '18:00 UTC',
+    'datetime': '2026-09-27T18:00Z',
     'duration': 30,
-    'edited_by': 'referee',
-    'edited_at': 'Sun, 27 Sep 2026, 18:52 UTC',
+    'server': 'League 1',
+    'entered_by': 'referee',
+    'entered_at': 'Sun, 27 Sep 2026, 18:52 UTC',
     'sides': [
         {'team': 'Treutel-Olson', 'score': 6, 'color': 'red', 'color_label': 'Red',
          'players': ['candido.herzog', 'vhackett', 'player']},

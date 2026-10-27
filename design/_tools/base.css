@@ -48,7 +48,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 main:focus { outline: none; }
 
 .icon, .btn__icon, .site-nav__icon, .site-nav__toggle-icon, .account__icon, .alert__icon,
-.folder-tab__icon, .recipient__icon, .field__error-icon, .side__outcome-icon {
+.folder-tab__icon, .recipient__icon, .field__error-icon {
     width: 1.25em; height: 1.25em; flex: none;
 }
 .delta__icon { width: 0.85em; height: 0.85em; flex: none; stroke-width: 2.75; }
@@ -222,44 +222,13 @@ span.player-chip { position: relative; }
 .section-title { display: flex; align-items: center; gap: 0.5rem; }
 .presence { display: inline-flex; align-items: center; gap: 0.4rem; }
 
-/* ---- Results ---------------------------------------------------------- */
-
-.result-list { display: grid; }
-.result__link {
-    display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "date date date" "a score b";
-    align-items: center; gap: 0.15rem 0.75rem; text-decoration: none; color: inherit; padding-block: 0.75rem;
-}
-.result__date { grid-area: date; display: flex; gap: 0.5rem; align-items: center; }
-.result__team--a { grid-area: a; text-align: end; }
-.result__team--b { grid-area: b; }
-.result__score { grid-area: score; display: inline-flex; gap: 0.2em; font-variant-numeric: tabular-nums; }
-@media (min-width: 48em) {
-    .result__link { grid-template-columns: 6rem minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "date a score b"; }
-    .home-grid .result__link { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "date date date" "a score b"; }
-}
-
 /* ---- Match ------------------------------------------------------------ */
 
 .match { display: grid; gap: var(--space-5, 1.5rem); }
 .match__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; }
-.scoreboard { display: grid; gap: var(--space-4, 1rem); }
-.scoreboard__sep { display: none; }
-.side { display: grid; gap: 0.35rem; }
-.side__outcome { display: inline-flex; align-items: center; gap: 0.35rem; }
-.side__score { font-variant-numeric: tabular-nums lining-nums; line-height: 1; }
 .lineup__list { display: grid; }
 .lineup__player { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; }
 .lineup__rating { display: inline-flex; gap: 0.5rem; align-items: baseline; }
-.facts { display: grid; gap: 0.75rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
-.facts dd { margin: 0; }
-@media (min-width: 48em) {
-    .scoreboard { grid-template-columns: 1fr auto 1fr; align-items: start; }
-    .scoreboard__sep { display: block; align-self: start; }
-    .side--b { text-align: end; }
-    .side--b .side__outcome, .side--b .lineup__player { justify-content: flex-end; }
-    .side--b .lineup__player { flex-direction: row-reverse; }
-    .side--b .side__color .team-color { flex-direction: row-reverse; }
-}
 
 /* ---- Forms ------------------------------------------------------------ */
 
@@ -478,16 +447,6 @@ legend { padding: 0; }
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* ---- Multi-team results (any number of teams, ranked) ---------------- */
-
-.result--multi .result__link { grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "ranking"; }
-.result__ranking { grid-area: ranking; display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; }
-.result__entry { display: inline-flex; align-items: center; gap: 0.4rem; }
-@media (min-width: 48em) {
-    .result--multi .result__link { grid-template-columns: 6rem minmax(0, 1fr); grid-template-areas: "date ranking"; }
-    .home-grid .result--multi .result__link { grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "ranking"; }
-}
-
 /* ---- Pagination ------------------------------------------------------- */
 
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-block-start: 1rem; }
@@ -619,6 +578,14 @@ th[aria-sort] .sort { text-decoration: none; }
     .standing__header { display: grid; padding-block: 0 0.4rem; align-items: end; }
     .standing__header > :nth-child(n+3) { text-align: end; }
     .standing__place { align-self: center; }
+}
+/* Unrated matches (three or more teams): no rating column, one line per team. */
+.standing--unrated .standing__row { grid-template-areas: "place team score"; }
+@media (min-width: 48em) {
+    .standing--unrated .standing__row, .standing--unrated .standing__header {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem;
+        grid-template-areas: "place team score";
+    }
 }
 .standing-note { margin: 0; max-width: 65ch; }
 .lineups { display: grid; gap: 1rem; }

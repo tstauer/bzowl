@@ -291,22 +291,6 @@ def page_head(title: str, *, kicker: str | None = None, lede: str | None = None,
 # Pages
 # --------------------------------------------------------------------------
 
-def result_row(r) -> str:
-    mid, date, a, sa, sb, b, kind = r
-    a_win, b_win = sa > sb, sb > sa
-    draw = sa == sb
-    outcome = 'Draw' if draw else f'{a if a_win else b} won'
-    fun = ' <span class="tag tag--fun tag--small">Fun</span>' if kind == 'fun' else ''
-    return f'''<li class="result">
-  <a class="result__link" href="match.html" aria-label="{e(a)} {num(sa)}, {e(b)} {num(sb)} — {e(outcome)}, {date}">
-    <span class="result__date">{date}{fun}</span>
-    <span class="result__team result__team--a{" is-winner" if a_win else ""}">{e(a)}</span>
-    <span class="result__score"><span class="result__num{" is-winner" if a_win else ""}">{num(sa)}</span><span class="result__sep">:</span><span class="result__num{" is-winner" if b_win else ""}">{num(sb)}</span></span>
-    <span class="result__team result__team--b{" is-winner" if b_win else ""}">{e(b)}</span>
-  </a>
-</li>'''
-
-
 def ranked_teams():
     """The Active tab: teams with a match in the last 45 days, ranked."""
     rows = [t for t in teams() if t[0] not in d.INACTIVE_NAMES]
@@ -1766,15 +1750,17 @@ def standing(sides) -> str:
     """The result, one row per team by place, for any number of teams: place,
     team and colour, score, and the rating before and after (the data
     proposal; seven players chose it over a two-sided scoreboard). No
-    "Winner" tag: the headline and "1st" say it, and a draw shares "=1st"."""
+    "Winner" tag: the headline and "1st" say it, and a draw shares "=1st".
+    Unrated matches (more than two teams) have no rating column."""
     scores = [x['score'] for x in sides]
+    rated = all('old' in x for x in sides)
     rows = ''
     for x in sorted(sides, key=lambda x: -x['score']):
         place = 1 + sum(1 for other in scores if other > x['score'])
         win = place == 1 and scores.count(x['score']) == 1
         rating = (f'<span class="standing__delta">{delta(x["old"], x["new"])}'
                   f'<span class="standing__rating"><span class="num">{x["old"]}</span> → <span class="num">{x["new"]}</span></span></span>'
-                  if 'old' in x else '')
+                  if rated else '')
         rows += f'''<li class="standing__row{" is-winner" if win else ""}">
   <span class="standing__place"><span class="standing__rank">{ORDINAL.get(place, f"{place}th")}</span></span>
   <span class="standing__team"><span class="standing__name"><a href="#team">{team_name(x["team"])}</a></span><span class="standing__colour">{swatch(x["color"], x["color_label"])}</span></span>
@@ -1782,27 +1768,33 @@ def standing(sides) -> str:
   {rating}
 </li>'''
     head = ('<li class="standing__header" aria-hidden="true"><span>Place</span><span>Team</span>'
-            '<span>Score</span><span>Rating</span></li>')
-    return f'<ol class="standing">{head}{rows}</ol>'
+            f'<span>Score</span>{"<span>Rating</span>" if rated else ""}</li>')
+    return f'<ol class="standing{"" if rated else " standing--unrated"}">{head}{rows}</ol>'
 
 
 def lineups(sides) -> str:
-    """The players per team, each with their rating after the match and its change."""
+    """The players per team, each with their rating after the match and its
+    change; unrated matches list the names only."""
+    def player(p) -> str:
+        if isinstance(p, str):
+            return f'<li class="lineup__player"><a href="#u">{e(p)}</a></li>'
+        n, old, new = p
+        return f'<li class="lineup__player"><a href="#u">{e(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
     teams = ''.join(
         f'<div class="lineup"><h3 class="lineup__title">{team_name(x["team"])}</h3><ul class="lineup__list">'
-        + ''.join(f'<li class="lineup__player"><a href="#u">{e(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
-                  for n, old, new in x['players'])
+        + ''.join(player(p) for p in x['players'])
         + '</ul></div>' for x in sides)
     return f'<div class="lineups">{teams}</div>'
 
 
-def matches_between(sides) -> str:
+def matches_between(sides, matches) -> str:
     """Below a match: the other matches of its teams, by date played, in the
     match list's table. Seven players chose it over the league's latest
-    results; the heading says it all, as screen readers hear it alone."""
+    results; the heading says it all, as screen readers hear it alone. With
+    three or more teams it lists the matches between any two of them."""
     names = [x['team'] for x in sides]
-    between = ' and '.join([', '.join(names[:-1]), names[-1]]) if len(names) > 1 else names[0]
-    groups = ''.join(match_list_group(*m) for m in d.MATCH_BETWEEN)
+    between = ' and '.join(names) if len(names) == 2 else 'two of these teams'
+    groups = ''.join(match_list_group(*m) for m in matches)
     return f'''<section class="more-results" aria-labelledby="more">
   <h2 class="section-title" id="more">Other matches between {e(between)}</h2>
   <div class="table-wrap table-wrap--matches">
@@ -1818,34 +1810,46 @@ def matches_between(sides) -> str:
 </section>'''
 
 
-def page_match(s, *, filename: str = 'match.html', persona: str | None = None, head_actions: str = ''):
+def page_match(s, *, m: dict | None = None, between: list | None = None, filename: str = 'match.html',
+               persona: str | None = None, head_actions: str = ''):
     """Match detail as the data proposal draws it (the user, 2026-10-27): the
     head with type, time, length and server; the result by place; the players
     per team; who entered and who edited it. head_actions holds management
-    actions (edit, delete) for those allowed to use them; guests see none."""
-    m = d.MATCH
-    swing = abs(m['sides'][0]['new'] - m['sides'][0]['old'])
+    actions (edit, delete) for those allowed to use them; guests see none.
+    Three or more teams use the same page: "3 teams" in the head, no ratings,
+    and "not rated" said once, under the result."""
+    m = m or d.MATCH
+    between = d.MATCH_BETWEEN if between is None else between
+    teams = len(m['sides'])
+    if all('old' in x for x in m['sides']):
+        swing = abs(m['sides'][0]['new'] - m['sides'][0]['old'])
+        note = f'Rating moved {swing} points for a full {m["duration"]}-minute match: what one team wins, the other loses.'
+    else:
+        note = f'Not rated: the league rates matches between two teams only. It decides later how matches with {teams} teams count.'
+    count = f' <span class="tag">{teams} teams</span>' if teams > 2 else ''
+    edited = (f' · last edited {m["edited_at"]} by <a href="#u">{e(m["edited_by"])}</a>'
+              if m.get('edited_by') else '')
     head_mod = ' match__head--with-actions' if head_actions else ''
     actions = f'\n    <div class="match__actions">{head_actions}</div>' if head_actions else ''
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="matches.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
 <article class="match">
   <header class="match__head{head_mod}">
-    <p class="match__meta">{type_tag(m["type"])} <time datetime="2026-09-26T19:30Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span> <span class="match__server">{e(m["server"])}</span></p>
+    <p class="match__meta">{type_tag(m["type"])}{count} <time datetime="{m["datetime"]}">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span> <span class="match__server">{e(m["server"])}</span></p>
     <h1 class="match__headline">{headline(m["sides"])}</h1>{actions}
   </header>
   <section class="widget" aria-labelledby="standing-title">
     <h2 class="widget__title" id="standing-title">Result</h2>
     {standing(m["sides"])}
-    <p class="standing-note">Rating moved {swing} points for a full {m["duration"]}-minute match: what one team wins, the other loses.</p>
+    <p class="standing-note">{note}</p>
   </section>
   <section class="widget" aria-labelledby="lineup-title">
     <h2 class="widget__title" id="lineup-title">Players</h2>
     {lineups(m["sides"])}
   </section>
-  <p class="footnote">Entered {m["entered_at"]} by <a href="#u">{e(m["entered_by"])}</a> · last edited {m["edited_at"]} by <a href="#u">{e(m["edited_by"])}</a></p>
+  <p class="footnote">Entered {m["entered_at"]} by <a href="#u">{e(m["entered_by"])}</a>{edited}</p>
 </article>
-{matches_between(m["sides"])}'''
+{matches_between(m["sides"], between)}'''
     return page(s, filename, f'Match #{m["id"]}', body, active='matches', persona=persona,
                 page_class='match')
 
@@ -2212,60 +2216,10 @@ def headline(sides) -> str:
     return f'{names[0]} won ahead of {", ".join(names[1:-1])} and {names[-1]} ({scores})'
 
 
-def result_row_multi(m) -> str:
-    ranked = sorted(m['sides'], key=lambda x: -x['score'])
-    entries = ''.join(
-        f'<li class="result__entry{" is-winner" if i == 0 else ""}"><span class="result__place">{ORDINAL[i + 1]}</span>'
-        f'<span class="result__team">{e(x["team"])}</span><span class="result__num">{num(x["score"])}</span></li>'
-        for i, x in enumerate(ranked))
-    label = ', '.join(f'{ORDINAL[i + 1]} {x["team"]} {num(x["score"])}' for i, x in enumerate(ranked))
-    return f"""<li class="result result--multi">
-  <a class="result__link" href="match-3.html" aria-label="{e(label)}, 27 Sep">
-    <span class="result__date">27 Sep</span>
-    <ol class="result__ranking" aria-hidden="true">{entries}</ol>
-  </a>
-</li>"""
-
-
 def page_match3(s):
-    m = d.MATCH3
-    ranked = sorted(m['sides'], key=lambda x: -x['score'])
-
-    def side(x, place):
-        win = place == 1
-        players = ''.join(f'<li class="lineup__player"><a href="#u">{e(n)}</a></li>' for n in x['players'])
-        outcome = icon('trophy', 'side__outcome-icon') + 'Winner' if win else f'{ORDINAL[place]} place'
-        return f"""<li class="side{" side--winner" if win else ""}" data-place="{place}">
-  <p class="side__outcome">{outcome}</p>
-  <h2 class="side__team"><a href="#team">{e(x["team"])}</a></h2>
-  <p class="side__score"><span class="visually-hidden">Score: </span>{num(x["score"])}</p>
-  <p class="side__color">{swatch(x["color"], x["color_label"])}</p>
-  <div class="lineup"><h3 class="lineup__title">Players</h3><ul class="lineup__list">{players}</ul></div>
-</li>"""
-
-    body = f"""
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="matches.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
-<article class="match">
-  <header class="match__head">
-    <p class="match__meta">{type_tag(m["type"])} <span class="tag">3 teams</span> <time datetime="2026-09-27T18:00Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span></p>
-    <h1 class="match__headline">{headline(m["sides"])}</h1>
-  </header>
-  <div class="alert alert--info">{icon("info", "alert__icon")}<div class="alert__body"><p class="alert__title">Not rated yet</p><p>Ratings are only calculated for matches between two teams. The league decides later how three-team matches count.</p></div></div>
-  <ol class="scoreboard scoreboard--multi">
-    {"".join(side(x, i + 1) for i, x in enumerate(ranked))}
-  </ol>
-  <dl class="facts">
-    <div class="facts__item"><dt>Played</dt><dd>{m["when"]}, {m["time"]}</dd></div>
-    <div class="facts__item"><dt>Duration</dt><dd>{m["duration"]} minutes</dd></div>
-    <div class="facts__item"><dt>Teams</dt><dd>3 — ranked by score</dd></div>
-  </dl>
-  <p class="footnote">Last edited by <a href="#u">{m["edited_by"]}</a> · {m["edited_at"]}</p>
-</article>
-<section class="more-results" aria-labelledby="more">
-  <h2 class="section-title" id="more">Recent matches</h2>
-  <ol class="result-list">{result_row_multi(m)}{"".join(result_row(r) for r in d.RESULTS)}</ol>
-</section>"""
-    return page(s, 'match-3.html', f'Match #{m["id"]}', body, active='matches')
+    """A match of three teams on the match page (the user, 2026-10-27; nine
+    players and admins chose it over the proposal's page)."""
+    return page_match(s, m=d.MATCH3, between=d.MATCH3_BETWEEN, filename='match-3.html')
 
 
 def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None) -> str:
@@ -2308,7 +2262,7 @@ def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | Non
                  f'<td class="match-table__score"><span class="score-tile num">{num(score)}</span></td>'
                  f'<td class="match-table__rating">{rating}</td><td class="match-table__change">{change}</td></tr>')
     return (f'<tbody><tr class="match-table__date-row"><th scope="rowgroup" colspan="5">'
-            f'<a href="match.html"><time>{played}</time></a> {labels}</th></tr>{rows}</tbody>')
+            f'<a href="{"match-3.html" if mid == d.MATCH3["id"] else "match.html"}"><time>{played}</time></a> {labels}</th></tr>{rows}</tbody>')
 
 
 def page_matches(s):
@@ -2342,7 +2296,7 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match3, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
@@ -2422,7 +2376,7 @@ def specimen(s: dict) -> str:
   <p class="ds-type__label">H2</p><p class="section-title">Online now</p>
   <p class="ds-type__label">Body text</p><p>Every official match moves the rating of both teams. Łukasz, Ştefan, Zoë and Løkke all keep their diacritics.</p>
   <p class="ds-type__label">Numbers (tabular)</p><p class="ds-numbers num">1260 1259 1244 1237 −7 +14 ±0</p>
-  <p class="ds-type__label">Score</p><p class="side__score">5</p>
+  <p class="ds-type__label">Score</p><p class="standing__num num">5</p>
 </div></section>
 
 <section class="ds-section"><h2 class="section-title">Components</h2>
@@ -2555,8 +2509,7 @@ def build(system_id: str) -> None:
     (sdir / 'fonts').mkdir(exist_ok=True)
     for f in (REPO / 'assets/fonts').iterdir():
         shutil.copy(f, sdir / 'fonts' / f.name)
-    pages = list(PAGES) + ([page_match3] if 'multi_team' in FEAT else [])
-    for fn in pages:
+    for fn in PAGES:
         name, doc = fn(s)
         (sdir / 'pages' / name).write_text(doc)
     (sdir / 'index.html').write_text(specimen(s))

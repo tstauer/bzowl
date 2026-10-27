@@ -1018,3 +1018,33 @@ of the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
 | For the app | The website shows a "Draw / Scores level" box with the big score and a "Results" table with a Players column, and "Entered by … · …". |
 | Agreed | By the user on 2026-10-27. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Match page: three teams (2026-10-27)
+
+Agreed with the user on its own, after nine independent players and admins: a match of three
+teams (`match-3`) uses the match page, not the old scoreboard for three teams and not the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's page.
+
+| Point | Decision |
+|---|---|
+| What | Head: type, "3 teams", time, length, server. "Result": one row per team by place, no rating column; the winner's bar as on `match`. Under it, said once: "Not rated: the league rates matches between two teams only. It decides later how matches with 3 teams count." "Players": the names per team, without ratings. Entry line: "Entered … by …" (never edited, so no "last edited"). |
+| Players | Nine people (the seven players, a referee, a second league admin) saw the proposal's page (K) and this one (M) blind: M 4.0, K 2.3; all nine picked M. For M: "not rated" once with its reason, calm player lists, the matches of these teams below. Against K: "not rated" seven times beside the players, three orange marks in the first row (bar, "Winner", "Your team") that wrap on phones, and the league's latest results below. |
+| Below the match | "Other matches between two of these teams": the matches between any two of the teams, by date played, in the match list's table. All nine read the mockup's "Other matches between Treutel-Olson, Corwin Ltd and Leffler-Stark" as matches of all three together, and on phones it took three lines; four proposed "two of these teams". With two teams the heading names both, as before (the user, 2026-10-27). |
+| Match list | Match #21 in the match list leads to `match-3`. |
+| Not taken | The old page for three teams: the "Not rated yet" alert, the scoreboard with "Winner" and "2nd place", the facts box, and "Recent matches" of the whole league below. |
+| Noted | Seven of the nine object again to the winner's bar (elsewhere it means "you / your team"); the bar stays, the user's choice. Three want "You" and "Your team" on the page when logged in (in the app the browser would add them). The referee noted the table below is built differently from the result above ("#", "Rating after", the rank picture). |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_match.mjs` |
+
+## Old match page styles removed (2026-10-27)
+
+Agreed with the user on its own: the styles of the old match pages go, since no page uses them
+since the match page and `match-3` show the result by place.
+
+| Point | Decision |
+|---|---|
+| What | Removed from `base.css` and `system.css`: the scoreboard, the two sides with their "Winner" label and big score, the facts box, and the ranked result rows of the old three-team page. |
+| Specimen | The "Score" sample under Typography now shows the match page's score (`standing__num`), not the old big score. |
+| Result list | Also gone: the result list for two teams (one line per match, "5 : 3", the winner's score on an orange tile), with its code (`result_row`) and demo data (`RESULTS`). Its last page was the old three-team page's "Recent matches"; match lists now use the match list's table everywhere. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |

@@ -37,10 +37,10 @@ after(async () => {
     server.close();
 });
 
-for (const width of [390, 1280]) {
-    test(`at ${width} px only the winner's row has the tangerine bar`, async () => {
+for (const [file, width] of [['match', 390], ['match', 1280], ['match-3', 390], ['match-3', 1280]]) {
+    test(`${file} at ${width} px: only the winner's row has the tangerine bar`, async () => {
         const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
-        await page.goto(`http://127.0.0.1:${port}/daylight/pages/match.html`, { waitUntil: 'load' });
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}.html`, { waitUntil: 'load' });
         const bars = await page.locator('.standing__row').evaluateAll((rows) => rows.map((row) => getComputedStyle(row).boxShadow));
         const tangerine = await page.evaluate(() => {
             const probe = document.createElement('i');

@@ -8,6 +8,7 @@ The checks build the reference first.
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from html.parser import HTMLParser
@@ -2083,6 +2084,85 @@ class MatchPageTest(unittest.TestCase):
                 actions = self.article(name).find(cls='match__actions')
                 self.assertEqual([b.text() for b in actions.find_all(cls='btn')], labels)
                 self.assertIsNotNone(self.article(name).find('ol', 'standing'))
+
+
+
+class Match3PageTest(unittest.TestCase):
+    """A match of three teams (match-3) on the same page as two teams: not
+    rated, said once; nine people chose it over the proposal's page (the
+    user, 2026-10-27)."""
+
+    def page(self) -> Node:
+        return load('match-3')
+
+    def article(self) -> Node:
+        return self.page().find('article', 'match')
+
+    def test_the_head_says_three_teams(self):
+        self.assertEqual(self.article().find('p', 'match__meta').text(),
+                         'Official 3 teams Sun, 27 Sep 2026 · 18:00 UTC 30 min League 1')
+        self.assertEqual(self.article().find('h1').text(),
+                         'Treutel-Olson won ahead of Corwin Ltd and Leffler-Stark (6–4–1)')
+
+    def test_the_result_has_three_rows_and_no_ratings(self):
+        result = self.article().find('ol', 'standing')
+        rows = result.find_all('li', 'standing__row')
+        got = [(r.find(cls='standing__rank').text(), r.find(cls='standing__name').text(), r.find(cls='standing__num').text()) for r in rows]
+        self.assertEqual(got, [('1st', 'Treutel-Olson', '6'), ('2nd', 'Corwin Ltd', '4'), ('3rd', 'Leffler-Stark', '1')])
+        self.assertIsNone(result.find(cls='standing__rating'))
+        self.assertNotIn('Rating', result.find(cls='standing__header').text())
+        self.assertEqual([('is-winner' in r.classes) for r in rows], [True, False, False])
+
+    def test_not_rated_is_said_once(self):
+        self.assertEqual(self.article().find('p', 'standing-note').text(),
+                         'Not rated: the league rates matches between two teams only. It decides later how matches with 3 teams count.')
+        self.assertEqual(self.article().text().lower().count('not rated'), 1)
+
+    def test_players_are_names_per_team(self):
+        teams = by_id(self.page(), 'lineup-title').parent.find_all(cls='lineup')
+        self.assertEqual([[p.find('a').text() for p in t.find_all('li', 'lineup__player')] for t in teams],
+                         [['candido.herzog', 'vhackett', 'player'], ['Ştefan.P', 'Zoë_K'], ['Løkke', 'Mirabelle']])
+        self.assertIsNone(by_id(self.page(), 'lineup-title').parent.find(cls='lineup__rating'))
+
+    def test_the_entry_line_names_the_referee(self):
+        self.assertEqual(self.article().find('p', 'footnote').text(), 'Entered Sun, 27 Sep 2026, 18:52 UTC by referee')
+
+    def test_below_the_matches_between_two_of_these_teams(self):
+        below = by_id(self.page(), 'more')
+        self.assertEqual(below.text(), 'Other matches between two of these teams')
+        dates = [r.find('time').text() for r in below.parent.find_all('tr', 'match-table__date-row')]
+        self.assertEqual(dates, ['Sat 26 Sep, 19:30 UTC', 'Sat 12 Sep, 19:30 UTC', 'Sat 5 Sep, 19:00 UTC'])
+
+
+class OldMatchCssTest(unittest.TestCase):
+    """The old match pages' scoreboard, sides, facts box and three-team result
+    rows have no page left, so their rules are gone (the user, 2026-10-27)."""
+
+    OLD = re.compile(r'\.(scoreboard|side__|side--|result--multi|result__ranking|result__entry|result__place)'
+                     r'|\.(side|facts)(?![\w-])')
+
+    def test_no_rules_for_the_old_classes(self):
+        for path in (Path(__file__).parent / 'base.css', build.ROOT / 'daylight' / 'css' / 'system.css'):
+            hits = [line.strip() for line in path.read_text().splitlines() if self.OLD.search(line)]
+            self.assertEqual(hits, [], path.name)
+
+    def test_no_rules_for_the_two_team_result_list(self):
+        """The result list (one line per match, "5 : 3") had its last page in
+        the old three-team page's "Recent matches"."""
+        result = re.compile(r'\.result(?![\w-])|\.result(__|-list)')
+        for path in (Path(__file__).parent / 'base.css', build.ROOT / 'daylight' / 'css' / 'system.css'):
+            hits = [line.strip() for line in path.read_text().splitlines() if result.search(line)]
+            self.assertEqual(hits, [], path.name)
+
+    def test_no_code_or_data_for_the_two_team_result_list(self):
+        self.assertFalse(hasattr(build, 'result_row'))
+        self.assertFalse(hasattr(build.d, 'RESULTS'))
+
+    def test_the_specimen_shows_the_match_page_score(self):
+        root = parse((build.ROOT / 'daylight' / 'index.html').read_text())
+        samples = root.find('div', 'ds-type').find_all('p')
+        score = [p.text() for p in samples].index('Score') + 1
+        self.assertIn('standing__num', samples[score].classes)
 
 
 if __name__ == '__main__':
