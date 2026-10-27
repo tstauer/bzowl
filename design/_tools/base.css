@@ -594,6 +594,37 @@ th[aria-sort] .sort { text-decoration: none; }
 .page-head__actions > :not(.btn--danger) + .btn--danger { margin-inline-start: 0.75rem; }
 .invitation form { margin: 0; }
 
+/* ---- Match page: result by place, players per team (2026-10-27) ---------- */
+/* One row per team for any number of teams; on wide screens a header row. */
+.standing { display: grid; margin: 0; padding: 0; list-style: none; }
+.standing__row, .standing__header {
+    display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    grid-template-areas: "place team score" "place delta delta";
+    gap: 0.2rem 0.75rem; align-items: center; padding-block: 0.65rem;
+}
+.standing__header { display: none; }
+/* Room for the winner's bar; every row keeps it, so the places stay in line. */
+.standing__row, .standing__header { padding-inline-start: 0.75rem; }
+.standing__place { grid-area: place; display: grid; gap: 0.25rem; justify-items: start; align-self: start; }
+.standing__team { grid-area: team; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; }
+.standing__name { overflow-wrap: anywhere; }
+.standing__score { grid-area: score; text-align: end; }
+.standing__delta { grid-area: delta; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 0.6rem; }
+.standing__rating { white-space: nowrap; }
+@media (min-width: 48em) {
+    .standing__row, .standing__header {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem minmax(9rem, max-content);
+        grid-template-areas: "place team score delta";
+    }
+    .standing__header { display: grid; padding-block: 0 0.4rem; align-items: end; }
+    .standing__header > :nth-child(n+3) { text-align: end; }
+    .standing__place { align-self: center; }
+}
+.standing-note { margin: 0; max-width: 65ch; }
+.lineups { display: grid; gap: 1rem; }
+@media (min-width: 48em) { .lineups { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); } }
+.lineups .lineup { margin: 0; }
+
 /* ---- Player list: Activity and Joined (2026-10-26) ------------------------ */
 /* The header in the headers' font; only the numbers are set as numbers. */
 .players-table th.col-activity { text-align: end; }

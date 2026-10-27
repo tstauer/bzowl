@@ -1762,56 +1762,90 @@ def page_players(s):
     return page(s, 'players.html', 'Players', body, active='players', persona=viewer)
 
 
-def page_match(s, *, filename: str = 'match.html', persona: str | None = None, head_actions: str = ''):
-    """Match detail. head_actions holds management actions (edit, delete)
-    for those allowed to use them; guests see none."""
-    m = d.MATCH
-    a, b = m['sides']
-    winner = a if a['score'] > b['score'] else b if b['score'] > a['score'] else None
-    loser = b if winner is a else a
-    headline = (f'{e(winner["team"])} beat {e(loser["team"])} {num(winner["score"])}–{num(loser["score"])}'
-                if winner else f'{e(a["team"])} and {e(b["team"])} drew {num(a["score"])}–{num(b["score"])}')
+def standing(sides) -> str:
+    """The result, one row per team by place, for any number of teams: place,
+    team and colour, score, and the rating before and after (the data
+    proposal; seven players chose it over a two-sided scoreboard). No
+    "Winner" tag: the headline and "1st" say it, and a draw shares "=1st"."""
+    scores = [x['score'] for x in sides]
+    rows = ''
+    for x in sorted(sides, key=lambda x: -x['score']):
+        place = 1 + sum(1 for other in scores if other > x['score'])
+        win = place == 1 and scores.count(x['score']) == 1
+        rating = (f'<span class="standing__delta">{delta(x["old"], x["new"])}'
+                  f'<span class="standing__rating"><span class="num">{x["old"]}</span> → <span class="num">{x["new"]}</span></span></span>'
+                  if 'old' in x else '')
+        rows += f'''<li class="standing__row{" is-winner" if win else ""}">
+  <span class="standing__place"><span class="standing__rank">{ORDINAL.get(place, f"{place}th")}</span></span>
+  <span class="standing__team"><span class="standing__name"><a href="#team">{team_name(x["team"])}</a></span><span class="standing__colour">{swatch(x["color"], x["color_label"])}</span></span>
+  <span class="standing__score"><span class="standing__num num">{num(x["score"])}</span></span>
+  {rating}
+</li>'''
+    head = ('<li class="standing__header" aria-hidden="true"><span>Place</span><span>Team</span>'
+            '<span>Score</span><span>Rating</span></li>')
+    return f'<ol class="standing">{head}{rows}</ol>'
 
-    def side(x, pos):
-        win = x is winner
-        players = ''.join(
-            f'<li class="lineup__player"><a href="#u">{e(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
-            for n, old, new in x['players'])
-        return f'''<section class="side side--{pos}{" side--winner" if win else ""}" aria-label="{e(x["team"])}">
-  <p class="side__outcome">{icon("trophy", "side__outcome-icon") + "Winner" if win else "Defeated"}</p>
-  <h2 class="side__team"><a href="#team">{e(x["team"])}</a></h2>
-  <p class="side__score"><span class="visually-hidden">Score: </span>{num(x["score"])}</p>
-  <p class="side__color">{swatch(x["color"], x["color_label"])}</p>
-  <p class="side__rating"><span class="side__rating-label">Rating</span> <span class="num">{x["new"]}</span> {delta(x["old"], x["new"])} <span class="side__rating-from">from {x["old"]}</span></p>
-  <div class="lineup"><h3 class="lineup__title">Players</h3><ul class="lineup__list">{players}</ul></div>
+
+def lineups(sides) -> str:
+    """The players per team, each with their rating after the match and its change."""
+    teams = ''.join(
+        f'<div class="lineup"><h3 class="lineup__title">{team_name(x["team"])}</h3><ul class="lineup__list">'
+        + ''.join(f'<li class="lineup__player"><a href="#u">{e(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
+                  for n, old, new in x['players'])
+        + '</ul></div>' for x in sides)
+    return f'<div class="lineups">{teams}</div>'
+
+
+def matches_between(sides) -> str:
+    """Below a match: the other matches of its teams, by date played, in the
+    match list's table. Seven players chose it over the league's latest
+    results; the heading says it all, as screen readers hear it alone."""
+    names = [x['team'] for x in sides]
+    between = ' and '.join([', '.join(names[:-1]), names[-1]]) if len(names) > 1 else names[0]
+    groups = ''.join(match_list_group(*m) for m in d.MATCH_BETWEEN)
+    return f'''<section class="more-results" aria-labelledby="more">
+  <h2 class="section-title" id="more">Other matches between {e(between)}</h2>
+  <div class="table-wrap table-wrap--matches">
+  <table class="match-table">
+    <caption class="visually-hidden">Other matches between {e(between)}, by date played</caption>
+    <colgroup><col><col><col><col class="match-table__col-rating"><col class="match-table__col-change"></colgroup>
+    <thead><tr><th scope="col" class="match-table__place"><span aria-hidden="true">#</span><span class="visually-hidden">Place</span></th>
+      <th scope="col">Team</th><th scope="col" class="match-table__score">Score</th>
+      <th scope="col" class="match-table__rating">Rating after</th><th scope="col" class="match-table__change">Change</th></tr></thead>
+    {groups}
+  </table>
+  </div>
 </section>'''
 
+
+def page_match(s, *, filename: str = 'match.html', persona: str | None = None, head_actions: str = ''):
+    """Match detail as the data proposal draws it (the user, 2026-10-27): the
+    head with type, time, length and server; the result by place; the players
+    per team; who entered and who edited it. head_actions holds management
+    actions (edit, delete) for those allowed to use them; guests see none."""
+    m = d.MATCH
+    swing = abs(m['sides'][0]['new'] - m['sides'][0]['old'])
     head_mod = ' match__head--with-actions' if head_actions else ''
     actions = f'\n    <div class="match__actions">{head_actions}</div>' if head_actions else ''
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="matches.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
 <article class="match">
   <header class="match__head{head_mod}">
-    <p class="match__meta">{type_tag(m["type"])} <time datetime="2026-09-26T19:30Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span></p>
-    <h1 class="match__headline">{headline}</h1>{actions}
+    <p class="match__meta">{type_tag(m["type"])} <time datetime="2026-09-26T19:30Z">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span> <span class="match__server">{e(m["server"])}</span></p>
+    <h1 class="match__headline">{headline(m["sides"])}</h1>{actions}
   </header>
-  <div class="scoreboard">
-    {side(a, "a")}
-    <span class="scoreboard__sep" aria-hidden="true">:</span>
-    {side(b, "b")}
-  </div>
-  <dl class="facts">
-    <div class="facts__item"><dt>Played</dt><dd>{m["when"]}, {m["time"]}</dd></div>
-    <div class="facts__item"><dt>Duration</dt><dd>{m["duration"]} minutes</dd></div>
-    <div class="facts__item"><dt>Type</dt><dd>Official — counts toward the rating</dd></div>
-    <div class="facts__item"><dt>Rating change</dt><dd>±14 for a full 30-minute match</dd></div>
-  </dl>
-  <p class="footnote">Last edited by <a href="#u">{m["edited_by"]}</a> · {m["edited_at"]}</p>
+  <section class="widget" aria-labelledby="standing-title">
+    <h2 class="widget__title" id="standing-title">Result</h2>
+    {standing(m["sides"])}
+    <p class="standing-note">Rating moved {swing} points for a full {m["duration"]}-minute match: what one team wins, the other loses.</p>
+  </section>
+  <section class="widget" aria-labelledby="lineup-title">
+    <h2 class="widget__title" id="lineup-title">Players</h2>
+    {lineups(m["sides"])}
+  </section>
+  <p class="footnote">Entered {m["entered_at"]} by <a href="#u">{e(m["entered_by"])}</a> · last edited {m["edited_at"]} by <a href="#u">{e(m["edited_by"])}</a></p>
 </article>
-<section class="more-results" aria-labelledby="more">
-  <h2 class="section-title" id="more">Recent matches</h2>
-  <ol class="result-list">{"".join(result_row(r) for r in d.RESULTS)}</ol>
-</section>'''
+{matches_between(m["sides"])}'''
     return page(s, filename, f'Match #{m["id"]}', body, active='matches', persona=persona,
                 page_class='match')
 
@@ -1918,7 +1952,7 @@ def page_match_create(s):
 def page_messages(s):
     items = ''.join(f'''<li class="message-item{" is-unread" if unread else ""}">
   <a class="message-item__link" href="message.html">
-    {avatar(frm)}
+    {avatar_with_picture(frm)}
     <span class="message-item__main">
       <span class="message-item__top"><span class="message-item__from">{e(frm)}</span>{f'<span class="message-item__to">to team {e(team)}</span>' if team else ''}<time class="message-item__time">{when}</time></span>
       <span class="message-item__subject">{'<span class="unread-dot" aria-hidden="true"></span><span class="visually-hidden">Unread: </span>' if unread else ''}{e(subj)}</span>
