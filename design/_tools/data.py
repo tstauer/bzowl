@@ -129,6 +129,9 @@ MATCH = {
     'when': 'Sat, 26 Sep 2026',
     'time': '19:30 UTC',
     'duration': 30,
+    'server': 'League 1',
+    'entered_by': 'candido.herzog',
+    'entered_at': 'Sat, 26 Sep 2026, 20:31 UTC',
     'edited_by': 'referee',
     'edited_at': 'Sat, 26 Sep 2026, 20:35 UTC',
     'sides': [
@@ -144,6 +147,15 @@ MATCH = {
         },
     ],
 }
+
+# The other matches of the match page's teams, by date played (made up; the
+# three-team match is MATCH_LIST's #21).
+MATCH_BETWEEN = [
+    (21, 'Sun 27 Sep, 18:00 UTC', 'official', [('Treutel-Olson', 6), ('Corwin Ltd', 4), ('Leffler-Stark', 1)]),
+    (11, 'Sat 12 Sep, 19:30 UTC', 'official', [('Leffler-Stark', 4, 1250, 1262), ('Treutel-Olson', 2, 1244, 1232)]),
+    (7, 'Sat 29 Aug, 19:30 UTC', 'official', [('Treutel-Olson', 3, 1238, 1238), ('Leffler-Stark', 3, 1250, 1250)]),
+    (3, 'Sat 15 Aug, 19:00 UTC', 'official', [('Treutel-Olson', 6, 1226, 1238), ('Leffler-Stark', 1, 1262, 1250)]),
+]
 
 # Compact results for widgets: (id, date, team a, score a, score b, team b, type)
 RESULTS = [

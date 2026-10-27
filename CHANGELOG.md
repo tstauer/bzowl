@@ -236,6 +236,9 @@ read-only under `web/` during the transition.
   several spaces in a row count as one, so "Night  Shift" is the name "Night Shift".
   Emoji, pictures such as ★, and invisible characters are refused; letters of any
   language, digits, spaces, punctuation, and symbols such as `+ | ~ $ €` remain.
+- A message or reply without a subject or text gets "Enter a subject." or "Write your
+  message." at the field instead of an error page; a subject or text of only spaces
+  counts as empty (`MessageEditType`).
 - Players no longer change their own username on the profile form; admins still can, so
   they can fix an inappropriate name (`PermissionEnum::USER_RENAME`, which no group holds).
   Referees lose the field too. The next forum login sets the name back to the forum's,
@@ -247,6 +250,10 @@ read-only under `web/` during the transition.
   labelled. The numbers stand together at the right edge, each under its own header: Score,
   Rating after, and Change (rating and change are hidden on phones). The pointer tints the
   team row it is on. It no longer turns into cards on phones.
+- A team plays a match at most once: the match form refuses a team chosen twice and
+  says so at the repeat ("Choose a team other than team 1."), on create and on edit.
+  Before, saving the new-match form as it opens stored the first team against itself
+  and rated it (`MatchEditType`).
 - Daylight: a falling rating is plum instead of red; red stays for delete and errors. The
   arrow before a rating change is an icon in the colour of the change.
 - Themes colour a rating gain and fall through two tokens, `--rating-up-color` and

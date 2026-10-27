@@ -30,6 +30,7 @@ design/
     test_wide_tables.mjs  browser check of the wide tables (Playwright container)
     test_teams.mjs  browser check of the team list (Playwright container)
     test_players.mjs  browser check of the player list (Playwright container)
+    test_match.mjs  browser check of the match page (Playwright container)
     test_rating_line.mjs  browser check of the rating line's labels (Playwright container)
     icons/       Lucide icons (the same library as in the app)
     demo/        pictures players uploaded, drawn for the demo
@@ -70,6 +71,10 @@ docker compose exec -T playwright node --test design/_tools/test_teams.mjs
 
 ```bash
 docker compose exec -T playwright node --test design/_tools/test_players.mjs
+```
+
+```bash
+docker compose exec -T playwright node --test design/_tools/test_match.mjs
 ```
 
 ```bash

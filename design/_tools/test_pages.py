@@ -2037,5 +2037,101 @@ class FormSpecimenTest(unittest.TestCase):
         self.assertNotIn('aria-invalid', self.form().find('fieldset').attrs)
 
 
+class MessagesListTest(unittest.TestCase):
+    """The message list (messages): the sender's picture where they have one,
+    else the initial, as in the player list (the user, 2026-10-26)."""
+
+    def test_the_sender_shows_their_picture_or_initial(self):
+        items = load('messages').find('ul', 'message-list').find_all('li', 'message-item')
+        self.assertEqual(len(items), len(build.d.INBOX))
+        for item, (sender, *_) in zip(items, build.d.INBOX):
+            with self.subTest(sender=sender):
+                pic = build.d.PLAYER_PICTURES.get(sender)
+                img = item.find(cls='avatar').find('img')
+                self.assertEqual(img.attrs['src'] if img else None, pic and f'../img/demo/{pic}')
+
+
+
+class MatchPageTest(unittest.TestCase):
+    """A match's page (match): head, result as one row per team by place,
+    players per team and the entry line, as the daylight-data-2 proposal
+    draws it; seven players chose it over the two-sided scoreboard (the user,
+    2026-10-27)."""
+
+    def page(self, name: str = 'match') -> Node:
+        return load(name)
+
+    def article(self, name: str = 'match') -> Node:
+        return self.page(name).find('article', 'match')
+
+    def test_the_head_names_type_time_length_and_server(self):
+        meta = self.article().find('p', 'match__meta').text()
+        self.assertEqual(meta, 'Official Sat, 26 Sep 2026 · 19:30 UTC 30 min League 1')
+        self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson beat Leffler-Stark 5–3')
+
+    def test_the_result_lists_each_team_by_place(self):
+        result = by_id(self.page(), 'standing-title').parent
+        self.assertEqual(result.find('h2').text(), 'Result')
+        rows = result.find('ol', 'standing').find_all('li', 'standing__row')
+        got = [(r.find(cls='standing__rank').text(), r.find(cls='standing__name').text(), r.find(cls='standing__num').text()) for r in rows]
+        self.assertEqual(got, [('1st', 'Treutel-Olson', '5'), ('2nd', 'Leffler-Stark', '3')])
+
+    def test_the_place_alone_names_the_winner_and_ratings_show_before_and_after(self):
+        # No "Winner" tag: the headline and "1st" say it; nine people chose so (the user, 2026-10-27).
+        rows = self.article().find('ol', 'standing').find_all('li', 'standing__row')
+        self.assertEqual([r.find(cls='win-tag') for r in rows], [None, None])
+        self.assertNotIn('Winner', self.article().find('ol', 'standing').text())
+        self.assertEqual([r.find(cls='standing__rating').text() for r in rows], ['1246 → 1260', '1258 → 1244'])
+        # The parser joins the hidden "up " to the number.
+        self.assertEqual([r.find(cls='delta').text() for r in rows], ['up+14', 'down−14'])
+        self.assertEqual([r.find(cls='team-color').text() for r in rows], ['Red', 'Green'])
+
+    def test_a_sentence_explains_the_rating_change(self):
+        self.assertEqual(self.article().find('p', 'standing-note').text(),
+                         'Rating moved 14 points for a full 30-minute match: what one team wins, the other loses.')
+
+    def test_players_are_listed_per_team(self):
+        players = by_id(self.page(), 'lineup-title').parent
+        self.assertEqual(players.find('h2').text(), 'Players')
+        teams = players.find_all(cls='lineup')
+        self.assertEqual([t.find('h3').text() for t in teams], ['Treutel-Olson', 'Leffler-Stark'])
+        self.assertEqual([[p.find('a').text() for p in t.find_all('li', 'lineup__player')] for t in teams],
+                         [['candido.herzog', 'vhackett', 'player'], ['Løkke', 'Mirabelle']])
+
+    def test_the_entry_line_says_who_entered_and_who_edited(self):
+        self.assertEqual(self.article().find('p', 'footnote').text(),
+                         'Entered Sat, 26 Sep 2026, 20:31 UTC by candido.herzog · last edited Sat, 26 Sep 2026, 20:35 UTC by referee')
+
+    def test_the_two_sided_scoreboard_and_the_facts_are_gone(self):
+        self.assertIsNone(self.article().find(cls='scoreboard'))
+        self.assertIsNone(self.article().find('dl', 'facts'))
+
+    def below(self) -> Node:
+        return by_id(self.page(), 'more').parent
+
+    def test_below_stand_the_two_teams_other_matches(self):
+        # Seven players chose it over the league's latest results (the user, 2026-10-27).
+        self.assertEqual(by_id(self.page(), 'more').text(), 'Other matches between Treutel-Olson and Leffler-Stark')
+        self.assertIsNone(self.below().find('p'))
+        self.assertIsNone(self.below().find('ol', 'result-list'))
+
+    def test_they_come_by_date_played_without_this_match(self):
+        dates = [r.find('time').text() for r in self.below().find_all('tr', 'match-table__date-row')]
+        self.assertEqual(dates, ['Sun 27 Sep, 18:00 UTC', 'Sat 12 Sep, 19:30 UTC', 'Sat 29 Aug, 19:30 UTC', 'Sat 15 Aug, 19:00 UTC'])
+
+    def test_each_has_both_teams(self):
+        for group in self.below().find_all('tbody'):
+            teams = [t.find('a').text() for t in group.find_all('td', 'match-table__team')]
+            with self.subTest(teams=teams):
+                self.assertTrue({'Treutel-Olson', 'Leffler-Stark'} <= set(teams))
+
+    def test_referee_and_admin_keep_their_actions(self):
+        for name, labels in (('match-referee', ['Edit']), ('match-admin', ['Edit', 'Delete'])):
+            with self.subTest(page=name):
+                actions = self.article(name).find(cls='match__actions')
+                self.assertEqual([b.text() for b in actions.find_all(cls='btn')], labels)
+                self.assertIsNotNone(self.article(name).find('ol', 'standing'))
+
+
 if __name__ == '__main__':
     unittest.main()

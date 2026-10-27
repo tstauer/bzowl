@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form\Type;
 
 use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -13,8 +14,10 @@ use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final class MatchEditType extends AbstractType
 {
@@ -86,7 +89,41 @@ final class MatchEditType extends AbstractType
                         max: self::MAX_TEAMS,
                         exactMessage: 'A match must have exactly {{ limit }} teams.'
                     ),
+                    new Callback(self::validateTeamsDiffer(...)),
                 ],
             ]);
+    }
+
+    /**
+     * A team plays a match at most once. Every row starts on the first team, so one
+     * early click would store a team against itself and rate it. Each repeat gets
+     * the error at its own team field and names the row that has the team already,
+     * e.g. "Choose a team other than team 1." for a third row repeating the first.
+     *
+     * @param iterable<array-key, MatchResultEntity> $results
+     */
+    public static function validateTeamsDiffer(iterable $results, ExecutionContextInterface $context): void
+    {
+        /** @var array<int, int> $firstRow team id => the row number (from 1) that chose it first */
+        $firstRow = [];
+        $row = 0;
+
+        foreach ($results as $key => $result) {
+            ++$row;
+            $teamId = $result->team?->id;
+            if ($teamId === null) {
+                continue;
+            }
+
+            if (!isset($firstRow[$teamId])) {
+                $firstRow[$teamId] = $row;
+                continue;
+            }
+
+            $context->buildViolation('Choose a team other than team {{ row }}.')
+                ->setParameter('{{ row }}', (string) $firstRow[$teamId])
+                ->atPath(sprintf('[%s].team', $key))
+                ->addViolation();
+        }
     }
 }

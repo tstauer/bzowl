@@ -1000,3 +1000,37 @@ frontend, the screen reader player). New rule in `docs/design/daylight.md`: "Err
 | For the app | Today the website writes errors as a list after the hint, not tied to the field; groups are a `div` with an unattached label. In Dark the error border falls back to a red with 2.85:1 on the card; the user chose Dark's error text red `#f87171` (4.98:1). |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Messages: the sender's picture (2026-10-26)
+
+Agreed with the user on its own, after a mockup: the message list (`messages`) shows the
+sender's picture, as the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal
+draws it.
+
+| Point | Decision |
+|---|---|
+| What | The picture in the round avatar where the sender has one, else the initial, as in the player list. In the demo data Løkke and candido.herzog have pictures. |
+| Unread count | The plain "2" on the Inbox tab stays, as today. Seven players rated it 4.6 against the proposal's sentence "2 of 4 messages unread." (3.0) and the user's idea of a popup on the "2" for the mouse (2.4: nobody hovers over a number they know; phones have no hover). A second round on "2 new" in the badge: "2" 4.4, "2 new" 3.7, picked only by the two who suggested it; against it the numbers' type, four orange "new" close together, the header's plain "2", and for the screen reader "new" on the tab but "Unread:" on each message (the user, 2026-10-26). |
+| Contacts box | Not taken: the proposal's box "Online among your contacts" beside the list (who of the inbox is online, where, with "Message" links). "Online now" on the player list already shows who is around (the user, 2026-10-26). |
+| For the app | The website shows no picture in the list. |
+| Agreed | By the user on 2026-10-26. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Match page: result, players, entry (2026-10-27)
+
+Agreed with the user on its own, after seven independent players: the match page (`match`, and
+the referee's and the admin's views) takes the head, the result, the players and the entry line
+of the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
+
+| Point | Decision |
+|---|---|
+| What | Head: type, time, length and the server ("League 1"). "Result": one row per team by place (place, team and colour, score, the rating's change and "1246 → 1260"), the same for any number of teams; then "Rating moved 14 points for a full 30-minute match: what one team wins, the other loses." "Players": one box per team. Below: "Entered … by … · last edited … by …". The two-sided scoreboard and the facts box are gone. |
+| Players | Seven players saw Daylight's page (X) and the proposal's (Y) blind: Y 4.3 on desktops and 4.1 on phones, X 2.9 and 2.0; all seven picked Y. For Y: any number of teams, rating before and after in one row, the server, who entered and who edited. Against X: room for two teams only, giant numbers on phones, the mirrored right side (number before name), the facts box repeating the head. |
+| Below the match | "Other matches between Treutel-Olson and Leffler-Stark": the other matches of the match's teams (with any further teams), by date played, in the match list's table. Seven players rated three ways (1 to 5): Daylight's "Recent matches" 2.1, the proposal's "Latest results" 2.0, these matches 4.4; all seven picked them. Five found the first heading "Their other matches" unclear; the screen reader user hears a heading alone, so it names both teams and needs no extra line (the user, 2026-10-27). |
+| No "Winner" tag | The place alone names the winner: "1st", no orange "Winner" tag. Nine people (the seven players, a referee who enters results, a second league admin) rated "1st" and "Winner" 3.0 and "1st" only 4.3, all picking it: the headline and "1st" already say it, and in a draw ("=1st") the tag raises who gets it (the user, 2026-10-27). |
+| Plain score | The winner's score stays plain, not on the orange tile of the match lists. The same nine split 4 to 4 (the screen reader user without preference); plain 3.9, tile 3.6. Against the tile: the headline and "1st" already name the winner, the tile pushes the scores out of line, and orange also means "Your team" (the user, 2026-10-27). |
+| Winner's bar | The winner's row carries the tangerine bar at its start, the user's choice for an orange accent (2026-10-27). Decoration only: it adds no word, so screen readers get nothing of it; "1st" says it. The same nine had preferred no mark (4.4 against 1.3 for this bar and 2.1 for a short notch): elsewhere this bar means "you / your team", so some read the winner as their own team; the screen reader user warned a teammate might say "we're the orange row" after a loss. Three would rather have had the orange score tile. |
+| Next | Asked one at a time: links to each team's matches (left out for now: every team name already leads to its page) and a tally; "not rated" on every player of a three-team match (three); small pale rating numbers (two); the date line before the heading for screen readers. |
+| For the app | The website shows a "Draw / Scores level" box with the big score and a "Results" table with a Players column, and "Entered by … · …". |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
