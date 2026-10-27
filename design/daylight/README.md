@@ -478,7 +478,7 @@ Agreed with the user on its own: `team-edit-error`, as the
 |---|---|
 | What | After saving a name another team has: a red summary on top, "1 problem needs your attention", with a link to the field ("Name: choose a name no other team has"); the field keeps the name typed, gets the red border, and says "“Leffler-Stark” is already a team. Choose another name." before its hint. The field points to both (`aria-invalid`, `aria-describedby`). |
 | Why | The Daylight rule for errors: the message at the field names the fix, a summary sits on top. |
-| For the app | The website does not check a team's name for duplicates, and writes other errors as a list under the field: no summary, no red border, not tied to the field. |
+| For the app | Since 2026-10-26 the website refuses a name another team has, and the error stands below the field, framed in red and tied to it (see "Errors at the field"). Still missing: the summary on top. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -997,7 +997,7 @@ frontend, the screen reader player). New rule in `docs/design/daylight.md`: "Err
 | Groups | Fields made of several controls (radio buttons, a duration, the teams of a match) are a `fieldset` named by its `legend`, without a frame. The group points to its error and hint; its own controls carry `aria-invalid`, since screen readers seldom say "invalid" for a group. The group's error stands at its end, as below a field (not after the legend as some design systems do: those put every error above its field). |
 | Focus | After a refused save, the first field with an error has the focus, so a screen reader says at once that saving failed. The summary on top (`team-edit-error`) stays a task of its own. |
 | Specimen | "Score" shows its error and then a hint, the "Team name" hint is tied to its field, and a new group "Type" shows an error at its end. |
-| For the app | Today the website writes errors as a list after the hint, not tied to the field; groups are a `div` with an unattached label. In Dark the error border falls back to a red with 2.85:1 on the card; the user chose Dark's error text red `#f87171` (4.98:1). |
+| For the app | Before, the website wrote errors as a list after the hint, not tied to the field, and groups were a `div` with an unattached label. In Dark the error border fell back to a red with 2.85:1 on the card; the user chose Dark's error text red `#f87171` (4.98:1). Done in the app on 2026-10-26, with the focus and the picker. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 
