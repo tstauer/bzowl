@@ -485,6 +485,30 @@ MATCH6_BETWEEN = [
     (11, 'Sat 12 Sep, 19:30 UTC', 'official', [('Leffler-Stark', 4, 1250, 1262), ('Treutel-Olson', 2, 1244, 1232)]),
 ]
 
+# The team history's late match (#6): played 9 Aug, entered 12 days later by
+# nth_degree, so it changed both teams' ratings in every match since.
+MATCH_LATE = {
+    'id': 6,
+    'type': 'official',
+    'when': 'Sun, 9 Aug 2026',
+    'time': '19:00 UTC',
+    'datetime': '2026-08-09T19:00Z',
+    'duration': 30,
+    'server': 'League 1',
+    'entered_by': 'nth_degree',
+    'entered_at': 'Fri, 21 Aug 2026, 20:10 UTC',
+    'entered_datetime': '2026-08-21T20:10Z',
+    'sides': [
+        {'team': 'Treutel-Olson', 'score': 5, 'color': 'red', 'color_label': 'Red', 'old': 1176, 'new': 1190, 'players': []},
+        {'team': 'Kub-Rempel', 'score': 2, 'color': 'green', 'color_label': 'Green', 'old': 1209, 'new': 1195, 'players': []},
+    ],
+}
+
+# The other matches between MATCH_LATE's teams, by date played.
+MATCH_LATE_BETWEEN = [
+    (15, 'Sat 19 Sep, 19:00 UTC', 'official', [('Kub-Rempel', 2, 1195, 1181), ('Treutel-Olson', 4, 1232, 1246)]),
+]
+
 # The match list, newest first: (id, played, type, [(team, score[, old, new]), ...])
 # with the teams in the order they were entered. Rated two-team matches carry
 # each team's rating before and after (the same numbers as MATCH for #20); the

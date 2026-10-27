@@ -1812,9 +1812,11 @@ def matches_between(sides, matches) -> str:
     three or more teams it lists the matches between any two of them."""
     names = [x['team'] for x in sides]
     between = ' and '.join(names) if len(names) == 2 else 'two of these teams'
+    # One span: the title is a flex box, and each kept name would be an item.
+    heading = ' and '.join(team_name(n) for n in names) if len(names) == 2 else between
     groups = ''.join(match_list_group(*m) for m in matches)
     return f'''<section class="more-results" aria-labelledby="more">
-  <h2 class="section-title" id="more">Other matches between {e(between)}</h2>
+  <h2 class="section-title" id="more"><span>Other matches between {heading}</span></h2>
   <div class="table-wrap table-wrap--matches">
   <table class="match-table">
     <caption class="visually-hidden">Other matches between {e(between)}, by date played</caption>
@@ -1826,6 +1828,28 @@ def matches_between(sides, matches) -> str:
   </table>
   </div>
 </section>'''
+
+
+def late_entry(m: dict) -> tuple[str, str]:
+    """A match entered late: the lists' tag under the headline, and above the
+    entry line a note on what the late entry changed. The note opens with the
+    effect, not the person, and ends in a plain question (nine people chose
+    so, 2026-10-27). Both empty for a match entered on time."""
+    days = late_days({'played': m['datetime'], 'entered': m['entered_datetime']}) if m.get('entered_datetime') else None
+    if not days:
+        return '', ''
+    title = f'Entered {days} days after the match'
+    tag = f'\n    <span class="late-tag">{icon("clock", "late-tag__icon")}{title}</span>'
+    played, entered = parse_iso(m['datetime']), parse_iso(m['entered_datetime'])
+    names = [team_name(x['team']) for x in m['sides']]
+    teams = ' and '.join([', '.join(names[:-1]), names[-1]])
+    effect = (f'Ratings are counted in the order matches were played, so entering it on {entered.day} {entered:%b} '
+              f'changed the ratings of {teams} in every match they played since {played.day} {played:%b}. '
+              if all('old' in x for x in m['sides']) else '')
+    note = (f'  <div class="alert alert--warning" role="note">{icon("clock", "alert__icon")}<div class="alert__body">'
+            f'<p class="alert__title">{title}</p><p>{effect}Questions? '
+            f'<a href="message-compose.html">Write to {e(m["entered_by"])}</a>.</p></div></div>\n')
+    return tag, note
 
 
 def page_match(s, *, m: dict | None = None, between: list | None = None, filename: str = 'match.html',
@@ -1845,6 +1869,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
     else:
         note = f'Not rated: the league rates matches between two teams only. It decides later how matches with {teams} teams count.'
     count = f' <span class="tag">{teams} teams</span>' if teams > 2 else ''
+    late_tag, late_note = late_entry(m)
     edited = (f' · last edited {m["edited_at"]} by <a href="#u">{e(m["edited_by"])}</a>'
               if m.get('edited_by') else '')
     head_mod = ' match__head--with-actions' if head_actions else ''
@@ -1854,7 +1879,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
 <article class="match">
   <header class="match__head{head_mod}">
     <p class="match__meta">{type_tag(m["type"])}{count} <time datetime="{m["datetime"]}">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span> <span class="match__server">{e(m["server"])}</span></p>
-    <h1 class="match__headline">{headline(m["sides"])}</h1>{actions}
+    <h1 class="match__headline">{headline(m["sides"])}</h1>{late_tag}{actions}
   </header>
   <section class="widget" aria-labelledby="standing-title">
     <h2 class="widget__title" id="standing-title">Result</h2>
@@ -1865,7 +1890,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
     <h2 class="widget__title" id="lineup-title">Players</h2>
     {lineups(m["sides"])}
   </section>
-  <p class="footnote">Entered {m["entered_at"]} by <a href="#u">{e(m["entered_by"])}</a>{edited}</p>
+{late_note}  <p class="footnote">Entered {m["entered_at"]} by <a href="#u">{e(m["entered_by"])}</a>{edited}</p>
 </article>
 {matches_between(m["sides"], between)}'''
     return page(s, filename, f'Match #{m["id"]}', body, active='matches', persona=persona,
@@ -2267,6 +2292,11 @@ def page_match6(s):
     return page_match(s, m=d.MATCH6, between=d.MATCH6_BETWEEN, filename='match-6.html')
 
 
+def page_match_late(s):
+    """A match entered 12 days after it was played (the demo data's #6)."""
+    return page_match(s, m=d.MATCH_LATE, between=d.MATCH_LATE_BETWEEN, filename='match-late.html')
+
+
 def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None) -> str:
     """One match of the match list as a row group of one table: a date row
     that spans every column (date link, labels, a note), then one row per team
@@ -2341,7 +2371,7 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match3, page_match6, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online',
     'matches': 'Match list (2 to n teams)',
@@ -2350,6 +2380,7 @@ PAGE_TITLES = {
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)',
+    'match-late': 'A match entered late (tag under the headline, note above the entry line)',
     'match-referee': 'Match detail as referee (edit)',
     'match-admin': 'Match detail as admin (edit, delete)',
 }

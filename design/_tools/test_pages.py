@@ -2444,5 +2444,56 @@ class Match6PageTest(unittest.TestCase):
         self.assertIn('href="pages/match-6.html"', index)
 
 
+class MatchLatePageTest(unittest.TestCase):
+    """A match entered late (match-late): the lists' tag under the headline
+    and, above the entry line, a note on what the late entry changed, worded
+    without pointing at the person (nine people chose so, the user,
+    2026-10-27)."""
+
+    def page(self) -> Node:
+        return load('match-late')
+
+    def article(self) -> Node:
+        return self.page().find('article', 'match')
+
+    def test_the_tag_follows_the_headline(self):
+        head = self.article().find('header', 'match__head')
+        children = [c for c in head.children if isinstance(c, Node)]
+        self.assertEqual(children[1].tag, 'h1')
+        self.assertEqual(children[1].text(), 'Treutel-Olson beat Kub-Rempel 5–2')
+        self.assertIn('late-tag', children[2].classes)
+        self.assertEqual(children[2].text(), 'Entered 12 days after the match')
+
+    def test_the_note_sits_above_the_entry_line(self):
+        children = [c for c in self.article().children if isinstance(c, Node)]
+        note, foot = children[-2], children[-1]
+        self.assertIn('alert--warning', note.classes)
+        self.assertIn('footnote', foot.classes)
+        self.assertEqual(foot.text(), 'Entered Fri, 21 Aug 2026, 20:10 UTC by nth_degree')
+
+    def test_the_note_says_what_changed_and_names_nobody_first(self):
+        note = self.article().find('div', 'alert')
+        self.assertEqual(note.find('p', 'alert__title').text(), 'Entered 12 days after the match')
+        body = [p.text() for p in note.find('div', 'alert__body').find_all('p')][1:]
+        self.assertEqual(body, ['Ratings are counted in the order matches were played, so entering it on 21 Aug '
+                                'changed the ratings of Treutel-Olson and Kub-Rempel in every match they played since 9 Aug. '
+                                'Questions? Write to nth_degree.'])
+        link = note.find('a')
+        self.assertEqual((link.text(), link.attrs.get('href')), ('Write to nth_degree', 'message-compose.html'))
+
+    def test_matches_entered_on_time_say_nothing(self):
+        for name in ('match', 'match-3', 'match-6'):
+            article = load(name).find('article', 'match')
+            self.assertIsNone(article.find(cls='late-tag'), name)
+            self.assertIsNone(article.find(cls='alert'), name)
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/match-late.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+    def test_team_names_below_never_break_at_their_hyphen(self):
+        kept = [s.text() for s in by_id(self.page(), 'more').find_all('span', 'nobr')]
+        self.assertEqual(kept, ['Treutel-Olson', 'Kub-Rempel'])
+
+
 if __name__ == '__main__':
     unittest.main()

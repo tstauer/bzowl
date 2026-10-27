@@ -1145,3 +1145,20 @@ recorded).
 | Later | The match list still shows a shared place as the same number twice ("1, 1" in a draw), without "shared"; whether lists take the match page's "shared" is open. |
 | Agreed | By the user on 2026-10-27. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_match.mjs` |
+
+## Match page: a match entered late (2026-10-27)
+
+Agreed with the user on its own, after nine independent players and admins: a match entered
+more than 7 days after it was played says so on its page, in two places, worded as facts. From
+the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's `match-late`; the
+demo page is `match-late` (the team history's late #6).
+
+| Point | Decision |
+|---|---|
+| What | Under the headline, the lists' tag "Entered 12 days after the match". Above the entry line, a note with the same title: "Ratings are counted in the order matches were played, so entering it on 21 Aug changed the ratings of Treutel-Olson and Kub-Rempel in every match they played since 9 Aug. Questions? Write to nth_degree." A match that is not rated has only the question. Warning colours, as the lists tint a late row. |
+| Players | Four ways (1 to 5): nothing (as built) 1.9, the proposal's note under the headline 3.1, only the tag in the head 3.2, the note at the foot 4.1; eight of nine wanted the tag at the top and the note at the foot together. The note under the headline pushes the result a screen down on phones; the tag alone does not say what changed; nothing leaves players asking the admins why later ratings moved. The screen reader user skips a tag before the headline, so it follows it. |
+| Wording | Seven found the proposal's note pointing at the person: it opened with the name, in a warning box, and ended "if something about it looks wrong". The note now opens with the effect, names the person only in the link (the entry line names them anyway), and asks "Questions?" (the user, 2026-10-27). |
+| Fixed | "Other matches between Treutel-Olson and …" broke inside a team name on phones; the names now keep their hyphen, and the title's text is one piece in its flex box. |
+| For the app | `MatchViewData::daysEnteredLate()` already gives the days; the match page needs the tag and the note. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_match.mjs` |
