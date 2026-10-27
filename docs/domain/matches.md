@@ -68,6 +68,11 @@ team side.
 ## Business rules
 
 - Each match must have at least 2 team results (pre-populated in the create form).
+- A team plays a match at most once. The form checks it for any number of rows
+  (`MatchEditType::validateTeamsDiffer()`): each repeat gets the error at its own team
+  field and names the row that chose the team first ("Choose a team other than team 1.").
+  Every team select starts on the first team, so without the rule one early click stored a
+  team against itself. The match API has the same rule for colours (`MatchLineupService`).
 - Team match scores are never negative (BZFlag rule, `PositiveOrZero` in `MatchResultType`); individual player scores can be, but are not modelled yet.
 - Match results cascade on persist and remove; orphan removal is enabled.
 - Every match has a `type` (`MatchTypeEnum`): **official** matches feed the ELO team rating, **fun** matches are consequence-free and carry null ratings (product decision 2026-09; a `special` type can be added as a single enum case later). The type is editable; changing it recalculates the chain (see replay below).
