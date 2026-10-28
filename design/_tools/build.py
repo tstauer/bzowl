@@ -267,6 +267,7 @@ def page(system: dict, filename: str, title: str, body: str, *, active: str | No
 <script src="../js/menu.js" defer></script>
 <script src="../js/scroll-region.js" defer></script>
 <script src="../js/rline-tooltip.js" defer></script>
+<script src="../js/description-preview.js" defer></script>
 </head>
 <body class="page page--{page_class or filename.removesuffix(".html")}">
 {header(active, persona)}
@@ -1398,11 +1399,13 @@ def page_team_new(s):
     return page(s, 'team-new.html', team, body, active='teams', persona=n['captain'])
 
 
-def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
+def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, empty: bool = False):
     """Editing the team as its captain, as the data proposal draws it: Team,
     Joining, Picture, and Description with a preview rendered by the code
-    that saves it; no logo link; pictures stay on this site. With error, the
-    name another team has: a summary on top, the message at the field."""
+    that saves it, updated as the captain writes and shown only with
+    JavaScript; no logo link; pictures stay on this site. With error, the
+    name another team has: a summary on top, the message at the field. With
+    empty, no description: the preview says the team page shows none."""
     t, y = d.TEAM_PAGE, d.YOUR_TEAM
     name = 'Leffler-Stark' if error else y['team']
     summary = (f'<div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
@@ -1410,6 +1413,8 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
                '<p><a href="#name">Name: choose a name no other team has</a></p></div></div>') if error else ''
     name_error = (f'<p class="field__error" id="name-error">{icon("circle-alert", "field__error-icon")}'
                   f'“{e(name)}” is already a team. Choose another name.</p>') if error else ''
+    preview = ('<p class="empty">Empty, so the team page shows no description.</p>' if empty else
+               f'{t["description"]}<p class="preview-blocked">{icon("triangle-alert", "preview-blocked__icon")}<span><strong>Picture not shown:</strong> “Our crest” from i.imgur.example. Pictures from other websites are removed when you save; upload the team picture above instead.</span></p>')
     captain = t['captain']
     owners = ''.join(f'<option{" selected" if name == captain else ""}>{e(name)}</option>'
                      for name in sorted((r[0] for r in d.TEAM_ROSTER), key=str.lower))
@@ -1446,13 +1451,12 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
     <legend class="form-section__legend">Description</legend>
     <div class="desc-split">
     <div class="field"><label class="field__label" for="description">About the team <span class="field__optional">optional</span></label>
-      <textarea class="input input--area" id="description" name="rawDescription" rows="12" maxlength="5000" aria-describedby="desc-hint">{e(t["raw_description"])}</textarea>
+      <textarea class="input input--area" id="description" name="rawDescription" rows="12" maxlength="5000" aria-describedby="desc-hint">{"" if empty else e(t["raw_description"])}</textarea>
       <p class="field__hint" id="desc-hint">Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, &gt; quotes, links.</p></div>
-    <section class="preview" aria-labelledby="preview-title">
-      <header class="preview__head"><h2 class="preview__title" id="preview-title">Preview</h2>
-        <button class="btn btn--secondary btn--small" type="submit" name="preview" value="1">Update preview</button></header>
-      <p class="preview__note">As the team page will show it. Nothing is saved until you press Save.</p>
-      <div class="preview__body user-content description" aria-live="polite">{t["description"]}<p class="preview-blocked">{icon("triangle-alert", "preview-blocked__icon")}<span><strong>Picture not shown:</strong> “Our crest” from i.imgur.example. Pictures from other websites are removed when you save; upload the team picture above instead.</span></p></div>
+    <section class="preview" aria-labelledby="preview-title" hidden>
+      <h2 class="preview__title" id="preview-title">Preview</h2>
+      <p class="preview__note">As the team page will show it, updated as you write. Nothing is saved until you press Save.</p>
+      <div class="preview__body user-content description">{preview}</div>
     </section>
     </div>
   </fieldset>
@@ -1467,6 +1471,10 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
 
 def page_team_edit_error(s):
     return page_team_edit(s, filename='team-edit-error.html', error=True)
+
+
+def page_team_edit_empty(s):
+    return page_team_edit(s, filename='team-edit-empty.html', empty=True)
 
 
 def page_team_deactivate(s):
@@ -2527,9 +2535,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
@@ -2737,6 +2745,7 @@ def build(system_id: str) -> None:
     shutil.copy(TOOLS / 'menu.js', sdir / 'js' / 'menu.js')
     shutil.copy(TOOLS / 'scroll-region.js', sdir / 'js' / 'scroll-region.js')
     shutil.copy(TOOLS / 'rline-tooltip.js', sdir / 'js' / 'rline-tooltip.js')
+    shutil.copy(TOOLS / 'description-preview.js', sdir / 'js' / 'description-preview.js')
     (sdir / 'css').mkdir(exist_ok=True)
     shutil.copy(TOOLS / 'base.css', sdir / 'css' / 'base.css')
     # The fonts are the app's own (assets/fonts), so the mockup never drifts.

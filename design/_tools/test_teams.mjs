@@ -92,3 +92,19 @@ for (const width of [320, 390]) {
         assert.ok(narrowest >= 160, `names squeezed to ${Math.round(narrowest)} px`);
     });
 }
+
+// The description preview follows the typing (the user, 2026-10-28): a
+// script shows it, so without JavaScript the Edit page has no preview box.
+test('team-edit: the preview shows with JavaScript', async () => {
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/team-edit.html`, { waitUntil: 'load' });
+    assert.equal(await page.locator('section.preview').isVisible(), true);
+});
+
+test('team-edit: without JavaScript there is no preview box', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/team-edit.html`, { waitUntil: 'load' });
+    assert.equal(await page.locator('section.preview').isVisible(), false);
+    assert.equal(await page.locator('#description').isVisible(), true);
+});

@@ -1279,3 +1279,31 @@ page is `teams-inactive-none`.
 | Later | The new player could not tell "Inactive" from "Deactivated". |
 | Agreed | By the user on 2026-10-28. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Team: no description, no hint (2026-10-28)
+
+Agreed with the user on its own: the sixth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Empty" group. A team
+without a description shows nothing in its place, to anyone, the captain included (as built;
+see `team-new`).
+
+| Point | Decision |
+|---|---|
+| What | No hint such as the proposal's "No description yet. Add one: …" for the captain; the description is optional and the Edit page offers it. |
+| Players | As built 2.1, the proposal's hint for the captain 4.4; all nine picked the hint (captains would not know a description exists), and seven found "how to join" at odds with "Invite only". The user decided against any hint (2026-10-28). |
+| Agreed | By the user on 2026-10-28. |
+
+## Team edit: the preview follows the typing (2026-10-28)
+
+Agreed with the user on its own: the seventh state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Empty" group, an empty
+description in the Edit page's preview (`team-edit-empty`), and with it how the preview updates.
+
+| Point | Decision |
+|---|---|
+| What | No "Update preview" button: the preview follows the typing. The note says "As the team page will show it, updated as you write. Nothing is saved until you press Save." With an empty description, the preview says "Empty, so the team page shows no description." |
+| Without JavaScript | No preview box: it is hidden in the HTML and a script shows it. Save shows the text on the team page. |
+| Screen readers | The preview is no live region: read aloud at every pause in typing, it would cut into the typing. It is read when the reader moves to it. |
+| Players | Empty box 2.0, the sentence 4.4, no box while empty 1.4; all nine picked the sentence. An empty box looked broken to all of them; without a box there was no button for the first text. Seven wanted a shorter sentence with the next step. The user then dropped the button for an update by script (2026-10-28), so the note on top names the update and the sentence stays short. |
+| For the app | A Stimulus controller asks the preview route (the code that saves the text) after a pause in typing and shows the box; the reference's script only shows it. |
+| Agreed | By the user on 2026-10-28. |

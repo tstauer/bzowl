@@ -704,8 +704,24 @@ class TeamEditTest(unittest.TestCase):
     def test_preview_shows_the_text_as_the_team_page_will(self):
         preview = self.form().find('section', 'preview')
         self.assertEqual(preview.find('h2').text(), 'Preview')
-        self.assertEqual(preview.find('button').text(), 'Update preview')
         self.assertEqual([h.text() for h in preview.find_all('h3')], ['Practice', 'Joining'])
+
+    def test_preview_follows_the_typing_without_a_button(self):
+        # Updated by a script after a pause in typing (the user, 2026-10-28).
+        preview = self.form().find('section', 'preview')
+        self.assertIsNone(preview.find('button'))
+        self.assertEqual(preview.find(cls='preview__note').text(),
+                         'As the team page will show it, updated as you write. Nothing is saved until you press Save.')
+
+    def test_preview_shows_only_with_scripts(self):
+        # Without JavaScript there is no preview; Save shows the text on the team page.
+        self.assertIn('hidden', self.form().find('section', 'preview').attrs)
+        scripts = [x.attrs.get('src') for x in self.page().find_all('script')]
+        self.assertIn('../js/description-preview.js', scripts)
+
+    def test_preview_is_no_live_region(self):
+        # Read aloud at every pause in typing it would cut into the typing.
+        self.assertNotIn('aria-live', self.form().find(cls='preview__body').attrs)
 
     def test_preview_names_a_picture_from_another_site(self):
         blocked = self.form().find(cls='preview-blocked').text()
@@ -716,6 +732,27 @@ class TeamEditTest(unittest.TestCase):
         self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
         self.assertIn('btn--primary', actions.find('button').classes)
         self.assertEqual(actions.find('a').attrs['href'], 'team-captain.html')
+
+
+class TeamEditEmptyTest(unittest.TestCase):
+    """Team edit while the description is empty (team-edit-empty), as all
+    nine players and admins chose B on 2026-10-28: the preview stays and
+    says in one sentence what the team page shows."""
+
+    def page(self) -> Node:
+        return load('team-edit-empty')
+
+    def test_the_description_is_empty(self):
+        self.assertEqual(by_id(self.page(), 'description').text(), '')
+
+    def test_preview_says_the_team_page_shows_none(self):
+        body = self.page().find(cls='preview__body')
+        self.assertEqual([(p.text(), p.classes) for p in body.find_all('p')],
+                         [('Empty, so the team page shows no description.', ['empty'])])
+
+    def test_the_rest_is_the_edit_form(self):
+        legends = [l.text() for l in self.page().find('form').find_all('legend')]
+        self.assertEqual(legends, ['Team', 'Joining', 'Picture', 'Description'])
 
 
 class TeamEditErrorTest(unittest.TestCase):
