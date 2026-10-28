@@ -371,8 +371,12 @@ def record_slices(won: int, drawn: int, lost: int) -> list[dict]:
 def record_block(won: int, drawn: int, lost: int, note: str = '', pie: bool = True) -> str:
     """The team record (templates/components/team_record.html.twig): the
     pie, then Won, Drawn, Lost with their share, and Official matches.
-    Without the pie (home "Your team"), the numbers alone."""
+    Without the pie (home "Your team"), the numbers alone. Without any
+    official two-team match, one sentence instead of four zeros (six people
+    chose so, the user, 2026-10-28)."""
     total = won + drawn + lost
+    if not total:
+        return '<p class="empty">No official two-team match yet.</p>'
     slices = record_slices(won, drawn, lost)
     circles = ''.join(
         f'<circle class="record-pie__slice record-pie__slice--{x["outcome"]}" cx="16" cy="16" r="8" pathLength="100"'
@@ -597,11 +601,13 @@ def your_team_block(*, deactivated: bool = False) -> str:
     </div>'''
 
 
-def page_home(s, *, filename: str = 'home.html', deactivated: bool = False):
+def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_news: bool = False):
     """The shipped home page (templates/pages/home.html.twig) as persona
     "player": a short welcome, the news, "Your team", and "Latest results".
-    With `deactivated`, the player is still on a team that was deactivated."""
-    news = keep_fresh(d.NEWS, d.NOW_ISO, d.NEWS_FRESH_DAYS)
+    With `deactivated`, the player is still on a team that was deactivated.
+    With `no_news`, the league has no news yet: the heading and the link stay,
+    the strip says it is empty (the user, 2026-10-27)."""
+    news = [] if no_news else keep_fresh(d.NEWS, d.NOW_ISO, d.NEWS_FRESH_DAYS)
     entries = ''.join(
         f'''<li class="news-feed__item"><article class="news-entry" aria-labelledby="news-entry-{i}">
       <h3 class="news-entry__title" id="news-entry-{i}"><a href="news.html">{e(t)}</a></h3>
@@ -622,11 +628,11 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False):
 <section class="news-strip" aria-labelledby="news-strip-title">
   <header class="section-head">
     <h2 class="section-head__title" id="news-strip-title">News</h2>
-    <a class="section-head__more" href="news.html">All {len(d.NEWS_ARCHIVE)} news</a>
+    <a class="section-head__more" href="news.html">{"All news" if no_news else f"All {len(d.NEWS_ARCHIVE)} news"}</a>
   </header>
-  <ol class="news-feed">
+  {'<p class="empty">No news yet.</p>' if no_news else f"""<ol class="news-feed">
     {entries}
-  </ol>
+  </ol>"""}
 </section>
 
 <div class="home-cols home-cols--two">
@@ -659,15 +665,20 @@ def page_home_team_deactivated(s):
     return page_home(s, filename='home-team-deactivated.html', deactivated=True)
 
 
+def page_home_no_news(s):
+    return page_home(s, filename='home-no-news.html', no_news=True)
+
+
 def members_label(count: int) -> str:
     """"1 member", "6 members"."""
     return f'{count} member' if count == 1 else f'{count} members'
 
 
-def team_tabs(current: str) -> str:
+def team_tabs(current: str, inactive: int | None = None) -> str:
     """Active and Inactive as Daylight's folder tabs, each with its count."""
     active = sum(1 for _ in ranked_teams())
-    tabs = [('active', 'Active', 'teams.html', active), ('inactive', 'Inactive', 'teams-inactive.html', len(inactive_teams()))]
+    inactive = len(inactive_teams()) if inactive is None else inactive
+    tabs = [('active', 'Active', 'teams.html', active), ('inactive', 'Inactive', 'teams-inactive.html', inactive)]
     mark = ' aria-current="page"'
     links = ''.join(f'<a class="folder-tab" href="{href}"{mark if key == current else ""}>{label} '
                     f'<span class="count count--neutral">{count}</span></a>' for key, label, href, count in tabs)
@@ -705,13 +716,26 @@ def last_match_cell(last: str | None, founded: str | None) -> str:
     return f'<span class="no-value">none</span> <span class="muted">· founded {date_tag(founded)}</span>'
 
 
-def page_teams_inactive(s):
+def page_teams_inactive(s, *, filename: str = 'teams-inactive.html', teams: list | None = None,
+                        deactivated: list | None = None):
     """The Inactive tab: no match in the last 45 days, most recent first,
     never played last. Not ranked, so no rank column. Deactivated teams have
-    their own list behind a link (the user, 2026-10-25). On phones the facts
-    move under the name."""
+    their own list behind a link (the user, 2026-10-25), shown only when a
+    team is deactivated. Without inactive teams, one sentence instead of the
+    table and the rank legend (nine people chose so, the user, 2026-10-28).
+    On phones the facts move under the name."""
+    teams = inactive_teams() if teams is None else teams
+    deactivated = deactivated_teams() if deactivated is None else deactivated
+    link = (f'\n<p class="page-foot"><a href="teams-deactivated.html">Deactivated teams ({len(deactivated)})</a></p>'
+            if deactivated else '')
+    if not teams:
+        body = f'''
+{page_head("Teams", kicker="League table")}
+{team_tabs("inactive", inactive=0)}
+<p class="tab-lede">No inactive teams: every team played a match in the last 45 days. A team that goes 45 days without one shows up here.</p>{link}'''
+        return page(s, filename, 'Inactive teams', body, active='teams')
     rows = ''
-    for name, rating, last, founded, members, _ in inactive_teams():
+    for name, rating, last, founded, members, _ in teams:
         meta_last = f'last match {when(last, "short")}' if last else 'no match yet'
         rows += f'''<tr>
   <th scope="row" class="col-team"><span class="team-cell"><span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{meta_last} · {members_label(members)}</span></span></span></th>
@@ -733,9 +757,13 @@ def page_teams_inactive(s):
   </tbody>
 </table>
 </div>
-{rank_legend()}
-<p class="page-foot"><a href="teams-deactivated.html">Deactivated teams ({len(deactivated_teams())})</a></p>'''
-    return page(s, 'teams-inactive.html', 'Inactive teams', body, active='teams')
+{rank_legend()}{link}'''
+    return page(s, filename, 'Inactive teams', body, active='teams')
+
+
+def page_teams_inactive_none(s):
+    """Every team played in the last 45 days and none is deactivated."""
+    return page_teams_inactive(s, filename='teams-inactive-none.html', teams=[], deactivated=[])
 
 
 def page_teams_deactivated(s):
@@ -946,8 +974,15 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None)
     """Recent matches (templates/pages/team/show.html.twig, from the data
     proposal): newest entry first, or sorted by date played; 10 per page; a
     late entry is tinted and says how late. On phones the change and the
-    entry move under the result."""
+    entry move under the result. Without matches, the section stays (every
+    team page has the same parts) and says so; nine people chose so (the
+    user, 2026-10-28)."""
     matches = d.TEAM_HISTORY if matches is None else matches
+    if not matches:
+        return '''<section class="team-section" aria-labelledby="team-matches-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-matches-title">Recent matches</h2></header>
+  <div class="team-panel"><p class="empty">No matches yet. A match shows up here as soon as its result is recorded.</p></div>
+</section>'''
     rows = ''
     for m in sorted_matches(sort, matches)[:TEAM_MATCHES_PER_PAGE]:
         days = late_days(m)
@@ -1072,6 +1107,13 @@ def team_rating_block(team: str | None = None, start: int | None = None,
     start = y['start'] if start is None else start
     steps = y['history'] if steps is None else steps
     matches = d.TEAM_HISTORY if matches is None else matches
+    if not steps and all(m['change'] is None for m in matches):
+        # No rated match yet: where the team starts, and no empty fold (the
+        # user, 2026-10-28).
+        return f'''<section class="team-section" aria-labelledby="team-rating-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
+  <div class="team-panel team-rating"><p class="empty">{team_name(team)} starts at {start} and gets a place in the standings after its first official two-team match.</p></div>
+</section>'''
     rows = ''
     for m in sorted(matches, key=lambda m: (m['played'], m['id']), reverse=True):
         days = late_days(m)
@@ -1154,7 +1196,7 @@ def opponents_block(team: str | None = None, matches: list[dict] | None = None) 
 </section>'''
 
 
-def invitations_block(revoke: bool = False) -> str:
+def invitations_block(revoke: bool = False, invitations: list | None = None, team: str | None = None) -> str:
     """The pending invitations (_invitations.html.twig): who, invited by whom
     and when, and when it expires; the captain and admins may revoke."""
     def button(player: str) -> str:
@@ -1163,20 +1205,24 @@ def invitations_block(revoke: bool = False) -> str:
     items = ''.join(f'''<li class="person invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
   <span class="person__name"><a href="#u">{e(player)}</a></span>
   <span class="person__also">invited by {e(inviter)} {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
-</li>''' for player, inviter, sent, expires in d.TEAM_INVITATIONS)
+</li>''' for player, inviter, sent, expires in (d.TEAM_INVITATIONS if invitations is None else invitations))
     return f'''<section aria-labelledby="team-invitations-title">
     <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
-    <div class="team-panel"><ul class="people invitations" aria-label="Pending invitations to {e(d.YOUR_TEAM["team"])}">{items}</ul></div>
+    <div class="team-panel"><ul class="people invitations" aria-label="Pending invitations to {e(team or d.YOUR_TEAM["team"])}">{items}</ul></div>
   </section>'''
 
 
-def roster_block(viewer: str | None, manage: bool = False) -> str:
+def roster_block(viewer: str | None, roster: list | None = None,
+                 captain: str | None = None, team: str | None = None) -> str:
     """The roster (templates/pages/team/show.html.twig), captain first: the
     captain tagged, the viewer's own row marked "You"; on phones country and
-    last login move under the name."""
-    captain = d.TEAM_PAGE['captain']
+    last login move under the name. No Remove here: members are removed under
+    Edit only, so a stray tap removes nobody (the user, 2026-10-28)."""
+    captain = d.TEAM_PAGE['captain'] if captain is None else captain
+    roster = d.TEAM_ROSTER if roster is None else roster
+    team = d.YOUR_TEAM['team'] if team is None else team
     rows = ''
-    for name, code, rating, login in d.TEAM_ROSTER:
+    for name, code, rating, login in roster:
         cap = '<span class="tag tag--captain">Captain</span>' if name == captain else ''
         you = '<span class="you-tag">You</span>' if name == viewer else ''
         seen = ago(login) if login else '<span class="no-value">never</span>'
@@ -1185,14 +1231,14 @@ def roster_block(viewer: str | None, manage: bool = False) -> str:
   <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(name)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{e(name)}</a>{cap}{you}</span><span class="row-meta">{nation(code)} · {seen}</span></span></span></th>
   <td class="col-wide">{nation(code)}</td>
   <td class="col-rating">{rating_with_rank(rating)}</td>
-  <td class="col-wide col-date">{seen}</td>{remove_cell(name) if manage else ""}
+  <td class="col-wide col-date">{seen}</td>
 </tr>'''
     return f'''<section class="team-roster" aria-labelledby="team-roster-title">
-  <header class="section-head"><h2 class="section-head__title" id="team-roster-title">Roster ({len(d.TEAM_ROSTER)})</h2></header>
+  <header class="section-head"><h2 class="section-head__title" id="team-roster-title">Roster ({len(roster)})</h2></header>
   <div class="table-wrap">
   <table class="data-table roster">
-    <caption class="visually-hidden">Members of {e(d.YOUR_TEAM["team"])}, captain first</caption>
-    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-rating">Rating</th><th scope="col" class="col-wide">Last login</th>{'<th scope="col" class="col-action"><span class="visually-hidden">Actions</span></th>' if manage else ''}</tr></thead>
+    <caption class="visually-hidden">Members of {e(team)}, captain first</caption>
+    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-rating">Rating</th><th scope="col" class="col-wide">Last login</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
   </div>
@@ -1201,7 +1247,7 @@ def roster_block(viewer: str | None, manage: bool = False) -> str:
 
 # Who sees what on the team page (TeamController::actions(), TeamVoter): the
 # header persona, the head actions, the invitations (and Revoke), whose row
-# says "You", and Remove in the roster.
+# says "You". Removing members is under Edit.
 TEAM_VIEWERS = {
     'member': {'persona': 'player', 'actions': [('secondary', 'Leave Team', '#leave'), ('primary', 'Message the team', 'message-compose.html')],
                'invitations': True, 'manage': False},
@@ -1217,22 +1263,47 @@ TEAM_VIEWERS = {
 }
 
 
-def remove_cell(name: str) -> str:
-    """Remove for every member but the captain (the remove page checks again)."""
-    link = ('' if name == d.TEAM_PAGE['captain'] else
-            f'<a class="btn btn--secondary btn--small" href="#remove" aria-label="Remove {e(name)} from team">Remove from team</a>')
-    return f'<td class="col-action">{link}</td>'
+def members_block(roster: list | None = None, captain: str | None = None) -> str:
+    """Members under Edit, below the form: each with Remove, which opens the
+    website's confirmation page; the captain cannot be removed. Removing lives
+    here only, so it takes intent (the user, 2026-10-28)."""
+    captain = d.TEAM_PAGE['captain'] if captain is None else captain
+    roster = d.TEAM_ROSTER if roster is None else roster
+    items = ''
+    for name, code, _rating, login in roster:
+        seen = ago(login) if login else 'never'
+        action = ('<span class="tag tag--captain">Captain</span>' if name == captain else
+                  f'<a class="btn btn--secondary btn--small" href="#remove" aria-label="Remove {e(name)} from team">Remove from team</a>')
+        items += (f'<li class="person" data-player="{e(name)}">{avatar_with_picture(name)}<span class="person__text">'
+                  f'<span class="person__name"><a href="#u">{e(name)}</a></span>'
+                  f'<span class="person__also">{e(d.COUNTRIES[code])} · last login {seen}</span></span>{action}</li>')
+    return f'''<section class="form-section members" aria-labelledby="members-title">
+  <h2 class="form-section__legend" id="members-title">Members ({len(roster)})</h2>
+  <p class="members__note">Removing a member asks you to confirm on the next page.</p>
+  <ul class="people">{items}</ul>
+</section>'''
 
 
-def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: str = 'no-desc'):
+def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: str = 'no-desc',
+              removed: str | None = None):
     """The team page (templates/pages/team/show.html.twig): head, About the
     team, Statistics with the record pie, pending invitations, the roster,
     recent matches, the rating, and the record against each opponent.
     Seen by the member "player", by a visitor who is not logged in (no
     actions, no invitations, nobody marked "You": the website's lazy frames
     load only for logged-in viewers), by the captain (Edit, Deactivate,
-    Remove, Revoke), or by an admin outside the team (the same, no "You")."""
+    Remove, Revoke), or by an admin outside the team (the same, no "You").
+    removed: the captain is back after removing that member (under Edit,
+    then the confirmation page); a notice says it is done, that the player
+    was told in the captain's name, and how to undo it (the user, 2026-10-28)."""
     y, t, v = d.YOUR_TEAM, d.TEAM_PAGE, TEAM_VIEWERS[viewer]
+    roster = [r for r in d.TEAM_ROSTER if r[0] != removed]
+    members = len(roster) if removed else t['members']
+    notice = (f'\n<div class="alert alert--success" role="status">{icon("circle-check", "alert__icon")}<div class="alert__body">'
+              f'<p class="alert__title">{e(removed)} was removed from {team_name(y["team"])}</p>'
+              f'<p>We sent {e(removed)} a <a href="message.html">private message</a> in your name. '
+              'Removed by mistake? Invite them again.</p></div></div>') if removed else ''
+
     actions = ('<div class="page-head__actions">'
                + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])
                + '</div>') if v['actions'] else ''
@@ -1243,10 +1314,10 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
   <div class="team-head__id">
     <img class="team-head__avatar" src="../img/demo/treutel-olson.png" alt="" width="64" height="64">
     <div><h1 class="page-head__title">{e(y["team"])}</h1>
-      <p class="team-head__meta">{large_rating(y["rating"])} <span>· rank {y["rank"]} of {ranked}</span> <span>· {t["members"]} members</span></p></div>
+      <p class="team-head__meta">{large_rating(y["rating"])} <span>· rank {y["rank"]} of {ranked}</span> <span>· {members} members</span></p></div>
   </div>
   {actions}
-</header>
+</header>{notice}
 <div class="team-cols">
   <section aria-labelledby="team-about-title">
     <header class="section-head"><h2 class="section-head__title" id="team-about-title">About the team</h2></header>
@@ -1254,7 +1325,7 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
       <dl class="datalist">
         <div class="datalist__item"><dt>Captain</dt><dd><span class="player-cell">{avatar_with_picture(t["captain"])}<a href="#u">{e(t["captain"])}</a></span></dd></div>
         <div class="datalist__item"><dt>Founded</dt><dd>{date_tag(t["founded"])}</dd></div>
-        <div class="datalist__item"><dt>Members</dt><dd>{t["members"]}</dd></div>
+        <div class="datalist__item"><dt>Members</dt><dd>{members}</dd></div>
         <div class="datalist__item"><dt>Joining</dt><dd>{e(t["joining"])}</dd></div>
         <div class="datalist__item"><dt>Rating</dt><dd>{rating_with_rank(y["rating"])} <span class="muted">rank {y["rank"]} of {ranked}</span></dd></div>
         <div class="datalist__item"><dt>Activity</dt><dd><span class="num">{t["activity"]:.2f}</span> <span class="muted">match minutes in the last 45 days, divided by 15</span></dd></div>
@@ -1271,11 +1342,60 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
   {invitations_block(revoke=v["manage"]) if v["invitations"] else ""}
   </div>
 </div>
-{roster_block(v["persona"], manage=v["manage"])}
+{roster_block(v["persona"], roster=roster)}
 {team_matches_block(sort)}
 {team_rating_block()}
 {opponents_block()}'''
     return page(s, filename, y['team'], body, active='teams', persona=v['persona'])
+
+
+def page_team_new(s):
+    """A team founded three days ago, before its first match, seen by its
+    captain: the team page's sections as they are without matches. Not
+    ranked until its first official two-team match."""
+    n, v = d.NEW_TEAM, TEAM_VIEWERS['captain']
+    team = n['team']
+    actions = ('<div class="page-head__actions">'
+               + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])
+               + '</div>')
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(team)}</span></li></ol></nav>
+<header class="page-head team-head">
+  <div class="team-head__id">
+    <span class="team-avatar team-avatar--large" aria-hidden="true">{e(n["initials"])}</span>
+    <div><h1 class="page-head__title">{e(team)}</h1>
+      <p class="team-head__meta">{large_rating(n["start"])} <span>· not ranked</span> <span>· {members_label(len(d.NEW_TEAM_ROSTER))}</span></p></div>
+  </div>
+  {actions}
+</header>
+<div class="team-cols">
+  <section aria-labelledby="team-about-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-about-title">About the team</h2></header>
+    <div class="team-panel">
+      <dl class="datalist">
+        <div class="datalist__item"><dt>Captain</dt><dd><span class="player-cell">{avatar_with_picture(n["captain"])}<a href="#u">{e(n["captain"])}</a></span></dd></div>
+        <div class="datalist__item"><dt>Founded</dt><dd>{date_tag(n["founded"])}</dd></div>
+        <div class="datalist__item"><dt>Members</dt><dd>{len(d.NEW_TEAM_ROSTER)}</dd></div>
+        <div class="datalist__item"><dt>Joining</dt><dd>{e(n["joining"])}</dd></div>
+        <div class="datalist__item"><dt>Rating</dt><dd>{rating_with_rank(n["start"])} <span class="muted">not ranked</span></dd></div>
+        <div class="datalist__item"><dt>Activity</dt><dd><span class="num">0.00</span> <span class="muted">match minutes in the last 45 days, divided by 15</span></dd></div>
+        <div class="datalist__item"><dt>Last match</dt><dd><span class="no-value">none yet</span></dd></div>
+      </dl>
+    </div>
+  </section>
+  <div class="team-side">
+  <section aria-labelledby="team-stats-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
+    <div class="team-stats">{record_block(0, 0, 0)}</div>
+  </section>
+  {invitations_block(revoke=True, invitations=[], team=team)}
+  </div>
+</div>
+{roster_block(n["captain"], roster=d.NEW_TEAM_ROSTER, captain=n["captain"], team=team)}
+{team_matches_block(matches=[])}
+{team_rating_block(team, n["start"], [], [])}
+{opponents_block(team, [])}'''
+    return page(s, 'team-new.html', team, body, active='teams', persona=n['captain'])
 
 
 def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
@@ -1340,7 +1460,8 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False):
     <button class="btn btn--primary" type="submit">Save</button>
     <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
   </div>
-</form>'''
+</form>
+{members_block()}'''
     return page(s, filename, f'Edit {y["team"]}', body, active='teams', persona=captain)
 
 
@@ -1632,6 +1753,10 @@ def page_team_admin(s):
     return page_team(s, filename='team-admin.html', viewer='admin')
 
 
+def page_team_member_removed(s):
+    return page_team(s, filename='team-member-removed.html', viewer='captain', removed='vhackett')
+
+
 def page_team_sorted(s):
     """The member's page after a click on "Played"."""
     return page_team(s, filename='team-sorted.html', sort='played-desc')
@@ -1679,14 +1804,20 @@ def online_chips(names, viewer: str, *, where: bool = False) -> str:
     return ''.join(f'<li><span class="player-chip">{chip(n)}</span></li>' for n in names)
 
 
-def online_box(viewer: str) -> str:
+def online_box(viewer: str | None, *, servers: list | None = None, on_site: set | None = None) -> str:
     """Who is online, each player once: the game servers first, each with its
     address and its players, then "Only on this website" (seven players chose
-    it, the user, 2026-10-26)."""
-    on_server = {n for *_, names in d.SERVERS_ONLINE for n in names}
-    site_only = [p[0] for p in d.PLAYERS if p[5] and p[0] not in on_server]
+    it, the user, 2026-10-26). When nobody is online, a sentence says so, the
+    dot turns grey and the website is one line like an empty server (nine
+    people chose so, the user, 2026-10-27)."""
+    servers = d.SERVERS_ONLINE if servers is None else servers
+    on_site = {p[0] for p in d.PLAYERS if p[5]} if on_site is None else on_site
+    on_server = {n for *_, names in servers for n in names}
+    site_only = [p[0] for p in d.PLAYERS if p[0] in on_site and p[0] not in on_server]
+    nobody = not on_server and not on_site
+    only_you = not on_server and viewer is not None and on_site == {viewer}
     groups = ''
-    for i, (host, name, names) in enumerate(d.SERVERS_ONLINE, 1):
+    for i, (host, name, names) in enumerate(servers, 1):
         if not names:
             groups += (f'<p class="online-group online-group--empty"><span class="online-group__name">{e(name)}</span> '
                        f'<span class="online-group__host">{e(host)}</span> <span>nobody playing</span></p>\n  ')
@@ -1697,18 +1828,35 @@ def online_box(viewer: str) -> str:
     <ul class="chip-list">{online_chips(names, viewer, where=True)}</ul>
   </section>
   '''
-    return f'''<section class="online" id="servers" aria-labelledby="online-title">
-  <h2 class="online__title section-title" id="online-title"><span class="live-dot" aria-hidden="true"></span>Online now</h2>
-  {groups}<section class="online-group" aria-labelledby="site-only">
+    if nobody:
+        website = ('<p class="online-group online-group--empty"><span class="online-group__name">On this website</span> '
+                   '<span>nobody signed in</span></p>\n  ')
+    elif not site_only:
+        website = ('<p class="online-group online-group--empty"><span class="online-group__name">Only on this website</span> '
+                   '<span>nobody</span></p>\n  ')
+    else:
+        website = f'''<section class="online-group" aria-labelledby="site-only">
     <h3 class="online__subtitle" id="site-only">Only on this website <span class="count count--neutral">{len(site_only)}</span></h3>
     <ul class="chip-list">{online_chips(site_only, viewer)}</ul>
   </section>
-  <p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>
+  '''
+    who = 'Nobody' if nobody else 'Nobody else' if only_you else None
+    empty = (f'<p class="online__empty">{who} is online right now. The <a href="#all-players">player list below</a> '
+             'shows when each player was last seen.</p>\n  ' if who else '')
+    return f'''<section class="online" id="servers" aria-labelledby="online-title">
+  <h2 class="online__title section-title" id="online-title"><span class="live-dot{" live-dot--off" if nobody else ""}" aria-hidden="true"></span>Online now</h2>
+  {empty}{groups}{website}<p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>
 </section>'''
 
 
-def page_players(s):
-    viewer = 'player'
+def page_players(s, *, filename: str = 'players.html', nobody: bool = False, only_you: bool = False):
+    """The player list with "Online now". nobody: the page as a visitor sees
+    it when nobody is online, everyone last seen an hour earlier; only_you:
+    the signed-in player alone online, everyone else an hour earlier."""
+    viewer = None if nobody else 'player'
+    earlier = nobody or only_you
+    seen = {n: (parse_iso(t) - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%MZ') if earlier and n != viewer else t
+            for n, t in d.PLAYER_SEEN.items()}
     rows = ''.join(f'''<tr{row_class(n == viewer)}>
   <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(n)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{e(n)}</a>{you_tag(n == viewer)}</span><span class="row-meta">{e(t) if t else "No team"} · {e(d.COUNTRIES[c])}</span></span></span></th>
   <td class="col-wide">{f'<a href="#team">{e(t)}</a>' if t else '<span class="no-value">no team</span>'}</td>
@@ -1716,16 +1864,16 @@ def page_players(s):
   <td class="col-wide col-rating">{rating_with_rank(d.PLAYER_RATINGS[n])}</td>
   <td class="col-wide col-num col-activity">{d.PLAYER_ACTIVITY[n]:.2f}</td>
   <td class="col-wide col-joined">{j}</td>
-  <td class="col-seen">{ago(d.PLAYER_SEEN[n])}</td>
+  <td class="col-seen">{ago(seen[n])}</td>
 </tr>''' for n, t, c, j, *_ in d.PLAYERS)
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
-{online_box(viewer)}
+{online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>
   <div class="table-wrap">
   <table class="data-table players-table">
-    <caption class="visually-hidden">All players, most recently seen first</caption>
+    <caption class="visually-hidden">All players</caption>
     <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Team</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-wide col-rating">Rating</th><th scope="col" class="col-wide col-activity">Activity</th><th scope="col" class="col-wide col-joined">Joined</th><th scope="col" class="col-seen">Last seen</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
@@ -1743,7 +1891,15 @@ def page_players(s):
     </ul>
   </nav>
 </section>'''
-    return page(s, 'players.html', 'Players', body, active='players', persona=viewer)
+    return page(s, filename, 'Players', body, active='players', persona=viewer)
+
+
+def page_players_nobody_online(s):
+    return page_players(s, filename='players-nobody-online.html', nobody=True)
+
+
+def page_players_only_you(s):
+    return page_players(s, filename='players-only-you.html', only_you=True)
 
 
 def standing(sides) -> str:
@@ -2371,9 +2527,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_teams, page_teams_inactive, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',

@@ -117,8 +117,8 @@ PLAYER_SEEN = {
 
 # Who plays on each game server now (the data proposal's callsigns per server).
 SERVERS_ONLINE = [
-    ('league.bzflag.example:5154', 'League 1', ['candido.herzog', 'vhackett', 'Løkke']),
-    ('league.bzflag.example:5155', 'League 2', []),
+    ('league.bzflag.example:5154', 'Owl CTF', ['candido.herzog', 'vhackett', 'Løkke']),
+    ('league.bzflag.example:5155', 'Owl CTF 2', []),
     ('practice.example.org:5154', 'Practice', ['blinkfast']),
 ]
 
@@ -130,7 +130,7 @@ MATCH = {
     'time': '19:30 UTC',
     'datetime': '2026-09-26T19:30Z',
     'duration': 30,
-    'server': 'League 1',
+    'server': 'Owl CTF',
     'entered_by': 'candido.herzog',
     'entered_at': 'Sat, 26 Sep 2026, 20:31 UTC',
     'edited_by': 'referee',
@@ -238,7 +238,7 @@ TEAM_PAGE = {
     # The description as the captain typed it (TeamEntity::rawDescription),
     # with a picture from another website that saving removes.
     'raw_description': (
-        'Capture the flag since 2019, mostly on League 1. **Summer cup winners 2026.**\n\n'
+        'Capture the flag since 2019, mostly on Owl CTF. **Summer cup winners 2026.**\n\n'
         '### Practice\n\n'
         'Wednesdays from 19:00 UTC on the Practice server. Guests are welcome, no need to ask.\n\n'
         '### Joining\n\n'
@@ -248,7 +248,7 @@ TEAM_PAGE = {
         '![Our crest](https://i.imgur.example/to-crest.png)'
     ),
     'description': (
-        '<p>Capture the flag since 2019, mostly on League 1. <strong>Summer cup winners 2026.</strong></p>'
+        '<p>Capture the flag since 2019, mostly on Owl CTF. <strong>Summer cup winners 2026.</strong></p>'
         '<h3>Practice</h3><p>Wednesdays from 19:00 UTC on the Practice server. Guests are welcome, no need to ask.</p>'
         '<h3>Joining</h3><p>We play invite only. Write to candido.herzog with:</p>'
         '<ul><li>your time zone</li><li>the evenings you can play</li></ul>'
@@ -299,6 +299,18 @@ PLAYER_PAGE = {
 # A deactivated team, from the data proposal: it has matches, so it was
 # deactivated, not deleted; deactivating removed its 5 members, the captain
 # too. Entered as the proposal enters them: 12 to 52 minutes after the end.
+# A new team, founded three days before the mockup's date, before its first
+# match (the data proposal's Owlbears). Its members carry their own ratings.
+NEW_TEAM = {
+    'team': 'Owlbears', 'initials': 'OB', 'founded': '24 Sep 2026', 'captain': 'Grimbold',
+    'joining': 'Invite only: players join when the captain invites them', 'start': 1200,
+}
+NEW_TEAM_ROSTER = [
+    ('Grimbold', 'DE', 1200, '2026-09-27T19:40Z'),
+    ('owlet', 'SE', 1200, '2026-09-26T21:05Z'),
+    ('Pía.M', 'FR', 1188, '2026-09-25T18:30Z'),
+]
+
 NIGHT_SHIFT = {
     'team': 'Night Shift', 'initials': 'NS', 'founded': '2 Apr 2024',
     'deactivated': ('3 Aug', '2026-08-03T20:12Z'), 'by': 'Łukasz.W', 'members_before': 5,
@@ -379,7 +391,7 @@ RECORD_SAMPLES = [
 INBOX = [
     ('Løkke', 'Re: Rematch', 'Good game on Saturday! Same map next week, 30 minutes, and we bring…', '2 h ago', True, None),
     ('candido.herzog', 'Roster for season 12', 'I added you to the list. Please check your timezone in…', 'yesterday', True, 'Treutel-Olson'),
-    ('referee', 'Match on Saturday?', 'Can both captains confirm 19:30 UTC on League 1? I will…', '25 Sep', False, 'Treutel-Olson'),
+    ('referee', 'Match on Saturday?', 'Can both captains confirm 19:30 UTC on Owl CTF? I will…', '25 Sep', False, 'Treutel-Olson'),
     ('admin', 'Welcome to Owl League', 'Nice to have you! Here are a few things to get started…', '20 Sep', False, None),
 ]
 
@@ -391,7 +403,7 @@ MESSAGE = {
     'sent': 'Fri, 25 Sep 2026, 17:48 UTC',
     'body': [
         'Hi both,',
-        'can both captains confirm Saturday, 19:30 UTC on League 1? Standard rules, 30 minutes, official match.',
+        'can both captains confirm Saturday, 19:30 UTC on Owl CTF? Standard rules, 30 minutes, official match.',
         'If one of you needs a later slot, reply here — I can move it to 20:30 UTC.',
         'Cheers, referee',
     ],
@@ -438,7 +450,7 @@ MATCH3 = {
     'time': '18:00 UTC',
     'datetime': '2026-09-27T18:00Z',
     'duration': 30,
-    'server': 'League 1',
+    'server': 'Owl CTF',
     'entered_by': 'referee',
     'entered_at': 'Sun, 27 Sep 2026, 18:52 UTC',
     'sides': [
@@ -462,7 +474,7 @@ MATCH6 = {
     'time': '19:00 UTC',
     'datetime': '2026-08-30T19:00Z',
     'duration': 30,
-    'server': 'League 1',
+    'server': 'Owl CTF',
     'entered_by': 'referee',
     'entered_at': 'Sun, 30 Aug 2026, 20:15 UTC',
     'edited_by': 'referee',
@@ -494,7 +506,7 @@ MATCH_LATE = {
     'time': '19:00 UTC',
     'datetime': '2026-08-09T19:00Z',
     'duration': 30,
-    'server': 'League 1',
+    'server': 'Owl CTF',
     'entered_by': 'nth_degree',
     'entered_at': 'Fri, 21 Aug 2026, 20:10 UTC',
     'entered_datetime': '2026-08-21T20:10Z',

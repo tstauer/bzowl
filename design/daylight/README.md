@@ -970,7 +970,7 @@ drew themselves.
 
 | Point | Decision |
 |---|---|
-| What | Each player once. The game servers first: name, "3 playing", the address, the players there as cards, each saying "also on this website" or "not on this website". A server without players is one line ("League 2 … nobody playing"). Then "Only on this website" with the rest. The team, or "no team", on every width. Below: "Updated 1 min ago · Server tracker". `#servers` (menu, footer) leads to the box. |
+| What | Each player once. The game servers first: name, "3 playing", the address, the players there as cards, each saying "also on this website" or "not on this website". A server without players is one line ("Owl CTF 2 … nobody playing"). Then "Only on this website" with the rest. The team, or "no team", on every width. Below: "Updated 1 min ago · Server tracker". `#servers` (menu, footer) leads to the box. |
 | Not taken | The proposal's summary sentence ("9 online: 8 …, 3 of them on both"), its "Message" link per player, its second full list of the website, and its long footnote; Daylight's two columns with only a count per server. |
 | Round 1 | Names per server: Daylight's box with names versus the proposal's. Desktop 4 to 3, phone 5 to 2 for Daylight's; five proposed the same third form on their own. All seven need the server address to join; six found the summary sentence arithmetic; five found the "Message" links noise. |
 | Round 2 | The third form without the website note lost whether a server player can be written to (the user's catch); four had named it helpful. The note came back as words, not colour. |
@@ -1024,10 +1024,10 @@ of the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal.
 
 | Point | Decision |
 |---|---|
-| What | Head: type, time, length and the server ("League 1"). "Result": one row per team by place (place, team and colour, score, the rating's change and "1246 → 1260"), the same for any number of teams; then "Rating moved 14 points for a full 30-minute match: what one team wins, the other loses." "Players": one box per team. Below: "Entered … by … · last edited … by …". The two-sided scoreboard and the facts box are gone. |
+| What | Head: type, time, length and the server ("Owl CTF"). "Result": one row per team by place (place, team and colour, score, the rating's change and "1246 → 1260"), the same for any number of teams; then "Rating moved 14 points for a full 30-minute match: what one team wins, the other loses." "Players": one box per team. Below: "Entered … by … · last edited … by …". The two-sided scoreboard and the facts box are gone. |
 | Players | Seven players saw Daylight's page (X) and the proposal's (Y) blind: Y 4.3 on desktops and 4.1 on phones, X 2.9 and 2.0; all seven picked Y. For Y: any number of teams, rating before and after in one row, the server, who entered and who edited. Against X: room for two teams only, giant numbers on phones, the mirrored right side (number before name), the facts box repeating the head. |
 | Below the match | "Other matches between Treutel-Olson and Leffler-Stark": the other matches of the match's teams (with any further teams), by date played, in the match list's table. Seven players rated three ways (1 to 5): Daylight's "Recent matches" 2.1, the proposal's "Latest results" 2.0, these matches 4.4; all seven picked them. Five found the first heading "Their other matches" unclear; the screen reader user hears a heading alone, so it names both teams and needs no extra line (the user, 2026-10-27). |
-| No "Winner" tag | The place alone names the winner: "1st", no orange "Winner" tag. Nine people (the seven players, a referee who enters results, a second league admin) rated "1st" and "Winner" 3.0 and "1st" only 4.3, all picking it: the headline and "1st" already say it, and in a draw ("=1st") the tag raises who gets it (the user, 2026-10-27). |
+| No "Winner" tag | The place alone names the winner: "1st", no orange "Winner" tag. Nine people (the seven players, a referee who enters results, another admin of the league) rated "1st" and "Winner" 3.0 and "1st" only 4.3, all picking it: the headline and "1st" already say it, and in a draw ("=1st") the tag raises who gets it (the user, 2026-10-27). |
 | Plain score | The winner's score stays plain, not on the orange tile of the match lists. The same nine split 4 to 4 (the screen reader user without preference); plain 3.9, tile 3.6. Against the tile: the headline and "1st" already name the winner, the tile pushes the scores out of line, and orange also means "Your team" (the user, 2026-10-27). |
 | Winner's bar | The winner's row carries the tangerine bar at its start, the user's choice for an orange accent (2026-10-27). Decoration only: it adds no word, so screen readers get nothing of it; "1st" says it. The same nine had preferred no mark (4.4 against 1.3 for this bar and 2.1 for a short notch): elsewhere this bar means "you / your team", so some read the winner as their own team; the screen reader user warned a teammate might say "we're the orange row" after a loss. Three would rather have had the orange score tile. |
 | Next | Asked one at a time: links to each team's matches (left out for now: every team name already leads to its page) and a tally; "not rated" on every player of a three-team match (three); small pale rating numbers (two); the date line before the heading for screen readers. |
@@ -1044,7 +1044,7 @@ teams (`match-3`) uses the match page, not the old scoreboard for three teams an
 | Point | Decision |
 |---|---|
 | What | Head: type, "3 teams", time, length, server. "Result": one row per team by place, no rating column; the winner's bar as on `match`. Under it, said once: "Not rated: the league rates matches between two teams only. It decides later how matches with 3 teams count." "Players": the names per team, without ratings. Entry line: "Entered … by …" (never edited, so no "last edited"). |
-| Players | Nine people (the seven players, a referee, a second league admin) saw the proposal's page (K) and this one (M) blind: M 4.0, K 2.3; all nine picked M. For M: "not rated" once with its reason, calm player lists, the matches of these teams below. Against K: "not rated" seven times beside the players, three orange marks in the first row (bar, "Winner", "Your team") that wrap on phones, and the league's latest results below. |
+| Players | Nine people (the seven players, a referee, another admin of the league) saw the proposal's page (K) and this one (M) blind: M 4.0, K 2.3; all nine picked M. For M: "not rated" once with its reason, calm player lists, the matches of these teams below. Against K: "not rated" seven times beside the players, three orange marks in the first row (bar, "Winner", "Your team") that wrap on phones, and the league's latest results below. |
 | Below the match | "Other matches between two of these teams": the matches between any two of the teams, by date played, in the match list's table. All nine read the mockup's "Other matches between Treutel-Olson, Corwin Ltd and Leffler-Stark" as matches of all three together, and on phones it took three lines; four proposed "two of these teams". With two teams the heading names both, as before (the user, 2026-10-27). |
 | Match list | Match #21 in the match list leads to `match-3`. |
 | Not taken | The old page for three teams: the "Not rated yet" alert, the scoreboard with "Winner" and "2nd place", the facts box, and "Recent matches" of the whole league below. |
@@ -1097,7 +1097,7 @@ the winner's bar. From the [`daylight-data-2`](../proposals/daylight-data-2/READ
 | What | "2nd" and a small "shared" under it, for everyone, in muted ink (7.4:1 on white, AAA; the user asked for it to read well). A place held alone says nothing more. A draw reads "1st shared" twice. The next place after a shared one is skipped, as before (two at 2nd, then 4th). |
 | Winner's bar | Every team on 1st carries it, also when they share the win; when every team is level nobody won and no row carries it (the user, 2026-10-27; the level case is the reference's guess). |
 | Round 1 | "2nd" twice (J) 3.9 against "=2nd" (L) 3.3; six picked J, three L. For L: two "2nd" rows and the missing 3rd look like a typo or a data error, and players would ask the admins. Against L: "=" is a British sports habit many do not know, the screen reader reads "equals 2nd", in small type the player with low colour vision saw a minus. The screen reader user proposed a hidden ", shared"; the new player and the veteran a visible "2nd (tie)" or "2nd (shared)". |
-| Round 2 | J with the hidden word 3.6, L 2.9, a visible "shared" under the place (N) 4.8; all nine picked N: one plain word answers "is this a mistake?", nobody decodes a symbol, and sighted and screen reader users get the same word. Three found it small and pale on desktops; the second league admin would put it on one line there. |
+| Round 2 | J with the hidden word 3.6, L 2.9, a visible "shared" under the place (N) 4.8; all nine picked N: one plain word answers "is this a mistake?", nobody decodes a symbol, and sighted and screen reader users get the same word. Three found it small and pale on desktops; the other league admin would put it on one line there. |
 | Agreed | By the user on 2026-10-27. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -1162,3 +1162,120 @@ demo page is `match-late` (the team history's late #6).
 | For the app | `MatchViewData::daysEnteredLate()` already gives the days; the match page needs the tag and the note. |
 | Agreed | By the user on 2026-10-27. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_match.mjs` |
+
+## Demo data: game server names (2026-10-27)
+
+Agreed with the user on its own: the demo game servers no longer sound like leagues, since a
+website runs one league and its servers are only places to play.
+
+| Point | Decision |
+|---|---|
+| What | "League 1" → "Owl CTF", "League 2" → "Owl CTF 2", "Practice" stays: in "Online now", in every match page's head, in the team description and in two messages. The addresses (`league.bzflag.example:5154` …) stay. |
+| Why | "Official · … · League 1" in a match head and "League 2 … nobody playing" read like two leagues or divisions, which the app does not support (the user, 2026-10-27). |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Players: nobody online (2026-10-27)
+
+Agreed with the user on its own, after nine independent players and admins: the first state of
+the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Empty" group. The demo
+page is `players-nobody-online`, seen by a visitor (a signed-in viewer would be online).
+
+| Point | Decision |
+|---|---|
+| What | "Online now" with a grey dot; on top "Nobody is online right now. The player list below shows when each player was last seen.", the link jumping to the list; each server one line ("Owl CTF … nobody playing"), and the website the same: "On this website nobody signed in". |
+| Players | As built (A) 2.4, with the sentence and the website as one line (B) 4.2; all nine picked B. A's lone 0 above an empty list looked broken or not loaded, to the screen reader user too. |
+| Wording | The proposal's "Players who were here recently are under All players, last seen first" would be wrong here: the list is not sorted by Last seen. Eight found "All players shows …" promising that order too; the sentence now only points at the list. Seven asked for the grey dot. |
+| Only you | A signed-in player alone online is online: "Nobody else is online right now. …", their own card with "You" under "Only on this website", the dot stays green (two players asked for "Nobody else"; `players-only-you`). In the app the browser adds it, as it adds "You". |
+| Nobody only on the website | When people play but nobody is only on the website, that part is one line too, "Only on this website nobody", not a 0 above an empty list. |
+| Caption | The list's hidden caption said "most recently seen first", which the order does not keep; it now says "All players". The app lists the oldest account first; which order the list should have stays open. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Home: no news yet (2026-10-27)
+
+Agreed with the user on its own: the second state of the proposal's "Empty" group. The demo page
+is `home-no-news`.
+
+| Point | Decision |
+|---|---|
+| What | Before the first news, the strip keeps its heading "News" and the link, now "All news" without a count, and says "No news yet." instead of an empty list. As in the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal. |
+| Agreed | By the user on 2026-10-27. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Team: a new team before its first match (2026-10-28)
+
+Agreed with the user on its own, after six of nine independent players and admins (three hit a
+usage limit): the third state of the proposal's "Empty" group. The demo page is `team-new`:
+Owlbears, founded three days ago, seen by its captain.
+
+| Point | Decision |
+|---|---|
+| What | Statistics: "No official two-team match yet." instead of Won 0, Drawn 0, Lost 0, Official matches 0 (wherever the record shows). Rating: "Owlbears starts at 1200 and gets a place in the standings after its first official two-team match.", without the fold that opened an empty table. |
+| Players | As built 2.2, as in the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal 4.2; all six picked the proposal. Four zeros (read as "Ø" by the player with low colour vision) and an empty fold look like missing data. |
+| Wording | One term, "official two-team match", in both places (a team may have played a three-team match already); "unranked" and "so nothing to count" dropped, as three players stumbled over them (the user, 2026-10-28). |
+| Head | The new team's head and facts say "1200 · not ranked", as Daylight writes it for inactive teams, and "Last match: none yet". |
+| Still as built | The pending invitations and the record against each opponent stay empty as built until their states are decided. |
+| Fixed | In the facts, "1200 not ranked" (and "1260 rank 1 of 16" on every team page) sat 5 px apart: the rank picture, the rating's first item, gave the line its baseline. The number gives it now; the picture stays centred (the user, 2026-10-28). |
+| Agreed | By the user on 2026-10-28. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_teams.mjs` |
+
+## Team: recent matches before the first match (2026-10-28)
+
+Agreed with the user on its own, after two rounds of nine independent players and admins: the
+fourth state of the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's
+"Empty" group, shown on `team-new`.
+
+| Point | Decision |
+|---|---|
+| What | "Recent matches" stays, without a count, and says "No matches yet. A match shows up here as soon as its result is recorded." instead of the numbering line and an empty table. |
+| Round 1 | As built 1.8, the proposal's sentence 4.9; all nine picked the sentence. The line on numbering and late entries above a table with only (sortable) column heads looked like a page that failed to load. Three asked who enters a match; "a referee enters it" would be wrong, as matches also come from game server reports, so "its result is recorded" covers both. |
+| Round 2 | The user asked whether to leave the section out until the first match: the sentence 4.4, left out 3.0; all nine kept it. Every team page keeps the same parts; the screen reader user finds pages by their headings, and a missing one sounds like a skip or a broken page (the user, 2026-10-28). |
+| Noticed | Eight of nine saw, unasked, that on phones the captain's roster cuts "Remove from team" off at the right edge (`team-captain` too). |
+| Agreed | By the user on 2026-10-28. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Team: members are removed under Edit only (2026-10-28)
+
+Agreed with the user on its own, after nine independent players and admins: the team page's
+roster has no "Remove from team" any more; removing a member takes intent, on the team's Edit
+page, and then the website's own confirmation page ("are you sure").
+
+| Point | Decision |
+|---|---|
+| What | `team-edit` has a section "Members" below the form: each member with picture, country and last login, "Remove from team" for everyone but the captain (named for screen readers, "Remove vhackett from team"), and "Removing a member asks you to confirm on the next page." On phones the button sits under the name. The roster on the team page (`team-captain`, `team-admin`, `team-new`) shows members only. |
+| Why | On phones the roster's last column cut "Remove from team" off at the right edge (eight of nine noticed it unasked). Nine people rated three ways: as built 1.2, the button under the name 3.7 (six picked it), a small × 3.4 (three); most asked for a check before removing, and the × read as "close" or "hide" and sat where a thumb lands. The user's aim: nobody is removed by mistake. Under Edit it has to be meant, and the confirmation page follows (the user, 2026-10-28). |
+| Fixed | On `team-new` the captain had a Remove button: the check asked for the demo team's captain, not the team shown. |
+| For the app | Move the remove link from the roster in `templates/pages/team/show.html.twig` to the team edit page; `app_team_member_remove` and its confirmation page stay. |
+| Agreed | By the user on 2026-10-28. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_teams.mjs` |
+
+## Team: a notice after removing a member (2026-10-28)
+
+Agreed with the user on its own, after nine independent players and admins: after removing a
+member (under Edit, then the website's "are you sure" page) the captain lands on the team page as
+today, now with a notice. The demo page is `team-member-removed`.
+
+| Point | Decision |
+|---|---|
+| What | Under the page head, a success notice (a status for screen readers): "vhackett was removed from Treutel-Olson. We sent vhackett a private message in your name. Removed by mistake? Invite them again.", "private message" linking to the message. The roster and the head count one member fewer. |
+| Players | Back on the team page without a notice (today) 1.1, with the notice 4.1, back on Edit with the notice 4.2; seven picked Edit (several removals in a row), two the team page (on Edit they wondered whether Save was still needed). The user chose the team page (2026-10-28). |
+| Wording | The website writes the message to the removed player in the remover's name ("You were removed from …"); six stumbled over "from you" and "they got", as they did not write it and it is not read yet. The notice says "in your name", repeats the name (the screen reader user), links the message (four asked) and names the way back (two). |
+| For the app | `app_team_member_remove` redirects to the team page without a flash message today; it needs the notice. |
+| Agreed | By the user on 2026-10-28, the place and the wording. |
+| Checks | `design/_tools/test_pages.py` |
+
+## Teams: no inactive teams (2026-10-28)
+
+Agreed with the user on its own, after nine independent players and admins: the fifth state of
+the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Empty" group. The demo
+page is `teams-inactive-none`.
+
+| Point | Decision |
+|---|---|
+| What | The Inactive tab stays, with its 0, and says "No inactive teams: every team played a match in the last 45 days. A team that goes 45 days without one shows up here." instead of the tab's explanation, an empty table and the rank legend. |
+| Deactivated | The link "Deactivated teams (n)" shows only when a team is deactivated; at 0 it led to an empty page (three asked; the user, 2026-10-28). |
+| Players | As built 2.0, the proposal's sentence 4.3; all nine picked the sentence. The empty table and a legend for rank images that are not there looked broken. The wording follows them: "No inactive teams" ties it to the tab, "a match" says that visiting the site does not count, and four asked for the rule. |
+| Later | The new player could not tell "Inactive" from "Deactivated". |
+| Agreed | By the user on 2026-10-28. |
+| Checks | `design/_tools/test_pages.py` |

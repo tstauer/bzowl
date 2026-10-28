@@ -529,7 +529,8 @@ class HeaderTest(unittest.TestCase):
 
 class TeamCaptainTest(unittest.TestCase):
     """The team page as the website shows it to its captain (team-captain):
-    _actions.html.twig, the roster's Remove, _invitations.html.twig."""
+    _actions.html.twig and _invitations.html.twig. Members are removed under
+    Edit only, so nobody is removed by a stray tap (the user, 2026-10-28)."""
 
     def page(self) -> Node:
         return load('team-captain')
@@ -549,13 +550,10 @@ class TeamCaptainTest(unittest.TestCase):
     def test_the_captains_own_row_says_you(self):
         self.assertEqual([n for n, r in self.rows().items() if r.find(cls='you-tag')], ['candido.herzog'])
 
-    def test_every_member_but_the_captain_can_be_removed(self):
-        removable = [n for n, r in self.rows().items() if r.find(cls='btn') is not None]
-        self.assertEqual(removable, [n for n in self.rows() if n != 'candido.herzog'])
-
-    def test_remove_names_the_member_for_screen_readers(self):
-        button = self.rows()['vhackett'].find(cls='btn')
-        self.assertEqual((button.text(), button.attrs.get('aria-label')), ('Remove from team', 'Remove vhackett from team'))
+    def test_the_roster_removes_nobody(self):
+        self.assertEqual([n for n, r in self.rows().items() if r.find(cls='btn') is not None], [])
+        self.assertIsNone(self.page().find('table', 'roster').find('th', 'col-action'))
+        self.assertNotIn('Remove from team', self.page().find('main').text())
 
     def test_invitations_can_be_revoked(self):
         button = self.page().find('ul', 'invitations').find(cls='btn')
@@ -588,9 +586,9 @@ class TeamAdminTest(unittest.TestCase):
     def test_nobody_is_marked_you(self):
         self.assertEqual([n for n, r in self.rows().items() if r.find(cls='you-tag')], [])
 
-    def test_every_member_but_the_captain_can_be_removed(self):
-        removable = [n for n, r in self.rows().items() if r.find(cls='btn') is not None]
-        self.assertEqual(removable, [n for n in self.rows() if n != 'candido.herzog'])
+    def test_the_roster_removes_nobody(self):
+        """Admins remove members under Edit too (the user, 2026-10-28)."""
+        self.assertEqual([n for n, r in self.rows().items() if r.find(cls='btn') is not None], [])
 
     def test_invitations_can_be_revoked(self):
         self.assertEqual(self.page().find('ul', 'invitations').find(cls='btn').text(), 'Revoke')
@@ -1914,7 +1912,7 @@ class PlayersOnlineTest(unittest.TestCase):
 
     def test_servers_with_players_come_first_then_the_website(self):
         heads = [g.find('h3').text() for g in self.groups()]
-        self.assertEqual(heads, ['League 1 3 playing', 'Practice 1 playing', 'Only on this website 5'])
+        self.assertEqual(heads, ['Owl CTF 3 playing', 'Practice 1 playing', 'Only on this website 5'])
 
     def test_each_server_says_its_address(self):
         hosts = [g.find(cls='online-group__host').text() for g in self.groups()[:2]]
@@ -1922,7 +1920,7 @@ class PlayersOnlineTest(unittest.TestCase):
 
     def test_a_server_without_players_is_one_line(self):
         empty = self.box().find('p', 'online-group--empty')
-        self.assertEqual(empty.text(), 'League 2 league.bzflag.example:5155 nobody playing')
+        self.assertEqual(empty.text(), 'Owl CTF 2 league.bzflag.example:5155 nobody playing')
 
     def test_server_players_say_whether_they_are_on_the_website(self):
         league, practice = self.groups()[:2]
@@ -2067,7 +2065,7 @@ class MatchPageTest(unittest.TestCase):
 
     def test_the_head_names_type_time_length_and_server(self):
         meta = self.article().find('p', 'match__meta').text()
-        self.assertEqual(meta, 'Official Sat, 26 Sep 2026 · 19:30 UTC 30 min League 1')
+        self.assertEqual(meta, 'Official Sat, 26 Sep 2026 · 19:30 UTC 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson beat Leffler-Stark 5–3')
 
     def test_the_result_lists_each_team_by_place(self):
@@ -2148,7 +2146,7 @@ class Match3PageTest(unittest.TestCase):
 
     def test_the_head_says_three_teams(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 3 teams Sun, 27 Sep 2026 · 18:00 UTC 30 min League 1')
+                         'Official 3 teams Sun, 27 Sep 2026 · 18:00 UTC 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(),
                          'Treutel-Olson won ahead of Corwin Ltd and Leffler-Stark (6–4–1)')
 
@@ -2409,7 +2407,7 @@ class Match6PageTest(unittest.TestCase):
 
     def test_the_head(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 6 teams Sun, 30 Aug 2026 · 19:00 UTC 30 min League 1')
+                         'Official 6 teams Sun, 30 Aug 2026 · 19:00 UTC 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams')
 
     def test_the_result(self):
@@ -2493,6 +2491,280 @@ class MatchLatePageTest(unittest.TestCase):
     def test_team_names_below_never_break_at_their_hyphen(self):
         kept = [s.text() for s in by_id(self.page(), 'more').find_all('span', 'nobr')]
         self.assertEqual(kept, ['Treutel-Olson', 'Kub-Rempel'])
+
+
+class PlayersNobodyOnlineTest(unittest.TestCase):
+    """"Online now" when nobody is online (players-nobody-online, seen by a
+    visitor): one sentence on top, a grey dot, and the website as one line
+    like an empty server; nine people chose it over a 0 above an empty list
+    (the user, 2026-10-27)."""
+
+    def page(self) -> Node:
+        return load('players-nobody-online')
+
+    def box(self) -> Node:
+        return by_id(self.page(), 'servers')
+
+    def test_it_says_nobody_is_online(self):
+        line = self.box().find('p', 'online__empty')
+        self.assertEqual(line.text(), 'Nobody is online right now. The player list below shows when each player was last seen.')
+        self.assertEqual(line.find('a').attrs.get('href'), '#all-players')
+
+    def test_the_dot_is_grey(self):
+        self.assertIn('live-dot--off', self.box().find(cls='live-dot').classes)
+
+    def test_every_place_is_one_line(self):
+        self.assertEqual([p.text() for p in self.box().find_all('p', 'online-group--empty')], [
+            'Owl CTF league.bzflag.example:5154 nobody playing',
+            'Owl CTF 2 league.bzflag.example:5155 nobody playing',
+            'Practice practice.example.org:5154 nobody playing',
+            'On this website nobody signed in'])
+        self.assertIsNone(by_id(self.page(), 'site-only'))
+
+    def test_nobody_was_here_just_now(self):
+        seen = [c.text() for c in self.page().find_all('td', 'col-seen')]
+        self.assertTrue(seen)
+        self.assertFalse([s for s in seen if s == 'just now' or 'min' in s], seen)
+
+    def test_the_players_page_with_people_online_is_unchanged(self):
+        box = by_id(load('players'), 'servers')
+        self.assertIsNone(box.find('p', 'online__empty'))
+        self.assertNotIn('live-dot--off', box.find(cls='live-dot').classes)
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-nobody-online.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class PlayersListCaptionTest(unittest.TestCase):
+    """The player list claims no order it does not keep (the app lists the
+    oldest account first; the order for the reference is still open)."""
+
+    def test_the_caption_names_the_list_only(self):
+        for name in ('players', 'players-nobody-online', 'players-only-you'):
+            self.assertEqual(load(name).find('table', 'players-table').find('caption').text(), 'All players', name)
+
+
+class PlayersOnlyYouOnlineTest(unittest.TestCase):
+    """A signed-in player alone online is online: "Nobody else", their own
+    card under "Only on this website", the dot stays green (two players asked
+    for "Nobody else", the user, 2026-10-27)."""
+
+    def page(self) -> Node:
+        return load('players-only-you')
+
+    def box(self) -> Node:
+        return by_id(self.page(), 'servers')
+
+    def test_it_says_nobody_else(self):
+        self.assertEqual(self.box().find('p', 'online__empty').text(),
+                         'Nobody else is online right now. The player list below shows when each player was last seen.')
+        self.assertNotIn('live-dot--off', self.box().find(cls='live-dot').classes)
+
+    def test_the_own_card_is_on_the_website(self):
+        chips = by_id(self.page(), 'site-only').parent.find_all('span', 'player-chip')
+        self.assertEqual([c.find('a').text() for c in chips], ['player'])
+        self.assertIn('You', chips[0].text())
+        self.assertEqual(len(self.box().find_all('p', 'online-group--empty')), 3)
+
+    def test_only_the_viewer_was_here_just_now(self):
+        seen = [c.text() for c in self.page().find_all('td', 'col-seen')]
+        self.assertEqual([s for s in seen if s == 'just now' or 'min' in s], ['just now'])
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-only-you.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class OnlineNobodyOnlyOnTheWebsiteTest(unittest.TestCase):
+    """People play, but nobody is only on the website: one line, no 0 above
+    an empty list (the user, 2026-10-27)."""
+
+    def test_one_line_instead_of_an_empty_list(self):
+        root = parse(build.online_box('player', servers=[('league.bzflag.example:5154', 'Owl CTF', ['candido.herzog', 'vhackett'])],
+                                      on_site={'candido.herzog'}))
+        self.assertIsNone(by_id(root, 'site-only'))
+        self.assertEqual([p.text() for p in root.find_all('p', 'online-group--empty')], ['Only on this website nobody'])
+        self.assertIsNone(root.find('p', 'online__empty'))
+        self.assertNotIn('live-dot--off', root.find(cls='live-dot').classes)
+
+
+class HomeNoNewsTest(unittest.TestCase):
+    """The home page without any news: the heading and the link stay, the
+    strip says it is empty (the user, 2026-10-27)."""
+
+    def section(self, name: str) -> Node:
+        return by_id(load(name), 'news-strip-title').parent.parent
+
+    def test_no_news_yet(self):
+        news = self.section('home-no-news')
+        self.assertEqual(news.find('p', 'empty').text(), 'No news yet.')
+        self.assertIsNone(news.find('ol', 'news-feed'))
+        link = news.find('a', 'section-head__more')
+        self.assertEqual((link.text(), link.attrs.get('href')), ('All news', 'news.html'))
+
+    def test_the_home_page_with_news_is_unchanged(self):
+        self.assertIsNotNone(self.section('home').find('ol', 'news-feed'))
+        self.assertIsNone(self.section('home').find('p', 'empty'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/home-no-news.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class TeamNewPageTest(unittest.TestCase):
+    """A new team without an official match (team-new, the captain's view):
+    a sentence instead of 0/0/0/0, and a rating sentence without an empty
+    fold (six people chose so; the user, 2026-10-28)."""
+
+    def page(self) -> Node:
+        return load('team-new')
+
+    def section(self, name: str, title: str) -> Node:
+        return by_id(load(name), title).parent.parent
+
+    def test_statistics_say_there_is_nothing_to_count(self):
+        stats = self.section('team-new', 'team-stats-title')
+        self.assertEqual(stats.find('p', 'empty').text(), 'No official two-team match yet.')
+        self.assertIsNone(stats.find('dl', 'stats'))
+
+    def test_the_rating_says_where_the_team_starts(self):
+        rating = self.section('team-new', 'team-rating-title')
+        self.assertEqual(rating.find('p', 'empty').text(),
+                         'Owlbears starts at 1200 and gets a place in the standings after its first official two-team match.')
+        self.assertIsNone(rating.find('details'))
+        self.assertIsNone(rating.find('figure'))
+
+    def test_the_head_says_not_ranked(self):
+        self.assertEqual(self.page().find('h1').text(), 'Owlbears')
+        self.assertIn('not ranked', self.page().find('p', 'team-head__meta').text())
+
+    def test_a_team_with_matches_is_unchanged(self):
+        self.assertIsNotNone(self.section('team', 'team-stats-title').find('dl', 'stats'))
+        self.assertIsNotNone(self.section('team', 'team-rating-title').find('details'))
+
+    def test_recent_matches_say_there_are_none_yet(self):
+        recent = self.section('team-new', 'team-matches-title')
+        self.assertEqual(recent.find('h2').text(), 'Recent matches')
+        self.assertEqual(recent.find('p', 'empty').text(), 'No matches yet. A match shows up here as soon as its result is recorded.')
+        self.assertIsNone(recent.find('table'))
+
+    def test_recent_matches_with_matches_are_unchanged(self):
+        recent = self.section('team', 'team-matches-title')
+        self.assertIsNotNone(recent.find('table'))
+        self.assertIsNone(recent.find('p', 'empty'))
+
+    def test_the_roster_removes_nobody(self):
+        self.assertNotIn('Remove from team', self.page().find('main').text())
+
+    def test_the_record_component_says_so_anywhere(self):
+        self.assertEqual(parse(build.record_block(0, 0, 0)).find('p', 'empty').text(), 'No official two-team match yet.')
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-new.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class TeamEditMembersTest(unittest.TestCase):
+    """Removing a member happens under Edit only, in its own section below
+    the form, then on the website's confirmation page; the captain cannot be
+    removed (the user, 2026-10-28)."""
+
+    def section(self, name: str = 'team-edit') -> Node:
+        return by_id(load(name), 'members-title').parent.parent
+
+    def test_every_member_is_listed_captain_first(self):
+        names = [li.attrs.get('data-player') for li in self.section().find_all('li', 'person')]
+        self.assertEqual(names, [r[0] for r in build.d.TEAM_ROSTER])
+
+    def test_every_member_but_the_captain_can_be_removed(self):
+        items = self.section().find_all('li', 'person')
+        removable = [li.attrs.get('data-player') for li in items if li.find('a', 'btn')]
+        self.assertEqual(removable, [r[0] for r in build.d.TEAM_ROSTER if r[0] != 'candido.herzog'])
+
+    def test_remove_names_the_member_for_screen_readers(self):
+        item = next(li for li in self.section().find_all('li', 'person') if li.attrs.get('data-player') == 'vhackett')
+        button = item.find('a', 'btn')
+        self.assertEqual((button.text(), button.attrs.get('aria-label')), ('Remove from team', 'Remove vhackett from team'))
+
+    def test_it_says_a_page_asks_first(self):
+        self.assertEqual(self.section().find('p', 'members__note').text(),
+                         'Removing a member asks you to confirm on the next page.')
+
+    def test_it_sits_outside_the_form(self):
+        self.assertIsNone(load('team-edit').find('form').find(cls='members'))
+
+
+class TeamMemberRemovedTest(unittest.TestCase):
+    """Back on the team page after removing a member (under Edit, then the
+    website's "are you sure" page): a notice says it is done, that the player
+    was told in the captain's name, and how to undo it (the user, 2026-10-28)."""
+
+    def page(self) -> Node:
+        return load('team-member-removed')
+
+    def notice(self) -> Node:
+        return self.page().find('div', 'alert--success')
+
+    def test_the_notice_follows_the_page_head(self):
+        main = [c for c in self.page().find('main').children if isinstance(c, Node)]
+        heads = [i for i, c in enumerate(main) if c.tag == 'header']
+        self.assertIn('alert--success', main[heads[0] + 1].classes)
+        self.assertEqual(self.notice().attrs.get('role'), 'status')
+
+    def test_the_notice_says_what_happened(self):
+        self.assertEqual(self.notice().find('p', 'alert__title').text(), 'vhackett was removed from Treutel-Olson')
+        body = self.notice().find('div', 'alert__body').find_all('p')[1]
+        self.assertEqual(body.text(), 'We sent vhackett a private message in your name. Removed by mistake? Invite them again.')
+        link = body.find('a')
+        self.assertEqual((link.text(), link.attrs.get('href')), ('private message', 'message.html'))
+
+    def test_the_roster_no_longer_lists_them(self):
+        rows = self.page().find('table', 'roster').find('tbody').find_all('tr')
+        self.assertNotIn('vhackett', [r.attrs.get('data-player') for r in rows])
+        self.assertIn('7 members', self.page().find('p', 'team-head__meta').text())
+
+    def test_the_team_page_without_a_removal_has_no_notice(self):
+        self.assertIsNone(load('team-captain').find('div', 'alert--success'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-member-removed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class TeamsInactiveNoneTest(unittest.TestCase):
+    """The Inactive tab without inactive teams says so in one sentence; the
+    link to deactivated teams shows only when a team is deactivated (nine
+    people chose so, the user, 2026-10-28)."""
+
+    SENTENCE = ('No inactive teams: every team played a match in the last 45 days. '
+                'A team that goes 45 days without one shows up here.')
+
+    def page(self) -> Node:
+        return load('teams-inactive-none')
+
+    def test_the_tab_stays_with_zero(self):
+        tab = self.page().find('nav', 'team-tabs').find_all('a')[1]
+        self.assertEqual(tab.text(), 'Inactive 0')
+
+    def test_one_sentence_instead_of_table_and_legend(self):
+        main = self.page().find('main')
+        self.assertEqual(main.find('p', 'tab-lede').text(), self.SENTENCE)
+        self.assertIsNone(main.find('table'))
+        self.assertIsNone(main.find('details', 'legend'))
+
+    def test_no_link_to_deactivated_teams_when_there_are_none(self):
+        self.assertNotIn('Deactivated teams', self.page().find('main').text())
+
+    def test_inactive_teams_without_deactivated_ones_have_no_link(self):
+        s = build.load_system('daylight')
+        _, doc = build.page_teams_inactive(s, deactivated=[])
+        main = parse(doc).find('main')
+        self.assertIsNotNone(main.find('table'))
+        self.assertNotIn('Deactivated teams', main.text())
+
+    def test_the_tab_with_teams_is_unchanged(self):
+        main = load('teams-inactive').find('main')
+        self.assertIsNotNone(main.find('table'))
+        self.assertIn('Deactivated teams (1)', main.text())
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/teams-inactive-none.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 if __name__ == '__main__':
