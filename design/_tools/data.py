@@ -291,6 +291,14 @@ PLAYER_PAGE = {
                     'evening, UTC+2. Happy to fill in for practice matches.'),
 }
 
+# A player with nothing filled in yet (the data proposal's blinkfast): no
+# team, description, time zone, or match.
+PLAYER_NEW = {
+    'name': 'blinkfast', 'country': 'SE', 'timezone': None, 'activity': 0.00, 'matches': 0,
+    'won': 0, 'drawn': 0, 'lost': 0, 'not_counted': '', 'team': None, 'changes': {},
+    'admin_comments': '', 'description': '',
+}
+
 # Treutel-Olson's matches in played order, own team first; change and after
 # are None for a match that is not rated. They fit "Your team" (9 won,
 # 2 drawn, 3 lost; the rating line) and the match list (#15, #20, #21).

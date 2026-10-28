@@ -734,6 +734,61 @@ class TeamEditTest(unittest.TestCase):
         self.assertEqual(actions.find('a').attrs['href'], 'team-captain.html')
 
 
+class PlayerNewTest(unittest.TestCase):
+    """A player with nothing filled in yet (player-new: blinkfast, no team,
+    time zone, description, or match), seen by another player, as the nine
+    players and admins mostly chose and the user agreed on 2026-10-28."""
+
+    def page(self) -> Node:
+        return load('player-new')
+
+    def fact(self, label: str) -> Node | None:
+        for item in self.page().find('dl', 'datalist').find_all(cls='datalist__item'):
+            if item.find('dt').text() == label:
+                return item.find('dd')
+        return None
+
+    def section(self, title: str) -> Node:
+        return by_id(self.page(), title).parent.parent
+
+    def test_title_is_the_players_name(self):
+        self.assertEqual(self.page().find('h1').text(), 'blinkfast')
+
+    def test_team_says_no_team_as_the_player_list(self):
+        team = self.fact('Team')
+        self.assertEqual((team.text(), team.find('span').classes), ('no team', ['no-value']))
+        self.assertIsNone(team.find('a'))
+
+    def test_time_zone_says_not_set(self):
+        self.assertEqual(self.fact('Timezone').text(), 'not set')
+
+    def test_no_description_no_row(self):
+        self.assertIsNone(self.fact('Description'))
+
+    def test_statistics_say_there_is_nothing_to_count(self):
+        self.assertEqual(self.section('player-stats-title').find('p', 'empty').text(), 'No official two-team match yet.')
+
+    def test_recent_matches_say_there_are_none_yet(self):
+        recent = self.section('player-matches-title')
+        self.assertEqual(recent.find('h2').text(), 'Recent matches')
+        self.assertEqual(recent.find('p', 'empty').text(), 'No matches yet. A match shows up here as soon as its result is recorded.')
+        self.assertIsNone(recent.find('table'))
+
+    def test_rating_says_where_the_player_stands(self):
+        rating = self.section('player-rating-title')
+        self.assertEqual(rating.find('p', 'empty').text(), 'No rated match yet: blinkfast stands at the start rating of 1200.')
+        self.assertIsNone(rating.find('figure'))
+
+    def test_a_player_with_matches_is_unchanged(self):
+        player = load('player')
+        self.assertIsNotNone(by_id(player, 'player-matches-title').parent.parent.find('table'))
+        self.assertIsNotNone(by_id(player, 'player-rating-title').parent.parent.find('figure'))
+        self.assertEqual(by_id(player, 'player-matches-title').text(), 'Recent matches (3)')
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/player-new.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class TeamEditEmptyTest(unittest.TestCase):
     """Team edit while the description is empty (team-edit-empty), as all
     nine players and admins chose B on 2026-10-28: the preview stays and
@@ -2690,6 +2745,25 @@ class TeamNewPageTest(unittest.TestCase):
 
     def test_the_roster_removes_nobody(self):
         self.assertNotIn('Remove from team', self.page().find('main').text())
+
+    def test_invitations_say_none_and_where_to_invite(self):
+        # All nine chose the way to invite in one visible sentence (the user, 2026-10-28).
+        box = self.section('team-new', 'team-invitations-title')
+        empty = box.find('p', 'empty')
+        self.assertEqual(empty.text(), 'No pending invitations. To invite a player without a team, '
+                                       'open their page under Players and choose “Invite to team”.')
+        self.assertEqual(empty.find('a').attrs['href'], 'players.html')
+        self.assertIsNone(box.find('ul'))
+
+    def test_invitations_with_invitations_are_unchanged(self):
+        box = self.section('team-captain', 'team-invitations-title')
+        self.assertIsNotNone(box.find('ul'))
+        self.assertIsNone(box.find('p', 'empty'))
+
+    def test_who_may_not_invite_reads_only_that_there_are_none(self):
+        # An admin without a team has no "Invite to team" on player pages.
+        html = build.invitations_block(revoke=True, invitations=[], team='Owlbears', can_invite=False)
+        self.assertEqual(parse(html).find('p', 'empty').text(), 'No pending invitations.')
 
     def test_the_record_component_says_so_anywhere(self):
         self.assertEqual(parse(build.record_block(0, 0, 0)).find('p', 'empty').text(), 'No official two-team match yet.')

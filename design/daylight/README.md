@@ -1307,3 +1307,34 @@ description in the Edit page's preview (`team-edit-empty`), and with it how the 
 | Players | Empty box 2.0, the sentence 4.4, no box while empty 1.4; all nine picked the sentence. An empty box looked broken to all of them; without a box there was no button for the first text. Seven wanted a shorter sentence with the next step. The user then dropped the button for an update by script (2026-10-28), so the note on top names the update and the sentence stays short. |
 | For the app | A Stimulus controller asks the preview route (the code that saves the text) after a pause in typing and shows the box; the reference's script only shows it. |
 | Agreed | By the user on 2026-10-28. |
+
+## Team: no pending invitation (2026-10-28)
+
+Agreed with the user on its own: the eighth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Empty" group. The
+"Pending invitations" box while nobody is invited (`team-new`).
+
+| Point | Decision |
+|---|---|
+| What | "No pending invitations. To invite a player without a team, open their page under Players and choose “Invite to team”." Players links to the player list. No empty list. |
+| Who may not invite | An admin without a team has no "Invite to team" on player pages, so they read only "No pending invitations." |
+| Not taken | The proposal's invite field in the box: a second way to invite, and a bare search field shows neither who is free nor whom you pick (similar callsigns). An info button that shows the sentence on hover, focus or tap: nobody would press it, and on phones it is fiddly. |
+| Players | Empty box 1.0, "No pending invitations." 3.1, the proposal's invite field 3.3, the sentence with where to invite 4.9, the info button 2.1; all nine picked the sentence. Eight wanted "without a team" in it. |
+| For the app | The fragment says it when the list is empty and the viewer may invite. The player page's button reads "Invite to Team" today; Daylight writes "Invite to team". Daylight's player page has no invite button yet. Three asked for the Players link to show only players without a team; the list has no such filter (a feature of its own). |
+| Agreed | By the user on 2026-10-28. |
+
+## Player: nothing filled in yet (2026-10-28)
+
+Agreed with the user on its own: the ninth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Empty" group. The page
+of a player without a team, time zone, description, or match (`player-new`: blinkfast, seen
+by another player).
+
+| Point | Decision |
+|---|---|
+| What | Team "no team" in grey, as in the player list. Timezone "not set". No Description row. Statistics and Recent matches as on a new team's page. The Rating box: "No rated match yet: blinkfast stands at the start rating of 1200." |
+| Players | The website's way ("(teamless)", rows without a value left out) 3.2, the proposal's way 3.8. Team: all nine for "no team" (same as the player list; "(teamless)" read like a placeholder). Time zone: eight for showing it, five of them with "not set" alone, as it tells whoever plans a match to ask; one for leaving it out. Rating box: all nine against the proposal's "the line begins with the second rated match" (which line, before any chart?). |
+| Generator | `page_player` builds any player now (`player=`); before it needed a team. The rating line's own empty sentence says "the team stands at …", so a player without a rated match has the sentence above instead. |
+| Later, each on its own | Seven want "Last seen" instead of "Last login" (it shows the last visit), five "Time zone" instead of "Timezone", two the "Joined" month on the page, one admin "1200 (start rating)". The captain looks for "Invite to team" here; Daylight's player page has no such button yet. |
+| For the app | The website writes "(teamless)" and leaves the time zone row out when it is not set. |
+| Agreed | By the user on 2026-10-28. |

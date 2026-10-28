@@ -1014,10 +1014,10 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None)
 </section>'''
 
 
-def player_rating_after() -> dict[int, int | None]:
+def player_rating_after(pl: dict | None = None) -> dict[int, int | None]:
     """The player's rating after each of their matches, replayed in played
     order from the start rating; None where the match is not rated."""
-    pl = d.PLAYER_PAGE
+    pl = d.PLAYER_PAGE if pl is None else pl
     rating, after = d.DEFAULT_RATING, {}
     for m in sorted((m for m in d.TEAM_HISTORY if m['id'] in pl['changes']), key=lambda m: (m['played'], m['id'])):
         change = pl['changes'][m['id']]
@@ -1027,13 +1027,19 @@ def player_rating_after() -> dict[int, int | None]:
     return after
 
 
-def player_matches_block(sort: str = 'no-desc') -> str:
+def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
     """A player's recent matches, from the data proposal, built like the team
     page's list: the matches with the player in the line-up, newest entry
     first, the team they played for, and their own rating change."""
-    pl = d.PLAYER_PAGE
+    pl = d.PLAYER_PAGE if pl is None else pl
     matches = [m for m in d.TEAM_HISTORY if m['id'] in pl['changes']]
-    after = player_rating_after()
+    if not matches:
+        # As the team page says it (the user, 2026-10-28).
+        return '''<section class="team-section player-matches" aria-labelledby="player-matches-title">
+  <header class="section-head"><h2 class="section-head__title" id="player-matches-title">Recent matches</h2></header>
+  <p class="empty">No matches yet. A match shows up here as soon as its result is recorded.</p>
+</section>'''
+    after = player_rating_after(pl)
     rows = ''
     for m in sorted_matches(sort, matches)[:TEAM_MATCHES_PER_PAGE]:
         change = pl['changes'][m['id']]
@@ -1064,13 +1070,13 @@ def player_matches_block(sort: str = 'no-desc') -> str:
 </section>'''
 
 
-def player_rating_block() -> str:
+def player_rating_block(pl: dict | None = None) -> str:
     """A player's rating: how it moves (docs/domain/matches.md, "Player
     rating"), then the rating line after each rated match in played order.
     No folded list of every match: "Recent matches" already shows each
     change (the user, after five players weighed in, 2026-10-25)."""
-    pl = d.PLAYER_PAGE
-    after = player_rating_after()
+    pl = d.PLAYER_PAGE if pl is None else pl
+    after = player_rating_after(pl)
     steps = []
     for m in sorted((m for m in d.TEAM_HISTORY if after.get(m['id'])), key=lambda m: (m['played'], m['id'])):
         t = parse_iso(m['played'])
@@ -1079,7 +1085,8 @@ def player_rating_block() -> str:
   <header class="section-head"><h2 class="section-head__title" id="player-rating-title">Rating</h2></header>
   <p class="section-lede">A player’s rating moves only in rated matches with them in the line-up, against the other side’s average player rating. It starts at {d.DEFAULT_RATING}, like a team’s.</p>
   <div class="team-panel team-rating">
-    {rating_line_block(d.DEFAULT_RATING, steps, "rline-player", line_tips(d.TEAM_HISTORY, lambda m: pl['changes'].get(m['id']), lambda m: after[m['id']], pl['team']))}
+    {rating_line_block(d.DEFAULT_RATING, steps, "rline-player", line_tips(d.TEAM_HISTORY, lambda m: pl['changes'].get(m['id']), lambda m: after[m['id']], pl['team'])) if steps else
+     f'<p class="empty">No rated match yet: {e(pl["name"])} stands at the start rating of {d.DEFAULT_RATING}.</p>'}
   </div>
 </section>'''
 
@@ -1197,16 +1204,27 @@ def opponents_block(team: str | None = None, matches: list[dict] | None = None) 
 </section>'''
 
 
-def invitations_block(revoke: bool = False, invitations: list | None = None, team: str | None = None) -> str:
+def invitations_block(revoke: bool = False, invitations: list | None = None, team: str | None = None,
+                      can_invite: bool = True) -> str:
     """The pending invitations (_invitations.html.twig): who, invited by whom
-    and when, and when it expires; the captain and admins may revoke."""
+    and when, and when it expires; the captain and admins may revoke. With
+    none, a sentence says so and, to those who may invite, where to do it
+    (all nine players and admins chose so; the user, 2026-10-28)."""
+    invitations = d.TEAM_INVITATIONS if invitations is None else invitations
+    if not invitations:
+        way = (' To invite a player without a team, open their page under <a href="players.html">Players</a>'
+               ' and choose “Invite to team”.') if can_invite else ''
+        return f'''<section aria-labelledby="team-invitations-title">
+    <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
+    <div class="team-panel"><p class="empty">No pending invitations.{way}</p></div>
+  </section>'''
     def button(player: str) -> str:
         return (f'<form method="post" action="#revoke"><button type="submit" class="btn btn--secondary btn--small" '
                 f'aria-label="Revoke the invitation to {e(player)}">Revoke</button></form>') if revoke else ''
     items = ''.join(f'''<li class="person invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
   <span class="person__name"><a href="#u">{e(player)}</a></span>
   <span class="person__also">invited by {e(inviter)} {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
-</li>''' for player, inviter, sent, expires in (d.TEAM_INVITATIONS if invitations is None else invitations))
+</li>''' for player, inviter, sent, expires in invitations)
     return f'''<section aria-labelledby="team-invitations-title">
     <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
     <div class="team-panel"><ul class="people invitations" aria-label="Pending invitations to {e(team or d.YOUR_TEAM["team"])}">{items}</ul></div>
@@ -1618,21 +1636,30 @@ PLAYER_VIEWERS = {
 }
 
 
-def page_player(s, *, filename: str = 'player.html', viewer: str = 'other'):
+def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', player: dict | None = None):
     """A player's page: the head in a card with the facts, as on the website
     (templates/pages/user/show.html.twig), plus the local time and the last
     login from the data proposal; below it the statistics, the recent
-    matches, and the rating. Seen by Løkke, or by the player themself."""
+    matches, and the rating. Seen by Løkke, or by the player themself. Any
+    player: without a team "no team" as in the player list, without a time
+    zone "not set", without a description no row (the user, 2026-10-28)."""
     v = PLAYER_VIEWERS[viewer]
     actions = ''.join(
         f'<a class="btn btn--{kind}" href="{href}">{icon("trash-2", "btn__icon") if kind == "danger" else ""}'
         f'{f"<span>{label}</span>" if kind == "danger" else label}</a>' for kind, label, href in v['actions'])
     you = ' <span class="you-tag">You</span>' if v['you'] else ''
-    pl = d.PLAYER_PAGE
-    name, code = pl['name'], pl['country']
+    pl = d.PLAYER_PAGE if player is None else player
+    name, code, team = pl['name'], pl['country'], pl['team']
     country = d.COUNTRIES[code]
-    team = next(p[1] for p in d.PLAYERS if p[0] == name)
-    login, rating = next((r[3], r[2]) for r in d.TEAM_ROSTER if r[0] == name)
+    member = next((r for r in d.TEAM_ROSTER if r[0] == name), None)
+    login = member[3] if member else d.PLAYER_SEEN[name]
+    rating = d.PLAYER_RATINGS[name]
+    team_cell = f'<a href="team.html">{e(team)}</a>' if team else '<span class="no-value">no team</span>'
+    zone = (f'<div class="datalist__item"><dt>Timezone</dt><dd>{e(pl["timezone"])} <span class="muted">· '
+            f'{local_time(pl["timezone"])} for them now</span></dd></div>') if pl['timezone'] else (
+        '<div class="datalist__item"><dt>Timezone</dt><dd><span class="no-value">not set</span></dd></div>')
+    about = (f'<div class="datalist__item"><dt>Description</dt><dd class="pre-wrap">{e(pl["description"])}</dd></div>'
+             if pl['description'] else '')
     # Private: in a box of its own that says so (and can load apart from the page).
     admin_comments = f'''<section class="admin-note" aria-labelledby="player-admin-title">
   <header class="section-head"><h2 class="section-head__title" id="player-admin-title">Admin comments</h2></header>
@@ -1648,14 +1675,14 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other'):
   </header>
   <div class="card__body">
     <dl class="datalist">
-      <div class="datalist__item"><dt>Team</dt><dd><a href="team.html">{e(team)}</a></dd></div>
+      <div class="datalist__item"><dt>Team</dt><dd>{team_cell}</dd></div>
       <div class="datalist__item"><dt>Rating</dt><dd>{rating_with_rank(rating)}</dd></div>
       <div class="datalist__item"><dt>Activity (last 45 days)</dt><dd class="num">{pl["activity"]:.2f}</dd></div>
       <div class="datalist__item"><dt>Matches played</dt><dd>{pl["matches"]}</dd></div>
       <div class="datalist__item"><dt>Country</dt><dd>{e(country)}</dd></div>
-      <div class="datalist__item"><dt>Timezone</dt><dd>{e(pl["timezone"])} <span class="muted">· {local_time(pl["timezone"])} for them now</span></dd></div>
+      {zone}
       <div class="datalist__item"><dt>Last login</dt><dd>{ago(login)}</dd></div>
-      <div class="datalist__item"><dt>Description</dt><dd class="pre-wrap">{e(pl["description"])}</dd></div>
+      {about}
     </dl>
   </div>
 </div>
@@ -1663,9 +1690,13 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other'):
   <header class="section-head"><h2 class="section-head__title" id="player-stats-title">Statistics</h2></header>
   <div class="team-stats">{record_block(pl["won"], pl["drawn"], pl["lost"], pl["not_counted"])}</div>
 </section>
-{player_matches_block()}
-{player_rating_block()}'''
+{player_matches_block(pl=pl)}
+{player_rating_block(pl)}'''
     return page(s, filename, name, body, active='players', persona=v['persona'])
+
+
+def page_player_new(s):
+    return page_player(s, filename='player-new.html', player=d.PLAYER_NEW)
 
 
 def page_player_self(s):
@@ -2535,9 +2566,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
