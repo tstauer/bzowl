@@ -1430,3 +1430,20 @@ buttons in a page head (team, player) depend on who you are, so they load after 
 | Later | Buttons can appear under a thumb, so "Deactivate" and "Leave" must always ask first (six asked); "Deactivate" does (`team-deactivate`), Daylight's "Leave Team" leads nowhere yet. On phones the captain's "Deactivate" wraps to a second row and keeps the gap meant for the first row, so it looks indented (an admin). |
 | For the app | The team page's actions frame shows "Loading your options…" today; it should show nothing. |
 | Agreed | By the user on 2026-10-29. |
+
+## Header account: before the check (2026-10-29)
+
+Agreed with the user point by point: the fourth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Loading" group. The
+account in the header before the browser knows who you are; the cached page cannot carry it.
+
+| Point | Decision |
+|---|---|
+| What | The browser remembers your name from the last visit and shows it with the inbox at once (`home-account-remembered`); the unread count follows the check, about a second later (`home`). If the check finds you logged out, the corner turns to "Login" quietly. |
+| Nothing remembered | "Login", as for a visitor (`team-visitor`): with nothing remembered it is almost always a visitor, and it is the same as without JavaScript. |
+| Logging out | Forgets the remembered name in this browser at once, so the next person at a shared computer never sees it (all nine asked). |
+| Not taken | "Login" for everybody until the check (the proposal): logged-in players read it as logged out and tap it. An empty place: never wrong, but empty on every page. A remembered unread count: a stale orange "2" sends you looking for read messages (the user, after two of the nine). |
+| Players | "Login" until known 2.0, an empty place 3.4, remembered 4.0; seven picked remembering, two the empty place. |
+| Later | On phones the account link shows only the picture letter, so it has no name for screen readers (the screen reader user; the known axe "link-name" finding). |
+| For the app | The header is rendered per viewer today; for caching it must come from the browser: remember the name (not the count) on this device, check, and clear it on logout. |
+| Agreed | By the user on 2026-10-29. |

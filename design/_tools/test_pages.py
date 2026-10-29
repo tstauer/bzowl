@@ -2830,6 +2830,34 @@ class PageHeadLoadingTest(unittest.TestCase):
         self.assertEqual(head.find('h1').text(), load('team-captain').find('header', 'team-head').find('h1').text())
 
 
+class HomeAccountRememberedTest(unittest.TestCase):
+    """The header before the check answers who you are (home-account-
+    remembered): the browser shows the name it remembered from the last
+    visit at once, the unread count only after the check; seven of nine
+    chose remembering, the user the name alone (2026-10-29)."""
+
+    def header(self, name: str = 'home-account-remembered') -> Node:
+        return load(name).find('header', 'site-header')
+
+    def test_the_remembered_name_shows_at_once(self):
+        self.assertEqual(self.header().find(cls='account__name').text(), 'player')
+
+    def test_no_unread_count_before_the_check(self):
+        inbox = self.header().find('a', 'account__inbox')
+        self.assertEqual(inbox.attrs['aria-label'], 'Messages')
+        self.assertIsNone(inbox.find(cls='account__count'))
+
+    def test_after_the_check_the_count_shows(self):
+        self.assertEqual(self.header('home').find(cls='account__count').text(), '2')
+
+    def test_with_nothing_remembered_it_is_login(self):
+        # Almost always a visitor; the same as without JavaScript.
+        self.assertIsNotNone(self.header('team-visitor').find('a', 'account__login'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/home-account-remembered.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class HomeLoadingTest(unittest.TestCase):
     """"Your team" on the home page before it arrives (home-loading): the box
     with a spinner and "Loading your team…", as "Online now"; eight of nine
