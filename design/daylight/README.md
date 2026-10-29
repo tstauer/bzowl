@@ -1338,3 +1338,18 @@ by another player).
 | Later, each on its own | Seven want "Last seen" instead of "Last login" (it shows the last visit), five "Time zone" instead of "Timezone", two the "Joined" month on the page, one admin "1200 (start rating)". The captain looks for "Invite to team" here; Daylight's player page has no such button yet. |
 | For the app | The website writes "(teamless)" and leaves the time zone row out when it is not set. |
 | Agreed | By the user on 2026-10-28. |
+
+## Messages: nothing unread (2026-10-29)
+
+Agreed with the user on its own: the tenth and last state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Empty" group. The inbox
+when every message is read (`messages-all-read`).
+
+| Point | Decision |
+|---|---|
+| What | No number at the envelope in the header (screen readers hear "Messages") and none on the Inbox tab; no sentence above the list. From one unread message on, both show the number as before. |
+| Not taken | An orange "0" (a false alarm on every page) and the proposal's "0 of 4 messages unread." above the list (it says what the list already shows). |
+| Players | Badge with 0: 1.1, the proposal's sentence 2.7, no number anywhere 4.9; all nine picked no number, as mail and chat apps do. |
+| Generator | The header and the Inbox tab count the unread messages of the inbox; before, both said 2 on every page. |
+| For the app | The website's Inbox badge already shows only from one unread message on; its header envelope has no number at all yet. |
+| Agreed | By the user on 2026-10-29. |

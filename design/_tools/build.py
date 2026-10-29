@@ -173,7 +173,12 @@ def more_panel(persona: str | None) -> str:
       </div>'''
 
 
-def header(active: str | None, persona: str | None, unread: int = 2) -> str:
+def unread_count(inbox: list | None = None) -> int:
+    return sum(1 for m in (d.INBOX if inbox is None else inbox) if m[4])
+
+
+def header(active: str | None, persona: str | None, unread: int | None = None) -> str:
+    unread = unread_count() if unread is None else unread
     items = []
     nav = NAV
     if 'priority_nav' in FEAT:
@@ -193,9 +198,12 @@ def header(active: str | None, persona: str | None, unread: int = 2) -> str:
             f'{nav_icon("more", "ellipsis")}<span class="site-nav__label">More</span></button></li>')
         panel = more_panel(persona)
     if persona:
+        # No number while nothing is unread, as mail apps do (all nine chose so, 2026-10-29).
+        count = (f'<span class="account__count" aria-hidden="true">{unread}</span>') if unread else ''
+        label = f'Messages, {unread} unread' if unread else 'Messages'
         account = (
-            f'<a class="account__inbox" href="messages.html" aria-label="Messages, {unread} unread">'
-            f'{icon("mail", "account__icon")}<span class="account__count" aria-hidden="true">{unread}</span></a>'
+            f'<a class="account__inbox" href="messages.html" aria-label="{label}">'
+            f'{icon("mail", "account__icon")}{count}</a>'
             f'<a class="account__user" href="#profile">{avatar(persona)}<span class="account__name">{e(persona)}</span></a>'
         )
     else:
@@ -256,7 +264,7 @@ def footer(persona: str | None, system: dict) -> str:
 
 
 def page(system: dict, filename: str, title: str, body: str, *, active: str | None = None,
-         persona: str | None = None, page_class: str = '') -> tuple[str, str]:
+         persona: str | None = None, page_class: str = '', unread: int | None = None) -> tuple[str, str]:
     doc = f'''<!DOCTYPE html>
 <html lang="en" data-theme="{system.get("theme_attr", system["id"])}" data-variant="{system["id"]}">
 <head>
@@ -270,7 +278,7 @@ def page(system: dict, filename: str, title: str, body: str, *, active: str | No
 <script src="../js/description-preview.js" defer></script>
 </head>
 <body class="page page--{page_class or filename.removesuffix(".html")}">
-{header(active, persona)}
+{header(active, persona, unread)}
 <main id="main" class="site-main" tabindex="-1">
 {body}
 </main>
@@ -2191,7 +2199,11 @@ def page_match_create(s):
     return page(s, 'match-create.html', 'Enter a match result', body, active='matches', persona='referee')
 
 
-def page_messages(s):
+def page_messages(s, *, filename: str = 'messages.html', inbox: list | None = None):
+    """The inbox; the Inbox tab counts the unread messages, and says nothing
+    while every message is read (the user, 2026-10-29)."""
+    inbox = d.INBOX if inbox is None else inbox
+    unread_n = unread_count(inbox)
     items = ''.join(f'''<li class="message-item{" is-unread" if unread else ""}">
   <a class="message-item__link" href="message.html">
     {avatar_with_picture(frm)}
@@ -2201,15 +2213,21 @@ def page_messages(s):
       <span class="message-item__snippet">{e(snip)}</span>
     </span>
   </a>
-</li>''' for frm, subj, snip, when, unread, team in d.INBOX)
+</li>''' for frm, subj, snip, when, unread, team in inbox)
+    count = f' <span class="count">{unread_n}<span class="visually-hidden"> unread</span></span>' if unread_n else ''
     body = f'''
 {page_head("Messages", actions='<a class="btn btn--primary" href="message-compose.html">New message</a>')}
 <nav class="folder-tabs" aria-label="Folders">
-  <a class="folder-tab" href="messages.html" aria-current="page">{icon("inbox", "folder-tab__icon")}Inbox <span class="count">2<span class="visually-hidden"> unread</span></span></a>
+  <a class="folder-tab" href="messages.html" aria-current="page">{icon("inbox", "folder-tab__icon")}Inbox{count}</a>
   <a class="folder-tab" href="#sent">{icon("send", "folder-tab__icon")}Sent</a>
 </nav>
 <ul class="message-list">{items}</ul>'''
-    return page(s, 'messages.html', 'Messages', body, active=None, persona='player')
+    return page(s, filename, 'Messages', body, active=None, persona='player', unread=unread_n)
+
+
+def page_messages_all_read(s):
+    read = [(f, subj, snip, when, False, team) for f, subj, snip, when, _, team in d.INBOX]
+    return page_messages(s, filename='messages-all-read.html', inbox=read)
 
 
 def page_message(s):
@@ -2566,11 +2584,11 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
-    'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox',
+    'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',

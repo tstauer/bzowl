@@ -2142,6 +2142,43 @@ class MessagesListTest(unittest.TestCase):
                 self.assertEqual(img.attrs['src'] if img else None, pic and f'../img/demo/{pic}')
 
 
+class MessagesAllReadTest(unittest.TestCase):
+    """The inbox when every message is read (messages-all-read): no number in
+    the header or on the Inbox tab, and no sentence; all nine players and
+    admins chose so (the user, 2026-10-29)."""
+
+    def page(self, name: str = 'messages-all-read') -> Node:
+        return load(name)
+
+    def test_the_header_shows_messages_without_a_number(self):
+        inbox = self.page().find('a', 'account__inbox')
+        self.assertEqual(inbox.attrs['aria-label'], 'Messages')
+        self.assertIsNone(inbox.find(cls='account__count'))
+
+    def test_the_inbox_tab_has_no_number(self):
+        tab = self.page().find('a', 'folder-tab')
+        self.assertEqual(tab.text(), 'Inbox')
+        self.assertIsNone(tab.find(cls='count'))
+
+    def test_every_message_is_listed_as_read(self):
+        items = self.page().find('ul', 'message-list').find_all('li', 'message-item')
+        self.assertEqual(len(items), len(build.d.INBOX))
+        self.assertEqual([i for i in items if 'is-unread' in i.classes], [])
+
+    def test_no_sentence_says_so(self):
+        self.assertNotIn('unread', self.page().find('main').text().lower())
+
+    def test_with_unread_messages_the_numbers_stay(self):
+        page = self.page('messages')
+        inbox = page.find('a', 'account__inbox')
+        self.assertEqual((inbox.attrs['aria-label'], inbox.find(cls='account__count').text()), ('Messages, 2 unread', '2'))
+        count = page.find('a', 'folder-tab').find(cls='count')
+        self.assertEqual((count.children[0], count.find(cls='visually-hidden').text()), ('2', 'unread'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/messages-all-read.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 
 class MatchPageTest(unittest.TestCase):
     """A match's page (match): head, result as one row per team by place,
