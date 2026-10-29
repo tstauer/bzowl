@@ -186,6 +186,29 @@ The `MessageVoter` deliberately does **not** use `AdminVoterTrait`. Admins
 cannot read other users' private messages. Access is restricted to the message
 sender and recipients only.
 
+## CSRF Protection
+
+Every form that changes something is checked against cross-site request
+forgery with Symfony's stateless tokens (`config/packages/csrf.yaml`): the
+server checks that the post comes from this site. Posts that are not forms
+have their own checks: the presence ping (`src/Controller/PresenceController.php`)
+and the match API below `/api/` (a token per game server).
+
+- Form types in `src/Form/Type/` do this on their own, with the token id `submit`.
+- A hand-written `<form method="post">` needs two parts:
+  - In the template: `<input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">`.
+    The `data-controller` loads `assets/controllers/csrf_protection_controller.js`,
+    which adds a cookie to the post and, when Turbo sends it, a header (checked
+    because of `check_header` in `config/packages/ux_turbo.yaml`). Once one form
+    in the session sent them, Symfony refuses every later post without them.
+  - On the action: `#[IsCsrfTokenValid('submit')]`.
+- A refused token answers 403 (`src/Subscriber/InvalidCsrfTokenSubscriber.php`).
+  Symfony's own answer would send a logged-in player to the external login.
+- In a page test, a post from another website carries the header
+  `HTTP_SEC_FETCH_SITE: cross-site`. A foreign `Origin` alone is not enough,
+  because the test client adds a `Referer` from this site. Example:
+  `tests/Application/TeamInvitationActionPageTest.php`.
+
 ## Content Security Policy
 
 Nelmio Security Bundle enforces a strict CSP. Key constraints:
@@ -208,6 +231,7 @@ This is configured in `config/packages/nelmio_security.yaml`.
 | API service            | `src/Integration/BZFlag/Bzbb/BzbbApiService.php`                 |
 | Permission enum        | `src/Enum/PermissionEnum.php`                                     |
 | Security config        | `config/packages/security.yaml`                                   |
+| CSRF                   | `config/packages/csrf.yaml`, `config/packages/ux_turbo.yaml`, `src/Subscriber/InvalidCsrfTokenSubscriber.php` |
 | Group/perm bindings    | `config/services.yaml` (`$groupConfiguration`, `$anonPermissions`)|
 | All voters             | `src/Security/*.php`                                              |
 

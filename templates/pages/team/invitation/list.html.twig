@@ -39,11 +39,11 @@
                                 <td>
                                     <div class="flex gap-2">
                                         <form method="post" action="{{ path('app_team_invitation_accept', {id: invitation.id}) }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('accept' ~ invitation.id) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                                             <button type="submit" class="btn btn--primary btn--small">{{ 'common.action.accept'|trans }}</button>
                                         </form>
                                         <form method="post" action="{{ path('app_team_invitation_decline', {id: invitation.id}) }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('decline' ~ invitation.id) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                                             <button type="submit" class="btn btn--secondary btn--small">{{ 'common.action.decline'|trans }}</button>
                                         </form>
                                     </div>
@@ -89,7 +89,7 @@
                                 <td>{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
                                 <td>
                                     <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('revoke' ~ invitation.id) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                                         <button type="submit" class="btn btn--danger btn--small">{{ 'common.action.revoke'|trans }}</button>
                                     </form>
                                 </td>

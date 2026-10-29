@@ -375,6 +375,11 @@ read-only under `web/` during the transition.
   ratings are derived from match history).
 
 ### Security
+- The buttons that accept, decline, and revoke a team invitation, and "Invite to Team",
+  now check that the post comes from this site, like every other form. Before, the
+  token they sent was never checked; only the browser's rule for the session cookie
+  (SameSite=Lax) kept most other websites out. A refused post answers 403 instead of
+  leading to the login.
 - Sessions are established only via BZBB; no tokens, no JWT, no API surface.
 - Admins explicitly cannot read other users' private messages
   (`src/Security/MessageVoter.php`).

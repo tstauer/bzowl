@@ -24,7 +24,7 @@
                 <div class="page-actions">
                     {% if canInvite %}
                         <form method="post" action="{{ path('app_user_invite', {id: user.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('invite' ~ user.id) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                             <button type="submit" class="btn btn--primary">{{ 'team.action.invite'|trans }}</button>
                         </form>
                     {% endif %}

@@ -22,6 +22,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class UserController extends AbstractController
@@ -143,6 +144,8 @@ final class UserController extends AbstractController
 
     #[Route('/users/{id}/invite', name: 'app_user_invite', methods: ['POST'])]
     #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    // The stateless token id that every form uses (config/packages/csrf.yaml).
+    #[IsCsrfTokenValid('submit')]
     public function invite(
         UserEntity $invitedUser,
         MessageBusInterface $messageBus,
