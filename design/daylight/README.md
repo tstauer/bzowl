@@ -1503,3 +1503,20 @@ team" on the home page when it could not load (`home-failed`).
 | Later | The screen reader user asked to name the button "Try again to load your team", to tell it from Online now's in the list of buttons; not decided, as for "Online now". A player without a team must get the no-team sentence, never this error (three; that state is still open). |
 | For the app | The frame's error today is an amber box with "Your team's page has the same numbers." and "Try again"; it should be this line, with the team page link only when the team is known. |
 | Agreed | By the user on 2026-10-29. |
+
+## Page head buttons: when they could not load (2026-10-29)
+
+Agreed with the user point by point: the third state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. The captain's
+team page when the head buttons could not load (`team-actions-failed`).
+
+| Point | Decision |
+|---|---|
+| What | In the buttons' place, the quiet line of the failed boxes: "Could not load what you can do here." with "Try again". No box, no colour, no icon. Only for logged-in viewers: a visitor loads no buttons, so never sees it. |
+| Why not nothing | While they load the head shows nothing ("Page head buttons: while they load"); after a failure, nothing would let a captain read a missing Edit as lost rights, and the admins would hear about it. |
+| Try again, screen readers | As "Online now": only the button loads again; nothing is announced. |
+| Players | Nothing 1.8, the line 4.4; all nine picked the line. All nine found "options" vague ("sounds like settings"). Then, between "what you can do here" and "your actions": 4.2 against 2.9, all nine for the first; six read "your actions" as a history of what you did. On phones "Try again" moves to a second row, which all called a small price. |
+| Not taken | "Could not load your buttons." (four, two more as their second choice): the user took "what you can do here". "Your actions" (2.9). Aligning the line with the team name on phones (two): the loaded buttons start at the left edge too. |
+| Later | Where focus goes after "Try again": the line goes, and while the buttons load the head shows nothing; not decided. The screen reader user asked to name the button "Try again to load what you can do"; not decided, as for the boxes. |
+| For the app | The actions frame's error today is an amber box with "Could not load your options. The page itself is complete."; it should be this line. Edit and Leave keep working at their own addresses, and the server checks rights anyway (an admin). |
+| Agreed | By the user on 2026-10-29. |
