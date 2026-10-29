@@ -1943,14 +1943,23 @@ def online_chips(names, viewer: str, *, where: bool = False) -> str:
 
 
 def online_box(viewer: str | None, *, servers: list | None = None, on_site: set | None = None,
-               loading: bool = False) -> str:
+               loading: bool = False, failed: bool = False) -> str:
     """Who is online, each player once: the game servers first, each with its
     address and its players, then "Only on this website" (seven players chose
     it, the user, 2026-10-26). When nobody is online, a sentence says so, the
     dot turns grey and the website is one line like an empty server (nine
     people chose so, the user, 2026-10-27). Loading: before the list
     arrives, a spinner and "Loading who is online…", the dot grey; the
-    spinner stops on an error and is gone with reduced motion (2026-10-29)."""
+    spinner stops on an error and is gone with reduced motion (2026-10-29).
+    Failed: one quiet grey line with "Try again", the Server tracker link
+    where the loaded box has it; not announced, and only the button loads
+    again (seven of nine chose the quiet line, the user, 2026-10-29)."""
+    if failed:
+        return '''<section class="online" id="servers" aria-labelledby="online-title">
+  <h2 class="online__title section-title" id="online-title"><span class="live-dot live-dot--off" aria-hidden="true"></span>Online now</h2>
+  <p class="failed-line">Could not load who is online. <button class="btn btn--secondary btn--small" type="button">Try again</button></p>
+  <p class="online__note"><a href="#servers-all">Server tracker</a></p>
+</section>'''
     if loading:
         return '''<section class="online" id="servers" aria-labelledby="online-title">
   <h2 class="online__title section-title" id="online-title"><span class="live-dot live-dot--off" aria-hidden="true"></span>Online now</h2>
@@ -1996,7 +2005,7 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
 
 
 def page_players(s, *, filename: str = 'players.html', nobody: bool = False, only_you: bool = False,
-                 loading: bool = False):
+                 loading: bool = False, failed: bool = False):
     """The player list with "Online now". nobody: the page as a visitor sees
     it when nobody is online, everyone last seen an hour earlier; only_you:
     the signed-in player alone online, everyone else an hour earlier."""
@@ -2015,7 +2024,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
 </tr>''' for n, t, c, j, *_ in d.PLAYERS)
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
-{online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, loading=loading)}
+{online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, loading=loading, failed=failed)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>
   <div class="table-wrap">
@@ -2043,6 +2052,10 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
 
 def page_players_loading(s):
     return page_players(s, filename='players-loading.html', loading=True)
+
+
+def page_players_failed(s):
+    return page_players(s, filename='players-failed.html', failed=True)
 
 
 def page_players_nobody_online(s):
@@ -2707,9 +2720,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',

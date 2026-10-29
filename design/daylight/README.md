@@ -1468,3 +1468,21 @@ on "Played", before the sorted list (`team-sorted`) arrives.
 | Later | If sorting takes more than about two seconds, say "Sorting…" once (the screen reader user). The example data hardly changes order when sorted; a late entry should visibly move (six noticed). "sort by number to see what was entered last" may read better as "Tap No. to see what was entered last." (two). Double clicks across the app, at least on deleting: a task of its own (the user). |
 | For the app | The team page's Turbo frame changes the arrow only when the new list arrives and shows nothing meanwhile; the tapped link is replaced with the frame. It needs: heading, `aria-sort` and line at the tap, the spinner, the double-tap rule, focus back on the tapped heading, then the status line. |
 | Agreed | By the user on 2026-10-29. |
+
+## Online now: when it could not load (2026-10-29)
+
+Agreed with the user point by point: the first state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. "Online
+now" when its list could not load (server error or timeout; `players-failed`).
+
+| Point | Decision |
+|---|---|
+| What | The heading with the grey dot, then one quiet grey line, "Could not load who is online.", with a "Try again" button, and "Server tracker" under it where the loaded box has it (without "Updated … ago"). No box, no colour, no icon. The spinner has stopped, so nothing shows progress after loading gave up (the user). |
+| Try again | The line turns back into the loading line (spinner and "Loading who is online…", with reduced motion the text alone), then the list or this line again. As the button goes, focus moves to the "Online now" heading. Where the button wraps (phones) it starts at the line's edge. |
+| No retry by itself | Only "Try again" loads again, so an automatic retry and a press never race (the user). |
+| Screen readers | Not announced, as the arrival is not (the screen reader user); the line is read when reached. |
+| Players | Red box (the proposal) 2.2, amber box 3.3, quiet line 4.1; seven picked the line, two (the captain, the colour-blind player) the amber box. Red read as "the site is broken" over a side box; red stands for errors and delete, amber for real warnings such as a late entry. All nine found "Results, tables and messages on this page still work" wrong on the players page; the user kept the first sentence alone. Four asked for the Server tracker link. |
+| Not taken | A grey icon in the spinner's place, for the two who find a plain line easy to take for an empty list or to scroll past (the user kept the line plain). Retrying quietly by itself, which all nine asked for: it races with "Try again". |
+| Later | The screen reader user asked to name the button "Try again to load who is online" for the list of buttons; not decided. |
+| For the app | "Online now" is rendered with the page today, so it has no failed state yet; once it loads in the browser (caching), it needs this line, "Try again" back to the loading line, and focus on the heading. |
+| Agreed | By the user on 2026-10-29. |

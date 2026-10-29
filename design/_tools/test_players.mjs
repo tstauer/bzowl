@@ -130,3 +130,23 @@ test('home-loading: with reduced motion "Your team" has no spinner either', asyn
     assert.equal(await page.locator('.home-your-team .loading-line').isVisible(), true);
     assert.equal(await page.locator('.home-your-team .spinner').isVisible(), false);
 });
+
+// "Online now" when it could not load (the user, 2026-10-29): one quiet
+// line with "Try again". Where the button wraps (phones) it starts at the
+// line's edge, not indented.
+for (const width of [1280, 375, 320]) {
+    test(`players-failed (${width} px): "Try again" sits beside the words or starts the next row at their edge`, async () => {
+        const context = await browser.newContext({ viewport: { width, height: 800 } });
+        const page = await context.newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/players-failed.html`, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        const { line, button } = await page.evaluate(() => {
+            const p = document.querySelector('.failed-line');
+            const r = (el) => el.getBoundingClientRect().toJSON();
+            return { line: r(p), button: r(p.querySelector('button')) };
+        });
+        const wrapped = button.top > line.top + 4;
+        if (wrapped) assert.ok(Math.abs(button.left - line.left) < 1, `indented by ${button.left - line.left} px`);
+        assert.ok(button.right <= line.right + 0.5, 'the button sticks out of the line');
+    });
+}

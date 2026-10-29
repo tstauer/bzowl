@@ -2875,6 +2875,55 @@ class PlayersLoadingTest(unittest.TestCase):
         self.assertIn('href="pages/players-loading.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PlayersFailedTest(unittest.TestCase):
+    """"Online now" when its list could not load (players-failed): a quiet
+    grey line with "Try again", the Server tracker link under it; the spinner
+    has stopped and nothing is announced. Seven of nine chose the quiet line;
+    the user kept its first sentence and left retrying to the button
+    (2026-10-29)."""
+
+    def box(self) -> Node:
+        return by_id(load('players-failed'), 'servers')
+
+    def test_the_heading_stays_with_a_grey_dot(self):
+        title = self.box().find('h2')
+        self.assertEqual(title.text(), 'Online now')
+        self.assertIn('live-dot--off', title.find(cls='live-dot').classes)
+
+    def test_the_spinner_has_stopped(self):
+        self.assertEqual(self.box().find_all(cls='spinner'), [])
+        self.assertEqual(self.box().find_all(cls='loading-line'), [])
+
+    def test_one_quiet_line_says_it_and_offers_to_try_again(self):
+        line = self.box().find('p', 'failed-line')
+        self.assertEqual(line.text(), 'Could not load who is online. Try again')
+        button = line.find('button')
+        self.assertEqual(button.attrs.get('type'), 'button')
+        self.assertEqual(button.text(), 'Try again')
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.box().find_all(cls='alert'), [])
+        self.assertEqual(self.box().find_all('svg'), [])
+
+    def test_the_server_tracker_stays_where_the_loaded_box_has_it(self):
+        note = self.box().find('p', 'online__note')
+        self.assertEqual(note.text(), 'Server tracker')
+        self.assertEqual(note.find('a').attrs.get('href'), '#servers-all')
+
+    def test_nothing_is_announced(self):
+        for node in [self.box(), *self.box().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_rest_is_the_players_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('players-failed'), heads('players'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PageHeadLoadingTest(unittest.TestCase):
     """The buttons in a page head depend on who you are and load after the
     page: until then the head shows none and no loading line, as a visitor

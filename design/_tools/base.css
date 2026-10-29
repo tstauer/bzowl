@@ -453,7 +453,9 @@ legend { padding: 0; }
            border: 2.5px solid; border-radius: 50%; animation: spinner-turn 0.9s linear infinite; }
 @keyframes spinner-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { display: none; } }
-.loading-line { margin: 0; }
+.loading-line, .failed-line { margin: 0; }
+/* A gap, not a margin: where "Try again" wraps it starts at the edge. */
+.failed-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; }
 
 /* ---- Pagination ------------------------------------------------------- */
 
