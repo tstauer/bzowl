@@ -120,12 +120,15 @@ async function sorting(name, options) {
     return page;
 }
 
+// The spinner is measured standing still: turned, its box grows with the angle.
 const head = (page) => page.evaluate(() => {
     const th = document.querySelector('.matches-table th.col-played');
+    const spinner = th.querySelector('.spinner');
+    const turning = spinner ? getComputedStyle(spinner).animationName : null;
+    if (spinner) spinner.getAnimations().forEach((a) => a.cancel());
     const box = (el) => (el ? el.getBoundingClientRect() : null);
-    return { row: box(th.parentElement).height, link: box(th.querySelector('.sort')), arrow: box(th.querySelector('.sort__icon')), spinner: box(th.querySelector('.spinner')),
-             turning: th.querySelector('.spinner') ? getComputedStyle(th.querySelector('.spinner')).animationName : null,
-             sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+    return { row: box(th.parentElement).height, link: box(th.querySelector('.sort')), arrow: box(th.querySelector('.sort__icon')), spinner: box(spinner),
+             turning, sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth };
 });
 
 for (const [kind, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 375, height: 812 } }]]) {
