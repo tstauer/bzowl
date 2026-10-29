@@ -1486,3 +1486,20 @@ now" when its list could not load (server error or timeout; `players-failed`).
 | Later | The screen reader user asked to name the button "Try again to load who is online" for the list of buttons; not decided. |
 | For the app | "Online now" is rendered with the page today, so it has no failed state yet; once it loads in the browser (caching), it needs this line, "Try again" back to the loading line, and focus on the heading. |
 | Agreed | By the user on 2026-10-29. |
+
+## Your team: when it could not load (2026-10-29)
+
+Agreed with the user on its own: the second state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. "Your
+team" on the home page when it could not load (`home-failed`).
+
+| Point | Decision |
+|---|---|
+| What | The quiet line of "Online now": "Could not load your team." with "Try again", then the loaded box's own link, "Treutel-Olson: team page". No box, no colour, no icon; the spinner has stopped. "Latest results" marks no row as "Your team", as while it loads. |
+| Without a known team | If the browser does not know your team either, the line alone: never an empty or guessed link (seven asked). |
+| Try again, screen readers | As "Online now": only the button loads again, it brings back the loading line and moves focus to the heading; nothing is announced. |
+| Players | The line alone 3.0, with the link 4.4, the proposal's "Your team's page has the same numbers" 3.8; five picked the link, four the proposal's sentence with the team's name. All nine wanted the same quiet look as "Online now": a louder one would alarm about your own team, and the named link is difference enough. The line alone is a dead end; the name shows the site still knows you. |
+| Not taken | "Open Treutel-Olson's page" (two; five found "Treutel-Olson: team page" reads like a label): the loaded box ends with the same link, so both say the same. The proposal's sentence with the name (four). A note that "Latest results" marks no row (the colour-blind player; the screen reader user and the referee found none needed). |
+| Later | The screen reader user asked to name the button "Try again to load your team", to tell it from Online now's in the list of buttons; not decided, as for "Online now". A player without a team must get the no-team sentence, never this error (three; that state is still open). |
+| For the app | The frame's error today is an amber box with "Your team's page has the same numbers." and "Try again"; it should be this line, with the team page link only when the team is known. |
+| Agreed | By the user on 2026-10-29. |

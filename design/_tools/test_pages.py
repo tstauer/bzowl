@@ -3008,6 +3008,57 @@ class HomeLoadingTest(unittest.TestCase):
         self.assertIn('href="pages/home-loading.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class HomeFailedTest(unittest.TestCase):
+    """"Your team" when it could not load (home-failed): the quiet line of
+    "Online now" with "Try again", then the loaded box's own link to the team
+    page; five of nine chose the link, all nine the quiet look (the user,
+    2026-10-29). The viewer's team is not marked in "Latest results"."""
+
+    def page(self) -> Node:
+        return load('home-failed')
+
+    def box(self) -> Node:
+        return by_id(self.page(), 'home-your-team-title').parent.parent
+
+    def test_the_spinner_has_stopped(self):
+        self.assertEqual(self.box().find_all(cls='spinner'), [])
+        self.assertEqual(self.box().find_all(cls='loading-line'), [])
+
+    def test_one_quiet_line_says_it_and_offers_to_try_again(self):
+        line = self.box().find('p', 'failed-line')
+        self.assertEqual(line.text(), 'Could not load your team. Try again')
+        self.assertEqual(line.find('button').attrs.get('type'), 'button')
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.box().find_all(cls='alert'), [])
+        self.assertEqual(self.box().find_all('svg'), [])
+
+    def test_the_way_out_is_the_loaded_boxs_own_link(self):
+        def more(name):
+            box = by_id(load(name), 'home-your-team-title').parent.parent
+            link = box.find('p', 'your-team__more').find('a')
+            return link.text(), link.attrs.get('href')
+        self.assertEqual(more('home-failed'), ('Treutel-Olson: team page', '#team'))
+        self.assertEqual(more('home-failed'), more('home'))
+
+    def test_nothing_else_of_the_box(self):
+        self.assertIsNone(self.box().find(cls='your-team__head'))
+        self.assertEqual(self.box().find_all('table'), [])
+
+    def test_no_team_is_marked(self):
+        results = by_id(self.page(), 'home-results-title').parent.parent
+        self.assertIsNone(results.find(cls='your-team-label'))
+        self.assertEqual([r for r in results.find_all('tr') if 'is-your-team' in r.classes], [])
+
+    def test_nothing_is_announced(self):
+        for node in [self.box(), *self.box().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/home-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PlayersNobodyOnlineTest(unittest.TestCase):
     """"Online now" when nobody is online (players-nobody-online, seen by a
     visitor): one sentence on top, a grey dot, and the website as one line

@@ -131,14 +131,14 @@ test('home-loading: with reduced motion "Your team" has no spinner either', asyn
     assert.equal(await page.locator('.home-your-team .spinner').isVisible(), false);
 });
 
-// "Online now" when it could not load (the user, 2026-10-29): one quiet
-// line with "Try again". Where the button wraps (phones) it starts at the
-// line's edge, not indented.
-for (const width of [1280, 375, 320]) {
-    test(`players-failed (${width} px): "Try again" sits beside the words or starts the next row at their edge`, async () => {
+// "Online now" and "Your team" when they could not load (the user,
+// 2026-10-29): one quiet line with "Try again". Where the button wraps
+// (phones) it starts at the line's edge, not indented.
+for (const [name, width] of ['players-failed', 'home-failed'].flatMap((n) => [1280, 375, 320].map((w) => [n, w]))) {
+    test(`${name} (${width} px): "Try again" sits beside the words or starts the next row at their edge`, async () => {
         const context = await browser.newContext({ viewport: { width, height: 800 } });
         const page = await context.newPage();
-        await page.goto(`http://127.0.0.1:${port}/daylight/pages/players-failed.html`, { waitUntil: 'load' });
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
         await page.evaluate(() => document.fonts.ready);
         const { line, button } = await page.evaluate(() => {
             const p = document.querySelector('.failed-line');
