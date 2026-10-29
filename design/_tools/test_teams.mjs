@@ -108,3 +108,47 @@ test('team-edit: without JavaScript there is no preview box', async () => {
     assert.equal(await page.locator('section.preview').isVisible(), false);
     assert.equal(await page.locator('#description').isVisible(), true);
 });
+
+// Sorting, before the tapped order arrives (the user, 2026-10-29): a small
+// spinner beside the arrow on "Played"; with reduced motion the arrow alone.
+// The spinner takes no room, so nothing in the heading row is squeezed
+// (the phone's Played column is narrow) or moves when it goes.
+async function sorting(name, options) {
+    const page = await (await browser.newContext(options)).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    return page;
+}
+
+const head = (page) => page.evaluate(() => {
+    const th = document.querySelector('.matches-table th.col-played');
+    const box = (el) => (el ? el.getBoundingClientRect() : null);
+    return { row: box(th.parentElement).height, link: box(th.querySelector('.sort')), arrow: box(th.querySelector('.sort__icon')), spinner: box(th.querySelector('.spinner')),
+             turning: th.querySelector('.spinner') ? getComputedStyle(th.querySelector('.spinner')).animationName : null,
+             sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+});
+
+for (const [kind, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 375, height: 812 } }]]) {
+    test(`team-sorting (${kind}): a small spinner turns beside the arrow on "Played"`, async () => {
+        const now = await head(await sorting('team-sorting', options));
+        assert.notEqual(now.turning, 'none');
+        assert.ok(now.spinner.height > 0 && now.spinner.height <= now.arrow.height, `spinner ${now.spinner.height} px, arrow ${now.arrow.height} px`);
+        assert.ok(Math.abs(now.spinner.width - now.spinner.height) < 0.5, 'the spinner is round');
+        assert.ok(now.spinner.left >= now.arrow.right, 'the spinner sits after the arrow');
+        assert.equal(now.sideways, false, 'the page scrolls sideways');
+    });
+
+    test(`team-sorting (${kind}): the spinner takes no room in the heading`, async () => {
+        const now = await head(await sorting('team-sorting', options));
+        const then = await head(await sorting('team-sorted', options));
+        assert.equal(now.row, then.row);
+        assert.equal(now.link.width, then.link.width, '"Played" is as wide as once sorted');
+        assert.equal(now.arrow.width, then.arrow.width, 'the arrow keeps its size');
+    });
+
+    test(`team-sorting (${kind}): with reduced motion only the arrow shows`, async () => {
+        const page = await sorting('team-sorting', { ...options, reducedMotion: 'reduce' });
+        assert.equal(await page.locator('.matches-table th.col-played .sort__icon').isVisible(), true);
+        assert.equal(await page.locator('.matches-table th.col-played .spinner').isVisible(), false);
+    });
+}

@@ -519,6 +519,12 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .sort { display: inline-flex; align-items: center; gap: 0.2rem; min-height: 44px; white-space: nowrap; text-underline-offset: 0.2em; }
 th[aria-sort] .sort { text-decoration: none; }
 .sort__icon { width: 1rem; height: 1rem; }
+/* While the tapped order loads, beside the arrow (the user, 2026-10-29).
+   Out of the flow: the phone's Played column has no room for it, and
+   nothing may move when it goes. */
+.sort { position: relative; }
+.sort .spinner { position: absolute; inset-inline-start: 100%; top: 50%; width: 0.9em; height: 0.9em;
+                 margin-block-start: -0.45em; margin-inline: 0.35em 0; }
 .late-tag { display: flex; width: fit-content; align-items: center; gap: 0.3rem; margin-block-start: 0.3rem; padding: 0.05rem 0.5rem 0.05rem 0.35rem; }
 .late-tag__icon { width: 1rem; height: 1rem; flex: none; }
 

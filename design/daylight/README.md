@@ -1447,3 +1447,24 @@ account in the header before the browser knows who you are; the cached page cann
 | Later | On phones the account link shows only the picture letter, so it has no name for screen readers (the screen reader user; the known axe "link-name" finding). |
 | For the app | The header is rendered per viewer today; for caching it must come from the browser: remember the name (not the count) on this device, check, and clear it on logout. |
 | Agreed | By the user on 2026-10-29. |
+
+## Match list: while it sorts (2026-10-29)
+
+Agreed with the user point by point: the fifth and last state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Loading" group. A tap on
+a sort heading loads the list in that order; `team-sorting` is the team page right after a tap
+on "Played", before the sorted list (`team-sorted`) arrives.
+
+| Point | Decision |
+|---|---|
+| What | At the tap, "Played" takes the arrow and `aria-sort`, and a small spinner sits beside the arrow. The rows stay as they are and readable until the sorted list replaces them; then the spinner goes and nothing else in the heading row moves. |
+| The line above the table | Changes at the tap together with the arrow ("Most recently played first. …"), so arrow and words never disagree (seven asked; the user). For a moment it names the new order above the old rows. |
+| Reduced motion | No spinner; the arrow and the line say it (the user, as for the other loading states). |
+| A double tap | Two taps on the same heading within half a second count as one; a slower second tap is meant and turns the order round. The list always ends in the order of the last tap, never a late answer to an earlier one. |
+| Screen readers | Every list with sort headings (team and player pages) has an empty polite status line (`role="status"`, visually hidden). Once the sorted list is in, the script writes the order into it, "Sorted: most recently played first.", so it is said once and names the order shown. Focus stays on the tapped heading. |
+| Without JavaScript | The heading is a link and loads the sorted page, as before. |
+| Players | The list as it is (the proposal) 2.2, dimmed with "Sorting by date played…" 3.2, a spinner in the heading 4.0; six picked the spinner, two the dimmed list, the screen reader user the proposal. Six asked for the arrow to move at once, which also gives a sign with reduced motion. Double tap: ignore taps while it sorts 3.7, every tap counts 1.3, half a second counts once 4.3; seven picked the half second, two ignoring. |
+| Not taken | The dimmed list with a line: clear, but a lot for under a second, and the line pushes the table down. Ignoring taps while it sorts: the screen reader user's pick, as her "did it work?" press comes after a second of silence; she gets the arrow at once and the announcement instead. Every tap counting: a habitual double click turns the order back. |
+| Later | If sorting takes more than about two seconds, say "Sorting…" once (the screen reader user). The example data hardly changes order when sorted; a late entry should visibly move (six noticed). "sort by number to see what was entered last" may read better as "Tap No. to see what was entered last." (two). Double clicks across the app, at least on deleting: a task of its own (the user). |
+| For the app | The team page's Turbo frame changes the arrow only when the new list arrives and shows nothing meanwhile; the tapped link is replaced with the frame. It needs: heading, `aria-sort` and line at the tap, the spinner, the double-tap rule, focus back on the tapped heading, then the status line. |
+| Agreed | By the user on 2026-10-29. |

@@ -646,6 +646,71 @@ class TeamSortedTest(unittest.TestCase):
         self.assertEqual([h.text() for h in load('team-sorted').find('main').find_all('h2')], member)
 
 
+class TeamSortingTest(unittest.TestCase):
+    """Right after a tap on "Played", before the sorted list arrives
+    (team-sorting): the heading and the line above the table change at once,
+    a small spinner beside the arrow, the rows stay (the user, 2026-10-29)."""
+
+    def table(self, name: str = 'team-sorting') -> Node:
+        return load(name).find('table', 'matches-table')
+
+    def played(self) -> Node:
+        return self.table().find('thead').find('th', 'col-played')
+
+    def test_the_rows_stay_in_entry_order(self):
+        def ids(name):
+            return [r.attrs['data-match'] for r in self.table(name).find('tbody').find_all('tr')]
+        self.assertEqual(ids('team-sorting'), ids('team'))
+
+    def test_the_line_already_says_the_new_order(self):
+        self.assertEqual(self.table().find('caption').text(), self.table('team-sorted').find('caption').text())
+
+    def test_played_already_has_the_arrow_and_aria_sort(self):
+        self.assertEqual(self.played().attrs.get('aria-sort'), 'descending')
+        self.assertIsNotNone(self.played().find('svg', 'sort__icon'))
+        self.assertIsNone(self.table().find('thead').find('th', 'col-no').attrs.get('aria-sort'))
+
+    def test_a_slower_second_tap_turns_the_order_round(self):
+        self.assertEqual(self.played().find('a').attrs.get('href'), '?sort=played-asc')
+
+    def test_the_spinner_sits_beside_the_arrow_hidden_from_screen_readers(self):
+        link = [c for c in self.played().find('a').children if isinstance(c, Node)]
+        self.assertEqual([c.tag for c in link], ['svg', 'span'])
+        self.assertIn('spinner', link[1].classes)
+        self.assertEqual(link[1].attrs.get('aria-hidden'), 'true')
+
+    def test_it_is_the_only_spinner(self):
+        self.assertEqual(len(load('team-sorting').find_all(cls='spinner')), 1)
+
+    def test_the_rest_is_the_members_page(self):
+        member = [h.text() for h in load('team').find('main').find_all('h2')]
+        self.assertEqual([h.text() for h in load('team-sorting').find('main').find_all('h2')], member)
+
+
+class SortStatusTest(unittest.TestCase):
+    """Every list with sort headings has an empty polite status line; after
+    sorting the script writes the order into it ("Sorted: most recently
+    played first."), so it is said once (the screen reader user, 2026-10-29)."""
+
+    @staticmethod
+    def section(node: Node) -> Node:
+        while node.tag != 'section':
+            node = node.parent
+        return node
+
+    def test_every_sortable_list_has_one_empty_status_line(self):
+        pages = sorted(p.stem for p in PAGES_DIR.glob('*.html') if 'class="sort"' in p.read_text())
+        self.assertIn('team-sorting', pages)
+        for name in pages:
+            for table in load(name).find_all('table'):
+                if not table.find('a', 'sort'):
+                    continue
+                status = [n for n in self.section(table).find_all() if n.attrs.get('role') == 'status']
+                self.assertEqual(len(status), 1, name)
+                self.assertEqual(status[0].text(), '', name)
+                self.assertIn('visually-hidden', status[0].classes, name)
+
+
 def by_id(root: Node, value: str) -> Node | None:
     return next((n for n in root.find_all() if n.attrs.get('id') == value), None)
 

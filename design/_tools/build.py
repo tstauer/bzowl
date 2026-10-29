@@ -977,6 +977,11 @@ SORT_MORE = {'no': ', so a match entered late shows up on top, with the date it 
              'played': '; sort by number to see what was entered last.'}
 
 
+# Filled by the script once a list is sorted ("Sorted: most recently played
+# first."), so screen readers hear the order once (the user, 2026-10-29).
+SORT_STATUS = '<p class="visually-hidden" role="status"></p>'
+
+
 def sorted_matches(sort: str, matches: list[dict] | None = None) -> list[dict]:
     """By number (the entry order) or by date played, ties by number (TeamFormService)."""
     column, direction = sort.split('-')
@@ -984,24 +989,29 @@ def sorted_matches(sort: str, matches: list[dict] | None = None) -> list[dict]:
     return sorted(d.TEAM_HISTORY if matches is None else matches, key=key, reverse=direction == 'desc')
 
 
-def sort_head(column: str, label: str, cls: str, sort: str) -> str:
+def sort_head(column: str, label: str, cls: str, sort: str, busy: bool = False) -> str:
     """A sortable heading is a link; the active one says its order with an
-    arrow and aria-sort, and a second click turns it round."""
+    arrow and aria-sort, and a second click turns it round. busy: the list
+    in that order is on its way; a small spinner sits beside the arrow."""
     current, direction = sort.split('-')
     active = column == current
     target = f'{column}-{"asc" if active and direction == "desc" else "desc"}'
     arrow = icon('arrow-down' if direction == 'desc' else 'arrow-up', 'sort__icon') if active else ''
+    spinner = '<span class="spinner" aria-hidden="true"></span>' if active and busy else ''
     aria = f' aria-sort="{"descending" if direction == "desc" else "ascending"}"' if active else ''
-    return f'<th scope="col" class="{cls}"{aria}><a class="sort" href="?sort={target}">{label}{arrow}</a></th>'
+    return f'<th scope="col" class="{cls}"{aria}><a class="sort" href="?sort={target}">{label}{arrow}{spinner}</a></th>'
 
 
-def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None) -> str:
+def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
+                       sorting: str | None = None) -> str:
     """Recent matches (templates/pages/team/show.html.twig, from the data
     proposal): newest entry first, or sorted by date played; 10 per page; a
     late entry is tinted and says how late. On phones the change and the
     entry move under the result. Without matches, the section stays (every
     team page has the same parts) and says so; nine people chose so (the
-    user, 2026-10-28)."""
+    user, 2026-10-28). sorting: the order just tapped, before its list
+    arrives; the heading and the line above the table show it at once, the
+    rows stay (the user, 2026-10-29)."""
     matches = d.TEAM_HISTORY if matches is None else matches
     if not matches:
         return '''<section class="team-section" aria-labelledby="team-matches-title">
@@ -1025,15 +1035,17 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None)
     # One page needs no page links (components/pagination.html.twig).
     pages = (f'<nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p><ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li><li><a class="pagination__link" href="?sort={sort}&amp;page=1" aria-current="page">1</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">2</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">Next</a></li></ul></nav>'
              if total > TEAM_MATCHES_PER_PAGE else '')
+    head, busy = sorting or sort, sorting is not None
     return f'''<section class="team-section" aria-labelledby="team-matches-title">
   <header class="section-head"><h2 class="section-head__title" id="team-matches-title">Recent matches ({total})</h2></header>
   <div class="table-wrap">
   <table class="data-table matches-table">
-    <caption class="matches-table__caption"><strong>{SORT_WORDS[sort]}.</strong> Numbers count up as matches are entered{SORT_MORE[sort.split("-")[0]]}</caption>
-    <thead><tr>{sort_head("no", "No.", "col-no", sort)}{sort_head("played", "Played", "col-played", sort)}<th scope="col">Match</th><th scope="col" class="col-wide col-change">Rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
+    <caption class="matches-table__caption"><strong>{SORT_WORDS[head]}.</strong> Numbers count up as matches are entered{SORT_MORE[head.split("-")[0]]}</caption>
+    <thead><tr>{sort_head("no", "No.", "col-no", head, busy)}{sort_head("played", "Played", "col-played", head, busy)}<th scope="col">Match</th><th scope="col" class="col-wide col-change">Rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
   </div>
+  {SORT_STATUS}
   {pages}
 </section>'''
 
@@ -1091,6 +1103,7 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
     <tbody>{rows}</tbody>
   </table>
   </div>
+  {SORT_STATUS}
 </section>'''
 
 
@@ -1328,7 +1341,7 @@ def members_block(roster: list | None = None, captain: str | None = None) -> str
 
 
 def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: str = 'no-desc',
-              removed: str | None = None):
+              removed: str | None = None, sorting: str | None = None):
     """The team page (templates/pages/team/show.html.twig): head, About the
     team, Statistics with the record pie, pending invitations, the roster,
     recent matches, the rating, and the record against each opponent.
@@ -1386,7 +1399,7 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
   </div>
 </div>
 {roster_block(v["persona"], roster=roster)}
-{team_matches_block(sort)}
+{team_matches_block(sort, sorting=sorting)}
 {team_rating_block()}
 {opponents_block()}'''
     return page(s, filename, y['team'], body, active='teams', persona=v['persona'])
@@ -1879,6 +1892,12 @@ def page_team_member_removed(s):
 def page_team_sorted(s):
     """The member's page after a click on "Played"."""
     return page_team(s, filename='team-sorted.html', sort='played-desc')
+
+
+def page_team_sorting(s):
+    """The member's page right after a tap on "Played", before the sorted
+    list arrives."""
+    return page_team(s, filename='team-sorting.html', sorting='played-desc')
 
 
 def row_class(own: bool) -> str:
@@ -2688,9 +2707,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',
