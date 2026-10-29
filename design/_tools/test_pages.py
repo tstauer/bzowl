@@ -2810,6 +2810,26 @@ class PlayersLoadingTest(unittest.TestCase):
         self.assertIn('href="pages/players-loading.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PageHeadLoadingTest(unittest.TestCase):
+    """The buttons in a page head depend on who you are and load after the
+    page: until then the head shows none and no loading line, as a visitor
+    sees it (team-visitor); eight of nine chose so (the user, 2026-10-29)."""
+
+    def test_no_page_head_shows_a_loading_line(self):
+        for path in sorted((build.ROOT / 'daylight' / 'pages').glob('*.html')):
+            if path.name.startswith('mockup-'):
+                continue
+            with self.subTest(page=path.stem):
+                for head in load(path.stem).find_all('header', 'page-head'):
+                    self.assertIsNone(head.find(cls='loading-line'))
+                    self.assertIsNone(head.find(cls='spinner'))
+
+    def test_before_the_buttons_the_team_head_is_the_visitors(self):
+        head = load('team-visitor').find('header', 'team-head')
+        self.assertIsNone(head.find(cls='page-head__actions'))
+        self.assertEqual(head.find('h1').text(), load('team-captain').find('header', 'team-head').find('h1').text())
+
+
 class HomeLoadingTest(unittest.TestCase):
     """"Your team" on the home page before it arrives (home-loading): the box
     with a spinner and "Loading your team…", as "Online now"; eight of nine

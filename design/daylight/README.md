@@ -1415,3 +1415,18 @@ team" on the home page before it arrives (`home-loading`).
 | Markup | One class for both boxes: `.loading-line` (was `.online__loading` for "Online now"). |
 | Later, each on its own | A logged-in player without a team: after loading the box should say so in a sentence (seven asked); Daylight has no such state yet. Failing to load: "Error" group. On phones the loaded box is tall and pushes "Latest results" far down (two asked to hold its height or to put it below on phones). |
 | Agreed | By the user on 2026-10-29. |
+
+## Page head buttons: while they load (2026-10-29)
+
+Agreed with the user on its own: the third state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Loading" group. The
+buttons in a page head (team, player) depend on who you are, so they load after the cached page.
+
+| Point | Decision |
+|---|---|
+| What | Nothing until they arrive: no loading line, no spinner, no held room. The head reads complete without them; that is how a visitor sees it (`team-visitor`). A test keeps every page head free of loading lines. |
+| Why not as the boxes | The two home page boxes hold content everybody waits for; buttons are tools for a few, and most viewers of a team page are visitors who get none, so a loading line would promise something and vanish. |
+| Players | Spinner and "Loading your options…" 2.6, nothing 3.9, an empty row 2.4; eight picked nothing, the screen reader user the line (to know to wait). "Options" read as vague. |
+| Later | Buttons can appear under a thumb, so "Deactivate" and "Leave" must always ask first (six asked); "Deactivate" does (`team-deactivate`), Daylight's "Leave Team" leads nowhere yet. On phones the captain's "Deactivate" wraps to a second row and keeps the gap meant for the first row, so it looks indented (an admin). |
+| For the app | The team page's actions frame shows "Loading your options…" today; it should show nothing. |
+| Agreed | By the user on 2026-10-29. |
