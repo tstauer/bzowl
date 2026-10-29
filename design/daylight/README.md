@@ -1549,3 +1549,19 @@ description preview on "Edit team" when an update could not load (`team-edit-pre
 | Not taken | The reassurance (the user: "Save still works" is not guaranteed). The last preview kept, dimmed, under "… so it shows an earlier version" (four). "Update" for "load" (four): the preview is gone in this state, and every failed line says "load". |
 | Later | The screen reader user asked to name the button "Try again to load the preview"; not decided, as for the boxes. If Save itself fails, the form must come back with the text in it (an admin). |
 | Agreed | By the user on 2026-10-29. |
+
+## Header unread count: when it could not load (2026-10-29)
+
+Agreed with the user point by point: the sixth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. The inbox in
+the header when the unread count could not load, the name known (`home-unread-failed`).
+
+| Point | Decision |
+|---|---|
+| What | A grey "?" where the count goes, and the inbox's name for screen readers "Messages, could not check for new ones". So it never reads as "nothing new", which looks like no number at all (`messages-all-read`). No "Try again": the inbox opens the messages page, and the next page checks again. |
+| Against the proposal | The proposal shows no number and "Messages", as before the check: six found that a false "nothing new" when matches are arranged by message. |
+| Players | No number 2.9, the grey "?" 3.4; six picked the "?", three no number. The colour-blind player can hardly tell the grey "?" from an orange "2" in the small circle; three read "?" as a help icon. |
+| Not taken | A dashed ring instead of the filled badge, to differ by shape, not only by colour; no number with the name alone (one). The user took the "?" as rated. |
+| Later | Five asked for the same words on hover ("Could not check for new messages"); the screen reader user for a shorter name, "Messages, unread count unknown". Two thought the browser remembers the last count; it remembers the name only (`home-account-remembered`). |
+| For the app | The count comes with the viewer check after the cached page; when that check answers without a count, the inbox shows this "?". |
+| Agreed | By the user on 2026-10-29. |

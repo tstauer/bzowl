@@ -151,3 +151,19 @@ for (const [name, width] of ['players-failed', 'home-failed', 'team-actions-fail
         assert.ok(button.right <= line.right + 0.5, 'the button sticks out of the line');
     });
 }
+
+// The header when the unread count could not load (the user, 2026-10-29):
+// a grey "?", never the orange of a count.
+test('home-unread-failed: the "?" is grey, not the orange of a count', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const colour = async (name) => {
+        const page = await context.newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+        return page.evaluate(() => getComputedStyle(document.querySelector('.account__count')).backgroundColor);
+    };
+    const unknown = await colour('home-unread-failed');
+    const count = await colour('home');
+    assert.notEqual(unknown, count);
+    const [r, g, b] = unknown.match(/\d+/g).map(Number);
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 40, `not grey: ${unknown}`);
+});

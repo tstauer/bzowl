@@ -3100,6 +3100,39 @@ class HomeAccountRememberedTest(unittest.TestCase):
         self.assertIn('href="pages/home-account-remembered.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class HomeUnreadFailedTest(unittest.TestCase):
+    """The header when the unread count could not load (home-unread-failed):
+    a grey "?" where the count goes, so it never reads as "nothing new"; six
+    of nine chose it, the user too (2026-10-29)."""
+
+    def inbox(self, name: str = 'home-unread-failed') -> Node:
+        return load(name).find('header', 'site-header').find('a', 'account__inbox')
+
+    def test_a_question_mark_where_the_count_goes(self):
+        count = self.inbox().find(cls='account__count')
+        self.assertEqual(count.text(), '?')
+        self.assertIn('account__count--unknown', count.classes)
+        self.assertEqual(count.attrs.get('aria-hidden'), 'true')
+
+    def test_its_name_says_it_could_not_check(self):
+        self.assertEqual(self.inbox().attrs['aria-label'], 'Messages, could not check for new ones')
+
+    def test_it_differs_from_nothing_unread(self):
+        self.assertIsNone(self.inbox('messages-all-read').find(cls='account__count'))
+        self.assertNotEqual(self.inbox().attrs['aria-label'], self.inbox('messages-all-read').attrs['aria-label'])
+
+    def test_the_name_is_known(self):
+        self.assertEqual(load('home-unread-failed').find('header', 'site-header').find(cls='account__name').text(), 'player')
+
+    def test_the_rest_is_the_home_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('home-unread-failed'), heads('home'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/home-unread-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class HomeLoadingTest(unittest.TestCase):
     """"Your team" on the home page before it arrives (home-loading): the box
     with a spinner and "Loading your team…", as "Online now"; eight of nine

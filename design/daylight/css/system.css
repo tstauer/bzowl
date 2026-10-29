@@ -110,6 +110,8 @@ a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset:
 .site-header .account__login { color: var(--c-ink); }
 .account__login { min-height: 44px; padding-inline: 0.9rem; }
 .account__count { position: absolute; top: 2px; right: -2px; min-width: 1.4rem; height: 1.4rem; border-radius: 0.7rem; background: var(--c-tangerine); color: var(--c-ink); font: 700 0.8rem/1 var(--font-mono); display: grid; place-items: center; padding: 0 0.3rem; box-shadow: 0 0 0 2px var(--c-blue); }
+/* The unread count could not load: grey, never the orange of a count. */
+.account__count--unknown { background: var(--c-line); color: var(--c-muted); }
 .account__user .avatar { box-shadow: 0 0 0 2px #fff; }
 .account__name { font-weight: 700; }
 @media (max-width: 63.99em) { .account__name { display: none; } }
