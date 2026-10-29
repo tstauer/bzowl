@@ -1386,3 +1386,18 @@ follow-ups to the page that asks before an invitation goes out.
 | Later, on its own | The message list shows "New" to the eye and "Unread:" to screen readers; one word for both (the screen reader user). |
 | For the app | Joining a team ends the player's other open invitations (today they stay and accepting fails). Every message today has a person as sender: league messages need a sender-less message with the league's name and no Reply. Declined and expired invitations send nothing today (the subscriber's TODOs). The invite redirects without a notice today. |
 | Agreed | By the user on 2026-10-29. |
+
+## Online now: while it loads (2026-10-29)
+
+Agreed with the user on its own: the first state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Loading" group. "Online
+now" before the list arrives (`players-loading`); the page comes from the cache and is the same
+for everybody, the list loads in the browser right after it.
+
+| Point | Decision |
+|---|---|
+| What | The heading with a grey dot, then a small spinner and "Loading who is online…". No skeleton. The arrival of the list is not announced to screen readers (it is usually there before they reach the box, and the box refreshes). |
+| The spinner | Against the proposal's "no spinner": it shows on a slow connection that something still happens. It stops on an error, so it never shows progress after loading gave up (the user). With reduced motion it is not shown at all; the line alone says it (the user). Colours from the theme (`--c-line`, `--c-blue`); the line in the muted text colour. |
+| Players | Text only (the proposal) 3.9, grey bars 2.9, spinner with text 4.1; five picked the spinner, three the text, one the bars. Bars hold little room (the list is much taller) and look empty or broken to the low-vision player. The wording split four to four between "Loading" and "Checking"; the user kept "Loading", like the site's other lines. |
+| Later | All nine asked what happens when the list never arrives (an error, scripts off): it must not load forever. That is the "Error" group's "Online now", and without JavaScript the "Offline"/no-script case. |
+| Agreed | By the user on 2026-10-29. |

@@ -203,6 +203,8 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .live-dot { box-shadow: 0 0 0 3px #d9f2e3; }
 /* Nobody online: the dot goes grey, a sentence says so. */
 .live-dot--off { background: var(--c-muted); box-shadow: 0 0 0 3px var(--c-line); }
+.spinner { border-color: var(--c-line); border-top-color: var(--c-blue); }
+.online__loading { color: var(--c-muted); }
 .online__empty { margin: 0; }
 
 /* Rank images (as in the app, templates/components/rating.html.twig): the

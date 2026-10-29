@@ -99,3 +99,26 @@ test('in "Online now" the name looks like a link, and the whole card is its targ
         await page.close();
     }
 });
+
+// "Online now" while it loads (the user, 2026-10-29): a turning spinner next
+// to the text; with reduced motion no spinner at all, the text alone.
+async function loading(reducedMotion) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion });
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/players-loading.html`, { waitUntil: 'load' });
+    return page;
+}
+
+test('players-loading: the spinner turns next to the text', async () => {
+    const page = await loading('no-preference');
+    assert.equal(await page.locator('.online__loading').isVisible(), true);
+    assert.equal(await page.locator('.online__loading .spinner').isVisible(), true);
+    const name = await page.evaluate(() => getComputedStyle(document.querySelector('.online__loading .spinner')).animationName);
+    assert.notEqual(name, 'none');
+});
+
+test('players-loading: with reduced motion there is no spinner, only the text', async () => {
+    const page = await loading('reduce');
+    assert.equal(await page.locator('.online__loading').isVisible(), true);
+    assert.equal(await page.locator('.online__loading .spinner').isVisible(), false);
+});

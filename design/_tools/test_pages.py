@@ -2780,6 +2780,36 @@ class MatchLatePageTest(unittest.TestCase):
         self.assertEqual(kept, ['Treutel-Olson', 'Kub-Rempel'])
 
 
+class PlayersLoadingTest(unittest.TestCase):
+    """"Online now" before the list arrives (players-loading): a spinner and
+    "Loading who is online…", the dot grey; five of nine chose the spinner,
+    the user took it, and the arrival is not announced (2026-10-29)."""
+
+    def box(self) -> Node:
+        return by_id(load('players-loading'), 'servers')
+
+    def test_the_heading_stays_with_a_grey_dot(self):
+        title = self.box().find('h2')
+        self.assertEqual(title.text(), 'Online now')
+        self.assertIn('live-dot--off', title.find(cls='live-dot').classes)
+
+    def test_a_spinner_and_the_line_say_it_loads(self):
+        line = self.box().find('p', 'online__loading')
+        self.assertEqual(line.text(), 'Loading who is online…')
+        spinner = line.find('span', 'spinner')
+        self.assertEqual(spinner.attrs.get('aria-hidden'), 'true')
+
+    def test_nothing_else_yet(self):
+        self.assertEqual(self.box().find_all(cls='chip-list'), [])
+        self.assertIsNone(self.box().find(cls='online__note'))
+
+    def test_the_arrival_is_not_announced(self):
+        self.assertNotIn('aria-live', self.box().attrs)
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-loading.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PlayersNobodyOnlineTest(unittest.TestCase):
     """"Online now" when nobody is online (players-nobody-online, seen by a
     visitor): one sentence on top, a grey dot, and the website as one line
