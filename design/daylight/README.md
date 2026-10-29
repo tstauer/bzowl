@@ -1533,3 +1533,19 @@ team page when the pending invitations could not load (`team-invitations-failed`
 | Why without the nine | The same pattern as "Online now", "Your team" and the head buttons; the user had it built directly. The proposal's "The rest of the page still works." went, as for "Online now". There is no other page that lists the invitations, so no link. |
 | For the app | The invitations frame's error today is an amber box with "Could not load the invitations. The rest of the page still works."; it should be this line. |
 | Agreed | By the user on 2026-10-29. |
+
+## Team edit preview: when it could not load (2026-10-29)
+
+Agreed with the user point by point: the fifth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. The
+description preview on "Edit team" when an update could not load (`team-edit-preview-failed`).
+
+| Point | Decision |
+|---|---|
+| What | The preview keeps its heading and note; instead of the rendered text, the quiet line of the other failed parts, "Could not load the preview.", with "Try again". The text stays in its field. No box, no colour, no icon; nothing announced. |
+| Honest | No reassurance the page cannot keep: the proposal's "Save still works" is not sure while something is wrong with the network (the user: honest design, no false promises). |
+| Loading again | The next pause in typing loads it again, as the preview always does, and the line goes once one works; "Try again" is for after typing. Only the answer to the latest request counts, so typing and the button never race (all nine asked; the user). |
+| Players | The line alone 2.6, with "Your text is not lost, and Save still works." 4.1, the last preview kept under the line 3.2; five picked the sentence, four the old preview with it. Most feared for their text when the preview went; two found the promise about Save one the page cannot keep. Against the old preview: it looks current, so Markdown gets checked against old text, and the screen reader user jumps past the line by heading. |
+| Not taken | The reassurance (the user: "Save still works" is not guaranteed). The last preview kept, dimmed, under "… so it shows an earlier version" (four). "Update" for "load" (four): the preview is gone in this state, and every failed line says "load". |
+| Later | The screen reader user asked to name the button "Try again to load the preview"; not decided, as for the boxes. If Save itself fails, the form must come back with the text in it (an admin). |
+| Agreed | By the user on 2026-10-29. |

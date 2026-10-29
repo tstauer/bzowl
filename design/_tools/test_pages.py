@@ -1029,6 +1029,55 @@ class TeamEditEmptyTest(unittest.TestCase):
         self.assertEqual(legends, ['Team', 'Joining', 'Picture', 'Description'])
 
 
+class TeamEditPreviewFailedTest(unittest.TestCase):
+    """Team edit when the preview could not load (team-edit-preview-failed):
+    the quiet line of the other failed parts instead of the preview, with no
+    promise the page cannot keep; the text stays in its field (the user,
+    2026-10-29)."""
+
+    def page(self) -> Node:
+        return load('team-edit-preview-failed')
+
+    def body(self) -> Node:
+        return self.page().find(cls='preview__body')
+
+    def test_the_preview_keeps_its_heading_and_note(self):
+        preview = self.page().find('section', 'preview')
+        self.assertEqual(preview.find('h2').text(), 'Preview')
+        self.assertEqual(preview.find('p', 'preview__note').text(),
+                         'As the team page will show it, updated as you write. Nothing is saved until you press Save.')
+
+    def test_one_quiet_line_instead_of_the_preview(self):
+        self.assertEqual([p.text() for p in self.body().find_all('p')], ['Could not load the preview. Try again'])
+        line = self.body().find('p', 'failed-line')
+        self.assertEqual(line.find('button').attrs.get('type'), 'button')
+
+    def test_no_promise_and_no_old_preview(self):
+        self.assertNotIn('Save', self.body().text())
+        self.assertEqual(self.body().find_all('h3'), [])
+        self.assertIsNone(self.body().find(cls='preview-blocked'))
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.body().find_all(cls='alert'), [])
+        self.assertEqual(self.body().find_all('svg'), [])
+
+    def test_nothing_is_announced(self):
+        preview = self.page().find('section', 'preview')
+        for node in [preview, *preview.find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_text_stays_in_its_field(self):
+        self.assertEqual(by_id(self.page(), 'description').text(), by_id(load('team-edit'), 'description').text())
+
+    def test_the_rest_is_the_edit_form(self):
+        legends = [l.text() for l in self.page().find('form').find_all('legend')]
+        self.assertEqual(legends, ['Team', 'Joining', 'Picture', 'Description'])
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-edit-preview-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class TeamEditErrorTest(unittest.TestCase):
     """Team edit after saving a name another team has (team-edit-error), as
     the proposal shows it: a summary on top, the message at the field."""
