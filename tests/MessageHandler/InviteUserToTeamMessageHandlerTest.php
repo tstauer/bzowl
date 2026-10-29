@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -26,8 +27,9 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         EntityManagerInterface $entityManager,
         TeamInvitationRepository $invitationRepository,
         EventDispatcherInterface $eventDispatcher,
+        ?LoggerInterface $logger = null,
     ): InviteUserToTeamMessageHandler {
-        return new InviteUserToTeamMessageHandler($entityManager, $invitationRepository, $eventDispatcher);
+        return new InviteUserToTeamMessageHandler($entityManager, $invitationRepository, $eventDispatcher, $logger ?? $this->createStub(LoggerInterface::class));
     }
 
     /**
@@ -149,7 +151,7 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{?TeamEntity, ?UserEntity, ?UserEntity, bool}>
+     * @return iterable<string, array{?TeamEntity, ?UserEntity, ?UserEntity}>
      */
     public static function refusalsARetryCannotChange(): iterable
     {
@@ -157,40 +159,79 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         $invitedUser->id = 2;
 
         [$team, $owner] = self::makeTeamWithOwner();
-        yield 'the team is gone' => [null, $invitedUser, $owner, false];
+        yield 'the team is gone' => [null, $invitedUser, $owner];
 
         [$team, $owner] = self::makeTeamWithOwner();
-        yield 'the invited player is gone' => [$team, null, $owner, false];
+        yield 'the invited player is gone' => [$team, null, $owner];
 
         [$team] = self::makeTeamWithOwner();
-        yield 'the inviter is gone' => [$team, $invitedUser, null, false];
+        yield 'the inviter is gone' => [$team, $invitedUser, null];
 
         [$team] = self::makeTeamWithOwner();
         $outsider = new UserEntity();
         $outsider->id = 3;
         $outsider->team = new TeamEntity(new UserEntity());
         $outsider->team->id = 99;
-        yield 'the inviter is not on the team' => [$team, $invitedUser, $outsider, false];
+        yield 'the inviter is not on the team' => [$team, $invitedUser, $outsider];
 
         [$team] = self::makeTeamWithOwner();
         $member = new UserEntity();
         $member->id = 3;
         $team->members->add($member);
         $member->team = $team;
-        yield 'the inviter has no invite permission' => [$team, $invitedUser, $member, false];
+        yield 'the inviter has no invite permission' => [$team, $invitedUser, $member];
 
         [$team, $owner] = self::makeTeamWithOwner();
         $playerOnATeam = new UserEntity();
         $playerOnATeam->id = 2;
         $playerOnATeam->team = new TeamEntity(new UserEntity());
-        yield 'the invited player is already on a team' => [$team, $playerOnATeam, $owner, false];
+        yield 'the invited player is already on a team' => [$team, $playerOnATeam, $owner];
+    }
 
+    /**
+     * The same invite twice (a double click, or a message handled again): the
+     * team's open invitation is already there, so it ends without an error,
+     * without a second invitation, and without a second event.
+     */
+    public function testEndsQuietlyWhenTheTeamAlreadyInvitedThePlayer(): void
+    {
         [$team, $owner] = self::makeTeamWithOwner();
-        yield 'the player already has an open invitation' => [$team, $invitedUser, $owner, true];
+        $invitedUser = new UserEntity();
+        $invitedUser->id = 2;
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $teamRepo = $this->createStub(EntityRepository::class);
+        $teamRepo->method('find')->willReturn($team);
+        $userRepo = $this->createStub(EntityRepository::class);
+        $userRepo->method('find')->willReturnMap([
+            [$invitedUser->id, $invitedUser],
+            [$owner->id, $owner],
+        ]);
+        $entityManager->method('getRepository')->willReturnMap([
+            [TeamEntity::class, $teamRepo],
+            [UserEntity::class, $userRepo],
+        ]);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static fn(callable $func): mixed => $func($entityManager),
+        );
+        $entityManager->expects($this->never())->method('persist');
+
+        $invitationRepository = $this->createStub(TeamInvitationRepository::class);
+        $invitationRepository->method('hasPendingInvitation')->willReturn(true);
+
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info');
+
+        $handler = $this->createHandler($entityManager, $invitationRepository, $eventDispatcher, $logger);
+        $handler(
+            new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id)
+        );
     }
 
     #[DataProvider('refusalsARetryCannotChange')]
-    public function testRefusesWithoutRetry(?TeamEntity $team, ?UserEntity $invitedUser, ?UserEntity $inviter, bool $hasPendingInvitation): void
+    public function testRefusesWithoutRetry(?TeamEntity $team, ?UserEntity $invitedUser, ?UserEntity $inviter): void
     {
         $invitedUserId = $invitedUser->id ?? 2;
         $inviterId = $inviter->id ?? 1;
@@ -213,7 +254,7 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         $entityManager->expects($this->never())->method('persist');
 
         $invitationRepository = $this->createStub(TeamInvitationRepository::class);
-        $invitationRepository->method('hasPendingInvitation')->willReturn($hasPendingInvitation);
+        $invitationRepository->method('hasPendingInvitation')->willReturn(false);
 
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');

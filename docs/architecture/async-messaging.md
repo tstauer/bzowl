@@ -100,6 +100,13 @@ A refusal that a retry cannot change throws Messenger's
 the message goes to the failed transport for the record. A plain `RuntimeException` is
 retried three times first.
 
+Sometimes the work of a message is already done: the same action sent twice (a double
+click), or a message handled again. That is not a refusal. The handler logs it at info
+level and returns without an event, so the failed transport holds only what an admin has
+to look at. The invitation
+handlers do this; [domain/teams.md](../domain/teams.md#async-messenger-messages) lists
+what counts as done for each.
+
 A worker has no logged-in user, so `isGranted()` cannot answer there. A handler that checks
 a permission asks the voter for the user in the message with
 `UserAuthorizationCheckerInterface::isGrantedForUser()` instead of repeating the voter's

@@ -12,6 +12,7 @@ use App\Event\TeamInvitationRevokedEvent;
 use App\Message\RevokeTeamInvitationMessage;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Security\Core\Authorization\AccessDecision;
@@ -21,6 +22,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * Every refusal is unrecoverable: trying the same message again would give
  * the same answer, so it goes straight to the failed queue for the record.
+ * An invitation that is already revoked or gone (a double click, a message
+ * handled again, or a team deactivation that deleted it) is not a refusal: the
+ * revoke ends quietly, without a second event.
  */
 #[AsMessageHandler]
 final readonly class RevokeTeamInvitationMessageHandler
@@ -29,6 +33,7 @@ final readonly class RevokeTeamInvitationMessageHandler
         private EntityManagerInterface $entityManager,
         private EventDispatcherInterface $eventDispatcher,
         private UserAuthorizationCheckerInterface $authorizationChecker,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -37,8 +42,17 @@ final readonly class RevokeTeamInvitationMessageHandler
         $invitation = $this->entityManager->getRepository(TeamInvitationEntity::class)->find($message->invitationId);
         $revoker = $this->entityManager->getRepository(UserEntity::class)->find($message->revokerId);
 
-        if (!$invitation || !$revoker) {
-            throw new UnrecoverableMessageHandlingException('Invitation or revoker not found.');
+        if (!$invitation || $invitation->status === InvitationStatusEnum::REVOKED) {
+            $this->logger->info('Invitation {invitationId} is already revoked or gone; nothing to do', [
+                'invitationId' => $message->invitationId,
+                'revokerId' => $message->revokerId,
+            ]);
+
+            return;
+        }
+
+        if (!$revoker) {
+            throw new UnrecoverableMessageHandlingException('Revoker not found.');
         }
 
         // Validate: invitation is still pending

@@ -145,15 +145,27 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 Two invitations for the same player at the same moment therefore give one, not two.
 
 `AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam` and refuses
-an invitation of a deactivated team (see Business rules).
+an invitation of a deactivated team (see Business rules). Under the lock it reloads the
+invitation and the player, so a second accept handled at the same moment sees the first.
 
 `RevokeTeamInvitationMessageHandler` asks `TeamInvitationVoter` with
 `isGrantedForUser()` (see Voter rules), so the worker lets through exactly the people who
 see the Revoke button: the captain, members with the revoke permission, and admins.
 
-Every refusal of the four invitation handlers (for example not found, not for this player,
-no longer pending, or not allowed) throws `UnrecoverableMessageHandlingException`, so
-Messenger does not retry it.
+Every refusal of the four invitation handlers (for example a missing player or revoker,
+not for this player, no longer pending, or not allowed) throws
+`UnrecoverableMessageHandlingException`, so Messenger does not retry it.
+
+The same action twice (a double click, or a message handled again) is not a refusal. When
+its work is already done, the handler logs it at info level and returns, with no event, so
+nobody is told twice and the failed queue holds only real refusals. Done means exactly:
+
+| Handler | Already done when |
+|---------|-------------------|
+| Invite  | the team has an open invitation for the player |
+| Accept  | the invitation is accepted and the player is on that team (a player who has left since is refused) |
+| Decline | the invitation is declined |
+| Revoke  | the invitation is revoked, or gone (deactivating the team deletes it) |
 
 ### Domain events
 

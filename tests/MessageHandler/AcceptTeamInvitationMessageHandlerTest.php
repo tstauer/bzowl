@@ -26,8 +26,9 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
     private function createHandler(
         EntityManagerInterface $entityManager,
         EventDispatcherInterface $eventDispatcher,
+        ?LoggerInterface $logger = null,
     ): AcceptTeamInvitationMessageHandler {
-        return new AcceptTeamInvitationMessageHandler($entityManager, $eventDispatcher, $this->createStub(LoggerInterface::class));
+        return new AcceptTeamInvitationMessageHandler($entityManager, $eventDispatcher, $logger ?? $this->createStub(LoggerInterface::class));
     }
 
     private function makePendingInvitation(UserEntity $invitedUser): TeamInvitationEntity
@@ -103,7 +104,7 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
         $invitation = $this->makePendingInvitation($user);
 
         $inTransaction = false;
-        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')->willReturnCallback(function (string $class) use ($invitation, $user): EntityRepository {
             $repository = $this->createStub(EntityRepository::class);
             $repository->method('find')->willReturn($class === TeamInvitationEntity::class ? $invitation : $user);
@@ -119,14 +120,105 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
                 return $result;
             },
         );
-        $entityManager->expects($this->once())
-            ->method('refresh')
-            ->with($invitation->team, LockMode::PESSIMISTIC_WRITE)
-            ->willReturnCallback(function () use (&$inTransaction): void {
-                $this->assertTrue($inTransaction, 'a row lock only holds inside a transaction');
-            });
+        $refreshes = [];
+        $entityManager->method('refresh')->willReturnCallback(
+            function (object $entity, mixed $lockMode = null) use (&$inTransaction, &$refreshes): void {
+                $this->assertTrue($inTransaction, 'reloaded inside the transaction');
+                $refreshes[] = [$entity, $lockMode];
+            },
+        );
 
         $handler = $this->createHandler($entityManager, $this->createStub(EventDispatcherInterface::class));
+        $handler(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+        $this->assertSame(
+            [$invitation->team, $invitation, $user],
+            array_column($refreshes, 0),
+            'the team row first, then the invitation and the player are reloaded',
+        );
+        $this->assertSame(LockMode::PESSIMISTIC_WRITE, $refreshes[0][1], 'the team row is locked');
+    }
+
+    /**
+     * The same accept twice (a double click, or a message handled again):
+     * the player is already on the team, so there is nothing left to do. It
+     * ends without an error, so nothing lands in the failed queue, and
+     * without a second event, so nobody is told twice.
+     */
+    public function testEndsQuietlyWhenThePlayerAlreadyAcceptedIt(): void
+    {
+        $user = new UserEntity();
+        $user->id = 2;
+        $invitation = $this->makePendingInvitation($user);
+        $invitation->status = InvitationStatusEnum::ACCEPTED;
+        $user->team = $invitation->team;
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->never())->method('wrapInTransaction');
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info');
+
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $user, $entityManager), $eventDispatcher, $logger);
+        $handler(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+        $this->assertSame(InvitationStatusEnum::ACCEPTED, $invitation->status);
+        $this->assertSame($invitation->team, $user->team);
+    }
+
+    /**
+     * Two workers handle the same accept at once. The second waits for the
+     * team row, and by then the first has accepted. It decides on what it
+     * reloads under the lock, so it ends quietly instead of accepting again.
+     */
+    public function testDecidesOnWhatItReloadsUnderTheLock(): void
+    {
+        $user = new UserEntity();
+        $user->id = 2;
+        $invitation = $this->makePendingInvitation($user);
+
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('refresh')->willReturnCallback(
+            static function (object $entity) use ($invitation, $user): void {
+                // What the first worker saved while this one waited.
+                if ($entity === $invitation) {
+                    $invitation->status = InvitationStatusEnum::ACCEPTED;
+                }
+                if ($entity === $user) {
+                    $user->team = $invitation->team;
+                }
+            },
+        );
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info');
+        $logger->expects($this->never())->method('notice');
+
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $user, $entityManager), $eventDispatcher, $logger);
+        $handler(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+        $this->assertSame(InvitationStatusEnum::ACCEPTED, $invitation->status);
+    }
+
+    /**
+     * Accepted once, then left the team: a late repeat of the accept must not
+     * put the player back, so it is refused like any other answered invitation.
+     */
+    public function testRefusesAnAcceptedInvitationWhenThePlayerIsNoLongerOnTheTeam(): void
+    {
+        $user = new UserEntity();
+        $user->id = 2;
+        $invitation = $this->makePendingInvitation($user);
+        $invitation->status = InvitationStatusEnum::ACCEPTED;
+
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $user), $eventDispatcher);
+
+        $this->expectException(UnrecoverableMessageHandlingException::class);
         $handler(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
     }
 

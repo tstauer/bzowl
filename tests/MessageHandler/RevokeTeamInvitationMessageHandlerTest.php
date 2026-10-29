@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
@@ -28,6 +29,7 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
     private function createHandler(
         EntityManagerInterface $entityManager,
         EventDispatcherInterface $eventDispatcher,
+        ?LoggerInterface $logger = null,
     ): RevokeTeamInvitationMessageHandler {
         // The real voter decides, as it does for the Revoke button, so these
         // tests also show that the website and the worker agree.
@@ -36,7 +38,7 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
             new AccessDecisionManager([new TeamInvitationVoter()]),
         );
 
-        return new RevokeTeamInvitationMessageHandler($entityManager, $eventDispatcher, $authorizationChecker);
+        return new RevokeTeamInvitationMessageHandler($entityManager, $eventDispatcher, $authorizationChecker, $logger ?? $this->createStub(LoggerInterface::class));
     }
 
     private static function makeUser(int $id): UserEntity
@@ -133,11 +135,45 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
     /**
      * @return iterable<string, array{?TeamInvitationEntity, ?UserEntity}>
      */
+    public static function alreadyRevoked(): iterable
+    {
+        $revoked = self::makePendingInvitation(self::makeUser(1));
+        $revoked->status = InvitationStatusEnum::REVOKED;
+        yield 'it is already revoked' => [$revoked, $revoked->team->owner];
+
+        // Deleted meanwhile, for example when the team was deactivated.
+        yield 'the invitation is gone' => [null, self::makeUser(1)];
+
+        // Nothing is left to revoke, so who asked does not matter.
+        yield 'the invitation and the revoker are gone' => [null, null];
+    }
+
+    /**
+     * The same revoke twice (a double click, or a message handled again):
+     * the invitation is no longer open either way, so it ends without an
+     * error and without a second event.
+     */
+    #[DataProvider('alreadyRevoked')]
+    public function testEndsQuietlyWhenThereIsNothingLeftToRevoke(?TeamInvitationEntity $invitation, ?UserEntity $revoker): void
+    {
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info');
+
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker, saves: false), $eventDispatcher, $logger);
+        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id ?? 1, revokerId: $revoker->id ?? 3));
+
+        if ($invitation !== null) {
+            $this->assertSame(InvitationStatusEnum::REVOKED, $invitation->status);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{?TeamInvitationEntity, ?UserEntity}>
+     */
     public static function refusalsARetryCannotChange(): iterable
     {
-        $captain = self::makeUser(1);
-        yield 'the invitation is gone' => [null, $captain];
-
         yield 'the revoker is gone' => [self::makePendingInvitation(self::makeUser(1)), null];
 
         $answered = self::makePendingInvitation(self::makeUser(1));
