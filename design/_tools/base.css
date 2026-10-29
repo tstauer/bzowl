@@ -453,7 +453,7 @@ legend { padding: 0; }
            border: 2.5px solid; border-radius: 50%; animation: spinner-turn 0.9s linear infinite; }
 @keyframes spinner-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { display: none; } }
-.online__loading { margin: 0; }
+.loading-line { margin: 0; }
 
 /* ---- Pagination ------------------------------------------------------- */
 

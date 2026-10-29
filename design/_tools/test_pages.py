@@ -2794,7 +2794,7 @@ class PlayersLoadingTest(unittest.TestCase):
         self.assertIn('live-dot--off', title.find(cls='live-dot').classes)
 
     def test_a_spinner_and_the_line_say_it_loads(self):
-        line = self.box().find('p', 'online__loading')
+        line = self.box().find('p', 'loading-line')
         self.assertEqual(line.text(), 'Loading who is online…')
         spinner = line.find('span', 'spinner')
         self.assertEqual(spinner.attrs.get('aria-hidden'), 'true')
@@ -2808,6 +2808,42 @@ class PlayersLoadingTest(unittest.TestCase):
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/players-loading.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class HomeLoadingTest(unittest.TestCase):
+    """"Your team" on the home page before it arrives (home-loading): the box
+    with a spinner and "Loading your team…", as "Online now"; eight of nine
+    chose it (the user, 2026-10-29). The viewer's team is not yet marked in
+    "Latest results"."""
+
+    def page(self) -> Node:
+        return load('home-loading')
+
+    def box(self) -> Node:
+        return by_id(self.page(), 'home-your-team-title').parent.parent
+
+    def test_the_box_says_it_loads(self):
+        line = self.box().find('p', 'loading-line')
+        self.assertEqual(line.text(), 'Loading your team…')
+        self.assertEqual(line.find('span', 'spinner').attrs.get('aria-hidden'), 'true')
+
+    def test_it_holds_the_box(self):
+        self.assertIsNotNone(self.box().find('div', 'your-team'))
+        self.assertIsNone(self.box().find(cls='your-team__head'))
+
+    def test_no_team_is_marked_yet(self):
+        results = by_id(self.page(), 'home-results-title').parent.parent
+        self.assertIsNone(results.find(cls='your-team-label'))
+        self.assertEqual([r for r in results.find_all('tr') if 'is-your-team' in r.classes], [])
+
+    def test_the_arrival_is_not_announced(self):
+        self.assertNotIn('aria-live', self.box().attrs)
+
+    def test_once_loaded_the_team_is_marked(self):
+        self.assertIsNotNone(load('home').find(cls='your-team-label'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/home-loading.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 class PlayersNobodyOnlineTest(unittest.TestCase):

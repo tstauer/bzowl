@@ -111,14 +111,22 @@ async function loading(reducedMotion) {
 
 test('players-loading: the spinner turns next to the text', async () => {
     const page = await loading('no-preference');
-    assert.equal(await page.locator('.online__loading').isVisible(), true);
-    assert.equal(await page.locator('.online__loading .spinner').isVisible(), true);
-    const name = await page.evaluate(() => getComputedStyle(document.querySelector('.online__loading .spinner')).animationName);
+    assert.equal(await page.locator('.loading-line').isVisible(), true);
+    assert.equal(await page.locator('.loading-line .spinner').isVisible(), true);
+    const name = await page.evaluate(() => getComputedStyle(document.querySelector('.loading-line .spinner')).animationName);
     assert.notEqual(name, 'none');
 });
 
 test('players-loading: with reduced motion there is no spinner, only the text', async () => {
     const page = await loading('reduce');
-    assert.equal(await page.locator('.online__loading').isVisible(), true);
-    assert.equal(await page.locator('.online__loading .spinner').isVisible(), false);
+    assert.equal(await page.locator('.loading-line').isVisible(), true);
+    assert.equal(await page.locator('.loading-line .spinner').isVisible(), false);
+});
+
+test('home-loading: with reduced motion "Your team" has no spinner either', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/home-loading.html`, { waitUntil: 'load' });
+    assert.equal(await page.locator('.home-your-team .loading-line').isVisible(), true);
+    assert.equal(await page.locator('.home-your-team .spinner').isVisible(), false);
 });

@@ -1401,3 +1401,17 @@ for everybody, the list loads in the browser right after it.
 | Players | Text only (the proposal) 3.9, grey bars 2.9, spinner with text 4.1; five picked the spinner, three the text, one the bars. Bars hold little room (the list is much taller) and look empty or broken to the low-vision player. The wording split four to four between "Loading" and "Checking"; the user kept "Loading", like the site's other lines. |
 | Later | All nine asked what happens when the list never arrives (an error, scripts off): it must not load forever. That is the "Error" group's "Online now", and without JavaScript the "Offline"/no-script case. |
 | Agreed | By the user on 2026-10-29. |
+
+## Your team: while it loads (2026-10-29)
+
+Agreed with the user on its own: the second state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Loading" group. "Your
+team" on the home page before it arrives (`home-loading`).
+
+| Point | Decision |
+|---|---|
+| What | The box stays in its place with a spinner and "Loading your team…", as "Online now" (one loading look for both). With reduced motion no spinner, only the line (the user). Its arrival is not announced. "Latest results" marks no row as "Your team" until the box has loaded. |
+| Players | Spinner and text 4.4, text only (as the website) 3.6, no box until it arrives 1.1; eight picked the spinner, one the text. Without a box the page jumps: "Latest results" narrows and drops its rating columns, on phones it slides down. |
+| Markup | One class for both boxes: `.loading-line` (was `.online__loading` for "Online now"). |
+| Later, each on its own | A logged-in player without a team: after loading the box should say so in a sentence (seven asked); Daylight has no such state yet. Failing to load: "Error" group. On phones the loaded box is tall and pushes "Latest results" far down (two asked to hold its height or to put it below on phones). |
+| Agreed | By the user on 2026-10-29. |
