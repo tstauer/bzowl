@@ -257,12 +257,13 @@ TEAM_PAGE = {
 
 # The roster of Treutel-Olson, captain first (from the data proposal, with
 # its player1 as this mockup's "player"): country, the member's own
-# rating, last login (None: never). Two members have uploaded a picture.
+# rating, last seen on this website as in the player list (None: never).
+# Two members have uploaded a picture.
 TEAM_ROSTER = [
-    ('candido.herzog', 'DE', 1240, '2026-09-27T18:00Z'),
-    ('vhackett', 'US', 1209, '2026-09-27T19:12Z'),
-    ('player', 'DE', 1192, '2026-09-27T19:40Z'),
-    ('tankgirl', 'IE', 1228, '2026-09-24T20:00Z'),
+    ('candido.herzog', 'DE', 1240, '2026-09-27T19:58Z'),
+    ('vhackett', 'US', 1209, '2026-09-27T19:55Z'),
+    ('player', 'DE', 1192, '2026-09-27T20:00Z'),
+    ('tankgirl', 'IE', 1228, '2026-09-24T19:00Z'),
     ('Saxifrage', 'GB', 1215, '2026-09-24T14:00Z'),
     ('mo.otto', 'DE', 1188, '2026-09-20T18:00Z'),
     ('Quillon', 'CA', 1200, None),
@@ -271,6 +272,8 @@ TEAM_ROSTER = [
 # Pending invitations of Treutel-Olson (from the data proposal):
 # (player, invited by, sent, expires).
 TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')]
+# An invitation expires after this many days (TeamInvitationEntity).
+INVITATION_DAYS = 7
 PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png', 'player': 'player.png',
                    'Løkke': 'lokke.png', 'Zoë_K': 'zoe-k.png', 'Mirabelle': 'mirabelle.png'}
 

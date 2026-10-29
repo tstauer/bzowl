@@ -1353,3 +1353,21 @@ when every message is read (`messages-all-read`).
 | Generator | The header and the Inbox tab count the unread messages of the inbox; before, both said 2 on every page. |
 | For the app | The website's Inbox badge already shows only from one unread message on; its header envelope has no number at all yet. |
 | Agreed | By the user on 2026-10-29. |
+
+## Player page: last seen, time zone, joined, invite (2026-10-29)
+
+Agreed with the user point by point: the follow-ups the nine players and admins raised on the
+page of a player with nothing filled in (`player-new`), and a page that asks before an
+invitation goes out (`player-invite`).
+
+| Point | Decision |
+|---|---|
+| Last seen | The player page, the team roster and the members list under Edit say "Last seen" with the player list's value, the last visit, not the last sign-in. One fact, one word: the roster's "2 h ago" for candido.herzog no longer contradicts the list's "2 min ago". Seven of nine asked for it. |
+| Time zone | "Time zone", two words, as the profile form already writes it; five asked. |
+| Joined | The month the player joined, as in the player list, as a row after "Last seen"; on phones the list does not show it. Two asked. |
+| Invite to team | On the page of a player without a team, for a viewer who may invite: "Invite to team" after "Send message" (the main action stays messaging), leading to a page that asks first, as removing a member does. The user's choice. |
+| The page that asks | "Invite blinkfast to Leffler-Stark?", then What happens: "blinkfast gets a private message from you and can accept or decline." "If blinkfast accepts, they join Leffler-Stark right away." "The invitation expires after 7 days, on Sun 4 Oct." "Until blinkfast answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it." Then "Send invitation" (primary, not red: nothing is lost) and "Cancel" back to the player. |
+| Players | All nine rated the page 4 of 5. All nine wanted the message to say it comes from the inviter, and "Until then" made precise (until the answer or the expiry, and that a member cannot take it back). Lines 2 and 3 kept by all, the date welcomed. |
+| Later, each on its own | An optional personal note with the invitation (four asked). Other open invitations when the player joins a team (two). A notice on the player page after sending (one). |
+| For the app | "Invite to Team" sends at once today: it needs the page that asks (GET) with the form, and a private message from the inviter instead of the e-mail placeholder. Members may revoke today (Daylight: the captain and admins). The roster shows the last sign-in (`lastLoginAt`); the player list's last seen comes from presence. |
+| Agreed | By the user on 2026-10-29. |

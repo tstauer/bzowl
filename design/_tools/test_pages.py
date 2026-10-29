@@ -106,16 +106,27 @@ class TeamRosterTest(unittest.TestCase):
         self.assertEqual(marked, ['player'])
         self.assertIn('is-you', self.rows()['player'].classes)
 
-    def test_a_row_shows_country_rating_and_last_login(self):
+    def test_a_row_shows_country_rating_and_last_seen(self):
+        # Last seen, the player list's value, not the last sign-in (the user, 2026-10-29).
         cells = [c.text() for c in self.rows()['vhackett'].find_all('td')]
-        self.assertEqual(cells, ['United States', '1209', '48 min ago'])
+        self.assertEqual(cells, ['United States', '1209', '5 min ago'])
 
-    def test_a_member_who_never_logged_in_says_never(self):
+    def test_the_column_says_last_seen(self):
+        head = [h.text() for h in load('team').find('table', 'roster').find('thead').find_all('th')]
+        self.assertEqual(head, ['Callsign', 'Country', 'Rating', 'Last seen'])
+
+    def test_last_seen_is_the_player_lists(self):
+        for name, row in self.rows().items():
+            if name in build.d.PLAYER_SEEN:
+                with self.subTest(name=name):
+                    self.assertEqual(row.find_all('td')[-1].text(), parse(build.ago(build.d.PLAYER_SEEN[name])).text())
+
+    def test_a_member_never_seen_says_never(self):
         self.assertEqual(self.rows()['Quillon'].find_all('td')[-1].text(), 'never')
 
-    def test_phones_get_country_and_last_login_under_the_name(self):
+    def test_phones_get_country_and_last_seen_under_the_name(self):
         meta = self.rows()['vhackett'].find(cls='row-meta')
-        self.assertEqual(meta.text(), 'United States · 48 min ago')
+        self.assertEqual(meta.text(), 'United States · 5 min ago')
 
     def test_heading_counts_the_members(self):
         titles = [h.text() for h in load('team').find('main').find_all('h2')]
@@ -760,7 +771,17 @@ class PlayerNewTest(unittest.TestCase):
         self.assertIsNone(team.find('a'))
 
     def test_time_zone_says_not_set(self):
-        self.assertEqual(self.fact('Timezone').text(), 'not set')
+        self.assertEqual(self.fact('Time zone').text(), 'not set')
+
+    def test_last_seen_then_joined(self):
+        self.assertEqual((self.fact('Last seen').text(), self.fact('Joined').text()), ('yesterday', 'Apr 2024'))
+
+    def test_who_may_invite_sees_invite_to_team_after_send_message(self):
+        # Løkke is in a team, blinkfast in none (the user, 2026-10-29).
+        actions = self.page().find(cls='page-head__actions').find_all(cls='btn')
+        self.assertEqual([(a.text(), a.attrs['href']) for a in actions],
+                         [('Send message', 'message-compose.html'), ('Invite to team', 'player-invite.html')])
+        self.assertEqual([('btn--primary' in a.classes, 'btn--secondary' in a.classes) for a in actions], [(True, False), (False, True)])
 
     def test_no_description_no_row(self):
         self.assertIsNone(self.fact('Description'))
@@ -787,6 +808,49 @@ class PlayerNewTest(unittest.TestCase):
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/player-new.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class PlayerInviteTest(unittest.TestCase):
+    """The page that asks before an invitation goes out (player-invite): Løkke
+    invites blinkfast to Leffler-Stark, as removing a member asks first; the
+    lines as the nine players and admins changed them (the user, 2026-10-29)."""
+
+    def page(self) -> Node:
+        return load('player-invite')
+
+    def test_breadcrumb_leads_back_to_the_player(self):
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Players', 'blinkfast', 'Invite'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['players.html', 'player-new.html'])
+
+    def test_title_asks(self):
+        self.assertEqual(self.page().find('h1').text(), 'Invite blinkfast to Leffler-Stark?')
+
+    def test_what_happens(self):
+        lines = [li.text() for li in self.page().find('ul', 'confirm__list').find_all('li')]
+        self.assertEqual(lines, [
+            'blinkfast gets a private message from you and can accept or decline.',
+            'If blinkfast accepts, they join Leffler-Stark right away.',
+            'The invitation expires after 7 days, on Sun 4 Oct.',
+            'Until blinkfast answers or it expires, your team sees it under Pending invitations, with your name. '
+            'Only the captain or an admin can revoke it.',
+        ])
+
+    def test_the_expiry_is_a_date(self):
+        self.assertEqual(self.page().find('ul', 'confirm__list').find('time').attrs['datetime'], '2026-10-04')
+
+    def test_send_invitation_posts_and_cancel_goes_back(self):
+        form = self.page().find('form', 'form-actions')
+        self.assertEqual(form.attrs.get('method'), 'post')
+        button, cancel = form.find('button'), form.find('a')
+        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Send invitation', True))
+        self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'player-new.html'))
+
+    def test_the_header_shows_who_invites(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'Løkke')
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/player-invite.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 class TeamEditEmptyTest(unittest.TestCase):
@@ -1362,9 +1426,10 @@ class PlayerTest(unittest.TestCase):
         self.assertEqual([(a.text(), a.attrs['href']) for a in actions.find_all(cls='btn')], [('Send message', 'message-compose.html')])
         self.assertIn('btn--primary', actions.find(cls='btn').classes)
 
-    def test_the_facts_are_the_websites_with_rating_and_last_login(self):
+    def test_the_facts_are_the_websites_with_rating_last_seen_and_joined(self):
+        # "Time zone", "Last seen" and "Joined" after it (the user, 2026-10-29).
         self.assertEqual(list(self.facts()), ['Team', 'Rating', 'Activity (last 45 days)', 'Matches played', 'Country',
-                                              'Timezone', 'Last login', 'Description'])
+                                              'Time zone', 'Last seen', 'Joined', 'Description'])
 
     def test_rating_is_the_one_on_the_roster_with_its_rank_image(self):
         own = next(r[2] for r in build.d.TEAM_ROSTER if r[0] == 'player')
@@ -1382,11 +1447,14 @@ class PlayerTest(unittest.TestCase):
     def test_country(self):
         self.assertEqual(self.facts()['Country'], 'Germany')
 
-    def test_timezone_says_the_time_there_now(self):
-        self.assertEqual(self.facts()['Timezone'], 'Europe/Berlin · 22:00 UTC+2 for them now')
+    def test_time_zone_says_the_time_there_now(self):
+        self.assertEqual(self.facts()['Time zone'], 'Europe/Berlin · 22:00 UTC+2 for them now')
 
-    def test_last_login_as_on_the_roster(self):
-        self.assertEqual(self.facts()['Last login'], '20 min ago')
+    def test_last_seen_as_in_the_player_list(self):
+        self.assertEqual(self.facts()['Last seen'], 'just now')
+
+    def test_joined_as_in_the_player_list(self):
+        self.assertEqual(self.facts()['Joined'], 'Sep 2026')
 
     def stats(self) -> Node:
         return by_id(self.page(), 'player-stats-title').parent.parent
@@ -2837,6 +2905,10 @@ class TeamEditMembersTest(unittest.TestCase):
 
     def test_it_sits_outside_the_form(self):
         self.assertIsNone(load('team-edit').find('form').find(cls='members'))
+
+    def test_each_member_says_when_last_seen(self):
+        item = next(li for li in self.section().find_all('li', 'person') if li.attrs.get('data-player') == 'vhackett')
+        self.assertEqual(item.find(cls='person__also').text(), 'United States · last seen 5 min ago')
 
 
 class TeamMemberRemovedTest(unittest.TestCase):
