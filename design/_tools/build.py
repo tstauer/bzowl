@@ -1644,7 +1644,8 @@ PLAYER_VIEWERS = {
 }
 
 
-def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', player: dict | None = None):
+def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', player: dict | None = None,
+                invited: str | None = None):
     """A player's page: the head in a card with the facts, as on the website
     (templates/pages/user/show.html.twig), plus the local time, when last
     seen, and when joined, as in the player list; below it the statistics,
@@ -1652,11 +1653,22 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
     themself. Any player: without a team "no team" as in the player list,
     without a time zone "not set", without a description no row (the user,
     2026-10-28). Løkke, in a team, may invite a player without one: "Invite
-    to team" after "Send message", to a page that asks first (2026-10-29)."""
+    to team" after "Send message", to a page that asks first (2026-10-29).
+    With invited (a team), back after sending: a notice as after removing a
+    member, and no second invitation while this one is open."""
     v = PLAYER_VIEWERS[viewer]
     pl = d.PLAYER_PAGE if player is None else player
     name, code, team = pl['name'], pl['country'], pl['team']
-    invite = [('secondary', 'Invite to team', 'player-invite.html')] if team is None and viewer == 'other' else []
+    invite = ([('secondary', 'Invite to team', 'player-invite.html')]
+              if team is None and viewer == 'other' and not invited else [])
+    notice = ''
+    if invited:
+        expires = parse_iso(d.NOW_ISO) + timedelta(days=d.INVITATION_DAYS)
+        notice = (f'\n<div class="alert alert--success" role="status">{icon("circle-check", "alert__icon")}<div class="alert__body">'
+                  f'<p class="alert__title">{e(name)} was invited to {team_name(invited)}</p>'
+                  f'<p>We sent {e(name)} a <a href="message.html">private message</a> from you. The invitation expires on '
+                  f'<time datetime="{expires.date().isoformat()}">{expires:%a} {expires.day} {expires:%b}</time>; '
+                  'until then your team sees it under Pending invitations.</p></div></div>')
     actions = ''.join(
         f'<a class="btn btn--{kind}" href="{href}">{icon("trash-2", "btn__icon") if kind == "danger" else ""}'
         f'{f"<span>{label}</span>" if kind == "danger" else label}</a>' for kind, label, href in v['actions'] + invite)
@@ -1678,7 +1690,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
 </section>
 ''' if v['admin'] else ''
     body = f'''
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><span aria-current="page">{e(name)}</span></li></ol></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><span aria-current="page">{e(name)}</span></li></ol></nav>{notice}
 <div class="card player-card">
   <header class="card__header">
     <h1 class="card__title">{e(name)} <img class="flag" src="../img/flags/{code.lower()}.svg" alt="{e(country)} flag" title="{e(country)}" width="28" height="21">{you}</h1>
@@ -1711,10 +1723,15 @@ def page_player_new(s):
     return page_player(s, filename='player-new.html', player=d.PLAYER_NEW)
 
 
+def page_player_invited(s):
+    return page_player(s, filename='player-invited.html', player=d.PLAYER_NEW, invited='Leffler-Stark')
+
+
 def page_player_invite(s):
     """The page that asks before an invitation goes out, as removing a member
     does: Løkke (Leffler-Stark) invites blinkfast. The lines as the nine
-    players and admins changed them (the user, 2026-10-29)."""
+    players and admins changed them, and an optional note in plain text that
+    goes with the private message, so no preview (the user, 2026-10-29)."""
     player = d.PLAYER_NEW['name']
     viewer = 'Løkke'
     team = next(p[1] for p in d.PLAYERS if p[0] == viewer)
@@ -1730,11 +1747,16 @@ def page_player_invite(s):
     <li>{e(player)} gets a private message from you and can accept or decline.</li>
     <li>If {e(player)} accepts, they join {team_name(team)} right away.</li>
     <li>The invitation expires after {d.INVITATION_DAYS} days, on {until}.</li>
-    <li>Until {e(player)} answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.</li>
+    <li>Until {e(player)} answers, joins another team, or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.</li>
   </ul>
-  <form class="form-actions" action="#" method="post">
-    <button class="btn btn--primary" type="submit">Send invitation</button>
-    <a class="btn btn--quiet" href="player-new.html">Cancel</a>
+  <form action="#" method="post">
+    <div class="field"><label class="field__label" for="note">Note to {e(player)} <span class="field__optional">optional</span></label>
+      <textarea class="input input--area" id="note" name="note" rows="3" maxlength="500" aria-describedby="note-hint"></textarea>
+      <p class="field__hint" id="note-hint">Sent with the invitation, for example when your team plays. Up to 500 characters.</p></div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Send invitation</button>
+      <a class="btn btn--quiet" href="player-new.html">Cancel</a>
+    </div>
   </form>
 </section>
 </div>'''
@@ -2264,37 +2286,56 @@ def page_messages_all_read(s):
     return page_messages(s, filename='messages-all-read.html', inbox=read)
 
 
-def page_message(s):
-    m = d.MESSAGE
+def page_message(s, *, filename: str = 'message.html', m: dict | None = None, persona: str = 'player'):
+    """A message. One from the league (m['league']) has the owl and no
+    person as sender, a body that may link, no Reply, and says so (all nine
+    players and admins, the user, 2026-10-29)."""
+    m = d.MESSAGE if m is None else m
+    league = m.get('league', False)
     to = ''.join(f'<li><a class="recipient" href="#u">{avatar(u)}{e(u)}</a></li>' for u in m['to_users'])
     to += ''.join(f'<li><a class="recipient recipient--team" href="#team">{icon("users", "recipient__icon")}{e(t)} <span class="recipient__kind">team</span></a></li>' for t in m['to_teams'])
     thread = ''.join(f'''<li class="thread-item"><a class="thread-item__link" href="#m">
       <span class="thread-item__from">{avatar(f)}{e(f)}</span><span class="thread-item__subject">{e(subj)}</span><time class="thread-item__time">{when}</time>
       <span class="thread-item__snippet">{e(txt)}</span></a></li>''' for f, subj, when, txt in m['thread'])
-    paras = ''.join(f'<p>{e(p)}</p>' for p in m['body'])
+    paras = ''.join(f'<p>{p if league else e(p)}</p>' for p in m['body'])
+    sender = (f'<span class="recipient"><span class="avatar avatar--img" aria-hidden="true"><img src="../img/owl-favicon.svg" alt="" width="36" height="36"></span>{e(m["from"])}</span>'
+              if league else f'<a class="recipient" href="#u">{avatar(m["from"])}{e(m["from"])}</a>')
+    replies = ('' if league else '<a class="btn btn--primary" href="message-reply.html">Reply</a>\n    '
+               '<a class="btn btn--secondary" href="message-reply.html">Reply to all</a>\n    ')
+    automatic = ('<p class="message__automatic muted">An automatic message from the league; replies are not possible.</p>\n  '
+                 if league else '')
+    thread_section = f'''
+<section class="thread" aria-labelledby="thread-title">
+  <h2 class="section-title" id="thread-title">Earlier in this conversation</h2>
+  <ol class="thread__list">{thread}</ol>
+</section>''' if m['thread'] else ''
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="messages.html">Messages</a></li><li><a href="messages.html">Inbox</a></li><li><span aria-current="page">{e(m["subject"])}</span></li></ol></nav>
 <article class="message">
   <header class="message__head">
     <h1 class="message__subject">{e(m["subject"])}</h1>
     <dl class="message__meta">
-      <div><dt>From</dt><dd><a class="recipient" href="#u">{avatar(m["from"])}{e(m["from"])}</a></dd></div>
+      <div><dt>From</dt><dd>{sender}</dd></div>
       <div><dt>To</dt><dd><ul class="recipient-list">{to}</ul></dd></div>
       <div><dt>Sent</dt><dd><time>{m["sent"]}</time></dd></div>
     </dl>
   </header>
   <div class="message__body user-content">{paras}</div>
-  <div class="message__actions">
-    <a class="btn btn--primary" href="message-reply.html">Reply</a>
-    <a class="btn btn--secondary" href="message-reply.html">Reply to all</a>
-    <a class="btn btn--danger" href="#delete">{icon("trash-2", "btn__icon")}<span>Delete</span></a>
+  {automatic}<div class="message__actions">
+    {replies}<a class="btn btn--danger" href="#delete">{icon("trash-2", "btn__icon")}<span>Delete</span></a>
   </div>
-</article>
-<section class="thread" aria-labelledby="thread-title">
-  <h2 class="section-title" id="thread-title">Earlier in this conversation</h2>
-  <ol class="thread__list">{thread}</ol>
-</section>'''
-    return page(s, 'message.html', m['subject'], body, active=None, persona='player')
+</article>{thread_section}'''
+    return page(s, filename, m['subject'], body, active=None, persona=persona)
+
+
+def page_message_invitation_ended(s):
+    """The league tells Løkke that blinkfast joined another team, so the
+    invitation ended. Declined and expired invitations get the same kind of
+    message; the captain gets one too when someone else invited."""
+    m = {'league': True, 'subject': 'Your invitation to blinkfast has ended', 'from': d.LEAGUE,
+         'to_users': ['Løkke'], 'to_teams': [], 'sent': 'Sun, 27 Sep 2026, 20:00 UTC', 'thread': [],
+         'body': ['<a href="player-new.html">blinkfast</a> joined Treutel-Olson, so your invitation to Leffler-Stark has ended.']}
+    return page_message(s, filename='message-invitation-ended.html', m=m, persona='Løkke')
 
 
 # --------------------------------------------------------------------------
@@ -2618,12 +2659,12 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_sorted, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-sorted': 'Team page, matches sorted by date played', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
-    'message': 'Single message', 'message-compose': 'New message (“To” open, grouped)',
+    'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)',

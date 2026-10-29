@@ -832,25 +832,115 @@ class PlayerInviteTest(unittest.TestCase):
             'blinkfast gets a private message from you and can accept or decline.',
             'If blinkfast accepts, they join Leffler-Stark right away.',
             'The invitation expires after 7 days, on Sun 4 Oct.',
-            'Until blinkfast answers or it expires, your team sees it under Pending invitations, with your name. '
-            'Only the captain or an admin can revoke it.',
+            # It also ends when blinkfast joins another team (all nine, 2026-10-29).
+            'Until blinkfast answers, joins another team, or it expires, your team sees it under Pending invitations, '
+            'with your name. Only the captain or an admin can revoke it.',
         ])
 
     def test_the_expiry_is_a_date(self):
         self.assertEqual(self.page().find('ul', 'confirm__list').find('time').attrs['datetime'], '2026-10-04')
 
     def test_send_invitation_posts_and_cancel_goes_back(self):
-        form = self.page().find('form', 'form-actions')
+        form = self.page().find('main').find('form')
         self.assertEqual(form.attrs.get('method'), 'post')
-        button, cancel = form.find('button'), form.find('a')
+        actions = form.find(cls='form-actions')
+        button, cancel = actions.find('button'), actions.find('a')
         self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Send invitation', True))
         self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'player-new.html'))
 
     def test_the_header_shows_who_invites(self):
         self.assertEqual(self.page().find(cls='account__name').text(), 'Løkke')
 
+    def test_an_optional_note_goes_with_the_invitation(self):
+        # Plain text, so no preview; the field starts empty (all nine, 2026-10-29).
+        note = by_id(self.page(), 'note')
+        self.assertEqual((note.tag, note.text(), note.attrs.get('maxlength')), ('textarea', '', '500'))
+        self.assertEqual([x.attrs.get('id') for x in self.page().find('main').find('form').find_all('textarea')], ['note'])
+        self.assertEqual(note.parent.find('label').text(), 'Note to blinkfast optional')
+        self.assertEqual(by_id(self.page(), note.attrs['aria-describedby']).text(),
+                         'Sent with the invitation, for example when your team plays. Up to 500 characters.')
+        self.assertIsNone(self.page().find('main').find(cls='preview'))
+
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/player-invite.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class PlayerInvitedTest(unittest.TestCase):
+    """Back on blinkfast's page after Løkke sent the invitation (player-
+    invited): a notice as after removing a member, and no "Invite to team"
+    while the invitation is open (the user, 2026-10-29)."""
+
+    def page(self) -> Node:
+        return load('player-invited')
+
+    def test_a_notice_says_it_went_out(self):
+        notice = self.page().find(cls='alert--success')
+        self.assertEqual(notice.attrs.get('role'), 'status')
+        self.assertEqual(notice.find(cls='alert__title').text(), 'blinkfast was invited to Leffler-Stark')
+        self.assertEqual(notice.find_all('p')[1].text(),
+                         'We sent blinkfast a private message from you. The invitation expires on Sun 4 Oct; '
+                         'until then your team sees it under Pending invitations.')
+
+    def test_the_notice_comes_before_the_card(self):
+        main = [c for c in self.page().find('main').children if isinstance(c, Node)]
+        self.assertEqual([c.tag for c in main[:3]], ['nav', 'div', 'div'])
+        self.assertIn('alert--success', main[1].classes)
+        self.assertIn('player-card', main[2].classes)
+
+    def test_no_second_invitation(self):
+        actions = self.page().find(cls='page-head__actions').find_all(cls='btn')
+        self.assertEqual([a.text() for a in actions], ['Send message'])
+
+    def test_before_sending_there_is_no_notice(self):
+        self.assertIsNone(load('player-new').find(cls='alert--success'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/player-invited.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class MessageInvitationEndedTest(unittest.TestCase):
+    """The league's message when an invitation ends because the player joined
+    another team (message-invitation-ended), as Løkke gets it: no person as
+    sender, no reply (all nine, the user, 2026-10-29)."""
+
+    def page(self) -> Node:
+        return load('message-invitation-ended')
+
+    def article(self) -> Node:
+        return self.page().find('article', 'message')
+
+    def test_the_subject(self):
+        self.assertEqual(self.article().find('h1').text(), 'Your invitation to blinkfast has ended')
+
+    def test_the_league_sends_it_with_the_owl_and_no_link(self):
+        sender = self.article().find('dl', 'message__meta').find('dd')
+        self.assertEqual(sender.text(), 'Owl League')
+        self.assertIsNone(sender.find('a'))
+        self.assertEqual(sender.find('img').attrs['src'], '../img/owl-favicon.svg')
+
+    def test_the_text_links_the_player(self):
+        body = self.article().find(cls='message__body')
+        self.assertEqual(body.text(), 'blinkfast joined Treutel-Olson, so your invitation to Leffler-Stark has ended.')
+        self.assertEqual(body.find('a').attrs['href'], 'player-new.html')
+
+    def test_no_reply_and_it_says_so(self):
+        self.assertEqual(self.article().find('p', 'message__automatic').text(),
+                         'An automatic message from the league; replies are not possible.')
+        buttons = [b.text() for b in self.article().find(cls='message__actions').find_all(cls='btn')]
+        self.assertEqual(buttons, ['Delete'])
+
+    def test_no_earlier_conversation(self):
+        self.assertIsNone(self.page().find('section', 'thread'))
+
+    def test_it_is_loekkes_inbox(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'Løkke')
+
+    def test_a_message_from_a_person_keeps_its_reply(self):
+        buttons = [b.text() for b in load('message').find(cls='message__actions').find_all(cls='btn')]
+        self.assertEqual(buttons, ['Reply', 'Reply to all', 'Delete'])
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/message-invitation-ended.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 class TeamEditEmptyTest(unittest.TestCase):

@@ -1371,3 +1371,18 @@ invitation goes out (`player-invite`).
 | Later, each on its own | An optional personal note with the invitation (four asked). Other open invitations when the player joins a team (two). A notice on the player page after sending (one). |
 | For the app | "Invite to Team" sends at once today: it needs the page that asks (GET) with the form, and a private message from the inviter instead of the e-mail placeholder. Members may revoke today (Daylight: the captain and admins). The roster shows the last sign-in (`lastLoginAt`); the player list's last seen comes from presence. |
 | Agreed | By the user on 2026-10-29. |
+
+## Invitations: a note, ended invitations, a notice after sending (2026-10-29)
+
+Agreed with the user point by point, each after the nine players and admins weighed in: the
+follow-ups to the page that asks before an invitation goes out.
+
+| Point | Decision |
+|---|---|
+| A note | `player-invite` takes an optional "Note to blinkfast", up to 500 characters, sent in the same private message. The field starts empty; the hint gives the example: "Sent with the invitation, for example when your team plays. Up to 500 characters." No preview: messages are plain text, so what you type is what blinkfast gets. Players: no note 2.7, the note 4.9, the note with a live preview 3.0; all nine picked the note (the preview repeats the note and pushes "Send invitation" down on phones). |
+| Other open invitations | When the player joins a team, every other open invitation ends at once and leaves that team's Pending invitations. The invite page's last line says "Until blinkfast answers, joins another team, or it expires, …". Players: ends 4.1, stays until it expires (as the website does) 1.0; all nine picked "ends". |
+| Who is told | The inviter and, when someone else invited, the captain get a message from the league (`message-invitation-ended`): the owl and "Owl League" as sender, no person, no Reply, the line "An automatic message from the league; replies are not possible.", the player linked. "blinkfast joined Treutel-Olson, so your invitation to Leffler-Stark has ended." Declined ("blinkfast declined your invitation to Leffler-Stark.") and expired ("Your invitation to blinkfast for Leffler-Stark expired after 7 days without an answer. You can invite them again from their page.") the same way. The captain's copy names the inviter ("Løkke's invitation to blinkfast …"). Players: from the league 4.9, from blinkfast 1.0 (words in blinkfast's mouth), no message 2.1; all nine picked the league. |
+| After sending | Back on the player's page (`player-invited`), a notice as after removing a member: "blinkfast was invited to Leffler-Stark. We sent blinkfast a private message from you. The invitation expires on Sun 4 Oct; until then your team sees it under Pending invitations." "Invite to team" is gone while the invitation is open. |
+| Later, on its own | The message list shows "New" to the eye and "Unread:" to screen readers; one word for both (the screen reader user). |
+| For the app | Joining a team ends the player's other open invitations (today they stay and accepting fails). Every message today has a person as sender: league messages need a sender-less message with the league's name and no Reply. Declined and expired invitations send nothing today (the subscriber's TODOs). The invite redirects without a notice today. |
+| Agreed | By the user on 2026-10-29. |
