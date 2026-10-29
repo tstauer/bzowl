@@ -1520,3 +1520,16 @@ team page when the head buttons could not load (`team-actions-failed`).
 | Later | Where focus goes after "Try again": the line goes, and while the buttons load the head shows nothing; not decided. The screen reader user asked to name the button "Try again to load what you can do"; not decided, as for the boxes. |
 | For the app | The actions frame's error today is an amber box with "Could not load your options. The page itself is complete."; it should be this line. Edit and Leave keep working at their own addresses, and the server checks rights anyway (an admin). |
 | Agreed | By the user on 2026-10-29. |
+
+## Pending invitations: when they could not load (2026-10-29)
+
+Agreed with the user on its own: the fourth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. The captain's
+team page when the pending invitations could not load (`team-invitations-failed`).
+
+| Point | Decision |
+|---|---|
+| What | The section keeps its heading; in its panel the quiet line of the other failed parts, "Could not load the invitations.", with "Try again". No list, no Revoke, no box, no colour, no icon. Only the button loads again; nothing is announced. |
+| Why without the nine | The same pattern as "Online now", "Your team" and the head buttons; the user had it built directly. The proposal's "The rest of the page still works." went, as for "Online now". There is no other page that lists the invitations, so no link. |
+| For the app | The invitations frame's error today is an amber box with "Could not load the invitations. The rest of the page still works."; it should be this line. |
+| Agreed | By the user on 2026-10-29. |

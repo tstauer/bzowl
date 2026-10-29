@@ -2984,6 +2984,45 @@ class TeamActionsFailedTest(unittest.TestCase):
         self.assertIn('href="pages/team-actions-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class TeamInvitationsFailedTest(unittest.TestCase):
+    """The captain's team page when the pending invitations could not load
+    (team-invitations-failed): the section keeps its heading, the quiet line
+    of the other failed parts stands in its panel (the user, 2026-10-29)."""
+
+    def section(self) -> Node:
+        return by_id(load('team-invitations-failed'), 'team-invitations-title').parent.parent
+
+    def test_the_heading_stays(self):
+        self.assertEqual(self.section().find('h2').text(), 'Pending invitations')
+
+    def test_one_quiet_line_offers_to_try_again(self):
+        line = self.section().find('p', 'failed-line')
+        self.assertEqual(line.text(), 'Could not load the invitations. Try again')
+        self.assertEqual(line.find('button').attrs.get('type'), 'button')
+
+    def test_no_list_no_revoke(self):
+        self.assertIsNone(self.section().find('ul', 'invitations'))
+        labels = [n.text() for n in self.section().find_all() if 'btn' in n.classes]
+        self.assertEqual(labels, ['Try again'])
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.section().find_all(cls='alert'), [])
+        self.assertEqual(self.section().find_all('svg'), [])
+
+    def test_nothing_is_announced(self):
+        for node in [self.section(), *self.section().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_rest_is_the_captains_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('team-invitations-failed'), heads('team-captain'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-invitations-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class HomeAccountRememberedTest(unittest.TestCase):
     """The header before the check answers who you are (home-account-
     remembered): the browser shows the name it remembered from the last
