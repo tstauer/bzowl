@@ -219,6 +219,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Inviting, accepting, declining, or revoking twice (a double click, or a message the
+  worker handles again) no longer lands in the failed queue: when the first one already
+  went through, the second ends quietly with a log line and tells nobody a second time.
+  Two accepts of one invitation handled at the same moment now count once.
 - Form errors reach screen reader users: a field with an error is marked invalid and
   tied to its error, then its help text, so both are read with the field; the error
   stands right below the field, framed in red (in Dark in the lighter error red, which

@@ -15,6 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -23,8 +24,9 @@ class DeclineTeamInvitationMessageHandlerTest extends TestCase
     private function createHandler(
         EntityManagerInterface $entityManager,
         EventDispatcherInterface $eventDispatcher,
+        ?LoggerInterface $logger = null,
     ): DeclineTeamInvitationMessageHandler {
-        return new DeclineTeamInvitationMessageHandler($entityManager, $eventDispatcher);
+        return new DeclineTeamInvitationMessageHandler($entityManager, $eventDispatcher, $logger ?? $this->createStub(LoggerInterface::class));
     }
 
     private static function makePendingInvitation(UserEntity $invitedUser): TeamInvitationEntity
@@ -65,6 +67,39 @@ class DeclineTeamInvitationMessageHandlerTest extends TestCase
             ->with($this->isInstanceOf(TeamInvitationDeclinedEvent::class));
 
         $handler = $this->createHandler($entityManager, $eventDispatcher);
+        $handler(new DeclineTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+        $this->assertSame(InvitationStatusEnum::DECLINED, $invitation->status);
+    }
+
+    /**
+     * The same decline twice (a double click, or a message handled again):
+     * it is already declined, so it ends without an error and without a
+     * second event.
+     */
+    public function testEndsQuietlyWhenTheInvitationWasAlreadyDeclined(): void
+    {
+        $user = new UserEntity();
+        $user->id = 2;
+        $invitation = self::makePendingInvitation($user);
+        $invitation->status = InvitationStatusEnum::DECLINED;
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $invitationRepo = $this->createStub(EntityRepository::class);
+        $invitationRepo->method('find')->willReturn($invitation);
+        $userRepo = $this->createStub(EntityRepository::class);
+        $userRepo->method('find')->willReturn($user);
+        $entityManager->method('getRepository')->willReturnMap([
+            [TeamInvitationEntity::class, $invitationRepo],
+            [UserEntity::class, $userRepo],
+        ]);
+        $entityManager->expects($this->never())->method('flush');
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info');
+
+        $handler = $this->createHandler($entityManager, $eventDispatcher, $logger);
         $handler(new DeclineTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
 
         $this->assertSame(InvitationStatusEnum::DECLINED, $invitation->status);

@@ -123,6 +123,54 @@ final class RepeatedTeamInvitationDatabaseTest extends KernelTestCase
         );
     }
 
+    /**
+     * A double click sends the same action twice, and the worker may also
+     * handle a message again. The second time there is nothing left to do,
+     * so it must end without an error: an error would put it in the failed
+     * queue, which the admins have to look through.
+     */
+    public function testTheSameInviteTwiceLeavesOneInvitation(): void
+    {
+        $this->invite();
+        $this->invite();
+
+        self::assertCount(1, $this->invitations());
+    }
+
+    public function testTheSameAcceptTwiceEndsQuietly(): void
+    {
+        $this->invite();
+        $invitation = $this->invitations()[0];
+        $this->accept($invitation);
+
+        $this->accept($invitation);
+
+        self::assertSame($this->team->id, $this->player->team?->id);
+        self::assertSame(InvitationStatusEnum::ACCEPTED, $invitation->status);
+    }
+
+    public function testTheSameDeclineTwiceEndsQuietly(): void
+    {
+        $this->invite();
+        $invitation = $this->invitations()[0];
+        $this->decline($invitation);
+
+        $this->decline($invitation);
+
+        self::assertSame(InvitationStatusEnum::DECLINED, $invitation->status);
+    }
+
+    public function testTheSameRevokeTwiceEndsQuietly(): void
+    {
+        $this->invite();
+        $invitation = $this->invitations()[0];
+        $this->revoke($invitation);
+
+        $this->revoke($invitation);
+
+        self::assertSame(InvitationStatusEnum::REVOKED, $invitation->status);
+    }
+
     private function invite(): void
     {
         $handler = self::getContainer()->get(InviteUserToTeamMessageHandler::class);
