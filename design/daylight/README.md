@@ -1619,3 +1619,34 @@ One game server has not answered for 18 minutes; the others answered (`players-s
 | Later | Three asked for the last players' names as grey text; the referee for disputes over a match cut off. After a long silence five would rather read "since 19:42" than the age. The league admin: show the line only after a few minutes of silence, so a server that misses one check does not flicker. Both admins: tell admins some other way than this line. None decided. |
 | For the app | `ServerEntity` keeps `currentPlayers` and `lastPlayerUpdate`; when the last update is older than the check interval, "Online now" shows this line instead of the count. How old counts as silent is not decided. |
 | Agreed | By the user on 2026-10-30. |
+
+## Online now: a server that reports a count only (2026-10-30)
+
+Not taken, by the user: the state "A server reports a count, not names" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Partial data" group.
+
+| Point | Decision |
+|---|---|
+| Why not | The website asks a game server for its players in one query (`Bzfutils::query()`), and BZFlag sends each player with their callsign. A server that reports only a count does not exist with today's protocol; a count without (all) names comes only from an answer that breaks off (a read error, or more than about 61 players, as the query stops after 64 packets). |
+| Open | What "Online now" shows for such a broken-off answer is not decided. |
+| Agreed | By the user on 2026-10-30. |
+
+## Online now: a callsign without a league account (2026-10-30)
+
+Agreed with the user point by point: the state "Player not in the league on a game server" of
+the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Partial data"
+group. On Practice, besides blinkfast, plays "roadkill", a callsign that matches no league
+account (`players-guest`).
+
+| Point | Decision |
+|---|---|
+| What | A card like the others, after the league players: a grey "?" in place of the initial, the name in bold without a link (there is no page), and "no league account" under it. No team. The server counts it ("Practice 2 playing"), so the count matches the game. |
+| No league account | The website knows only that the callsign matches no account: it may be a newcomer, a visitor, or a member under another callsign. "Not a league player" would claim more and can read as an accusation; all nine asked for "no league account" (the user). |
+| Hover | The card has nothing to open, so it does not light up as the others do. |
+| Callsigns | Free text from the game: escaped, never a link. |
+| Against the proposal | The same card; the proposal says "not a league player". |
+| Players | The card 4.0, a grey line "Also playing: roadkill, …" under the cards 4.1, counted without the name 2.6, left out (the server counts league players only) 1.3; five picked the card, four the line. The screen reader user gave the card 5: the heading's count and the list's items agree. All nine wanted the name (a newcomer to recruit, an old friend under a new name, someone avoiding a ban) and found leaving it out a wrong count. |
+| Not taken | The line under the cards, which keeps a full public server short (the user took the card). A plain initial instead of the "?" (the colour-blind player); three found the "?" looks like a help icon or an error. |
+| Later | Many callsigns without an account (four): show a few, then "and 7 more". A rude callsign would stand on the league's page (two). None decided. |
+| For the app | The query gives each player's callsign (`Bzfutils::query()`); a callsign that matches no account gets this card. The referee warned of the reverse: someone using a league player's callsign would show as that player with their team. Matching a callsign to an account only when the game server has verified it is not decided. |
+| Agreed | By the user on 2026-10-30. |

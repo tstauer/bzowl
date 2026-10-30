@@ -269,7 +269,9 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .online__subtitle { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; margin-block-end: 0.5rem; }
 .player-chip { background: var(--c-page); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: 0.25rem 0.8rem 0.25rem 0.3rem; }
 .player-chip__name { font-weight: 700; color: var(--c-ink); }
-@media (hover: hover) { .player-chip:hover { border-color: var(--c-blue); background: var(--c-sky); } }
+/* A card without a league account has nothing to open, so it does not light up. */
+@media (hover: hover) { .player-chip:not(.player-chip--guest):hover { border-color: var(--c-blue); background: var(--c-sky); } }
+.avatar--guest { background: var(--c-line); color: var(--c-muted); }
 .online .player-chip__team { font-size: 0.85rem; color: var(--c-muted); }
 .online-group { border-block-start: 1px solid var(--c-line); }
 .online-group__what, .online-group__host { font-size: var(--text-sm); color: var(--c-muted); font-weight: 400; }

@@ -176,6 +176,8 @@ NOW_ISO = '2026-09-27T20:00:00Z'
 ONLINE_LOST_ISO = '2026-09-27T19:52Z'
 # The last answer of Owl CTF 2 when it stops answering (players-server-silent).
 SERVER_LAST_ANSWER = ('Owl CTF 2', '2026-09-27T19:42Z')
+# A callsign on Practice that matches no league account (players-guest).
+SERVER_GUESTS = {'Practice': ['roadkill']}
 NEWS_FRESH_DAYS = 14
 
 NEWS = [

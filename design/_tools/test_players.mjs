@@ -153,6 +153,29 @@ for (const [name, width] of ['players-failed', 'players-offline', 'players-stale
     });
 }
 
+// A callsign without a league account (the user, 2026-10-30): its card has
+// nothing to open, so it does not light up as the others do; its "?" is grey.
+test('players-guest: the card without a league account stays still on hover and its "?" is grey', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/players-guest.html`, { waitUntil: 'load' });
+    const look = (card) => card.evaluate((el) => { const s = getComputedStyle(el); return [s.borderColor, s.backgroundColor]; });
+    const league = page.locator('#server-3 ~ .chip-list .player-chip').first();
+    const guest = page.locator('.player-chip--guest');
+    const leagueBefore = await look(league);
+    await league.hover();
+    assert.notDeepEqual(await look(league), leagueBefore, 'a league card should light up');
+    const guestBefore = await look(guest);
+    await guest.hover();
+    assert.deepEqual(await look(guest), guestBefore);
+    const background = (card) => card.locator('.avatar').evaluate((el) => getComputedStyle(el).backgroundColor);
+    const unknown = await background(guest);
+    assert.notEqual(unknown, await background(league), 'the "?" looks like an initial');
+    const [r, g, b] = unknown.match(/\d+/g).map(Number);
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 40, `not grey: ${unknown}`);
+    await context.close();
+});
+
 // The header when the unread count could not load (the user, 2026-10-29):
 // a grey "?", never the orange of a count.
 test('home-unread-failed: the "?" is grey, not the orange of a count', async () => {

@@ -3146,6 +3146,60 @@ class PlayersServerSilentTest(unittest.TestCase):
         self.assertIn('href="pages/players-server-silent.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PlayersGuestTest(unittest.TestCase):
+    """"Online now" with a callsign on a game server that matches no league
+    account (players-guest): a card like the others, after them, with a grey
+    "?", the name without a link, and "no league account"; the server counts
+    it. Five of nine picked the card; all nine asked for "no league account"
+    (the user, 2026-10-30)."""
+
+    def practice(self) -> Node:
+        return by_id(load('players-guest'), 'server-3').parent
+
+    def guest(self) -> Node:
+        return self.practice().find(cls='player-chip--guest')
+
+    def test_the_server_counts_everyone_on_it(self):
+        self.assertEqual(by_id(load('players-guest'), 'server-3').text(), 'Practice 2 playing')
+
+    def test_a_card_after_the_league_players(self):
+        cards = self.practice().find_all(cls='player-chip')
+        self.assertEqual([c.find(cls='player-chip__name').text() for c in cards], ['blinkfast', 'roadkill'])
+        self.assertEqual(['player-chip--guest' in c.classes for c in cards], [False, True])
+
+    def test_a_grey_question_mark_instead_of_an_initial(self):
+        avatar = self.guest().find(cls='avatar')
+        self.assertEqual(avatar.text(), '?')
+        self.assertIn('avatar--guest', avatar.classes)
+        self.assertEqual(avatar.attrs.get('aria-hidden'), 'true')
+
+    def test_the_name_without_a_link(self):
+        self.assertEqual(self.guest().find_all('a'), [])
+        self.assertEqual(self.guest().find(cls='player-chip__name').text(), 'roadkill')
+
+    def test_no_league_account_and_no_team(self):
+        self.assertEqual(self.guest().find(cls='player-chip__where').text(), 'no league account')
+        self.assertEqual(self.guest().find_all(cls='player-chip__team'), [])
+
+    def test_a_callsign_from_the_game_is_escaped(self):
+        box = build.online_box('player', guests={'Practice': ['<b>x</b>']})
+        self.assertIn('&lt;b&gt;x&lt;/b&gt;', box)
+        self.assertNotIn('<b>x</b>', box)
+
+    def test_the_other_servers_stay(self):
+        def subtitles(name):
+            return [h.text() for h in by_id(load(name), 'servers').find_all('h3') if not h.text().startswith('Practice')]
+        self.assertEqual(subtitles('players-guest'), subtitles('players'))
+
+    def test_the_rest_is_the_players_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('players-guest'), heads('players'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-guest.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PageHeadLoadingTest(unittest.TestCase):
     """The buttons in a page head depend on who you are and load after the
     page: until then the head shows none and no loading line, as a visitor
