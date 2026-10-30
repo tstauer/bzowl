@@ -3099,6 +3099,53 @@ class PlayersStaleTest(unittest.TestCase):
         self.assertIn('href="pages/players-stale.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PlayersServerSilentTest(unittest.TestCase):
+    """"Online now" when a game server does not answer (players-server-silent):
+    one quiet line like an empty server, "no answer for 18 min"; no count, no
+    names, no "?". Four of nine picked the line, four the proposal's "?";
+    the user took the line as rated (2026-10-30)."""
+
+    def box(self) -> Node:
+        return by_id(load('players-server-silent'), 'servers')
+
+    def line(self) -> Node:
+        return next(p for p in self.box().find_all('p', 'online-group--empty')
+                    if p.find(cls='online-group__name').text() == 'Owl CTF 2')
+
+    def test_one_quiet_line_like_an_empty_server(self):
+        self.assertEqual(self.line().text(), 'Owl CTF 2 league.bzflag.example:5155 no answer for 18 min')
+
+    def test_the_age_counts_from_the_last_answer(self):
+        time = self.line().find('time')
+        self.assertEqual(time.attrs.get('datetime'), '2026-09-27T19:42Z')
+        self.assertEqual(time.text(), '18 min')
+
+    def test_no_count_no_names_no_question_mark(self):
+        self.assertEqual(self.line().find_all(cls='count'), [])
+        self.assertEqual(self.line().find_all(cls='player-chip'), [])
+        self.assertNotIn('?', self.box().text())
+
+    def test_the_rest_of_the_box_stays(self):
+        def subtitles(name):
+            return [h.text() for h in by_id(load(name), 'servers').find_all('h3')]
+        self.assertEqual(subtitles('players-server-silent'), subtitles('players'))
+        self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server tracker')
+        self.assertNotIn('live-dot--off', self.box().find('h2').find(cls='live-dot').classes)
+
+    def test_nothing_is_announced(self):
+        for node in [self.box(), *self.box().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_rest_is_the_players_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('players-server-silent'), heads('players'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-server-silent.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PageHeadLoadingTest(unittest.TestCase):
     """The buttons in a page head depend on who you are and load after the
     page: until then the head shows none and no loading line, as a visitor

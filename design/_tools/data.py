@@ -174,6 +174,8 @@ MATCH3_BETWEEN = [
 NOW_ISO = '2026-09-27T20:00:00Z'
 # The last update of "Online now" before the connection was lost (players-stale).
 ONLINE_LOST_ISO = '2026-09-27T19:52Z'
+# The last answer of Owl CTF 2 when it stops answering (players-server-silent).
+SERVER_LAST_ANSWER = ('Owl CTF 2', '2026-09-27T19:42Z')
 NEWS_FRESH_DAYS = 14
 
 NEWS = [

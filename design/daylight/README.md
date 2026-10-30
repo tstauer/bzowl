@@ -1602,3 +1602,20 @@ now" when the connection was lost after the list loaded (`players-stale`).
 | Later | The screen reader user: the note in the heading too, as jumping with H to "Owl CTF" skips the line; a reply such as "Still no connection." when "Try again" finds none. The league admin: drop the list after about 30 minutes; fade the list a little on phones. What the line shows while "Try again" loads, and where focus goes. None decided. |
 | For the app | "Online now" is rendered with the page today. Once it loads in the browser and refreshes, a lost connection (the `offline` event, or a refresh that fails while `navigator.onLine` is false) stops the refresh and puts this line on top; a timer counts the age each minute. A refresh that fails while online is another state: the second league admin asked for the words of a failed load there; not decided. |
 | Agreed | By the user on 2026-10-30. |
+
+## Online now: a game server that does not answer (2026-10-30)
+
+Agreed with the user point by point: the state "A game server does not answer" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Partial data" group.
+One game server has not answered for 18 minutes; the others answered (`players-server-silent`).
+
+| Point | Decision |
+|---|---|
+| What | One quiet line like a server with nobody on it: "Owl CTF 2 league.bzflag.example:5155 no answer for 18 min". No heading, no count, no names, no "?". The rest of the box, its live dot and "Updated 1 min ago · Server tracker" stay. |
+| The age | Rounded as the age after a lost connection (18 min, 5 h, 3 days); the `<time>` holds the moment of the last answer. |
+| Against the proposal | The proposal keeps the server's heading with a "?" for its count and says "Last answer 18 min ago. Its last count, 2, is not added to the total." This box has no total. |
+| Players | The proposal's "?" with "No answer for 18 min. 2 were playing then." 3.3, the line 3.8, the last list kept with its age 2.3, leaving the server out 1.0; four picked the "?", four the line, the referee the last list with a "?" instead of "2 playing". Six found the "?" looks like a help icon (as on the inbox), too small to read, or is read as "question". All nine read the kept list as live (one would message tankgirl or join a dead server), and found a silently missing league server worse than any note. |
+| Not taken | The line with the last count, "not answering for 18 min; 2 were playing then", which seven wanted in some form (the user took the line as rated). Three preferred "not answering" to "no answer", which can sound empty. |
+| Later | Three asked for the last players' names as grey text; the referee for disputes over a match cut off. After a long silence five would rather read "since 19:42" than the age. The league admin: show the line only after a few minutes of silence, so a server that misses one check does not flicker. Both admins: tell admins some other way than this line. None decided. |
+| For the app | `ServerEntity` keeps `currentPlayers` and `lastPlayerUpdate`; when the last update is older than the check interval, "Online now" shows this line instead of the count. How old counts as silent is not decided. |
+| Agreed | By the user on 2026-10-30. |
