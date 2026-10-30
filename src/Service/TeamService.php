@@ -7,19 +7,25 @@ namespace App\Service;
 use App\Dto\TeamMemberViewData;
 use App\Dto\TeamViewData;
 use App\Entity\TeamEntity;
+use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
 use App\Enum\PermissionEnum;
 use App\Event\TeamCaptainChangedEvent;
 use App\Event\TeamDeactivatedEvent;
 use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
+use App\Repository\TeamInvitationRepository;
 use App\Repository\TeamRepository;
 use DateInterval;
+use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Authorization\AccessDecision;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -121,14 +127,50 @@ final readonly class TeamService
         ]);
     }
 
+    /**
+     * @throws AccessDeniedException when the player may no longer join, for
+     *                               example because they joined another team
+     *                               since the page asked
+     */
     public function joinTeam(UserEntity $user, TeamEntity $teamEntity): void
     {
-        $user->team = $teamEntity;
-        if (!$teamEntity->members->contains($user)) {
-            $teamEntity->members->add($user);
+        $refusal = $this->entityManager->wrapInTransaction(function () use ($user, $teamEntity): ?AccessDeniedException {
+            // Accepting an invitation locks the team and then the player, in
+            // this order too, so the two never wait for each other in a
+            // circle. Under the locks the voter answers again: the player may
+            // have joined another team since the page asked.
+            $this->entityManager->refresh($teamEntity, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
+
+            // Returned, not thrown: Doctrine closes the entity manager when
+            // the transaction throws.
+            $decision = new AccessDecision();
+            if (!$this->security->isGrantedForUser($user, PermissionEnum::TEAM_JOIN->value, $teamEntity, $decision)) {
+                return new AccessDeniedException($decision->getMessage());
+            }
+
+            // Joining through the team's open invitation is accepting it, so
+            // it must not stay open with an Accept that leads nowhere.
+            /** @var TeamInvitationRepository $invitationRepository */
+            $invitationRepository = $this->entityManager->getRepository(TeamInvitationEntity::class);
+            $invitation = $invitationRepository->findPendingInvitation($teamEntity, $user);
+            if ($invitation !== null) {
+                $invitation->status = InvitationStatusEnum::ACCEPTED;
+                $invitation->respondedAt = new DateTimeImmutable();
+            }
+
+            $user->team = $teamEntity;
+            if (!$teamEntity->members->contains($user)) {
+                $teamEntity->members->add($user);
+            }
+
+            return null;
+        });
+
+        if ($refusal !== null) {
+            throw $refusal;
         }
 
-        $this->entityManager->flush();
         $this->logger->info('User {userName} joined team {teamName}', [
             'userName' => $user->getUserIdentifier(),
             'userId' => $user->id,

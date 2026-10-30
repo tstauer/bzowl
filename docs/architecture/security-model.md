@@ -164,7 +164,7 @@ and implements `supports()` + `voteOnAttribute()`.
 | `MatchVoter`             | `MatchEntity`        | Match CRUD access                                    |
 | `MessageVoter`           | `MessageEntity`      | Sender/recipient checks; admins cannot read others'  |
 |                          |                      | private messages                                     |
-| `TeamInvitationVoter`    | `TeamInvitationEntity` | Accept, decline, revoke invitation access          |
+| `TeamInvitationVoter`    | `TeamInvitationEntity` | Accept, decline, revoke invitation access; only the invited player answers, admins included |
 
 ### General Voter (no subject)
 
@@ -175,7 +175,9 @@ and implements `supports()` + `voteOnAttribute()`.
 ### Shared Traits
 
 - **`AdminVoterTrait`** -- Provides `isAdmin()` which checks if the user holds
-  `ROLE_ADMIN`. Used by entity voters to grant automatic access to admins.
+  `ROLE_ADMIN`. Used by entity voters to grant automatic access to admins, except
+  where a choice is the user's own: joining and leaving a team (`TeamVoter`) and
+  accepting or declining an invitation (`TeamInvitationVoter`).
 - **`AnonVoterTrait`** -- Provides `hasPermission()` which checks the
   `$anonPermissions` array for anonymous users and delegates to
   `UserEntity::hasPermission()` for authenticated users.

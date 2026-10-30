@@ -223,6 +223,24 @@ read-only under `web/` during the transition.
   worker handles again) no longer lands in the failed queue: when the first one already
   went through, the second ends quietly with a log line and tells nobody a second time.
   Two accepts of one invitation handled at the same moment now count once.
+- Any player can be invited, also one on another team: accepting needs the player to be
+  on no team, and declining always works. Admins no longer get to accept or decline
+  someone else's invitation. The player page still offers "Invite to Team" only for
+  players without a team.
+- Several Messenger workers can now run side by side. Inviting, accepting, declining, and
+  revoking each decide under the team's lock, on what they read again there, so none
+  overwrites another's answer: a decline or revoke after an accept is refused instead of
+  marking the invitation declined or revoked; an accept after a revoke, or after the player
+  joined another team, is refused instead of moving them; an invite to a team deactivated
+  meanwhile makes no invitation. Two accepts of a deactivated team's invitation now send
+  the player one message, not two, and the log names the invitation. Accepting or
+  declining an invitation that is gone, and declining one that expired or was revoked, end
+  quietly instead of landing in the failed queue.
+- Joining a team on the website checks again under the same locks as accepting, so a join
+  and an accept at the same moment can no longer move the player from one team to the
+  other; both lock the team and then the player, so they cannot wait for each other in a
+  circle. Joining through an open invitation marks it accepted. The operations docs say one worker is enough and several may run; with cron,
+  wrap the worker in `flock`.
 - Form errors reach screen reader users: a field with an error is marked invalid and
   tied to its error, then its help text, so both are read with the field; the error
   stands right below the field, framed in red (in Dark in the lighter error red, which

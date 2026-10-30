@@ -97,14 +97,20 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - Invitations expire after 7 days.
 - A team has at most one open invitation per player. Once it expired, was declined, was
   revoked, or was accepted and the player left again, the team can invite the player again.
+- Any player may be invited, also one on another team. Accepting needs the player to be on
+  no team (a captain hands over the captaincy and leaves first); declining is always
+  possible. The player page still offers "Invite to Team" only for players without a team.
 - Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
+  Joining that way marks the invitation accepted.
 - Public teams can be joined freely by any teamless user.
 - Deactivated teams cannot be joined, edited, or have members removed, and nobody can invite
   to them.
 - Deactivating a team deletes its open invitations (expired ones too), so nobody can join it
-  through one. An accept that arrives afterwards is refused: the invitation is deleted, and the
-  player gets a private message from the inviter. Both sides lock the team row, so whoever
-  comes second sees the other's change.
+  through one. An accept that arrives afterwards finds nothing and ends quietly; the player
+  is not told. Only an accept that gets through between the deactivation and the cleanup's
+  delete (or when the cleanup failed) still finds the open invitation: it deletes it, and
+  the player gets a private message from the inviter. Both sides lock the team row, so
+  whoever comes second sees the other's change.
 - Whoever is still on a deactivated team (a join in the very moment of deactivating, older
   data) can leave it, the captain too. "Your team" on the home page says what happened and
   links to the leave page, whose Cancel leads home (the team page answers "not found").
@@ -123,7 +129,10 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   and reloads the team row, removes every member and the captain, saves, then dispatches
   `TeamDeactivatedEvent`
 - `deleteTeam(UserEntity $editor, TeamEntity)` -- hard-deletes team (no match history)
-- `joinTeam(UserEntity, TeamEntity)` -- adds user to team
+- `joinTeam(UserEntity, TeamEntity)` -- adds user to team: locks the team row and then the
+  player's (the order accepting uses), asks `TeamVoter` for TEAM_JOIN again under the locks
+  and throws `AccessDeniedException` when the answer changed (for example, the player joined
+  another team meanwhile), and marks the team's open invitation to the player accepted
 - `leaveTeam(UserEntity, TeamEntity)` -- removes user from team
 - `removeMember(UserEntity $actor, TeamEntity, UserEntity $member)` -- captain removes a
   member; throws `LogicException` for the captain or a non-member, then dispatches
@@ -140,13 +149,27 @@ All invitation actions are dispatched to Symfony Messenger for async processing:
 - `DeclineTeamInvitationMessage` (`src/Message/DeclineTeamInvitationMessage.php`)
 - `RevokeTeamInvitationMessage` (`src/Message/RevokeTeamInvitationMessage.php`)
 
-`InviteUserToTeamMessageHandler` locks the team row, then checks `hasPendingInvitation()`
-(expired invitations do not count) and saves the new invitation before the lock is released.
-Two invitations for the same player at the same moment therefore give one, not two.
+Several workers may handle these at the same time, and the website changes the same rows.
+So each handler decides under the team row lock, on what it reads again there; whoever
+comes second waits for the lock and sees the first one's change:
 
-`AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam` and refuses
-an invitation of a deactivated team (see Business rules). Under the lock it reloads the
-invitation and the player, so a second accept handled at the same moment sees the first.
+- `InviteUserToTeamMessageHandler` locks the team row and reads the player again. It refuses
+  a deactivated team, and checks `hasPendingInvitation()` (expired invitations do not count)
+  and saves the new invitation before the lock is released. Two invitations for the same
+  player at the same moment therefore give one, not two.
+- `AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam`, then the
+  player's row (joining another team on the website changes only that one), and reads the
+  invitation again. An open invitation of a deactivated team is withdrawn (see Business
+  rules); otherwise it asks `TeamInvitationVoter` with `isGrantedForUser()`, the same rule
+  as the Accept button.
+- `DeclineTeamInvitationMessageHandler` and `RevokeTeamInvitationMessageHandler` lock the
+  team row and read the invitation again too, so neither overwrites an answer another one
+  saved meanwhile (a decline after an accept is refused, not marked declined).
+
+The invitation is read again with `TeamInvitationRepository::findFresh()`: `find()` returns
+the copy already loaded, and `refresh()` keeps that copy when the row is gone. A refusal
+decided under the lock is returned from `wrapInTransaction()` and thrown after it, because
+Doctrine closes the entity manager when the transaction throws.
 
 `RevokeTeamInvitationMessageHandler` asks `TeamInvitationVoter` with
 `isGrantedForUser()` (see Voter rules), so the worker lets through exactly the people who
@@ -156,16 +179,33 @@ Every refusal of the four invitation handlers (for example a missing player or r
 not for this player, no longer pending, or not allowed) throws
 `UnrecoverableMessageHandlingException`, so Messenger does not retry it.
 
-The same action twice (a double click, or a message handled again) is not a refusal. When
-its work is already done, the handler logs it at info level and returns, with no event, so
-nobody is told twice and the failed queue holds only real refusals. Done means exactly:
+The same action twice (a double click, or a message handled again), or an invitation that
+ended some other way meanwhile, is not a refusal. When there is nothing left to do, the
+handler logs it at info level and returns, with no event, so nobody is told twice and the
+failed queue holds only real refusals. An accept or decline of an invitation that is gone
+logs a notice instead, because the same line would show an id that never existed. Nothing
+left to do means exactly:
 
-| Handler | Already done when |
-|---------|-------------------|
-| Invite  | the team has an open invitation for the player |
-| Accept  | the invitation is accepted and the player is on that team (a player who has left since is refused) |
-| Decline | the invitation is declined |
-| Revoke  | the invitation is revoked, or gone (deactivating the team deletes it) |
+| Handler | Nothing left to do when |
+|---------|-------------------------|
+| Invite  | the team has an open invitation for the player, or the player is on the team |
+| Accept  | the invitation is accepted and the player is on that team (a player who has left since is refused), or the invitation is gone |
+| Decline | the invitation is declined, revoked, expired, or gone |
+| Revoke  | the invitation is revoked, declined, or gone (deactivating the team deletes it) |
+
+Known gaps:
+
+- The invitation list shows Accept also to a player on a team; it leads to the plain 403
+  page (for example a player invited by two teams who accepted one).
+- `TeamService::createTeam()` and `reactivateTeam()` set the player's team without the
+  team-then-player locks, so one of them at the same moment as an accept can overwrite it.
+- Joining through an open invitation marks it accepted but sends no
+  `TeamInvitationAcceptedEvent`, so a notice to the captain built on that event would miss
+  these joins.
+- An invite for a player deleted at the same moment, and a join of a team deleted at the
+  same moment, fail on the foreign key: the invite is retried and then lands in the failed
+  queue, the join shows an error page. Both are very rare.
+- The invitation e-mail placeholder says "Accept or decline" also to a player on a team.
 
 ### Domain events
 
@@ -177,8 +217,8 @@ nobody is told twice and the failed queue holds only real refusals. Done means e
   expire.
 - `TeamInvitationWithdrawnEvent` (`src/Event/TeamInvitationWithdrawnEvent.php`) is dispatched
   by `AcceptTeamInvitationMessageHandler` when the team was deactivated before the accept got
-  through. `TeamInvitationNotificationSubscriber` sends the player a private message from
-  the inviter.
+  through and the invitation was still open. `TeamInvitationNotificationSubscriber` sends
+  the player a private message from the inviter.
 
 - `TeamMemberRemovedEvent` (`src/Event/TeamMemberRemovedEvent.php`) is dispatched
   synchronously by `TeamService::removeMember()` (not from a Messenger handler, so the
@@ -239,11 +279,13 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 
 ### TeamInvitationVoter (`src/Security/TeamInvitationVoter.php`)
 
-- **TEAM_INVITATION_ACCEPT / DECLINE**: only the invited user can respond, the invitation must be
-  pending, and its team must not be deactivated.
+- **TEAM_INVITATION_ACCEPT / DECLINE**: only the invited user can respond, admins included
+  (answering is the player's own choice), the invitation must be pending, and its team must
+  not be deactivated. ACCEPT also needs the player to be on no team.
+  `AcceptTeamInvitationMessageHandler` asks this voter too, so the worker follows the same rule.
 - **TEAM_INVITATION_REVOKE**: team owner can always revoke; team members need TEAM_INVITATION_REVOKE permission. Invitation must be pending.
   `RevokeTeamInvitationMessageHandler` asks this voter too, so the worker follows the same rule.
-- **Admins**: full bypass.
+- **Admins**: full bypass for REVOKE only.
 
 ## Related files
 

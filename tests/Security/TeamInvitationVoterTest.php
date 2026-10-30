@@ -132,12 +132,53 @@ class TeamInvitationVoterTest extends TestCase
                 self::makeRespondedInvitation($invitedUser, $team),
                 VoterInterface::ACCESS_DENIED,
             ],
-            'admin can accept any invitation' => [
+            // Answering is the invited player's own choice, so being an admin
+            // does not let anyone answer for them.
+            'admin denied for an invitation to someone else' => [
                 $admin,
                 self::makePendingInvitation($invitedUser, $team),
+                VoterInterface::ACCESS_DENIED,
+            ],
+            'admin can answer an invitation to themselves' => [
+                $admin,
+                self::makePendingInvitation($admin, $team),
                 VoterInterface::ACCESS_GRANTED,
             ],
         ];
+    }
+
+    /**
+     * Anyone may be invited, but a player can be on one team only: they can
+     * turn the invitation down at once, and accept it once they left their team.
+     */
+    public function testAPlayerOnAnotherTeamCanDeclineButNotAccept(): void
+    {
+        $player = new UserEntity();
+        $player->id = 10;
+        $player->team = new TeamEntity(new UserEntity());
+        $invitation = self::makePendingInvitation($player, new TeamEntity(new UserEntity()));
+        $voter = new TeamInvitationVoter();
+        $vote = new Vote();
+
+        $accept = $voter->vote($this->makeToken($player), $invitation, [PermissionEnum::TEAM_INVITATION_ACCEPT->value], $vote);
+        $decline = $voter->vote($this->makeToken($player), $invitation, [PermissionEnum::TEAM_INVITATION_DECLINE->value]);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $accept);
+        $this->assertSame(['The player is on a team and has to leave it before accepting.'], $vote->reasons);
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $decline);
+    }
+
+    public function testAnAdminOnATeamCannotAcceptEither(): void
+    {
+        $admin = new UserEntity();
+        $admin->id = 30;
+        $admin->setRoles([PermissionEnum::ROLE_ADMIN->value]);
+        $admin->team = new TeamEntity(new UserEntity());
+        $invitation = self::makePendingInvitation($admin, new TeamEntity(new UserEntity()));
+
+        $result = (new TeamInvitationVoter())->vote($this->makeToken($admin), $invitation, [PermissionEnum::TEAM_INVITATION_ACCEPT->value]);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
     }
 
     #[DataProvider('provideAcceptDeclineDecisions')]

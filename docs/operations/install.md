@@ -24,8 +24,9 @@ The application itself needs:
 - A web server that can serve a Symfony app (the repo ships an Nginx config at
   [`docker/nginx/nginx.conf`](../../docker/nginx/nginx.conf) you can use as a
   reference)
-- A worker process (or cron) to consume Symfony Messenger jobs from the
-  Doctrine transport
+- A worker process (under a process supervisor, or cron with `flock`) to
+  consume Symfony Messenger jobs from the Doctrine transport; one is enough,
+  several may run side by side
 - Outbound HTTPS access to `my.bzflag.org` and `forums.bzflag.org` for the
   BZBB authentication and profile lookups
 - An SMTP relay (or a mail-catcher in staging) for outbound mail; Symfony
@@ -131,6 +132,22 @@ Under a process supervisor in production, restart the worker every hour
 (`--time-limit=3600`) to avoid memory leaks accumulating in long-lived PHP
 processes. A supervisor unit/file is **not yet shipped**; see
 [Known gaps](#known-gaps).
+
+One worker is enough. Several may run side by side: the transport hands each
+message to one of them, and the invitation handlers lock what they change (see
+[../architecture/async-messaging.md](../architecture/async-messaging.md)).
+With cron instead of a supervisor, wrap the command in `flock`, so a slow run
+is not joined by a new one every minute (a matter of load, not of correctness):
+
+```bash
+flock -n /tmp/bzowl-worker.lock docker compose exec -T php ./bin/console messenger:consume async --time-limit=50
+```
+
+A worker that stops in the middle of a message (killed, out of memory) leaves
+it reserved; the transport hands it out again after `redeliver_timeout`, one
+hour by default. On deploy, `bin/console messenger:stop-workers` asks running
+workers to finish their current message and exit, so they come back with the
+new code.
 
 ### 8. Reverse-proxy and TLS
 

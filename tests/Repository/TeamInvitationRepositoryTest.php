@@ -127,6 +127,50 @@ final class TeamInvitationRepositoryTest extends KernelTestCase
         self::assertNotNull($this->repository->find($ofAnotherTeamId), 'other teams keep theirs');
     }
 
+    public function testFindPendingInvitationSkipsExpiredAndAnsweredOnes(): void
+    {
+        $player = $this->createUser();
+        $this->invite('-1 hour', $player);
+        $declined = $this->invite('+1 hour', $player);
+        $declined->status = InvitationStatusEnum::DECLINED;
+        $open = $this->invite('+1 hour', $player);
+        $this->entityManager->flush();
+
+        self::assertSame($open, $this->repository->findPendingInvitation($this->team, $player));
+        self::assertNull($this->repository->findPendingInvitation($this->team, $this->createUser()));
+    }
+
+    /**
+     * Another worker answered the invitation while this one waited for the
+     * team lock. Reading it again must show that, not the copy this process
+     * loaded earlier.
+     */
+    public function testFindFreshShowsWhatAnotherProcessSaved(): void
+    {
+        $invitation = $this->invite('+1 hour');
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE bzowl_team_invitation SET status = ? WHERE id = ?',
+            [InvitationStatusEnum::DECLINED->value, $invitation->id],
+        );
+
+        $fresh = $this->repository->findFresh($invitation->id);
+
+        self::assertSame($invitation, $fresh, 'the object this process already holds, brought up to date');
+        self::assertSame(InvitationStatusEnum::DECLINED, $invitation->status);
+    }
+
+    /**
+     * Another worker deleted the invitation (a withdrawn accept, the cleanup
+     * after a deactivation) while this one waited for the team lock.
+     */
+    public function testFindFreshFindsNothingOnceAnotherProcessDeletedIt(): void
+    {
+        $invitation = $this->invite('+1 hour');
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM bzowl_team_invitation WHERE id = ?', [$invitation->id]);
+
+        self::assertNull($this->repository->findFresh($invitation->id));
+    }
+
     /**
      * An invitation written by a process running in UTC, expiring relative to now.
      */

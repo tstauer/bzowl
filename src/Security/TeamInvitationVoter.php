@@ -39,16 +39,32 @@ final class TeamInvitationVoter extends Voter
             return false;
         }
 
-        if ($this->isAdmin($user)) {
-            return true;
-        }
-
+        // Answering is the invited player's own choice, so admins get no say in it.
         return match ($attribute) {
-            PermissionEnum::TEAM_INVITATION_ACCEPT->value,
+            PermissionEnum::TEAM_INVITATION_ACCEPT->value => $this->canAccept($user, $subject, $vote),
             PermissionEnum::TEAM_INVITATION_DECLINE->value => $this->canRespond($user, $subject, $vote),
-            PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->canRevoke($user, $subject, $vote),
+            PermissionEnum::TEAM_INVITATION_REVOKE->value => $this->isAdmin($user) || $this->canRevoke($user, $subject, $vote),
             default => false,
         };
+    }
+
+    /**
+     * Anyone may be invited, but a player can be on one team only. The worker
+     * asks this too, so the Accept button and the worker cannot disagree.
+     */
+    private function canAccept(UserEntity $user, TeamInvitationEntity $invitation, ?Vote $vote): bool
+    {
+        if (!$this->canRespond($user, $invitation, $vote)) {
+            return false;
+        }
+
+        if ($user->team !== null) {
+            $vote?->addReason('The player is on a team and has to leave it before accepting.');
+
+            return false;
+        }
+
+        return true;
     }
 
     private function canRespond(UserEntity $user, TeamInvitationEntity $invitation, ?Vote $vote): bool

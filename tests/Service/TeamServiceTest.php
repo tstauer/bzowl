@@ -13,6 +13,7 @@ use App\Event\TeamCaptainChangedEvent;
 use App\Event\TeamDeactivatedEvent;
 use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
+use App\Repository\TeamInvitationRepository;
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use App\Service\EloCalculator;
@@ -173,6 +174,52 @@ class TeamServiceTest extends TestCase
         $this->buildService(entityManager: $entityManager)->deactivateTeam($captain, $team);
 
         $this->assertTrue($team->isDeactivated);
+    }
+
+    /**
+     * Accepting an invitation locks the team and then the player. Joining
+     * locks them in the same order, so the two never wait for each other in
+     * a circle, and asks the voter only under both locks.
+     */
+    public function testJoinTeamLocksTheTeamThenThePlayerAndAsksTheVoterUnderTheLocks(): void
+    {
+        $player = new UserEntity();
+        $team = new TeamEntity(new UserEntity());
+
+        $inTransaction = false;
+        $steps = [];
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static function (callable $func) use ($entityManager, &$inTransaction): mixed {
+                $inTransaction = true;
+                $result = $func($entityManager);
+                $inTransaction = false;
+
+                return $result;
+            },
+        );
+        $entityManager->method('refresh')->willReturnCallback(
+            function (object $entity, mixed $lockMode = null) use (&$inTransaction, &$steps): void {
+                $this->assertTrue($inTransaction, 'a row lock only holds inside a transaction');
+                $steps[] = [$entity, $lockMode];
+            },
+        );
+        $entityManager->method('getRepository')->willReturn($this->createStub(TeamInvitationRepository::class));
+        $security = $this->createStub(Security::class);
+        $security->method('isGrantedForUser')->willReturnCallback(function () use (&$inTransaction, &$steps): bool {
+            $this->assertTrue($inTransaction, 'asked under the locks');
+            $steps[] = ['the voter', null];
+
+            return true;
+        });
+
+        $this->buildService(entityManager: $entityManager, security: $security)->joinTeam($player, $team);
+
+        $this->assertSame(
+            [[$team, LockMode::PESSIMISTIC_WRITE], [$player, LockMode::PESSIMISTIC_WRITE], ['the voter', null]],
+            $steps,
+        );
+        $this->assertSame($team, $player->team);
     }
 
     public function testDeleteTeamDeletesWhenNoMatchesExist(): void

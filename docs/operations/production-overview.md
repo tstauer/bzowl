@@ -22,7 +22,7 @@ The supported deployment reuses the `compose.yml` stack:
 | `nginx`             | Web server; serves `public/` and proxies PHP to php-fpm       |
 | `php` (php-fpm)     | The Symfony application (PHP 8.4)                             |
 | `database` (MySQL)  | Application data, `bzowl_`-prefixed tables; also the Messenger Doctrine transport queue |
-| Messenger worker    | `bin/console messenger:consume async` under a process supervisor (or cron) — **required**, async features silently stall without it |
+| Messenger worker    | `bin/console messenger:consume async` under a process supervisor (or cron with `flock`, see [install.md](install.md#7-run-the-messenger-worker)) — **required**, async features silently stall without it; one is enough, several may run side by side |
 | Mail transport      | Real SMTP relay in production (Mailpit is dev-only), via `MAILER_DSN` |
 
 External dependencies: outbound HTTPS to `my.bzflag.org` and
@@ -47,7 +47,8 @@ unreachable, logins fail; local data is unaffected.
 5. **Rebuild caches and assets.** `bin/console cache:clear` and
    `bin/console asset-map:compile` (plus `bin/console sass:build` if SCSS changed).
 6. **Restart the Messenger worker** so it picks up new code — workers keep the
-   old code in memory until restarted.
+   old code in memory until restarted. `bin/console messenger:stop-workers`
+   asks them to finish their current message and exit.
 7. **Verify.** Follow "Verifying the install" in [install.md](install.md):
    homepage loads, login works, worker consumes messages.
 

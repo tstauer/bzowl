@@ -121,11 +121,12 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
                 return $result;
             },
         );
-        $entityManager->expects($this->once())
+        $refreshes = [];
+        $entityManager->expects($this->exactly(2))
             ->method('refresh')
-            ->with($team, LockMode::PESSIMISTIC_WRITE)
-            ->willReturnCallback(function () use (&$inTransaction, &$locked): void {
+            ->willReturnCallback(function (object $entity, mixed $lockMode = null) use (&$inTransaction, &$locked, &$refreshes): void {
                 $this->assertTrue($inTransaction, 'a row lock only holds inside a transaction');
+                $refreshes[] = [$entity, $lockMode];
                 $locked = true;
             });
         $entityManager->expects($this->once())
@@ -148,6 +149,14 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         $handler(
             new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id)
         );
+
+        $this->assertSame(
+            [$team, $invitedUser],
+            array_column($refreshes, 0),
+            'the team row is locked first, then the player is read again: they may have joined it meanwhile',
+        );
+        $this->assertSame(LockMode::PESSIMISTIC_WRITE, $refreshes[0][1], 'the team row is locked');
+        $this->assertNotSame(LockMode::PESSIMISTIC_WRITE, $refreshes[1][1], 'the player is only read');
     }
 
     /**
@@ -181,11 +190,10 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         $member->team = $team;
         yield 'the inviter has no invite permission' => [$team, $invitedUser, $member];
 
+        // Nobody can answer an invitation of a deactivated team.
         [$team, $owner] = self::makeTeamWithOwner();
-        $playerOnATeam = new UserEntity();
-        $playerOnATeam->id = 2;
-        $playerOnATeam->team = new TeamEntity(new UserEntity());
-        yield 'the invited player is already on a team' => [$team, $playerOnATeam, $owner];
+        $team->isDeactivated = true;
+        yield 'the team is deactivated' => [$team, $invitedUser, $owner];
     }
 
     /**

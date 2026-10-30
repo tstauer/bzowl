@@ -22,8 +22,11 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * Every refusal is unrecoverable: trying the same message again would give
  * the same answer, so it goes straight to the failed queue for the record.
  * An invitation the team already has open for the player (a double click, or
- * a message handled again) is not a refusal: it ends quietly, without a second
- * invitation or event.
+ * a message handled again), or a player who is on the team already, is not a
+ * refusal: it ends quietly, without an invitation or event.
+ *
+ * A player on another team may be invited too: whether they can join is
+ * decided when they accept.
  */
 #[AsMessageHandler]
 final readonly class InviteUserToTeamMessageHandler
@@ -54,20 +57,30 @@ final readonly class InviteUserToTeamMessageHandler
             throw new UnrecoverableMessageHandlingException('You do not have permission to send invitations.');
         }
 
-        // Validate: user is teamless
-        if ($invitedUser->team !== null) {
-            throw new UnrecoverableMessageHandlingException('User is already in a team.');
-        }
-
-        $invitation = $this->entityManager->wrapInTransaction(function () use ($team, $invitedUser, $inviter): ?TeamInvitationEntity {
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($team, $invitedUser, $inviter): TeamInvitationEntity|UnrecoverableMessageHandlingException|null {
             // Two invitations for the same player at the same moment: the
             // second waits here until the first is saved, and then finds it.
-            // Accepting and deactivating lock the same row.
+            // Deactivating locks the same row. The player is read again after
+            // the lock: they may have joined this team on the website meanwhile.
             $this->entityManager->refresh($team, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($invitedUser);
 
-            // Already invited (a double click, or a message handled again):
-            // nothing to do.
+            // Thrown after the transaction: Doctrine closes the entity manager
+            // when the transaction throws.
+            if ($team->isDeactivated) {
+                return new UnrecoverableMessageHandlingException('The team is deactivated.');
+            }
+
+            if ($invitedUser->team === $team) {
+                $this->logNothingToDo('Player {invitedUserId} is on team {teamId} already; nothing to do', $team, $invitedUser, $inviter);
+
+                return null;
+            }
+
+            // Already invited (a double click, or a message handled again).
             if ($this->invitationRepository->hasPendingInvitation($team, $invitedUser)) {
+                $this->logNothingToDo('Team {teamId} already invited user {invitedUserId}; nothing to do', $team, $invitedUser, $inviter);
+
                 return null;
             }
 
@@ -80,16 +93,21 @@ final readonly class InviteUserToTeamMessageHandler
             return $invitation;
         });
 
-        if ($invitation === null) {
-            $this->logger->info('Team {teamId} already invited user {invitedUserId}; nothing to do', [
-                'teamId' => $team->id,
-                'invitedUserId' => $invitedUser->id,
-                'inviterId' => $inviter->id,
-            ]);
-
-            return;
+        if ($outcome instanceof UnrecoverableMessageHandlingException) {
+            throw $outcome;
         }
 
-        $this->eventDispatcher->dispatch(new TeamInvitationCreatedEvent($invitation));
+        if ($outcome !== null) {
+            $this->eventDispatcher->dispatch(new TeamInvitationCreatedEvent($outcome));
+        }
+    }
+
+    private function logNothingToDo(string $logMessage, TeamEntity $team, UserEntity $invitedUser, UserEntity $inviter): void
+    {
+        $this->logger->info($logMessage, [
+            'teamId' => $team->id,
+            'invitedUserId' => $invitedUser->id,
+            'inviterId' => $inviter->id,
+        ]);
     }
 }

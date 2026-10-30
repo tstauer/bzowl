@@ -11,6 +11,7 @@ use App\Enum\InvitationStatusEnum;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -78,6 +79,42 @@ class TeamInvitationRepository extends ServiceEntityRepository
             ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_UTC_IMMUTABLE)
             ->getQuery()
             ->getSingleScalarResult() > 0;
+    }
+
+    /**
+     * The team's open invitation to the player; there is at most one
+     * (InviteUserToTeamMessageHandler keeps it that way).
+     */
+    public function findPendingInvitation(TeamEntity $team, UserEntity $user): ?TeamInvitationEntity
+    {
+        return $this->createQueryBuilder('i')
+            ->where('i.team = :team')
+            ->andWhere('i.invitedUser = :user')
+            ->andWhere('i.status = :status')
+            ->andWhere('i.expiresAt > :now')
+            ->setParameter('team', $team)
+            ->setParameter('user', $user)
+            ->setParameter('status', InvitationStatusEnum::PENDING)
+            ->setParameter('now', new DateTimeImmutable(), Types::DATETIME_UTC_IMMUTABLE)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * Reads the invitation again from the database, for a handler that waited
+     * for the team lock while another one may have answered or deleted it.
+     * find() and refresh() cannot tell: find() hands back the copy already
+     * loaded, and refresh() leaves it as it was when the row is gone.
+     */
+    public function findFresh(int $id): ?TeamInvitationEntity
+    {
+        return $this->createQueryBuilder('i')
+            ->where('i.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getOneOrNullResult();
     }
 
     /**

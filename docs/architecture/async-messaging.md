@@ -107,6 +107,27 @@ to look at. The invitation
 handlers do this; [domain/teams.md](../domain/teams.md#async-messenger-messages) lists
 what counts as done for each.
 
+Several workers may run at once (`messenger:failed:retry` is one more), and the website
+changes the same rows. The Doctrine transport hands each message to one worker only
+(`SELECT … FOR UPDATE SKIP LOCKED`). A handler that changes a row another one may change
+at the same moment takes a row lock in a transaction, reads again what it decides on, and
+decides there:
+
+1. Lock with `refresh($entity, LockMode::PESSIMISTIC_WRITE)` inside `wrapInTransaction()`.
+   Always lock in the same order (the invitation handlers: team, then player), so two
+   handlers never wait for each other in a circle.
+2. Read the rest again after the lock: on MySQL the first plain read fixes what the
+   transaction sees. A row that may be gone needs a query with `Query::HINT_REFRESH`
+   (`TeamInvitationRepository::findFresh()`): `find()` returns the copy already loaded, and
+   `refresh()` keeps it when the row is gone.
+3. Return a refusal from the transaction and throw it afterwards: Doctrine closes the
+   entity manager when the transaction throws.
+4. Dispatch events after the transaction, so nothing is announced that was rolled back.
+
+SQLite in the tests has no row locks, so the tests cannot show the waiting. They show the
+decisions instead: load the entity, write the other worker's change straight to the
+database, then run the handler (see `tests/MessageHandler/*DatabaseTest.php`).
+
 A worker has no logged-in user, so `isGranted()` cannot answer there. A handler that checks
 a permission asks the voter for the user in the message with
 `UserAuthorizationCheckerInterface::isGrantedForUser()` instead of repeating the voter's
@@ -123,7 +144,7 @@ Events live in `src/Event/` and represent completed domain actions:
 | `TeamInvitationAcceptedEvent`      | A user accepts a team invitation       |
 | `TeamInvitationDeclinedEvent`      | A user declines a team invitation      |
 | `TeamInvitationRevokedEvent`       | The captain, a member with the revoke permission, or an admin revokes an invitation |
-| `TeamInvitationWithdrawnEvent`     | An accept arrives after the team was deactivated |
+| `TeamInvitationWithdrawnEvent`     | An accept finds the open invitation of a team deactivated meanwhile |
 | `TeamDeactivatedEvent`             | A team was deactivated (from `TeamService`, not a handler) |
 
 ## Event Subscribers

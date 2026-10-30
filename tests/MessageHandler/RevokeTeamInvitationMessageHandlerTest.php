@@ -12,10 +12,13 @@ use App\Enum\PermissionEnum;
 use App\Event\TeamInvitationRevokedEvent;
 use App\Message\RevokeTeamInvitationMessage;
 use App\MessageHandler\RevokeTeamInvitationMessageHandler;
+use App\Repository\TeamInvitationRepository;
 use App\Security\TeamInvitationVoter;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -26,6 +29,12 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class RevokeTeamInvitationMessageHandlerTest extends TestCase
 {
+    private TeamInvitationRepository $invitationRepository;
+
+    /**
+     * Call it after entityManagerFinding(), which sets up the invitation
+     * repository.
+     */
     private function createHandler(
         EntityManagerInterface $entityManager,
         EventDispatcherInterface $eventDispatcher,
@@ -38,7 +47,13 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
             new AccessDecisionManager([new TeamInvitationVoter()]),
         );
 
-        return new RevokeTeamInvitationMessageHandler($entityManager, $eventDispatcher, $authorizationChecker, $logger ?? $this->createStub(LoggerInterface::class));
+        return new RevokeTeamInvitationMessageHandler(
+            $entityManager,
+            $this->invitationRepository,
+            $eventDispatcher,
+            $authorizationChecker,
+            $logger ?? $this->createStub(LoggerInterface::class),
+        );
     }
 
     private static function makeUser(int $id): UserEntity
@@ -73,22 +88,39 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
     }
 
     /**
-     * An entity manager that finds the given invitation and revoker, and
-     * expects one save when the revoke goes through, none when it is refused.
+     * An entity manager that finds the given revoker, and runs a transaction
+     * like Doctrine does: the work, then one save. The invitation is found
+     * once before and once again under the lock, after $whileWaiting ran:
+     * what another worker saved in the meantime. With $goneUnderTheLock the
+     * second read finds nothing, as when another worker deleted it.
      */
-    private function entityManagerFinding(?TeamInvitationEntity $invitation, ?UserEntity $revoker, bool $saves): EntityManagerInterface
-    {
-        $invitationRepo = $this->createStub(EntityRepository::class);
-        $invitationRepo->method('find')->willReturn($invitation);
+    private function entityManagerFinding(
+        ?TeamInvitationEntity $invitation,
+        ?UserEntity $revoker,
+        ?\Closure $whileWaiting = null,
+        bool $goneUnderTheLock = false,
+    ): EntityManagerInterface {
+        $repository = $this->createStub(TeamInvitationRepository::class);
+        $repository->method('find')->willReturn($invitation);
+        $repository->method('findFresh')->willReturnCallback(static function () use ($invitation, $whileWaiting, $goneUnderTheLock): ?TeamInvitationEntity {
+            if ($whileWaiting !== null) {
+                $whileWaiting();
+            }
+
+            return $goneUnderTheLock ? null : $invitation;
+        });
+        $this->invitationRepository = $repository;
+
         $userRepo = $this->createStub(EntityRepository::class);
         $userRepo->method('find')->willReturn($revoker);
-
-        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        /** @var EntityManagerInterface&Stub $entityManager */
         $entityManager->method('getRepository')->willReturnMap([
-            [TeamInvitationEntity::class, $invitationRepo],
             [UserEntity::class, $userRepo],
         ]);
-        $entityManager->expects($saves ? $this->once() : $this->never())->method('flush');
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static fn(callable $func): mixed => $func($entityManager),
+        );
 
         return $entityManager;
     }
@@ -100,7 +132,7 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
             ->method('dispatch')
             ->with($this->isInstanceOf(TeamInvitationRevokedEvent::class));
 
-        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker, saves: true), $eventDispatcher);
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker), $eventDispatcher);
         $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $revoker->id));
 
         $this->assertSame(InvitationStatusEnum::REVOKED, $invitation->status);
@@ -133,13 +165,67 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
     }
 
     /**
+     * An accept or a decline changes the invitation under the team lock, so
+     * the revoke waits for that lock and then reads the invitation again
+     * (the cleanup after deactivating may have deleted it without the lock).
+     */
+    public function testLocksTheTeamAndThenReadsTheInvitationAgain(): void
+    {
+        $captain = self::makeUser(1);
+        $invitation = self::makePendingInvitation($captain);
+
+        $inTransaction = false;
+        $steps = [];
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static function (callable $func) use ($entityManager, &$inTransaction): mixed {
+                $inTransaction = true;
+                $result = $func($entityManager);
+                $inTransaction = false;
+
+                return $result;
+            },
+        );
+        $entityManager->method('refresh')->willReturnCallback(
+            function (object $entity, mixed $lockMode = null) use (&$inTransaction, &$steps): void {
+                $this->assertTrue($inTransaction, 'locked inside the transaction');
+                $steps[] = [$entity, $lockMode];
+            },
+        );
+        $userRepo = $this->createStub(EntityRepository::class);
+        $userRepo->method('find')->willReturn($captain);
+        $entityManager->method('getRepository')->willReturn($userRepo);
+        $repository = $this->createStub(TeamInvitationRepository::class);
+        $repository->method('find')->willReturn($invitation);
+        $repository->method('findFresh')->willReturnCallback(function () use ($invitation, &$inTransaction, &$steps): TeamInvitationEntity {
+            $this->assertTrue($inTransaction, 'read again inside the transaction');
+            $steps[] = ['the invitation read again', null];
+
+            return $invitation;
+        });
+        $this->invitationRepository = $repository;
+
+        $handler = $this->createHandler($entityManager, $this->createStub(EventDispatcherInterface::class));
+        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $captain->id));
+
+        $this->assertSame(
+            [[$invitation->team, LockMode::PESSIMISTIC_WRITE], ['the invitation read again', null]],
+            $steps,
+        );
+    }
+
+    /**
      * @return iterable<string, array{?TeamInvitationEntity, ?UserEntity}>
      */
-    public static function alreadyRevoked(): iterable
+    public static function alreadyOver(): iterable
     {
         $revoked = self::makePendingInvitation(self::makeUser(1));
         $revoked->status = InvitationStatusEnum::REVOKED;
         yield 'it is already revoked' => [$revoked, $revoked->team->owner];
+
+        $declined = self::makePendingInvitation(self::makeUser(1));
+        $declined->status = InvitationStatusEnum::DECLINED;
+        yield 'the player declined it' => [$declined, $declined->team->owner];
 
         // Deleted meanwhile, for example when the team was deactivated.
         yield 'the invitation is gone' => [null, self::makeUser(1)];
@@ -149,36 +235,77 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
     }
 
     /**
-     * The same revoke twice (a double click, or a message handled again):
-     * the invitation is no longer open either way, so it ends without an
-     * error and without a second event.
+     * The same revoke twice (a double click, or a message handled again), or
+     * the player declined meanwhile: the invitation is off the table either
+     * way, so it ends without an error, without a second event, and without
+     * changing who ended it.
      */
-    #[DataProvider('alreadyRevoked')]
+    #[DataProvider('alreadyOver')]
     public function testEndsQuietlyWhenThereIsNothingLeftToRevoke(?TeamInvitationEntity $invitation, ?UserEntity $revoker): void
     {
+        $status = $invitation?->status;
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('info');
 
-        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker, saves: false), $eventDispatcher, $logger);
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker), $eventDispatcher, $logger);
         $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id ?? 1, revokerId: $revoker->id ?? 3));
 
-        if ($invitation !== null) {
-            $this->assertSame(InvitationStatusEnum::REVOKED, $invitation->status);
-        }
+        $this->assertSame($status, $invitation?->status);
     }
 
     /**
-     * @return iterable<string, array{?TeamInvitationEntity, ?UserEntity}>
+     * The player declined while this revoke waited for the team lock.
+     */
+    public function testEndsQuietlyWhenThePlayerDeclinedWhileWaitingForTheLock(): void
+    {
+        $captain = self::makeUser(1);
+        $invitation = self::makePendingInvitation($captain);
+        $whileWaiting = static function () use ($invitation): void {
+            $invitation->status = InvitationStatusEnum::DECLINED;
+        };
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info');
+
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $captain, $whileWaiting), $eventDispatcher, $logger);
+        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $captain->id));
+
+        $this->assertSame(InvitationStatusEnum::DECLINED, $invitation->status);
+    }
+
+    /**
+     * The cleanup on deactivating the team deleted the invitation while this
+     * revoke waited for the team lock.
+     */
+    public function testEndsQuietlyWhenTheInvitationWasDeletedWhileWaitingForTheLock(): void
+    {
+        $captain = self::makeUser(1);
+        $invitation = self::makePendingInvitation($captain);
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info');
+
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $captain, goneUnderTheLock: true), $eventDispatcher, $logger);
+        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $captain->id));
+
+        $this->assertSame(InvitationStatusEnum::PENDING, $invitation->status, 'nothing was marked on the stale copy');
+    }
+
+    /**
+     * @return iterable<string, array{TeamInvitationEntity, ?UserEntity}>
      */
     public static function refusalsARetryCannotChange(): iterable
     {
         yield 'the revoker is gone' => [self::makePendingInvitation(self::makeUser(1)), null];
 
-        $answered = self::makePendingInvitation(self::makeUser(1));
-        $answered->status = InvitationStatusEnum::DECLINED;
-        yield 'the invitation is no longer pending' => [$answered, $answered->team->owner];
+        // The player is on the team now; marking it revoked would be wrong.
+        $accepted = self::makePendingInvitation(self::makeUser(1));
+        $accepted->status = InvitationStatusEnum::ACCEPTED;
+        yield 'the invitation was accepted' => [$accepted, $accepted->team->owner];
 
         $invitation = self::makePendingInvitation(self::makeUser(1));
         yield 'a member without the revoke permission' => [$invitation, self::join(self::makeUser(3), $invitation->team)];
@@ -189,14 +316,20 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
     }
 
     #[DataProvider('refusalsARetryCannotChange')]
-    public function testRefusesWithoutRetry(?TeamInvitationEntity $invitation, ?UserEntity $revoker): void
+    public function testRefusesWithoutRetry(TeamInvitationEntity $invitation, ?UserEntity $revoker): void
     {
+        $status = $invitation->status;
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');
 
-        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker, saves: false), $eventDispatcher);
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $revoker), $eventDispatcher);
 
-        $this->expectException(UnrecoverableMessageHandlingException::class);
-        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id ?? 1, revokerId: $revoker->id ?? 3));
+        try {
+            $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $revoker->id ?? 3));
+            $this->fail('the revoke is refused');
+        } catch (UnrecoverableMessageHandlingException) {
+        }
+
+        $this->assertSame($status, $invitation->status);
     }
 }

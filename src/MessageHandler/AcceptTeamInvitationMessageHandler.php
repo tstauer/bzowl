@@ -7,43 +7,56 @@ namespace App\MessageHandler;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\InvitationStatusEnum;
+use App\Enum\PermissionEnum;
 use App\Event\TeamInvitationAcceptedEvent;
 use App\Event\TeamInvitationWithdrawnEvent;
 use App\Message\AcceptTeamInvitationMessage;
+use App\Repository\TeamInvitationRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+use Symfony\Component\Security\Core\Authorization\AccessDecision;
+use Symfony\Component\Security\Core\Authorization\UserAuthorizationCheckerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Every refusal is unrecoverable: trying the same message again would give
  * the same answer, so it goes straight to the failed queue for the record.
  * An accept that already went through (a double click, or a message handled
- * again) is not a refusal: it ends quietly, without a second event.
+ * again), or whose invitation is gone, is not a refusal: it ends quietly,
+ * without an event.
  */
 #[AsMessageHandler]
 final readonly class AcceptTeamInvitationMessageHandler
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private TeamInvitationRepository $invitationRepository,
         private EventDispatcherInterface $eventDispatcher,
+        private UserAuthorizationCheckerInterface $authorizationChecker,
         private LoggerInterface $logger,
     ) {
     }
 
     public function __invoke(AcceptTeamInvitationMessage $message): void
     {
-        $invitation = $this->entityManager->getRepository(TeamInvitationEntity::class)->find($message->invitationId);
-        $user = $this->entityManager->getRepository(UserEntity::class)->find($message->userId);
+        $invitation = $this->invitationRepository->find($message->invitationId);
+        if (!$invitation) {
+            $this->logGone($message);
 
-        if (!$invitation || !$user) {
-            throw new UnrecoverableMessageHandlingException('Invitation or user not found.');
+            return;
         }
 
-        // Validate: invitation is for this user
+        $user = $this->entityManager->getRepository(UserEntity::class)->find($message->userId);
+        if (!$user) {
+            throw new UnrecoverableMessageHandlingException('User not found.');
+        }
+
+        // Before anything else: nobody may accept, or withdraw, an invitation
+        // meant for someone else.
         if ($invitation->invitedUser->id !== $user->id) {
             throw new UnrecoverableMessageHandlingException('This invitation is not for you.');
         }
@@ -54,36 +67,45 @@ final readonly class AcceptTeamInvitationMessageHandler
             return;
         }
 
-        // Validate: invitation is still pending and not expired
-        if (!$invitation->isPending()) {
-            throw new UnrecoverableMessageHandlingException('This invitation is no longer valid.');
-        }
-
-        // Validate: user is still teamless
-        if ($user->team !== null) {
-            throw new UnrecoverableMessageHandlingException('You are already in a team.');
-        }
-
-        $event = $this->entityManager->wrapInTransaction(function () use ($invitation, $user): TeamInvitationAcceptedEvent|TeamInvitationWithdrawnEvent|null {
-            // Deactivating the team and a second accept of the same invitation
-            // lock the same row. Whoever comes second waits, reloads, and sees
-            // the other's change: nobody joins a team in the moment it is
-            // deactivated, and nobody is accepted twice. The lock comes first:
-            // on MySQL the first plain read fixes what the transaction sees.
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($message, $invitation, $user): TeamInvitationAcceptedEvent|TeamInvitationWithdrawnEvent|UnrecoverableMessageHandlingException|null {
+            // Declining, revoking, a second accept, and deactivating lock the
+            // team row, so whoever comes second waits here and then reads what
+            // the first saved. The cleanup after deactivating deletes without
+            // the lock, so the invitation may be gone. Joining another team on
+            // the website does not touch this team, so the player's row is
+            // locked too. Team first, then player, everywhere, so two of them
+            // never wait for each other in a circle. The locks come first: on
+            // MySQL the first plain read fixes what the transaction sees.
             $this->entityManager->refresh($invitation->team, LockMode::PESSIMISTIC_WRITE);
-            $this->entityManager->refresh($invitation);
-            $this->entityManager->refresh($user);
+            $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
+            $invitation = $this->invitationRepository->findFresh($message->invitationId);
 
-            if (self::isAlreadyAccepted($invitation, $user)) {
+            if ($invitation === null) {
+                $this->logGone($message);
+
                 return null;
             }
 
-            if ($invitation->team->isDeactivated) {
+            if (self::isAlreadyAccepted($invitation, $user)) {
+                $this->logAlreadyAccepted($invitation, $user);
+
+                return null;
+            }
+
+            if ($invitation->isPending() && $invitation->team->isDeactivated) {
                 // Deleted like the cleanup on deactivation does: nothing
                 // shows an invitation once it is no longer open.
                 $this->entityManager->remove($invitation);
 
                 return new TeamInvitationWithdrawnEvent($invitation);
+            }
+
+            // The same voter as the Accept button, so the website and the
+            // worker always agree. Thrown after the transaction: Doctrine
+            // closes the entity manager when the transaction throws.
+            $decision = new AccessDecision();
+            if (!$this->authorizationChecker->isGrantedForUser($user, PermissionEnum::TEAM_INVITATION_ACCEPT->value, $invitation, $decision)) {
+                return new UnrecoverableMessageHandlingException($decision->getMessage());
             }
 
             $invitation->status = InvitationStatusEnum::ACCEPTED;
@@ -93,22 +115,25 @@ final readonly class AcceptTeamInvitationMessageHandler
             return new TeamInvitationAcceptedEvent($invitation);
         });
 
-        if ($event === null) {
-            $this->logAlreadyAccepted($invitation, $user);
+        if ($outcome instanceof UnrecoverableMessageHandlingException) {
+            throw $outcome;
+        }
 
+        if ($outcome === null) {
             return;
         }
 
-        if ($event instanceof TeamInvitationWithdrawnEvent) {
+        if ($outcome instanceof TeamInvitationWithdrawnEvent) {
+            // Doctrine has cleared the deleted invitation's id by now.
             $this->logger->notice('Invitation {invitationId} to deactivated team {teamName} withdrawn instead of accepted', [
-                'invitationId' => $invitation->id,
-                'teamName' => $invitation->team->name,
-                'teamId' => $invitation->team->id,
+                'invitationId' => $message->invitationId,
+                'teamName' => $outcome->invitation->team->name,
+                'teamId' => $outcome->invitation->team->id,
                 'userId' => $user->id,
             ]);
         }
 
-        $this->eventDispatcher->dispatch($event);
+        $this->eventDispatcher->dispatch($outcome);
     }
 
     /**
@@ -126,6 +151,19 @@ final readonly class AcceptTeamInvitationMessageHandler
             'invitationId' => $invitation->id,
             'teamId' => $invitation->team->id,
             'userId' => $user->id,
+        ]);
+    }
+
+    /**
+     * Deleted after the click: by the cleanup on deactivating the team, or by
+     * a first accept that withdrew it. A notice, not info: it also catches an
+     * id that never existed.
+     */
+    private function logGone(AcceptTeamInvitationMessage $message): void
+    {
+        $this->logger->notice('Invitation {invitationId} is gone; nothing to accept', [
+            'invitationId' => $message->invitationId,
+            'userId' => $message->userId,
         ]);
     }
 }

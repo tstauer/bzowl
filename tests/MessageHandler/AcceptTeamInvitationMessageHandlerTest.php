@@ -12,6 +12,8 @@ use App\Event\TeamInvitationAcceptedEvent;
 use App\Event\TeamInvitationWithdrawnEvent;
 use App\Message\AcceptTeamInvitationMessage;
 use App\MessageHandler\AcceptTeamInvitationMessageHandler;
+use App\Repository\TeamInvitationRepository;
+use App\Security\TeamInvitationVoter;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -19,16 +21,57 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
+use Symfony\Component\Security\Core\Authorization\AuthorizationChecker;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class AcceptTeamInvitationMessageHandlerTest extends TestCase
 {
+    private TeamInvitationRepository $invitationRepository;
+
+    /**
+     * Call it after entityManagerFinding(), which sets up the invitation
+     * repository.
+     */
     private function createHandler(
         EntityManagerInterface $entityManager,
         EventDispatcherInterface $eventDispatcher,
         ?LoggerInterface $logger = null,
     ): AcceptTeamInvitationMessageHandler {
-        return new AcceptTeamInvitationMessageHandler($entityManager, $eventDispatcher, $logger ?? $this->createStub(LoggerInterface::class));
+        // The real voter decides, as it does for the Accept button, so these
+        // tests also show that the website and the worker agree.
+        $authorizationChecker = new AuthorizationChecker(
+            new TokenStorage(),
+            new AccessDecisionManager([new TeamInvitationVoter()]),
+        );
+
+        return new AcceptTeamInvitationMessageHandler(
+            $entityManager,
+            $this->invitationRepository,
+            $eventDispatcher,
+            $authorizationChecker,
+            $logger ?? $this->createStub(LoggerInterface::class),
+        );
+    }
+
+    /**
+     * Finds the invitation, and finds it again under the lock, after running
+     * $whileWaiting: what another worker saved in the meantime.
+     */
+    private function repositoryFinding(?TeamInvitationEntity $invitation, ?\Closure $whileWaiting = null): TeamInvitationRepository
+    {
+        $repository = $this->createStub(TeamInvitationRepository::class);
+        $repository->method('find')->willReturn($invitation);
+        $repository->method('findFresh')->willReturnCallback(static function () use ($invitation, $whileWaiting): ?TeamInvitationEntity {
+            if ($whileWaiting !== null) {
+                $whileWaiting();
+            }
+
+            return $invitation;
+        });
+
+        return $repository;
     }
 
     private function makePendingInvitation(UserEntity $invitedUser): TeamInvitationEntity
@@ -51,16 +94,18 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
      * An entity manager that finds the given invitation and user, and runs a
      * transaction like Doctrine does: the work, then one save.
      */
-    private function entityManagerFinding(?TeamInvitationEntity $invitation, ?UserEntity $user, ?EntityManagerInterface $entityManager = null): EntityManagerInterface
-    {
+    private function entityManagerFinding(
+        ?TeamInvitationEntity $invitation,
+        ?UserEntity $user,
+        ?EntityManagerInterface $entityManager = null,
+        ?\Closure $whileWaiting = null,
+    ): EntityManagerInterface {
+        $this->invitationRepository = $this->repositoryFinding($invitation, $whileWaiting);
         $entityManager ??= $this->createStub(EntityManagerInterface::class);
-        $invitationRepo = $this->createStub(EntityRepository::class);
-        $invitationRepo->method('find')->willReturn($invitation);
         $userRepo = $this->createStub(EntityRepository::class);
         $userRepo->method('find')->willReturn($user);
         /** @var EntityManagerInterface&Stub $entityManager */
         $entityManager->method('getRepository')->willReturnMap([
-            [TeamInvitationEntity::class, $invitationRepo],
             [UserEntity::class, $userRepo],
         ]);
         $entityManager->method('wrapInTransaction')->willReturnCallback(
@@ -94,23 +139,20 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
     }
 
     /**
-     * Deactivating locks the same team row, so whichever comes second sees
-     * the other's change instead of a stale team.
+     * Declining, revoking, and deactivating lock the team row, and joining
+     * another team changes the player's row, so whichever comes second sees
+     * the other's change. Team first, then player, then the invitation is
+     * read again (the cleanup after deactivating may have deleted it).
      */
-    public function testLocksAndReloadsTheTeamInsideTheTransaction(): void
+    public function testLocksTheTeamAndThePlayerAndThenReadsTheInvitationAgain(): void
     {
         $user = new UserEntity();
         $user->id = 2;
         $invitation = $this->makePendingInvitation($user);
 
         $inTransaction = false;
+        $steps = [];
         $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('getRepository')->willReturnCallback(function (string $class) use ($invitation, $user): EntityRepository {
-            $repository = $this->createStub(EntityRepository::class);
-            $repository->method('find')->willReturn($class === TeamInvitationEntity::class ? $invitation : $user);
-
-            return $repository;
-        });
         $entityManager->method('wrapInTransaction')->willReturnCallback(
             static function (callable $func) use ($entityManager, &$inTransaction): mixed {
                 $inTransaction = true;
@@ -120,23 +162,31 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
                 return $result;
             },
         );
-        $refreshes = [];
         $entityManager->method('refresh')->willReturnCallback(
-            function (object $entity, mixed $lockMode = null) use (&$inTransaction, &$refreshes): void {
-                $this->assertTrue($inTransaction, 'reloaded inside the transaction');
-                $refreshes[] = [$entity, $lockMode];
+            function (object $entity, mixed $lockMode = null) use (&$inTransaction, &$steps): void {
+                $this->assertTrue($inTransaction, 'locked inside the transaction');
+                $steps[] = [$entity, $lockMode];
             },
         );
+        $userRepo = $this->createStub(EntityRepository::class);
+        $userRepo->method('find')->willReturn($user);
+        $entityManager->method('getRepository')->willReturn($userRepo);
+        $this->invitationRepository = $this->repositoryFinding($invitation, function () use (&$inTransaction, &$steps): void {
+            $this->assertTrue($inTransaction, 'read again inside the transaction');
+            $steps[] = ['the invitation read again', null];
+        });
 
         $handler = $this->createHandler($entityManager, $this->createStub(EventDispatcherInterface::class));
         $handler(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
 
         $this->assertSame(
-            [$invitation->team, $invitation, $user],
-            array_column($refreshes, 0),
-            'the team row first, then the invitation and the player are reloaded',
+            [
+                [$invitation->team, LockMode::PESSIMISTIC_WRITE],
+                [$user, LockMode::PESSIMISTIC_WRITE],
+                ['the invitation read again', null],
+            ],
+            $steps,
         );
-        $this->assertSame(LockMode::PESSIMISTIC_WRITE, $refreshes[0][1], 'the team row is locked');
     }
 
     /**
@@ -178,25 +228,18 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
         $user->id = 2;
         $invitation = $this->makePendingInvitation($user);
 
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('refresh')->willReturnCallback(
-            static function (object $entity) use ($invitation, $user): void {
-                // What the first worker saved while this one waited.
-                if ($entity === $invitation) {
-                    $invitation->status = InvitationStatusEnum::ACCEPTED;
-                }
-                if ($entity === $user) {
-                    $user->team = $invitation->team;
-                }
-            },
-        );
+        // What the first worker saved while this one waited.
+        $whileWaiting = static function () use ($invitation, $user): void {
+            $invitation->status = InvitationStatusEnum::ACCEPTED;
+            $user->team = $invitation->team;
+        };
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('info');
         $logger->expects($this->never())->method('notice');
 
-        $handler = $this->createHandler($this->entityManagerFinding($invitation, $user, $entityManager), $eventDispatcher, $logger);
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $user, null, $whileWaiting), $eventDispatcher, $logger);
         $handler(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
 
         $this->assertSame(InvitationStatusEnum::ACCEPTED, $invitation->status);
@@ -250,17 +293,48 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
         $this->assertSame(InvitationStatusEnum::PENDING, $invitation->status, 'deleted, not marked revoked');
     }
 
-    public function testDoesNotRetryWhenTheInvitationIsGone(): void
+    /**
+     * The invitation was deleted after the click: the cleanup on deactivating
+     * the team, or a first accept that withdrew it. The id always came from an
+     * invitation that existed, so there is nothing left to do and nothing for
+     * an admin to look at. The notice keeps a trace in case the id was wrong.
+     */
+    public function testEndsQuietlyWhenTheInvitationIsGone(): void
     {
         $user = new UserEntity();
         $user->id = 2;
 
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->never())->method('dispatch');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('notice')
+            ->with($this->anything(), $this->callback(static fn(array $context): bool => $context['invitationId'] === 1));
 
-        $handler = $this->createHandler($this->entityManagerFinding(null, $user), $eventDispatcher);
+        $handler = $this->createHandler($this->entityManagerFinding(null, $user), $eventDispatcher, $logger);
+        $handler(new AcceptTeamInvitationMessage(invitationId: 1, userId: $user->id));
+    }
 
-        $this->expectException(UnrecoverableMessageHandlingException::class);
+    /**
+     * Doctrine clears the id of a deleted entity, so the log must use the id
+     * from before the delete.
+     */
+    public function testTheNoticeOfAWithdrawnInvitationNamesIt(): void
+    {
+        $user = new UserEntity();
+        $user->id = 2;
+        $invitation = $this->makePendingInvitation($user);
+        $invitation->team->isDeactivated = true;
+        $invitation->team->owner = null;
+
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('remove')->willReturnCallback(static function (object $entity): void {
+            $entity->id = null;
+        });
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('notice')
+            ->with($this->anything(), $this->callback(static fn(array $context): bool => $context['invitationId'] === 1));
+
+        $handler = $this->createHandler($this->entityManagerFinding($invitation, $user, $entityManager), $this->createStub(EventDispatcherInterface::class), $logger);
         $handler(new AcceptTeamInvitationMessage(invitationId: 1, userId: $user->id));
     }
 
