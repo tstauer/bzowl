@@ -172,6 +172,8 @@ MATCH3_BETWEEN = [
 # third is 15 days old and only counts in "All N news". The newest is long on
 # purpose (a list, a heading, a link), so the shots show a long post on phones.
 NOW_ISO = '2026-09-27T20:00:00Z'
+# The last update of "Online now" before the connection was lost (players-stale).
+ONLINE_LOST_ISO = '2026-09-27T19:52Z'
 NEWS_FRESH_DAYS = 14
 
 NEWS = [

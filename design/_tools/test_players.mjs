@@ -133,9 +133,10 @@ test('home-loading: with reduced motion "Your team" has no spinner either', asyn
 
 // "Online now", "Your team", the head buttons, the invitations and the
 // preview when they could not load (the user, 2026-10-29), and "Online now"
-// without a connection (2026-10-30): one quiet line with "Try again".
+// without a connection or after losing it (2026-10-30): one quiet line with
+// "Try again".
 // Where the button wraps (phones) it starts at the line's edge.
-for (const [name, width] of ['players-failed', 'players-offline', 'home-failed', 'team-actions-failed', 'team-invitations-failed', 'team-edit-preview-failed'].flatMap((n) => [1280, 375, 320].map((w) => [n, w]))) {
+for (const [name, width] of ['players-failed', 'players-offline', 'players-stale', 'home-failed', 'team-actions-failed', 'team-invitations-failed', 'team-edit-preview-failed'].flatMap((n) => [1280, 375, 320].map((w) => [n, w]))) {
     test(`${name} (${width} px): "Try again" sits beside the words or starts the next row at their edge`, async () => {
         const context = await browser.newContext({ viewport: { width, height: 800 } });
         const page = await context.newPage();

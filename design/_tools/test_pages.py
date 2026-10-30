@@ -3024,6 +3024,81 @@ class PlayersOfflineTest(unittest.TestCase):
         self.assertIn('href="pages/players-offline.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class HowLongTest(unittest.TestCase):
+    """How long since a moment, for "Not updated for 8 min": the rounding of
+    relative times without "ago"; never under a minute, one day is "1 day"."""
+
+    @staticmethod
+    def text(minutes: float) -> str:
+        now = build.parse_iso(build.d.NOW_ISO)
+        return parse(build.how_long((now - build.timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%MZ'))).text()
+
+    def test_minutes_hours_days(self):
+        self.assertEqual(self.text(8), '8 min')
+        self.assertEqual(self.text(120), '2 h')
+        self.assertEqual(self.text(60 * 24), '1 day')
+        self.assertEqual(self.text(60 * 24 * 3), '3 days')
+
+    def test_never_under_a_minute(self):
+        self.assertEqual(self.text(0), '1 min')
+
+    def test_a_time_with_the_moment(self):
+        self.assertEqual(parse(build.how_long('2026-09-27T19:52Z')).find('time').attrs.get('datetime'), '2026-09-27T19:52Z')
+
+
+class PlayersStaleTest(unittest.TestCase):
+    """"Online now" when the connection was lost after the list loaded
+    (players-stale): the grey dot, one quiet line right under the heading
+    saying how long the list has not been updated, with "Try again"; the list
+    stays. Eight of nine chose the line on top; the user took it, with the
+    minutes (2026-10-30)."""
+
+    def box(self) -> Node:
+        return by_id(load('players-stale'), 'servers')
+
+    def test_the_dot_turns_grey(self):
+        self.assertIn('live-dot--off', self.box().find('h2').find(cls='live-dot').classes)
+
+    def test_one_quiet_line_right_under_the_heading(self):
+        first = [c for c in self.box().children if isinstance(c, Node)][1]
+        self.assertEqual(first.tag, 'p')
+        self.assertIn('failed-line', first.classes)
+        self.assertEqual(first.text(), 'Not updated for 8 min: no connection. Try again')
+        button = first.find('button')
+        self.assertEqual(button.attrs.get('type'), 'button')
+        self.assertEqual(button.text(), 'Try again')
+
+    def test_the_age_counts_from_the_last_update(self):
+        time = self.box().find('p', 'failed-line').find('time')
+        self.assertEqual(time.attrs.get('datetime'), '2026-09-27T19:52Z')
+        self.assertEqual(time.text(), '8 min')
+
+    def test_the_list_stays(self):
+        def subtitles(name):
+            return [h.text() for h in by_id(load(name), 'servers').find_all('h3')]
+        self.assertEqual(subtitles('players-stale'), subtitles('players'))
+
+    def test_no_updated_line_and_no_server_tracker(self):
+        self.assertEqual(self.box().find_all('p', 'online__note'), [])
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.box().find_all(cls='alert'), [])
+        self.assertEqual(self.box().find('p', 'failed-line').find_all('svg'), [])
+
+    def test_nothing_is_announced(self):
+        for node in [self.box(), *self.box().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_rest_is_the_players_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('players-stale'), heads('players'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-stale.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PageHeadLoadingTest(unittest.TestCase):
     """The buttons in a page head depend on who you are and load after the
     page: until then the head shows none and no loading line, as a visitor

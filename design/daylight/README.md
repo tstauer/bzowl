@@ -1584,3 +1584,21 @@ browser reports no connection (`players-offline`).
 | Later | Whether the page says that it comes from the cache, and from when: all nine worried that cached results and ratings may be old; not decided. The screen reader user's button name, as after a failed load. |
 | For the app | "Online now" is rendered with the page today; once it loads in the browser (caching), it checks `navigator.onLine` before loading and after a failed load and shows this line when offline. No listener on the `online` event. |
 | Agreed | By the user on 2026-10-30. |
+
+## Online now: when the connection is lost (2026-10-30)
+
+Agreed with the user point by point: the second state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Offline" group. "Online
+now" when the connection was lost after the list loaded (`players-stale`).
+
+| Point | Decision |
+|---|---|
+| What | The grey dot, then right under the heading one quiet grey line, "Not updated for 8 min: no connection.", with "Try again"; the list stays below it as it was. "Updated … · Server tracker" at the bottom goes: the line says the age, and the tracker leads nowhere offline. No box, no colour, no icon; not announced. |
+| The age | In minutes, counting on in the browser (8 min, …, 2 h, 1 day), rounded as relative times are, never under a minute. The `<time>` holds the moment of the last update. Counting is the clock only; it loads nothing (the user). |
+| Nothing by itself | While the line shows, nothing loads, also not when the connection comes back; only "Try again" loads, and the line stays until then. Taken over from the user's rule for failed parts, as for a page opened offline. |
+| Against the proposal | The proposal keeps the live dot and puts an amber box with a triangle above the list, announced: "Not updated since Sun 27 Sep, 22:00 UTC+2: no connection. The list below may be out of date." |
+| Players | The proposal's look with "Try again" 2.8, the line on top 4.6, the same line at the bottom 2.2, the list gone as when opened offline 2.6; eight picked the line on top, the colour-blind player the amber box (box, triangle and bold catch her eye without colour; the line is too quiet for her). Eight saw the green dot contradict the amber warning. All nine found the line at the bottom out of sight under a long list on phones, and dropping the list a waste of a list that is still mostly right. All nine stumbled over "Sun 27 Sep, 19:52 UTC". |
+| Not taken | The time of day instead of or beside the minutes ("since 19:52 UTC", three asked for both): it stays true without counting, but needs a look at the own clock, and both make three lines on a phone. |
+| Later | The screen reader user: the note in the heading too, as jumping with H to "Owl CTF" skips the line; a reply such as "Still no connection." when "Try again" finds none. The league admin: drop the list after about 30 minutes; fade the list a little on phones. What the line shows while "Try again" loads, and where focus goes. None decided. |
+| For the app | "Online now" is rendered with the page today. Once it loads in the browser and refreshes, a lost connection (the `offline` event, or a refresh that fails while `navigator.onLine` is false) stops the refresh and puts this line on top; a timer counts the age each minute. A refresh that fails while online is another state: the second league admin asked for the words of a failed load there; not decided. |
+| Agreed | By the user on 2026-10-30. |
