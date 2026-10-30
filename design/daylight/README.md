@@ -1533,3 +1533,89 @@ team page when the pending invitations could not load (`team-invitations-failed`
 | Why without the nine | The same pattern as "Online now", "Your team" and the head buttons; the user had it built directly. The proposal's "The rest of the page still works." went, as for "Online now". There is no other page that lists the invitations, so no link. |
 | For the app | The invitations frame's error today is an amber box with "Could not load the invitations. The rest of the page still works."; it should be this line. |
 | Agreed | By the user on 2026-10-29. |
+
+## Team edit preview: when it could not load (2026-10-29)
+
+Agreed with the user point by point: the fifth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. The
+description preview on "Edit team" when an update could not load (`team-edit-preview-failed`).
+
+| Point | Decision |
+|---|---|
+| What | The preview keeps its heading and note; instead of the rendered text, the quiet line of the other failed parts, "Could not load the preview.", with "Try again". The text stays in its field. No box, no colour, no icon; nothing announced. |
+| Honest | No reassurance the page cannot keep: the proposal's "Save still works" is not sure while something is wrong with the network (the user: honest design, no false promises). |
+| Loading again | The next pause in typing loads it again, as the preview always does, and the line goes once one works; "Try again" is for after typing. Only the answer to the latest request counts, so typing and the button never race (all nine asked; the user). |
+| Players | The line alone 2.6, with "Your text is not lost, and Save still works." 4.1, the last preview kept under the line 3.2; five picked the sentence, four the old preview with it. Most feared for their text when the preview went; two found the promise about Save one the page cannot keep. Against the old preview: it looks current, so Markdown gets checked against old text, and the screen reader user jumps past the line by heading. |
+| Not taken | The reassurance (the user: "Save still works" is not guaranteed). The last preview kept, dimmed, under "… so it shows an earlier version" (four). "Update" for "load" (four): the preview is gone in this state, and every failed line says "load". |
+| Later | The screen reader user asked to name the button "Try again to load the preview"; not decided, as for the boxes. If Save itself fails, the form must come back with the text in it (an admin). |
+| Agreed | By the user on 2026-10-29. |
+
+## Header unread count: when it could not load (2026-10-29)
+
+Agreed with the user point by point: the sixth state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Error" group. The inbox in
+the header when the unread count could not load, the name known (`home-unread-failed`).
+
+| Point | Decision |
+|---|---|
+| What | A grey "?" where the count goes, and the inbox's name for screen readers "Messages, could not check for new ones". So it never reads as "nothing new", which looks like no number at all (`messages-all-read`). No "Try again": the inbox opens the messages page, and the next page checks again. |
+| Against the proposal | The proposal shows no number and "Messages", as before the check: six found that a false "nothing new" when matches are arranged by message. |
+| Players | No number 2.9, the grey "?" 3.4; six picked the "?", three no number. The colour-blind player can hardly tell the grey "?" from an orange "2" in the small circle; three read "?" as a help icon. |
+| Not taken | A dashed ring instead of the filled badge, to differ by shape, not only by colour; no number with the name alone (one). The user took the "?" as rated. |
+| Later | Five asked for the same words on hover ("Could not check for new messages"); the screen reader user for a shorter name, "Messages, unread count unknown". Two thought the browser remembers the last count; it remembers the name only (`home-account-remembered`). |
+| For the app | The count comes with the viewer check after the cached page; when that check answers without a count, the inbox shows this "?". |
+| Agreed | By the user on 2026-10-29. |
+
+## Online now: without a connection (2026-10-30)
+
+Agreed with the user point by point: the first state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Offline" group. "Online
+now" on a page opened without a connection: the page comes from the browser's cache and the
+browser reports no connection (`players-offline`).
+
+| Point | Decision |
+|---|---|
+| What | The line of a failed load with the reason: "Could not load who is online: no connection.", with "Try again". No "Server tracker", which leads nowhere without a connection. No box, no colour, no icon; the spinner has stopped; nothing is announced. |
+| Nothing by itself | Nothing loads when the connection comes back; only "Try again" loads, so a load by itself and a press never race (the user). So the words promise nothing: "will load when you are back online" would promise a load that never comes (the user: no false promises). |
+| Try again | As after a failed load: the loading line and focus on the heading, then the list, this line while the browser still reports no connection, or the line of a failed load. |
+| Against the proposal | The proposal shows an amber box, announced, with "No connection. Who is online will load when you are back online.", but loads nothing when the connection comes back. |
+| Players | As a failed load 2.0, "No connection" and a load by itself when back 4.8, the same with "Try again" 3.0; all nine picked the load by itself. All nine found that "Try again" and "Server tracker" lead nowhere offline. |
+| Not taken | The load by itself when the browser reports the connection back, as rated. One note at the top of the page with the time the page is from, the boxes saying only "Loads when you are back online.", which all nine proposed unasked; two admins wanted the line of a failed load if that load fails, the screen reader user one polite "Back online." for the page. The user chose loading by hand only. |
+| Later | Whether the page says that it comes from the cache, and from when: all nine worried that cached results and ratings may be old; not decided. The screen reader user's button name, as after a failed load. |
+| For the app | "Online now" is rendered with the page today; once it loads in the browser (caching), it checks `navigator.onLine` before loading and after a failed load and shows this line when offline. No listener on the `online` event. |
+| Agreed | By the user on 2026-10-30. |
+
+## Online now: when the connection is lost (2026-10-30)
+
+Agreed with the user point by point: the second state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Offline" group. "Online
+now" when the connection was lost after the list loaded (`players-stale`).
+
+| Point | Decision |
+|---|---|
+| What | The grey dot, then right under the heading one quiet grey line, "Not updated for 8 min: no connection.", with "Try again"; the list stays below it as it was. "Updated … · Server tracker" at the bottom goes: the line says the age, and the tracker leads nowhere offline. No box, no colour, no icon; not announced. |
+| The age | In minutes, counting on in the browser (8 min, …, 2 h, 1 day), rounded as relative times are, never under a minute. The `<time>` holds the moment of the last update. Counting is the clock only; it loads nothing (the user). |
+| Nothing by itself | While the line shows, nothing loads, also not when the connection comes back; only "Try again" loads, and the line stays until then. Taken over from the user's rule for failed parts, as for a page opened offline. |
+| Against the proposal | The proposal keeps the live dot and puts an amber box with a triangle above the list, announced: "Not updated since Sun 27 Sep, 22:00 UTC+2: no connection. The list below may be out of date." |
+| Players | The proposal's look with "Try again" 2.8, the line on top 4.6, the same line at the bottom 2.2, the list gone as when opened offline 2.6; eight picked the line on top, the colour-blind player the amber box (box, triangle and bold catch her eye without colour; the line is too quiet for her). Eight saw the green dot contradict the amber warning. All nine found the line at the bottom out of sight under a long list on phones, and dropping the list a waste of a list that is still mostly right. All nine stumbled over "Sun 27 Sep, 19:52 UTC". |
+| Not taken | The time of day instead of or beside the minutes ("since 19:52 UTC", three asked for both): it stays true without counting, but needs a look at the own clock, and both make three lines on a phone. |
+| Later | The screen reader user: the note in the heading too, as jumping with H to "Owl CTF" skips the line; a reply such as "Still no connection." when "Try again" finds none. The league admin: drop the list after about 30 minutes; fade the list a little on phones. What the line shows while "Try again" loads, and where focus goes. None decided. |
+| For the app | "Online now" is rendered with the page today. Once it loads in the browser and refreshes, a lost connection (the `offline` event, or a refresh that fails while `navigator.onLine` is false) stops the refresh and puts this line on top; a timer counts the age each minute. A refresh that fails while online is another state: the second league admin asked for the words of a failed load there; not decided. |
+| Agreed | By the user on 2026-10-30. |
+
+## Online now: a game server that does not answer (2026-10-30)
+
+Agreed with the user point by point: the state "A game server does not answer" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Partial data" group.
+One game server has not answered for 18 minutes; the others answered (`players-server-silent`).
+
+| Point | Decision |
+|---|---|
+| What | One quiet line like a server with nobody on it: "Owl CTF 2 league.bzflag.example:5155 no answer for 18 min". No heading, no count, no names, no "?". The rest of the box, its live dot and "Updated 1 min ago · Server tracker" stay. |
+| The age | Rounded as the age after a lost connection (18 min, 5 h, 3 days); the `<time>` holds the moment of the last answer. |
+| Against the proposal | The proposal keeps the server's heading with a "?" for its count and says "Last answer 18 min ago. Its last count, 2, is not added to the total." This box has no total. |
+| Players | The proposal's "?" with "No answer for 18 min. 2 were playing then." 3.3, the line 3.8, the last list kept with its age 2.3, leaving the server out 1.0; four picked the "?", four the line, the referee the last list with a "?" instead of "2 playing". Six found the "?" looks like a help icon (as on the inbox), too small to read, or is read as "question". All nine read the kept list as live (one would message tankgirl or join a dead server), and found a silently missing league server worse than any note. |
+| Not taken | The line with the last count, "not answering for 18 min; 2 were playing then", which seven wanted in some form (the user took the line as rated). Three preferred "not answering" to "no answer", which can sound empty. |
+| Later | Three asked for the last players' names as grey text; the referee for disputes over a match cut off. After a long silence five would rather read "since 19:42" than the age. The league admin: show the line only after a few minutes of silence, so a server that misses one check does not flicker. Both admins: tell admins some other way than this line. None decided. |
+| For the app | `ServerEntity` keeps `currentPlayers` and `lastPlayerUpdate`; when the last update is older than the check interval, "Online now" shows this line instead of the count. How old counts as silent is not decided. |
+| Agreed | By the user on 2026-10-30. |

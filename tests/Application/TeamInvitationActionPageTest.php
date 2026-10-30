@@ -1,0 +1,277 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application;
+
+use App\Entity\TeamEntity;
+use App\Entity\TeamInvitationEntity;
+use App\Entity\UserEntity;
+use App\Enum\PermissionEnum;
+use App\Message\AcceptTeamInvitationMessage;
+use App\Message\DeclineTeamInvitationMessage;
+use App\Message\InviteUserToTeamMessage;
+use App\Message\RevokeTeamInvitationMessage;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
+
+/**
+ * The four buttons that answer or send a team invitation: accept, decline,
+ * revoke, and invite. Each one queues a message for the worker, so a post
+ * that another website makes the browser send must not queue anything
+ * (cross-site request forgery).
+ */
+final class TeamInvitationActionPageTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        // One kernel (and DBAL connection) across requests: the entities and
+        // queued messages live only inside the transaction rolled back on teardown.
+        $this->client->disableReboot();
+        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->entityManager->rollback();
+        $this->entityManager->close();
+        parent::tearDown();
+    }
+
+    public function testInvitedPlayerAcceptsOnTheInvitationList(): void
+    {
+        $invitation = $this->persistInvitation();
+        $this->logInAs($invitation->invitedUser);
+
+        $crawler = $this->client->request('GET', '/teams/invitations');
+        $this->client->submit($this->formOf($crawler, 'Accept'));
+
+        self::assertResponseRedirects('/teams/invitations');
+        self::assertEquals(
+            [new AcceptTeamInvitationMessage($invitation->id, $invitation->invitedUser->id)],
+            $this->queuedMessages(),
+        );
+    }
+
+    public function testInvitedPlayerDeclinesOnTheInvitationList(): void
+    {
+        $invitation = $this->persistInvitation();
+        $this->logInAs($invitation->invitedUser);
+
+        $crawler = $this->client->request('GET', '/teams/invitations');
+        $this->client->submit($this->formOf($crawler, 'Decline'));
+
+        self::assertResponseRedirects('/teams/invitations');
+        self::assertEquals(
+            [new DeclineTeamInvitationMessage($invitation->id, $invitation->invitedUser->id)],
+            $this->queuedMessages(),
+        );
+    }
+
+    public function testCaptainRevokesOnTheInvitationList(): void
+    {
+        $invitation = $this->persistInvitation();
+        $this->logInAs($invitation->inviter);
+
+        $crawler = $this->client->request('GET', '/teams/invitations');
+        $this->client->submit($this->formOf($crawler, 'Revoke'));
+
+        self::assertResponseRedirects('/teams/invitations');
+        self::assertEquals(
+            [new RevokeTeamInvitationMessage($invitation->id, $invitation->inviter->id)],
+            $this->queuedMessages(),
+        );
+    }
+
+    public function testCaptainRevokesOnTheTeamPage(): void
+    {
+        $invitation = $this->persistInvitation();
+        // A real login gets it from the group mapping in config/services.yaml.
+        $invitation->inviter->setPermissions([PermissionEnum::TEAM_VIEW->value]);
+        $this->entityManager->flush();
+        $this->logInAs($invitation->inviter);
+
+        // The fragment of the lazy frame on the team page.
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/invitations', $invitation->team->id));
+        $this->client->submit($this->formOf($crawler, 'Revoke'));
+
+        self::assertResponseRedirects('/teams/invitations');
+        self::assertEquals(
+            [new RevokeTeamInvitationMessage($invitation->id, $invitation->inviter->id)],
+            $this->queuedMessages(),
+        );
+    }
+
+    public function testCaptainInvitesOnAPlayerProfile(): void
+    {
+        $captain = $this->persistInvitation()->inviter;
+        // A real login gets it from the group mapping in config/services.yaml.
+        $captain->setPermissions([PermissionEnum::USER_VIEW->value]);
+        $player = $this->persistUser();
+        $this->logInAs($captain);
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player->id));
+        $this->client->submit($this->formOf($crawler, 'Invite to Team'));
+
+        self::assertResponseRedirects(sprintf('/users/%d/show', $player->id));
+        self::assertEquals(
+            [new InviteUserToTeamMessage($captain->team->id, $player->id, $captain->id)],
+            $this->queuedMessages(),
+        );
+    }
+
+    /**
+     * Logged in with every right to the action, but the post carries no token,
+     * or it comes from another website.
+     *
+     * @param array<string, string> $parameters
+     * @param array<string, string> $server
+     */
+    #[DataProvider('provideRefusedPosts')]
+    public function testPostWithoutAValidTokenIsRefused(string $action, array $parameters, array $server): void
+    {
+        [$user, $url] = $this->allowedUserAndUrl($action);
+        $this->logInAs($user);
+
+        $this->client->request('POST', $url, $parameters, server: $server);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $this->queuedMessages());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string>, array<string, string>}>
+     */
+    public static function provideRefusedPosts(): iterable
+    {
+        foreach (['accept', 'decline', 'revoke', 'invite'] as $action) {
+            yield $action . ' without a token' => [$action, [], []];
+            // The token every page carries: only where the post comes from tells
+            // it apart. Browsers name that in the Sec-Fetch-Site header.
+            yield $action . ' from another website' => [$action, ['_token' => 'csrf-token'], ['HTTP_SEC_FETCH_SITE' => 'cross-site']];
+        }
+    }
+
+    /**
+     * A player whose session ran out is asked to log in, not refused: the
+     * actions need the logged-in player before the token is checked.
+     */
+    #[DataProvider('provideActions')]
+    public function testLoggedOutVisitorIsSentToTheLogin(string $action): void
+    {
+        [, $url] = $this->allowedUserAndUrl($action);
+
+        $this->client->request('POST', $url);
+
+        self::assertResponseRedirects('/login/bzbb');
+        self::assertSame([], $this->queuedMessages());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideActions(): iterable
+    {
+        foreach (['accept', 'decline', 'revoke', 'invite'] as $action) {
+            yield $action => [$action];
+        }
+    }
+
+    /**
+     * The form of a button. Its token field must load
+     * assets/controllers/csrf_protection_controller.js, which adds a cookie to
+     * the post: once one form in the session sent that cookie, Symfony refuses
+     * every later post without it. The script only acts on the stateless
+     * placeholder "csrf-token", not on a token from the session. The test
+     * client runs no JavaScript and would not notice either mistake.
+     */
+    private function formOf(Crawler $crawler, string $button): Form
+    {
+        self::assertResponseIsSuccessful();
+        $buttonNode = $crawler->selectButton($button);
+        $tokenField = $buttonNode->closest('form')?->filter('input[name="_token"]');
+        self::assertSame('csrf-protection', $tokenField?->attr('data-controller'));
+        self::assertSame('csrf-token', $tokenField?->attr('value'));
+
+        return $buttonNode->form();
+    }
+
+    /**
+     * @return array{UserEntity, string}
+     */
+    private function allowedUserAndUrl(string $action): array
+    {
+        $invitation = $this->persistInvitation();
+
+        return match ($action) {
+            'accept', 'decline' => [$invitation->invitedUser, sprintf('/teams/invitations/%d/%s', $invitation->id, $action)],
+            'revoke' => [$invitation->inviter, sprintf('/teams/invitations/%d/revoke', $invitation->id)],
+            'invite' => [$invitation->inviter, sprintf('/users/%d/invite', $this->persistUser()->id)],
+        };
+    }
+
+    /**
+     * @return list<object>
+     */
+    private function queuedMessages(): array
+    {
+        $transport = static::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(ListableReceiverInterface::class, $transport);
+
+        return array_map(
+            static fn(Envelope $envelope): object => $envelope->getMessage(),
+            iterator_to_array($transport->all(), false),
+        );
+    }
+
+    /**
+     * A pending invitation from the captain of an active team to a player
+     * without a team.
+     */
+    private function persistInvitation(): TeamInvitationEntity
+    {
+        $captain = $this->persistUser();
+        $team = new TeamEntity($captain);
+        $team->name = 'invitation-action-' . bin2hex(random_bytes(4));
+        $team->members->add($captain);
+        $captain->team = $team;
+        $this->entityManager->persist($team);
+
+        $invitation = new TeamInvitationEntity();
+        $invitation->team = $team;
+        $invitation->inviter = $captain;
+        $invitation->invitedUser = $this->persistUser();
+        $this->entityManager->persist($invitation);
+        $this->entityManager->flush();
+
+        return $invitation;
+    }
+
+    private function persistUser(): UserEntity
+    {
+        $user = new UserEntity();
+        $user->username = 'invitation-action-' . bin2hex(random_bytes(4));
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $user;
+    }
+
+    private function logInAs(UserEntity $user): void
+    {
+        $this->client->request('GET', '/login/test/' . $user->username);
+        self::assertResponseRedirects('/');
+        $this->client->followRedirect();
+    }
+}

@@ -32,6 +32,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class TeamController extends AbstractController
@@ -413,6 +414,8 @@ final class TeamController extends AbstractController
 
     #[Route('/teams/invitations/{id}/accept', name: 'app_team_invitation_accept', methods: ['POST'])]
     #[IsGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, subject: 'invitation')]
+    // The stateless token id that every form uses (config/packages/csrf.yaml).
+    #[IsCsrfTokenValid('submit')]
     public function acceptInvitation(
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
@@ -429,6 +432,7 @@ final class TeamController extends AbstractController
 
     #[Route('/teams/invitations/{id}/decline', name: 'app_team_invitation_decline', methods: ['POST'])]
     #[IsGranted(PermissionEnum::TEAM_INVITATION_DECLINE->value, subject: 'invitation')]
+    #[IsCsrfTokenValid('submit')]
     public function declineInvitation(
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
@@ -445,6 +449,7 @@ final class TeamController extends AbstractController
 
     #[Route('/teams/invitations/{id}/revoke', name: 'app_team_invitation_revoke', methods: ['POST'])]
     #[IsGranted(PermissionEnum::TEAM_INVITATION_REVOKE->value, subject: 'invitation')]
+    #[IsCsrfTokenValid('submit')]
     public function revokeInvitation(
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,

@@ -1029,6 +1029,55 @@ class TeamEditEmptyTest(unittest.TestCase):
         self.assertEqual(legends, ['Team', 'Joining', 'Picture', 'Description'])
 
 
+class TeamEditPreviewFailedTest(unittest.TestCase):
+    """Team edit when the preview could not load (team-edit-preview-failed):
+    the quiet line of the other failed parts instead of the preview, with no
+    promise the page cannot keep; the text stays in its field (the user,
+    2026-10-29)."""
+
+    def page(self) -> Node:
+        return load('team-edit-preview-failed')
+
+    def body(self) -> Node:
+        return self.page().find(cls='preview__body')
+
+    def test_the_preview_keeps_its_heading_and_note(self):
+        preview = self.page().find('section', 'preview')
+        self.assertEqual(preview.find('h2').text(), 'Preview')
+        self.assertEqual(preview.find('p', 'preview__note').text(),
+                         'As the team page will show it, updated as you write. Nothing is saved until you press Save.')
+
+    def test_one_quiet_line_instead_of_the_preview(self):
+        self.assertEqual([p.text() for p in self.body().find_all('p')], ['Could not load the preview. Try again'])
+        line = self.body().find('p', 'failed-line')
+        self.assertEqual(line.find('button').attrs.get('type'), 'button')
+
+    def test_no_promise_and_no_old_preview(self):
+        self.assertNotIn('Save', self.body().text())
+        self.assertEqual(self.body().find_all('h3'), [])
+        self.assertIsNone(self.body().find(cls='preview-blocked'))
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.body().find_all(cls='alert'), [])
+        self.assertEqual(self.body().find_all('svg'), [])
+
+    def test_nothing_is_announced(self):
+        preview = self.page().find('section', 'preview')
+        for node in [preview, *preview.find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_text_stays_in_its_field(self):
+        self.assertEqual(by_id(self.page(), 'description').text(), by_id(load('team-edit'), 'description').text())
+
+    def test_the_rest_is_the_edit_form(self):
+        legends = [l.text() for l in self.page().find('form').find_all('legend')]
+        self.assertEqual(legends, ['Team', 'Joining', 'Picture', 'Description'])
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-edit-preview-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class TeamEditErrorTest(unittest.TestCase):
     """Team edit after saving a name another team has (team-edit-error), as
     the proposal shows it: a summary on top, the message at the field."""
@@ -2924,6 +2973,179 @@ class PlayersFailedTest(unittest.TestCase):
         self.assertIn('href="pages/players-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PlayersOfflineTest(unittest.TestCase):
+    """"Online now" on a page opened without a connection (players-offline):
+    the failed line with the reason, "Try again", no Server tracker link and
+    no note at the top; nothing loads by itself, so the words promise
+    nothing (the user chose C and the reason, 2026-10-30)."""
+
+    def box(self) -> Node:
+        return by_id(load('players-offline'), 'servers')
+
+    def test_the_heading_stays_with_a_grey_dot(self):
+        title = self.box().find('h2')
+        self.assertEqual(title.text(), 'Online now')
+        self.assertIn('live-dot--off', title.find(cls='live-dot').classes)
+
+    def test_the_spinner_has_stopped(self):
+        self.assertEqual(self.box().find_all(cls='spinner'), [])
+        self.assertEqual(self.box().find_all(cls='loading-line'), [])
+
+    def test_the_failed_line_gives_the_reason(self):
+        line = self.box().find('p', 'failed-line')
+        self.assertEqual(line.text(), 'Could not load who is online: no connection. Try again')
+        button = line.find('button')
+        self.assertEqual(button.attrs.get('type'), 'button')
+        self.assertEqual(button.text(), 'Try again')
+
+    def test_no_server_tracker_link(self):
+        self.assertEqual(self.box().find_all('a'), [])
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.box().find_all(cls='alert'), [])
+        self.assertEqual(self.box().find_all('svg'), [])
+
+    def test_nothing_is_announced(self):
+        for node in [self.box(), *self.box().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_no_note_at_the_top(self):
+        def alerts(name):
+            return len(load(name).find('main').find_all(cls='alert'))
+        self.assertEqual(alerts('players-offline'), alerts('players'))
+
+    def test_the_rest_is_the_players_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('players-offline'), heads('players'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-offline.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class HowLongTest(unittest.TestCase):
+    """How long since a moment, for "Not updated for 8 min": the rounding of
+    relative times without "ago"; never under a minute, one day is "1 day"."""
+
+    @staticmethod
+    def text(minutes: float) -> str:
+        now = build.parse_iso(build.d.NOW_ISO)
+        return parse(build.how_long((now - build.timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%MZ'))).text()
+
+    def test_minutes_hours_days(self):
+        self.assertEqual(self.text(8), '8 min')
+        self.assertEqual(self.text(120), '2 h')
+        self.assertEqual(self.text(60 * 24), '1 day')
+        self.assertEqual(self.text(60 * 24 * 3), '3 days')
+
+    def test_never_under_a_minute(self):
+        self.assertEqual(self.text(0), '1 min')
+
+    def test_a_time_with_the_moment(self):
+        self.assertEqual(parse(build.how_long('2026-09-27T19:52Z')).find('time').attrs.get('datetime'), '2026-09-27T19:52Z')
+
+
+class PlayersStaleTest(unittest.TestCase):
+    """"Online now" when the connection was lost after the list loaded
+    (players-stale): the grey dot, one quiet line right under the heading
+    saying how long the list has not been updated, with "Try again"; the list
+    stays. Eight of nine chose the line on top; the user took it, with the
+    minutes (2026-10-30)."""
+
+    def box(self) -> Node:
+        return by_id(load('players-stale'), 'servers')
+
+    def test_the_dot_turns_grey(self):
+        self.assertIn('live-dot--off', self.box().find('h2').find(cls='live-dot').classes)
+
+    def test_one_quiet_line_right_under_the_heading(self):
+        first = [c for c in self.box().children if isinstance(c, Node)][1]
+        self.assertEqual(first.tag, 'p')
+        self.assertIn('failed-line', first.classes)
+        self.assertEqual(first.text(), 'Not updated for 8 min: no connection. Try again')
+        button = first.find('button')
+        self.assertEqual(button.attrs.get('type'), 'button')
+        self.assertEqual(button.text(), 'Try again')
+
+    def test_the_age_counts_from_the_last_update(self):
+        time = self.box().find('p', 'failed-line').find('time')
+        self.assertEqual(time.attrs.get('datetime'), '2026-09-27T19:52Z')
+        self.assertEqual(time.text(), '8 min')
+
+    def test_the_list_stays(self):
+        def subtitles(name):
+            return [h.text() for h in by_id(load(name), 'servers').find_all('h3')]
+        self.assertEqual(subtitles('players-stale'), subtitles('players'))
+
+    def test_no_updated_line_and_no_server_tracker(self):
+        self.assertEqual(self.box().find_all('p', 'online__note'), [])
+
+    def test_no_box_no_colour_no_icon(self):
+        self.assertEqual(self.box().find_all(cls='alert'), [])
+        self.assertEqual(self.box().find('p', 'failed-line').find_all('svg'), [])
+
+    def test_nothing_is_announced(self):
+        for node in [self.box(), *self.box().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_rest_is_the_players_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('players-stale'), heads('players'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-stale.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class PlayersServerSilentTest(unittest.TestCase):
+    """"Online now" when a game server does not answer (players-server-silent):
+    one quiet line like an empty server, "no answer for 18 min"; no count, no
+    names, no "?". Four of nine picked the line, four the proposal's "?";
+    the user took the line as rated (2026-10-30)."""
+
+    def box(self) -> Node:
+        return by_id(load('players-server-silent'), 'servers')
+
+    def line(self) -> Node:
+        return next(p for p in self.box().find_all('p', 'online-group--empty')
+                    if p.find(cls='online-group__name').text() == 'Owl CTF 2')
+
+    def test_one_quiet_line_like_an_empty_server(self):
+        self.assertEqual(self.line().text(), 'Owl CTF 2 league.bzflag.example:5155 no answer for 18 min')
+
+    def test_the_age_counts_from_the_last_answer(self):
+        time = self.line().find('time')
+        self.assertEqual(time.attrs.get('datetime'), '2026-09-27T19:42Z')
+        self.assertEqual(time.text(), '18 min')
+
+    def test_no_count_no_names_no_question_mark(self):
+        self.assertEqual(self.line().find_all(cls='count'), [])
+        self.assertEqual(self.line().find_all(cls='player-chip'), [])
+        self.assertNotIn('?', self.box().text())
+
+    def test_the_rest_of_the_box_stays(self):
+        def subtitles(name):
+            return [h.text() for h in by_id(load(name), 'servers').find_all('h3')]
+        self.assertEqual(subtitles('players-server-silent'), subtitles('players'))
+        self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server tracker')
+        self.assertNotIn('live-dot--off', self.box().find('h2').find(cls='live-dot').classes)
+
+    def test_nothing_is_announced(self):
+        for node in [self.box(), *self.box().find_all()]:
+            self.assertNotIn('aria-live', node.attrs)
+            self.assertNotIn(node.attrs.get('role'), ('status', 'alert'))
+
+    def test_the_rest_is_the_players_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('players-server-silent'), heads('players'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/players-server-silent.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PageHeadLoadingTest(unittest.TestCase):
     """The buttons in a page head depend on who you are and load after the
     page: until then the head shows none and no loading line, as a visitor
@@ -3049,6 +3271,39 @@ class HomeAccountRememberedTest(unittest.TestCase):
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/home-account-remembered.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class HomeUnreadFailedTest(unittest.TestCase):
+    """The header when the unread count could not load (home-unread-failed):
+    a grey "?" where the count goes, so it never reads as "nothing new"; six
+    of nine chose it, the user too (2026-10-29)."""
+
+    def inbox(self, name: str = 'home-unread-failed') -> Node:
+        return load(name).find('header', 'site-header').find('a', 'account__inbox')
+
+    def test_a_question_mark_where_the_count_goes(self):
+        count = self.inbox().find(cls='account__count')
+        self.assertEqual(count.text(), '?')
+        self.assertIn('account__count--unknown', count.classes)
+        self.assertEqual(count.attrs.get('aria-hidden'), 'true')
+
+    def test_its_name_says_it_could_not_check(self):
+        self.assertEqual(self.inbox().attrs['aria-label'], 'Messages, could not check for new ones')
+
+    def test_it_differs_from_nothing_unread(self):
+        self.assertIsNone(self.inbox('messages-all-read').find(cls='account__count'))
+        self.assertNotEqual(self.inbox().attrs['aria-label'], self.inbox('messages-all-read').attrs['aria-label'])
+
+    def test_the_name_is_known(self):
+        self.assertEqual(load('home-unread-failed').find('header', 'site-header').find(cls='account__name').text(), 'player')
+
+    def test_the_rest_is_the_home_page(self):
+        def heads(name):
+            return [h.text() for h in load(name).find('main').find_all('h2')]
+        self.assertEqual(heads('home-unread-failed'), heads('home'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/home-unread-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 class HomeLoadingTest(unittest.TestCase):

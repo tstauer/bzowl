@@ -171,7 +171,7 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
 | `admin1`      | `ROLE_ADMIN` (voters grant admins everything)               | admin-only GUI |
 | `referee1`    | match create/edit/delete, server view, messaging            | match forms |
 | `player1`     | verified player set: messaging, invitations, team read      | read-heavy specs (never mutated) |
-| `player2`     | same as `player1`                                           | message recipient |
+| `player2`     | same as `player1`                                           | message and invitation recipient |
 | `teamleader1` | team create/edit/delete (mutation-dedicated)                | team-create spec |
 | `captain1`    | read-only player who owns "Captain Team"                    | home page "Your team" |
 | `viewer1`     | read-only player who owns "Active Team1": 8 official matches (dips below the start rating, one draw) and a fun match, dated so the team is active when the fixtures are loaded | looking at "Your team" and the team page by eye: record, pie, rating line with its low, "Not counted" |
@@ -184,6 +184,9 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
   `teamleader1` briefly owns a team, no other spec may read team or message
   pages through the same user (403s and stale lazy team references otherwise).
 - Read-only specs share `player1`/`player2`.
+- In `tests/e2e/team_create.spec.ts`, `teamleader1` invites `player2` from a
+  team it deletes again. Each run leaves one queued invitation message; a
+  worker started later moves it to the failed queue, since the team is gone.
 - `viewer1` and `viewer2` are for people and mockup scripts looking at the
   pages (`/login/test/viewer1`); no spec may change their data. Both see
   times in Europe/Berlin, while the other personas get a random zone on each load. Their teams

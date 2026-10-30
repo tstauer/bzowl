@@ -177,7 +177,8 @@ def unread_count(inbox: list | None = None) -> int:
     return sum(1 for m in (d.INBOX if inbox is None else inbox) if m[4])
 
 
-def header(active: str | None, persona: str | None, unread: int | None = None) -> str:
+def header(active: str | None, persona: str | None, unread: int | str | None = None) -> str:
+    """unread: the count, or 'unknown' when the check could not load."""
     unread = unread_count() if unread is None else unread
     items = []
     nav = NAV
@@ -201,6 +202,11 @@ def header(active: str | None, persona: str | None, unread: int | None = None) -
         # No number while nothing is unread, as mail apps do (all nine chose so, 2026-10-29).
         count = (f'<span class="account__count" aria-hidden="true">{unread}</span>') if unread else ''
         label = f'Messages, {unread} unread' if unread else 'Messages'
+        if unread == 'unknown':
+            # The check failed: a grey "?", so it never reads as nothing new
+            # (six of nine chose it, the user, 2026-10-29).
+            count = '<span class="account__count account__count--unknown" aria-hidden="true">?</span>'
+            label = 'Messages, could not check for new ones'
         account = (
             f'<a class="account__inbox" href="messages.html" aria-label="{label}">'
             f'{icon("mail", "account__icon")}{count}</a>'
@@ -264,7 +270,7 @@ def footer(persona: str | None, system: dict) -> str:
 
 
 def page(system: dict, filename: str, title: str, body: str, *, active: str | None = None,
-         persona: str | None = None, page_class: str = '', unread: int | None = None) -> tuple[str, str]:
+         persona: str | None = None, page_class: str = '', unread: int | str | None = None) -> tuple[str, str]:
     doc = f'''<!DOCTYPE html>
 <html lang="en" data-theme="{system.get("theme_attr", system["id"])}" data-variant="{system["id"]}">
 <head>
@@ -616,7 +622,8 @@ def your_team_block(*, deactivated: bool = False) -> str:
 
 
 def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_news: bool = False,
-              loading: bool = False, remembered: bool = False, failed: bool = False):
+              loading: bool = False, remembered: bool = False, failed: bool = False,
+              unread_failed: bool = False):
     """The shipped home page (templates/pages/home.html.twig) as persona
     "player": a short welcome, the news, "Your team", and "Latest results".
     With `deactivated`, the player is still on a team that was deactivated.
@@ -628,7 +635,8 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
     the last visit at once, the unread count only after the check
     (2026-10-29). With `failed`, "Your team" could not load: the quiet line
     of "Online now" with "Try again", then the loaded box's own link; without
-    a known team the line alone (2026-10-29)."""
+    a known team the line alone (2026-10-29). With `unread_failed`, the
+    unread count could not load: a grey "?" on the inbox (2026-10-29)."""
     news = [] if no_news else keep_fresh(d.NEWS, d.NOW_ISO, d.NEWS_FRESH_DAYS)
     entries = ''.join(
         f'''<li class="news-feed__item"><article class="news-entry" aria-labelledby="news-entry-{i}">
@@ -688,7 +696,8 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
     </div>
   </section>
 </div>'''
-    return page(s, filename, 'Home', body, active=None, persona='player', unread=0 if remembered else None)
+    unread = 0 if remembered else 'unknown' if unread_failed else None
+    return page(s, filename, 'Home', body, active=None, persona='player', unread=unread)
 
 
 def page_home_team_deactivated(s):
@@ -701,6 +710,10 @@ def page_home_loading(s):
 
 def page_home_failed(s):
     return page_home(s, filename='home-failed.html', failed=True)
+
+
+def page_home_unread_failed(s):
+    return page_home(s, filename='home-unread-failed.html', unread_failed=True)
 
 
 def page_home_account_remembered(s):
@@ -932,6 +945,20 @@ def ago(iso: str) -> str:
             text = '1 year' if years == 1 else f'{years} years'
     if text not in ('just now', 'yesterday', 'tomorrow'):
         text = f'{text} ago' if past else f'in {text}'
+    return f'<time datetime="{iso}">{text}</time>'
+
+
+def how_long(iso: str) -> str:
+    """How long since a moment, for "Not updated for 8 min": the rounding of
+    ago() without "ago"; never under a minute, one day is "1 day"."""
+    minutes = round((parse_iso(d.NOW_ISO) - parse_iso(iso)).total_seconds() / 60)
+    if minutes < 60:
+        text = f'{max(minutes, 1)} min'
+    elif minutes < 60 * 24:
+        text = f'{round(minutes / 60)} h'
+    else:
+        days = round(minutes / (60 * 24))
+        text = '1 day' if days == 1 else f'{days} days'
     return f'<time datetime="{iso}">{text}</time>'
 
 
@@ -1486,13 +1513,17 @@ def page_team_new(s):
     return page(s, 'team-new.html', team, body, active='teams', persona=n['captain'])
 
 
-def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, empty: bool = False):
+def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, empty: bool = False,
+                   preview_failed: bool = False):
     """Editing the team as its captain, as the data proposal draws it: Team,
     Joining, Picture, and Description with a preview rendered by the code
     that saves it, updated as the captain writes and shown only with
     JavaScript; no logo link; pictures stay on this site. With error, the
     name another team has: a summary on top, the message at the field. With
-    empty, no description: the preview says the team page shows none."""
+    empty, no description: the preview says the team page shows none. With
+    preview_failed, the quiet line of the other failed parts instead of the
+    preview and no promise about Save; the next pause in typing loads it
+    again (the user, 2026-10-29)."""
     t, y = d.TEAM_PAGE, d.YOUR_TEAM
     name = 'Leffler-Stark' if error else y['team']
     summary = (f'<div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
@@ -1502,6 +1533,9 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
                   f'“{e(name)}” is already a team. Choose another name.</p>') if error else ''
     preview = ('<p class="empty">Empty, so the team page shows no description.</p>' if empty else
                f'{t["description"]}<p class="preview-blocked">{icon("triangle-alert", "preview-blocked__icon")}<span><strong>Picture not shown:</strong> “Our crest” from i.imgur.example. Pictures from other websites are removed when you save; upload the team picture above instead.</span></p>')
+    body = ('<div class="preview__body"><p class="failed-line">Could not load the preview. '
+            '<button class="btn btn--secondary btn--small" type="button">Try again</button></p></div>'
+            if preview_failed else f'<div class="preview__body user-content description">{preview}</div>')
     captain = t['captain']
     owners = ''.join(f'<option{" selected" if name == captain else ""}>{e(name)}</option>'
                      for name in sorted((r[0] for r in d.TEAM_ROSTER), key=str.lower))
@@ -1543,7 +1577,7 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
     <section class="preview" aria-labelledby="preview-title" hidden>
       <h2 class="preview__title" id="preview-title">Preview</h2>
       <p class="preview__note">As the team page will show it, updated as you write. Nothing is saved until you press Save.</p>
-      <div class="preview__body user-content description">{preview}</div>
+      {body}
     </section>
     </div>
   </fieldset>
@@ -1562,6 +1596,10 @@ def page_team_edit_error(s):
 
 def page_team_edit_empty(s):
     return page_team_edit(s, filename='team-edit-empty.html', empty=True)
+
+
+def page_team_edit_preview_failed(s):
+    return page_team_edit(s, filename='team-edit-preview-failed.html', preview_failed=True)
 
 
 def page_team_deactivate(s):
@@ -1985,7 +2023,8 @@ def online_chips(names, viewer: str, *, where: bool = False) -> str:
 
 
 def online_box(viewer: str | None, *, servers: list | None = None, on_site: set | None = None,
-               loading: bool = False, failed: bool = False) -> str:
+               loading: bool = False, failed: bool = False, offline: bool = False,
+               stale: bool = False, silent: tuple | None = None) -> str:
     """Who is online, each player once: the game servers first, each with its
     address and its players, then "Only on this website" (seven players chose
     it, the user, 2026-10-26). When nobody is online, a sentence says so, the
@@ -1995,7 +2034,21 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
     spinner stops on an error and is gone with reduced motion (2026-10-29).
     Failed: one quiet grey line with "Try again", the Server tracker link
     where the loaded box has it; not announced, and only the button loads
-    again (seven of nine chose the quiet line, the user, 2026-10-29)."""
+    again (seven of nine chose the quiet line, the user, 2026-10-29).
+    Offline: the page opened without a connection; the failed line with the
+    reason and without the Server tracker, which leads nowhere then. Nothing
+    loads by itself, so the words promise nothing (the user, 2026-10-30).
+    Stale: the connection was lost after the list loaded; the grey dot and
+    one quiet line on top say for how long it has not been updated, with
+    "Try again", and the list stays (eight of nine, the user, 2026-10-30).
+    Silent: (server, last answer) for a game server that does not answer; one
+    quiet line like an empty server, "no answer for 18 min", no count, no
+    names (four of nine, the user, 2026-10-30)."""
+    if offline:
+        return '''<section class="online" id="servers" aria-labelledby="online-title">
+  <h2 class="online__title section-title" id="online-title"><span class="live-dot live-dot--off" aria-hidden="true"></span>Online now</h2>
+  <p class="failed-line">Could not load who is online: no connection. <button class="btn btn--secondary btn--small" type="button">Try again</button></p>
+</section>'''
     if failed:
         return '''<section class="online" id="servers" aria-labelledby="online-title">
   <h2 class="online__title section-title" id="online-title"><span class="live-dot live-dot--off" aria-hidden="true"></span>Online now</h2>
@@ -2015,6 +2068,10 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
     only_you = not on_server and viewer is not None and on_site == {viewer}
     groups = ''
     for i, (host, name, names) in enumerate(servers, 1):
+        if silent and name == silent[0]:
+            groups += (f'<p class="online-group online-group--empty"><span class="online-group__name">{e(name)}</span> '
+                       f'<span class="online-group__host">{e(host)}</span> <span>no answer for {how_long(silent[1])}</span></p>\n  ')
+            continue
         if not names:
             groups += (f'<p class="online-group online-group--empty"><span class="online-group__name">{e(name)}</span> '
                        f'<span class="online-group__host">{e(host)}</span> <span>nobody playing</span></p>\n  ')
@@ -2040,14 +2097,19 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
     who = 'Nobody' if nobody else 'Nobody else' if only_you else None
     empty = (f'<p class="online__empty">{who} is online right now. The <a href="#all-players">player list below</a> '
              'shows when each player was last seen.</p>\n  ' if who else '')
+    lost = (f'<p class="failed-line"><span>Not updated for {how_long(d.ONLINE_LOST_ISO)}: no connection.</span> '
+            '<button class="btn btn--secondary btn--small" type="button">Try again</button></p>\n  ' if stale else '')
+    note = '' if stale else '<p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>'
+    body = f'{lost}{empty}{groups}{website}{note}'.rstrip()
     return f'''<section class="online" id="servers" aria-labelledby="online-title">
-  <h2 class="online__title section-title" id="online-title"><span class="live-dot{" live-dot--off" if nobody else ""}" aria-hidden="true"></span>Online now</h2>
-  {empty}{groups}{website}<p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>
+  <h2 class="online__title section-title" id="online-title"><span class="live-dot{" live-dot--off" if nobody or stale else ""}" aria-hidden="true"></span>Online now</h2>
+  {body}
 </section>'''
 
 
 def page_players(s, *, filename: str = 'players.html', nobody: bool = False, only_you: bool = False,
-                 loading: bool = False, failed: bool = False):
+                 loading: bool = False, failed: bool = False, offline: bool = False,
+                 stale: bool = False, silent: tuple | None = None):
     """The player list with "Online now". nobody: the page as a visitor sees
     it when nobody is online, everyone last seen an hour earlier; only_you:
     the signed-in player alone online, everyone else an hour earlier."""
@@ -2066,7 +2128,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
 </tr>''' for n, t, c, j, *_ in d.PLAYERS)
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
-{online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, loading=loading, failed=failed)}
+{online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, loading=loading, failed=failed, offline=offline, stale=stale, silent=silent)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>
   <div class="table-wrap">
@@ -2098,6 +2160,18 @@ def page_players_loading(s):
 
 def page_players_failed(s):
     return page_players(s, filename='players-failed.html', failed=True)
+
+
+def page_players_offline(s):
+    return page_players(s, filename='players-offline.html', offline=True)
+
+
+def page_players_stale(s):
+    return page_players(s, filename='players-stale.html', stale=True)
+
+
+def page_players_server_silent(s):
+    return page_players(s, filename='players-server-silent.html', silent=d.SERVER_LAST_ANSWER)
 
 
 def page_players_nobody_online(s):
@@ -2762,9 +2836,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',

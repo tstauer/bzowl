@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 
+// Both tests use 'teamleader1' and need it teamless at the start, so they run
+// one after the other, never in parallel.
+test.describe.configure({ mode: 'default' });
+
 // Team creation is the league's growth path: if this GUI breaks, no new team
 // can ever join. The spec walks the whole round trip for a teamless verified
 // player — form, submit, redirect to the new team, presence in the list.
@@ -39,4 +43,56 @@ test('A teamless player can create a team and it appears in the team list', asyn
   await page.goto(`/teams/${teamId}/delete`);
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
+});
+
+// "Invite to Team" is a hand-written form, not a form type. Its token field
+// must load the script that adds the double-submit cookie: once the session
+// sent that cookie (here with the team form), Symfony refuses every later post
+// without it, and the button answers 403. Page tests run no JavaScript, so
+// only a browser sees this.
+//
+// The dev stack starts no worker, so the invitation usually stays a queued
+// message. The team is deleted at the end; a worker started later then moves
+// the message to the failed queue.
+test('A new captain can invite a teamless player', async ({ page }) => {
+  // teamleader1 may not search players, so player1 looks up player2's id.
+  await loginAs(page, 'player1');
+  const { results } = await (await page.request.get('/autocomplete/recipient?query=player2')).json();
+  const player2Id = results.options[0].value.replace('player:', '');
+
+  const teamName = `E2E Invite ${Date.now()}`;
+  await loginAs(page, 'teamleader1');
+  await page.goto('/teams/create');
+  await page.fill('#team_create_name', teamName);
+  // The script is a lazily loaded Stimulus controller: a click before it has
+  // loaded posts the form without its cookie.
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Create team' }).click();
+  await expect(page.locator('h1')).toContainText(teamName);
+  const teamId = page.url().match(/\/teams\/(\d+)\/show/)?.[1];
+  expect(teamId, 'team show URL must contain the team id').toBeTruthy();
+
+  try {
+    await page.goto(`/users/${player2Id}/show`);
+    await page.waitForLoadState('networkidle');
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/invite')),
+      page.getByRole('button', { name: 'Invite to Team' }).click(),
+    ]);
+
+    // A refused token must not pass as a redirect to the login either.
+    expect(response.status(), 'the invitation is sent, not refused').toBe(302);
+    expect(response.headers()['location']).toMatch(new RegExp(`/users/${player2Id}/show$`));
+  } finally {
+    // Even after a failure: while teamleader1 owns a team, the next run cannot
+    // create one. A tab of its own, because Turbo may still be rendering the
+    // answer in this one.
+    const cleanup = await page.context().newPage();
+    await cleanup.goto(`/teams/${teamId}/delete`);
+    await cleanup.waitForLoadState('networkidle');
+    await cleanup.getByRole('button', { name: 'Delete' }).click();
+    await expect(cleanup).toHaveURL(/\/teams$/);
+    await expect(cleanup.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
+    await cleanup.close();
+  }
 });
