@@ -1565,3 +1565,22 @@ the header when the unread count could not load, the name known (`home-unread-fa
 | Later | Five asked for the same words on hover ("Could not check for new messages"); the screen reader user for a shorter name, "Messages, unread count unknown". Two thought the browser remembers the last count; it remembers the name only (`home-account-remembered`). |
 | For the app | The count comes with the viewer check after the cached page; when that check answers without a count, the inbox shows this "?". |
 | Agreed | By the user on 2026-10-29. |
+
+## Online now: without a connection (2026-10-30)
+
+Agreed with the user point by point: the first state of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Offline" group. "Online
+now" on a page opened without a connection: the page comes from the browser's cache and the
+browser reports no connection (`players-offline`).
+
+| Point | Decision |
+|---|---|
+| What | The line of a failed load with the reason: "Could not load who is online: no connection.", with "Try again". No "Server tracker", which leads nowhere without a connection. No box, no colour, no icon; the spinner has stopped; nothing is announced. |
+| Nothing by itself | Nothing loads when the connection comes back; only "Try again" loads, so a load by itself and a press never race (the user). So the words promise nothing: "will load when you are back online" would promise a load that never comes (the user: no false promises). |
+| Try again | As after a failed load: the loading line and focus on the heading, then the list, this line while the browser still reports no connection, or the line of a failed load. |
+| Against the proposal | The proposal shows an amber box, announced, with "No connection. Who is online will load when you are back online.", but loads nothing when the connection comes back. |
+| Players | As a failed load 2.0, "No connection" and a load by itself when back 4.8, the same with "Try again" 3.0; all nine picked the load by itself. All nine found that "Try again" and "Server tracker" lead nowhere offline. |
+| Not taken | The load by itself when the browser reports the connection back, as rated. One note at the top of the page with the time the page is from, the boxes saying only "Loads when you are back online.", which all nine proposed unasked; two admins wanted the line of a failed load if that load fails, the screen reader user one polite "Back online." for the page. The user chose loading by hand only. |
+| Later | Whether the page says that it comes from the cache, and from when: all nine worried that cached results and ratings may be old; not decided. The screen reader user's button name, as after a failed load. |
+| For the app | "Online now" is rendered with the page today; once it loads in the browser (caching), it checks `navigator.onLine` before loading and after a failed load and shows this line when offline. No listener on the `online` event. |
+| Agreed | By the user on 2026-10-30. |
