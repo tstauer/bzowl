@@ -3743,6 +3743,25 @@ class TeamRoster17Test(unittest.TestCase):
         self.assertEqual(pieces(row.find('a', 'player-cell__name')), ['xX_Thunder', 'Pyramid', 'Teleporter_Xx'])
 
 
+class Match6LongNamesTest(unittest.TestCase):
+    """Long names in a result with many sides (match-6-long): the proposal's
+    46-character team name, and the league's "Halvorson-Gulgowski" as the
+    winner. A name keeps its own hyphen while it fits its line (the user,
+    2026-10-31)."""
+
+    def test_the_headline_names_the_winner(self):
+        self.assertEqual(load('match-6-long').find('h1').text(), 'Halvorson-Gulgowski won 9–7 ahead of 5 other teams')
+
+    def test_the_result_holds_both_long_names(self):
+        names = [n.text() for n in load('match-6-long').find_all(cls='standing__name')]
+        self.assertEqual(names[0], 'Halvorson-Gulgowski')
+        self.assertIn('Schmidt-Oberhausen Flag Runners and Associates', names)
+
+    def test_a_hyphenated_word_is_one_piece(self):
+        winner = load('match-6-long').find(cls='standing__name').find(cls='nobr')
+        self.assertEqual(winner.text(), 'Halvorson-Gulgowski')
+
+
 class TeamMemberRemovedTest(unittest.TestCase):
     """Back on the team page after removing a member (under Edit, then the
     website's "are you sure" page): a notice says it is done, that the player

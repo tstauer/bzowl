@@ -515,6 +515,12 @@ MATCH6 = {
     ],
 }
 
+# The six-team match with long names (match-6-long): the proposal's team name
+# of 46 characters, and the league's Halvorson-Gulgowski as the winner.
+LONG_TEAM = 'Schmidt-Oberhausen Flag Runners and Associates'
+MATCH6_LONG = {**MATCH6, 'sides': [{**MATCH6['sides'][0], 'team': 'Halvorson-Gulgowski'}, MATCH6['sides'][1],
+                                   {**MATCH6['sides'][2], 'team': LONG_TEAM, 'score': 7}, *MATCH6['sides'][3:]]}
+
 # The other matches between any two of MATCH6's teams, by date played.
 MATCH6_BETWEEN = [
     (20, 'Sat 26 Sep, 19:30 UTC', 'official', [('Treutel-Olson', 5, 1246, 1260), ('Leffler-Stark', 3, 1258, 1244)]),

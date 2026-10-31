@@ -207,3 +207,15 @@ for (const [file, width] of [['team', 320], ['team-roster-17', 375], ['team-rost
         await page.close();
     });
 }
+
+// Outside the match headline and result a hyphenated team name stays on one
+// line (2026-10-31): the opponents table keeps scrolling instead.
+test('team-captain at 320 px: hyphenated team names in tables stay on one line', async () => {
+    const page = await rosterAt('team-captain', 320);
+    const broken = await page.evaluate(() => [...document.querySelectorAll('td .nobr, th .nobr')].filter((span) => {
+        const r = document.createRange(); r.selectNodeContents(span);
+        return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1;
+    }).map((span) => span.textContent));
+    assert.deepEqual(broken, []);
+    await page.close();
+});

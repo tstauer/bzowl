@@ -61,3 +61,80 @@ test('the bar adds nothing to what a screen reader reads', async () => {
     assert.doesNotMatch(snapshot, /winner|bar/i);
     await page.close();
 });
+
+// Long team names (the user, 2026-10-31; all nine chose it): a name keeps its
+// own hyphen while it fits its line and breaks after it when it does not; one
+// without a hyphen or space breaks anywhere as a last resort. No sign is added,
+// and nothing runs into a score or off the page.
+async function matchAt(file, width) {
+    const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}.html`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    return page;
+}
+
+// What runs past its place: the page, the headline, a name into its score.
+const clashes = () => {
+    const out = [];
+    const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    if (over > 0) out.push(`page +${over}`);
+    const h1 = document.querySelector('.match__headline');
+    const words = (el) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()]; };
+    const right = (el) => Math.max(...words(el).map((x) => x.right));
+    if (right(h1) > h1.getBoundingClientRect().right + 0.5) out.push('headline');
+    for (const row of document.querySelectorAll('.standing__row')) {
+        const name = row.querySelector('.standing__name');
+        if (right(name) > row.querySelector('.standing__score').getBoundingClientRect().left) out.push(`${name.textContent.trim()} into its score`);
+    }
+    return out;
+};
+
+for (const width of [320, 375]) {
+    test(`match-6-long at ${width} px: no name runs into its score or off the page`, async () => {
+        const page = await matchAt('match-6-long', width);
+        assert.deepEqual(await page.evaluate(clashes), []);
+        await page.close();
+    });
+
+    test(`match-6-long at ${width} px: a name breaks only after its own hyphen`, async () => {
+        const page = await matchAt('match-6-long', width);
+        const bad = await page.evaluate(() => {
+            const wrong = [];
+            for (const span of document.querySelectorAll('.match__headline .nobr, .standing__name .nobr')) {
+                const text = span.firstChild;
+                let top = null;
+                for (let i = 0; i < text.length; i++) {
+                    const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1);
+                    const y = Math.round(r.getBoundingClientRect().top);
+                    if (top !== null && y > top + 2 && text.data[i - 1] !== '-') wrong.push(`${text.data.slice(0, i)}|${text.data.slice(i)}`);
+                    top = y;
+                }
+            }
+            return wrong;
+        });
+        assert.deepEqual(bad, []);
+        await page.close();
+    });
+}
+
+test('match-6-long at 320 px: the long names break, a short one stays whole', async () => {
+    const page = await matchAt('match-6-long', 320);
+    const lines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.standing__name .nobr')].map((span) => {
+        const r = document.createRange(); r.selectNodeContents(span);
+        return [span.textContent, new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size];
+    })));
+    assert.equal(lines['Leffler-Stark'], 1);
+    assert.equal(lines['Halvorson-Gulgowski'], 2);
+    assert.equal(lines['Schmidt-Oberhausen'], 2);
+    await page.close();
+});
+
+test('match-6 at 320 px: a long name without a hyphen or space breaks rather than run over', async () => {
+    const page = await matchAt('match-6', 320);
+    await page.evaluate(() => {
+        document.querySelector('.match__headline').textContent = 'Treutelolsonmarquardtassociates won 9–7 ahead of 5 other teams';
+        document.querySelectorAll('.standing__name a')[2].textContent = 'Wilkinsonswiftandfadelassociates';
+    });
+    assert.deepEqual(await page.evaluate(clashes), []);
+    await page.close();
+});

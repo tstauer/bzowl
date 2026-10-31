@@ -1680,3 +1680,21 @@ with its callsign "xX_ThunderPyramidTeleporter_Xx" (`team-roster-17`).
 | Later | At 320 px the small line under the name wraps word by word ("United / States / · 5 min ago"), and the dot can start a line (five). Ideas: keep the dot with the word before, the flag without the country name, or the rating in that line (the veteran). Other places with callsigns (the members under Edit break anywhere, "xX_ThunderPyramidTel / eporter_Xx"; the player list) are not changed. |
 | Checks | `design/_tools/test_pages.py` (the seams, every callsign read whole, the page of 17), `design/_tools/test_teams.mjs` (the roster fits its frame at 320 and 375 px with every rating in view; new lines start at seams). |
 | Agreed | By the user on 2026-10-31. |
+
+## Match page: long team names (2026-10-31)
+
+Agreed with the user point by point: the state "Long names in a result with many sides" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Overflow" group, with
+the 46 characters of "Schmidt-Oberhausen Flag Runners and Associates" in the result and
+"Halvorson-Gulgowski" as the winner (`match-6-long`).
+
+| Point | Decision |
+|---|---|
+| Problem | A hyphenated team name never broke (`.nobr`). At 320 px "Halvorson-Gulgowski" ran into its score ("Halvorson-Gulgowski9") and out of the headline; the proposal's state ran into its "7" ("and7"). |
+| What | In the headline and the result a hyphenated name stays whole while it fits its line; a longer one breaks after its own hyphen ("Halvorson- / Gulgowski"). A name without a hyphen or a space (up to 50 characters) breaks anywhere as a last resort. No sign is added. "Leffler-Stark" stays whole at 320 px. |
+| Players | Never at the hyphen (as before) 1.0, at the hyphen only when needed 4.8, shortened with "…" 1.9; all nine chose the hyphen. Six asked for the last-resort break, or a name without a hyphen would run over again. Two: never add a hyphen of our own. Two found "Halvorson-" at the line end looks like automatic hyphenation, acceptable because the name stands whole on wider screens and on the team page. The screen reader user: in the headline break at spaces first, then at the hyphen (it does). |
+| Not taken | Shortening with "…": the result page needs the full names, "Schmidt-Ober…" leaves the reader guessing, and a winner cut in the headline weighs most. |
+| Changes | The words of a headline spread differently over its lines, also where every name fits: the same number of lines, no name broken (`match-6`: "Treutel-Olson won 9–7 / ahead of Leffler-Stark / and 4 other teams"; at 320 px `match-6` and `match-3` start with the winner alone). The old spread cannot be kept while a long name breaks; accepted by the user. Tables and every other place keep a team name on one line: the record against each opponent still scrolls at 320 px. |
+| Later | A long team name in other places (tables, cards) is not changed; the home page's results table at 320 px stays open (see "Team names up to 50 characters"). |
+| Checks | `design/_tools/test_pages.py` (the page, its headline and names), `design/_tools/test_match.mjs` (at 320 and 375 px nothing runs into a score or off the page, also with names without a hyphen; a name breaks only after its own hyphen; short names stay whole), `design/_tools/test_teams.mjs` (team names in tables stay on one line at 320 px). |
+| Agreed | By the user on 2026-10-31. |

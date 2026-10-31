@@ -288,7 +288,12 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .match__meta { color: var(--c-muted); }
 .match__meta time { color: var(--c-ink); }
 /* No separator dots: the flex gap separates, so a wrapped "30 min" never starts with "·". */
-.match__headline { font-size: clamp(1.9rem, 6.5vw, 3rem); max-width: 22ch; text-wrap: balance; }
+.match__headline { font-size: clamp(1.9rem, 6.5vw, 3rem); max-width: 22ch; text-wrap: balance; overflow-wrap: anywhere; }
+/* A long team name in the headline and the result: a hyphenated one stays whole
+   while it fits its line, else breaks after its own hyphen, and anywhere as a
+   last resort; no sign is added (the user, 2026-10-31). Elsewhere .nobr keeps
+   the name on one line. */
+.match__headline .nobr, .standing__name .nobr { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
 .lineup { margin-block-start: 0.5rem; background: var(--c-page); border-radius: var(--r-md); padding: 0.75rem 1rem; }
 /* Match page result (2026-10-27). */
 .standing__row, .standing__header { border-block-end: 1px solid var(--c-line); }
