@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
+use Symfony\Component\Translation\TranslatableMessage;
+
 /**
  * The orders of the match list on the team page. Newest entry first is the
  * default: the number counts up as matches are entered, so a match entered
@@ -31,15 +33,38 @@ enum TeamMatchSortEnum: string
     }
 
     /**
-     * The order a click on a column heading asks for: the other direction
-     * when the list is sorted by that column, otherwise newest first.
+     * The order a click on the heading of $column asks for, seen from this
+     * order: the other direction when the list is sorted by that column,
+     * otherwise newest first.
      */
-    public static function toggle(string $column, self $current): self
+    public function toggle(string $column): self
     {
-        if ($current->column() === $column) {
-            return self::from($column . '-' . ($current->isDescending() ? 'asc' : 'desc'));
+        if ($this->column() === $column) {
+            return self::from($column . '-' . ($this->isDescending() ? 'asc' : 'desc'));
         }
 
         return self::from($column . '-desc');
+    }
+
+    /** The line above the list, which names this order. */
+    public function line(): TranslatableMessage
+    {
+        return new TranslatableMessage(match ($this) {
+            self::NUMBER_DESC => 'match.help.sort_number_desc',
+            self::NUMBER_ASC => 'match.help.sort_number_asc',
+            self::PLAYED_DESC => 'match.help.sort_played_desc',
+            self::PLAYED_ASC => 'match.help.sort_played_asc',
+        });
+    }
+
+    /** What screen readers hear once the list has arrived in this order. */
+    public function announcement(): TranslatableMessage
+    {
+        return new TranslatableMessage(match ($this) {
+            self::NUMBER_DESC => 'match.message.sorted_number_desc',
+            self::NUMBER_ASC => 'match.message.sorted_number_asc',
+            self::PLAYED_DESC => 'match.message.sorted_played_desc',
+            self::PLAYED_ASC => 'match.message.sorted_played_asc',
+        });
     }
 }

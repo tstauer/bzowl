@@ -32,6 +32,7 @@
 {% block content %}
     {% import _self as page %}
     {% import 'components/team_match.html.twig' as team_match %}
+    {% import 'components/match_sort.html.twig' as match_sort %}
     {% set form = teamPage.form %}
     {% include 'components/breadcrumb.html.twig' with {
         items: [{label: 'team.title.list'|trans, url: path('app_team_list')}],
@@ -201,29 +202,25 @@
 
         <section class="card mt-6" aria-labelledby="team-matches-title">
             <div class="card__header"><h2 class="card__title" id="team-matches-title">{{ 'team.title.recent_matches'|trans({count: teamPage.pagination.total}) }}</h2></div>
-            <div class="card__body">
-                {# Sorting and paging reload only this frame (and the address);
-                   without JavaScript the links load the whole page. #}
-                <turbo-frame id="team-matches" target="_top" data-turbo-action="advance">
+            {# Sorting and paging reload only this frame (and the address);
+               without JavaScript the links load the whole page. At a tap on a
+               heading, sortable_list_controller.js shows the new order at once
+               (components/match_sort.html.twig). #}
+            <div class="card__body" data-controller="sortable-list"
+                 data-sortable-list-orders-value="{{ match_sort.orders('app_team_show', {id: team.id}) }}"
+                 data-sortable-list-spinner-class="spinner">
+                <turbo-frame id="team-matches" target="_top" data-turbo-action="advance"
+                             data-action="turbo:before-fetch-request->sortable-list#requested turbo:before-frame-render->sortable-list#rendering turbo:frame-load->sortable-list#loaded turbo:fetch-request-error->sortable-list#failed turbo:frame-missing->sortable-list#missing">
                     {% if teamPage.matches is empty %}
                         <p class="team-empty">{{ 'team.message.no_matches'|trans }}</p>
                     {% else %}
                         <div class="table-wrapper team-matches" data-controller="scroll-region">
-                            <table class="table team-matches__table">
-                                <caption class="team-matches__caption">{{ 'team.help.matches'|trans }}</caption>
+                            <table class="table team-matches__table" data-sortable-list-target="list" data-order="{{ teamPage.sort.value }}">
+                                {# It names the order; the script changes it at a tap. #}
+                                <caption class="team-matches__caption" data-sortable-list-target="line">{{ teamPage.sort.line|trans }}</caption>
                                 <thead>
                                     <tr>
-                                        {% for column in ['no', 'played'] %}
-                                            {% set active = teamPage.sort.column == column %}
-                                            <th scope="col" class="team-matches__{{ column }}"
-                                                {%- if active %} aria-sort="{{ teamPage.sort.descending ? 'descending' : 'ascending' }}"{% endif %}>
-                                                <a class="team-matches__sort" data-turbo-frame="team-matches"
-                                                   href="{{ path('app_team_show', {id: team.id, sort: teamPage.sortFor(column).value}) }}">
-                                                    {{- ('team.label.sort_' ~ column)|trans -}}
-                                                    {%- if active %}<span aria-hidden="true">{{ teamPage.sort.descending ? ' ↓' : ' ↑' }}</span>{% endif -%}
-                                                </a>
-                                            </th>
-                                        {% endfor %}
+                                        {{ match_sort.headings(teamPage.sort, 'app_team_show', {id: team.id}, 'team-matches') }}
                                         <th scope="col">{{ 'home.label.match'|trans }}</th>
                                         <th scope="col" class="team-matches__change">{{ 'match.label.change'|trans }}</th>
                                         <th scope="col" class="team-matches__entered">{{ 'team.label.entered'|trans }}</th>
@@ -261,6 +258,7 @@
                         }) }}
                     {% endif %}
                 </turbo-frame>
+                {{ match_sort.status() }}
             </div>
         </section>
 

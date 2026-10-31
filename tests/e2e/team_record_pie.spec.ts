@@ -99,7 +99,7 @@ test.describe('draw-in', () => {
 });
 
 test.describe('with reduced motion', () => {
-    test.use({ viewport: { width: 375, height: 500 }, reducedMotion: 'reduce' });
+    test.use({ viewport: { width: 375, height: 500 }, contextOptions: { reducedMotion: 'reduce' } });
 
     test('the pie never draws in and its separators stay visible', async ({ page }) => {
         await openCaptainTeam(page);

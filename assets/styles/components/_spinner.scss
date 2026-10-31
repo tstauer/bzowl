@@ -1,0 +1,30 @@
+// A small turning ring beside something that is on its way, such as a sort
+// heading while the sorted list loads (sortable_list_controller.js). For
+// sight only (aria-hidden): the words around it say what loads. Not shown at
+// all with reduced motion; the words say it then (Daylight, 2026-10-29).
+
+.spinner {
+    display: inline-block;
+    width: 1.05em;
+    height: 1.05em;
+    margin-inline-end: 0.5em;
+    vertical-align: -0.18em;
+    // The track from the text colour: a theme's border colour can equal its
+    // primary colour, and the ring would not seem to turn.
+    border: 2.5px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-top-color: var(--color-primary, currentColor);
+    border-radius: 50%;
+    animation: spinner-turn 0.9s linear infinite;
+}
+
+@keyframes spinner-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        display: none;
+    }
+}

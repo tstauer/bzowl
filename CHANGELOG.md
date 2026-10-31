@@ -15,6 +15,18 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Sorting the team page's match list shows at once: at a tap on No. or Played, the heading
+  takes the arrow, the line above the table names the new order, and a small spinner sits
+  beside the arrow (none with reduced motion); the rows stay until the sorted list
+  arrives. Two taps on the same heading within half a second count as one, and the list
+  always ends in the order of the last tap, never a late answer to an earlier one. Once
+  the list is in, focus is back on the tapped heading and screen readers hear the order
+  once ("Sorted: most recently played first."). Back returns to the earlier order; without
+  a connection or on a server error the heading turns back to the order of the rows. The
+  line above the table now names the order shown in all four orders; it used to say
+  "Newest entry first" in every order. Without JavaScript the headings stay links. The
+  `sortable-list` Stimulus controller and `templates/components/match_sort.html.twig` are
+  meant for the player page's list too.
 - Wide tables work by keyboard: a table wider than its box becomes a tab stop named by its
   caption while it is wide, so the arrow keys scroll it, with the site's focus ring; a
   shadow at a side shows where more of it is hidden. Tables that fit are no tab stop.

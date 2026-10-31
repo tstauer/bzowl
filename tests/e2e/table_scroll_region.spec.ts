@@ -75,10 +75,12 @@ test.describe('on a phone', () => {
         await openActiveTeam1(page);
         await expect(page.getByRole('region', { name: MATCHES })).toBeVisible();
 
+        // "No.": the other way round. The caption names the order shown.
         await page.locator('turbo-frame#team-matches a.team-matches__sort').first().click();
-        await page.waitForURL(/sort=/);
+        // The address and the caption change before the list arrives.
+        await expect(page.locator('turbo-frame#team-matches table')).toHaveAttribute('data-order', 'no-asc');
 
-        await expect(page.getByRole('region', { name: MATCHES })).toBeVisible();
+        await expect(page.getByRole('region', { name: /^Oldest entry first/ })).toBeVisible();
     });
 
     test('a mouse click on the table shows no focus ring', async ({ page }) => {
@@ -146,7 +148,7 @@ test.describe('edge shadows on a phone', () => {
 });
 
 test.describe('edge shadows with reduced motion', () => {
-    test.use({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
+    test.use({ viewport: { width: 375, height: 812 }, contextOptions: { reducedMotion: 'reduce' } });
 
     test('appear without a transition', async ({ page }) => {
         await openActiveTeam1(page);

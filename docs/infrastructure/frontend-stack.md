@@ -141,6 +141,7 @@ Notable controllers:
 | `csrf_protection_controller.js` | CSRF token injection               |
 | `when_controller.js`            | Shows a UTC `<time>` in the viewer's zone, UTC in a tooltip |
 | `timezone_controller.js`        | Names the viewer's zone in the footer |
+| `sortable_list_controller.js`   | Sort headings of a list in a Turbo frame: shows the new order at the tap ([below](#sortable-lists)) |
 
 Shared modules that are not controllers live in `assets/lib/` and are imported by
 relative path (e.g. `assets/lib/local_time.js`). Dates and times are covered in
@@ -191,6 +192,36 @@ frame, so the page itself stays the same for everybody:
   offline template. "Try again" loads the frame again, eagerly.
 - Example: `templates/pages/home.html.twig`, `src/Controller/HomeController.php`; tests in
   `tests/e2e/home.spec.ts` (`page.route` fulfils 500 or aborts the request).
+
+### Sortable lists
+
+A list with sort headings reloads in a Turbo frame; without JavaScript the headings are
+plain links that load the sorted page. `assets/controllers/sortable_list_controller.js`
+makes a tap show at once (Daylight: "Match list: while it sorts"):
+
+- At the tap, the tapped heading takes `aria-sort` and the arrow, the line above the
+  list names the new order, and a `.spinner` (`assets/styles/components/_spinner.scss`)
+  sits beside the arrow; with reduced motion the spinner is not shown. Turbo follows the
+  link and keeps the rows until the sorted list arrives, and moves the address along
+  (`data-turbo-action="advance"`), so Back returns to the earlier order.
+- Two taps on the same heading within half a second count as one. A slower second tap
+  turns the order round; Turbo cancels the earlier request. An earlier list that arrives
+  anyway is not put in: the rows, the headings, and the focus stay until the last tap's
+  list arrives.
+- Once the list is in, focus goes back to the tapped heading and a visually hidden
+  `role="status"` line outside the frame names the order once.
+- Without a connection, on a server error (the page stays), and on a page restored from
+  Turbo's cache, the headings and the line go back to the order the rows are in.
+
+The server gives the controller a map with one entry per order: its URL, the column and
+`aria-sort` of its heading, the arrow, the line, the announcement, and the order a tap on
+each column asks for next. So the toggle rule stays in PHP and the words in the
+translations. For match lists, `templates/components/match_sort.html.twig` renders the
+headings, the map, and the status line from `App\Enum\TeamMatchSortEnum` (`toggle()`,
+`line()`, `announcement()`); the table's caption, which holds the line, stays in the page
+template. Example: the match list in
+`templates/pages/team/show.html.twig`; tests in `tests/Application/TeamMatchSortPageTest.php`
+and `tests/e2e/team_sort.spec.ts`.
 
 ## Icons
 

@@ -195,9 +195,23 @@
 // The headings are links: a click sorts by that column (the other way round
 // on a second click). Big enough to hit on a phone.
 .team-matches__sort {
+    position: relative;
     display: inline-block;
     padding-block: var(--space-2);
     white-space: nowrap;
+}
+
+// While the tapped order loads, beside the arrow (sortable_list_controller.js).
+// Out of the flow: the column may have no room for it, and nothing in the
+// heading row may move when it goes.
+.team-matches__sort .spinner {
+    position: absolute;
+    inset-inline-start: 100%;
+    top: 50%;
+    width: 0.9em;
+    height: 0.9em;
+    margin-block-start: -0.45em;
+    margin-inline: 0.35em 0;
 }
 
 .team-matches__no,

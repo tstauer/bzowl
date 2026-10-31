@@ -267,6 +267,20 @@ carries the value; the image only helps scanning and is hidden from screen reade
   (`assets/controllers/your_team_controller.js`): a tangerine "Your team" label and a
   tangerine bar at the row's start ("you / here / act").
 
+## Sort headings
+
+- A sortable heading is a link; the sorted column has an arrow and `aria-sort`, and a
+  second tap turns the order round. The line above the list names the order it shows.
+- At a tap, the arrow, `aria-sort`, and the line change at once, and a small spinner
+  sits beside the arrow; with reduced motion there is no spinner. The rows stay until
+  the sorted list replaces them, and nothing else in the heading row moves.
+- Two taps on the same heading within half a second count as one; the list always ends
+  in the order of the last tap.
+- Once the list is in, focus is back on the tapped heading, and a visually hidden
+  `role="status"` line says the order once ("Sorted: most recently played first.").
+- Without a connection or on a server error, the heading and the line go back to the
+  order of the rows. Mechanics: [infrastructure/frontend-stack.md](../infrastructure/frontend-stack.md#sortable-lists).
+
 ## Related
 
 - Theme mechanics and hooks: [patterns/add-scss-theme.md](../patterns/add-scss-theme.md)

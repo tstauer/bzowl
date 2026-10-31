@@ -40,14 +40,4 @@ final readonly class TeamPageViewData
         public int $activityMinutes,
     ) {
     }
-
-    /**
-     * The order a click on the heading of $column ("no" or "played") asks
-     * for: the other direction when the list is sorted by it, otherwise
-     * newest first.
-     */
-    public function sortFor(string $column): TeamMatchSortEnum
-    {
-        return TeamMatchSortEnum::toggle($column, $this->sort);
-    }
 }
