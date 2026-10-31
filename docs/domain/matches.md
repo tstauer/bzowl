@@ -23,6 +23,7 @@ players share one rule set and one replay mechanism.
 | createdAt      | DateTimeImmutable, UTC instant, readonly, required | When the match was entered; legacy matches have the end of the match |
 | lastModifiedBy | ManyToOne -> UserEntity (private, nullable)   | Who last changed the match after it was entered; null until someone does |
 | lastModifiedAt | DateTimeImmutable, UTC instant, nullable      | When that change happened; null until someone changes the match |
+| submissionKey  | string(32), nullable                          | Hash of the new-match form's one-time key and what was sent; unique with `created_by` (`uniq_match_submission`); null for API matches and older ones |
 
 Constructor: `new MatchEntity(UserEntity $createdBy, DateTimeImmutable $createdAt = now)`.
 Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
@@ -77,6 +78,15 @@ team side.
 - Match results cascade on persist and remove; orphan removal is enabled.
 - Every match has a `type` (`MatchTypeEnum`): **official** matches feed the ELO team rating, **fun** matches are consequence-free and carry null ratings (product decision 2026-09; a `special` type can be added as a single enum case later). The type is editable; changing it recalculates the chain (see replay below).
 - Ratings are applied on create and edit, and the whole later chain is replayed (see `MatchRatingService` below) — also after deletions.
+- The same new-match form sent twice (a double click, a retry after a lost answer) stores
+  and rates the match once. The form carries a one-time key (`SubmissionKeyType`, option
+  `with_submission_key` on `MatchEditType`; the edit form has none), stored together with
+  what was sent. A repeat by the same user leads to the stored match; two at the same
+  moment are settled by the unique index. The same form changed after sending (restored
+  with Back) enters the changed match. Once the match is deleted, the same form enters
+  it again. Column and index came with
+  migration `Version20261031081529`. See
+  [patterns/add-form-type.md](../patterns/add-form-type.md#6-forms-that-create-something).
 - A team's `matchHistory` collection determines whether the team can be hard-deleted or must be deactivated (see teams domain).
 - Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
 - Participants are optional per result (best effort; a game server reports them through the match API, see below). When known, they record who played for which team side — used for dispute claims and for the player rating.
@@ -181,6 +191,7 @@ cautionary example).
 
 ### MatchService (`src/Service/MatchService.php`)
 
+- `enter(MatchEntity)` -- stores and rates a match from the new-match form. For the same form sent again (the same user and one-time key) it returns the match stored the first time and rates nothing. Two requests at the same moment are settled by the unique index `uniq_match_submission`: the second gets the first one's match. A match without a key is never taken for a repeat.
 - `getListPage(int $page)` -- one page of the match list (`LIST_PAGE_SIZE` = 50, newest first, ties by id), or null for a page that does not exist (the controller answers 404). Paged through the shared `ListPaginator` (see [patterns/add-paginated-list.md](../patterns/add-paginated-list.md)) over `MatchRepository::createListQueryBuilder()`, which fetch-joins teams, participants, and the users who entered and edited each match — hence `fetchJoinCollection: true`: a plain `LIMIT` on that query would count result rows, not matches. Each match on the page is mapped through `getViewData()`, and the list uses that standing: `templates/pages/match/list.html.twig` is one table with one row group (`<tbody>`) per match. A date row (`<th scope="rowgroup">`, spanning every column) holds the link to the match, the labels "Fun match", "Draw", and "Not rated" (official matches with more than two teams), and "Only one result recorded" for old single-result matches. Then come one row per team by `rank` (place, team, score, rating after, change): every `isWinner` row is marked (bold, a score tile, hidden ", winner"), a draw marks nobody, and a single result has no place and no winner. The three numbers stand together at the right edge, each in its own column; the team column takes the rest. The rating cell shows `newRating` with the rank image, the change cell the signed `ratingChange()`; both carry the `rating-cell--up`/`--down`/`--zero` class and stay empty when no rating was recorded. The table never restacks; below 37.5 rem the rating and change columns are hidden by CSS (`pages/match.scss`). A pointer tints the team row it is on, keyboard focus the whole match. The design and its reviews: `design/proposals/match-list/README.md`.
 - `getViewData(MatchEntity)` -- single match detail view. Besides mapping results (in recorded order) it computes the standing for any number of teams via `MatchRanking`: each `MatchResultViewData` gets a `rank` (standard competition ranking, ties share a rank: 1, 1, 3, …) and `isWinner`; `MatchViewData` exposes `winners` (all rank-1 results) and `isDraw` (two or more teams, all scores equal → no winners). The detail template (`templates/pages/match/_match.html.twig`) renders these as the summary card (winner · when in UTC · duration) above the results table, followed by a muted audit footnote below the results card: "Entered by" (linked name + UTC time), plus a second line "Last modified by" only when `lastModifiedBy` is set, that is, when someone changed the match after it was entered. It only matters in the rare dispute case, so it stays deliberately de-emphasised. It appears on the delete-confirmation page as well (same partial).
 
@@ -192,7 +203,7 @@ A team's *current* rating is derived from the match history: `MatchResultReposit
 ### MatchRatingService (`src/Service/MatchRatingService.php`)
 
 The write side of the rating system (split from MatchService: that one assembles
-view data, this one owns the rating rules). The EloCalculator stays a pure
+view data and enters new matches, this one owns the rating rules). The EloCalculator stays a pure
 function; the decision WHETHER a match is rated lives here, gated on
 `MatchTypeEnum::isRated()`.
 

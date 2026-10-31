@@ -22,6 +22,7 @@ cannot read other users' messages.
 | addressedTeams | ManyToMany -> TeamEntity                      | Join table: `bzowl_message_addressed_teams` |
 | addressedUsers | ManyToMany -> UserEntity                      | Join table: `bzowl_message_addressed_users` |
 | parent         | ManyToOne -> self, nullable                   | Thread parent for replies                   |
+| submissionKey  | string(32), nullable                          | Hash of the sending form's one-time key and what was sent; unique with `sender_id` (`uniq_message_submission`, migration `Version20261031081529`); null for notices the website sends |
 
 Method: `addRecipient(MessageRecipientEntity)`.
 
@@ -65,6 +66,12 @@ READ, UNREAD.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
   A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
   deleted again by that user; every other participant keeps their copy. There is no trash folder.
+- The same form sent twice (a double click, a retry after a lost answer) delivers the message once,
+  for a new message and a reply alike: both forms carry a one-time key (`SubmissionKeyType`), stored
+  together with what was sent, and a repeat by the same sender leads to the message sent first
+  (`MessageService::createMessage()`). The same form with a changed text is a new message.
+  Notices the website sends itself have no key and are never taken for a repeat. A repeat after the
+  sender deleted their own copy leads to "Message not found." (the message is not sent again).
 - Threading is achieved via the `parent` self-reference. Replies auto-prepend "Re: " to the subject (avoiding duplication).
 - Reply pre-populates the recipients from the original message (players, teams, and the original sender),
   leaving out the person replying and anyone who can no longer receive it (`MessageService::addressReply()`).
@@ -79,7 +86,7 @@ READ, UNREAD.
 - `getViewDataByUser(UserEntity, MessageEntity)` -- single message detail, scoped to user; returns null if user is not a recipient
 - `markAsRead(UserEntity, MessageEntity)` -- flips the viewing user's own recipient copy from UNREAD to READ (no write if already read); `app_message_show` calls it, which clears the "New" badge in the inbox list
 - `countUnreadInbox(UserEntity)` -- unread, not-deleted INBOX copies of the user (via `MessageRecipientRepository::countUnreadInbox()`); feeds the counter badge on the Inbox folder tab of every message list page
-- `createMessage(UserEntity $sender, MessageEntity)` -- creates the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication
+- `createMessage(UserEntity $sender, MessageEntity)` -- creates the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication; returns the stored message, which for a repeat of the same form is the one sent first
 - `deleteForUser(UserEntity, MessageEntity)` -- soft-deletes the user's own copy (sets `isDeleted`); throws `LogicException` if the user holds no active copy
 
 List and detail lookups only consider copies with `isDeleted = false`.

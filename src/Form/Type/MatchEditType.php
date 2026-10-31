@@ -28,11 +28,18 @@ final class MatchEditType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => MatchEntity::class,
+            // For the new-match form only: an edit sent twice changes nothing more.
+            'with_submission_key' => false,
         ]);
+        $resolver->setAllowedTypes('with_submission_key', 'bool');
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        if ($options['with_submission_key']) {
+            SubmissionKeyType::addTo($builder);
+        }
+
         $builder
             ->add('timestamp', DateTimeType::class, [
                 'widget' => 'single_text',

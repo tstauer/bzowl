@@ -18,6 +18,7 @@ use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 
@@ -84,10 +85,19 @@ final readonly class MessageService
         }
     }
 
+    /**
+     * @return MessageEntity the message as stored: for the same form sent again
+     *                       (the same sender and one-time key), the one sent the first time
+     */
     public function createMessage(
         UserEntity $user,
         MessageEntity $messageEntity
-    ): void {
+    ): MessageEntity {
+        $sent = $this->findSentBefore($user, $messageEntity);
+        if ($sent !== null) {
+            return $sent;
+        }
+
         $messageEntity->sentAt = new DateTimeImmutable();
         $messageEntity->sender = $user;
 
@@ -138,7 +148,31 @@ final readonly class MessageService
         $messageEntity->recipients = $recipients;
 
         $this->entityManager->persist($messageEntity);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            // Sent twice at the same moment: the database let the other request store it.
+            // The entity manager is closed now, so only read.
+            return $this->findSentBefore($user, $messageEntity) ?? throw $exception;
+        }
+
+        return $messageEntity;
+    }
+
+    /**
+     * The message the same form sent before. Notices the website sends itself
+     * have no key and are never a repeat.
+     */
+    private function findSentBefore(UserEntity $sender, MessageEntity $messageEntity): ?MessageEntity
+    {
+        if ($messageEntity->submissionKey === null) {
+            return null;
+        }
+
+        return $this->entityManager->getRepository(MessageEntity::class)->findOneBy([
+            'sender' => $sender,
+            'submissionKey' => $messageEntity->submissionKey,
+        ]);
     }
 
     private function createRecipient(

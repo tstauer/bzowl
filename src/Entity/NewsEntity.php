@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: NewsRepository::class)]
 #[ORM\Table(name: 'bzowl_news')]
 #[ORM\Index(name: 'idx_news_page', columns: ['page'])]
+#[ORM\UniqueConstraint(name: 'uniq_news_submission', columns: ['author_id', 'submission_key'])]
 class NewsEntity
 {
     #[ORM\Id]
@@ -44,6 +45,12 @@ class NewsEntity
 
     #[ORM\Column(name: 'created_at', type: Types::DATETIME_UTC_IMMUTABLE)]
     public ?DateTimeImmutable $createdAt = null;
+
+    // A hash of the new-entry form's one-time key and what was sent (SubmissionKeyType),
+    // unique per author: the same form sent twice must not add the entry twice, while a form
+    // changed after sending is a new entry. Null for entries added before the key existed.
+    #[ORM\Column(name: 'submission_key', type: Types::STRING, length: 32, nullable: true)]
+    public ?string $submissionKey = null;
 
     public function __construct()
     {

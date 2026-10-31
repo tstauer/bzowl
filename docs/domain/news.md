@@ -19,6 +19,7 @@ Navigation: the main nav in `templates/base.html.twig` includes a public "News" 
 | `rawContent`     | `raw_content`     | Markdown source                                          |
 | `page`           | `page`            | string(100), default `'news'` (legacy multi-page support), indexed |
 | `createdAt`      | `created_at`      | `DateTimeImmutable`                                      |
+| `submissionKey`  | `submission_key`  | Nullable string(32); hash of the new-entry form's one-time key and what was sent, unique with `author_id` (`uniq_news_submission`, migration `Version20261031081529`) |
 
 `NewsEntity::getAuthorName()` returns `authorOverride` when set, else the author's username.
 
@@ -53,6 +54,13 @@ self-referencing `<link rel="canonical">` (via the `meta` block in `base.html.tw
 and it hosts the management actions — edit/delete buttons appear only there, not on
 the full-text list.
 
+The new-entry form carries a one-time key (`SubmissionKeyType`, option
+`with_submission_key` on `NewsEditType`; the edit form has none), stored together with
+what was sent. The same form sent twice (a double click, a retry after a lost answer)
+adds the entry once and leads to the list both times; changed after sending, it adds the
+changed entry. The key is unique per `author`, the logged-in user; `authorOverride` is
+only the name shown.
+
 `NEWS_SET_AUTHOR` (`allow_set_different_news_author`) exposes the `authorOverride`
 field in `NewsEditType` (option `allow_author_override`). Permission names match the
 legacy bz-owl session flags, so BZBB-provided permissions work verbatim; checks go
@@ -78,6 +86,7 @@ pre-rendered HTML.
 ## Tests and fixtures
 
 - `tests/EntityListener/NewsEntityListenerTest.php`
+- `tests/Application/NewsAddPageTest.php` (the same form sent twice)
 - `/news` covered by `tests/Application/SmokeTest.php`, `tests/Application/NewsPageTest.php`
 - Pagination: `tests/Application/NewsListPageTest.php`, `tests/e2e/news_list.spec.ts`
 - `src/Factory/NewsEntityFactory.php` (Foundry)

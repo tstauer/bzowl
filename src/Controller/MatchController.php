@@ -69,7 +69,6 @@ final class MatchController extends AbstractController
     #[Route("/matches/create", name: "app_match_create", methods: ['GET', 'POST'])]
     #[IsGranted(PermissionEnum::MATCH_CREATE->value)]
     public function create(
-        EntityManagerInterface $entityManager,
         Request $request,
         #[CurrentUser] UserEntity $currentUser,
     ): Response {
@@ -81,23 +80,20 @@ final class MatchController extends AbstractController
             $match->addResult($result);
         }
 
-        $form = $this->createForm(MatchEditType::class, $match);
+        $form = $this->createForm(MatchEditType::class, $match, ['with_submission_key' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            // Rates the match and replays every later match it can affect
-            // (a backfilled timestamp reaches into the middle of the chain).
-            $this->matchRatingService->applyRatings($match);
+            $stored = $this->matchService->enter($match);
 
-            $entityManager->persist($match);
-            $entityManager->flush();
-
-            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
+            return $this->redirectToRoute('app_match_show', ['id' => $stored->id]);
         }
 
+        // A cached copy would hand out the same key twice, and the second new
+        // match would pass for a repeat of the first.
         return $this->render('pages/match/create.html.twig', [
             'form' => $form,
-        ]);
+        ])->setPrivate();
     }
 
     #[Route('/matches/{id}/edit', name: 'app_match_edit', methods: ['GET', 'POST'])]

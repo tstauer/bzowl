@@ -253,6 +253,12 @@ read-only under `web/` during the transition.
   other; both lock the team and then the player, so they cannot wait for each other in a
   circle. Joining through an open invitation marks it accepted. The operations docs say one worker is enough and several may run; with cron,
   wrap the worker in `flock`.
+- A new match, message, reply, or news entry sent twice (a double click before the page
+  has loaded, a second click before the next page shows, or sending again after an
+  answer got lost) is stored once: the second one leads to where the first went, and
+  the match is rated once. Each new form carries a one-time key for this. The same
+  form changed after sending (for example restored with Back) is a new entry. A form
+  opened before the change is refused once and goes through when sent again.
 - Form errors reach screen reader users: a field with an error is marked invalid and
   tied to its error, then its help text, so both are read with the field; the error
   stands right below the field, framed in red (in Dark in the lighter error red, which

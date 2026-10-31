@@ -404,6 +404,125 @@ final class MessageCreatePageTest extends WebTestCase
     }
 
     /**
+     * The same form sent twice (a double click, a retry after a lost answer)
+     * delivers the message once: every recipient would get it twice otherwise.
+     */
+    public function testSendingTheSameMessageTwiceDeliversItOnce(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $this->logInAsFixturePersona('player1');
+        $values = $this->composedMessage('Sent once', [sprintf('player:%d', $player2->id)]);
+
+        $this->client->request('POST', '/messages/create', $values);
+        $message = $this->sentMessage('Sent once');
+        $this->client->request('POST', '/messages/create', $values);
+
+        self::assertResponseRedirects(sprintf('/messages/%d/show', $message->id));
+        self::assertSame(1, $this->countMessages('Sent once'));
+        self::assertSame(1, (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM bzowl_message_recipient r JOIN bzowl_message m ON m.id = r.message_id WHERE m.subject = ? AND r.user_id = ?',
+            ['Sent once', $player2->id],
+        ));
+    }
+
+    /**
+     * A page restored with Back still holds the key it was sent with. With a
+     * new text it is no repeat: that message is sent, once.
+     */
+    public function testTheSameFormWithANewTextSendsTheNewMessage(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $this->logInAsFixturePersona('player1');
+        $values = $this->composedMessage('Sent, then changed', [sprintf('player:%d', $player2->id)]);
+        $this->client->request('POST', '/messages/create', $values);
+
+        $values['message_edit']['content'] = 'A second thought.';
+        $this->client->request('POST', '/messages/create', $values);
+        $changed = static::getContainer()->get(MessageRepository::class)->findOneBy(['content' => 'A second thought.']);
+        $this->client->request('POST', '/messages/create', $values);
+
+        self::assertNotNull($changed);
+        self::assertResponseRedirects(sprintf('/messages/%d/show', $changed->id));
+        self::assertSame(2, $this->countMessages('Sent, then changed'));
+    }
+
+    public function testEachNewMessageFormSendsItsOwnMessage(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $this->logInAsFixturePersona('player1');
+        $one = $this->composedMessage('Sent twice on purpose', [sprintf('player:%d', $player2->id)]);
+        $two = $this->composedMessage('Sent twice on purpose', [sprintf('player:%d', $player2->id)]);
+
+        $this->client->request('POST', '/messages/create', $one);
+        $this->client->request('POST', '/messages/create', $two);
+
+        self::assertSame(2, $this->countMessages('Sent twice on purpose'));
+    }
+
+    public function testSendingTheSameReplyTwiceDeliversItOnce(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $player2 = $this->fixturePersona('player2');
+        $original = $this->persistIncomingMessageFrom($player2, $player);
+        $this->logInAsFixturePersona('player1');
+        $form = $this->client->request('GET', sprintf('/messages/%d/reply', $original->id))->filter('form.compose')->form();
+        $form['message_edit[content]'] = 'Replied once.';
+
+        $this->client->submit($form);
+        $reply = static::getContainer()->get(MessageRepository::class)->findOneBy(['content' => 'Replied once.']);
+        self::assertNotNull($reply);
+        $this->client->submit($form);
+
+        self::assertResponseRedirects(sprintf('/messages/%d/show', $reply->id));
+        self::assertSame(1, (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM bzowl_message WHERE content = ?',
+            ['Replied once.'],
+        ));
+    }
+
+    /**
+     * Two requests with the same form at the same moment both look before
+     * either has stored. The database keeps one; the other leads to it.
+     */
+    public function testTheSameMessageSentAtTheSameMomentLeadsToTheOneTheOtherRequestSent(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $player2 = $this->fixturePersona('player2');
+        $this->logInAsFixturePersona('player1');
+        $values = $this->composedMessage('Sent at the same moment', [sprintf('player:%d', $player2->id)]);
+        $other = OtherRequestStoresFirst::before($this->entityManager, MessageEntity::class, 'bzowl_message', [
+            'sender_id' => $player->id,
+            'subject' => 'Sent at the same moment',
+            'content' => 'Sent by the other request.',
+            'sent_at' => '2027-02-01 12:00:00',
+        ]);
+
+        $this->client->request('POST', '/messages/create', $values);
+
+        self::assertNotNull($other->id, 'The other request must have stored its message.');
+        self::assertResponseRedirects(sprintf('/messages/%d/show', $other->id));
+        self::assertSame(1, $this->countMessages('Sent at the same moment'));
+    }
+
+    /**
+     * Symfony marks the pages of logged-in users private already; this guards
+     * the HTTP caching planned for later.
+     */
+    public function testTheMessageFormsAreNotForSharedCaches(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $original = $this->persistIncomingMessageFrom($this->fixturePersona('player2'), $player);
+        $this->logInAsFixturePersona('player1');
+
+        foreach (['/messages/create', sprintf('/messages/%d/reply', $original->id)] as $url) {
+            $this->client->request('GET', $url);
+
+            self::assertResponseIsSuccessful();
+            self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('private'), $url);
+        }
+    }
+
+    /**
      * "Send message" on a profile and "Message the team" on a team page lead
      * to the form with the recipient chosen; not on one's own profile.
      */
@@ -664,6 +783,39 @@ final class MessageCreatePageTest extends WebTestCase
         return $this->client->getCrawler()
             ->filterXPath($row . '//*[contains(concat(" ", normalize-space(@class), " "), " form-error ")]')
             ->each(static fn(\Symfony\Component\DomCrawler\Crawler $error): string => trim($error->text()));
+    }
+
+    /**
+     * The values of a new message form, filled in and ready to post.
+     *
+     * @param list<string> $recipients
+     *
+     * @return array<string, mixed>
+     */
+    private function composedMessage(string $subject, array $recipients): array
+    {
+        $values = $this->client->request('GET', '/messages/create')->filter('form.compose')->form()->getPhpValues();
+        $values['message_edit']['subject'] = $subject;
+        $values['message_edit']['content'] = 'Sent by this request.';
+        $values['message_edit']['recipients'] = $recipients;
+
+        return $values;
+    }
+
+    private function sentMessage(string $subject): MessageEntity
+    {
+        $message = static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => $subject]);
+        self::assertNotNull($message);
+
+        return $message;
+    }
+
+    private function countMessages(string $subject): int
+    {
+        return (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM bzowl_message WHERE subject = ?',
+            [$subject],
+        );
     }
 
     private function postRecipients(string $subject, array $recipients): void
