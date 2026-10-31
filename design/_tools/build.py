@@ -1046,6 +1046,19 @@ def sort_head(column: str, label: str, cls: str, sort: str, busy: bool = False) 
     return f'<th scope="col" class="{cls}"{aria}><a class="sort" href="?sort={target}">{label}{arrow}{spinner}</a></th>'
 
 
+def match_pages(total: int, sort: str) -> str:
+    """The page links under a list of matches, 10 per page, the first page
+    shown (components/pagination.html.twig). One page needs none."""
+    if total <= TEAM_MATCHES_PER_PAGE:
+        return ''
+    last = -(-total // TEAM_MATCHES_PER_PAGE)
+    links = ''.join(f'<li><a class="pagination__link" href="?sort={sort}&amp;page={p}">{p}</a></li>' for p in range(2, last + 1))
+    return (f'<nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p>'
+            f'<ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>'
+            f'<li><a class="pagination__link" href="?sort={sort}&amp;page=1" aria-current="page">1</a></li>{links}'
+            f'<li><a class="pagination__link" href="?sort={sort}&amp;page=2">Next</a></li></ul></nav>')
+
+
 def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
                        sorting: str | None = None) -> str:
     """Recent matches (templates/pages/team/show.html.twig, from the data
@@ -1076,9 +1089,7 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
   <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{e(m["by"])}</a></span></td>
 </tr>'''
     total = len(matches)
-    # One page needs no page links (components/pagination.html.twig).
-    pages = (f'<nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p><ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li><li><a class="pagination__link" href="?sort={sort}&amp;page=1" aria-current="page">1</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">2</a></li><li><a class="pagination__link" href="?sort={sort}&amp;page=2">Next</a></li></ul></nav>'
-             if total > TEAM_MATCHES_PER_PAGE else '')
+    pages = match_pages(total, sort)
     head, busy = sorting or sort, sorting is not None
     return f'''<section class="team-section" aria-labelledby="team-matches-title">
   <header class="section-head"><h2 class="section-head__title" id="team-matches-title">Recent matches ({total})</h2></header>
@@ -1110,7 +1121,8 @@ def player_rating_after(pl: dict | None = None) -> dict[int, int | None]:
 def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
     """A player's recent matches, from the data proposal, built like the team
     page's list: the matches with the player in the line-up, newest entry
-    first, the team they played for, and their own rating change."""
+    first, the team they played for, and their own rating change; 10 per
+    page, as on the team page (the user, 2026-10-31)."""
     pl = d.PLAYER_PAGE if pl is None else pl
     matches = [m for m in d.TEAM_HISTORY if m['id'] in pl['changes']]
     if not matches:
@@ -1120,6 +1132,8 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
   <p class="empty">No matches yet. A match shows up here as soon as its result is recorded.</p>
 </section>'''
     after = player_rating_after(pl)
+    pages = match_pages(len(matches), sort)
+    pages = f'\n  {pages}' if pages else ''
     rows = ''
     for m in sorted_matches(sort, matches)[:TEAM_MATCHES_PER_PAGE]:
         change = pl['changes'][m['id']]
@@ -1147,7 +1161,7 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
     <tbody>{rows}</tbody>
   </table>
   </div>
-  {SORT_STATUS}
+  {SORT_STATUS}{pages}
 </section>'''
 
 
@@ -1818,6 +1832,11 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
 {player_matches_block(pl=pl)}
 {player_rating_block(pl)}'''
     return page(s, filename, name, body, active='players', persona=v['persona'])
+
+
+def page_player_many_matches(s):
+    """A player with 14 matches: the list goes on to a second page."""
+    return page_player(s, filename='player-many-matches.html', player=d.PLAYER_MANY_MATCHES)
 
 
 def page_player_new(s):
@@ -2886,9 +2905,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',

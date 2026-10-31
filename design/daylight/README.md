@@ -1698,3 +1698,22 @@ the 46 characters of "Schmidt-Oberhausen Flag Runners and Associates" in the res
 | Later | A long team name in other places (tables, cards) is not changed; the home page's results table at 320 px stays open (see "Team names up to 50 characters"). |
 | Checks | `design/_tools/test_pages.py` (the page, its headline and names), `design/_tools/test_match.mjs` (at 320 and 375 px nothing runs into a score or off the page, also with names without a hyphen; a name breaks only after its own hyphen; short names stay whole), `design/_tools/test_teams.mjs` (team names in tables stay on one line at 320 px). |
 | Agreed | By the user on 2026-10-31. |
+
+## Player page: many matches, pages of 10 (2026-10-31)
+
+Agreed with the user: the state "Many matches: pages of 10" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Overflow" group. The
+team page has it since 2026-10-25 ("Team page: recent matches"); the player page's list stopped
+after 10 matches without a way to the older ones (`player-many-matches`: candido.herzog in 14 of
+Treutel-Olson's 15 matches).
+
+| Point | Decision |
+|---|---|
+| What | The player's recent matches page by 10 as the team page's do: "Matches 1–10 of 14", Previous · 1 · 2 · Next (on phones Previous · current page · Next); the links keep the order. Up to 10 matches have no page links. Both lists use one helper (`match_pages()`). |
+| As in the proposal | Its player page uses the same list with pages of 10. Sorting applies to all matches, not to the page on screen: each order is a server answer, and a sort link starts again at page 1. |
+| Data | candido.herzog played every Treutel-Olson match but #6: 8 won, 2 drawn, 3 lost, the three-team match not counted. Their rating goes from 1200 to 1240, the roster's, through +9 in #20 as on the match page; the lowest was 1174. |
+| Players | Not asked: the same paging as on the team page, agreed before. |
+| For the app | The player page has no list of matches yet (`templates/pages/user/show.html.twig` shows "Matches played" only); when it gets one, it pages as the team's (`TeamFormService::MATCHES_PER_PAGE`). |
+| Found while checking | A table that was wide once stays wide, in the reference only and from before: in the wide state the frame's padding moves to the table (`margin-inline: 1rem`) while the table keeps `width: 100%`, so it is 2rem wider than its frame and never fits again. After the window goes from 1280 to 320 px and back, the team page's matches and opponents tables scroll by 32 px with a shadow; a web font that loads late does the same to a single shot (the roster, `player-admin`). The app's `_tables.scss` does not move the padding. A point of its own. |
+| Checks | `design/_tools/test_pages.py` (the count, the first ten newest entry first, the page links, the statistics and the rating fit the roster and the match page; three matches have no page links). |
+| Agreed | By the user on 2026-10-31. |

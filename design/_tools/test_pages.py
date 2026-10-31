@@ -1746,6 +1746,56 @@ class PlayerTest(unittest.TestCase):
         self.assertEqual(self.facts()['Description'], 'New to league play, on public servers since 2019. Usually around in the '
                                                       'evening, UTC+2. Happy to fill in for practice matches.')
 
+    def test_three_matches_need_no_pages(self):
+        self.assertIsNone(self.matches().find('nav', 'pagination'))
+
+
+class PlayerManyMatchesTest(unittest.TestCase):
+    """A player with 14 matches (player-many-matches: candido.herzog, in 14 of
+    Treutel-Olson's 15): pages of 10, as on the team page (the user,
+    2026-10-31)."""
+
+    def page(self) -> Node:
+        return load('player-many-matches')
+
+    def matches(self) -> Node:
+        return by_id(self.page(), 'player-matches-title').parent.parent
+
+    def rows(self) -> list[str]:
+        return [r.attrs['data-match'] for r in self.matches().find('tbody').find_all('tr')]
+
+    def test_title_is_the_players_name(self):
+        self.assertEqual(self.page().find('main').find('h1').text(), 'candido.herzog')
+
+    def test_the_heading_counts_all_fourteen(self):
+        self.assertEqual(by_id(self.page(), 'player-matches-title').text(), 'Recent matches (14)')
+
+    def test_the_first_page_shows_ten_newest_entry_first(self):
+        self.assertEqual(self.rows(), ['21', '20', '15', '12', '11', '10', '9', '8', '7', '5'])
+
+    def test_page_links_as_on_the_team_page(self):
+        nav = self.matches().find('nav', 'pagination')
+        self.assertEqual(nav.attrs.get('aria-label'), 'Pages of matches')
+        self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1–10 of 14')
+        self.assertEqual([(a.text(), a.attrs['href']) for a in nav.find_all('a')],
+                         [('1', '?sort=no-desc&page=1'), ('2', '?sort=no-desc&page=2'), ('Next', '?sort=no-desc&page=2')])
+        self.assertEqual(nav.find('a', 'pagination__link').attrs.get('aria-current'), 'page')
+        self.assertEqual(nav.find(cls='is-disabled').text(), 'Previous')
+
+    def test_matches_played_and_the_statistics_add_up(self):
+        pl = build.d.PLAYER_MANY_MATCHES
+        self.assertEqual(len(pl['changes']), 14)
+        self.assertEqual((pl['matches'], pl['won'] + pl['drawn'] + pl['lost'] + 1), (14, 14))
+        outcomes = [build.team_outcome(m) for m in build.d.TEAM_HISTORY if pl['changes'].get(m['id']) is not None]
+        self.assertEqual((outcomes.count('won'), outcomes.count('drawn'), outcomes.count('lost')), (pl['won'], pl['drawn'], pl['lost']))
+
+    def test_the_rating_ends_at_the_roster_and_fits_the_match_page(self):
+        own = next(r[2] for r in build.d.TEAM_ROSTER if r[0] == 'candido.herzog')
+        summary = by_id(self.page(), 'player-rating-title').parent.parent.find(cls='rline__summary').text()
+        self.assertEqual(summary, f'From 1200 at the start to {own} now (+40) over 13 rated matches; the lowest was 1174.')
+        before, after = next(p[1:] for p in build.d.MATCH['sides'][0]['players'] if p[0] == 'candido.herzog')
+        self.assertEqual(build.d.PLAYER_MANY_MATCHES['changes'][build.d.MATCH['id']], after - before)
+
 
 
 def parse(html: str) -> Node:

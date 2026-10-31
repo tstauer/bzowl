@@ -309,6 +309,18 @@ PLAYER_PAGE = {
                     'evening, UTC+2. Happy to fill in for practice matches.'),
 }
 
+# A player with 14 matches (player-many-matches): candido.herzog in all of
+# Treutel-Olson's matches but #6, so the list needs a second page. Their own
+# rating goes from 1200 to 1240, the roster's, through +9 on the match page.
+PLAYER_MANY_MATCHES = {
+    'name': 'candido.herzog', 'country': 'DE', 'timezone': 'Europe/Berlin',
+    'activity': 6.00, 'matches': 14,
+    'won': 8, 'drawn': 2, 'lost': 3, 'not_counted': '27 Sep, 3 teams',
+    'team': 'Treutel-Olson',
+    'changes': {1: -12, 2: -12, 3: -2, 4: 12, 5: 13, 7: -11, 8: 9, 9: 8, 10: -1, 11: 7, 12: 6, 15: 14, 20: 9, 21: None},
+    'admin_comments': '', 'description': '',
+}
+
 # A player with nothing filled in yet (the data proposal's blinkfast): no
 # team, description, time zone, or match.
 PLAYER_NEW = {
