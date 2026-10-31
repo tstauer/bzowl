@@ -422,7 +422,7 @@ Agreed with the user to remove the known difference noted for the captain's page
 | Point | Decision |
 |---|---|
 | What | Every page loads `js/scroll-region.js`, a port of `assets/controllers/scroll_region_controller.js`: while a table is wider than its frame, the frame is a tab stop (`role="region"`, named by the caption), so the arrow keys scroll it, and the existing edge shadows show the side with more. A table that fits is no tab stop. Never changed while the frame has focus. |
-| Where it shows | At 320 px the team pages' roster, recent matches, and opponents and the player list; at 390 px only the captain's roster with Remove; none on desktops. These tables scrolled before as well, without a sign. |
+| Where it shows | At 320 px the team pages' roster, recent matches, and opponents and the player list; at 390 px only the captain's roster with Remove; none on desktops. These tables scrolled before as well, without a sign. Since 2026-10-31 the roster fits at 320 px ("Roster: 17 members and a long callsign"). |
 | Specimen | Keeps its drawn states ("Wide table"); it does not load the script. |
 | Checks | `design/_tools/test_wide_tables.mjs` in the Playwright container: tab stop and name, the shadows at both ends, arrow keys, and no tab stop where the table fits. |
 | Agreed | By the user on 2026-10-25. |
@@ -1650,3 +1650,33 @@ account (`players-guest`).
 | Later | Many callsigns without an account (four): show a few, then "and 7 more". A rude callsign would stand on the league's page (two). None decided. |
 | For the app | The query gives each player's callsign (`Bzfutils::query()`); a callsign that matches no account gets this card. The referee warned of the reverse: someone using a league player's callsign would show as that player with their team. Matching a callsign to an account only when the game server has verified it is not decided. |
 | Agreed | By the user on 2026-10-30. |
+
+## Rating line: a rated match without stored ratings (2026-10-30)
+
+Not taken, by the user: the state "A rated match without stored ratings" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Partial data" group (a
+dashed gap in the rating line).
+
+| Point | Decision |
+|---|---|
+| Why not | Ratings are derived data. Team ratings are applied on every create and edit and the later chain is replayed (`MatchRatingService`); old participations without player ratings are filled by `app:rating:replay`. No gap stays. |
+| Already decided | A rated match without the other side's line-up leaves the player ratings as they were, on purpose: the match page says so ("Match page: players not recorded"), the player's row says "not rated", and the player's line takes no step there. |
+| Agreed | By the user on 2026-10-30. |
+
+## Roster: 17 members and a long callsign (2026-10-31)
+
+Agreed with the user point by point: the state "A roster of 17, one callsign of 30 characters"
+of the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Overflow" group,
+with its callsign "xX_ThunderPyramidTeleporter_Xx" (`team-roster-17`).
+
+| Point | Decision |
+|---|---|
+| Problem | A callsign never broke. The long one made the roster wider than its frame: at 375 and 320 px the Rating column was out of view for every member until the frame was scrolled sideways (111 and 166 px). At 320 px the normal roster already scrolled by 32 px, the ratings cut at the edge. |
+| What | A callsign breaks inside its cell, at its own seams first: after "." or "_", and before a capital that follows a small letter, only with three letters or more on each side (`callsign()`, `<wbr>`). In the middle of a word only when a piece does not fit (`overflow-wrap: anywhere`; at 320 px "Teleporter_X / x"). The roster then fits at 375 and 320 px, every rating in view, with 8 members as with 17. |
+| Seams | "candido. / herzog", "xX_Thunder / Pyramid / Teleporter_Xx". No break in "mo.otto" or "Zoë_K". `<wbr>` adds no sign: a copied callsign stays exact, and a screen reader reads it whole. |
+| Players | Never break (as before) 1.2, any callsign may break 3.7, only callsigns wider than 8rem 3.0; six picked "any", three "only long ones" (the league admin, the veteran, the referee: a callsign is identity, compared letter by letter). All nine asked for the seams first and the middle of a word only as a last resort, no lone letters, and no added hyphen. |
+| Not taken | Breaking at seams only, never in a word: a piece that does not fit makes the roster scroll again (here 32 px at 320 px, the rating cut). The user took the seams with the fallback. |
+| Changes | The roster on every team page (`.roster .player-cell__name`). The wide-table checks now use the record against each opponent, which still scrolls at 320 px. |
+| Later | At 320 px the small line under the name wraps word by word ("United / States / · 5 min ago"), and the dot can start a line (five). Ideas: keep the dot with the word before, the flag without the country name, or the rating in that line (the veteran). Other places with callsigns (the members under Edit break anywhere, "xX_ThunderPyramidTel / eporter_Xx"; the player list) are not changed. |
+| Checks | `design/_tools/test_pages.py` (the seams, every callsign read whole, the page of 17), `design/_tools/test_teams.mjs` (the roster fits its frame at 320 and 375 px with every rating in view; new lines start at seams). |
+| Agreed | By the user on 2026-10-31. |

@@ -275,6 +275,15 @@ TEAM_ROSTER = [
     ('Quillon', 'CA', 1200, None),
     ('ripcord', 'SE', 1201, '2026-09-26T21:00Z'),
 ]
+# Nine more members for the roster of 17 (team-roster-17), one with the
+# proposal's callsign of 30 characters and no space (31 are allowed).
+TEAM_ROSTER_MORE = [
+    ('randi.borer', 'CA', 1196, '2026-09-27T19:40Z'), ('Zoë_K', 'NL', 1231, '2026-09-26T20:00Z'),
+    ('Ştefan.P', 'RO', 1187, '2026-09-25T19:00Z'), ('player2', 'GB', 1203, '2026-09-23T18:00Z'),
+    ('Mirabelle', 'FR', 1219, '2026-09-27T17:00Z'), ('nth_degree', 'AU', 1176, '2026-09-22T09:00Z'),
+    ('Kreuzfeuer', 'AT', 1244, '2026-09-21T20:00Z'), ('Łukasz.W', 'PL', 1199, '2026-09-27T16:00Z'),
+    ('xX_ThunderPyramidTeleporter_Xx', 'US', 1212, '2026-09-27T19:30Z'),
+]
 # Pending invitations of Treutel-Olson (from the data proposal):
 # (player, invited by, sent, expires).
 TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')]

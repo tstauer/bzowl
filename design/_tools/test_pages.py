@@ -3668,6 +3668,81 @@ class TeamEditMembersTest(unittest.TestCase):
         self.assertEqual(item.find(cls='person__also').text(), 'United States · last seen 5 min ago')
 
 
+def pieces(link: Node) -> list[str]:
+    """A link's text, split where it may break (<wbr>)."""
+    out = ['']
+    for c in link.children:
+        if isinstance(c, str):
+            out[-1] += c
+        elif c.tag == 'wbr':
+            out.append('')
+        else:
+            out[-1] += c.text()
+    return out
+
+
+class CallsignTest(unittest.TestCase):
+    """A callsign breaks at its own seams first: after "." or "_", and before
+    a capital that follows a small letter, with three letters or more on each
+    side; in the middle of a word only when a piece does not fit. No sign is
+    added, so a copied callsign stays exact. Six of nine wanted every rating
+    in view, all nine the seams first (the user, 2026-10-31)."""
+
+    def test_after_a_dot_or_an_underscore(self):
+        self.assertEqual(build.callsign('candido.herzog'), 'candido.<wbr>herzog')
+        self.assertEqual(build.callsign('nth_degree'), 'nth_<wbr>degree')
+
+    def test_before_a_capital_that_follows_a_small_letter(self):
+        self.assertEqual(build.callsign('xX_ThunderPyramidTeleporter_Xx'), 'xX_Thunder<wbr>Pyramid<wbr>Teleporter_Xx')
+        self.assertEqual(build.callsign('KönigÖsterreich'), 'König<wbr>Österreich')
+
+    def test_never_fewer_than_three_letters_on_a_side(self):
+        for name in ('mo.otto', 'Zoë_K', 'vhackett', 'Saxifrage', 'abc.', '.abc', 'ab_cdEf'):
+            self.assertEqual(build.callsign(name), name)
+
+    def test_escaped(self):
+        self.assertEqual(build.callsign('a<b>c.def'), 'a&lt;b&gt;c.<wbr>def')
+
+
+class TeamRosterSeamsTest(unittest.TestCase):
+    """The roster's callsigns may break at their seams (the user, 2026-10-31)."""
+
+    def link(self, page: str, name: str) -> Node:
+        row = next(r for r in load(page).find('table', 'roster').find('tbody').find_all('tr') if r.attrs['data-player'] == name)
+        return row.find('a', 'player-cell__name')
+
+    def test_a_callsign_with_a_seam(self):
+        self.assertEqual(pieces(self.link('team', 'candido.herzog')), ['candido.', 'herzog'])
+
+    def test_every_callsign_reads_whole(self):
+        for page, roster in (('team', build.d.TEAM_ROSTER), ('team-roster-17', build.d.TEAM_ROSTER + build.d.TEAM_ROSTER_MORE)):
+            for name, *_ in roster:
+                self.assertEqual(self.link(page, name).text(), name)
+
+
+class TeamRoster17Test(unittest.TestCase):
+    """A roster of 17, one callsign of 30 characters (team-roster-17): the
+    roster keeps every rating in view on a phone (the user, 2026-10-31)."""
+
+    def rows(self) -> list[Node]:
+        return load('team-roster-17').find('table', 'roster').find('tbody').find_all('tr')
+
+    def test_seventeen_members_captain_first(self):
+        names = [r.attrs['data-player'] for r in self.rows()]
+        self.assertEqual(len(names), 17)
+        self.assertEqual(names[0], 'candido.herzog')
+        self.assertIn('xX_ThunderPyramidTeleporter_Xx', names)
+
+    def test_the_counts_say_seventeen(self):
+        doc = load('team-roster-17')
+        self.assertEqual(by_id(doc, 'team-roster-title').text(), 'Roster (17)')
+        self.assertIn('· 17 members', doc.find(cls='team-head__meta').text())
+
+    def test_the_long_callsign_breaks_at_its_seams(self):
+        row = next(r for r in self.rows() if r.attrs['data-player'] == 'xX_ThunderPyramidTeleporter_Xx')
+        self.assertEqual(pieces(row.find('a', 'player-cell__name')), ['xX_Thunder', 'Pyramid', 'Teleporter_Xx'])
+
+
 class TeamMemberRemovedTest(unittest.TestCase):
     """Back on the team page after removing a member (under Edit, then the
     website's "are you sure" page): a notice says it is done, that the player

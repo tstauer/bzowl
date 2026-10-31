@@ -155,3 +155,55 @@ for (const [kind, options] of [['desktop', { viewport: { width: 1280, height: 90
         assert.equal(await page.locator('.matches-table th.col-played .spinner').isVisible(), false);
     });
 }
+
+// A long callsign in the roster (the user, 2026-10-31): the roster keeps
+// every rating in view on a phone, and a callsign breaks at its own seams
+// ("candido. / herzog") where it has them.
+async function rosterAt(file, width) {
+    const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}.html`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    return page;
+}
+
+for (const [file, width] of [['team', 320], ['team-roster-17', 320], ['team-roster-17', 375]]) {
+    test(`${file} at ${width} px: the roster fits its frame, every rating in view`, async () => {
+        const page = await rosterAt(file, width);
+        const { rest, role, cut } = await page.evaluate(() => {
+            const frame = document.querySelector('table.roster').parentElement;
+            const right = frame.getBoundingClientRect().right;
+            const cut = [...frame.querySelectorAll('tbody .col-rating')].filter((td) => td.getBoundingClientRect().right > right + 0.5).length;
+            return { rest: frame.scrollWidth - frame.clientWidth, role: frame.getAttribute('role'), cut };
+        });
+        assert.ok(rest <= 1, `scrolls by ${rest} px`);
+        assert.equal(role, null, 'the frame became a scrolling region');
+        assert.equal(cut, 0, `${cut} ratings cut off`);
+        await page.close();
+    });
+}
+
+// Where a callsign breaks, each new line starts at a seam (<wbr>), never in
+// the middle of a word; checked where every piece fits.
+for (const [file, width] of [['team', 320], ['team-roster-17', 375], ['team-roster-17', 1280]]) {
+    test(`${file} at ${width} px: callsigns break at their seams only`, async () => {
+        const page = await rosterAt(file, width);
+        const bad = await page.evaluate(() => {
+            const wrong = [];
+            for (const link of document.querySelectorAll('table.roster .player-cell__name')) {
+                let top = null;
+                for (const node of link.childNodes) {
+                    if (node.nodeType !== Node.TEXT_NODE) continue;
+                    for (let i = 0; i < node.length; i++) {
+                        const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1);
+                        const y = Math.round(r.getBoundingClientRect().top);
+                        if (top !== null && y > top + 2 && i > 0) wrong.push(`${link.textContent} at ${node.data.slice(0, i)}|${node.data.slice(i)}`);
+                        top = y;
+                    }
+                }
+            }
+            return wrong;
+        });
+        assert.deepEqual(bad, []);
+        await page.close();
+    });
+}
