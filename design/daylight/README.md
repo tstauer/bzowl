@@ -1714,6 +1714,19 @@ Treutel-Olson's 15 matches).
 | Data | candido.herzog played every Treutel-Olson match but #6: 8 won, 2 drawn, 3 lost, the three-team match not counted. Their rating goes from 1200 to 1240, the roster's, through +9 in #20 as on the match page; the lowest was 1174. |
 | Players | Not asked: the same paging as on the team page, agreed before. |
 | For the app | The player page has no list of matches yet (`templates/pages/user/show.html.twig` shows "Matches played" only); when it gets one, it pages as the team's (`TeamFormService::MATCHES_PER_PAGE`). |
-| Found while checking | A table that was wide once stays wide, in the reference only and from before: in the wide state the frame's padding moves to the table (`margin-inline: 1rem`) while the table keeps `width: 100%`, so it is 2rem wider than its frame and never fits again. After the window goes from 1280 to 320 px and back, the team page's matches and opponents tables scroll by 32 px with a shadow; a web font that loads late does the same to a single shot (the roster, `player-admin`). The app's `_tables.scss` does not move the padding. A point of its own. |
+| Found while checking | A table that was wide once stays wide, in the reference only and from before: in the wide state the frame's padding moves to the table (`margin-inline: 1rem`) while the table keeps `width: 100%`, so it is 2rem wider than its frame and never fits again. After the window goes from 1280 to 320 px and back, the team page's matches and opponents tables scroll by 32 px with a shadow; a web font that loads late does the same to a single shot (the roster, `player-admin`). The app's `_tables.scss` does not move the padding. Fixed the same day: see "Wide tables: a table that was wide fits again". |
 | Checks | `design/_tools/test_pages.py` (the count, the first ten newest entry first, the page links, the statistics and the rating fit the roster and the match page; three matches have no page links). |
+| Agreed | By the user on 2026-10-31. |
+
+## Wide tables: a table that was wide fits again (2026-10-31)
+
+Found while checking the player's pages of 10 (see above), fixed at the user's word.
+
+| Point | Decision |
+|---|---|
+| Problem | In the wide state the frame's padding moves to the table (`margin-inline: 1rem`), so the shadow strips stick to the frame's sides. The table kept `width: 100%`, so it was 2rem wider than its frame and stayed wide for good. After the window went from 1280 to 320 px and back, the team page's matches and opponents tables scrolled by 32 px at 1280 px; a web font that loaded late did the same to single shots. |
+| What | In the wide state the table is `calc(100% - 2rem)` wide, the room its margin needs. A table is wide exactly when it would not fit without the move, so it fits again as soon as its frame grows. |
+| Changes | A wide table is no longer wider than it has to be: the player list at 320 px scrolls by 22 px instead of 32, with "Last seen" in view, and its rows wrap a little more. Tables that are wider than their frame anyway look as before. |
+| For the app | `_tables.scss` does not move the padding, so it does not have this fault. |
+| Checks | `design/_tools/test_wide_tables.mjs` (a table that was wide at 320 px fits again at 1280 px). |
 | Agreed | By the user on 2026-10-31. |

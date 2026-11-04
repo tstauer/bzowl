@@ -175,9 +175,11 @@ main:focus { outline: none; }
    to the frame's sides over the table; .has-more-start/-end turn them on. */
 .table-wrap.is-wide { display: flex; }
 .table-wrap.is-wide > table { flex: 1 0 auto; }
-/* A sticky strip stops at the frame's padding, so the padding moves to the table. */
+/* A sticky strip stops at the frame's padding, so the padding moves to the table.
+   Its width leaves room for that margin, or a table that was wide once would
+   stay 2rem too wide and never fit again (2026-10-31). */
 .table-wrap.is-wide { padding-inline: 0; }
-.table-wrap.is-wide > table { margin-inline: 1rem; }
+.table-wrap.is-wide > table { margin-inline: 1rem; width: calc(100% - 2rem); }
 .table-wrap.is-wide::before, .table-wrap.is-wide::after { content: ""; flex: 0 0 1.5rem; position: sticky; z-index: 1; pointer-events: none; opacity: 0; }
 .table-wrap.is-wide::before { order: -1; inset-inline-start: 0; margin-inline-end: -1.5rem; background: linear-gradient(to right, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent); }
 .table-wrap.is-wide::after { inset-inline-end: 0; margin-inline-start: -1.5rem; background: linear-gradient(to left, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent); }

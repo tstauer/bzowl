@@ -81,3 +81,21 @@ test('a table that fits is no tab stop and shows no shadow', async () => {
     assert.equal(await frame.getAttribute('role'), null);
     assert.equal(await frame.evaluate((el) => el.classList.contains('is-wide')), false);
 });
+
+// A table that was wide fits again when its frame grows (2026-10-31): in the
+// wide state the frame's padding moves to the table, which must not make the
+// table wider than the frame it had.
+test('a table that was wide fits again when the window widens', async () => {
+    const { page } = await roster(1280);
+    const wide = () => page.evaluate(() => [...document.querySelectorAll('.table-wrap')]
+        .filter((box) => box.classList.contains('is-wide') || box.scrollWidth - box.clientWidth > 1)
+        .map((box) => `${box.querySelector('table').className}: +${box.scrollWidth - box.clientWidth}`));
+    const settle = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await wide(), []);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await settle();
+    assert.ok((await wide()).length > 0, 'nothing was wide at 320 px');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await settle();
+    assert.deepEqual(await wide(), []);
+});
