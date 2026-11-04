@@ -175,6 +175,26 @@ NOW_ISO = '2026-09-27T20:00:00Z'
 # The last update of "Online now" before the connection was lost (players-stale).
 ONLINE_LOST_ISO = '2026-09-27T19:52Z'
 # The last answer of Owl CTF 2 when it stops answering (players-server-silent).
+# A busy league evening (players-crowd): 32 online, 13 on Owl CTF, 9 on Owl CTF 2,
+# 2 on Practice and 8 only on this website. The callsigns that are not in
+# PLAYERS, with their team (None: no team); Saxifrage is on Treutel-Olson's roster.
+CROWD_PLAYERS = [
+    ('Saxifrage', 'Treutel-Olson'), ('Vex', 'Runte-Fadel'), ('Fennek', 'Runte-Fadel'), ('hazel', 'Runte-Fadel'),
+    ('GoldenRetriever', 'Wilkinson, Swift and Fadel'), ('Thunderclap', 'Corwin Ltd'), ('rook', None),
+    ('ShadowOfTheOwl', 'Abbott, Dach and Marquardt'), ('pancake.sorcerer', 'Corwin Ltd'),
+    ('M_A_X', 'Halvorson-Gulgowski'), ('Brennnessel', 'Kub-Rempel'), ('Nightjar_77', 'Abbott, Dach and Marquardt'),
+    ('jo', None), ('Oskar.L', None), ('tidewater', 'Runte-Fadel'), ('wrenfield', None),
+]
+SERVERS_ONLINE_CROWD = [
+    ('league.bzflag.example:5154', 'Owl CTF', ['candido.herzog', 'vhackett', 'Løkke', 'tankgirl', 'Mirabelle', 'Kreuzfeuer',
+                                              'Łukasz.W', 'Vex', 'Fennek', 'hazel', 'GoldenRetriever', 'Thunderclap', 'rook']),
+    ('league.bzflag.example:5155', 'Owl CTF 2', ['randi.borer', 'Zoë_K', 'nth_degree', 'ShadowOfTheOwl', 'pancake.sorcerer',
+                                                'M_A_X', 'Brennnessel', 'Nightjar_77', 'jo']),
+    ('practice.example.org:5154', 'Practice', ['blinkfast', 'Oskar.L']),
+]
+ON_SITE_CROWD = {'candido.herzog', 'vhackett', 'Løkke', 'randi.borer', 'Zoë_K', 'referee', 'Ştefan.P', 'player',
+                 'player2', 'admin', 'Saxifrage', 'tidewater', 'wrenfield'}
+
 SERVER_LAST_ANSWER = ('Owl CTF 2', '2026-09-27T19:42Z')
 # A callsign on Practice that matches no league account (players-guest).
 SERVER_GUESTS = {'Practice': ['roadkill']}

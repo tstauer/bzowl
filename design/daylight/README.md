@@ -1730,3 +1730,23 @@ Found while checking the player's pages of 10 (see above), fixed at the user's w
 | For the app | `_tables.scss` does not move the padding, so it does not have this fault. |
 | Checks | `design/_tools/test_wide_tables.mjs` (a table that was wide at 320 px fits again at 1280 px). |
 | Agreed | By the user on 2026-10-31. |
+
+## Online now: a busy evening (2026-11-04)
+
+Agreed with the user point by point: the state "Many people online (32)" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Overflow" group, on the
+player list (`players-crowd`: 13 on Owl CTF, 9 on Owl CTF 2, 2 on Practice, 8 only on this
+website).
+
+| Point | Decision |
+|---|---|
+| Where | The proposal's rule ("compact lists stop after six names and link to the full list") is for a small "Online now" box on the home page, which this reference does not have yet ("Home page": Online now comes later). It stays for that box. The player list shows everyone; with 32 nothing overflows, but on a phone "All players" starts after 3.4 screens instead of 1.6. |
+| What | Above 12 people online every group is closed, on every width. Its heading holds a button over the whole first line: an arrow, the name, the count, "playing", and how many of the viewer's team are in it ("3 of your team", "you and 1 of your team"). The address stays below as text, to be copied. A tap opens the cards; the arrow turns down. Up to 12 online nothing changes. On a phone (375 px) "All players" starts at 860 px. |
+| Markup | A button inside the `<h3>` with `aria-expanded` and `aria-controls`, not a `<summary>`: a heading inside a summary can lose its role, and the screen reader user moves by headings. The cards wait in a wrapper with `hidden="until-found"`, so a search in the page finds a name and opens its group (`beforematch` keeps the button in step). The wrapper has no display of its own: the list's flex would show it again where "until-found" is unknown (Safari, where it is plain hidden and the button still works). `js/online-groups.js`, loaded only where a group is closed. |
+| Players | All cards (as before) 2.9, groups closed with the count 3.2, six cards per group and "Show all N" 3.0; five picked closed groups, two each the others. All nine want every group open on a quiet evening (8 online); five said above about 12. Six missed their team in a closed line, hence its part in the line. Three found the arrow small and the wide line not obviously tappable: the whole line is the button and lights up on hover. |
+| Not taken | Six cards per group: the first six are not sorted by team, so a team mate or a player without a team falls behind the button by chance (five). Closing on phones only (two found every card fine on a desktop): one rule for every width (the user). Closing per group above 6: a small group would need a tap, and a quiet evening could close. |
+| Later | "also on this website" and "not on this website" are small grey words that are easy to swap, and "not on this website" reads like "not a league member" (seven). Cards sorted by team, so a match's line-ups stand together (the referee, the captain). Keeping a group open across visits (the screen reader user). The pale count pill read like a server number (the new player). |
+| Found while checking | A callsign of 30 characters ("xX_ThunderPyramidTeleporter_Xx") does not break in a card and makes its column wider than the box on phones, by 66 px at 320 px, with one such player already. A point of its own. |
+| For the app | The fragment that "Online now" loads carries the closed groups; the count comes from the server, so it is the same for everyone and can be cached. "3 of your team" belongs to the viewer: the browser adds it, as it adds the "Your team" tags. A Stimulus controller does what `online-groups.js` does. |
+| Checks | `design/_tools/test_pages.py` (32 in four groups; each heading holds a closed button with its list; the button's words; the address outside; 12 online open, 13 closed; the script only where it is needed), `design/_tools/test_players.mjs` (the player list starts within about one phone screen; a tap opens and closes a group; the whole first line is the button on phone and desktop; a found name marks its group open). |
+| Agreed | By the user on 2026-11-04. |

@@ -3888,5 +3888,69 @@ class TeamsInactiveNoneTest(unittest.TestCase):
         self.assertIn('href="pages/teams-inactive-none.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+
+class PlayersCrowdTest(unittest.TestCase):
+    """"Online now" on a busy evening (players-crowd: 32 online). Above 12
+    people every group is closed: its heading holds a button with the count
+    and how many of the viewer's team are in it; the list waits behind it,
+    found by a search in the page (the user after the nine, 2026-11-04)."""
+
+    def box(self) -> Node:
+        return load('players-crowd').find('section', 'online')
+
+    def groups(self) -> list[Node]:
+        return self.box().find_all('section', 'online-group')
+
+    def test_thirty_two_online_in_four_groups(self):
+        counts = [g.find('h3').find(cls='count').text() for g in self.groups()]
+        self.assertEqual(counts, ['13', '9', '2', '8'])
+
+    def test_each_group_heading_holds_a_closed_button(self):
+        for group in self.groups():
+            button = group.find('h3').find('button')
+            with self.subTest(group=group.find('h3').text()):
+                self.assertEqual(button.attrs.get('type'), 'button')
+                self.assertEqual(button.attrs.get('aria-expanded'), 'false')
+                people = by_id(group, button.attrs.get('aria-controls'))
+                # On a wrapper without a display of its own: a list's flex would
+                # show it again where "until-found" is unknown (Safari).
+                self.assertEqual((people.tag, people.classes), ('div', ['online-group__people']))
+                self.assertEqual(people.attrs.get('hidden'), 'until-found')
+                self.assertIsNotNone(people.find('ul', 'chip-list'))
+
+    def test_the_button_says_the_group_the_count_and_your_team(self):
+        self.assertEqual([g.find('h3').find('button').text() for g in self.groups()],
+                         ['Owl CTF 13 playing, 3 of your team', 'Owl CTF 2 9 playing', 'Practice 2 playing',
+                          'Only on this website 8, you and 1 of your team'])
+
+    def test_the_address_stays_outside_the_button(self):
+        owl = self.groups()[0]
+        self.assertEqual(owl.find('p', 'online-group__host').text(), 'league.bzflag.example:5154')
+        self.assertNotIn('league.bzflag', owl.find('h3').find('button').text())
+
+    def test_everyone_is_in_the_closed_lists(self):
+        self.assertEqual([len(g.find_all(cls='player-chip')) for g in self.groups()], [13, 9, 2, 8])
+
+    def test_twelve_online_stay_open_thirteen_close(self):
+        names = [p[0] for p in build.d.PLAYERS] + [p[0] for p in build.d.CROWD_PLAYERS]
+        for count, closed in ((12, False), (13, True)):
+            box = parse(build.online_box('player', servers=[('h:1', 'Owl CTF', names[:count - 1])], on_site={names[count - 1]}))
+            with self.subTest(online=count):
+                self.assertEqual(box.find('button', 'online-group__toggle') is not None, closed)
+
+    def test_a_quiet_evening_has_no_buttons(self):
+        box = load('players').find('section', 'online')
+        self.assertIsNone(box.find('button', 'online-group__toggle'))
+        self.assertTrue(all('hidden' not in ul.attrs for ul in box.find_all('ul')))
+
+    def test_the_page_loads_the_script_that_opens_a_group(self):
+        scripts = [n.attrs.get('src') for n in load('players-crowd').find_all('script')]
+        self.assertIn('../js/online-groups.js', scripts)
+
+    def test_a_page_without_closed_groups_does_not_load_it(self):
+        scripts = [n.attrs.get('src') for n in load('players').find_all('script')]
+        self.assertNotIn('../js/online-groups.js', scripts)
+
+
 if __name__ == '__main__':
     unittest.main()

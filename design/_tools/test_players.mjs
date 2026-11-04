@@ -191,3 +191,58 @@ test('home-unread-failed: the "?" is grey, not the orange of a count', async () 
     const [r, g, b] = unknown.match(/\d+/g).map(Number);
     assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 40, `not grey: ${unknown}`);
 });
+
+// "Online now" on a busy evening (the user after the nine, 2026-11-04): above
+// 12 people every group is closed; its whole first line opens and closes it,
+// and a search in the page opens the group it finds.
+async function crowd(width) {
+    const page = await (await browser.newContext({ viewport: { width, height: 812 } })).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/players-crowd.html`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    return page;
+}
+
+test('players-crowd: on a phone the player list starts within the first screen and a bit', async () => {
+    const page = await crowd(375);
+    const top = await page.evaluate(() => document.getElementById('all-players').getBoundingClientRect().top + scrollY);
+    assert.ok(top < 900, `All players at ${top} px`);
+    assert.equal(await page.locator('section.online .player-chip').first().isVisible(), false);
+});
+
+test('players-crowd: a tap on the group opens it, a second one closes it', async () => {
+    const page = await crowd(375);
+    const button = page.locator('section.online button.online-group__toggle').first();
+    const list = page.locator('#' + await button.getAttribute('aria-controls'));
+    await button.click();
+    assert.equal(await button.getAttribute('aria-expanded'), 'true');
+    assert.equal(await list.locator('.player-chip').count(), 13);
+    assert.equal(await list.locator('.player-chip').first().isVisible(), true);
+    await button.click();
+    assert.equal(await button.getAttribute('aria-expanded'), 'false');
+    assert.equal(await list.getAttribute('hidden'), 'until-found');
+    assert.equal(await list.locator('.player-chip').first().isVisible(), false);
+});
+
+test('players-crowd: the whole first line of a group is its button', async () => {
+    for (const width of [375, 1280]) {
+        const page = await crowd(width);
+        const sizes = await page.evaluate(() => [...document.querySelectorAll('section.online .online-group')].map((group) => {
+            const b = group.querySelector('button.online-group__toggle').getBoundingClientRect();
+            return [b.width / group.getBoundingClientRect().width, b.height];
+        }));
+        assert.equal(sizes.length, 4, `${sizes.length} groups at ${width} px`);
+        for (const [share, height] of sizes) {
+            assert.ok(share > 0.95, `button ${Math.round(share * 100)}% of the line at ${width} px`);
+            assert.ok(height >= 44, `button ${height} px tall at ${width} px`);
+        }
+        await page.close();
+    }
+});
+
+test('players-crowd: a search in the page that finds a name marks its group open', async () => {
+    const page = await crowd(1280);
+    const button = page.locator('section.online button.online-group__toggle').nth(1);
+    await page.evaluate((id) => document.getElementById(id).dispatchEvent(new Event('beforematch', { bubbles: true })),
+        await button.getAttribute('aria-controls'));
+    assert.equal(await button.getAttribute('aria-expanded'), 'true');
+});

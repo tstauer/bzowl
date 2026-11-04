@@ -269,6 +269,10 @@ def footer(persona: str | None, system: dict) -> str:
 </footer>'''
 
 
+# Only where "Online now" has closed groups (a busy evening).
+ONLINE_GROUPS_JS = '\n<script src="../js/online-groups.js" defer></script>'
+
+
 def page(system: dict, filename: str, title: str, body: str, *, active: str | None = None,
          persona: str | None = None, page_class: str = '', unread: int | str | None = None) -> tuple[str, str]:
     doc = f'''<!DOCTYPE html>
@@ -281,7 +285,7 @@ def page(system: dict, filename: str, title: str, body: str, *, active: str | No
 <script src="../js/menu.js" defer></script>
 <script src="../js/scroll-region.js" defer></script>
 <script src="../js/rline-tooltip.js" defer></script>
-<script src="../js/description-preview.js" defer></script>
+<script src="../js/description-preview.js" defer></script>{ONLINE_GROUPS_JS if "online-group__toggle" in body else ""}
 </head>
 <body class="page page--{page_class or filename.removesuffix(".html")}">
 {header(active, persona, unread)}
@@ -2033,13 +2037,13 @@ def guest_chips(callsigns) -> str:
                    f'<span class="player-chip__where">no league account</span></span></span></li>' for c in callsigns)
 
 
-def online_chips(names, viewer: str, *, where: bool = False) -> str:
+def online_chips(names, viewer: str, *, where: bool = False, on_site: set | None = None) -> str:
     """Name and team (or "no team") on every width; a server player also says
     in words whether they are on the website, which tells who can be written to.
     The viewer's card says "You", teammates' cards "Your team", as the table
     and the match list mark them (in the app the browser adds both)."""
-    team = {p[0]: p[1] for p in d.PLAYERS}
-    on_site = {p[0] for p in d.PLAYERS if p[5]}
+    team = {p[0]: p[1] for p in d.PLAYERS + d.CROWD_PLAYERS}
+    on_site = {p[0] for p in d.PLAYERS if p[5]} if on_site is None else on_site
     mine = team.get(viewer)
 
     def chip(n):
@@ -2057,6 +2061,45 @@ def online_chips(names, viewer: str, *, where: bool = False) -> str:
         return (f'{avatar(n)}<span class="player-chip__text"><span>{name} {t}</span>'
                 f'<span class="player-chip__where">{note}</span></span>')
     return ''.join(f'<li><span class="player-chip">{chip(n)}</span></li>' for n in names)
+
+
+# Up to this many people online every group of "Online now" is open; above it
+# every group is closed (the user after the nine, 2026-11-04).
+ONLINE_OPEN_UP_TO = 12
+
+
+def your_part(names, viewer: str | None) -> str:
+    """How many of the viewer's team are in a closed group: "3 of your team",
+    "you and 1 of your team", "you". In the app the browser adds it, as it
+    adds the "Your team" tags, so the cached list is the same for everyone."""
+    team = {p[0]: p[1] for p in d.PLAYERS + d.CROWD_PLAYERS}
+    mine = team.get(viewer) if viewer else None
+    mates = sum(1 for n in names if n != viewer and mine and team.get(n) == mine)
+    you = viewer in names
+    return (f'you and {mates} of your team' if you and mates else f'{mates} of your team' if mates
+            else 'you' if you else '')
+
+
+def group_head(hid: str, label: str, names, viewer: str | None, closed: bool) -> str:
+    """A group's heading. Closed: a button inside the heading opens the list
+    (a heading inside a summary can lose its role), with the count and the
+    viewer's part; the address stays outside, to be copied."""
+    if not closed:
+        return f'<h3 class="online__subtitle" id="{hid}">{label}</h3>'
+    part = your_part(names, viewer)
+    part = f'<span class="online-group__yours"><span class="visually-hidden">,</span> {part}</span>' if part else ''
+    return (f'<h3 class="online__subtitle" id="{hid}"><button class="online-group__toggle" type="button" aria-expanded="false" '
+            f'aria-controls="{hid}-people">{icon("chevron-right", "online-group__chevron")}<span class="online-group__text">'
+            f'<span class="online-group__label">{label}</span>{part}</span></button></h3>')
+
+
+def group_list(hid: str, chips: str, closed: bool) -> str:
+    """The cards; closed, hidden until opened or found by a search in the page,
+    on a wrapper without a display of its own (the list's flex would show it
+    again where "until-found" is unknown)."""
+    if not closed:
+        return f'<ul class="chip-list">{chips}</ul>'
+    return f'<div class="online-group__people" id="{hid}-people" hidden="until-found"><ul class="chip-list">{chips}</ul></div>'
 
 
 def online_box(viewer: str | None, *, servers: list | None = None, on_site: set | None = None,
@@ -2084,7 +2127,10 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
     names (four of nine, the user, 2026-10-30). Guests: server → callsigns
     that match no league account; a card after the others with a grey "?",
     the name without a link, "no league account", and counted (five of
-    nine, the user, 2026-10-30)."""
+    nine, the user, 2026-10-30). Busy: above 12 people every group is
+    closed, the count and the viewer's team in its line, on every width
+    (five of nine chose closed groups, all nine open ones on a quiet
+    evening, the user, 2026-11-04)."""
     if offline:
         return '''<section class="online" id="servers" aria-labelledby="online-title">
   <h2 class="online__title section-title" id="online-title"><span class="live-dot live-dot--off" aria-hidden="true"></span>Online now</h2>
@@ -2104,8 +2150,11 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
     servers = d.SERVERS_ONLINE if servers is None else servers
     on_site = {p[0] for p in d.PLAYERS if p[5]} if on_site is None else on_site
     on_server = {n for *_, names in servers for n in names}
-    site_only = [p[0] for p in d.PLAYERS if p[0] in on_site and p[0] not in on_server]
+    site_only = [p[0] for p in d.PLAYERS + d.CROWD_PLAYERS if p[0] in on_site and p[0] not in on_server]
     nobody = not on_server and not on_site
+    shown = sum(len(names) + len((guests or {}).get(name, [])) for _, name, names in servers
+                if not (silent and name == silent[0])) + len(site_only)
+    closed = shown > ONLINE_OPEN_UP_TO
     only_you = not on_server and viewer is not None and on_site == {viewer}
     groups = ''
     for i, (host, name, names) in enumerate(servers, 1):
@@ -2118,10 +2167,11 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
             groups += (f'<p class="online-group online-group--empty"><span class="online-group__name">{e(name)}</span> '
                        f'<span class="online-group__host">{e(host)}</span> <span>nobody playing</span></p>\n  ')
             continue
+        label = f'{e(name)} <span class="count count--neutral">{len(names) + len(strangers)}</span> <span class="online-group__what">playing</span>'
         groups += f'''<section class="online-group" aria-labelledby="server-{i}">
-    <h3 class="online__subtitle" id="server-{i}">{e(name)} <span class="count count--neutral">{len(names) + len(strangers)}</span> <span class="online-group__what">playing</span></h3>
+    {group_head(f"server-{i}", label, names, viewer, closed)}
     <p class="online-group__host">{e(host)}</p>
-    <ul class="chip-list">{online_chips(names, viewer, where=True)}{guest_chips(strangers)}</ul>
+    {group_list(f"server-{i}", online_chips(names, viewer, where=True, on_site=on_site) + guest_chips(strangers), closed)}
   </section>
   '''
     if nobody:
@@ -2131,9 +2181,10 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
         website = ('<p class="online-group online-group--empty"><span class="online-group__name">Only on this website</span> '
                    '<span>nobody</span></p>\n  ')
     else:
+        label = f'Only on this website <span class="count count--neutral">{len(site_only)}</span>'
         website = f'''<section class="online-group" aria-labelledby="site-only">
-    <h3 class="online__subtitle" id="site-only">Only on this website <span class="count count--neutral">{len(site_only)}</span></h3>
-    <ul class="chip-list">{online_chips(site_only, viewer)}</ul>
+    {group_head("site-only", label, site_only, viewer, closed)}
+    {group_list("site-only", online_chips(site_only, viewer, on_site=on_site), closed)}
   </section>
   '''
     who = 'Nobody' if nobody else 'Nobody else' if only_you else None
@@ -2151,7 +2202,8 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
 
 def page_players(s, *, filename: str = 'players.html', nobody: bool = False, only_you: bool = False,
                  loading: bool = False, failed: bool = False, offline: bool = False,
-                 stale: bool = False, silent: tuple | None = None, guests: dict | None = None):
+                 stale: bool = False, silent: tuple | None = None, guests: dict | None = None,
+                 servers: list | None = None, on_site: set | None = None):
     """The player list with "Online now". nobody: the page as a visitor sees
     it when nobody is online, everyone last seen an hour earlier; only_you:
     the signed-in player alone online, everyone else an hour earlier."""
@@ -2170,7 +2222,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
 </tr>''' for n, t, c, j, *_ in d.PLAYERS)
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
-{online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, loading=loading, failed=failed, offline=offline, stale=stale, silent=silent, guests=guests)}
+{online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, servers=servers, on_site=on_site, loading=loading, failed=failed, offline=offline, stale=stale, silent=silent, guests=guests)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>
   <div class="table-wrap">
@@ -2218,6 +2270,11 @@ def page_players_server_silent(s):
 
 def page_players_guest(s):
     return page_players(s, filename='players-guest.html', guests=d.SERVER_GUESTS)
+
+
+def page_players_crowd(s):
+    """A busy evening: 32 online, every group closed."""
+    return page_players(s, filename='players-crowd.html', servers=d.SERVERS_ONLINE_CROWD, on_site=d.ON_SITE_CROWD)
 
 
 def page_players_nobody_online(s):
@@ -2905,9 +2962,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',
@@ -3116,6 +3173,7 @@ def build(system_id: str) -> None:
     shutil.copy(TOOLS / 'scroll-region.js', sdir / 'js' / 'scroll-region.js')
     shutil.copy(TOOLS / 'rline-tooltip.js', sdir / 'js' / 'rline-tooltip.js')
     shutil.copy(TOOLS / 'description-preview.js', sdir / 'js' / 'description-preview.js')
+    shutil.copy(TOOLS / 'online-groups.js', sdir / 'js' / 'online-groups.js')
     (sdir / 'css').mkdir(exist_ok=True)
     shutil.copy(TOOLS / 'base.css', sdir / 'css' / 'base.css')
     # The fonts are the app's own (assets/fonts), so the mockup never drifts.
