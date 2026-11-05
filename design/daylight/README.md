@@ -1833,3 +1833,18 @@ fallback is a narrower CJK font, so a picture taken there would have shown none 
 | Later | Check on an iPhone: Safari takes `size-adjust` but, as far as known, not the line metrics, and Lockdown Mode keeps the fallback for good. The smallest bold labels (tab bar, 12 px) are below the 14 px floor already; a point of its own. Devices without Verdana (Android, many Linux desktops) keep their system font unscaled. |
 | Checks | `design/_tools/test_pages.py` (the four faces, their size and line metrics, the stack, the mono stack unchanged), `design/_tools/test_fonts.mjs` (the faces reach the browser with every value; the stack as computed), `design/_tools/test_forms.mjs` (at 320 and 375 px no form field reaches into its card's padding). All three were red first. |
 | Agreed | By the user on 2026-11-05. |
+
+## Rank image does not load (2026-11-05)
+
+Agreed with the user: the state "Rank image does not load" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Missing assets" group.
+Daylight already draws the rank image as the proposal does: a CSS mask in ink, inside
+`@supports`, so browsers without masks paint nothing.
+
+| Point | Decision |
+|---|---|
+| Already fine | With the rank images blocked, the league table at 375 px shows an empty place in Chromium, Firefox, and WebKit, never a square; the place keeps its 22 × 22 px, so the numbers do not move. |
+| Adopted | A browser check that guards this, and one sentence in the "Rank images" rules. No example page: the state needs a blocked file, not other data. |
+| For the app | Nothing: `assets/styles/components/_rank.scss` uses the same mask inside `@supports`. |
+| Checks | `design/_tools/test_ranks.mjs`: the rank images blocked, the first three places look the same as with the image hidden, and the first five numbers stand where they stand with the images; in all three engines. It passed at once, as it guards what already holds; with the mask removed (a square) it failed in all three. |
+| Agreed | By the user on 2026-11-05. |

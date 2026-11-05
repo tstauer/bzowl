@@ -107,6 +107,8 @@ carries the value; the image only helps scanning and is hidden from screen reade
   ([`assets/styles/components/_rank.scss`](../../assets/styles/components/_rank.scss))
   that lets `--color-rank` show through. It is the text colour unless a theme sets its
   own; Daylight uses ink. Browsers without masks paint nothing, and the number stays.
+- **Image does not load:** its place stays empty, never a square, and keeps its size, so
+  the number stays where it was (checked in Chromium, Firefox, and WebKit).
 - **No official match yet:** the team has the default rating every team starts with
   (1200) and shows its image like any other rating. There is no separate "not rated"
   state: one path in the template, no extra flag to carry and test.
