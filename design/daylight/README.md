@@ -1789,3 +1789,23 @@ Agreed with the user point by point: the state "64 rated matches" of the
 | For the app | `RatingLineViewData`: the dots also stop above 25 matches (and `MIN_DOT_STEP` 10 there, 8 here, from before). `TeamFormService`: the ledger pages in PHP over the history it loads anyway; a validated rows value (an int-backed enum of 20, 50, 100); 404 for a page past the end; `TeamPageViewData` gets the open state. `team/show.html.twig`: the GET form, then `<turbo-frame id="team-ledger" target="_top" data-turbo-action="advance">` around the table and page links; the form and links carry `data-turbo-frame="team-ledger"`. `components/pagination.html.twig` gets the name of its page parameter. The summary's count comes from the total, not the rows shown. |
 | Checks | `design/_tools/test_pages.py` (25 matches keep their dots, 26 have none; the long team's head, statistics, sentence, no dots, the closed fold with 64 rows newest first and no page links, the choice and its place, the no-JS button, the status line; with 20 chosen the open fold, 20 rows, and page links of their own; a usual team has neither), `design/_tools/test_teams.mjs` (at 320, 375, and 1280 px the choice stands on one line in the panel, at 48 px, with the page links inside). |
 | Agreed | By the user on 2026-11-05. |
+
+## Big numbers (2026-11-05)
+
+Agreed with the user point by point: the state "Big numbers" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Overflow" group (a
+27:25 result with ratings far from the start, the rank images for 1700 and 1000, "99+" for 120
+unread). Two pages: `match-big-numbers` (a 45-minute match won 27:25, 1735 → 1751 and
+1571 → 1555, seen by "player" with 120 unread) and `teams-big-numbers` (the league table from
+1735 down to 1060, the spread of an archived league table, `TEAMS_WIDE`).
+
+| Point | Decision |
+|---|---|
+| Already fine | The match page, the match list, and the league table hold 27:25 and ratings around 1700 at 320 px without running over; a rating has four digits like 1200. Every rank image from 700 to 1900 is in the specimen. |
+| Inbox badge | From 100 on the badge says "99+", as in the proposal: it never grows past three characters ("1234" covered the envelope completely). The link's name keeps the count ("Messages, 120 unread"). Up to 99 nothing changes. |
+| Pages | The players chose B, 9 to 2 (the nine, then one player with protanomaly and one with deuteranomaly): the match page and the league table, which everyone opens daily and whose last row on a phone is already tight. The two who chose the match page alone said a four-digit rating is no wider than 1200. Nobody wanted a check of the badge alone. |
+| Found while checking | In the league table at 320 px, as on `teams` before: a hyphenated team name breaks at its hyphen ("Treutel- / Olson"; elsewhere in tables it stays whole), and "last match 22 Sep" splits between day and month ("Sep" alone on a line, six players). Points of their own. |
+| Later | "99+" still covers most of the envelope (four players); the proposal sets the badge beside the icon. Worth watching, not seen to break: over 1000 matches beside a long name, swings like ±38, ratings below 1000, scores like 31:4. No thousands separators: in a German setting NVDA reads "1,735" as "one comma seven three five" (the screen reader user). |
+| For the app | The header's inbox link (`templates/base.html.twig`, `site-header__inbox`) has no unread count yet; when it gets one: "99+" from 100, the label with the count. The tables need nothing. |
+| Checks | `design/_tools/test_pages.py` (99 and "99+" from 100 with the exact count in the name; the match page's scores, ratings, length, and badge; the table's first and last rating with their rank images), `design/_tools/test_match.mjs` (at 320, 375, and 1280 px no name runs into its score, each rating on one line inside its row, the badge holds "99+"), `design/_tools/test_teams.mjs` (every rating in view, no sideways scroll). The browser checks passed at once: they guard what already fits. |
+| Agreed | By the user on 2026-11-05. |

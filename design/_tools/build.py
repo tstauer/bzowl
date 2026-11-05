@@ -200,7 +200,10 @@ def header(active: str | None, persona: str | None, unread: int | str | None = N
         panel = more_panel(persona)
     if persona:
         # No number while nothing is unread, as mail apps do (all nine chose so, 2026-10-29).
-        count = (f'<span class="account__count" aria-hidden="true">{unread}</span>') if unread else ''
+        # From 100 on the badge says "99+", so it never grows past three
+        # characters; the link's name keeps the count (2026-11-05).
+        shown = '99+' if isinstance(unread, int) and unread > 99 else unread
+        count = (f'<span class="account__count" aria-hidden="true">{shown}</span>') if unread else ''
         label = f'Messages, {unread} unread' if unread else 'Messages'
         if unread == 'unknown':
             # The check failed: a grey "?", so it never reads as nothing new
@@ -310,9 +313,10 @@ def page_head(title: str, *, kicker: str | None = None, lede: str | None = None,
 # Pages
 # --------------------------------------------------------------------------
 
-def ranked_teams():
-    """The Active tab: teams with a match in the last 45 days, ranked."""
-    rows = [t for t in teams() if t[0] not in d.INACTIVE_NAMES]
+def ranked_teams(table: list | None = None):
+    """The Active tab: teams with a match in the last 45 days, ranked; table:
+    other ratings than the fixtures' (teams-big-numbers)."""
+    rows = [t for t in (table or teams()) if t[0] not in d.INACTIVE_NAMES]
     counts = {}
     for t in rows:
         counts[t[1]] = counts.get(t[1], 0) + 1
@@ -863,12 +867,13 @@ def page_teams_deactivated(s):
     return page(s, 'teams-deactivated.html', 'Deactivated teams', body, active='teams')
 
 
-def page_teams(s):
+def page_teams(s, *, filename: str = 'teams.html', table: list | None = None):
     """The Active tab: teams with a match in the last 45 days (or founded in
     them), ranked by rating, with the last match; the others are under
-    Inactive. On phones the last match moves under the name."""
+    Inactive. On phones the last match moves under the name. table: other
+    ratings (teams-big-numbers)."""
     rows = []
-    for rank, (name, rating, act, members, rated), tied in ranked_teams():
+    for rank, (name, rating, act, members, rated), tied in ranked_teams(table):
         last = d.LAST_MATCH[name]
         rows.append(f'''<tr class="standings__row" data-tier="{d.tier_of(rating, rated)[0]}">
   <td class="col-rank">{rank_cell(rank, tied)}</td>
@@ -899,7 +904,13 @@ def page_teams(s):
 </table>
 </div>
 {rank_legend()}'''
-    return page(s, 'teams.html', 'Teams', body, active='teams')
+    return page(s, filename, 'Teams', body, active='teams')
+
+
+def page_teams_big_numbers(s):
+    """The league table with ratings from 1735 down to 1060, each with its
+    own rank image (the user, 2026-11-05)."""
+    return page_teams(s, filename='teams-big-numbers.html', table=d.TEAMS_WIDE)
 
 
 def parse_iso(iso: str) -> datetime:
@@ -2466,7 +2477,7 @@ def late_entry(m: dict) -> tuple[str, str]:
 
 
 def page_match(s, *, m: dict | None = None, between: list | None = None, filename: str = 'match.html',
-               persona: str | None = None, head_actions: str = ''):
+               persona: str | None = None, head_actions: str = '', unread: int | None = None):
     """Match detail as the data proposal draws it (the user, 2026-10-27): the
     head with type, time, length and server; the result by place; the players
     per team; who entered and who edited it. head_actions holds management
@@ -2507,7 +2518,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
 </article>
 {matches_between(m["sides"], between)}'''
     return page(s, filename, f'Match #{m["id"]}', body, active='matches', persona=persona,
-                page_class='match')
+                page_class='match', unread=unread)
 
 
 def page_match_referee(s):
@@ -2950,6 +2961,13 @@ def page_match6(s):
     return page_match(s, m=d.MATCH6, between=d.MATCH6_BETWEEN, filename='match-6.html')
 
 
+def page_match_big_numbers(s):
+    """Big numbers on a match page: a 45-minute match won 27:25, ratings far
+    from the start, seen by "player" with 120 unread, so the inbox says
+    "99+" (the user, 2026-11-05)."""
+    return page_match(s, m=d.MATCH_BIG, between=[], filename='match-big-numbers.html', persona='player', unread=120)
+
+
 def page_match6_long(s):
     """The six-team match with long team names: a name keeps its own hyphen
     while it fits its line, else it breaks after it, and anywhere as a last
@@ -3036,15 +3054,15 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',
-    'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names',
+    'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',
     'match-late': 'A match entered late (tag under the headline, note above the entry line)',
     'match-referee': 'Match detail as referee (edit)',
     'match-admin': 'Match detail as admin (edit, delete)',

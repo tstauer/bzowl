@@ -138,3 +138,27 @@ test('match-6 at 320 px: a long name without a hyphen or space breaks rather tha
     assert.deepEqual(await page.evaluate(clashes), []);
     await page.close();
 });
+
+// Big numbers (match-big-numbers, 2026-11-05): 27:25 and ratings around 1700
+// stay in their places, each rating on one line inside its row, and the
+// inbox badge holds "99+" without spilling.
+for (const width of [320, 375, 1280]) {
+    test(`match-big-numbers at ${width} px: scores, ratings, and the inbox badge fit`, async () => {
+        const page = await matchAt('match-big-numbers', width);
+        assert.deepEqual(await page.evaluate(clashes), []);
+        const bad = await page.evaluate(() => {
+            const out = [];
+            for (const row of document.querySelectorAll('.standing__row')) {
+                const rating = row.querySelector('.standing__rating');
+                const r = document.createRange(); r.selectNodeContents(rating);
+                if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(`${rating.textContent} wraps`);
+                if (rating.getBoundingClientRect().right > row.getBoundingClientRect().right + 0.5) out.push(`${rating.textContent} runs out`);
+            }
+            const badge = document.querySelector('.account__count');
+            if (badge.scrollWidth > badge.clientWidth) out.push('badge spills');
+            return out;
+        });
+        assert.deepEqual(bad, []);
+        await page.close();
+    });
+}

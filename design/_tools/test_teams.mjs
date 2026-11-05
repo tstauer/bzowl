@@ -244,3 +244,21 @@ for (const width of [320, 375, 1280]) {
         await page.close();
     });
 }
+
+// The league table with ratings from 1735 down to 1060 (teams-big-numbers,
+// 2026-11-05): every rating and its rank image in view, the page never
+// scrolls sideways.
+for (const width of [320, 375, 1280]) {
+    test(`teams-big-numbers at ${width} px: every rating in view`, async () => {
+        const page = await rosterAt('teams-big-numbers', width);
+        const r = await page.evaluate(() => {
+            const frame = document.querySelector('table.standings').parentElement.getBoundingClientRect();
+            const cut = [...document.querySelectorAll('table.standings tbody .col-rating .rating')]
+                .filter((el) => el.getBoundingClientRect().right > frame.right + 0.5).map((el) => el.textContent);
+            return { cut, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        });
+        assert.deepEqual(r.cut, []);
+        assert.ok(r.over <= 0, `the page scrolls sideways by ${r.over} px`);
+        await page.close();
+    });
+}

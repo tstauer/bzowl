@@ -78,6 +78,9 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 
 - Header band: logo and Login (tangerine), signed in: inbox and avatar. The logo is
   the way home; the navigation has no "Home" entry.
+- The inbox shows the unread count in a tangerine badge, none while nothing is unread.
+  From 100 on the badge says "99+", so it never grows past three characters; the link's
+  name keeps the count ("Messages, 120 unread").
 - Below `lg` a bottom tab bar with icon and label; the active entry has a tangerine
   bar and bold label. At most five slots — the fifth ("Menu") opens the rest.
 - Buttons stand at the end of a form; no sticky action bar above the tab bar.

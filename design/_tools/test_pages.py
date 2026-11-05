@@ -4113,6 +4113,67 @@ class TeamManyRatedTwentyTest(unittest.TestCase):
         self.assertEqual(section.find('nav', 'pagination').attrs.get('aria-label'), 'Pages of matches')
 
 
+class InboxBadgeTest(unittest.TestCase):
+    """The inbox badge in the header stops at "99+", so it never grows past
+    three characters; the link's name keeps the exact count (the user,
+    2026-11-05, from the data proposal)."""
+
+    def inbox(self, unread: int) -> Node:
+        return parse(build.header(None, 'player', unread)).find('a', 'account__inbox')
+
+    def test_up_to_ninety_nine_the_badge_shows_the_count(self):
+        inbox = self.inbox(99)
+        self.assertEqual(inbox.find(cls='account__count').text(), '99')
+        self.assertEqual(inbox.attrs['aria-label'], 'Messages, 99 unread')
+
+    def test_from_a_hundred_the_badge_shows_ninety_nine_plus(self):
+        inbox = self.inbox(100)
+        self.assertEqual(inbox.find(cls='account__count').text(), '99+')
+        self.assertEqual(inbox.attrs['aria-label'], 'Messages, 100 unread')
+
+
+class MatchBigNumbersTest(unittest.TestCase):
+    """Big numbers on a match page (match-big-numbers): a 45-minute match won
+    27:25, ratings far from the start, 120 unread in the header (the user,
+    2026-11-05; seven of nine chose this page and the table)."""
+
+    def page(self) -> Node:
+        return load('match-big-numbers')
+
+    def test_the_index_lists_it(self):
+        self.assertIn('href="pages/match-big-numbers.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+    def test_the_result_shows_the_scores_and_the_ratings(self):
+        rows = self.page().find('ol', 'standing').find_all('li', 'standing__row')
+        self.assertEqual([(r.find(cls='standing__name').text(), r.find(cls='standing__num').text(),
+                           r.find(cls='standing__rating').text()) for r in rows],
+                         [('Treutel-Olson', '27', '1735 → 1751'), ('Leffler-Stark', '25', '1571 → 1555')])
+
+    def test_the_head_says_forty_five_minutes(self):
+        self.assertIn('45 min', self.page().find('p', 'match__meta').text())
+
+    def test_the_inbox_shows_ninety_nine_plus_and_says_the_exact_count(self):
+        inbox = self.page().find('a', 'account__inbox')
+        self.assertEqual(inbox.find(cls='account__count').text(), '99+')
+        self.assertEqual(inbox.attrs['aria-label'], 'Messages, 120 unread')
+
+
+class TeamsBigNumbersTest(unittest.TestCase):
+    """The league table with ratings far from the start (teams-big-numbers:
+    1735 down to 1060), each with its own rank image (the user, 2026-11-05)."""
+
+    def ratings(self) -> list[tuple[str, str]]:
+        rows = load('teams-big-numbers').find('table', 'standings').find('tbody').find_all('tr')
+        return [(r.find(cls='rating__num').text(), r.find(cls='rank').attrs['data-rank']) for r in rows]
+
+    def test_the_index_lists_it(self):
+        self.assertIn('href="pages/teams-big-numbers.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+    def test_the_first_and_last_ratings_carry_their_own_rank_images(self):
+        ratings = self.ratings()
+        self.assertEqual((ratings[0], ratings[-1]), (('1735', '1700'), ('1060', '1000')))
+
+
 class TeamLedgerChoiceTest(unittest.TestCase):
     """The choice of rows shows only above 20 matches, the smallest page."""
 

@@ -151,6 +151,15 @@ MATCH = {
     ],
 }
 
+# Big numbers (match-big-numbers): a 45-minute match won 27:25, with
+# ratings far from the start, as in the data proposal's overflow state.
+MATCH_BIG = {**MATCH, 'duration': 45, 'sides': [
+    {**MATCH['sides'][0], 'score': 27, 'old': 1735, 'new': 1751,
+     'players': [('candido.herzog', 1712, 1727), ('vhackett', 1698, 1714), ('player', 1680, 1696)]},
+    {**MATCH['sides'][1], 'score': 25, 'old': 1571, 'new': 1555,
+     'players': [('Løkke', 1580, 1564), ('Mirabelle', 1549, 1533)]},
+]}
+
 # The other matches of the match page's teams, by date played (made up; the
 # three-team match is MATCH_LIST's #21).
 MATCH_BETWEEN = [
@@ -529,8 +538,8 @@ COUNTRIES = {
 
 # The rank images (assets/images/ranks) are absolute 100-point steps from
 # 700 to 1900. The fixtures only span 1139–1260, which would show two icons;
-# this spread mirrors the archived GU league table (1735 … 1060) so the
-# variant can be judged. Same team names, same order.
+# this spread mirrors an archived league table (1735 … 1060), so the table
+# shows ratings far from the start (teams-big-numbers). Same team names.
 TEAMS_WIDE = [
     (name, rating, act, members, rated)
     for (name, _, act, members, rated), rating in zip(TEAMS, [
