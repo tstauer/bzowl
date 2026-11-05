@@ -1848,3 +1848,22 @@ Daylight already draws the rank image as the proposal does: a CSS mask in ink, i
 | For the app | Nothing: `assets/styles/components/_rank.scss` uses the same mask inside `@supports`. |
 | Checks | `design/_tools/test_ranks.mjs`: the rank images blocked, the first three places look the same as with the image hidden, and the first five numbers stand where they stand with the images; in all three engines. It passed at once, as it guards what already holds; with the mask removed (a square) it failed in all three. |
 | Agreed | By the user on 2026-11-05. |
+
+## Flag does not load (2026-11-05)
+
+Agreed with the user point by point: the state "Flag does not load" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Missing assets" group.
+The proposal gives every flag an empty alt text and a fixed size, and its script hides a
+picture that fails. In Daylight the lists already had both; the player's head did not: its
+flag said "Germany flag" and grew with its alt text, so a flag that failed showed a
+broken-picture icon over a cut-off "Ge / fla" (Chrome, Firefox) or a "?" (Safari).
+
+| Point | Decision |
+|---|---|
+| Players | Asked blind, all ten chose a script that hides a failed flag and keeps its place (B), over the browser's own sign (A) and no flag in the head (C): "Ge fla" and the broken icon read as a broken site; the country stands in words anyway. All ten: leave out quietly what the text already says, say in words what is missing when the picture is the content (a map, a match screenshot). The screen reader user wants the country only in the "Country" row; "graphic, Germany flag" is noise in a heading. |
+| Decided | The user chose to show the failure honestly instead of hiding it, and no script: hiding a failed picture needs one, showing it does not. The head's flag names the country ("Germany"); beside the country name the alt text stays empty, as the W3C advises for a picture whose text stands next to it ([Decorative images](https://www.w3.org/WAI/tutorials/images/decorative/)), so it is not heard twice. Every flag keeps a fixed box: the head's is now 28 × 21 instead of 28 wide and as tall as its alt text. |
+| Tried | No CSS shows the alt text readably in every engine: in the 28 px box Chrome and Firefox cut "Germany" to "Ge" and Safari shows "?"; with a free width only Firefox writes "Germany", Chrome keeps its icon. Readable everywhere would need a script or a placeholder from the server. |
+| For the app | `assets/styles/components/_images.scss`: `.country-flag` 21 px high, not `auto`. `templates/pages/user/show.html.twig` and `templates/pages/user/list.html.twig`: alt text the country name without " flag" (the list shows no country name beside it), with `width="28" height="21"`. `templates/pages/team/show.html.twig`: the roster's empty alt text stays; add `width` and `height`. |
+| Later | The panel's admins: missing files should show up in the site's own checks, not in players' reports. |
+| Checks | `design/_tools/test_pages.py` (every flag has a width and a height; beside the country name the alt text is empty; in the six player heads it is the country of the "Country" row, at 28 × 21), `design/_tools/test_flags.mjs` (on the player and team pages a flag that does not load keeps its size and place, in Chromium, Firefox, and WebKit). Both were red first. |
+| Agreed | By the user on 2026-11-05. |

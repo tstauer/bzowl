@@ -1873,7 +1873,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><span aria-current="page">{e(name)}</span></li></ol></nav>{notice}
 <div class="card player-card">
   <header class="card__header">
-    <h1 class="card__title">{e(name)} <img class="flag" src="../img/flags/{code.lower()}.svg" alt="{e(country)} flag" title="{e(country)}" width="28" height="21">{you}</h1>
+    <h1 class="card__title">{e(name)} <img class="flag" src="../img/flags/{code.lower()}.svg" alt="{e(country)}" title="{e(country)}" width="28" height="21">{you}</h1>
     <div class="page-head__actions">{actions}</div>
   </header>
   <div class="card__body">

@@ -113,6 +113,17 @@ carries the value; the image only helps scanning and is hidden from screen reade
   (1200) and shows its image like any other rating. There is no separate "not rated"
   state: one path in the template, no extra flag to carry and test.
 
+## Flags
+
+A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixed size:
+20 × 15 beside the country name in lists, 28 × 21 beside the callsign in the player's head.
+
+- **Alt text:** beside the country name it is empty, so a screen reader does not hear the
+  country twice; alone in the head it names the country ("Germany", not "Germany flag").
+- **Does not load:** the browser shows its own sign in the same box (an empty frame, a
+  broken-picture icon, a "?"), so the page says honestly that a picture is missing and
+  nothing moves. No script hides it; the country stands in words beside it or in "Country".
+
 ## Match list
 
 - One table with a row group per match: a date row (date link, labels, a note) on the names'

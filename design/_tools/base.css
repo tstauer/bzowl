@@ -669,7 +669,9 @@ th[aria-sort] .sort { text-decoration: none; }
 .card__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 1.25rem 1.5rem; }
 .card__header .page-head__actions { margin: 0; }
 .card__title { display: flex; align-items: center; gap: 0.6rem; margin: 0; }
-.card__title .flag { width: 1.75rem; height: auto; }
+/* A fixed box: a flag that does not load leaves the browser's own sign in it
+   and moves nothing. */
+.card__title .flag { width: 1.75rem; height: 1.3125rem; }
 .card__body { padding: 1.25rem 1.5rem; }
 .pre-wrap { white-space: pre-wrap; }
 /* The website's labels are longer ("Activity (last 45 days)"): a wider label column from tablets on. */

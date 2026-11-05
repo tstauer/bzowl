@@ -1623,7 +1623,8 @@ class PlayerTest(unittest.TestCase):
         title = self.card().find('h1')
         self.assertEqual(title.text(), 'player')
         flag = title.find('img', 'flag')
-        self.assertEqual((flag.attrs.get('src'), flag.attrs.get('alt')), ('../img/flags/de.svg', 'Germany flag'))
+        # The country, not "Germany flag" (FlagTest, 2026-11-05).
+        self.assertEqual((flag.attrs.get('src'), flag.attrs.get('alt')), ('../img/flags/de.svg', 'Germany'))
 
     def test_send_message_is_the_one_action(self):
         actions = self.card().find(cls='page-head__actions')
@@ -4240,6 +4241,44 @@ class FontFallbackTest(unittest.TestCase):
         Hyperlegible Mono; they need no scaling."""
         stack = re.search(r'--font-mono:\s*([^;]+);', self.css).group(1)
         self.assertEqual(stack, '"Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace')
+
+
+
+class FlagTest(unittest.TestCase):
+    """A flag has a fixed size, so nothing moves when it does not load; the
+    browser then shows its own sign in that box, no script hides it. Beside
+    the country name its alt text is empty, so a screen reader does not hear
+    the country twice; alone in the player's head it names the country
+    ("Germany", not "Germany flag") (the user, 2026-11-05)."""
+
+    def flags(self):
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            if not path.name.startswith('mockup-'):
+                page = load(path.stem)
+                yield path.stem, page, page.find_all('img', 'flag')
+
+    def test_every_flag_has_a_fixed_size(self):
+        bad = [name for name, _, flags in self.flags() for f in flags
+               if not f.attrs.get('width') or not f.attrs.get('height')]
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_beside_the_country_name_the_alt_text_is_empty(self):
+        bad = []
+        for name, page, _ in self.flags():
+            for nation in page.find_all('span', 'nation'):
+                flag = nation.find('img', 'flag')
+                if flag.attrs.get('alt') != '' or not nation.text():
+                    bad.append(f'{name}: {flag.attrs.get("alt")!r} {nation.text()!r}')
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_alone_in_the_player_s_head_it_names_the_country(self):
+        for name in ('player', 'player-self', 'player-admin', 'player-invited', 'player-new', 'player-many-matches'):
+            with self.subTest(page=name):
+                page = load(name)
+                flag = page.find('h1', 'card__title').find('img', 'flag')
+                rows = {item.find('dt').text(): item.find('dd').text() for item in page.find_all('div', 'datalist__item')}
+                self.assertEqual(flag.attrs['alt'], rows['Country'])
+                self.assertEqual((flag.attrs['width'], flag.attrs['height']), ('28', '21'))
 
 
 if __name__ == '__main__':
