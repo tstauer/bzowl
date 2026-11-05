@@ -9,6 +9,8 @@ The mockups are "seen" on Sun 27 Sep 2026, around 20:00 UTC: relative times
 day first ("26 Sep", "Sat, 26 Sep 2026"), the same everywhere.
 """
 
+from datetime import datetime, timedelta
+
 LEAGUE = 'Owl League'
 DEFAULT_RATING = 1200
 
@@ -439,6 +441,42 @@ TEAM_HISTORY = [
     {'id': 21, 'played': '2026-09-27T18:00Z', 'entered': '2026-09-27T18:52Z', 'by': 'referee',
      'sides': [('Treutel-Olson', 6), ('Corwin Ltd', 4), ('Leffler-Stark', 1)], 'change': None, 'after': None},
 ]
+
+
+def _many_rated(count: int) -> list[dict]:
+    """Treutel-Olson's matches as a long-running team: one every ten days
+    from 5 Jan 2025 to 27 Sep 2026 at 18:00 UTC, against the five teams in
+    turn, with the changes of the data proposal's overflow state."""
+    steps = [14, -9, 11, 16, -12, 8, 13, -15, 9, 12, -7, 15, 10, -11, 17, 6]
+    others = ['Leffler-Stark', 'Kub-Rempel', 'Halvorson-Gulgowski', 'Johnston-Hand', 'Corwin Ltd']
+    rating, first, matches = DEFAULT_RATING, datetime(2025, 1, 5, 18), []
+    for i in range(count):
+        change = steps[i % len(steps)] + i % 5 - 2
+        rating += change
+        played = first + timedelta(days=10 * i)
+        matches.append({'id': i + 1, 'played': f'{played:%Y-%m-%dT%H:%M}Z',
+                        'entered': f'{played + timedelta(minutes=40):%Y-%m-%dT%H:%M}Z', 'by': 'referee',
+                        'sides': [('Treutel-Olson', 5 if change > 0 else 2), (others[i % len(others)], 3 if change > 0 else 4)],
+                        'change': change, 'after': rating})
+    return matches
+
+
+def _day(iso: str) -> str:
+    """A UTC time as the rating line's steps name the day: "5 Jan 2025"."""
+    played = datetime.fromisoformat(iso.removesuffix('Z'))
+    return f'{played.day} {played:%b %Y}'
+
+
+# A long-running team (team-many-rated): 64 rated matches, from 1200 to 1506,
+# so the line has no dots and the ledger needs a choice of rows per page.
+TEAM_MANY_RATED_HISTORY = _many_rated(64)
+TEAM_MANY_RATED = {
+    **YOUR_TEAM, 'rating': TEAM_MANY_RATED_HISTORY[-1]['after'],
+    'won': sum(1 for m in TEAM_MANY_RATED_HISTORY if m['change'] > 0), 'drawn': 0,
+    'lost': sum(1 for m in TEAM_MANY_RATED_HISTORY if m['change'] < 0), 'not_counted': '',
+    'history': [(_day(m['played']), m['after']) for m in TEAM_MANY_RATED_HISTORY],
+    'matches': TEAM_MANY_RATED_HISTORY,
+}
 
 # Record pie samples for the specimen: (won, drawn, lost, label)
 RECORD_SAMPLES = [

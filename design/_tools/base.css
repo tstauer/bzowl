@@ -548,6 +548,10 @@ th[aria-sort] .sort { text-decoration: none; }
 .ledger__when { display: block; width: fit-content; margin-block-start: 0.25rem; }
 @container (width >= 30rem) { .ledger__when { display: none; } }
 .ledger__late { display: block; }
+/* Rows per page above the ledger (2026-11-05): label and select wrap at a
+   large text size; the select keeps the form height of 48 px. */
+.ledger-size { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-block-start: 0.75rem; }
+.ledger-size__select { width: auto; }
 
 /* ---- Record against each opponent, as the website shows it (2026-10-25) -- */
 .team-opponents__lede { margin: 0 0 0.75rem; max-width: 65ch; }

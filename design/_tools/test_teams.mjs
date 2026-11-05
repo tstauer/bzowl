@@ -219,3 +219,28 @@ test('team-captain at 320 px: hyphenated team names in tables stay on one line',
     assert.deepEqual(broken, []);
     await page.close();
 });
+
+// The ledger of a long-running team (team-many-rated-20, 2026-11-05): "Rows
+// per page" with its select on one line inside the panel, the select at the
+// form height of 48 px, and the page links inside the panel too.
+for (const width of [320, 375, 1280]) {
+    test(`team-many-rated-20 at ${width} px: the rows choice and the page links fit the panel`, async () => {
+        const page = await rosterAt('team-many-rated-20', width);
+        const r = await page.evaluate(() => {
+            const panel = document.querySelector('.team-rating').getBoundingClientRect();
+            const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+            const label = box('.ledger-size__label'), select = box('.ledger-size__select'), nav = box('#team-ledger nav');
+            return {
+                inside: [label, select, nav].every((b) => b.left >= panel.left - 0.5 && b.right <= panel.right + 0.5),
+                sameLine: Math.abs((label.top + label.bottom) / 2 - (select.top + select.bottom) / 2) < 2,
+                height: select.height,
+                over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            };
+        });
+        assert.ok(r.inside, 'something stands outside the panel');
+        assert.ok(r.sameLine, 'label and select are not on one line');
+        assert.ok(r.height >= 48, `the select is ${r.height} px high`);
+        assert.ok(r.over <= 0, `the page scrolls sideways by ${r.over} px`);
+        await page.close();
+    });
+}

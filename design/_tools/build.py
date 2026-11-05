@@ -479,6 +479,10 @@ def date_tag(day: str) -> str:
 # they never touch (V3: the plot is narrower, players wanted the dots kept).
 MIN_DOT_STEP = 8
 DOT_RADIUS = 3
+# Dots only up to this many matches: a longer line reads like a price chart,
+# and the dots of 64 matches looked like a string of beads; a usual team keeps
+# them (the user, 2026-11-05, after nine players were asked twice).
+MAX_DOT_MATCHES = 25
 # Half the width of the lowest number (four bold digits at 14 units), so it
 # never reaches into the left room where "1200 / start" stands.
 LOW_LABEL_HALF = 18
@@ -495,8 +499,9 @@ def rating_line_svg(g: dict, uid: str) -> str:
     last match's (2026-10-26); the sentence above says it."""
     w, h = g['width'], g['height']
     pts = g['points']
+    matches = len(pts) - 1
     dots = ''.join(f'<circle class="rline__dot" cx="{px:g}" cy="{py:g}" r="{DOT_RADIUS}"/>' for px, py in pts[1:-1]) \
-        if (g['right'] - g['left']) / (len(pts) - 1) >= MIN_DOT_STEP else ''
+        if matches <= MAX_DOT_MATCHES and (g['right'] - g['left']) / matches >= MIN_DOT_STEP else ''
     low = ''
     if g['low']:
         lx, ly, lr = g['low']
@@ -1053,14 +1058,21 @@ def sort_head(column: str, label: str, cls: str, sort: str, busy: bool = False) 
 def match_pages(total: int, sort: str) -> str:
     """The page links under a list of matches, 10 per page, the first page
     shown (components/pagination.html.twig). One page needs none."""
-    if total <= TEAM_MATCHES_PER_PAGE:
+    return first_page_links(total, TEAM_MATCHES_PER_PAGE, lambda p: f'?sort={sort}&amp;page={p}', 'Pages of matches')
+
+
+def first_page_links(total: int, per_page: int, href, label: str) -> str:
+    """The page links of a list on its first page (components/pagination.html.twig):
+    href(n) is the address of page n, label names the list's pages. One
+    page needs none."""
+    if total <= per_page:
         return ''
-    last = -(-total // TEAM_MATCHES_PER_PAGE)
-    links = ''.join(f'<li><a class="pagination__link" href="?sort={sort}&amp;page={p}">{p}</a></li>' for p in range(2, last + 1))
-    return (f'<nav class="pagination" aria-label="Pages of matches"><p class="pagination__status">Matches 1–{TEAM_MATCHES_PER_PAGE} of {total}</p>'
+    last = -(-total // per_page)
+    links = ''.join(f'<li><a class="pagination__link" href="{href(p)}">{p}</a></li>' for p in range(2, last + 1))
+    return (f'<nav class="pagination" aria-label="{label}"><p class="pagination__status">Matches 1–{per_page} of {total}</p>'
             f'<ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>'
-            f'<li><a class="pagination__link" href="?sort={sort}&amp;page=1" aria-current="page">1</a></li>{links}'
-            f'<li><a class="pagination__link" href="?sort={sort}&amp;page=2">Next</a></li></ul></nav>')
+            f'<li><a class="pagination__link" href="{href(1)}" aria-current="page">1</a></li>{links}'
+            f'<li><a class="pagination__link" href="{href(2)}">Next</a></li></ul></nav>')
 
 
 def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
@@ -1203,12 +1215,35 @@ def ledger_result(m: dict) -> str:
     return f'{word} {m["sides"][0][1]}:{m["sides"][1][1]} {"with" if outcome == "drawn" else "against"} {others[0]}'
 
 
+# The rows per page of the folded ledger the reader can choose; any other
+# value in the address gives the default, so a page never holds more than
+# 100 (the user, 2026-11-05, as the Symfony review advised).
+LEDGER_ROWS = (20, 50, 100)
+LEDGER_ROWS_DEFAULT = 100
+# Until the list loads again it says nothing; then what shows, in words.
+LEDGER_STATUS = '<p class="visually-hidden" role="status"></p>'
+
+
+def ledger_choice(chosen: int) -> str:
+    """"Rows per page" above the ledger: a GET form outside the list it
+    reloads, so the focus stays on it; without JavaScript a button sends it."""
+    options = ''.join(f'<option{" selected" if n == chosen else ""}>{n}</option>' for n in LEDGER_ROWS)
+    return (f'<form class="ledger-size" method="get" action="#team-ledger">'
+            f'<label class="ledger-size__label" for="ledger-rows">Rows per page</label>'
+            f'<select class="select ledger-size__select" id="ledger-rows" name="ledger_rows" autocomplete="off">{options}</select>'
+            f'<noscript><button class="btn btn--secondary" type="submit">Show</button></noscript></form>')
+
+
 def team_rating_block(team: str | None = None, start: int | None = None,
-                      steps: list[tuple[str, int]] | None = None, matches: list[dict] | None = None) -> str:
+                      steps: list[tuple[str, int]] | None = None, matches: list[dict] | None = None,
+                      rows_chosen: int | None = None) -> str:
     """Rating as the website shows it on the team page: the rating line of
     "Your team", then every match folded under it, most recently played
     first, a late entry marked (components/team_ledger.html.twig). Another
-    team passes its name, start rating, line, and matches."""
+    team passes its name, start rating, line, and matches. Above 20 matches
+    the reader chooses the rows per page, 100 by default; a choice or page
+    link loads only the list (the user, 2026-11-05). rows_chosen: the
+    choice in the address, which opens the fold, even without JavaScript."""
     y = d.YOUR_TEAM
     team = y['team'] if team is None else team
     start = y['start'] if start is None else start
@@ -1221,8 +1256,9 @@ def team_rating_block(team: str | None = None, start: int | None = None,
   <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
   <div class="team-panel team-rating"><p class="empty">{team_name(team)} starts at {start} and gets a place in the standings after its first official two-team match.</p></div>
 </section>'''
+    chosen = rows_chosen if rows_chosen in LEDGER_ROWS else LEDGER_ROWS_DEFAULT
     rows = ''
-    for m in sorted(matches, key=lambda m: (m['played'], m['id']), reverse=True):
+    for m in sorted(matches, key=lambda m: (m['played'], m['id']), reverse=True)[:chosen]:
         days = late_days(m)
         late = f'<span class="ledger__late">Entered {days} days after the match</span>' if days else ''
         if m['change'] is None:
@@ -1234,18 +1270,29 @@ def team_rating_block(team: str | None = None, start: int | None = None,
         rows += (f'<tr><td class="ledger__date"><a href="match.html">{when(m["played"])}</a></td>'
                  f'<th scope="row" class="ledger__match">{ledger_result(m)}<a class="ledger__when" href="match.html">{when(m["played"])}</a>{late}</th>'
                  f'{numbers}</tr>')
-    return f'''<section class="team-section" aria-labelledby="team-rating-title">
-  <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
-  <div class="team-panel team-rating">
-    {rating_line_block(start, steps, "rline-team", line_tips(matches, lambda m: m['change'], lambda m: m['after']))}
-    <details class="team-rating__details">
-      <summary>Every match with its rating change ({len(matches)})</summary>
-      <table class="ledger">
+    table = f'''<table class="ledger">
         <caption class="ledger__caption">Every match of {e(team)}, most recently played first</caption>
         <thead><tr><th scope="col" class="ledger__date">Played</th><th scope="col">Match</th>
           <th scope="col" class="ledger__change">Change</th><th scope="col" class="ledger__after">Rating after</th></tr></thead>
         <tbody>{rows}</tbody>
-      </table>
+      </table>'''
+    if len(matches) > LEDGER_ROWS[0]:
+        # The list a choice or a page link loads again (a frame in the app).
+        pages = first_page_links(len(matches), chosen, lambda p: f'?ledger_rows={chosen}&amp;ledger_page={p}#team-ledger',
+                                 'Pages of the rating changes')
+        table = f'''{ledger_choice(chosen)}
+      {LEDGER_STATUS}
+      <div class="team-ledger" id="team-ledger">
+      {table}{f"""
+      {pages}""" if pages else ""}
+      </div>'''
+    return f'''<section class="team-section" aria-labelledby="team-rating-title">
+  <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
+  <div class="team-panel team-rating">
+    {rating_line_block(start, steps, "rline-team", line_tips(matches, lambda m: m['change'], lambda m: m['after']))}
+    <details class="team-rating__details"{" open" if rows_chosen else ""}>
+      <summary>Every match with its rating change ({len(matches)})</summary>
+      {table}
     </details>
   </div>
 </section>'''
@@ -1411,7 +1458,8 @@ def members_block(roster: list | None = None, captain: str | None = None) -> str
 
 def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: str = 'no-desc',
               removed: str | None = None, sorting: str | None = None, actions_failed: bool = False,
-              invitations_failed: bool = False, roster: list | None = None):
+              invitations_failed: bool = False, roster: list | None = None,
+              form: dict | None = None, rows_chosen: int | None = None):
     """The team page (templates/pages/team/show.html.twig): head, About the
     team, Statistics with the record pie, pending invitations, the roster,
     recent matches, the rating, and the record against each opponent.
@@ -1426,8 +1474,10 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
     failed boxes stands in their place, so a missing Edit never reads as
     lost rights (all nine chose it, the user, 2026-10-29). invitations_failed:
     the pending invitations could not load (the same line, 2026-10-29).
-    roster: other members than Treutel-Olson's eight."""
-    y, t, v = d.YOUR_TEAM, d.TEAM_PAGE, TEAM_VIEWERS[viewer]
+    roster: other members than Treutel-Olson's eight. form: the team's
+    numbers and matches in place of "Your team" (team-many-rated);
+    rows_chosen: the ledger's rows per page from the address."""
+    y, t, v = form or d.YOUR_TEAM, d.TEAM_PAGE, TEAM_VIEWERS[viewer]
     members = len(roster) if roster else t['members']
     roster = [r for r in (roster or d.TEAM_ROSTER) if r[0] != removed]
     members = len(roster) if removed else members
@@ -1472,15 +1522,15 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
   <div class="team-side">
   <section aria-labelledby="team-stats-title">
     <header class="section-head"><h2 class="section-head__title" id="team-stats-title">Statistics</h2></header>
-    <div class="team-stats">{record_block(y["won"], y["drawn"], y["lost"], t["not_counted"])}</div>
+    <div class="team-stats">{record_block(y["won"], y["drawn"], y["lost"], y.get("not_counted", t["not_counted"]))}</div>
   </section>
   {invitations_block(revoke=v["manage"], failed=invitations_failed) if v["invitations"] else ""}
   </div>
 </div>
 {roster_block(v["persona"], roster=roster)}
-{team_matches_block(sort, sorting=sorting)}
-{team_rating_block()}
-{opponents_block()}'''
+{team_matches_block(sort, matches=y.get("matches"), sorting=sorting)}
+{team_rating_block(y["team"], y["start"], y["history"], y.get("matches"), rows_chosen=rows_chosen)}
+{opponents_block(y["team"], y.get("matches"))}'''
     return page(s, filename, y['team'], body, active='teams', persona=v['persona'])
 
 
@@ -1999,6 +2049,18 @@ def page_team_roster_17(s):
     the callsign breaks at its seams, so every rating stays in view on a
     phone (the user, 2026-10-31)."""
     return page_team(s, filename='team-roster-17.html', roster=d.TEAM_ROSTER + d.TEAM_ROSTER_MORE)
+
+
+def page_team_many_rated(s):
+    """A long-running team with 64 rated matches: the line without dots, the
+    ledger folded, 100 rows per page (the user, 2026-11-05)."""
+    return page_team(s, filename='team-many-rated.html', form=d.TEAM_MANY_RATED)
+
+
+def page_team_many_rated_20(s):
+    """The same team with 20 rows chosen: the address carries it, so the
+    fold is open, the newest 20 show, and page links follow."""
+    return page_team(s, filename='team-many-rated-20.html', form=d.TEAM_MANY_RATED, rows_chosen=20)
 
 
 def page_team_sorted(s):
@@ -2974,9 +3036,9 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',

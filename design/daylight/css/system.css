@@ -709,6 +709,7 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .team-rating__details > summary { font-weight: 700; }
 .ledger__when { font-size: var(--text-sm); }
 .ledger__late { font-size: var(--text-sm); font-weight: 700; }
+.ledger-size__label { font-weight: 700; }
 
 /* ---- Record against each opponent (2026-10-25) --------------------------- */
 .team-opponents__lede { color: var(--c-muted); }

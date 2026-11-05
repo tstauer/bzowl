@@ -205,12 +205,31 @@ carries the value; the image only helps scanning and is hidden from screen reade
   larger text size) the smallest line shrinks further rather than overflow.
 - The labels do not follow the user's text size, since their rooms are fixed units; the
   sentence and the note above the line do.
-- Dots for the matches while a step is at least 8 units wide
+- Dots for the matches up to 25 of them, and only while a step is at least 8 units wide
   (`RatingLineViewData::MIN_DOT_STEP`); with a radius of 3 and their outline they never
-  touch. A long history is a line.
+  touch. A longer history is a plain line, like a price chart: 64 dots looked like a string
+  of beads that hid the small losses. The tooltip works the same with or without dots.
 - Forced colours use the system colours; in print the line is not split across pages.
 - The geometry comes from `src/Service/RatingLineBuilder.php`; the template only draws,
   with attributes and classes (no inline style, CSP).
+
+## Rating ledger pages
+
+- The team page folds every match with its rating change under the rating line. Above 20
+  matches a choice "Rows per page" (20, 50, 100; 100 by default) stands above the list,
+  and page links of its own ("Pages of the rating changes") follow it when there are more
+  matches than rows. Up to 20 matches there is neither.
+- Only these three values count; any other value in the address gives 100, so a page never
+  holds more than 100 rows. A page past the end answers "not found", as the match list does.
+- A choice or a page link loads only the list; the page does not reload and the fold stays
+  open. The choice stands outside the list it loads, so the focus stays on it; after a page
+  link the focus goes to the list's caption, which brings its top into view. A visually
+  hidden `role="status"` line says once, in words, what loaded ("Matches 21 to 40 of 64").
+- While it loads the rows stay and a small spinner turns beside the choice, as at a sort
+  heading (none with reduced motion). On a server error or without a connection the rows stay,
+  the choice goes back, and an amber notice offers "Try again" (only by hand).
+- Without JavaScript a "Show" button sends the choice. The address carries the choice and
+  the page, so a shared link and Back show the same list, with the fold open.
 
 ## Record pie
 

@@ -1868,6 +1868,20 @@ class RatingLineTest(unittest.TestCase):
         outline = 1.5  # .rline__dot stroke-width in base.css
         self.assertLessEqual(2 * (radius + outline / 2), build.MIN_DOT_STEP)
 
+    def dots(self, matches: int) -> int:
+        """The dots of a zigzag line of that many matches at the widest size."""
+        steps = [(f'{i % 28 + 1} Jan 2026', 1200 + (5 if i % 2 else -5)) for i in range(matches)]
+        svg = parse(build.rating_line_svg(build.rating_line_geometry(1200, steps, 640, 230), 'test'))
+        return len(svg.find_all('circle', 'rline__dot'))
+
+    def test_twenty_five_matches_keep_their_dots(self):
+        # A usual team keeps them (the user, 2026-11-05); the last point is "now".
+        self.assertEqual(self.dots(25), 24)
+
+    def test_above_twenty_five_matches_the_line_has_no_dots(self):
+        # A longer line reads like a price chart (the user, 2026-11-05).
+        self.assertEqual(self.dots(26), 0)
+
     def test_the_lowest_number_never_enters_the_left_room(self):
         steps = [('1 Jan 2026', 1195)] + [(f'{d} Jan 2026', 1200 + 5 * d) for d in range(2, 15)]
         g = build.rating_line_geometry(1200, steps, 240, 170)
@@ -3981,6 +3995,131 @@ class OnlineCallsignTest(unittest.TestCase):
     def test_a_callsign_without_an_account_has_its_seams_too(self):
         chip = parse(build.guest_chips(['xX_ThunderPyramidTeleporter_Xx'])).find(cls='player-chip__name')
         self.assertEqual(pieces(chip), ['xX_Thunder', 'Pyramid', 'Teleporter_Xx'])
+
+
+class TeamManyRatedTest(unittest.TestCase):
+    """A long-running team (team-many-rated: Treutel-Olson with 64 rated
+    matches since 5 Jan 2025): the line without dots, and the folded ledger
+    with a choice of 20, 50, or 100 rows per page, 100 by default (the user,
+    2026-11-05; all nine agreed)."""
+
+    def page(self) -> Node:
+        return load('team-many-rated')
+
+    def fold(self) -> Node:
+        return self.page().find('details', 'team-rating__details')
+
+    def ledger(self) -> Node:
+        return by_id(self.fold(), 'team-ledger')
+
+    def choice(self) -> Node:
+        return self.fold().find('form', 'ledger-size')
+
+    def test_the_index_lists_it(self):
+        self.assertIn('href="pages/team-many-rated.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+    def test_the_head_and_the_statistics_count_the_sixty_four(self):
+        self.assertIn('1506', self.page().find(cls='team-head__meta').text())
+        total = self.page().find(cls='team-stats').find(cls='stats__item--total')
+        self.assertEqual((total.find('dt').text(), total.find('dd').text()), ('Official matches', '64'))
+
+    def test_the_sentence_counts_sixty_four_rated_matches(self):
+        summary = self.page().find('figure', 'rline').find(cls='rline__summary').text()
+        self.assertEqual(summary, 'From 1200 at the start to 1506 now (+306) over 64 rated matches; the lowest was 1200.')
+
+    def test_the_line_has_no_dots(self):
+        self.assertEqual(self.page().find('figure', 'rline').find_all('circle', 'rline__dot'), [])
+
+    def test_the_fold_is_closed_and_counts_sixty_four(self):
+        self.assertNotIn('open', self.fold().attrs)
+        self.assertEqual(self.fold().find('summary').text(), 'Every match with its rating change (64)')
+
+    def test_at_a_hundred_rows_every_match_shows_newest_first(self):
+        rows = self.ledger().find('tbody').find_all('tr')
+        self.assertEqual(len(rows), 64)
+        self.assertEqual(rows[0].find('time').attrs['datetime'], '2026-09-27T18:00Z')
+        self.assertEqual(rows[-1].find('time').attrs['datetime'], '2025-01-05T18:00Z')
+
+    def test_no_page_links_when_every_row_fits(self):
+        self.assertIsNone(self.ledger().find('nav'))
+
+    def test_the_reader_chooses_twenty_fifty_or_a_hundred_rows(self):
+        form = self.choice()
+        self.assertEqual((form.attrs['method'], form.attrs['action']), ('get', '#team-ledger'))
+        select = form.find('select')
+        self.assertEqual(form.find('label').text(), 'Rows per page')
+        self.assertEqual(form.find('label').attrs['for'], select.attrs['id'])
+        self.assertEqual(select.attrs['name'], 'ledger_rows')
+        # Firefox would bring back an old choice after Back.
+        self.assertEqual(select.attrs.get('autocomplete'), 'off')
+        options = select.find_all('option')
+        self.assertEqual([o.text() for o in options], ['20', '50', '100'])
+        self.assertEqual([o.text() for o in options if 'selected' in o.attrs], ['100'])
+
+    def test_the_choice_stands_outside_the_list_it_reloads(self):
+        # Only the list is loaded again, so the focus stays on the choice.
+        fold = self.fold()
+        ledger = by_id(fold, 'team-ledger')
+        self.assertIsNone(ledger.find('form'))
+        kids = [c for c in fold.children if isinstance(c, Node)]
+        self.assertLess(kids.index(fold.find('form', 'ledger-size')), kids.index(ledger))
+
+    def test_without_javascript_a_button_sends_the_choice(self):
+        button = self.choice().find('noscript').find('button')
+        self.assertEqual((button.attrs['type'], button.text()), ('submit', 'Show'))
+
+    def test_a_status_line_outside_the_list_tells_what_loaded(self):
+        fold = self.fold()
+        status = [p for p in fold.find_all('p') if p.attrs.get('role') == 'status']
+        self.assertEqual(len(status), 1)
+        self.assertNotIn(status[0], by_id(fold, 'team-ledger').find_all('p'))
+
+
+class TeamManyRatedTwentyTest(unittest.TestCase):
+    """The same team with 20 rows chosen (team-many-rated-20: the address
+    carries ledger_rows=20, so the list is open, even without JavaScript)."""
+
+    def fold(self) -> Node:
+        return load('team-many-rated-20').find('details', 'team-rating__details')
+
+    def ledger(self) -> Node:
+        return by_id(self.fold(), 'team-ledger')
+
+    def test_the_fold_is_open(self):
+        self.assertIn('open', self.fold().attrs)
+
+    def test_twenty_is_chosen(self):
+        options = self.fold().find('form', 'ledger-size').find_all('option')
+        self.assertEqual([o.text() for o in options if 'selected' in o.attrs], ['20'])
+
+    def test_the_twenty_most_recently_played_show(self):
+        rows = self.ledger().find('tbody').find_all('tr')
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(rows[0].find('time').attrs['datetime'], '2026-09-27T18:00Z')
+
+    def test_page_links_of_their_own_under_the_list(self):
+        nav = self.ledger().find('nav', 'pagination')
+        self.assertEqual(nav.attrs.get('aria-label'), 'Pages of the rating changes')
+        self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1–20 of 64')
+        link = '?ledger_rows=20&ledger_page={}#team-ledger'
+        self.assertEqual([(a.text(), a.attrs['href']) for a in nav.find_all('a')],
+                         [('1', link.format(1)), ('2', link.format(2)), ('3', link.format(3)),
+                          ('4', link.format(4)), ('Next', link.format(2))])
+        self.assertEqual(nav.find('a', 'pagination__link').attrs.get('aria-current'), 'page')
+        self.assertEqual(nav.find(cls='is-disabled').text(), 'Previous')
+
+    def test_recent_matches_keep_their_own_page_links(self):
+        section = by_id(load('team-many-rated-20'), 'team-matches-title').parent.parent
+        self.assertEqual(section.find('nav', 'pagination').attrs.get('aria-label'), 'Pages of matches')
+
+
+class TeamLedgerChoiceTest(unittest.TestCase):
+    """The choice of rows shows only above 20 matches, the smallest page."""
+
+    def test_a_usual_team_has_no_choice_and_no_page_links(self):
+        fold = load('team').find('details', 'team-rating__details')
+        self.assertIsNone(fold.find('form'))
+        self.assertIsNone(fold.find('nav'))
 
 
 if __name__ == '__main__':
