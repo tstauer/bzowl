@@ -246,3 +246,59 @@ test('players-crowd: a search in the page that finds a name marks its group open
         await button.getAttribute('aria-controls'));
     assert.equal(await button.getAttribute('aria-expanded'), 'true');
 });
+
+// A callsign in an "Online now" card breaks as in the roster (the user,
+// 2026-11-04): no card reaches past the box, and a new line starts at a seam.
+for (const width of [320, 375, 1280]) {
+    test(`players-long-callsign at ${width} px: no card reaches past the box, callsigns break at their seams`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/players-long-callsign.html`, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        const { past, wrong, found } = await page.evaluate(() => {
+            const box = document.querySelector('section.online');
+            const edge = box.getBoundingClientRect().right;
+            const links = [...box.querySelectorAll('.player-chip__name')];
+            const wrong = [];
+            for (const link of links) {
+                let top = null;
+                for (const node of link.childNodes) {
+                    if (node.nodeType !== Node.TEXT_NODE) continue;
+                    for (let i = 0; i < node.length; i++) {
+                        const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1);
+                        const y = Math.round(r.getBoundingClientRect().top);
+                        if (top !== null && y > top + 2 && i > 0) wrong.push(`${link.textContent} at ${node.data.slice(0, i)}|${node.data.slice(i)}`);
+                        top = y;
+                    }
+                }
+            }
+            return {
+                past: [...box.querySelectorAll('.player-chip')].map((c) => Math.round(c.getBoundingClientRect().right - edge)).filter((d) => d > 0),
+                wrong,
+                found: links.some((a) => a.textContent === 'xX_ThunderPyramidTeleporter_Xx'),
+            };
+        });
+        assert.ok(found, 'the long callsign is not on the page');
+        assert.deepEqual(past, []);
+        assert.deepEqual(wrong, []);
+        await page.close();
+    });
+}
+
+// The last resort: a callsign of 30 characters without a seam breaks in the
+// middle of the word rather than push its card past the box (2026-11-04).
+for (const width of [320, 375]) {
+    test(`players-long-callsign at ${width} px: a callsign without seams breaks rather than run over`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/players-long-callsign.html`, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        const past = await page.evaluate(() => {
+            const links = [...document.querySelectorAll('section.online .player-chip__name')];
+            links.find((a) => a.textContent.startsWith('xX_')).textContent = 'wilkinsonswiftandfadelassociat';
+            links.find((a) => a.textContent === 'referee').textContent = 'treutelolsonmarquardtassociate';
+            const edge = document.querySelector('section.online').getBoundingClientRect().right;
+            return [...document.querySelectorAll('section.online .player-chip')].map((c) => Math.round(c.getBoundingClientRect().right - edge)).filter((d) => d > 0);
+        });
+        assert.deepEqual(past, []);
+        await page.close();
+    });
+}

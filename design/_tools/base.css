@@ -479,6 +479,10 @@ legend { padding: 0; }
 /* A long callsign breaks inside its cell, so every rating stays in view on a
    phone; the <wbr> seams from callsign() come first (the user, 2026-10-31). */
 .roster .player-cell__name { overflow-wrap: anywhere; }
+/* The same in an "Online now" card, so no card reaches past the box (the
+   user, 2026-11-04). The name does not shrink while it fits the card, or
+   "anywhere" would break a short one ("Zoë_|K") before the team wraps. */
+.player-chip__name { overflow-wrap: anywhere; flex-shrink: 0; max-width: 100%; }
 .nation { display: inline-flex; align-items: center; gap: 0.4rem; }
 .avatar--img { position: relative; overflow: hidden; }
 .avatar--img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }

@@ -1746,7 +1746,23 @@ website).
 | Players | All cards (as before) 2.9, groups closed with the count 3.2, six cards per group and "Show all N" 3.0; five picked closed groups, two each the others. All nine want every group open on a quiet evening (8 online); five said above about 12. Six missed their team in a closed line, hence its part in the line. Three found the arrow small and the wide line not obviously tappable: the whole line is the button and lights up on hover. |
 | Not taken | Six cards per group: the first six are not sorted by team, so a team mate or a player without a team falls behind the button by chance (five). Closing on phones only (two found every card fine on a desktop): one rule for every width (the user). Closing per group above 6: a small group would need a tap, and a quiet evening could close. |
 | Later | "also on this website" and "not on this website" are small grey words that are easy to swap, and "not on this website" reads like "not a league member" (seven). Cards sorted by team, so a match's line-ups stand together (the referee, the captain). Keeping a group open across visits (the screen reader user). The pale count pill read like a server number (the new player). |
-| Found while checking | A callsign of 30 characters ("xX_ThunderPyramidTeleporter_Xx") does not break in a card and makes its column wider than the box on phones, by 66 px at 320 px, with one such player already. A point of its own. |
+| Found while checking | A callsign of 30 characters ("xX_ThunderPyramidTeleporter_Xx") does not break in a card and makes its column wider than the box on phones, by 66 px at 320 px, with one such player already. Fixed the same day: see "Online now: a long callsign". |
 | For the app | The fragment that "Online now" loads carries the closed groups; the count comes from the server, so it is the same for everyone and can be cached. "3 of your team" belongs to the viewer: the browser adds it, as it adds the "Your team" tags. A Stimulus controller does what `online-groups.js` does. |
 | Checks | `design/_tools/test_pages.py` (32 in four groups; each heading holds a closed button with its list; the button's words; the address outside; 12 online open, 13 closed; the script only where it is needed), `design/_tools/test_players.mjs` (the player list starts within about one phone screen; a tap opens and closes a group; the whole first line is the button on phone and desktop; a found name marks its group open). |
+| Agreed | By the user on 2026-11-04. |
+
+## Online now: a long callsign (2026-11-04)
+
+Agreed with the user: found while checking "Online now: a busy evening". A callsign of 30
+characters ("xX_ThunderPyramidTeleporter_Xx", Treutel-Olson as on the roster of 17) on Owl CTF
+on an ordinary evening (`players-long-callsign`).
+
+| Point | Decision |
+|---|---|
+| Problem | A callsign in a card never broke. One long callsign made its column wider than the box on phones, so the cards reached past it: 66 px at 320 px, 11 px at 375 px. |
+| What | As in the roster ("Roster: 17 members and a long callsign"): a callsign breaks at its own seams first (`callsign()`, `<wbr>`), in the middle of a word only when a piece does not fit, with no sign added. In every card of "Online now", a callsign without a league account too. At 320 px "xX_ThunderPyramid / Teleporter_Xx". |
+| Short names | The name does not shrink while it fits the card (`flex-shrink: 0`, `max-width: 100%`): with `overflow-wrap: anywhere` alone a short one broke before its team wrapped ("Zoë_\|K", "Saxifr\|age"). With `break-word` instead, a name without seams pushed its card up to 88 px past the box. |
+| Changes | Every callsign in a card gets its seams; on the existing pages nothing moves (2 to 4 pixels of smoothing where a seam splits the text). |
+| Found while checking | A hyphenated team name in a card breaks at its hyphen at 320 px ("Treutel- / Olson", "Halvorson- / Gulgowski"), on the player list as it was: the cards do not keep the hyphen together as the rest of the site does (`team_name()`). A point of its own. |
+| Checks | `design/_tools/test_pages.py` (the long callsign's seams, every callsign of the player list read whole with its seams, a callsign without an account too), `design/_tools/test_players.mjs` (at 320, 375 and 1280 px no card reaches past the box and new lines start at seams; a callsign without seams breaks rather than run over). |
 | Agreed | By the user on 2026-11-04. |

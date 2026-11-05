@@ -185,6 +185,9 @@ CROWD_PLAYERS = [
     ('M_A_X', 'Halvorson-Gulgowski'), ('Brennnessel', 'Kub-Rempel'), ('Nightjar_77', 'Abbott, Dach and Marquardt'),
     ('jo', None), ('Oskar.L', None), ('tidewater', 'Runte-Fadel'), ('wrenfield', None),
 ]
+# A callsign of 30 characters online on an ordinary evening (players-long-callsign),
+# on Treutel-Olson as on the roster of 17.
+LONG_CALLSIGN = ('xX_ThunderPyramidTeleporter_Xx', 'Treutel-Olson')
 SERVERS_ONLINE_CROWD = [
     ('league.bzflag.example:5154', 'Owl CTF', ['candido.herzog', 'vhackett', 'Løkke', 'tankgirl', 'Mirabelle', 'Kreuzfeuer',
                                               'Łukasz.W', 'Vex', 'Fennek', 'hazel', 'GoldenRetriever', 'Thunderclap', 'rook']),

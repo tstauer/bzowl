@@ -3952,5 +3952,36 @@ class PlayersCrowdTest(unittest.TestCase):
         self.assertNotIn('../js/online-groups.js', scripts)
 
 
+
+class OnlineCallsignTest(unittest.TestCase):
+    """A callsign in an "Online now" card breaks as in the roster: at its own
+    seams first, in the middle of a word only when a piece does not fit
+    (players-long-callsign: xX_ThunderPyramidTeleporter_Xx on Owl CTF; the
+    user, 2026-11-04)."""
+
+    def box(self) -> Node:
+        return load('players-long-callsign').find('section', 'online')
+
+    def links(self) -> dict[str, Node]:
+        return {a.text(): a for a in self.box().find_all('a', 'player-chip__name')}
+
+    def test_the_long_callsign_plays_on_owl_ctf(self):
+        owl = by_id(self.box(), 'server-1').parent
+        self.assertIn('xX_ThunderPyramidTeleporter_Xx', [a.text() for a in owl.find_all('a', 'player-chip__name')])
+
+    def test_the_long_callsign_breaks_at_its_seams(self):
+        self.assertEqual(pieces(self.links()['xX_ThunderPyramidTeleporter_Xx']), ['xX_Thunder', 'Pyramid', 'Teleporter_Xx'])
+
+    def test_every_callsign_on_the_player_list_has_its_seams(self):
+        for a in load('players').find('section', 'online').find_all('a', 'player-chip__name'):
+            with self.subTest(callsign=a.text()):
+                self.assertEqual(''.join(pieces(a)), a.text())
+                self.assertEqual(len(pieces(a)), build.callsign(a.text()).count('<wbr>') + 1)
+
+    def test_a_callsign_without_an_account_has_its_seams_too(self):
+        chip = parse(build.guest_chips(['xX_ThunderPyramidTeleporter_Xx'])).find(cls='player-chip__name')
+        self.assertEqual(pieces(chip), ['xX_Thunder', 'Pyramid', 'Teleporter_Xx'])
+
+
 if __name__ == '__main__':
     unittest.main()
