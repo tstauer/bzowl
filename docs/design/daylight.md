@@ -73,6 +73,13 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   everything; **Atkinson Hyperlegible Mono** for compared numbers.
 - Self-hosted in `assets/fonts/` (SIL OFL 1.1), so the CSP needs no change.
 - The header navigation keeps a fixed 16 px so seven entries fit one row from `lg`.
+- Without the web font (blocked, or while it loads), Verdana stands in scaled to the
+  room Atkinson Hyperlegible Next takes ("Atkinson Hyperlegible Next Fallback":
+  `size-adjust` 86.8 % regular, 83.8 % bold, the web font's ascent and descent), so a
+  page keeps its line breaks and nothing grows out of its place. Plain Verdana follows
+  for where `local()` is refused, then the system font. The mono fallback stays
+  unscaled; it is narrower. Measure again with `design/_tools/fallback_metrics.mjs`
+  when the font changes.
 
 ## Mobile
 
@@ -84,6 +91,8 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - Below `lg` a bottom tab bar with icon and label; the active entry has a tangerine
   bar and bold label. At most five slots — the fifth ("Menu") opens the rest.
 - Buttons stand at the end of a form; no sticky action bar above the tab bar.
+- A form field fits its column, not its content (`min-width: 0`): a date field is no
+  wider than its card on a 320 px phone.
 
 ## Rank images
 

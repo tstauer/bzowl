@@ -1809,3 +1809,27 @@ unread). Two pages: `match-big-numbers` (a 45-minute match won 27:25, 1735 → 1
 | For the app | The header's inbox link (`templates/base.html.twig`, `site-header__inbox`) has no unread count yet; when it gets one: "99+" from 100, the label with the count. The tables need nothing. |
 | Checks | `design/_tools/test_pages.py` (99 and "99+" from 100 with the exact count in the name; the match page's scores, ratings, length, and badge; the table's first and last rating with their rank images), `design/_tools/test_match.mjs` (at 320, 375, and 1280 px no name runs into its score, each rating on one line inside its row, the badge holds "99+"), `design/_tools/test_teams.mjs` (every rating in view, no sideways scroll). The browser checks passed at once: they guard what already fits. |
 | Agreed | By the user on 2026-11-05. |
+
+## Web fonts blocked (2026-11-05)
+
+Agreed with the user point by point: the state "Web fonts blocked" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Missing assets" group.
+The proposal keeps the same fallbacks as Daylight (Verdana, then the system font; Menlo for
+numbers) and adds a picture of the home page without them. Checked with real Verdana and
+Menlo from a Mac on all 69 pages at 320, 375, and 1280 px: Verdana is 17 % wider than Atkinson
+Hyperlegible Next (bold 20 %), phone pages grew by up to 565 px, and the date field on
+`match-create` ran 8 px out of its card at 320 px. The test browser has no Verdana; its
+fallback is a narrower CJK font, so a picture taken there would have shown none of this.
+
+| Point | Decision |
+|---|---|
+| Fallback | Verdana scaled to the room the web font takes, as common for fallbacks that should not move the page ([Chrome](https://developer.chrome.com/blog/framework-tools-font-fallback), [Shopify](https://shopify.dev/docs/storefronts/themes/best-practices/performance/reduce-cls-font-swapping)): four faces "Atkinson Hyperlegible Next Fallback" from `local()` Verdana, regular `size-adjust` 86.8 %, bold 83.8 %, with the web font's ascent (0.98) and descent (0.32) and no line gap. The user chose this over a test or a picture alone. With it, no page runs over and phone pages stay within −157 to +89 px of the web font's height; the same fallback shows while the font loads, so text jumps less. |
+| Stack | "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", Verdana, system-ui, sans-serif. Plain Verdana stays behind the scaled one for where `local()` is refused (frontend and Symfony reviewers). The mono stack stays: Menlo is 5 % narrower than Atkinson Hyperlegible Mono. |
+| Measured | `design/_tools/fallback_metrics.mjs`: width of all text in the body font on every page, in Atkinson and in Verdana, per weight class (128,000 regular and 30,000 bold characters); line metrics from the browser. Verdana may not be committed, so it runs with Verdana copied into `var/fonts/`. Measure again when the font changes. |
+| Date field | The user chose to fix it here: a field fits its column, not its content (`min-width: 0` on `.input, .select`). Even with the web font, the date field at 320 px took 19 of its card's 20 px padding. The page check did not see it, as it only compares the page with the window. |
+| Legibility | The scaled Verdana's x-height is 5 % below the web font's (bold 8 %); Verdana's open shapes and distinct I/l/1 make up for it (designer). Browser zoom and text size still apply. |
+| Normal view | With the web font, only `match-create` at 320 px looks different (the date field); the other pages are pixel for pixel the same, with Verdana and Menlo installed. |
+| For the app | `assets/styles/themes/_daylight.scss`: the four faces after the Atkinson faces, and the stack in `--font-family`; the themes that use Verdana itself stay as they are. `assets/styles/components/_forms.scss`: `min-width: 0` on `.form-input`, `.form-select`, `.form-textarea`, `.form-multiselect` (the match form's date and time). CSP, Sass, and AssetMapper need nothing: `local()` loads no file. |
+| Later | Check on an iPhone: Safari takes `size-adjust` but, as far as known, not the line metrics, and Lockdown Mode keeps the fallback for good. The smallest bold labels (tab bar, 12 px) are below the 14 px floor already; a point of its own. Devices without Verdana (Android, many Linux desktops) keep their system font unscaled. |
+| Checks | `design/_tools/test_pages.py` (the four faces, their size and line metrics, the stack, the mono stack unchanged), `design/_tools/test_fonts.mjs` (the faces reach the browser with every value; the stack as computed), `design/_tools/test_forms.mjs` (at 320 and 375 px no form field reaches into its card's padding). All three were red first. |
+| Agreed | By the user on 2026-11-05. |

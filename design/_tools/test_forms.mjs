@@ -1,0 +1,74 @@
+// Form fields stay inside their card on a phone: no field reaches into the
+// card's padding or past its edge, whatever its content wants (the date field
+// at 320 px did, 2026-11-05). Build the reference first, then:
+//
+//   docker compose exec -T playwright node --test design/_tools/test_forms.mjs
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, readdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from '@playwright/test';
+
+const root = new URL('..', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+let server;
+let browser;
+const port = 8176;
+
+before(async () => {
+    server = createServer(async (req, res) => {
+        const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+        try {
+            const body = await readFile(join(root, path));
+            res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
+            res.end(body);
+        } catch {
+            res.writeHead(404).end();
+        }
+    });
+    await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+    browser = await chromium.launch();
+});
+
+after(async () => {
+    await browser.close();
+    server.close();
+});
+
+// Each field's right edge against the content edge of the nearest box that
+// draws itself (a border or a background): its card.
+const pastTheCard = () => {
+    const out = [];
+    for (const field of document.querySelectorAll('input:not([type=hidden]), select, textarea')) {
+        const r = field.getBoundingClientRect();
+        if (!r.width) continue;
+        let card = field.parentElement;
+        for (; card && card !== document.body; card = card.parentElement) {
+            const cs = getComputedStyle(card);
+            if (cs.borderRightWidth !== '0px' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)') break;
+        }
+        if (!card || card === document.body) continue;
+        const cs = getComputedStyle(card);
+        const edge = card.getBoundingClientRect().right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+        if (r.right > edge + 0.5) out.push(`${field.name || field.id || field.type} +${Math.round(r.right - edge)} px`);
+    }
+    return out;
+};
+
+const pages = (await readdir(join(root, 'daylight/pages'))).filter((f) => f.endsWith('.html') && !f.startsWith('mockup-'));
+
+for (const width of [320, 375]) {
+    test(`at ${width} px every form field stays inside its card`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        const bad = [];
+        for (const file of pages) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}`, { waitUntil: 'load' });
+            await page.evaluate(() => document.fonts.ready);
+            for (const field of await page.evaluate(pastTheCard)) bad.push(`${file}: ${field}`);
+        }
+        assert.deepEqual(bad, []);
+        await page.close();
+    });
+}

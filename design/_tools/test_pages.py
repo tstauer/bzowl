@@ -4183,5 +4183,64 @@ class TeamLedgerChoiceTest(unittest.TestCase):
         self.assertIsNone(fold.find('nav'))
 
 
+
+class FontFallbackTest(unittest.TestCase):
+    """Without the web font, Verdana stands in scaled to the room Atkinson
+    Hyperlegible Next takes, so nothing grows or runs over (the user,
+    2026-11-05). Plain Verdana stays behind it for where local() is refused."""
+
+    FAMILY = 'Atkinson Hyperlegible Next Fallback'
+    # style, weights, local() names, size-adjust
+    FACES = [
+        ('normal', '200 549', ['Verdana'], 86.8),
+        ('normal', '550 800', ['Verdana Bold', 'Verdana-Bold'], 83.8),
+        ('italic', '200 549', ['Verdana Italic', 'Verdana-Italic'], 86.8),
+        ('italic', '550 800', ['Verdana Bold Italic', 'Verdana-BoldItalic'], 83.8),
+    ]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+
+    def faces(self) -> list[dict[str, str]]:
+        out = []
+        for body in re.findall(r'@font-face\s*\{([^}]*)\}', self.css):
+            rules = dict((k.strip(), v.strip()) for k, v in
+                         (d.split(':', 1) for d in body.split(';') if ':' in d))
+            if rules.get('font-family', '').strip('"') == self.FAMILY:
+                out.append(rules)
+        return out
+
+    @staticmethod
+    def percent(value: str) -> float:
+        return float(value.rstrip('%'))
+
+    def test_four_faces_from_the_installed_verdana(self):
+        got = [(f['font-style'], f['font-weight'], re.findall(r'local\("([^"]+)"\)', f['src']),
+                self.percent(f['size-adjust'])) for f in self.faces()]
+        self.assertEqual(got, self.FACES)
+
+    def test_line_metrics_are_the_web_font_s(self):
+        """Atkinson Hyperlegible Next: ascent 0.98, descent 0.32, no line gap.
+        An override counts after size-adjust, so it is divided by it."""
+        for f in self.faces():
+            scale = self.percent(f['size-adjust']) / 100
+            with self.subTest(weight=f['font-weight'], style=f['font-style']):
+                self.assertAlmostEqual(self.percent(f['ascent-override']) * scale, 98, delta=0.1)
+                self.assertAlmostEqual(self.percent(f['descent-override']) * scale, 32, delta=0.1)
+                self.assertEqual(f['line-gap-override'], '0%')
+
+    def test_the_stack(self):
+        stack = re.search(r'--font-body:\s*([^;]+);', self.css).group(1)
+        self.assertEqual(stack, '"Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", '
+                                'Verdana, system-ui, sans-serif')
+
+    def test_the_mono_stack_stays(self):
+        """Menlo and the system monospace are narrower than Atkinson
+        Hyperlegible Mono; they need no scaling."""
+        stack = re.search(r'--font-mono:\s*([^;]+);', self.css).group(1)
+        self.assertEqual(stack, '"Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace')
+
+
 if __name__ == '__main__':
     unittest.main()

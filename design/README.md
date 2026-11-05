@@ -32,6 +32,9 @@ design/
     test_players.mjs  browser check of the player list (Playwright container)
     test_match.mjs  browser check of the match page (Playwright container)
     test_rating_line.mjs  browser check of the rating line's labels (Playwright container)
+    test_fonts.mjs  browser check of the scaled Verdana fallback (Playwright container)
+    test_forms.mjs  browser check: form fields stay inside their cards (Playwright container)
+    fallback_metrics.mjs  measures the Verdana fallback; needs Verdana in var/fonts/ (see the file)
     icons/       Lucide icons (the same library as in the app)
     demo/        pictures players uploaded, drawn for the demo
   daylight/
@@ -79,6 +82,14 @@ docker compose exec -T playwright node --test design/_tools/test_match.mjs
 
 ```bash
 docker compose exec -T playwright node --test design/_tools/test_rating_line.mjs
+```
+
+```bash
+docker compose exec -T playwright node --test design/_tools/test_fonts.mjs
+```
+
+```bash
+docker compose exec -T playwright node --test design/_tools/test_forms.mjs
 ```
 
 Then open `design/daylight/index.html` in a browser; the renders are in

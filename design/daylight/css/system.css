@@ -22,6 +22,24 @@
     src: url("../fonts/atkinson-hyperlegible-mono-latin-ext-wght-normal.woff2") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
+/* Without the web font (blocked, or while it loads), Verdana stands in scaled
+ * to the room Atkinson Hyperlegible Next takes, with its line metrics: plain
+ * Verdana is 17 % wider (bold 20 %) and pushed fields out of their cards.
+ * Measured on the text of every reference page with
+ * design/_tools/fallback_metrics.mjs; measure again when the font changes. */
+@font-face { font-family: "Atkinson Hyperlegible Next Fallback"; font-style: normal; font-weight: 200 549;
+    src: local("Verdana");
+    size-adjust: 86.8%; ascent-override: 112.9%; descent-override: 36.9%; line-gap-override: 0%; }
+@font-face { font-family: "Atkinson Hyperlegible Next Fallback"; font-style: normal; font-weight: 550 800;
+    src: local("Verdana Bold"), local("Verdana-Bold");
+    size-adjust: 83.8%; ascent-override: 116.9%; descent-override: 38.2%; line-gap-override: 0%; }
+@font-face { font-family: "Atkinson Hyperlegible Next Fallback"; font-style: italic; font-weight: 200 549;
+    src: local("Verdana Italic"), local("Verdana-Italic");
+    size-adjust: 86.8%; ascent-override: 112.9%; descent-override: 36.9%; line-gap-override: 0%; }
+@font-face { font-family: "Atkinson Hyperlegible Next Fallback"; font-style: italic; font-weight: 550 800;
+    src: local("Verdana Bold Italic"), local("Verdana-BoldItalic");
+    size-adjust: 83.8%; ascent-override: 116.9%; descent-override: 38.2%; line-gap-override: 0%; }
+
 :root[data-theme="daylight"] {
     --c-blue: #2d3ec9;
     --c-blue-deep: #1f2c99;
@@ -59,7 +77,7 @@
 
     --team-red: #d7263d; --team-green: #1f9d55; --team-blue: #2d6be4; --team-purple: #8b3fd1; --team-rogue: #f2c200;
 
-    --font-body: "Atkinson Hyperlegible Next", Verdana, system-ui, sans-serif;
+    --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", Verdana, system-ui, sans-serif;
     --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
     --text-sm: 0.9375rem;
     --text-base: 1.0625rem;
