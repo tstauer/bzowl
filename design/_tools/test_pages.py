@@ -4492,7 +4492,14 @@ class InvitationsCaptainTest(InvitationsMemberTest):
                          'You are the captain of Treutel-Olson. To accept an invitation, '
                          'hand the captaincy to another member, then leave the team.')
         link = self.notice().find('a')
-        self.assertEqual((link.text(), link.attrs['href']), ('hand the captaincy to another member', 'team-edit.html#captain'))
+        self.assertEqual((link.text(), link.attrs['href']), ('hand the captaincy to another member', 'team-edit.html#captain-field'))
+
+    def test_the_link_lands_on_the_whole_captain_field(self):
+        # The label shows above the list, not cut off above the viewport (the frontend review; the user, 2026-11-06).
+        field = by_id(load('team-edit'), 'captain-field')
+        self.assertIn('field', field.classes)
+        self.assertEqual(field.find('label').text(), 'Captain')
+        self.assertIsNotNone(by_id(field, 'captain'))
 
     def test_a_captain_who_may_not_edit_the_team_asks_an_admin(self):
         # Made captain on reactivation without the right to edit: no link that ends on "no access" (the user, 2026-11-06).

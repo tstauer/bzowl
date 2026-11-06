@@ -1643,7 +1643,7 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
     <div class="field{" has-error" if error else ""}"><label class="field__label" for="name">Name</label>
       <input class="input" id="name" maxlength="50" required value="{e(name)}"{' aria-invalid="true" aria-describedby="name-error name-hint"' if error else ' aria-describedby="name-hint"'}>{name_error}
       <p class="field__hint" id="name-hint">Up to 50 characters. It appears in the table and in every result.</p></div>
-    <div class="field"><label class="field__label" for="captain">Captain</label>
+    <div class="field" id="captain-field"><label class="field__label" for="captain">Captain</label>
       <select class="select" id="captain" required aria-describedby="captain-hint">{owners}</select>
       <p class="field__hint" id="captain-hint">Only members can be captain. The previous captain stays on the team as a member; everyone involved gets a message.</p></div>
   </fieldset>
@@ -3102,7 +3102,7 @@ def invitations_notice(role: str, team: str, *, has_matches: bool = False, link_
     elif role == 'captain':
         admin = '' if link_allowed else ' Ask an admin to make another member captain.'
         text = (f'You are the captain of {team_name(team)}. To accept an invitation, '
-                f'{way("hand the captaincy to another member", "team-edit.html#captain")}, then leave the team.{admin}')
+                f'{way("hand the captaincy to another member", "team-edit.html#captain-field")}, then leave the team.{admin}')
     else:
         verb, href = ('deactivate', 'team-deactivate.html') if has_matches else ('delete', '#delete')
         admin = '' if link_allowed else f' Ask an admin to {verb} the team.'
