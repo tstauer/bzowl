@@ -4586,6 +4586,11 @@ class SmallButtonTest(unittest.TestCase):
         self.assertRegex(css, r'(?m)^\.invitee__team \{ display: none;')
         self.assertRegex(css, r'@media \(min-width: 48em\) \{[^}]*\.invitee__team \{ display: block;')
 
+    def test_accept_and_decline_keep_a_finger_apart(self):
+        # 0.5rem was easy to miss with a thumb (the designer; the user, 2026-11-06).
+        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+        self.assertRegex(css, r'(?m)^\.invitation-actions \{[^}]*gap: 0\.75rem;')
+
     def test_small_buttons_are_at_least_44_px_high(self):
         css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
         rule = re.search(r'^\.btn--small \{([^}]*)\}', css, re.M).group(1)
