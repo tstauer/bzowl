@@ -2706,7 +2706,7 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
   <ol class="thread__list">{thread}</ol>
 </section>''' if m['thread'] else ''
     body = f'''
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="messages.html">Messages</a></li><li><a href="messages.html">Inbox</a></li><li><span aria-current="page">{e(m["subject"])}</span></li></ol></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="messages.html">Messages</a></li><li><a href="messages.html">Inbox</a></li><li><span aria-current="page">Message</span></li></ol></nav>
 <article class="message">
   <header class="message__head">
     <h1 class="message__subject">{e(m["subject"])}</h1>

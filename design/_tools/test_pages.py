@@ -974,6 +974,19 @@ class PlayerInvitedTest(unittest.TestCase):
         self.assertIn('href="pages/player-invited.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class MessageBreadcrumbTest(unittest.TestCase):
+    """A message's trail ends in a short "Message", not the subject: the H1
+    right below says it, a long subject wrapped on phones and was read
+    twice (player panel; the user, 2026-11-06, for messages only)."""
+
+    def test_the_trail_ends_in_message(self):
+        for name in ('message', 'message-invitation-ended'):
+            with self.subTest(page=name):
+                trail = load(name).find('nav', 'breadcrumb')
+                self.assertEqual([li.text() for li in trail.find_all('li')], ['Messages', 'Inbox', 'Message'])
+                self.assertEqual(trail.find_all('li')[-1].find('span').attrs.get('aria-current'), 'page')
+
+
 class MessageInvitationEndedTest(unittest.TestCase):
     """The league's message when an invitation ends, here because blinkfast
     declined it (message-invitation-ended), as Løkke gets it: no person as

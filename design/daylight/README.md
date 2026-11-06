@@ -1893,3 +1893,16 @@ always possible.
 | For the app | The player page offers "Invite to Team" only for players without a team (`UserController::show`); the list shows Accept to everyone and Revoke in red; the team page's box and the sent table do not name the invited player's team; the list is linked from nowhere. The page that asks, the note, and the notice after sending are still to come (2026-10-29). |
 | Reviews | Independent designer, frontend, and Symfony reviews (2026-11-05): each "approve with changes". Taken over, each agreed on its own: the line of its own above; "Sent" and "Player" as headers; the subject and the "once they accept" sentence; Accept tangerine in every row, written down as an exception in `docs/design/daylight.md`. Then drawn: the phone layout, 44 px buttons, the Captain anchor, `aria-describedby`, and the empty list. |
 | Agreed | Each point by the user on 2026-10-31 and 2026-11-05/06; the pages wait for the reviewers' second look and the user's approval. |
+
+## Message trail ends in "Message" (2026-11-06)
+
+From the designer's second invitations review: on `message-invitation-ended` the trail ended
+in the whole subject, wrapped over two lines at 320 px right above an H1 with the same text,
+and a screen reader read it twice.
+
+| Point | Decision |
+|---|---|
+| Message pages | `message`, `message-invitation-ended`: "Messages / Inbox / Message", the last crumb unlinked with `aria-current="page"` (the user, 2026-11-06). |
+| Checked | A player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player): all for "Message". Common practice is split: [GOV.UK](https://design-system.service.gov.uk/components/breadcrumbs/) and [Carbon](https://carbondesignsystem.com/components/breadcrumb/usage/) end at the parent; [NN/g](https://www.nngroup.com/articles/breadcrumbs/), [USWDS](https://designsystem.digital.gov/components/breadcrumb/) and [Atlassian](https://atlassian.design/components/breadcrumbs/usage) show the current page; all avoid wrapping on phones. |
+| Not taken | Ending every trail at the parent: a rule for every detail page, its own decision. An ellipsis: reads as hidden content. |
+| Open | The reply page still links the whole subject as a crumb; "Messages" and "Inbox" both lead to `messages.html`. |
