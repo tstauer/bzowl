@@ -1919,4 +1919,5 @@ turns odd. Asked: how to show that a name stands there.
 | Left as they are | Table cells and a row's muted line (the row's name is its link); headings, subjects and the notice title on `player-invited`. |
 | Checked | A player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player) and common practice agree on links. Bold is silent for screen readers ([TPGi](https://www.tpgi.com/screen-readers-support-for-text-level-html-semantics/), [WCAG H49](https://www.w3.org/WAI/WCAG22/Techniques/html/H49)) and tiring in lists of names ([player feedback](https://support.discord.com/hc/nl/community/posts/360057402292-Please-Remove-Bolded-Usernames)); quotes read as irony ([style guide](https://www.socialsecurity.gov.scot/guidance-resources/resources/style-guide/punctuation-and-formatting)). |
 | Not taken | Bold, chips, quotes. |
-| Open | Headings and subjects ("Invite player to Leffler-Stark?"): the next question. The rest of the site: its own task. |
+| Headings and subjects | The name stays in the sentence ("Invite player to Leffler-Stark?"), no label: the running text right below links it, and a label reads like a form (the user, 2026-11-06). |
+| Open | The rest of the site: its own task. |
