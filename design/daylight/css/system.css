@@ -690,6 +690,16 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .team-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
 .person__name { font-weight: 700; }
 .person__also { font-size: var(--text-sm); color: var(--c-muted); }
+/* Team invitations (route app_team_invitation_list): the website's table; one
+   notice above it says why a player on a team has no Accept (2026-10-31). */
+.invitations-section + .invitations-section { margin-block-start: 2rem; }
+.invitations-section > .alert { margin-block-end: 1rem; }
+/* No cell wraps: a date over five lines, or "Leffler-/Stark", is harder to
+   read than a table that scrolls in its own frame (see Wide tables). */
+.invitations-table th, .invitations-table td { white-space: nowrap; }
+.invitation-actions { display: flex; gap: 0.5rem; }
+.invitation-actions form { margin: 0; }
+.invitee__team { display: block; font-size: var(--text-sm); color: var(--c-muted); }
 /* Members under Edit: removing lives here only (the user, 2026-10-28). */
 .members__note { margin: 0 0 0.5rem; font-size: var(--text-sm); color: var(--c-muted); }
 .members .person + .person { border-block-start: 1px solid var(--c-line); }

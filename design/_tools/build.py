@@ -1361,6 +1361,18 @@ def opponents_block(team: str | None = None, matches: list[dict] | None = None) 
 </section>'''
 
 
+def player_team(name: str) -> str | None:
+    """The team a player of the demo is on, as the player list shows it."""
+    return next((p[1] for p in d.PLAYERS if p[0] == name), None)
+
+
+def on_team(player: str) -> str:
+    """"on Leffler-Stark" on a line of its own under the invited player's
+    name when they are on a team; nothing for a player without one."""
+    team = player_team(player)
+    return f'<span class="person__also">on {team_name(team)}</span>' if team else ''
+
+
 def invitations_block(revoke: bool = False, invitations: list | None = None, team: str | None = None,
                       can_invite: bool = True, failed: bool = False) -> str:
     """The pending invitations (_invitations.html.twig): who, invited by whom
@@ -1368,7 +1380,8 @@ def invitations_block(revoke: bool = False, invitations: list | None = None, tea
     none, a sentence says so and, to those who may invite, where to do it
     (all nine players and admins chose so; the user, 2026-10-28). Failed:
     the heading stays and the quiet line of the other failed parts stands in
-    the panel (the user, 2026-10-29)."""
+    the panel (the user, 2026-10-29). Anyone may be invited, so a player on
+    another team has that team first in the line (the user, 2026-10-31)."""
     invitations = d.TEAM_INVITATIONS if invitations is None else invitations
     if failed:
         return '''<section aria-labelledby="team-invitations-title">
@@ -1376,7 +1389,7 @@ def invitations_block(revoke: bool = False, invitations: list | None = None, tea
     <div class="team-panel"><p class="failed-line">Could not load the invitations. <button class="btn btn--secondary btn--small" type="button">Try again</button></p></div>
   </section>'''
     if not invitations:
-        way = (' To invite a player without a team, open their page under <a href="players.html">Players</a>'
+        way = (' To invite a player, open their page under <a href="players.html">Players</a>'
                ' and choose “Invite to team”.') if can_invite else ''
         return f'''<section aria-labelledby="team-invitations-title">
     <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
@@ -1387,7 +1400,7 @@ def invitations_block(revoke: bool = False, invitations: list | None = None, tea
                 f'aria-label="Revoke the invitation to {e(player)}">Revoke</button></form>') if revoke else ''
     items = ''.join(f'''<li class="person invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
   <span class="person__name"><a href="#u">{e(player)}</a></span>
-  <span class="person__also">invited by {e(inviter)} {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
+  {on_team(player)}<span class="person__also">invited by <span class="nobr">{e(inviter)}</span> {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
 </li>''' for player, inviter, sent, expires in invitations)
     return f'''<section aria-labelledby="team-invitations-title">
     <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
@@ -1821,6 +1834,9 @@ PLAYER_VIEWERS = {
     'admin': {'persona': 'admin', 'you': False, 'admin': True,
               'actions': [('primary', 'Edit', 'player-edit-admin.html'), ('secondary', 'Send message', 'message-compose.html'),
                           ('danger', 'Delete', '#delete')]},
+    # The captain of the player's own team: no page of its own, only checked.
+    'teammate': {'persona': 'candido.herzog', 'you': False, 'admin': False,
+                 'actions': [('primary', 'Send message', 'message-compose.html')]},
 }
 
 
@@ -1835,12 +1851,16 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
     2026-10-28). Løkke, in a team, may invite a player without one: "Invite
     to team" after "Send message", to a page that asks first (2026-10-29).
     With invited (a team), back after sending: a notice as after removing a
-    member, and no second invitation while this one is open."""
+    member, and no second invitation while this one is open. Anyone may be
+    invited, also a player on another team, but not by a teammate (the user,
+    2026-10-31)."""
     v = PLAYER_VIEWERS[viewer]
     pl = d.PLAYER_PAGE if player is None else player
     name, code, team = pl['name'], pl['country'], pl['team']
-    invite = ([('secondary', 'Invite to team', 'player-invite.html')]
-              if team is None and viewer == 'other' and not invited else [])
+    own_team = player_team(v['persona'])
+    may_invite = viewer in ('other', 'teammate') and own_team is not None and own_team != team and not invited
+    invite = ([('secondary', 'Invite to team', 'player-invite.html' if team is None else 'player-invite-on-team.html')]
+              if may_invite else [])
     notice = ''
     if invited:
         expires = parse_iso(d.NOW_ISO) + timedelta(days=d.INVITATION_DAYS)
@@ -1912,27 +1932,33 @@ def page_player_invited(s):
     return page_player(s, filename='player-invited.html', player=d.PLAYER_NEW, invited='Leffler-Stark')
 
 
-def page_player_invite(s):
+def page_player_invite(s, *, filename: str = 'player-invite.html', pl: dict | None = None,
+                       back: str = 'player-new.html'):
     """The page that asks before an invitation goes out, as removing a member
     does: Løkke (Leffler-Stark) invites blinkfast. The lines as the nine
     players and admins changed them, and an optional note in plain text that
-    goes with the private message, so no preview (the user, 2026-10-29)."""
-    player = d.PLAYER_NEW['name']
+    goes with the private message, so no preview (the user, 2026-10-29).
+    Joining another team no longer ends the invitation; a player on a team
+    can accept only after leaving it, one line for members and captains
+    alike (the user, 2026-10-31)."""
+    pl = d.PLAYER_NEW if pl is None else pl
+    player, on = pl['name'], pl['team']
     viewer = 'Løkke'
     team = next(p[1] for p in d.PLAYERS if p[0] == viewer)
     expires = parse_iso(d.NOW_ISO) + timedelta(days=d.INVITATION_DAYS)
     until = f'<time datetime="{expires.date().isoformat()}">{expires:%a} {expires.day} {expires:%b}</time>'
     body = f'''
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><a href="player-new.html">{e(player)}</a></li><li><span aria-current="page">Invite</span></li></ol></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><a href="{back}">{e(player)}</a></li><li><span aria-current="page">Invite</span></li></ol></nav>
 <header class="page-head"><h1 class="page-head__title">Invite {e(player)} to {team_name(team)}?</h1></header>
 <div class="deactivate">
 <section class="widget confirm" aria-labelledby="what">
   <h2 class="widget__title" id="what">What happens</h2>
   <ul class="confirm__list">
     <li>{e(player)} gets a private message from you and can accept or decline.</li>
-    <li>If {e(player)} accepts, they join {team_name(team)} right away.</li>
+    <li>{f"{e(player)} is on {team_name(on)} and can accept only after leaving it; once they accept, they join {team_name(team)} right away."
+         if on else f"If {e(player)} accepts, they join {team_name(team)} right away."}</li>
     <li>The invitation expires after {d.INVITATION_DAYS} days, on {until}.</li>
-    <li>Until {e(player)} answers, joins another team, or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.</li>
+    <li>Until {e(player)} answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.</li>
   </ul>
   <form action="#" method="post">
     <div class="field"><label class="field__label" for="note">Note to {e(player)} <span class="field__optional">optional</span></label>
@@ -1940,12 +1966,17 @@ def page_player_invite(s):
       <p class="field__hint" id="note-hint">Sent with the invitation, for example when your team plays. Up to 500 characters.</p></div>
     <div class="form-actions">
       <button class="btn btn--primary" type="submit">Send invitation</button>
-      <a class="btn btn--quiet" href="player-new.html">Cancel</a>
+      <a class="btn btn--quiet" href="{back}">Cancel</a>
     </div>
   </form>
 </section>
 </div>'''
-    return page(s, 'player-invite.html', f'Invite {player}', body, active='players', persona=viewer)
+    return page(s, filename, f'Invite {player}', body, active='players', persona=viewer)
+
+
+def page_player_invite_on_team(s):
+    """Løkke invites player, who is on Treutel-Olson (the user, 2026-10-31)."""
+    return page_player_invite(s, filename='player-invite-on-team.html', pl=d.PLAYER_PAGE, back='player.html')
 
 
 def page_player_self(s):
@@ -2694,12 +2725,14 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
 
 
 def page_message_invitation_ended(s):
-    """The league tells Løkke that blinkfast joined another team, so the
-    invitation ended. Declined and expired invitations get the same kind of
-    message; the captain gets one too when someone else invited."""
-    m = {'league': True, 'subject': 'Your invitation to blinkfast has ended', 'from': d.LEAGUE,
+    """The league tells Løkke that blinkfast declined the invitation. Expired
+    invitations get the same kind of message ("Your invitation to blinkfast
+    expired"); the captain gets one too when someone else invited. The
+    subject says what happened (the user, 2026-11-05). Joining another team
+    ends no invitation since anyone may be invited (the user, 2026-10-31)."""
+    m = {'league': True, 'subject': 'blinkfast declined your invitation to Leffler-Stark', 'from': d.LEAGUE,
          'to_users': ['Løkke'], 'to_teams': [], 'sent': 'Sun, 27 Sep 2026, 20:00 UTC', 'thread': [],
-         'body': ['<a href="player-new.html">blinkfast</a> joined Treutel-Olson, so your invitation to Leffler-Stark has ended.']}
+         'body': ['<a href="player-new.html">blinkfast</a> declined your invitation to Leffler-Stark.']}
     return page_message(s, filename='message-invitation-ended.html', m=m, persona='Løkke')
 
 
@@ -3054,9 +3087,105 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invited, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+def invitations_notice(role: str, team: str, *, has_matches: bool = False) -> str:
+    """Why a player on a team sees no Accept, and the way out, once above the
+    table (the user, 2026-10-31). role: 'member' leaves; 'captain' hands
+    the captaincy over first; 'alone' cannot, so deletes the team, or
+    deactivates it once it has matches, as the team page's head decides."""
+    if role == 'member':
+        text = f'You are on {team_name(team)}. To accept an invitation, <a href="#leave">leave the team</a> first.'
+    elif role == 'captain':
+        text = (f'You are the captain of {team_name(team)}. To accept an invitation, '
+                '<a href="team-edit.html">hand the captaincy to another member</a>, then leave the team.')
+    else:
+        way = ('<a href="team-deactivate.html">deactivate the team</a>' if has_matches
+               else '<a href="#delete">delete the team</a>')
+        text = f'You are the only member of {team_name(team)}. To accept an invitation, {way} first.'
+    return (f'<div class="alert alert--info">{icon("info", "alert__icon")}'
+            f'<div class="alert__body"><p>{text}</p></div></div>')
+
+
+def page_invitations(s, *, filename: str = 'invitations.html', persona: str = 'blinkfast',
+                     role: str | None = None, team: str | None = None, sent: bool = False):
+    """The invited player's own list (route app_team_invitation_list), the
+    website's table as it is (the user, 2026-10-31): received invitations,
+    newest first, and for a captain the team's sent ones. Without a team
+    every row has Accept and Decline. On a team one notice above the table
+    says why there is no Accept and what to do; the rows keep Decline, and
+    there is no disabled Accept (on phones the Actions column is off screen,
+    and the reason is the same for every row). A sent invitation names the
+    team of a player who is on one."""
+    def form(kind: str, label: str, target: str, cls: str) -> str:
+        return (f'<form method="post" action="#{kind.lower()}"><button type="submit" class="btn btn--{cls} btn--small" '
+                f'aria-label="{label} the invitation to {e(target)}">{label}</button></form>')
+
+    rows = ''
+    for name, inviter, when_sent, expires in d.RECEIVED_INVITATIONS[persona]:
+        href = 'team.html' if name == d.YOUR_TEAM['team'] else '#team'
+        buttons = ('' if role else form('Accept', 'Accept', name, 'primary')) + form('Decline', 'Decline', name, 'secondary')
+        rows += f'''<tr>
+  <td><a href="{href}">{e(name)}</a></td><td><a href="#u">{e(inviter)}</a></td>
+  <td>{when(when_sent)}</td><td>{when(expires)}</td>
+  <td><div class="invitation-actions">{buttons}</div></td>
+</tr>'''
+    notice = invitations_notice(role, team, has_matches=d.SOLO_TEAM['has_matches']) if role else ''
+    sent_block = ''
+    if sent:
+        sent_rows = ''
+        for player, _, when_sent, expires in d.TEAM_INVITATIONS:
+            href = 'player-new.html' if player == d.PLAYER_NEW['name'] else '#u'
+            on = player_team(player)
+            note = f'<span class="invitee__team">on {team_name(on)}</span>' if on else ''
+            sent_rows += f'''<tr>
+  <td><a href="{href}">{e(player)}</a>{note}</td>
+  <td>{when(when_sent)}</td><td>{when(expires)}</td>
+  <td>{form('Revoke', 'Revoke', player, 'secondary')}</td>
+</tr>'''
+        sent_block = f'''
+<section class="invitations-section" aria-labelledby="sent-title">
+  <header class="section-head"><h2 class="section-head__title" id="sent-title">Sent invitations (your team)</h2></header>
+  <div class="table-wrap">
+  <table class="data-table invitations-table">
+    <caption class="visually-hidden">Invitations your team sent, newest first</caption>
+    <thead><tr><th scope="col">Player</th><th scope="col">Sent</th><th scope="col">Expires</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{sent_rows}</tbody>
+  </table>
+  </div>
+</section>'''
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">Invitations</span></li></ol></nav>
+{page_head("Team invitations")}
+<section class="invitations-section" aria-labelledby="received-title">
+  <header class="section-head"><h2 class="section-head__title" id="received-title">Received invitations</h2></header>
+  {notice}
+  <div class="table-wrap">
+  <table class="data-table invitations-table">
+    <caption class="visually-hidden">Invitations to join a team, newest first</caption>
+    <thead><tr><th scope="col">Team</th><th scope="col">Invited by</th><th scope="col">Sent</th><th scope="col">Expires</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table>
+  </div>
+</section>{sent_block}'''
+    return page(s, filename, 'Team invitations', body, active='teams', persona=persona)
+
+
+def page_invitations_member(s):
+    return page_invitations(s, filename='invitations-member.html', persona='player', role='member', team=d.YOUR_TEAM['team'])
+
+
+def page_invitations_captain(s):
+    return page_invitations(s, filename='invitations-captain.html', persona=d.TEAM_PAGE['captain'], role='captain',
+                            team=d.YOUR_TEAM['team'], sent=True)
+
+
+def page_invitations_alone(s):
+    return page_invitations(s, filename='invitations-alone.html', persona=d.SOLO_TEAM['captain'], role='alone',
+                            team=d.SOLO_TEAM['team'])
+
+
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_invitations, page_invitations_member, page_invitations_captain, page_invitations_alone, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations of a player without a team (Accept, Decline)', 'invitations-member': 'Team invitations of a team member: leave first, Decline only', 'invitations-captain': 'Team invitations of a captain: hand over first; the team\'s sent invitations', 'invitations-alone': 'Team invitations of a captain alone on the team: delete it first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',
