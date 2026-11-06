@@ -3087,24 +3087,26 @@ def page_matches(s):
     return page(s, 'matches.html', 'Matches', body, active='matches')
 
 
-def invitations_notice(role: str, team: str, *, has_matches: bool = False, can_edit: bool = True) -> str:
+def invitations_notice(role: str, team: str, *, has_matches: bool = False, link_allowed: bool = True) -> str:
     """Why a player on a team sees no Accept, and the way out, once above the
     table (the user, 2026-10-31). role: 'member' leaves; 'captain' hands
     the captaincy over first; 'alone' cannot, so deletes the team, or
     deactivates it once it has matches, as the team page's head decides.
-    A captain who may not edit the team gets no link that ends on "no
+    A captain who may not take that way gets no link that ends on "no
     access", and asks an admin instead (the user, 2026-11-06)."""
+    def way(text: str, href: str) -> str:
+        return f'<a href="{href}">{text}</a>' if link_allowed else text
+
     if role == 'member':
-        text = f'You are on {team_name(team)}. To accept an invitation, <a href="#leave">leave the team</a> first.'
+        text = f'You are on {team_name(team)}. To accept an invitation, {way("leave the team", "#leave")} first.'
     elif role == 'captain':
-        way = ('<a href="team-edit.html#captain">hand the captaincy to another member</a>' if can_edit
-               else 'hand the captaincy to another member')
-        admin = '' if can_edit else ' Ask an admin to make another member captain.'
-        text = f'You are the captain of {team_name(team)}. To accept an invitation, {way}, then leave the team.{admin}'
+        admin = '' if link_allowed else ' Ask an admin to make another member captain.'
+        text = (f'You are the captain of {team_name(team)}. To accept an invitation, '
+                f'{way("hand the captaincy to another member", "team-edit.html#captain")}, then leave the team.{admin}')
     else:
-        way = ('<a href="team-deactivate.html">deactivate the team</a>' if has_matches
-               else '<a href="#delete">delete the team</a>')
-        text = f'You are the only member of {team_name(team)}. To accept an invitation, {way} first.'
+        verb, href = ('deactivate', 'team-deactivate.html') if has_matches else ('delete', '#delete')
+        admin = '' if link_allowed else f' Ask an admin to {verb} the team.'
+        text = f'You are the only member of {team_name(team)}. To accept an invitation, {way(f"{verb} the team", href)} first.{admin}'
     return (f'<div class="alert alert--info">{icon("info", "alert__icon")}'
             f'<div class="alert__body"><p id="invitations-why">{text}</p></div></div>')
 

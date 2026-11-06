@@ -4496,7 +4496,7 @@ class InvitationsCaptainTest(InvitationsMemberTest):
 
     def test_a_captain_who_may_not_edit_the_team_asks_an_admin(self):
         # Made captain on reactivation without the right to edit: no link that ends on "no access" (the user, 2026-11-06).
-        notice = parse(build.invitations_notice('captain', 'Treutel-Olson', can_edit=False))
+        notice = parse(build.invitations_notice('captain', 'Treutel-Olson', link_allowed=False))
         self.assertEqual(notice.find('p').text(),
                          'You are the captain of Treutel-Olson. To accept an invitation, hand the captaincy to another '
                          'member, then leave the team. Ask an admin to make another member captain.')
@@ -4552,6 +4552,16 @@ class InvitationsAloneTest(InvitationsMemberTest):
         self.assertEqual(notice.find('p').text(),
                          'You are the only member of Quokka Squad. To accept an invitation, deactivate the team first.')
         self.assertEqual(notice.find('a').attrs['href'], 'team-deactivate.html')
+
+    def test_the_only_member_who_may_not_delete_asks_an_admin(self):
+        # No link that ends on "no access" (the Symfony review; the user, 2026-11-06).
+        for matches, way in ((False, 'delete'), (True, 'deactivate')):
+            with self.subTest(way=way):
+                notice = parse(build.invitations_notice('alone', 'Quokka Squad', has_matches=matches, link_allowed=False))
+                self.assertEqual(notice.find('p').text(),
+                                 f'You are the only member of Quokka Squad. To accept an invitation, {way} the team first. '
+                                 f'Ask an admin to {way} the team.')
+                self.assertIsNone(notice.find('a'))
 
     def test_the_header_shows_the_member(self):
         self.assertEqual(self.page().find(cls='account__name').text(), 'quokka')

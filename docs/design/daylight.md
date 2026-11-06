@@ -300,8 +300,8 @@ A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixe
   says why and links the way out: a member leaves the team; a captain hands the captaincy to
   another member first; the only member deletes the team, or deactivates it once it has
   matches. Decline stays in every row. The table points to the notice (`aria-describedby`).
-  A captain who may not edit the team gets the sentence without the link, plus "Ask an admin
-  to make another member captain."
+  A captain who may not take the way out gets the sentence without the link, plus "Ask an
+  admin to make another member captain." or "Ask an admin to delete (deactivate) the team."
 - With no invitation the list is the sentence "You have no pending team invitations." alone,
   never the notice.
 - Where a team sees its pending invitations, an invited player on another team has that team
