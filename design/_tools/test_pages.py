@@ -4351,6 +4351,7 @@ class InvitationsTest(unittest.TestCase):
     may accept each invitation."""
 
     page_name = 'invitations'
+    persona = 'blinkfast'
 
     def page(self) -> Node:
         return load(self.page_name)
@@ -4364,6 +4365,29 @@ class InvitationsTest(unittest.TestCase):
     def actions(self, row: Node) -> list[str]:
         return [b.text() for b in row.find_all('button')]
 
+    def team(self, row: Node) -> str:
+        return row.find('th').find('a').text()
+
+    def test_the_team_is_the_row_header(self):
+        for row in self.rows():
+            with self.subTest(team=self.team(row)):
+                self.assertEqual(row.find('th').attrs.get('scope'), 'row')
+
+    def test_phones_get_who_invited_and_the_expiry_under_the_team(self):
+        # The deactivated teams' pattern: three columns leave, Actions stays (the user, 2026-11-05).
+        row = self.rows()[0]
+        _, inviter, _, expires = build.d.RECEIVED_INVITATIONS[self.persona][0]
+        self.assertEqual(row.find('th').find(cls='row-meta').text(),
+                         f'invited by {inviter} · expires {parse(build.when(expires, "short")).text()}')
+        if self.page_name == 'invitations':
+            self.assertEqual(row.find('th').find(cls='row-meta').text(), 'invited by Løkke · expires 4 Oct')
+        self.assertEqual([('col-wide' in c.classes) for c in row.find_all('td')], [True, True, True, False])
+
+    def test_the_actions_stay_on_phones(self):
+        for row in self.rows():
+            with self.subTest(team=self.team(row)):
+                self.assertIsNotNone(row.find_all('td')[-1].find(cls='invitation-actions'))
+
     def test_title_and_breadcrumb(self):
         self.assertEqual(self.page().find('h1').text(), 'Team invitations')
         crumbs = self.page().find('nav', 'breadcrumb')
@@ -4376,14 +4400,15 @@ class InvitationsTest(unittest.TestCase):
         self.assertIsNotNone(self.received().find('table').find('caption'))
 
     def test_newest_first(self):
-        self.assertEqual([r.find('td').text() for r in self.rows()], ['Leffler-Stark', 'Treutel-Olson'])
+        self.assertEqual([self.team(r) for r in self.rows()], ['Leffler-Stark', 'Treutel-Olson'])
 
     def test_without_a_team_every_row_offers_accept_and_decline(self):
         for row in self.rows():
-            with self.subTest(team=row.find('td').text()):
+            with self.subTest(team=self.team(row)):
                 self.assertEqual(self.actions(row), ['Accept', 'Decline'])
         accept = self.rows()[0].find('button')
-        self.assertEqual(accept.attrs.get('aria-label'), 'Accept the invitation to Leffler-Stark')
+        # "from" the team; "to" read as if Accept went to the team (the frontend review).
+        self.assertEqual(accept.attrs.get('aria-label'), 'Accept the invitation from Leffler-Stark')
 
     def test_no_notice(self):
         self.assertIsNone(self.page().find('main').find(cls='alert'))
@@ -4401,12 +4426,13 @@ class InvitationsMemberTest(InvitationsTest):
     Decline, and no Accept, not even a disabled one (the user, 2026-10-31)."""
 
     page_name = 'invitations-member'
+    persona = 'player'
 
     def notice(self) -> Node:
         return self.received().find(cls='alert')
 
     def test_newest_first(self):
-        self.assertEqual([r.find('td').text() for r in self.rows()], ['Leffler-Stark', 'Corwin Ltd'])
+        self.assertEqual([self.team(r) for r in self.rows()], ['Leffler-Stark', 'Corwin Ltd'])
 
     def test_without_a_team_every_row_offers_accept_and_decline(self):
         self.skipTest('player is on a team')
@@ -4416,7 +4442,7 @@ class InvitationsMemberTest(InvitationsTest):
 
     def test_every_row_offers_decline_only(self):
         for row in self.rows():
-            with self.subTest(team=row.find('td').text()):
+            with self.subTest(team=self.team(row)):
                 self.assertEqual(self.actions(row), ['Decline'])
         self.assertNotIn('Accept', self.received().find('table').text())
 
@@ -4434,6 +4460,11 @@ class InvitationsMemberTest(InvitationsTest):
         link = self.notice().find('a')
         self.assertEqual((link.text(), link.attrs['href']), ('leave the team', '#leave'))
 
+    def test_the_table_points_to_the_notice(self):
+        section = self.received()
+        target = section.find('table').attrs.get('aria-describedby')
+        self.assertEqual(by_id(section, target), section.find(cls='alert').find('p'))
+
     def test_the_notice_is_no_alarm(self):
         # It is there when the page loads, so nothing to announce.
         self.assertIsNone(self.notice().attrs.get('role'))
@@ -4448,19 +4479,28 @@ class InvitationsCaptainTest(InvitationsMemberTest):
     the website, with the team of a player who is on one (2026-10-31)."""
 
     page_name = 'invitations-captain'
+    persona = 'candido.herzog'
 
     def sent(self) -> Node:
         return by_id(self.page(), 'sent-title').parent.parent
 
     def test_newest_first(self):
-        self.assertEqual([r.find('td').text() for r in self.rows()], ['Leffler-Stark'])
+        self.assertEqual([self.team(r) for r in self.rows()], ['Leffler-Stark'])
 
     def test_the_notice_says_why_and_the_way_out(self):
         self.assertEqual(self.notice().find('p').text(),
                          'You are the captain of Treutel-Olson. To accept an invitation, '
                          'hand the captaincy to another member, then leave the team.')
         link = self.notice().find('a')
-        self.assertEqual((link.text(), link.attrs['href']), ('hand the captaincy to another member', 'team-edit.html'))
+        self.assertEqual((link.text(), link.attrs['href']), ('hand the captaincy to another member', 'team-edit.html#captain'))
+
+    def test_a_captain_who_may_not_edit_the_team_asks_an_admin(self):
+        # Made captain on reactivation without the right to edit: no link that ends on "no access" (the user, 2026-11-06).
+        notice = parse(build.invitations_notice('captain', 'Treutel-Olson', can_edit=False))
+        self.assertEqual(notice.find('p').text(),
+                         'You are the captain of Treutel-Olson. To accept an invitation, hand the captaincy to another '
+                         'member, then leave the team. Ask an admin to make another member captain.')
+        self.assertIsNone(notice.find('a'))
 
     def test_no_sent_invitations_without_a_team_of_ones_own(self):
         self.skipTest('the captain sees the sent invitations')
@@ -4474,10 +4514,17 @@ class InvitationsCaptainTest(InvitationsMemberTest):
         self.assertEqual([[b.text() for b in r.find_all('button')] for r in rows], [['Revoke'], ['Revoke']])
 
     def test_a_sent_invitation_names_the_team_of_a_player_on_one(self):
-        cells = [r.find('td') for r in self.sent().find('tbody').find_all('tr')]
+        cells = [r.find('th') for r in self.sent().find('tbody').find_all('tr')]
+        self.assertEqual([c.attrs.get('scope') for c in cells], ['row', 'row'])
         self.assertEqual([c.find('a').text() for c in cells], ['blinkfast', 'Løkke'])
         self.assertIsNone(cells[0].find(cls='invitee__team'))
         self.assertEqual(cells[1].find(cls='invitee__team').text(), 'on Leffler-Stark')
+
+    def test_phones_get_the_team_and_the_expiry_under_the_player(self):
+        rows = self.sent().find('tbody').find_all('tr')
+        self.assertEqual([r.find('th').find(cls='row-meta').text() for r in rows],
+                         ['expires 2 Oct', 'on Leffler-Stark · expires 1 Oct'])
+        self.assertEqual([('col-wide' in c.classes) for c in rows[0].find_all('td')], [True, True, False])
 
     def test_the_header_shows_the_member(self):
         self.assertEqual(self.page().find(cls='account__name').text(), 'candido.herzog')
@@ -4489,9 +4536,10 @@ class InvitationsAloneTest(InvitationsMemberTest):
     once it has matches, as the team page's head decides (2026-10-31)."""
 
     page_name = 'invitations-alone'
+    persona = 'quokka'
 
     def test_newest_first(self):
-        self.assertEqual([r.find('td').text() for r in self.rows()], ['Halvorson-Gulgowski'])
+        self.assertEqual([self.team(r) for r in self.rows()], ['Halvorson-Gulgowski'])
 
     def test_the_notice_says_why_and_the_way_out(self):
         self.assertEqual(self.notice().find('p').text(),
@@ -4507,6 +4555,41 @@ class InvitationsAloneTest(InvitationsMemberTest):
 
     def test_the_header_shows_the_member(self):
         self.assertEqual(self.page().find(cls='account__name').text(), 'quokka')
+
+
+class InvitationsNoneTest(unittest.TestCase):
+    """No open invitation (invitations-none: vhackett, a member of
+    Treutel-Olson): the website's sentence, no table, and no notice, since
+    no Accept is missing (the user, 2026-11-06)."""
+
+    def page(self) -> Node:
+        return load('invitations-none')
+
+    def test_the_websites_sentence(self):
+        section = by_id(self.page(), 'received-title').parent.parent
+        self.assertEqual(section.find('p', 'empty').text(), 'You have no pending team invitations.')
+        self.assertIsNone(section.find('table'))
+
+    def test_no_notice_without_an_invitation(self):
+        self.assertIsNone(self.page().find('main').find(cls='alert'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/invitations-none.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class SmallButtonTest(unittest.TestCase):
+    """Small buttons keep the 44 px touch target too (the user, 2026-11-06)."""
+
+    def test_the_team_line_under_a_sent_invitation_leaves_on_phones(self):
+        # The phone line already says "on Leffler-Stark"; twice would be noise.
+        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+        self.assertRegex(css, r'(?m)^\.invitee__team \{ display: none;')
+        self.assertRegex(css, r'@media \(min-width: 48em\) \{[^}]*\.invitee__team \{ display: block;')
+
+    def test_small_buttons_are_at_least_44_px_high(self):
+        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+        rule = re.search(r'^\.btn--small \{([^}]*)\}', css, re.M).group(1)
+        self.assertIn('min-height: 44px', rule)
 
 
 if __name__ == '__main__':

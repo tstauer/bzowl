@@ -611,7 +611,7 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 
 /* ---- Multi-team ------------------------------------------------------ */
 .add-team { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
-.btn--small { min-height: 40px; padding: 0.35rem 0.8rem; font-size: 0.95rem; }
+.btn--small { min-height: 44px; padding: 0.35rem 0.8rem; font-size: 0.95rem; }
 
 /* ---- Match list: one table, one row group per match. A date row spans
  * every column (date link, labels, a note); then one row per team by place,
@@ -694,12 +694,20 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
    notice above it says why a player on a team has no Accept (2026-10-31). */
 .invitations-section + .invitations-section { margin-block-start: 2rem; }
 .invitations-section > .alert { margin-block-end: 1rem; }
-/* No cell wraps: a date over five lines, or "Leffler-/Stark", is harder to
-   read than a table that scrolls in its own frame (see Wide tables). */
-.invitations-table th, .invitations-table td { white-space: nowrap; }
-.invitation-actions { display: flex; gap: 0.5rem; }
+/* Dates never wrap (over five lines on phones); names may. Below 48em the
+   deactivated teams' pattern: Invited by, Sent and Expires leave, a muted
+   line under the name carries them, Accept stacks over Decline. */
+.invitations-table .col-date { white-space: nowrap; }
+.invitation-actions { display: flex; flex-direction: column; gap: 0.5rem; }
+.invitation-actions .btn { width: 100%; }
+@media (min-width: 48em) {
+    .invitation-actions { flex-direction: row; }
+    .invitation-actions .btn { width: auto; }
+}
 .invitation-actions form { margin: 0; }
-.invitee__team { display: block; font-size: var(--text-sm); color: var(--c-muted); }
+/* On phones the row's muted line says "on Leffler-Stark" already. */
+.invitee__team { display: none; font-size: var(--text-sm); color: var(--c-muted); }
+@media (min-width: 48em) { .invitee__team { display: block; } }
 /* Members under Edit: removing lives here only (the user, 2026-10-28). */
 .members__note { margin: 0 0 0.5rem; font-size: var(--text-sm); color: var(--c-muted); }
 .members .person + .person { border-block-start: 1px solid var(--c-line); }

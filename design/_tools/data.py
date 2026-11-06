@@ -327,7 +327,8 @@ TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-1
 # The invitations a player received, newest first (TeamInvitationRepository::
 # findPendingInvitationsForUser): (team, invited by, sent, expires). blinkfast
 # has none, player is a member, candido.herzog the captain of Treutel-Olson,
-# quokka the only member of Quokka Squad.
+# quokka the only member of Quokka Squad,
+# vhackett a member of Treutel-Olson without an invitation.
 RECEIVED_INVITATIONS = {
     'blinkfast': [('Leffler-Stark', 'Løkke', '2026-09-27T19:40Z', '2026-10-04T19:40Z'),
                   ('Treutel-Olson', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')],
@@ -335,6 +336,7 @@ RECEIVED_INVITATIONS = {
                ('Corwin Ltd', 'Ştefan.P', '2026-09-24T12:00Z', '2026-10-01T12:00Z')],
     'candido.herzog': [('Leffler-Stark', 'Løkke', '2026-09-26T18:30Z', '2026-10-03T18:30Z')],
     'quokka': [('Halvorson-Gulgowski', 'randi.borer', '2026-09-27T09:15Z', '2026-10-04T09:15Z')],
+    'vhackett': [],
 }
 # A team of one: its captain founded it two days ago, nobody joined, no match yet.
 SOLO_TEAM = {'team': 'Quokka Squad', 'captain': 'quokka', 'has_matches': False}
