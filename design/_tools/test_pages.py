@@ -4567,6 +4567,34 @@ class InvitationsAloneTest(InvitationsMemberTest):
         self.assertEqual(self.page().find(cls='account__name').text(), 'quokka')
 
 
+class InvitationsCaptainNoEditTest(unittest.TestCase):
+    """A captain who may not edit the team (made captain on reactivation
+    without that right): the longest notice, without a link, so it gets a
+    page and a phone shot of its own (the frontend review; the user,
+    2026-11-06)."""
+
+    def page(self) -> Node:
+        return load('invitations-captain-no-edit')
+
+    def notice(self) -> Node:
+        return self.page().find('main').find(cls='alert')
+
+    def test_the_notice_asks_an_admin(self):
+        self.assertEqual(self.notice().find('p').text(),
+                         'You are the captain of Treutel-Olson. To accept an invitation, hand the captaincy to another '
+                         'member, then leave the team. Ask an admin to make another member captain.')
+
+    def test_no_link_that_ends_on_no_access(self):
+        self.assertIsNone(self.notice().find('a'))
+
+    def test_the_rows_keep_decline_only(self):
+        rows = by_id(self.page(), 'received-title').parent.parent.find('tbody').find_all('tr')
+        self.assertEqual([[b.text() for b in r.find_all('button')] for r in rows], [['Decline']])
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/invitations-captain-no-edit.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class InvitationsNoneTest(unittest.TestCase):
     """No open invitation (invitations-none: vhackett, a member of
     Treutel-Olson): the website's sentence, no table, and no notice, since
