@@ -1954,9 +1954,9 @@ def page_player_invite(s, *, filename: str = 'player-invite.html', pl: dict | No
 <section class="widget confirm" aria-labelledby="what">
   <h2 class="widget__title" id="what">What happens</h2>
   <ul class="confirm__list">
-    <li>{e(player)} gets a private message from you and can accept or decline.</li>
-    <li>{f"{e(player)} is on {team_name(on)} and can accept only after leaving it; once they accept, they join {team_name(team)} right away."
-         if on else f"If {e(player)} accepts, they join {team_name(team)} right away."}</li>
+    <li>{player_link(player)} gets a private message from you and can accept or decline.</li>
+    <li>{f"{e(player)} is on {team_link(on)} and can accept only after leaving it; once they accept, they join {team_link(team)} right away."
+         if on else f"If {e(player)} accepts, they join {team_link(team)} right away."}</li>
     <li>The invitation expires after {d.INVITATION_DAYS} days, on {until}.</li>
     <li>Until {e(player)} answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.</li>
   </ul>
@@ -2732,7 +2732,7 @@ def page_message_invitation_ended(s):
     ends no invitation since anyone may be invited (the user, 2026-10-31)."""
     m = {'league': True, 'subject': 'blinkfast declined your invitation to Leffler-Stark', 'from': d.LEAGUE,
          'to_users': ['Løkke'], 'to_teams': [], 'sent': 'Sun, 27 Sep 2026, 20:00 UTC', 'thread': [],
-         'body': ['<a href="player-new.html">blinkfast</a> declined your invitation to Leffler-Stark.']}
+         'body': [f'{player_link("blinkfast")} declined your invitation to {team_link("Leffler-Stark")}.']}
     return page_message(s, filename='message-invitation-ended.html', m=m, persona='Løkke')
 
 
@@ -2946,6 +2946,19 @@ def team_name(name: str) -> str:
     return ' '.join(f'<span class="nobr">{e(w)}</span>' if '-' in w else e(w) for w in name.split(' '))
 
 
+def team_link(name: str) -> str:
+    """A team name in running text: a link on its first mention, so it reads
+    as a name whatever it says (the user, 2026-11-06)."""
+    href = 'team.html' if name == d.YOUR_TEAM['team'] else '#team'
+    return f'<a href="{href}">{team_name(name)}</a>'
+
+
+def player_link(name: str) -> str:
+    """A callsign in running text, a link on its first mention, as team_link."""
+    href = {d.PLAYER_NEW['name']: 'player-new.html', d.PLAYER_PAGE['name']: 'player.html'}.get(name, '#u')
+    return f'<a href="{href}">{e(name)}</a>'
+
+
 def headline(sides) -> str:
     """The result as a sentence, for any number of teams. Two and three teams
     name every team. From four teams on a list of every team blurred names
@@ -3098,15 +3111,15 @@ def invitations_notice(role: str, team: str, *, has_matches: bool = False, link_
         return f'<a href="{href}">{text}</a>' if link_allowed else text
 
     if role == 'member':
-        text = f'You are on {team_name(team)}. To accept an invitation, {way("leave the team", "#leave")} first.'
+        text = f'You are on {team_link(team)}. To accept an invitation, {way("leave the team", "#leave")} first.'
     elif role == 'captain':
         admin = '' if link_allowed else ' Ask an admin to make another member captain.'
-        text = (f'You are the captain of {team_name(team)}. To accept an invitation, '
+        text = (f'You are the captain of {team_link(team)}. To accept an invitation, '
                 f'{way("hand the captaincy to another member", "team-edit.html#captain-field")}, then leave the team.{admin}')
     else:
         verb, href = ('deactivate', 'team-deactivate.html') if has_matches else ('delete', '#delete')
         admin = '' if link_allowed else f' Ask an admin to {verb} the team.'
-        text = f'You are the only member of {team_name(team)}. To accept an invitation, {way(f"{verb} the team", href)} first.{admin}'
+        text = f'You are the only member of {team_link(team)}. To accept an invitation, {way(f"{verb} the team", href)} first.{admin}'
     return (f'<div class="alert alert--info">{icon("info", "alert__icon")}'
             f'<div class="alert__body"><p id="invitations-why">{text}</p></div></div>')
 

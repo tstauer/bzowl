@@ -1906,3 +1906,17 @@ and a screen reader read it twice.
 | Checked | A player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player): all for "Message". Common practice is split: [GOV.UK](https://design-system.service.gov.uk/components/breadcrumbs/) and [Carbon](https://carbondesignsystem.com/components/breadcrumb/usage/) end at the parent; [NN/g](https://www.nngroup.com/articles/breadcrumbs/), [USWDS](https://designsystem.digital.gov/components/breadcrumb/) and [Atlassian](https://atlassian.design/components/breadcrumbs/usage) show the current page; all avoid wrapping on phones. |
 | Not taken | Ending every trail at the parent: a rule for every detail page, its own decision. An ellipsis: reads as hidden content. |
 | Open | The reply page still links the whole subject as a crumb; "Messages" and "Inbox" both lead to `messages.html`. |
+
+## Names are links on first mention (2026-11-06)
+
+A callsign can read like an ordinary word ("player is on Treutel-Olson"), and the sentence
+turns odd. Asked: how to show that a name stands there.
+
+| Point | Decision |
+|---|---|
+| Rule | A callsign or team name in running text is a link to its page on its first mention; no link to the page itself (the user, 2026-11-06). |
+| Built | Ask pages `player-invite`, `player-invite-on-team`; the notices of the `invitations-*` pages (the team stays a link when the way out has none); the body of `message-invitation-ended`. |
+| Left as they are | Table cells and a row's muted line (the row's name is its link); headings, subjects and the notice title on `player-invited`. |
+| Checked | A player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player) and common practice agree on links. Bold is silent for screen readers ([TPGi](https://www.tpgi.com/screen-readers-support-for-text-level-html-semantics/), [WCAG H49](https://www.w3.org/WAI/WCAG22/Techniques/html/H49)) and tiring in lists of names ([player feedback](https://support.discord.com/hc/nl/community/posts/360057402292-Please-Remove-Bolded-Usernames)); quotes read as irony ([style guide](https://www.socialsecurity.gov.scot/guidance-resources/resources/style-guide/punctuation-and-formatting)). |
+| Not taken | Bold, chips, quotes. |
+| Open | Headings and subjects ("Invite player to Leffler-Stark?"): the next question. The rest of the site: its own task. |
