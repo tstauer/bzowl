@@ -598,12 +598,13 @@ def your_team_block(*, deactivated: bool = False) -> str:
     """"Your team" as the lazy frame shows it for persona "player"
     (templates/pages/home/_your_team.html.twig): the record as numbers, the
     pie stays on the team page; then the rating line. On a deactivated team
-    (chosen 2026-10-25) only a sentence and the way out: its page answers
-    "not found", and a team that no longer plays shows no numbers."""
+    (chosen 2026-10-25) only a sentence and the way out, and a team that no
+    longer plays shows no numbers. Its page stays readable, so the name is a
+    link (the user, 2026-11-06)."""
     y = d.YOUR_TEAM
     if deactivated:
         return f'''<div class="your-team your-team--deactivated">
-      <p class="your-team__none"><strong>{e(y["team"])}</strong> has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.</p>
+      <p class="your-team__none">{team_link(y["team"])} has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.</p>
       <a class="btn btn--secondary your-team__leave" href="#leave">Leave {e(y["team"])}</a>
     </div>'''
     ranked = sum(1 for t in teams() if t[4])
@@ -1507,7 +1508,7 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
     members = len(roster) if removed else members
     notice = (f'\n<div class="alert alert--success" role="status">{icon("circle-check", "alert__icon")}<div class="alert__body">'
               f'<p class="alert__title">{e(removed)} was removed from {team_name(y["team"])}</p>'
-              f'<p>We sent {e(removed)} a <a href="message.html">private message</a> in your name. '
+              f'<p>We sent {player_link(removed)} a <a href="message.html">private message</a> in your name. '
               'Removed by mistake? Invite them again.</p></div></div>') if removed else ''
 
     actions = ('<div class="page-head__actions">'
@@ -1719,11 +1720,11 @@ def page_team_deactivate(s):
 <section class="widget confirm" aria-labelledby="what">
   <h2 class="widget__title" id="what">What happens</h2>
   <ul class="confirm__list">
-    <li>All {len(members)} members leave the team: {", ".join(e(m) for m in members)}. Each can join or found another team.</li>
+    <li>All {len(members)} members leave the team: {", ".join(player_link(m) for m in members)}. Each can join or found another team.</li>
     <li>{e(captain)} is no longer captain.</li>
     <li>The team disappears from the team list.</li>
     <li>Its {len(d.TEAM_HISTORY)} matches stay in the history, and every rating stays as it is.</li>
-    <li>The pending invitation to {e(invited)} can no longer be accepted.</li>
+    <li>The pending invitation to {player_link(invited)} can no longer be accepted.</li>
     <li>Only an admin can reactivate it, with a new captain.</li>
   </ul>
   <p class="confirm__why">A team with matches is deactivated, not deleted, so that results and ratings stay correct. Its page stays readable for everyone.</p>
@@ -2496,7 +2497,7 @@ def late_entry(m: dict) -> tuple[str, str]:
     title = f'Entered {days} days after the match'
     tag = f'\n    <span class="late-tag">{icon("clock", "late-tag__icon")}{title}</span>'
     played, entered = parse_iso(m['datetime']), parse_iso(m['entered_datetime'])
-    names = [team_name(x['team']) for x in m['sides']]
+    names = [team_link(x['team']) for x in m['sides']]
     teams = ' and '.join([', '.join(names[:-1]), names[-1]])
     effect = (f'Ratings are counted in the order matches were played, so entering it on {entered.day} {entered:%b} '
               f'changed the ratings of {teams} in every match they played since {played.day} {played:%b}. '
@@ -2955,7 +2956,8 @@ def team_link(name: str) -> str:
 
 def player_link(name: str) -> str:
     """A callsign in running text, a link on its first mention, as team_link."""
-    href = {d.PLAYER_NEW['name']: 'player-new.html', d.PLAYER_PAGE['name']: 'player.html'}.get(name, '#u')
+    href = {d.PLAYER_NEW['name']: 'player-new.html', d.PLAYER_PAGE['name']: 'player.html',
+            d.PLAYER_MANY_MATCHES['name']: 'player-many-matches.html'}.get(name, '#u')
     return f'<a href="{href}">{e(name)}</a>'
 
 

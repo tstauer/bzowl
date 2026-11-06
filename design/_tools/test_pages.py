@@ -1141,6 +1141,8 @@ class TeamEditErrorTest(unittest.TestCase):
         self.assertEqual(name.attrs.get('aria-invalid'), 'true')
         error_id = name.attrs['aria-describedby'].split()[0]
         self.assertEqual(by_id(self.page(), error_id).text(), '“Leffler-Stark” is already a team. Choose another name.')
+        # The quotes show what was typed; no link out of the form (the user, 2026-11-06).
+        self.assertEqual(links(by_id(self.page(), error_id)), [])
         self.assertIn('has-error', name.parent.classes)
 
     def test_the_hint_stays_described(self):
@@ -1213,6 +1215,13 @@ class TeamDeactivateTest(unittest.TestCase):
     def test_the_pending_invitation_ends(self):
         self.assertEqual(self.consequences()[4], 'The pending invitation to blinkfast can no longer be accepted.')
 
+    def test_names_are_links_on_first_mention(self):
+        # Every member in the list too, captain first; "an admin" is a role (the user, 2026-11-06).
+        self.assertEqual(links(self.page().find('ul', 'confirm__list')), [
+            ('candido.herzog', 'player-many-matches.html'), ('vhackett', '#u'), ('player', 'player.html'),
+            ('tankgirl', '#u'), ('Saxifrage', '#u'), ('mo.otto', '#u'), ('Quillon', '#u'), ('ripcord', '#u'),
+            ('blinkfast', 'player-new.html')])
+
     def test_only_an_admin_can_reactivate(self):
         self.assertEqual(self.consequences()[5:], ['Only an admin can reactivate it, with a new captain.'])
 
@@ -1245,9 +1254,10 @@ class TeamDeactivateTest(unittest.TestCase):
 class HomeTeamDeactivatedTest(unittest.TestCase):
     """"Your team" for a player still on a deactivated team
     (home-team-deactivated), as the user chose on 2026-10-25 (draft a′, the
-    pick of three reviewers): one sentence with the team in bold and the one
-    way out, leaving. The team page answers "not found", so nothing links there,
-    and a team that no longer plays shows no numbers."""
+    pick of three reviewers): one sentence naming the team and the one way out,
+    leaving. A team that no longer plays shows no numbers. Its page stays
+    readable, so the name is a link, as every name in running text (the user,
+    2026-11-06)."""
 
     def page(self) -> Node:
         return load('home-team-deactivated')
@@ -1258,16 +1268,17 @@ class HomeTeamDeactivatedTest(unittest.TestCase):
     def team(self) -> str:
         return build.d.YOUR_TEAM['team']
 
-    def test_the_sentence_names_the_team_in_bold(self):
+    def test_the_sentence_links_the_team_not_in_bold(self):
         sentence = self.box().find('p', 'your-team__none')
-        self.assertEqual(sentence.find('strong').text(), self.team())
+        self.assertIsNone(sentence.find('strong'))
+        self.assertEqual(links(sentence), [(self.team(), 'team.html')])
         self.assertEqual(sentence.text(), f'{self.team()} has been deactivated. It no longer plays in the league. '
                                           'Leave it, then you can join another team or start your own.')
 
-    def test_leaving_is_the_only_link(self):
-        links = self.box().find_all('a')
-        self.assertEqual([(a.text(), a.attrs.get('href')) for a in links], [(f'Leave {self.team()}', '#leave')])
-        self.assertEqual(links[0].classes, ['btn', 'btn--secondary', 'your-team__leave'])
+    def test_leaving_is_the_only_way_out(self):
+        buttons = self.box().find_all(cls='btn')
+        self.assertEqual([(a.text(), a.attrs.get('href')) for a in buttons], [(f'Leave {self.team()}', '#leave')])
+        self.assertEqual(buttons[0].classes, ['btn', 'btn--secondary', 'your-team__leave'])
 
     def test_no_numbers_of_a_team_that_no_longer_plays(self):
         for cls in ('your-team__rank', 'stats', 'rline', 'ledger'):
@@ -1438,6 +1449,8 @@ class TeamReactivateTest(unittest.TestCase):
         field = by_id(self.page(), 'captain')
         hint = by_id(self.page(), field.attrs['aria-describedby'])
         self.assertEqual(hint.text(), 'Only players without a team: referee, blinkfast, admin right now.')
+        # A hint has no links: it is read as plain text, and a link leads out of the form (the user, 2026-11-06).
+        self.assertEqual(links(hint), [])
 
     def test_reactivate_is_the_main_action_and_cancel_a_link(self):
         actions = self.form().find(cls='form-actions')
@@ -2995,8 +3008,9 @@ class MatchLatePageTest(unittest.TestCase):
         self.assertEqual(body, ['Ratings are counted in the order matches were played, so entering it on 21 Aug '
                                 'changed the ratings of Treutel-Olson and Kub-Rempel in every match they played since 9 Aug. '
                                 'Questions? Write to nth_degree.'])
-        link = note.find('a')
-        self.assertEqual((link.text(), link.attrs.get('href')), ('Write to nth_degree', 'message-compose.html'))
+        # The teams are links on their first mention, as every name in running text (the user, 2026-11-06).
+        self.assertEqual(links(note), [('Treutel-Olson', 'team.html'), ('Kub-Rempel', '#team'),
+                                       ('Write to nth_degree', 'message-compose.html')])
 
     def test_matches_entered_on_time_say_nothing(self):
         for name in ('match', 'match-3', 'match-6'):
@@ -3902,8 +3916,9 @@ class TeamMemberRemovedTest(unittest.TestCase):
         self.assertEqual(self.notice().find('p', 'alert__title').text(), 'vhackett was removed from Treutel-Olson')
         body = self.notice().find('div', 'alert__body').find_all('p')[1]
         self.assertEqual(body.text(), 'We sent vhackett a private message in your name. Removed by mistake? Invite them again.')
-        link = body.find('a')
-        self.assertEqual((link.text(), link.attrs.get('href')), ('private message', 'message.html'))
+        # The title stays as it is, like a heading; the text links the player (the user, 2026-11-06).
+        self.assertEqual(links(self.notice().find('p', 'alert__title')), [])
+        self.assertEqual(links(body), [('vhackett', '#u'), ('private message', 'message.html')])
 
     def test_the_roster_no_longer_lists_them(self):
         rows = self.page().find('table', 'roster').find('tbody').find_all('tr')

@@ -17,7 +17,7 @@ and the mockup disagree, this file wins; update the mockup afterwards.
 | One main action per view | It is tangerine (Reply, Save result, Edit on detail pages). Further actions are ultramarine outlines, Cancel is a link. Red means delete, deactivate, or error only. |
 | Symbols sparingly | Buttons are text. A symbol only where it says more than the text (trash on Delete, Log in in the header band) or helps recognition: navigation (header band and tab bar), the Inbox/Sent folders, the trophy on "Winner". An × on a chip removes it and always carries a label ("Remove vhackett"). |
 | Back is navigation | Every sub page has a breadcrumb instead of a "← Back to …" button. Edit and Delete sit in the page head beside the title (below it on phones); Delete keeps extra distance. Exception: a message puts Reply, Reply to all, and Delete below its text. A message's trail ends in "Message", not its subject: the H1 right below says it. |
-| Names are links | A player's callsign or a team's name in running text is a link to its page on its first mention, so it reads as a name whatever it says ("player", "Quokka Squad"). Not when the link leads to the page itself. Table cells, a row's muted line and headings stay as they are; the row's name is its link. No bold, chips or quotes: screen readers do not hear them, and quotes read as irony. Applied on the invitation pages so far. |
+| Names are links | A player's callsign or a team's name in running text is a link to its page on its first mention, so it reads as a name whatever it says ("player", "Quokka Squad"). Not when the link leads to the page itself. Table cells, a row's muted line and headings stay as they are; the row's name is its link. So do form hints and error messages (no way out of a half-filled form), and text people write themselves (news, descriptions, messages). No bold, chips or quotes: screen readers do not hear them, and quotes read as irony. |
 | Legibility before style | At least 17 px body text (18 px from `md`), 1.6 line height, small print not below 14 px, 44–48 px touch targets. Reading text stops at 65 characters. |
 | Smallest width 20rem | Every page fits 20rem: 320 px at the default text size, more with larger text. From there no page scrolls sideways; a wide table scrolls in its own box. No `min-width`: a narrower screen (a phone with zoom) gets the same layout, without promise. Checked on every page by `tests/e2e/min_width.spec.ts`; a new page goes into its list. |
 | Mono digits for compared numbers | Ratings, scores, activity, ranks use Atkinson Hyperlegible Mono. Times and dates do not. |
@@ -179,10 +179,10 @@ A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixe
   counted"; the rating line; the last three matches played; a link to the team page.
   From `lg` it stands beside Latest results; a visitor sees Latest results alone.
 - Your team on a deactivated team: a player can still be on one (a join in the very moment
-  of deactivating, older data). Its page answers "not found", so the block has one sentence
-  with the team in bold ("… has been deactivated. It no longer plays in the league. Leave it,
+  of deactivating, older data). The block has one sentence with the team as a link (its
+  page stays readable; "Names are links") ("… has been deactivated. It no longer plays in the league. Leave it,
   then you can join another team or start your own.") and the button "Leave {team}" to the
-  leave page, whose Cancel leads home. No numbers and no link to the team; "Latest results"
+  leave page, whose Cancel leads home. No numbers; "Latest results"
   marks no row as the viewer's. A team name has up to 50 characters, so this one button may
   wrap (`.your-team__leave`); other buttons do not.
 - No pie on the home page: the rating line is the one chart there, since how the rating
