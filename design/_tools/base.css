@@ -78,7 +78,6 @@ main:focus { outline: none; }
 .site-nav__link { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; min-height: 44px; }
 .site-nav__meta { display: none; }
 .account__inbox, .account__user { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; min-width: 44px; justify-content: center; text-decoration: none; color: inherit; position: relative; }
-.account__name { display: none; }
 .status-strip { display: none; }
 
 @media (min-width: 48em) {
@@ -86,7 +85,6 @@ main:focus { outline: none; }
     .account { order: 2; }
     .site-nav__toggle { display: none; }
     .site-nav__list, .site-nav__list.is-open { display: flex; }
-    .account__name { display: inline; }
 }
 
 .site-footer__inner { display: grid; gap: var(--space-5, 1.5rem); padding-block: var(--space-6, 2rem); }

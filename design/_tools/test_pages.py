@@ -3431,6 +3431,85 @@ class TeamInvitationsFailedTest(unittest.TestCase):
         self.assertIn('href="pages/team-invitations-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+def spoken(node: Node) -> str:
+    """The text a screen reader reads: without parts marked aria-hidden,
+    spaces kept where the markup has them."""
+    def raw(n: Node) -> str:
+        return ''.join(c if isinstance(c, str) else raw(c) for c in n.children
+                       if isinstance(c, str) or c.attrs.get('aria-hidden') != 'true')
+    return ' '.join(raw(node).split())
+
+
+class AccountMenuTest(unittest.TestCase):
+    """The avatar opens the account menu on every width: who is signed in,
+    the own profile, the own team, and Log out. It replaces the footer's
+    "Signed in as player · Log out" (the user, 2026-11-06)."""
+
+    def header(self, name: str = 'home') -> Node:
+        return load(name).find('header', 'site-header')
+
+    def menu(self, name: str = 'home') -> Node:
+        return self.header(name).find(cls='account-menu')
+
+    def entries(self, name: str) -> list[tuple[str, str]]:
+        return [(spoken(a), a.attrs['href']) for a in self.menu(name).find('ul').find_all('a')]
+
+    def signed_in_pages(self) -> list[str]:
+        return sorted(p.stem for p in PAGES_DIR.glob('*.html') if 'class="account__name"' in p.read_text())
+
+    def test_the_footer_says_nothing_about_the_session(self):
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            with self.subTest(page=path.stem):
+                footer = load(path.stem).find('footer', 'site-footer')
+                if footer is not None:
+                    self.assertNotIn('Signed in as', footer.text())
+                    self.assertNotIn('Log out', footer.text())
+
+    def test_the_avatar_is_the_button_that_opens_it(self):
+        button = self.header().find(cls='account__user')
+        self.assertEqual((button.tag, button.attrs.get('type')), ('button', 'button'))
+        self.assertEqual((button.attrs['aria-expanded'], button.attrs['aria-controls']), ('false', 'account-menu'))
+        self.assertEqual(self.menu().attrs.get('id'), 'account-menu')
+        self.assertIn('hidden', self.menu().attrs)
+
+    def test_the_button_names_the_callsign(self):
+        # On phones only the avatar shows; the name must still carry the callsign.
+        for name, callsign in (('home', 'player'), ('team-captain', 'candido.herzog'), ('player-admin', 'admin')):
+            with self.subTest(page=name):
+                button = self.header(name).find(cls='account__user')
+                self.assertEqual(button.attrs.get('aria-label'), f'{callsign}, your account')
+                self.assertEqual(button.find(cls='account__name').text(), callsign)
+
+    def test_it_says_who_is_signed_in(self):
+        self.assertEqual(self.menu().find(cls='account-menu__signed').text(), 'Signed in as player')
+
+    def test_profile_team_and_log_out(self):
+        self.assertEqual(self.entries('home'), [('My profile', 'player-self.html'),
+                                                ('My team, Treutel-Olson', 'team.html'), ('Log out', '#logout')])
+
+    def test_another_team_links_its_page(self):
+        self.assertIn(('My team, Leffler-Stark', '#team'), self.entries('player'))
+
+    def test_without_a_team_no_team_entry(self):
+        self.assertEqual(self.entries('player-admin'), [('My profile', '#profile'), ('Log out', '#logout')])
+
+    def test_every_signed_in_page_has_one_log_out(self):
+        for name in self.signed_in_pages():
+            with self.subTest(page=name):
+                page = load(name)
+                self.assertIsNotNone(page.find(cls='account-menu'))
+                self.assertEqual([a.text() for a in page.find_all('a') if a.text() == 'Log out'], ['Log out'])
+
+    def test_a_visitor_has_no_menu(self):
+        self.assertIsNone(self.header('team-visitor').find(cls='account-menu'))
+
+    def test_the_open_menu_is_in_the_reference(self):
+        button = self.header('home-account-open').find(cls='account__user')
+        self.assertEqual(button.attrs['aria-expanded'], 'true')
+        self.assertNotIn('hidden', self.menu('home-account-open').attrs)
+        self.assertIn('href="pages/home-account-open.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class HomeAccountRememberedTest(unittest.TestCase):
     """The header before the check answers who you are (home-account-
     remembered): the browser shows the name it remembered from the last

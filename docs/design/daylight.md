@@ -86,6 +86,10 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 
 - Header band: logo and Login (tangerine), signed in: inbox and avatar. The logo is
   the way home; the navigation has no "Home" entry.
+- The avatar (with the callsign from 64em, "…" after 8rem) opens the account menu on
+  every width: "Signed in as <callsign>", My profile, My team (only on a team), Log out.
+  A disclosure with a list of links, not `role="menu"`; Escape, a click outside or
+  focus leaving closes it. The footer says nothing about the session.
 - The inbox shows the unread count in a tangerine badge, none while nothing is unread.
   From 100 on the badge says "99+", so it never grows past three characters; the link's
   name keeps the count ("Messages, 120 unread").
