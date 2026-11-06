@@ -1921,3 +1921,24 @@ turns odd. Asked: how to show that a name stands there.
 | Not taken | Bold, chips, quotes. |
 | Headings and subjects | The name stays in the sentence ("Invite player to Leffler-Stark?"), no label: the running text right below links it, and a label reads like a form (the user, 2026-11-06). |
 | Open | The rest of the site: its own task. |
+
+## Invitations answered on the team page (2026-11-06)
+
+The user doubted that a list page is the place to answer. A player panel (three rounds) and
+common practice were asked; the old league sites were read. This replaces the rows "The
+invited player's list", "On a team" and "The notice by role" of "Invitations: anyone can be
+invited"; the pages `invitations-member`, `-captain`, `-captain-no-edit` and `-alone` are gone,
+their sentences live on in the notice.
+
+| Point | Decision |
+|---|---|
+| Where to answer | On the inviting team's page; the private message links there (the user). Common practice: a link from the message to the target, a banner there ([GitHub](https://docs.github.com/en/organizations/managing-membership-in-your-organization/inviting-users-to-join-your-organization), Discord, Google Groups); the old league sites accepted from the notification or message. |
+| The notice | Right under the head, only for the invited player (`team-invited`; on a team: `team-invited-on-team`): "candido.herzog invited you to this team. It expires on Fri 2 Oct.", Accept and Decline. Panel 9:0 against a row in "Pending invitations" (members only, far down). |
+| Screen readers | Heading "Invitation", `id="invitation"` for the message link, nothing announced on load; buttons name the team (the user). |
+| The way out | The sentences of 2026-10-31, now "To accept this invitation, …"; leaving keeps today's redirect, no way back to the invitation (the user). |
+| Old link | Same place, why it is no longer open, no buttons, announced: expired on a date, withdrawn, declined (`team-invitation-ended`; the user). |
+| Asking first | Decline (the user: "like deleting or deactivating a team") and Accept (the user, against the panel's 7:2) each open their page: `team-invitation-decline`, `team-invitation-accept`. Decline is tangerine, not red. |
+| The overview | `invitations` stays after the panel's protests (deleted message, several offers): a list without buttons, each team leads to its notice, an intro line "To accept or decline, open the team." (the user). No sent invitations: the team page's box has them, with Revoke (the user). |
+| Reached from | A fixed entry "Team invitations" in the account menu (the user). Not built: the header's account area is redesigned in its own task; the entry goes there. |
+| Not built yet | The private message with the link to `#invitation`; "You joined Treutel-Olson." after Accept. |
+| Agreed | Each point by the user on 2026-11-06; the pages wait for the reviewers. |

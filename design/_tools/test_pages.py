@@ -4377,15 +4377,14 @@ class PlayerInviteOnTeamTest(unittest.TestCase):
 
 
 class InvitationsTest(unittest.TestCase):
-    """The invited player's own list (route app_team_invitation_list), as
-    the website's table (the user, 2026-10-31): blinkfast, without a team,
-    may accept each invitation."""
-
-    page_name = 'invitations'
-    persona = 'blinkfast'
+    """The overview of the invitations a player received (route
+    app_team_invitation_list), kept after the panel's protests (the user,
+    2026-11-06): a list without buttons; each team leads to its page, where
+    the player accepts or declines. No sent invitations here: the team
+    page's box has them, with Revoke (the user, 2026-11-06)."""
 
     def page(self) -> Node:
-        return load(self.page_name)
+        return load('invitations')
 
     def received(self) -> Node:
         return by_id(self.page(), 'received-title').parent.parent
@@ -4393,250 +4392,40 @@ class InvitationsTest(unittest.TestCase):
     def rows(self) -> list[Node]:
         return self.received().find('table').find('tbody').find_all('tr')
 
-    def actions(self, row: Node) -> list[str]:
-        return [b.text() for b in row.find_all('button')]
-
-    def team(self, row: Node) -> str:
-        return row.find('th').find('a').text()
-
-    def test_the_team_is_the_row_header(self):
-        for row in self.rows():
-            with self.subTest(team=self.team(row)):
-                self.assertEqual(row.find('th').attrs.get('scope'), 'row')
-
-    def test_phones_get_who_invited_and_the_expiry_under_the_team(self):
-        # The deactivated teams' pattern: three columns leave, Actions stays (the user, 2026-11-05).
-        row = self.rows()[0]
-        _, inviter, _, expires = build.d.RECEIVED_INVITATIONS[self.persona][0]
-        self.assertEqual(row.find('th').find(cls='row-meta').text(),
-                         f'invited by {inviter} · expires {parse(build.when(expires, "short")).text()}')
-        if self.page_name == 'invitations':
-            self.assertEqual(row.find('th').find(cls='row-meta').text(), 'invited by Løkke · expires 4 Oct')
-        self.assertEqual([('col-wide' in c.classes) for c in row.find_all('td')], [True, True, True, False])
-
-    def test_the_actions_stay_on_phones(self):
-        for row in self.rows():
-            with self.subTest(team=self.team(row)):
-                self.assertIsNotNone(row.find_all('td')[-1].find(cls='invitation-actions'))
-
     def test_title_and_breadcrumb(self):
         self.assertEqual(self.page().find('h1').text(), 'Team invitations')
         crumbs = self.page().find('nav', 'breadcrumb')
         self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Invitations'])
 
-    def test_the_table_is_the_websites(self):
+    def test_a_list_without_buttons(self):
         head = [h.text() for h in self.received().find('thead').find_all('th')]
-        # Daylight's words, not the website's "Date" (the user, 2026-11-06).
-        self.assertEqual(head, ['Team', 'Invited by', 'Sent', 'Expires', 'Actions'])
-        self.assertIsNotNone(self.received().find('table').find('caption'))
-
-    def test_newest_first(self):
-        self.assertEqual([self.team(r) for r in self.rows()], ['Leffler-Stark', 'Treutel-Olson'])
-
-    def test_without_a_team_every_row_offers_accept_and_decline(self):
-        for row in self.rows():
-            with self.subTest(team=self.team(row)):
-                self.assertEqual(self.actions(row), ['Accept', 'Decline'])
-        accept = self.rows()[0].find('button')
-        # "from" the team; "to" read as if Accept went to the team (the frontend review).
-        self.assertEqual(accept.attrs.get('aria-label'), 'Accept the invitation from Leffler-Stark')
-
-    def test_no_notice(self):
+        self.assertEqual(head, ['Team', 'Invited by', 'Sent', 'Expires'])
+        self.assertEqual(self.page().find('main').find_all('button'), [])
         self.assertIsNone(self.page().find('main').find(cls='alert'))
 
-    def test_no_sent_invitations_without_a_team_of_ones_own(self):
+    def test_it_says_where_to_answer(self):
+        self.assertEqual(self.received().find('p', 'section-intro').text(), 'To accept or decline, open the team.')
+
+    def test_each_team_leads_to_its_invitation(self):
+        teams = [links(r.find('th'))[0] for r in self.rows()]
+        self.assertEqual(teams, [('Leffler-Stark', '#team'), ('Treutel-Olson', 'team-invited.html#invitation')])
+        self.assertEqual([r.find('th').attrs.get('scope') for r in self.rows()], ['row', 'row'])
+
+    def test_phones_get_who_invited_and_the_expiry_under_the_team(self):
+        row = self.rows()[0]
+        self.assertEqual(row.find('th').find(cls='row-meta').text(), 'invited by Løkke · expires 4 Oct')
+        self.assertEqual([('col-wide' in c.classes) for c in row.find_all('td')], [True, True, True])
+
+    def test_no_sent_invitations(self):
         self.assertIsNone(by_id(self.page(), 'sent-title'))
 
     def test_the_specimen_lists_it(self):
-        self.assertIn(f'href="pages/{self.page_name}.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
-
-
-class InvitationsMemberTest(InvitationsTest):
-    """A member of a team (player, Treutel-Olson) has to leave it first: one
-    notice above the table says so once, with the way out; the rows keep
-    Decline, and no Accept, not even a disabled one (the user, 2026-10-31)."""
-
-    page_name = 'invitations-member'
-    persona = 'player'
-
-    def notice(self) -> Node:
-        return self.received().find(cls='alert')
-
-    def test_newest_first(self):
-        self.assertEqual([self.team(r) for r in self.rows()], ['Leffler-Stark', 'Corwin Ltd'])
-
-    def test_without_a_team_every_row_offers_accept_and_decline(self):
-        self.skipTest('player is on a team')
-
-    def test_no_notice(self):
-        self.skipTest('player is on a team')
-
-    def test_every_row_offers_decline_only(self):
-        for row in self.rows():
-            with self.subTest(team=self.team(row)):
-                self.assertEqual(self.actions(row), ['Decline'])
-        self.assertNotIn('Accept', self.received().find('table').text())
-
-    def test_one_info_notice_above_the_table(self):
-        section = self.received()
-        notice = section.find(cls='alert')
-        self.assertIn('alert--info', notice.classes)
-        self.assertEqual(len(self.page().find('main').find_all(cls='alert')), 1)
-        kids = [c for c in section.children if isinstance(c, Node)]
-        self.assertLess(kids.index(notice), kids.index(section.find(cls='table-wrap')))
-
-    def test_the_notice_says_why_and_the_way_out(self):
-        self.assertEqual(self.notice().find('p').text(),
-                         'You are on Treutel-Olson. To accept an invitation, leave the team first.')
-        # The team is a link on its first mention, as every name in running text (the user, 2026-11-06).
-        self.assertEqual(links(self.notice()), [('Treutel-Olson', 'team.html'), ('leave the team', '#leave')])
-
-    def test_the_table_points_to_the_notice(self):
-        section = self.received()
-        target = section.find('table').attrs.get('aria-describedby')
-        self.assertEqual(by_id(section, target), section.find(cls='alert').find('p'))
-
-    def test_the_notice_is_no_alarm(self):
-        # It is there when the page loads, so nothing to announce.
-        self.assertIsNone(self.notice().attrs.get('role'))
-
-    def test_the_header_shows_the_member(self):
-        self.assertEqual(self.page().find(cls='account__name').text(), 'player')
-
-
-class InvitationsCaptainTest(InvitationsMemberTest):
-    """The captain of a team with members (candido.herzog, Treutel-Olson)
-    hands the captaincy over first. Below, the team's sent invitations as on
-    the website, with the team of a player who is on one (2026-10-31)."""
-
-    page_name = 'invitations-captain'
-    persona = 'candido.herzog'
-
-    def sent(self) -> Node:
-        return by_id(self.page(), 'sent-title').parent.parent
-
-    def test_newest_first(self):
-        self.assertEqual([self.team(r) for r in self.rows()], ['Leffler-Stark'])
-
-    def test_the_notice_says_why_and_the_way_out(self):
-        self.assertEqual(self.notice().find('p').text(),
-                         'You are the captain of Treutel-Olson. To accept an invitation, '
-                         'hand the captaincy to another member, then leave the team.')
-        self.assertEqual(links(self.notice()), [('Treutel-Olson', 'team.html'),
-                                                ('hand the captaincy to another member', 'team-edit.html#captain-field')])
-
-    def test_the_link_lands_on_the_whole_captain_field(self):
-        # The label shows above the list, not cut off above the viewport (the frontend review; the user, 2026-11-06).
-        field = by_id(load('team-edit'), 'captain-field')
-        self.assertIn('field', field.classes)
-        self.assertEqual(field.find('label').text(), 'Captain')
-        self.assertIsNotNone(by_id(field, 'captain'))
-
-    def test_a_captain_who_may_not_edit_the_team_asks_an_admin(self):
-        # Made captain on reactivation without the right to edit: no link that ends on "no access" (the user, 2026-11-06).
-        notice = parse(build.invitations_notice('captain', 'Treutel-Olson', link_allowed=False))
-        self.assertEqual(notice.find('p').text(),
-                         'You are the captain of Treutel-Olson. To accept an invitation, hand the captaincy to another '
-                         'member, then leave the team. Ask an admin to make another member captain.')
-        # The team's page is open to everyone, so its link stays; only the way out goes.
-        self.assertEqual(links(notice), [('Treutel-Olson', 'team.html')])
-
-    def test_no_sent_invitations_without_a_team_of_ones_own(self):
-        self.skipTest('the captain sees the sent invitations')
-
-    def test_sent_invitations_as_on_the_website(self):
-        self.assertEqual(self.sent().find('h2').text(), 'Sent invitations (your team)')
-        head = [h.text() for h in self.sent().find('thead').find_all('th')]
-        # "Player" and "Sent", not "Invited user" and "Date sent" (the user, 2026-11-06).
-        self.assertEqual(head, ['Player', 'Sent', 'Expires', 'Actions'])
-        rows = self.sent().find('tbody').find_all('tr')
-        self.assertEqual([[b.text() for b in r.find_all('button')] for r in rows], [['Revoke'], ['Revoke']])
-
-    def test_a_sent_invitation_names_the_team_of_a_player_on_one(self):
-        cells = [r.find('th') for r in self.sent().find('tbody').find_all('tr')]
-        self.assertEqual([c.attrs.get('scope') for c in cells], ['row', 'row'])
-        self.assertEqual([c.find('a').text() for c in cells], ['blinkfast', 'Løkke'])
-        self.assertIsNone(cells[0].find(cls='invitee__team'))
-        self.assertEqual(cells[1].find(cls='invitee__team').text(), 'on Leffler-Stark')
-
-    def test_phones_get_the_team_and_the_expiry_under_the_player(self):
-        rows = self.sent().find('tbody').find_all('tr')
-        self.assertEqual([r.find('th').find(cls='row-meta').text() for r in rows],
-                         ['expires 2 Oct', 'on Leffler-Stark · expires 1 Oct'])
-        self.assertEqual([('col-wide' in c.classes) for c in rows[0].find_all('td')], [True, True, False])
-
-    def test_the_header_shows_the_member(self):
-        self.assertEqual(self.page().find(cls='account__name').text(), 'candido.herzog')
-
-
-class InvitationsAloneTest(InvitationsMemberTest):
-    """The captain alone on a team (quokka, Quokka Squad, no match yet)
-    cannot hand over: the way out is deleting the team, or deactivating it
-    once it has matches, as the team page's head decides (2026-10-31)."""
-
-    page_name = 'invitations-alone'
-    persona = 'quokka'
-
-    def test_newest_first(self):
-        self.assertEqual([self.team(r) for r in self.rows()], ['Halvorson-Gulgowski'])
-
-    def test_the_notice_says_why_and_the_way_out(self):
-        self.assertEqual(self.notice().find('p').text(),
-                         'You are the only member of Quokka Squad. To accept an invitation, delete the team first.')
-        self.assertEqual(links(self.notice()), [('Quokka Squad', '#team'), ('delete the team', '#delete')])
-
-    def test_with_matches_the_way_out_is_deactivating(self):
-        notice = parse(build.invitations_notice('alone', 'Quokka Squad', has_matches=True))
-        self.assertEqual(notice.find('p').text(),
-                         'You are the only member of Quokka Squad. To accept an invitation, deactivate the team first.')
-        self.assertEqual(links(notice)[-1], ('deactivate the team', 'team-deactivate.html'))
-
-    def test_the_only_member_who_may_not_delete_asks_an_admin(self):
-        # No link that ends on "no access" (the Symfony review; the user, 2026-11-06).
-        for matches, way in ((False, 'delete'), (True, 'deactivate')):
-            with self.subTest(way=way):
-                notice = parse(build.invitations_notice('alone', 'Quokka Squad', has_matches=matches, link_allowed=False))
-                self.assertEqual(notice.find('p').text(),
-                                 f'You are the only member of Quokka Squad. To accept an invitation, {way} the team first. '
-                                 f'Ask an admin to {way} the team.')
-                self.assertEqual(links(notice), [('Quokka Squad', '#team')])
-
-    def test_the_header_shows_the_member(self):
-        self.assertEqual(self.page().find(cls='account__name').text(), 'quokka')
-
-
-class InvitationsCaptainNoEditTest(unittest.TestCase):
-    """A captain who may not edit the team (made captain on reactivation
-    without that right): the longest notice, without a link, so it gets a
-    page and a phone shot of its own (the frontend review; the user,
-    2026-11-06)."""
-
-    def page(self) -> Node:
-        return load('invitations-captain-no-edit')
-
-    def notice(self) -> Node:
-        return self.page().find('main').find(cls='alert')
-
-    def test_the_notice_asks_an_admin(self):
-        self.assertEqual(self.notice().find('p').text(),
-                         'You are the captain of Treutel-Olson. To accept an invitation, hand the captaincy to another '
-                         'member, then leave the team. Ask an admin to make another member captain.')
-
-    def test_no_link_that_ends_on_no_access(self):
-        self.assertEqual(links(self.notice()), [('Treutel-Olson', 'team.html')])
-
-    def test_the_rows_keep_decline_only(self):
-        rows = by_id(self.page(), 'received-title').parent.parent.find('tbody').find_all('tr')
-        self.assertEqual([[b.text() for b in r.find_all('button')] for r in rows], [['Decline']])
-
-    def test_the_specimen_lists_it(self):
-        self.assertIn('href="pages/invitations-captain-no-edit.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+        self.assertIn('href="pages/invitations.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 class InvitationsNoneTest(unittest.TestCase):
-    """No open invitation (invitations-none: vhackett, a member of
-    Treutel-Olson): the website's sentence, no table, and no notice, since
-    no Accept is missing (the user, 2026-11-06)."""
+    """No open invitation (invitations-none, vhackett): the website's
+    sentence only (the user, 2026-11-06)."""
 
     def page(self) -> Node:
         return load('invitations-none')
@@ -4645,22 +4434,228 @@ class InvitationsNoneTest(unittest.TestCase):
         section = by_id(self.page(), 'received-title').parent.parent
         self.assertEqual(section.find('p', 'empty').text(), 'You have no pending team invitations.')
         self.assertIsNone(section.find('table'))
-
-    def test_no_notice_without_an_invitation(self):
-        self.assertIsNone(self.page().find('main').find(cls='alert'))
+        self.assertIsNone(section.find('p', 'section-intro'))
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/invitations-none.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class TeamInvitedTest(unittest.TestCase):
+    """The invited player answers on the inviting team's page (the user,
+    2026-11-06): blinkfast, without a team, on Treutel-Olson's page. A
+    notice right under the head, only for them, with a heading to jump to;
+    the private message links to #invitation. It is there when the page
+    loads, so no live region and no focus move."""
+
+    page_name = 'team-invited'
+
+    def page(self) -> Node:
+        return load(self.page_name)
+
+    def notice(self) -> Node:
+        return by_id(self.page(), 'invitation')
+
+    def test_the_notice_comes_right_after_the_head(self):
+        main = [c for c in self.page().find('main').children if isinstance(c, Node)]
+        self.assertEqual([c.tag for c in main[:3]], ['nav', 'header', 'section'])
+        self.assertEqual(main[2].attrs.get('id'), 'invitation')
+
+    def test_it_has_a_heading_of_its_own(self):
+        title = by_id(self.notice(), self.notice().attrs['aria-labelledby'])
+        self.assertEqual((title.tag, title.text()), ('h2', 'Invitation'))
+
+    def test_nothing_is_announced_on_load(self):
+        self.assertIsNone(self.notice().attrs.get('role'))
+        self.assertEqual([n for n in self.notice().find_all() if n.attrs.get('role') or n.attrs.get('aria-live')], [])
+
+    def test_who_invited_and_until_when(self):
+        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Fri 2 Oct.')
+        self.assertEqual(self.notice().find('p').find('time').attrs['datetime'], '2026-10-02')
+
+    def test_accept_and_decline_open_their_pages(self):
+        buttons = self.notice().find(cls='invitation-actions').find_all('a')
+        self.assertEqual([(b.text(), b.attrs['href'], b.attrs.get('aria-label')) for b in buttons], [
+            ('Accept', 'team-invitation-accept.html', 'Accept the invitation from Treutel-Olson'),
+            ('Decline', 'team-invitation-decline.html', 'Decline the invitation from Treutel-Olson'),
+        ])
+        self.assertEqual([('btn--primary' in b.classes, 'btn--secondary' in b.classes) for b in buttons],
+                         [(True, False), (False, True)])
+
+    def test_the_inviter_is_a_link(self):
+        self.assertEqual(links(self.notice().find('p'))[0], ('candido.herzog', '#u'))
+
+    def test_the_header_shows_the_invited_player(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'blinkfast')
+
+    def test_members_see_no_invitation(self):
+        for name in ('team', 'team-captain', 'team-visitor'):
+            with self.subTest(page=name):
+                self.assertIsNone(by_id(load(name), 'invitation'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn(f'href="pages/{self.page_name}.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class TeamInvitedOnTeamTest(TeamInvitedTest):
+    """Løkke, on Leffler-Stark, invited to Treutel-Olson: instead of Accept
+    the way out, once; Decline stays (the user, 2026-10-31, 2026-11-06)."""
+
+    page_name = 'team-invited-on-team'
+
+    def test_who_invited_and_until_when(self):
+        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Thu 1 Oct.')
+
+    def test_the_way_out(self):
+        why = self.notice().find_all('p')[1]
+        self.assertEqual(why.text(), 'You are on Leffler-Stark. To accept this invitation, leave the team first.')
+        self.assertEqual(links(why), [('Leffler-Stark', '#team'), ('leave the team', '#leave')])
+
+    def test_accept_and_decline_open_their_pages(self):
+        buttons = self.notice().find(cls='invitation-actions').find_all('a')
+        self.assertEqual([(b.text(), b.attrs['href']) for b in buttons], [('Decline', 'team-invitation-decline.html')])
+
+    def test_the_header_shows_the_invited_player(self):
+        self.assertEqual(self.page().find(cls='account__name').text(), 'Løkke')
+
+
+class WayOutTest(unittest.TestCase):
+    """The way-out sentence by role (the user, 2026-10-31): leave; hand the
+    captaincy over, then leave; delete the team, or deactivate it once it
+    has matches. Without the right, no link that ends on "no access", and
+    ask an admin (the user, 2026-11-06). The team stays a link."""
+
+    def test_a_member_leaves(self):
+        why = parse(build.way_out('member', 'Treutel-Olson'))
+        self.assertEqual(why.text(), 'You are on Treutel-Olson. To accept this invitation, leave the team first.')
+        self.assertEqual(links(why), [('Treutel-Olson', 'team.html'), ('leave the team', '#leave')])
+
+    def test_a_captain_hands_over_first(self):
+        why = parse(build.way_out('captain', 'Treutel-Olson'))
+        self.assertEqual(why.text(), 'You are the captain of Treutel-Olson. To accept this invitation, '
+                                     'hand the captaincy to another member, then leave the team.')
+        self.assertEqual(links(why), [('Treutel-Olson', 'team.html'),
+                                      ('hand the captaincy to another member', 'team-edit.html#captain-field')])
+
+    def test_a_captain_who_may_not_edit_the_team_asks_an_admin(self):
+        why = parse(build.way_out('captain', 'Treutel-Olson', link_allowed=False))
+        self.assertEqual(why.text(), 'You are the captain of Treutel-Olson. To accept this invitation, hand the captaincy '
+                                     'to another member, then leave the team. Ask an admin to make another member captain.')
+        self.assertEqual(links(why), [('Treutel-Olson', 'team.html')])
+
+    def test_the_link_lands_on_the_whole_captain_field(self):
+        field = by_id(load('team-edit'), 'captain-field')
+        self.assertIn('field', field.classes)
+        self.assertEqual(field.find('label').text(), 'Captain')
+        self.assertIsNotNone(by_id(field, 'captain'))
+
+    def test_the_only_member_deletes_or_deactivates(self):
+        for matches, way, href in ((False, 'delete', '#delete'), (True, 'deactivate', 'team-deactivate.html')):
+            with self.subTest(way=way):
+                why = parse(build.way_out('alone', 'Quokka Squad', has_matches=matches))
+                self.assertEqual(why.text(), f'You are the only member of Quokka Squad. To accept this invitation, {way} the team first.')
+                self.assertEqual(links(why), [('Quokka Squad', '#team'), (f'{way} the team', href)])
+
+    def test_the_only_member_who_may_not_delete_asks_an_admin(self):
+        for matches, way in ((False, 'delete'), (True, 'deactivate')):
+            with self.subTest(way=way):
+                why = parse(build.way_out('alone', 'Quokka Squad', has_matches=matches, link_allowed=False))
+                self.assertEqual(why.text(), f'You are the only member of Quokka Squad. To accept this invitation, '
+                                             f'{way} the team first. Ask an admin to {way} the team.')
+                self.assertEqual(links(why), [('Quokka Squad', '#team')])
+
+
+class TeamInvitationEndedTest(unittest.TestCase):
+    """An old link from the message: the same place says why the invitation
+    is no longer open, without buttons (the user, 2026-11-06); announced
+    (the user, 2026-11-06). Accepted: no notice, the player is a member."""
+
+    def notice(self) -> Node:
+        return by_id(load('team-invitation-ended'), 'invitation')
+
+    def test_it_says_why(self):
+        line = self.notice().find('p')
+        self.assertEqual(line.text(), 'candido.herzog withdrew this invitation.')
+        self.assertEqual(line.attrs.get('role'), 'status')
+        self.assertIsNone(self.notice().find(cls='invitation-actions'))
+
+    def test_the_other_reasons(self):
+        for reason, text in (('expired', 'This invitation expired on Fri 2 Oct.'),
+                             ('declined', 'You declined this invitation.')):
+            with self.subTest(reason=reason):
+                self.assertEqual(parse(build.invitation_ended(reason, 'candido.herzog', '2026-10-02T21:10Z')).text(), text)
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-invitation-ended.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class InvitationAcceptTest(unittest.TestCase):
+    """Accept asks first, on its own page, as deactivating a team does (the
+    user, 2026-11-06): blinkfast joins Treutel-Olson."""
+
+    def page(self) -> Node:
+        return load('team-invitation-accept')
+
+    def test_title_and_trail(self):
+        self.assertEqual(self.page().find('h1').text(), 'Join Treutel-Olson?')
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Treutel-Olson', 'Accept invitation'])
+        self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['teams.html', 'team-invited.html'])
+
+    def test_what_happens(self):
+        lines = [li.text() for li in self.page().find('ul', 'confirm__list').find_all('li')]
+        self.assertEqual(lines, [
+            'You become a member of Treutel-Olson; your name appears in its roster.',
+            'Your invitation from Leffler-Stark stays open; to accept it later, you leave Treutel-Olson first.',
+            'You can leave the team at any time.',
+        ])
+        self.assertEqual(links(self.page().find('ul', 'confirm__list')),
+                         [('Treutel-Olson', 'team.html'), ('Leffler-Stark', '#team')])
+
+    def test_join_posts_and_cancel_goes_back(self):
+        form = self.page().find('main').find('form')
+        self.assertEqual(form.attrs.get('method'), 'post')
+        button, cancel = form.find('button'), form.find('a')
+        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Join Treutel-Olson', True))
+        self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'team-invited.html'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-invitation-accept.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class InvitationDeclineTest(unittest.TestCase):
+    """Decline asks first, on its own page, as deleting or deactivating a
+    team does (the user, 2026-11-06)."""
+
+    def page(self) -> Node:
+        return load('team-invitation-decline')
+
+    def test_title_and_trail(self):
+        self.assertEqual(self.page().find('h1').text(), 'Decline the invitation from Treutel-Olson?')
+        crumbs = self.page().find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Treutel-Olson', 'Decline invitation'])
+
+    def test_what_happens(self):
+        lines = [li.text() for li in self.page().find('ul', 'confirm__list').find_all('li')]
+        self.assertEqual(lines, [
+            'The invitation ends; you can no longer accept it.',
+            'candido.herzog gets a message from the league that you declined.',
+            'To join later, the team has to invite you again.',
+        ])
+
+    def test_decline_posts_and_cancel_goes_back(self):
+        form = self.page().find('main').find('form')
+        self.assertEqual(form.attrs.get('method'), 'post')
+        button, cancel = form.find('button'), form.find('a')
+        # Red means delete, deactivate, or error only (daylight.md).
+        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Decline invitation', True))
+        self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'team-invited.html'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-invitation-decline.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class SmallButtonTest(unittest.TestCase):
     """Small buttons keep the 44 px touch target too (the user, 2026-11-06)."""
-
-    def test_the_team_line_under_a_sent_invitation_leaves_on_phones(self):
-        # The phone line already says "on Leffler-Stark"; twice would be noise.
-        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
-        self.assertRegex(css, r'(?m)^\.invitee__team \{ display: none;')
-        self.assertRegex(css, r'@media \(min-width: 48em\) \{[^}]*\.invitee__team \{ display: block;')
 
     def test_accept_and_decline_keep_a_finger_apart(self):
         # 0.5rem was easy to miss with a thumb (the designer; the user, 2026-11-06).

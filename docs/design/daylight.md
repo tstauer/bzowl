@@ -289,22 +289,27 @@ A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixe
 - Anyone may be invited, also a player on another team; accepting needs no team (see
   [domain/teams.md](../domain/teams.md)). "Invite to team" stands after "Send message" on the
   page of every active player who is not on the viewer's own team, as "Send message" is.
-- The invited player's list is a table: Team, Invited by, Sent, Expires, Actions, newest
-  first. Without a team each row has Accept and Decline. Each row's Accept is tangerine, an
-  exception to one main action per view: the rows are alternatives of the page's one action,
-  and there are usually one or two.
-- On phones the deactivated teams' pattern: Invited by, Sent and Expires leave below 48em, a
-  muted line under the team carries them ("invited by Løkke · expires 4 Oct"), Accept stacks
-  over Decline and stays in view. Dates never wrap; names may. The sent table the same, its
-  line "on Leffler-Stark · expires 1 Oct".
-- A player on a team gets no Accept, not even a disabled one. One info notice above the table
-  says why and links the way out: a member leaves the team; a captain hands the captaincy to
-  another member first; the only member deletes the team, or deactivates it once it has
-  matches. Decline stays in every row. The table points to the notice (`aria-describedby`).
-  A captain who may not take the way out gets the sentence without the link, plus "Ask an
-  admin to make another member captain." or "Ask an admin to delete (deactivate) the team."
-- With no invitation the list is the sentence "You have no pending team invitations." alone,
-  never the notice.
+- The invited player answers on the inviting team's page: right under its head a notice,
+  only for them, with its own heading "Invitation" (`id="invitation"`, the message links
+  there): who invited and until when, Accept (tangerine) and Decline. It is there on load,
+  so no live region and no focus move. The buttons name the team ("Accept the invitation
+  from Treutel-Olson"). Accept stacks over Decline on phones, 0.75rem apart.
+- Accept and Decline each open a page that asks first, as deactivating a team does: what
+  happens, the action, Cancel back to the team. Decline is not red: red means delete,
+  deactivate, or error only.
+- A player on a team gets no Accept, not even a disabled one. The notice says why and links
+  the way out: a member leaves the team; a captain hands the captaincy to another member
+  first; the only member deletes the team, or deactivates it once it has matches. Decline
+  stays. A captain who may not take the way out gets the sentence without the link, plus
+  "Ask an admin to make another member captain." or "Ask an admin to delete (deactivate)
+  the team."
+- An old link shows in the same place why the invitation is no longer open, without
+  buttons, announced: expired on a date, withdrawn by its sender, or declined.
+- The overview "Team invitations" lists the invitations a player received: Team, Invited
+  by, Sent, Expires, newest first, no buttons; each team leads to its notice. On phones
+  Invited by, Sent and Expires leave below 48em for a muted line under the team ("invited by
+  Løkke · expires 4 Oct"). Dates never wrap; names may. With none, the sentence "You have
+  no pending team invitations." alone. It is reached from the account menu.
 - Where a team sees its pending invitations, an invited player on another team has that team
   on a line of its own under the name ("on Leffler-Stark"), above "invited by …".
 - Decisions and pages: `design/daylight/README.md`, "Invitations: anyone can be invited".

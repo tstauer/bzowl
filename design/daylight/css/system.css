@@ -698,16 +698,13 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
    deactivated teams' pattern: Invited by, Sent and Expires leave, a muted
    line under the name carries them, Accept stacks over Decline. */
 .invitations-table .col-date { white-space: nowrap; }
-.invitation-actions { display: flex; flex-direction: column; gap: 0.75rem; }
+.section-intro { margin: 0 0 0.75rem; color: var(--c-muted); }
+.invitation-actions { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; }
 .invitation-actions .btn { width: 100%; }
 @media (min-width: 48em) {
     .invitation-actions { flex-direction: row; }
     .invitation-actions .btn { width: auto; }
 }
-.invitation-actions form { margin: 0; }
-/* On phones the row's muted line says "on Leffler-Stark" already. */
-.invitee__team { display: none; font-size: var(--text-sm); color: var(--c-muted); }
-@media (min-width: 48em) { .invitee__team { display: block; } }
 /* Members under Edit: removing lives here only (the user, 2026-10-28). */
 .members__note { margin: 0 0 0.5rem; font-size: var(--text-sm); color: var(--c-muted); }
 .members .person + .person { border-block-start: 1px solid var(--c-line); }
