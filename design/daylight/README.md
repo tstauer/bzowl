@@ -1997,3 +1997,22 @@ written text; only the "BZFlag forum" menu entry had the external symbol.
 | Which host is this website | Exactly its host, with `http` or `https`; `www.` is another host (the user, 2026-11-07), as is one that only starts alike (`owl-league.example.evil.test`). In the app: the host of `DEFAULT_URI`. |
 | Plain text stays | Snippets in the inbox and thread (inside a link) and the quoted original under Reply (frontend review). |
 | Every link to another site | Same symbol, "(external, opens in a new tab)" and a new tab, in messages as in menus: the "BZFlag forum" entry of the More panel and footer (not used by Daylight yet) follows it (the user, 2026-11-07). |
+
+## Match list: when sorting fails (2026-11-07)
+
+Agreed with the user point by point, reopened from the app's sorting work: a tap on a sort
+heading whose list does not come (no connection, a server error). "Match list: while it sorts"
+did not cover it; the app went back silently (1fce07c), and the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal loaded the sorted page
+instead.
+
+| Point | Decision |
+|---|---|
+| What | The headings, the arrow and the line above the list go back to the order the rows are in, and the spinner goes. Nothing is shown or said; the page stays, and another tap tries again (the user, 2026-11-07). It looks like the list before the tap (`team`), so it has no page of its own. |
+| Players | Ten asked blind, three ways rated 1 to 5: back without a word 2.0, the whole sorted page 2.7, back with a quiet line "Could not sort: no connection." and "Try again" 5.0; all ten picked the line. All ten read the silent way as a missed tap and would tap again; the veteran and both admins expect "sorting is broken" reports. The whole page takes the list away, too heavy for a sort (three). |
+| Common practice | No source recommends going back without a word; Turbo frames and htmx do it by default. Loading the whole page is Turbo's default for page visits, not for frames since [Turbo 7.3](https://github.com/hotwired/turbo/pull/863). Design systems put a short message where the request failed, with one way to retry: GOV.UK's search filters, [Primer](https://primer.style/product/ui-patterns/degraded-experiences/), [Carbon](https://carbondesignsystem.com/patterns/notification-pattern/); so does [NN/g](https://www.nngroup.com/articles/error-message-guidelines/). No source covers a failed sort. |
+| Not taken | The quiet line with "Try again", the panel's and the sources' pick: there is no room for a button there (the user). The whole sorted page: it leaves the team page, and without a connection shows the browser's own page. |
+| Oldest entry first | Its line ends "… so a match entered late shows up at the end, with the date it was played.", as on the website; the reference said "on top" for both orders by number (the user, 2026-10-31 and 2026-11-07). No page shows that order yet; `SortLineTest` checks all four lines. |
+| Later | Maybe a notice window with the error message (the user, 2026-11-07). |
+| For the app | Nothing: the website does this since 1fce07c. |
+| Agreed | By the user on 2026-11-07. |

@@ -363,7 +363,8 @@ A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixe
 - Once the list is in, focus is back on the tapped heading, and a visually hidden
   `role="status"` line says the order once ("Sorted: most recently played first.").
 - Without a connection or on a server error, the heading and the line go back to the
-  order of the rows. Mechanics: [infrastructure/frontend-stack.md](../infrastructure/frontend-stack.md#sortable-lists).
+  order of the rows; nothing is shown or said, as there is no room for a button there.
+  Mechanics: [infrastructure/frontend-stack.md](../infrastructure/frontend-stack.md#sortable-lists).
 
 ## Related
 

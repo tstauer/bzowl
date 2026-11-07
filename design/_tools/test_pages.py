@@ -662,6 +662,25 @@ class TeamSortedTest(unittest.TestCase):
         self.assertEqual([h.text() for h in load('team-sorted').find('main').find_all('h2')], member)
 
 
+class SortLineTest(unittest.TestCase):
+    """The line above a match list is right in every order, on team and
+    player pages, as in the app's translations ("at the end": the user,
+    2026-10-31 and 2026-11-07)."""
+
+    LINES = {
+        'no-desc': 'Newest entry first. Numbers count up as matches are entered, so a match entered late shows up on top, with the date it was played.',
+        'no-asc': 'Oldest entry first. Numbers count up as matches are entered, so a match entered late shows up at the end, with the date it was played.',
+        'played-desc': 'Most recently played first. Numbers count up as matches are entered; sort by number to see what was entered last.',
+        'played-asc': 'Earliest played first. Numbers count up as matches are entered; sort by number to see what was entered last.',
+    }
+
+    def test_each_order_has_its_line(self):
+        for sort, line in self.LINES.items():
+            for block in (build.team_matches_block, build.player_matches_block):
+                with self.subTest(sort=sort, block=block.__name__):
+                    self.assertEqual(parse(block(sort)).find('caption').text(), line)
+
+
 class TeamSortingTest(unittest.TestCase):
     """Right after a tap on "Played", before the sorted list arrives
     (team-sorting): the heading and the line above the table change at once,

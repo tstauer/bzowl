@@ -1075,8 +1075,10 @@ def match_result(m: dict, for_team: str | None = None) -> str:
 # The line above the list says the order it shows (from the data proposal).
 SORT_WORDS = {'no-desc': 'Newest entry first', 'no-asc': 'Oldest entry first',
               'played-desc': 'Most recently played first', 'played-asc': 'Earliest played first'}
-SORT_MORE = {'no': ', so a match entered late shows up on top, with the date it was played.',
-             'played': '; sort by number to see what was entered last.'}
+SORT_MORE = {'no-desc': ', so a match entered late shows up on top, with the date it was played.',
+             'no-asc': ', so a match entered late shows up at the end, with the date it was played.',
+             'played-desc': '; sort by number to see what was entered last.',
+             'played-asc': '; sort by number to see what was entered last.'}
 
 
 # Filled by the script once a list is sorted ("Sorted: most recently played
@@ -1160,7 +1162,7 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
   <header class="section-head"><h2 class="section-head__title" id="team-matches-title">Recent matches ({total})</h2></header>
   <div class="table-wrap">
   <table class="data-table matches-table">
-    <caption class="matches-table__caption"><strong>{SORT_WORDS[head]}.</strong> Numbers count up as matches are entered{SORT_MORE[head.split("-")[0]]}</caption>
+    <caption class="matches-table__caption"><strong>{SORT_WORDS[head]}.</strong> Numbers count up as matches are entered{SORT_MORE[head]}</caption>
     <thead><tr>{sort_head("no", "No.", "col-no", head, busy)}{sort_head("played", "Played", "col-played", head, busy)}<th scope="col">Match</th><th scope="col" class="col-wide col-change">Rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
@@ -1221,7 +1223,7 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
   <p class="section-lede">Matches with {e(pl["name"])} in the line-up.</p>
   <div class="table-wrap">
   <table class="data-table matches-table">
-    <caption class="matches-table__caption"><strong>{SORT_WORDS[sort]}.</strong> Numbers count up as matches are entered{SORT_MORE[sort.split("-")[0]]}</caption>
+    <caption class="matches-table__caption"><strong>{SORT_WORDS[sort]}.</strong> Numbers count up as matches are entered{SORT_MORE[sort]}</caption>
     <thead><tr>{sort_head("no", "No.", "col-no", sort)}{sort_head("played", "Played", "col-played", sort)}<th scope="col">Match</th><th scope="col" class="col-wide col-change">Their rating</th><th scope="col" class="col-wide col-entered">Entered</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
