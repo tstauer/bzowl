@@ -2016,3 +2016,22 @@ instead.
 | Later | Maybe a notice window with the error message (the user, 2026-11-07). |
 | For the app | Nothing: the website does this since 1fce07c. |
 | Agreed | By the user on 2026-11-07. |
+
+## Rank image written into the page (2026-11-07)
+
+Agreed with the user, revisiting "Rank image does not load" (2026-11-05). A blocked rank
+image left its place empty, which hides a failure, as the user found for flags too. The
+theme has to set its colour, and there are to be no recoloured copies of the files, "even
+if that means the images have to be inline" (the user).
+
+| Point | Decision |
+|---|---|
+| What | Each rank image is its file's SVG written into the page, without its title. Its path takes the theme's colour (Daylight: ink), and `CanvasText` in forced colours. Nothing is loaded, so nothing can fail: blocked files change nothing. The files stay as they are. |
+| Not an `<img>` | It shows the file's orange; the theme could not change it without recoloured copies (the user). |
+| Not a script | Loading the files by script and writing them in: the load could fail again, there is no image without JavaScript, the images come after the page, and it is more code. It would only save the weight (the user, 2026-11-07). |
+| Weight | 1.8 KB more on the heaviest page, compressed (teams, 29 rank images). |
+| Title | Left out: the image is hidden from screen readers and the number beside it says it; a title would be an English tooltip and part of the row's text (frontend review; the user). |
+| Looks | As with the mask; every shot compared with the build before differs only in edge smoothing at the rank images. Printing gets better: a fill prints, while a mask paints through the background (frontend review). |
+| For the app | `templates/components/rating.html.twig` writes the SVG into the span; `assets/styles/components/_rank.scss` drops the mask for `.rank > svg { display: block; width: 100%; height: 100% }`, `.rank path { fill: var(--color-rank, currentColor) }` and `CanvasText` in forced colours; the comments in both change. How to write it in is open: Twig `source()` fails loudly on a missing file (frontend review); UX Icons with a local icon set is installed and caches the files, but in production a missing file renders nothing (`ignore_not_found`), and it keeps the title (Symfony review). Either way, a PHPUnit test renders all 13 steps. |
+| Checks | `design/_tools/test_pages.py` `RankInlineTest`: every rank image is its file without the title, and the files hold only `svg`, `title` and `path`. `design/_tools/test_ranks.mjs`: blocked files change nothing and something is painted, the numbers stay put, the fill is the theme's ink, and `CanvasText` in forced colours; in Chromium, Firefox, and WebKit. All red first; without the forced-colours rule the last check fails in all three. |
+| Agreed | By the user on 2026-11-07. |

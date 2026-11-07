@@ -35,7 +35,7 @@ design/
     test_fonts.mjs  browser check of the scaled Verdana fallback (Playwright container)
     test_forms.mjs  browser check: form fields stay inside their cards (Playwright container)
     test_account_menu.mjs  browser check of the account menu behind the avatar (Playwright container)
-    test_ranks.mjs  browser check: a rank image that does not load paints nothing (three engines)
+    test_ranks.mjs  browser check: blocked rank files change nothing; ink, and CanvasText in forced colours (three engines)
     test_flags.mjs  browser check: a flag that does not load keeps its size (three engines)
     fallback_metrics.mjs  measures the Verdana fallback; needs Verdana in var/fonts/ (see the file)
     icons/       Lucide icons (the same library as in the app)

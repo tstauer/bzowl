@@ -111,12 +111,13 @@ carries the value; the image only helps scanning and is hidden from screen reade
 
 - **Files:** `assets/images/ranks/{step}.svg`, vectors redrawn from the original PNGs,
   which stay next to them as the source artwork.
-- **Colour per theme:** the images are a CSS mask
-  ([`assets/styles/components/_rank.scss`](../../assets/styles/components/_rank.scss))
-  that lets `--color-rank` show through. It is the text colour unless a theme sets its
-  own; Daylight uses ink. Browsers without masks paint nothing, and the number stays.
-- **Image does not load:** its place stays empty, never a square, and keeps its size, so
-  the number stays where it was (checked in Chromium, Firefox, and WebKit).
+- **Written into the page:** each image is its file's SVG, without its title: the number
+  beside it says it, and a title would be a tooltip and part of the row's text. No file of
+  its own is loaded, so a blocked or missing file changes nothing on the page (checked in
+  Chromium, Firefox, and WebKit). No recoloured copies of the files.
+- **Colour per theme:** the image's shape takes `--color-rank`, the text colour unless a
+  theme sets its own; Daylight uses ink. In forced colours it takes the system's text
+  colour (`CanvasText`).
 - **No official match yet:** the team has the default rating every team starts with
   (1200) and shows its image like any other rating. There is no separate "not rated"
   state: one path in the template, no extra flag to carry and test.

@@ -246,30 +246,17 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .loading-line, .failed-line { color: var(--c-muted); }
 .online__empty { margin: 0; }
 
-/* Rank images (as in the app, templates/components/rating.html.twig): the
- * league's SVGs as a mask in ink, one per 100 points, beside the number. A team
- * without an official match shows the starting rating and its image. Without
- * mask support nothing is painted; the number stays. */
+/* Rank images: the league's SVGs written into the page, one per 100 points,
+ * beside the number; their path takes the theme's ink, and the system's text
+ * colour in forced colours. No file of their own can fail. A team without an
+ * official match shows the starting rating and its image. */
 .rating { display: inline-flex; align-items: center; gap: 0.45em; white-space: nowrap; }
 /* The number gives the rating its baseline, so it lines up with the words next to it; the picture stays centred. */
 .rating__num { align-self: baseline; }
 .rank { display: inline-block; flex: none; width: 1.2em; height: 1.2em; }
-@supports ((-webkit-mask-image: url("")) or (mask-image: url(""))) {
-.rank[data-rank] { background-color: var(--c-ink); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
-.rank[data-rank="700"] { -webkit-mask-image: url("../img/ranks/700.svg"); mask-image: url("../img/ranks/700.svg"); }
-.rank[data-rank="800"] { -webkit-mask-image: url("../img/ranks/800.svg"); mask-image: url("../img/ranks/800.svg"); }
-.rank[data-rank="900"] { -webkit-mask-image: url("../img/ranks/900.svg"); mask-image: url("../img/ranks/900.svg"); }
-.rank[data-rank="1000"] { -webkit-mask-image: url("../img/ranks/1000.svg"); mask-image: url("../img/ranks/1000.svg"); }
-.rank[data-rank="1100"] { -webkit-mask-image: url("../img/ranks/1100.svg"); mask-image: url("../img/ranks/1100.svg"); }
-.rank[data-rank="1200"] { -webkit-mask-image: url("../img/ranks/1200.svg"); mask-image: url("../img/ranks/1200.svg"); }
-.rank[data-rank="1300"] { -webkit-mask-image: url("../img/ranks/1300.svg"); mask-image: url("../img/ranks/1300.svg"); }
-.rank[data-rank="1400"] { -webkit-mask-image: url("../img/ranks/1400.svg"); mask-image: url("../img/ranks/1400.svg"); }
-.rank[data-rank="1500"] { -webkit-mask-image: url("../img/ranks/1500.svg"); mask-image: url("../img/ranks/1500.svg"); }
-.rank[data-rank="1600"] { -webkit-mask-image: url("../img/ranks/1600.svg"); mask-image: url("../img/ranks/1600.svg"); }
-.rank[data-rank="1700"] { -webkit-mask-image: url("../img/ranks/1700.svg"); mask-image: url("../img/ranks/1700.svg"); }
-.rank[data-rank="1800"] { -webkit-mask-image: url("../img/ranks/1800.svg"); mask-image: url("../img/ranks/1800.svg"); }
-.rank[data-rank="1900"] { -webkit-mask-image: url("../img/ranks/1900.svg"); mask-image: url("../img/ranks/1900.svg"); }
-}
+.rank > svg { display: block; width: 100%; height: 100%; }
+.rank path { fill: var(--c-ink); }
+@media (forced-colors: active) { .rank path { fill: CanvasText; } }
 
 /* ---- Panels ---------------------------------------------------------- */
 

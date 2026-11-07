@@ -91,21 +91,27 @@ def avatar(name: str) -> str:
     return f'<span class="avatar" data-hue="{hue}" aria-hidden="true">{e(initial)}</span>'
 
 
+def rank_svg(step: int) -> str:
+    """The league's rank image for a step, written into the page: its own file
+    (assets/images/ranks) without the title, so no file of its own can fail
+    and the theme colours its path (the user, 2026-11-07)."""
+    svg = (REPO / 'assets/images/ranks' / f'{step}.svg').read_text().strip()
+    return re.sub(r'<title>.*?</title>', '', svg, flags=re.S)
+
+
 def rank_image(rating: int) -> str:
-    """The league's rank image as the app draws it (templates/components/
-    rating.html.twig): a CSS mask over img/ranks/{step}.svg, one step per 100
-    points. A team without an official match has the starting rating and shows
-    its image like any other. It only helps scanning; the number beside it
-    carries the value."""
+    """The league's rank image, one step per 100 points. A team without an
+    official match has the starting rating and shows its image like any other.
+    It only helps scanning; the number beside it carries the value."""
     step = max(700, min(1900, rating // 100 * 100))
-    return f'<span class="rank" data-rank="{step}" aria-hidden="true"></span>'
+    return f'<span class="rank" data-rank="{step}" aria-hidden="true">{rank_svg(step)}</span>'
 
 
 def large_rating(rating: int) -> str:
     """The rating in a page head, as the data proposal draws it: a 32 px rank
     image and a larger, bold number."""
     step = max(700, min(1900, rating // 100 * 100))
-    return (f'<span class="rating rating--large"><span class="rank rank--l" data-rank="{step}" aria-hidden="true"></span>'
+    return (f'<span class="rating rating--large"><span class="rank rank--l" data-rank="{step}" aria-hidden="true">{rank_svg(step)}</span>'
             f'<span class="rating__num num">{rating}</span></span>')
 
 

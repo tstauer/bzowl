@@ -4550,6 +4550,37 @@ class FlagTest(unittest.TestCase):
                 self.assertEqual((flag.attrs['width'], flag.attrs['height']), ('28', '21'))
 
 
+class RankInlineTest(unittest.TestCase):
+    """A rank image is the league's own SVG written into the page, so no file
+    of its own can fail and the theme gives its colour; the files stay as they
+    are, no recoloured copies (the user, 2026-11-07). Its title stays out: the
+    image is hidden from screen readers and the number beside it says it."""
+
+    RANKS = build.REPO / 'assets/images/ranks'
+    SPAN = re.compile(r'<span class="rank[^"]*" data-rank="(\d+)" aria-hidden="true">(.*?)</span>', re.S)
+
+    def original(self, step: str) -> str:
+        return re.sub(r'<title>.*?</title>', '', (self.RANKS / f'{step}.svg').read_text().strip(), flags=re.S)
+
+    def test_every_rank_image_is_its_file_without_the_title(self):
+        bad, seen = [], 0
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            html = path.read_text()
+            spans = self.SPAN.findall(html)
+            self.assertEqual(len(spans), html.count('class="rank'), path.name)
+            for step, inner in spans:
+                seen += 1
+                if inner != self.original(step):
+                    bad.append(f'{path.stem}: {step}')
+        self.assertGreater(seen, 100)
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_a_file_holds_only_shapes_the_theme_can_colour(self):
+        for path in sorted(self.RANKS.glob('*.svg')):
+            with self.subTest(file=path.name):
+                self.assertEqual(set(re.findall(r'<(\w+)', path.read_text())) - {'svg', 'title', 'path'}, set())
+
+
 class PlayerInviteOnTeamTest(unittest.TestCase):
     """The page that asks before an invitation goes out, for a player who is
     on another team (player-invite-on-team): Løkke invites player, who is on
