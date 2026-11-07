@@ -55,7 +55,12 @@ class TeamInvitationRepository extends ServiceEntityRepository
      */
     public function findPendingInvitationsForTeam(TeamEntity $team): array
     {
+        // The player's team in the same query: the list names it.
         return $this->createQueryBuilder('i')
+            ->addSelect('u', 'ut', 'inviter')
+            ->join('i.invitedUser', 'u')
+            ->leftJoin('u.team', 'ut')
+            ->join('i.inviter', 'inviter')
             ->where('i.team = :team')
             ->andWhere('i.status = :status')
             ->andWhere('i.expiresAt > :now')

@@ -152,6 +152,7 @@
     "team.label.joining": "Joining:",
     "team.label.invited_by": "Invited By",
     "team.label.invited_by_name": "invited by {name}",
+    "team.label.invited_player_on_team": "on {team}",
     "team.label.invitations_caption": "Invitations to join a team, newest first",
     "team.label.expires_on": "expires {date}",
     "common.label.expires": "Expires",
