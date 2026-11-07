@@ -1942,4 +1942,5 @@ their sentences live on in the notice.
 | Reached from | A fixed entry "Team invitations" in the account menu (the user). Not built: the header's account area is redesigned in its own task; the entry goes there. |
 | After Accept | Same place, green, heading "Invitation accepted", "You accepted this invitation." (`team-invitation-accepted`), no flash message on the website (the user, 2026-11-07). It names no team, so it never needs one that was deleted. |
 | How long | An ended or accepted invitation shows for 30 days after its answer or expiry, then the page is quiet (the user, 2026-11-07). |
+| Decline is told | The inviter gets a private message, the captain too when someone else invited (the user, 2026-11-07). It comes from the player who declined, as every notice in the app comes from the one who acted, so the inviter can answer; the decline page says "candido.herzog gets a message that you declined." `message-invitation-ended` still shows the league as sender, for when the app has one. |
 | Agreed | Each point by the user on 2026-11-06; the pages wait for the reviewers. |

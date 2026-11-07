@@ -4675,7 +4675,7 @@ class InvitationDeclineTest(unittest.TestCase):
         lines = [li.text() for li in self.page().find('ul', 'confirm__list').find_all('li')]
         self.assertEqual(lines, [
             'The invitation ends; you can no longer accept it.',
-            'candido.herzog gets a message from the league that you declined.',
+            'candido.herzog gets a message that you declined.',
             'To join later, the team has to invite you again.',
         ])
 

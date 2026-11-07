@@ -3228,7 +3228,7 @@ def page_team_invitation_decline(s):
     return invitation_confirm(s, filename='team-invitation-decline.html', crumb='Decline invitation',
                               title=f'Decline the invitation from {team_name(team)}?', button='Decline invitation', lines=[
         'The invitation ends; you can no longer accept it.',
-        f'{player_link(inviter)} gets a message from the league that you declined.',
+        f'{player_link(inviter)} gets a message that you declined.',
         'To join later, the team has to invite you again.'])
 
 
