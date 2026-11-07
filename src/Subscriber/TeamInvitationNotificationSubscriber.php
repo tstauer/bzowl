@@ -16,6 +16,7 @@ use App\Service\MessageService;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class TeamInvitationNotificationSubscriber
 {
@@ -23,12 +24,14 @@ final readonly class TeamInvitationNotificationSubscriber
         private MailerInterface $mailer,
         private DateTimeFormatter $dateTimeFormatter,
         private MessageService $messageService,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
     #[AsEventListener]
     public function onInvitationCreated(TeamInvitationCreatedEvent $event): void
     {
+        $this->sendInvitationMessage($event->invitation);
         $this->sendInvitationEmail($event->invitation);
     }
 
@@ -63,6 +66,26 @@ final readonly class TeamInvitationNotificationSubscriber
         $this->messageService->createMessage($event->invitation->inviter, $message);
     }
 
+    /**
+     * The player answers on the team page, so the message leads there. The
+     * inviter sends it, so the player can ask them about the team.
+     */
+    private function sendInvitationMessage(TeamInvitationEntity $invitation): void
+    {
+        $what = sprintf('%s invited you to %s', $invitation->inviter->username, $invitation->team->name);
+        $message = new MessageEntity();
+        $message->subject = $what;
+        $message->content = sprintf(
+            "%s. The invitation expires on %s.\n\nTo accept or decline, open the team page:\n%s",
+            $what,
+            $this->expiry($invitation),
+            $this->invitationUrl($invitation),
+        );
+        $message->addressedUsers->add($invitation->invitedUser);
+
+        $this->messageService->createMessage($invitation->inviter, $message);
+    }
+
     private function sendInvitationEmail(TeamInvitationEntity $invitation): void
     {
         // A placeholder. Before real e-mail goes out from here or anywhere else: active
@@ -74,15 +97,32 @@ final readonly class TeamInvitationNotificationSubscriber
             ->subject('Team Invitation: '.$invitation->team->name)
             ->text(
                 sprintf(
-                    "Hello %s,\n\n%s has invited you to join their team '%s'.\n\nExpires: %s\n\nAccept or decline the invitation in your dashboard.",
+                    "Hello %s,\n\n%s has invited you to join their team '%s'.\n\nExpires: %s\n\nAccept or decline the invitation on the team page:\n%s",
                     $invitation->invitedUser->username,
                     $invitation->inviter->username,
                     $invitation->team->name,
                     // No browser converts an email: write it in the recipient's zone, and say which.
-                    $this->dateTimeFormatter->format($invitation->expiresAt, DateStyleEnum::FULL, $invitation->invitedUser->timezone),
+                    $this->expiry($invitation),
+                    $this->invitationUrl($invitation),
                 )
             );
 
         $this->mailer->send($email);
+    }
+
+    /** No browser converts a message: the recipient's zone, and it says which. */
+    private function expiry(TeamInvitationEntity $invitation): string
+    {
+        return $this->dateTimeFormatter->format($invitation->expiresAt, DateStyleEnum::FULL, $invitation->invitedUser->timezone);
+    }
+
+    /** The notice on the inviting team's page (TeamController::invitationNotice). */
+    private function invitationUrl(TeamInvitationEntity $invitation): string
+    {
+        return $this->urlGenerator->generate(
+            'app_team_show',
+            ['id' => $invitation->team->id, '_fragment' => 'invitation'],
+            UrlGeneratorInterface::ABSOLUTE_URL,
+        );
     }
 }

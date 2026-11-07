@@ -20,6 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class TeamInvitationNotificationSubscriberTest extends TestCase
 {
@@ -30,6 +31,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         $owner->username = 'captain';
 
         $team = new TeamEntity($owner);
+        $team->id = 7;
         $team->name = 'Test Team';
 
         $invitedUser = new UserEntity();
@@ -60,7 +62,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
                 return true;
             }));
 
-        $subscriber = new TeamInvitationNotificationSubscriber($mailer, new DateTimeFormatter(), $this->unusedMessageService());
+        $subscriber = new TeamInvitationNotificationSubscriber($mailer, new DateTimeFormatter(), $this->unusedMessageService(), $this->urls());
         $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($invitation));
     }
 
@@ -90,13 +92,44 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
                 return true;
             }));
 
-        $subscriber = new TeamInvitationNotificationSubscriber($mailer, new DateTimeFormatter(), $this->unusedMessageService());
+        $subscriber = new TeamInvitationNotificationSubscriber($mailer, new DateTimeFormatter(), $this->unusedMessageService(), $this->urls());
         $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($this->makeInvitation($recipientTimezone)));
 
         self::assertIsString($text);
 
         return $text;
     }
+    /**
+     * The player answers on the team page, so the message leads there. The
+     * captain sends it, so the player can ask them about the team.
+     */
+    public function testAnInvitationSendsAPrivateMessageLinkingToTheInvitation(): void
+    {
+        $invitation = $this->makeInvitation('Europe/Berlin');
+        [$messageService, $persisted] = $this->recordingMessageService();
+
+        $subscriber = new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls());
+        $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($invitation));
+
+        $message = $persisted();
+        $this->assertSame($invitation->inviter, $message->sender);
+        $this->assertSame([$invitation->invitedUser], $message->addressedUsers->toArray());
+        $this->assertSame('captain invited you to Test Team', $message->subject);
+        $this->assertSame(
+            "captain invited you to Test Team. The invitation expires on Sun, 27 Sep 2026, 01:30 UTC+2.\n\n"
+            . "To accept or decline, open the team page:\nhttps://league.test/teams/7/show#invitation",
+            $message->content,
+        );
+    }
+
+    public function testTheEmailLeadsToTheInvitationToo(): void
+    {
+        $text = $this->sentText(null);
+
+        $this->assertStringContainsString("Accept or decline the invitation on the team page:\nhttps://league.test/teams/7/show#invitation", $text);
+        $this->assertStringNotContainsString('dashboard', $text);
+    }
+
     /**
      * The team was deactivated while the player was accepting. The inviter
      * sends the private message, so the player can ask them about it.
@@ -114,7 +147,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
             });
         $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class));
 
-        $subscriber = new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService);
+        $subscriber = new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls());
         $subscriber->onInvitationWithdrawn(new TeamInvitationWithdrawnEvent($invitation));
 
         $this->assertInstanceOf(MessageEntity::class, $persisted);
@@ -129,6 +162,39 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
             static fn($recipient): bool => $recipient->folder === MessageFolderEnum::INBOX
         );
         $this->assertCount(1, $inbox, 'only the player gets an inbox copy');
+    }
+
+    /** @return array{MessageService, callable(): MessageEntity} */
+    private function recordingMessageService(): array
+    {
+        $persisted = null;
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('persist')->willReturnCallback(static function (object $entity) use (&$persisted): void {
+            $persisted ??= $entity;
+        });
+
+        return [
+            new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class)),
+            function () use (&$persisted): MessageEntity {
+                $this->assertInstanceOf(MessageEntity::class, $persisted);
+
+                return $persisted;
+            },
+        ];
+    }
+
+    private function urls(): UrlGeneratorInterface
+    {
+        $urls = $this->createStub(UrlGeneratorInterface::class);
+        $urls->method('generate')->willReturnCallback(
+            static function (string $name, array $parameters, int $type): string {
+                self::assertSame(['app_team_show', ['id' => 7, '_fragment' => 'invitation'], UrlGeneratorInterface::ABSOLUTE_URL], [$name, $parameters, $type]);
+
+                return 'https://league.test/teams/7/show#invitation';
+            },
+        );
+
+        return $urls;
     }
 
     private function unusedMessageService(): MessageService
