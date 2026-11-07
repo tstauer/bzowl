@@ -2775,10 +2775,9 @@ def _address_end(url: str) -> str:
 
 
 def _is_this_site(url: str) -> bool:
-    """This website by its host, with http or https and with or without
-    "www."; the address itself stays as written."""
-    host = (urlsplit(url).hostname or '').lower()
-    return host.removeprefix('www.') == _SITE_HOST
+    """This website by its exact host, with http or https; "www." is another
+    host (the user, 2026-11-07). The address itself stays as written."""
+    return (urlsplit(url).hostname or '').lower() == _SITE_HOST
 
 
 def user_text(text: str) -> str:

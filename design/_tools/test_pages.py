@@ -1043,14 +1043,15 @@ class MessageLinksTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(parse(build.user_text(text)).find('a').attrs['href'], href)
 
-    def test_this_site_also_with_http_or_www(self):
-        for url in ('http://owl-league.example/teams/12/show', 'https://www.owl-league.example/teams/12/show',
-                    'https://OWL-LEAGUE.example/'):
+    def test_this_site_by_its_exact_host(self):
+        # http too: behind a proxy the app may write its own addresses so (the Symfony review, 2026-11-07).
+        for url in ('http://owl-league.example/teams/12/show', 'https://OWL-LEAGUE.example/'):
             with self.subTest(url=url):
                 link = parse(build.user_text(url)).find('a')
                 self.assertEqual(link.attrs['href'], url)
                 self.assertIsNone(link.attrs.get('target'))
-        # A host that only starts like this site's is another site.
+        # Exactly the host: "www." is another host (the user, 2026-11-07), as is one that only starts alike.
+        self.assertEqual(parse(build.user_text('https://www.owl-league.example/')).find('a').attrs.get('target'), '_blank')
         self.assertEqual(parse(build.user_text('https://owl-league.example.evil.test/')).find('a').attrs.get('target'), '_blank')
 
     def test_the_symbol_never_starts_a_line(self):
