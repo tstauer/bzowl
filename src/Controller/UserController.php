@@ -60,13 +60,16 @@ final class UserController extends AbstractController
         $canViewAdminComments = $this->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value);
         $user = $this->userService->getProfileViewData($userEntity, $canViewAdminComments, new DateTimeImmutable());
 
-        // Check if the current user can invite this user to their team
+        // Anyone active may be invited, also a player on another team: they
+        // accept only after leaving it (docs/domain/teams.md). Not one's own
+        // teammates, and not oneself.
         $currentUser = $this->getUser();
         $canInvite = false;
         if ($currentUser instanceof UserEntity
             && $currentUser->team
             && $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $currentUser->team)
-            && !$userEntity->team
+            && $userEntity->team?->id !== $currentUser->team->id
+            && $userEntity->status === UserStatusEnum::ACTIVE
             && $currentUser->id !== $userEntity->id
         ) {
             // Check if no pending invitation exists

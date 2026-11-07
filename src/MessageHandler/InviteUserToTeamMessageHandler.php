@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Enum\UserStatusEnum;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Message\InviteUserToTeamMessage;
 use App\Repository\TeamInvitationRepository;
@@ -69,6 +70,12 @@ final readonly class InviteUserToTeamMessageHandler
             // when the transaction throws.
             if ($team->isDeactivated) {
                 return new UnrecoverableMessageHandlingException('The team is deactivated.');
+            }
+
+            // Only active players, as the player page offers it; read after
+            // the refresh, since an admin may have disabled them meanwhile.
+            if ($invitedUser->status !== UserStatusEnum::ACTIVE) {
+                return new UnrecoverableMessageHandlingException('The invited player is not active.');
             }
 
             if ($invitedUser->team === $team) {
