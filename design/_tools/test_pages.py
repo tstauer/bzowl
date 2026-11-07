@@ -4590,7 +4590,7 @@ class TeamInvitedTest(unittest.TestCase):
                          [(True, False), (False, True)])
 
     def test_the_inviter_is_a_link(self):
-        self.assertEqual(links(self.notice().find('p'))[0], ('candido.herzog', '#u'))
+        self.assertEqual(links(self.notice().find('p'))[0], ('candido.herzog', 'player-many-matches.html'))
 
     def test_the_header_shows_the_invited_player(self):
         self.assertEqual(self.page().find(cls='account__name').text(), 'blinkfast')
