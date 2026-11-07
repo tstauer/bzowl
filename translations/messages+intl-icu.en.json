@@ -397,5 +397,16 @@
     "team.action.accept_hint.deactivate": "deactivate {team}",
     "team.message.accept_hint.hand_over_admin": "Ask an admin to make another member captain.",
     "team.message.accept_hint.delete_admin": "Ask an admin to delete the team.",
-    "team.message.accept_hint.deactivate_admin": "Ask an admin to deactivate the team."
+    "team.message.accept_hint.deactivate_admin": "Ask an admin to deactivate the team.",
+    "team.title.accept_invitation": "Accept the invitation from {team}?",
+    "team.title.decline_invitation": "Decline the invitation from {team}?",
+    "team.label.accept_invitation": "Accept invitation",
+    "team.label.decline_invitation": "Decline invitation",
+    "team.title.what_happens": "What happens",
+    "team.message.accept_effect.member": "You become a member of {team}; your name appears in its roster.",
+    "team.message.accept_effect.other": "Your invitation from {other} stays open. To accept it later, leave {team} first.",
+    "team.message.accept_effect.others": "Your other invitations stay open. To accept one later, leave {team} first.",
+    "team.message.accept_effect.leave": "You can leave the team at any time.",
+    "team.message.decline_effect.ends": "The invitation ends; you can no longer accept it.",
+    "team.message.decline_effect.again": "To join later, the team has to invite you again."
 }

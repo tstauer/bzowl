@@ -29,6 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\Exception\UnrecoverableExceptionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
@@ -459,39 +461,106 @@ final class TeamController extends AbstractController
         ]);
     }
 
-    #[Route('/teams/invitations/{id}/accept', name: 'app_team_invitation_accept', methods: ['POST'])]
-    #[IsGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, subject: 'invitation')]
+    /**
+     * Accept asks first, on its own page, as deactivating a team does (the
+     * user, 2026-11-06). Runs at once (messenger routing: sync), so the team
+     * page the player lands on shows them on the roster.
+     */
+    #[Route('/teams/invitations/{id}/accept', name: 'app_team_invitation_accept', methods: ['GET', 'POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
     // The stateless token id that every form uses (config/packages/csrf.yaml).
-    #[IsCsrfTokenValid('submit')]
+    #[IsCsrfTokenValid('submit', methods: ['POST'])]
     public function acceptInvitation(
+        Request $request,
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $this->messageBus->dispatch(
-            new AcceptTeamInvitationMessage(
-                invitationId: $invitation->id,
-                userId: $user->id,
-            )
-        );
+        $ended = $this->answerEnded($invitation);
+        if ($ended !== null) {
+            return $ended;
+        }
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, $invitation);
 
-        return $this->redirectToRoute('app_team_invitation_list');
+        if ($request->isMethod('POST')) {
+            $this->answer(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+            return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id]);
+        }
+
+        $others = array_values(array_filter(
+            $this->teamInvitationRepository->findPendingInvitationsForUser($user),
+            static fn(TeamInvitationEntity $other): bool => $other->id !== $invitation->id,
+        ));
+
+        return $this->render('pages/team/invitation/answer.html.twig', [
+            'invitation' => $invitation,
+            'action' => 'accept',
+            'others' => $others,
+        ]);
     }
 
-    #[Route('/teams/invitations/{id}/decline', name: 'app_team_invitation_decline', methods: ['POST'])]
-    #[IsGranted(PermissionEnum::TEAM_INVITATION_DECLINE->value, subject: 'invitation')]
-    #[IsCsrfTokenValid('submit')]
+    /**
+     * Decline asks first, on its own page, as deleting or deactivating a team
+     * does (the user, 2026-11-06). Runs at once, so the team page shows
+     * "You declined this invitation." in its place.
+     */
+    #[Route('/teams/invitations/{id}/decline', name: 'app_team_invitation_decline', methods: ['GET', 'POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsCsrfTokenValid('submit', methods: ['POST'])]
     public function declineInvitation(
+        Request $request,
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $this->messageBus->dispatch(
-            new DeclineTeamInvitationMessage(
-                invitationId: $invitation->id,
-                userId: $user->id,
-            )
-        );
+        $ended = $this->answerEnded($invitation);
+        if ($ended !== null) {
+            return $ended;
+        }
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_INVITATION_DECLINE->value, $invitation);
 
-        return $this->redirectToRoute('app_team_invitation_list');
+        if ($request->isMethod('POST')) {
+            $this->answer(new DeclineTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+            return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id]);
+        }
+
+        return $this->render('pages/team/invitation/answer.html.twig', [
+            'invitation' => $invitation,
+            'action' => 'decline',
+            'others' => [],
+        ]);
+    }
+
+    /**
+     * An old link to Accept or Decline: the team page says why the invitation
+     * ended, at #invitation. Nobody can answer a deactivated team's.
+     */
+    private function answerEnded(TeamInvitationEntity $invitation): ?Response
+    {
+        if ($invitation->team->isDeactivated) {
+            throw $this->createNotFoundException('Team not found.');
+        }
+        if ($invitation->isPending()) {
+            return null;
+        }
+
+        return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id, '_fragment' => self::INVITATION_NOTICE_FRAME]);
+    }
+
+    /**
+     * Handles the answer at once. A refusal the handler finds under the lock
+     * (joined another team, answered in another tab) leaves the invitation
+     * as it is; the team page then shows its state.
+     */
+    private function answer(object $message): void
+    {
+        try {
+            $this->messageBus->dispatch($message);
+        } catch (HandlerFailedException $exception) {
+            if (!$exception->getPrevious() instanceof UnrecoverableExceptionInterface) {
+                throw $exception;
+            }
+        }
     }
 
     #[Route('/teams/invitations/{id}/revoke', name: 'app_team_invitation_revoke', methods: ['POST'])]
@@ -508,6 +577,7 @@ final class TeamController extends AbstractController
             )
         );
 
-        return $this->redirectToRoute('app_team_invitation_list');
+        // Back to the team page, whose box listed it (the sent list is gone).
+        return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id]);
     }
 }

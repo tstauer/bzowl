@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Accept or Decline asks first, as deactivating a team does (the user,
+    2026-11-06; design/daylight pages team-invitation-accept, -decline).
+    The two pages mirror each other: "Accept the invitation from X?" and
+    "Decline the invitation from X?".
+
+    invitation  TeamInvitationEntity
+    action      'accept' or 'decline'
+    others      list<TeamInvitationEntity>  the player's other open invitations
+#}
+
+{% set team = invitation.team.name %}
+
+{% block title %}{{ ('team.title.' ~ action ~ '_invitation')|trans({team: team}) }}{% endblock %}
+
+{% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'team.title.list'|trans, url: path('app_team_list')},
+            {label: team, url: path('app_team_show', {id: invitation.team.id})},
+        ],
+        current: ('team.label.' ~ action ~ '_invitation')|trans,
+    } only %}
+
+    <div class="card">
+        <div class="card__header">
+            <h1 class="card__title">{{ ('team.title.' ~ action ~ '_invitation')|trans({team: team}) }}</h1>
+        </div>
+        <div class="card__body">
+            <h2 class="card__subtitle">{{ 'team.title.what_happens'|trans }}</h2>
+            {# |raw for the team links; the names are escaped first. #}
+            {% set teamLink = '<a href="' ~ path('app_team_show', {id: invitation.team.id}) ~ '">' ~ team|e ~ '</a>' %}
+            <ul class="confirm__list">
+                {% if action == 'accept' %}
+                    <li>{{ 'team.message.accept_effect.member'|trans({team: teamLink})|raw }}</li>
+                    {% if others|length == 1 %}
+                        {% set other = others|first %}
+                        <li>{{ 'team.message.accept_effect.other'|trans({
+                            other: '<a href="' ~ path('app_team_show', {id: other.team.id}) ~ '">' ~ other.team.name|e ~ '</a>',
+                            team: team|e,
+                        })|raw }}</li>
+                    {% elseif others|length > 1 %}
+                        <li>{{ 'team.message.accept_effect.others'|trans({team: team}) }}</li>
+                    {% endif %}
+                    <li>{{ 'team.message.accept_effect.leave'|trans }}</li>
+                {% else %}
+                    <li>{{ 'team.message.decline_effect.ends'|trans }}</li>
+                    <li>{{ 'team.message.decline_effect.again'|trans }}</li>
+                {% endif %}
+            </ul>
+
+            <form method="post" action="{{ path('app_team_invitation_' ~ action, {id: invitation.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <div class="form-actions">
+                    {# Tangerine, not red: red means delete, deactivate, or error only. #}
+                    <button type="submit" class="btn btn--primary">{{ ('team.label.' ~ action ~ '_invitation')|trans }}</button>
+                    <a href="{{ path('app_team_show', {id: invitation.team.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

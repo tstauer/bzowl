@@ -7,9 +7,8 @@ namespace App\Tests\Application;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
 use App\Enum\PermissionEnum;
-use App\Message\AcceptTeamInvitationMessage;
-use App\Message\DeclineTeamInvitationMessage;
 use App\Message\InviteUserToTeamMessage;
 use App\Message\RevokeTeamInvitationMessage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,14 +22,15 @@ use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
 
 /**
  * The four buttons that answer or send a team invitation: accept, decline,
- * revoke, and invite. Each one queues a message for the worker, so a post
- * that another website makes the browser send must not queue anything
- * (cross-site request forgery).
+ * revoke, and invite. Invite and revoke queue a message for the worker;
+ * accept and decline run at once. A post that another website makes the
+ * browser send must do neither (cross-site request forgery).
  */
 final class TeamInvitationActionPageTest extends WebTestCase
 {
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
+    private int $invitationId;
 
     protected function setUp(): void
     {
@@ -49,34 +49,34 @@ final class TeamInvitationActionPageTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testInvitedPlayerAcceptsOnTheInvitationList(): void
+    public function testInvitedPlayerAcceptsOnTheConfirmPage(): void
     {
         $invitation = $this->persistInvitation();
+        [$id, $teamId, $userId] = [$invitation->id, $invitation->team->id, $invitation->invitedUser->id];
         $this->logInAs($invitation->invitedUser);
 
-        $crawler = $this->client->request('GET', '/teams/invitations');
-        $this->client->submit($this->formOf($crawler, 'Accept'));
+        $crawler = $this->client->request('GET', sprintf('/teams/invitations/%d/accept', $id));
+        $this->client->submit($this->formOf($crawler, 'Accept invitation'));
 
-        self::assertResponseRedirects('/teams/invitations');
-        self::assertEquals(
-            [new AcceptTeamInvitationMessage($invitation->id, $invitation->invitedUser->id)],
-            $this->queuedMessages(),
-        );
+        // At once, not in the worker: the team page shows the result.
+        self::assertResponseRedirects(sprintf('/teams/%d/show', $teamId));
+        self::assertSame(InvitationStatusEnum::ACCEPTED, $this->statusOf($id));
+        self::assertSame($teamId, $this->entityManager->find(UserEntity::class, $userId)?->team?->id);
+        self::assertSame([], $this->queuedMessages());
     }
 
-    public function testInvitedPlayerDeclinesOnTheInvitationList(): void
+    public function testInvitedPlayerDeclinesOnTheConfirmPage(): void
     {
         $invitation = $this->persistInvitation();
+        [$id, $teamId] = [$invitation->id, $invitation->team->id];
         $this->logInAs($invitation->invitedUser);
 
-        $crawler = $this->client->request('GET', '/teams/invitations');
-        $this->client->submit($this->formOf($crawler, 'Decline'));
+        $crawler = $this->client->request('GET', sprintf('/teams/invitations/%d/decline', $id));
+        $this->client->submit($this->formOf($crawler, 'Decline invitation'));
 
-        self::assertResponseRedirects('/teams/invitations');
-        self::assertEquals(
-            [new DeclineTeamInvitationMessage($invitation->id, $invitation->invitedUser->id)],
-            $this->queuedMessages(),
-        );
+        self::assertResponseRedirects(sprintf('/teams/%d/show', $teamId));
+        self::assertSame(InvitationStatusEnum::DECLINED, $this->statusOf($id));
+        self::assertSame([], $this->queuedMessages());
     }
 
     public function testCaptainRevokesOnTheInvitationList(): void
@@ -87,7 +87,7 @@ final class TeamInvitationActionPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/teams/invitations');
         $this->client->submit($this->formOf($crawler, 'Revoke'));
 
-        self::assertResponseRedirects('/teams/invitations');
+        self::assertResponseRedirects(sprintf('/teams/%d/show', $invitation->team->id));
         self::assertEquals(
             [new RevokeTeamInvitationMessage($invitation->id, $invitation->inviter->id)],
             $this->queuedMessages(),
@@ -106,7 +106,7 @@ final class TeamInvitationActionPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/teams/%d/invitations', $invitation->team->id));
         $this->client->submit($this->formOf($crawler, 'Revoke'));
 
-        self::assertResponseRedirects('/teams/invitations');
+        self::assertResponseRedirects(sprintf('/teams/%d/show', $invitation->team->id));
         self::assertEquals(
             [new RevokeTeamInvitationMessage($invitation->id, $invitation->inviter->id)],
             $this->queuedMessages(),
@@ -148,6 +148,7 @@ final class TeamInvitationActionPageTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], $this->queuedMessages());
+        self::assertSame(InvitationStatusEnum::PENDING, $this->statusOf($this->invitationId));
     }
 
     /**
@@ -176,6 +177,7 @@ final class TeamInvitationActionPageTest extends WebTestCase
 
         self::assertResponseRedirects('/login/bzbb');
         self::assertSame([], $this->queuedMessages());
+        self::assertSame(InvitationStatusEnum::PENDING, $this->statusOf($this->invitationId));
     }
 
     /**
@@ -213,12 +215,21 @@ final class TeamInvitationActionPageTest extends WebTestCase
     private function allowedUserAndUrl(string $action): array
     {
         $invitation = $this->persistInvitation();
+        $this->invitationId = $invitation->id;
 
         return match ($action) {
             'accept', 'decline' => [$invitation->invitedUser, sprintf('/teams/invitations/%d/%s', $invitation->id, $action)],
             'revoke' => [$invitation->inviter, sprintf('/teams/invitations/%d/revoke', $invitation->id)],
             'invite' => [$invitation->inviter, sprintf('/users/%d/invite', $this->persistUser()->id)],
         };
+    }
+
+    /** Read again: accept and decline clear the entity manager when done. */
+    private function statusOf(int $invitationId): InvitationStatusEnum
+    {
+        $this->entityManager->clear();
+
+        return $this->entityManager->find(TeamInvitationEntity::class, $invitationId)->status;
     }
 
     /**

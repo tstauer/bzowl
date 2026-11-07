@@ -10,7 +10,7 @@ framework:
                     max_retries: 3
                     multiplier: 2
             failed: 'doctrine://default?queue_name=failed'
-            # sync: 'sync://'
+            sync: 'sync://'
 
         default_bus: messenger.bus.default
 
@@ -24,6 +24,8 @@ framework:
 
             # Team invitation messages
             App\Message\InviteUserToTeamMessage: async
-            App\Message\AcceptTeamInvitationMessage: async
-            App\Message\DeclineTeamInvitationMessage: async
+            # Answered at once: the team page the player lands on shows the
+            # result (the handlers lock the team and run in a transaction).
+            App\Message\AcceptTeamInvitationMessage: sync
+            App\Message\DeclineTeamInvitationMessage: sync
             App\Message\RevokeTeamInvitationMessage: async
