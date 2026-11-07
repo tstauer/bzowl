@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
 use App\Enum\PermissionEnum;
 use App\Form\Type\TeamCreateType;
 use App\Form\Type\TeamDeleteType;
@@ -40,6 +41,8 @@ final class TeamController extends AbstractController
     /** The ids of the frames the per-viewer fragments answer (the frame contract). */
     public const string ACTIONS_FRAME = 'team-actions';
     public const string INVITATIONS_FRAME = 'team-invitations';
+    // Also the anchor the invitation's message links to (…/show#invitation).
+    public const string INVITATION_NOTICE_FRAME = 'invitation';
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
@@ -100,6 +103,7 @@ final class TeamController extends AbstractController
             'teamPage' => $teamPage,
             'actionsFrameId' => self::ACTIONS_FRAME,
             'invitationsFrameId' => self::INVITATIONS_FRAME,
+            'invitationNoticeFrameId' => self::INVITATION_NOTICE_FRAME,
         ]);
     }
 
@@ -164,6 +168,49 @@ final class TeamController extends AbstractController
             'canView' => $canView,
             'canRevoke' => $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $teamEntity),
             'pendingInvitations' => $canView ? $this->teamInvitationRepository->findPendingInvitationsForTeam($teamEntity) : [],
+        ]);
+
+        // Per viewer: never stored by a shared cache.
+        $response->setPrivate();
+
+        return $response;
+    }
+
+    /**
+     * The invitation to the viewer, for the frame right under the team page's
+     * head: who invited and until when, Accept and Decline; on a team the way
+     * off it instead of Accept; for an invitation that ended, why. Anyone
+     * else gets an empty frame (the user, 2026-11-06).
+     */
+    #[Route('/teams/{id}/invitation-notice', name: 'app_team_invitation_notice', methods: ['GET'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_VIEW->value, subject: 'teamEntity')]
+    public function invitationNotice(TeamEntity $teamEntity, #[CurrentUser] UserEntity $user): Response
+    {
+        if ($teamEntity->isDeactivated) {
+            throw $this->createNotFoundException('Team not found.');
+        }
+
+        $invitation = $this->teamInvitationRepository->findPendingInvitation($teamEntity, $user);
+        $ended = null;
+        if ($invitation === null) {
+            $latest = $this->teamInvitationRepository->findLatestInvitation($teamEntity, $user);
+            $ended = match ($latest?->status) {
+                InvitationStatusEnum::DECLINED => 'declined',
+                InvitationStatusEnum::REVOKED => 'withdrawn',
+                InvitationStatusEnum::PENDING => 'expired',
+                default => null,
+            };
+            $invitation = $ended !== null ? $latest : null;
+        }
+
+        $response = $this->render('pages/team/_invitation_notice.html.twig', [
+            'frameId' => self::INVITATION_NOTICE_FRAME,
+            'invitation' => $invitation,
+            'ended' => $ended,
+            'canAccept' => $ended === null && $invitation !== null
+                && $this->isGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, $invitation),
+            'hint' => $ended === null && $invitation !== null ? $this->teamService->getInvitationAcceptHint($user) : null,
         ]);
 
         // Per viewer: never stored by a shared cache.

@@ -38,6 +38,8 @@ final class TeamEditType extends AbstractType
         $builder->add('owner', EntityType::class, [
             'label' => 'team.label.captain',
             'help' => 'The previous captain stays on the team as a member.',
+            // The invitation notice links here; the whole field, so the label shows too.
+            'row_attr' => ['id' => 'captain-field'],
             'class' => UserEntity::class,
             'choice_label' => 'username',
             'constraints' => [

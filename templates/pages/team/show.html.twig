@@ -71,6 +71,12 @@
             {% endif %}
         </header>
 
+        {% if app.user %}
+            {# The invitation to the viewer (TeamController::invitationNotice). Not lazy:
+               its id is the anchor the invitation's message links to. #}
+            <turbo-frame id="{{ invitationNoticeFrameId }}" src="{{ path('app_team_invitation_notice', {id: team.id}) }}" target="_top"></turbo-frame>
+        {% endif %}
+
         <div class="team-cols">
             <section class="card team-cols__main" aria-labelledby="team-about-title">
                 <div class="card__header"><h2 class="card__title" id="team-about-title">{{ 'team.title.about'|trans }}</h2></div>
