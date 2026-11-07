@@ -6,7 +6,7 @@
     focus move; the heading finds it (the user, 2026-11-06).
 
     invitation  ?TeamInvitationEntity
-    ended       ?string  'expired', 'withdrawn', or 'declined'; null while open
+    ended       ?string  'accepted', 'expired', 'withdrawn', or 'declined'; null while open
     canAccept   bool
     hint        ?App\Dto\InvitationAcceptHintViewData  the way off the own team
 #}
@@ -15,11 +15,15 @@
     {% if invitation %}
         {% set team = invitation.team.name %}
         {% set inviter = '<a href="' ~ path('app_user_show', {id: invitation.inviter.id}) ~ '">' ~ invitation.inviter.username|e ~ '</a>' %}
-        <section class="alert alert--info invitation" aria-labelledby="invitation-title">
-            {{ ux_icon('lucide:mail', {class: 'alert__icon', ariaHidden: 'true'}) }}
+        {# Accepted is green and names no team, so it never needs one that is gone. #}
+        {% set accepted = ended == 'accepted' %}
+        <section class="alert {{ accepted ? 'alert--success' : 'alert--info' }} invitation" aria-labelledby="invitation-title">
+            {{ ux_icon(accepted ? 'lucide:circle-check' : 'lucide:mail', {class: 'alert__icon', ariaHidden: 'true'}) }}
             <div class="alert__body">
-                <h2 class="alert__title" id="invitation-title">{{ (ended ? 'team.title.invitation_ended' : 'team.title.invitation')|trans }}</h2>
-                {% if ended %}
+                <h2 class="alert__title" id="invitation-title">{{ (accepted ? 'team.title.invitation_accepted' : ended ? 'team.title.invitation_ended' : 'team.title.invitation')|trans }}</h2>
+                {% if accepted %}
+                    <p>{{ 'team.message.invitation_accepted'|trans }}</p>
+                {% elseif ended %}
                     {# |raw for the link and the <time> tag; the names are escaped first. #}
                     <p>{{ ('team.message.invitation_' ~ ended)|trans({inviter: inviter, expires: time_tag(invitation.expiresAt, 'datetime')})|raw }}</p>
                 {% else %}

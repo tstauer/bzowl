@@ -106,8 +106,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   viewer. It shows Accept (only to a player on no team), Decline, and for a player on a team
   the way off it (`TeamService::getInvitationAcceptHint()`: leave, hand over the captaincy,
   delete, or deactivate the own team). An invitation that ended says why there instead
-  (expired, withdrawn, declined), for 30 days after it ended (`respondedAt`, or `expiresAt`
-  for an expired one). Accept and Decline ask first, on their own page, as
+  (expired, withdrawn, declined), and an accepted one says so in green, each for 30 days
+  after it ended (`respondedAt`, or `expiresAt` for an expired one). Neither names the
+  team, and a deleted team's invitations go with it (`onDelete: CASCADE`). Accept and Decline ask first, on their own page, as
   deactivating a team does; a link to an ended invitation leads back to that notice.
 - The list `/teams/invitations` shows the player's open invitations without buttons; each
   team links to its notice. The private message and the e-mail of a new invitation link

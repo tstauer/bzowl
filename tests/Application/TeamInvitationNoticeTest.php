@@ -267,15 +267,30 @@ final class TeamInvitationNoticeTest extends WebTestCase
         self::assertSame('You declined this invitation.', $notice->filter('p')->text());
     }
 
-    public function testAnAcceptedInvitationShowsNothing(): void
+    /** After Accept the same place says so, green (the user, 2026-11-07). */
+    public function testAnAcceptedInvitationSaysSo(): void
     {
         $invitation = $this->persistInvitation();
         $invitation->status = InvitationStatusEnum::ACCEPTED;
+        $invitation->respondedAt = new DateTimeImmutable('-1 minute');
         $this->entityManager->flush();
 
-        $frame = $this->frameFor($invitation->invitedUser, $invitation->team);
+        $notice = $this->noticeFor($invitation->invitedUser, $invitation->team);
 
-        self::assertCount(0, $frame->filter('section'));
+        self::assertStringContainsString('alert--success', (string) $notice->attr('class'));
+        self::assertSame('Invitation accepted', $notice->filter('h2')->text());
+        self::assertSame('You accepted this invitation.', $notice->filter('p')->text());
+        self::assertCount(0, $notice->filter('.invitation-actions'));
+    }
+
+    public function testAnInvitationAcceptedLongAgoShowsNothing(): void
+    {
+        $invitation = $this->persistInvitation();
+        $invitation->status = InvitationStatusEnum::ACCEPTED;
+        $invitation->respondedAt = new DateTimeImmutable('-31 days');
+        $this->entityManager->flush();
+
+        self::assertCount(0, $this->frameFor($invitation->invitedUser, $invitation->team)->filter('section'));
     }
 
     public function testATeamNameIsEscaped(): void

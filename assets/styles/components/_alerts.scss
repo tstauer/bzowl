@@ -2,7 +2,7 @@
 
 // A notice in the page flow: icon, title, text, and maybe buttons
 // (design/daylight: Alerts). Plain and variable-based so every theme works;
-// a theme sets --alert-info-bg and --alert-info-border.
+// a theme sets --alert-info-bg/-border and --alert-success-bg/-border.
 
 .alert {
     display: flex;
@@ -42,6 +42,16 @@
 
     .alert__icon {
         color: var(--color-primary, #2d3ec9);
+    }
+}
+
+// Something went through, such as an accepted invitation.
+.alert--success {
+    background: var(--alert-success-bg, var(--color-surface-variant, #eef1fb));
+    border-color: var(--alert-success-border, var(--color-border, #dde1ee));
+
+    .alert__icon {
+        color: var(--color-success, #1f7a3d);
     }
 }
 

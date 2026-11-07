@@ -244,7 +244,8 @@ read-only under `web/` during the transition.
   the way off their own team instead of Accept (leave it, or as captain hand the captaincy
   over, delete, or deactivate it). Accept and Decline ask first on their own page and take
   effect at once, so the team page shows the result. An ended invitation says why there
-  (expired, withdrawn, or declined) for 30 days.
+  (expired, withdrawn, or declined) for 30 days; after Accept it says "You accepted this
+  invitation." in green, also for 30 days.
 - The invitation list has no buttons any more: it says to open the team, and each team
   links to its invitation. Phones see who invited and the expiry under the team name. The
   list no longer shows what a captain sent; the team page does.

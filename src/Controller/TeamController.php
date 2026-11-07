@@ -204,6 +204,7 @@ final class TeamController extends AbstractController
         if ($invitation === null) {
             $latest = $this->teamInvitationRepository->findLatestInvitation($teamEntity, $user);
             $ended = match ($latest?->status) {
+                InvitationStatusEnum::ACCEPTED => 'accepted',
                 InvitationStatusEnum::DECLINED => 'declined',
                 InvitationStatusEnum::REVOKED => 'withdrawn',
                 InvitationStatusEnum::PENDING => 'expired',
