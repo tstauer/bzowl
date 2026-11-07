@@ -14,10 +14,10 @@ use App\Event\TeamInvitationDeclinedEvent;
 use App\Event\TeamInvitationWithdrawnEvent;
 use App\Service\DateTimeFormatter;
 use App\Service\MessageService;
+use App\Service\SiteUrlGenerator;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class TeamInvitationNotificationSubscriber
 {
@@ -25,7 +25,7 @@ final readonly class TeamInvitationNotificationSubscriber
         private MailerInterface $mailer,
         private DateTimeFormatter $dateTimeFormatter,
         private MessageService $messageService,
-        private UrlGeneratorInterface $urlGenerator,
+        private SiteUrlGenerator $siteUrls,
     ) {
     }
 
@@ -145,10 +145,6 @@ final readonly class TeamInvitationNotificationSubscriber
     /** The notice on the inviting team's page (TeamController::invitationNotice). */
     private function invitationUrl(TeamInvitationEntity $invitation): string
     {
-        return $this->urlGenerator->generate(
-            'app_team_show',
-            ['id' => $invitation->team->id, '_fragment' => 'invitation'],
-            UrlGeneratorInterface::ABSOLUTE_URL,
-        );
+        return $this->siteUrls->generate('app_team_show', ['id' => $invitation->team->id, '_fragment' => 'invitation']);
     }
 }

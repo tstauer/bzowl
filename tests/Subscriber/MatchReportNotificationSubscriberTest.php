@@ -20,12 +20,14 @@ use App\Repository\MessageRecipientRepository;
 use App\Repository\TeamRepository;
 use App\Service\MatchApiRules;
 use App\Service\MessageService;
+use App\Service\SiteUrlGenerator;
 use App\Subscriber\MatchReportNotificationSubscriber;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouterInterface;
 
 final class MatchReportNotificationSubscriberTest extends TestCase
 {
@@ -181,14 +183,15 @@ final class MatchReportNotificationSubscriberTest extends TestCase
         $teamRepository = $this->createStub(TeamRepository::class);
         $teamRepository->method('findRecipientsByIds')->willReturn($canBeWrittenTo ?? [$this->maverics, $this->owls]);
 
-        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->willReturn(self::MATCH_URL);
+        $router = $this->createStub(RouterInterface::class);
+        $router->method('getContext')->willReturn(new RequestContext());
+        $router->method('generate')->willReturn(self::MATCH_URL);
 
         return new MatchReportNotificationSubscriber(
             new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class)),
             $teamRepository,
             new MatchApiRules(),
-            $urlGenerator,
+            new SiteUrlGenerator($router, 'https://league.test'),
         );
     }
 

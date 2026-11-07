@@ -15,6 +15,7 @@ use App\Event\TeamInvitationWithdrawnEvent;
 use App\Repository\MessageRecipientRepository;
 use App\Service\DateTimeFormatter;
 use App\Service\MessageService;
+use App\Service\SiteUrlGenerator;
 use App\Subscriber\TeamInvitationNotificationSubscriber;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,6 +23,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouterInterface;
 
 class TeamInvitationNotificationSubscriberTest extends TestCase
 {
@@ -245,9 +248,10 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         return new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls());
     }
 
-    private function urls(): UrlGeneratorInterface
+    private function urls(): SiteUrlGenerator
     {
-        $urls = $this->createStub(UrlGeneratorInterface::class);
+        $urls = $this->createStub(RouterInterface::class);
+        $urls->method('getContext')->willReturn(new RequestContext());
         $urls->method('generate')->willReturnCallback(
             static function (string $name, array $parameters, int $type): string {
                 self::assertSame(['app_team_show', ['id' => 7, '_fragment' => 'invitation'], UrlGeneratorInterface::ABSOLUTE_URL], [$name, $parameters, $type]);
@@ -256,7 +260,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
             },
         );
 
-        return $urls;
+        return new SiteUrlGenerator($urls, 'https://league.test');
     }
 
     private function unusedMessageService(): MessageService
