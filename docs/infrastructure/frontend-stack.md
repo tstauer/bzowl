@@ -177,23 +177,28 @@ fetch. Turbo Frames and Turbo Streams are available for partial page updates.
 
 ### One press, one request
 
-`assets/submitting.js` keeps a pressed submit button locked until the next page is on
+`assets/submitting.js` keeps a pressed submit button locked until the answer is on
 screen. Turbo disables the button while the request runs, but enables it again when the
 answer's headers arrive, before the page is read and shown. A press in that moment sent
 the form a second time, and Turbo dropped the first answer.
 
 - `turbo:submit-start` marks the pressed button with `data-submitting`.
-- `turbo:submit-end`: after a successful answer the button is disabled again. After a
-  refused answer (a form with errors, HTTP 422) or none at all, only the mark goes and
-  the button is usable at once.
-- `turbo:load` frees every locked button. `turbo:before-cache` and a `pageshow` from
-  the back-forward cache free them too: a cached copy of the page must never come back
-  with a locked button.
+- `turbo:submit-end` disables the button again after any answer Turbo may show: the
+  next page, a refused form (HTTP 422), or an error page after the redirect (the form
+  may have gone through). Without an answer (no connection), or with one Turbo refuses
+  itself (a 200 without a redirect), only the mark goes and the button is usable at
+  once.
+- `turbo:render` frees every locked button. Every page Turbo shows fires it, also a
+  refused form or an error page, which are shown without a visit and get no
+  `turbo:load`.
+- `turbo:before-cache` and a `pageshow` from the back-forward cache free them too: a
+  cached copy of the page must never come back with a locked button.
 - An answer that never shows a page (not HTML, a cancelled visit) frees the button
-  after 30 seconds.
+  after 30 seconds. A plain-text error from a proxy is one: Turbo shows nothing for it.
 - Every form inside a frame targets the whole page (`target="_top"`). A form that
   renders into a frame would keep its button locked for the full 30 seconds; it needs
-  a release on `turbo:frame-load` first.
+  a release on `turbo:frame-load` first. So would a form answered with a Turbo Stream
+  (none is today); it needs a release on `turbo:before-stream-render`.
 - Do not use `data-turbo-submits-with`: Turbo puts the old button text back when the
   answer arrives, before the page is shown.
 - Tests: `tests/e2e/submitting.spec.ts` holds the request with `page.route` and pauses

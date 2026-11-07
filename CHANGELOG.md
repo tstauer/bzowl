@@ -283,11 +283,12 @@ read-only under `web/` during the transition.
   when a field has an error too, only the field errors show, and the field keeps the
   focus. The summary is red-tinted in Daylight and Dark and framed in the error red in
   the other themes.
-- A pressed button stays locked until the next page is on screen. Turbo freed it as
-  soon as the answer began to arrive, so a second press while the page was still
-  loading sent the form again (a message could reach every recipient twice). A form with
-  errors frees the button at once; an answer that never shows a page frees it after 30
-  seconds.
+- A pressed button stays locked until the answer is on screen: the next page, the form
+  with its errors, or an error page. Turbo freed it as soon as the answer began to
+  arrive, so a second press while the page was still loading sent the form again (a
+  message could reach every recipient twice), and the second answer replaced the first.
+  Without a connection the button is free at once; an answer that never shows a page
+  frees it after 30 seconds.
 - Form errors reach screen reader users: a field with an error is marked invalid and
   tied to its error, then its help text, so both are read with the field; the error
   stands right below the field, framed in red (in Dark in the lighter error red, which

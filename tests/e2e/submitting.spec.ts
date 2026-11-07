@@ -1,7 +1,7 @@
 import { test, expect, type ElementHandle, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 
-// A pressed submit button stays locked until the next page is on screen
+// A pressed submit button stays locked until the answer is on screen
 // (assets/submitting.js). Turbo disables it while the request runs, but
 // enables it again as soon as the answer's headers arrive, before the page is
 // read and shown. A second press in that moment sent the form again, and
@@ -9,12 +9,14 @@ import { loginAs } from './helpers/auth';
 //
 // The form is "New message". Its successful answers are faked, so no message
 // is ever sent: a redirect to the message list, as the server answers after
-// sending, or "204 No Content", a success that shows no page. The refused
-// answer is the server's own 422: no recipient.
+// sending, a redirect to an error page, "204 No Content" (a success that shows
+// no page), or a plain-text error. The refused answer is the server's own 422:
+// no recipient.
 
 const FORM = '/messages/create';
 
 type SubmitEndState = { success: boolean; disabled: boolean; marked: boolean };
+type Answer = { status: number; location?: string; contentType?: string; body?: string };
 type TestWindow = Window & {
   atSubmitEnd?: SubmitEndState;
   resumeRender?: () => void;
@@ -48,7 +50,7 @@ async function openMessageForm(page: Page): Promise<void> {
 
 // Holds every POST of the form until release() and counts them. A held POST
 // is answered with `answer`, or goes on to the server when there is none.
-async function holdPosts(page: Page, answer?: { status: number; location?: string }): Promise<{ posts: () => number; release: () => void }> {
+async function holdPosts(page: Page, answer?: Answer): Promise<{ posts: () => number; release: () => void }> {
   let posts = 0;
   let release!: () => void;
   const released = new Promise<void>((resolve) => {
@@ -62,7 +64,12 @@ async function holdPosts(page: Page, answer?: { status: number; location?: strin
     posts += 1;
     await released;
     if (answer) {
-      await route.fulfill({ status: answer.status, headers: answer.location ? { location: answer.location } : {} });
+      await route.fulfill({
+        status: answer.status,
+        headers: answer.location ? { location: answer.location } : {},
+        contentType: answer.contentType,
+        body: answer.body,
+      });
     } else {
       await route.continue();
     }
@@ -95,13 +102,13 @@ const lockState = (button: ElementHandle<HTMLElement>): Promise<{ disabled: bool
     marked: element.hasAttribute('data-submitting'),
   }));
 
-// Sends the open form and answers "204 No Content": a success that shows no
-// page, so the button stays locked on the form page.
-async function sendWithAnAnswerThatShowsNoPage(page: Page): Promise<void> {
-  const { release } = await holdPosts(page, { status: 204 });
+// Sends the open form with an answer Turbo does not show, "204 No Content" by
+// default, so the button stays locked on the form page.
+async function sendWithAnAnswerThatShowsNoPage(page: Page, answer: Answer = { status: 204 }): Promise<void> {
+  const { release } = await holdPosts(page, answer);
   release();
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: true, disabled: true, marked: true });
+  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: answer.status < 400, disabled: true, marked: true });
 }
 
 test('The pressed button is locked from the press until the next page is on screen', async ({ page }) => {
@@ -136,10 +143,12 @@ test('The pressed button is locked from the press until the next page is on scre
   expect(posts()).toBe(1);
 });
 
-test('A refused form leaves the button usable at once', async ({ page }) => {
+test('A refused form keeps the button locked until the answer is on screen, then its new button is usable', async ({ page }) => {
   await openMessageForm(page);
   const { posts, release } = await holdPosts(page);
+  await pauseNextRender(page);
   const send = page.getByRole('button', { name: 'Send' });
+  const button = (await send.elementHandle()) as ElementHandle<HTMLElement>;
 
   const answer = page.waitForResponse((response) => response.request().method() === 'POST'
     && new URL(response.url()).pathname === FORM);
@@ -147,13 +156,67 @@ test('A refused form leaves the button usable at once', async ({ page }) => {
   await expect(send).toHaveAttribute('data-submitting', '');
   release();
   expect((await answer).status()).toBe(422);
+  await expect.poll(() => renderIsPaused(page)).toBe(true);
+  // Right after Turbo enabled the button again, and while the answer waits.
+  expect(await atSubmitEnd(page)).toEqual({ success: false, disabled: true, marked: true });
+  await send.click({ force: true });
+  await page.locator('#message_edit_subject').press('Enter');
 
-  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: false, disabled: false, marked: false });
+  await page.evaluate(() => (window as TestWindow).resumeRender?.());
   // The answer is shown with its errors, and its button can be pressed.
   await expect(page.locator('.form-error')).toContainText('Add at least one player or team.');
   await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
   await expect(page.locator('[data-submitting]')).toHaveCount(0);
+  await expect.poll(() => lockState(button)).toEqual({ disabled: false, marked: false });
   expect(posts()).toBe(1);
+});
+
+// The error preview answers with the page visitors get, not the dev stack's
+// debug page. Turbo shows a 404 like any page, and a 500 by replacing the
+// whole document.
+for (const { status, title } of [{ status: 404, title: 'Not found' }, { status: 500, title: 'Error' }]) {
+  test(`A form the server took whose next page fails (${status}) keeps the button locked until the error page is on screen`, async ({ page }) => {
+    await openMessageForm(page);
+    const { posts, release } = await holdPosts(page, { status: 303, location: `/_error/${status}` });
+    await pauseNextRender(page);
+    const send = page.getByRole('button', { name: 'Send' });
+    const button = (await send.elementHandle()) as ElementHandle<HTMLElement>;
+
+    await send.click();
+    release();
+    await expect.poll(() => renderIsPaused(page)).toBe(true);
+    // Turbo counts the error after the redirect as a failure, but the form went through.
+    expect(await atSubmitEnd(page)).toEqual({ success: false, disabled: true, marked: true });
+    await send.click({ force: true });
+    await page.locator('#message_edit_subject').press('Enter');
+
+    await page.evaluate(() => (window as TestWindow).resumeRender?.());
+    // The error page takes the form's place; the address stays the form's.
+    await expect(page).toHaveTitle(title);
+    await expect(page.getByRole('button', { name: 'Send' })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${FORM}$`));
+    await expect.poll(() => lockState(button)).toEqual({ disabled: false, marked: false });
+    expect(posts()).toBe(1);
+  });
+}
+
+test('A request that gets no answer leaves the button usable at once', async ({ page }) => {
+  await openMessageForm(page);
+  await page.route(`**${FORM}`, async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.abort('internetdisconnected');
+    } else {
+      await route.continue();
+    }
+  });
+  const send = page.getByRole('button', { name: 'Send' });
+
+  await send.click();
+
+  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: false, disabled: false, marked: false });
+  await expect(send).toBeEnabled();
+  await expect(send).not.toHaveAttribute('data-submitting');
+  await expect(page).toHaveURL(new RegExp(`${FORM}$`));
 });
 
 test('Leaving while the button is locked and coming back with Back shows it usable', async ({ page }) => {
@@ -192,22 +255,30 @@ test('A page the browser brings back from its back-forward cache is not locked',
   await expect(send).not.toHaveAttribute('data-submitting');
 });
 
-test('A successful answer that never shows a page frees the button after 30 seconds', async ({ page }) => {
-  // Fakes setTimeout and friends. Time stands still from pauseAt() on, so the
-  // 30 seconds are counted only by fastForward().
-  await page.clock.install();
-  await openMessageForm(page);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
-  const send = page.getByRole('button', { name: 'Send' });
+// Turbo shows only HTML: a plain-text error, as a proxy may send, leaves the
+// form page as it is, like a success without content.
+const answersThatShowNoPage: { name: string; answer: Answer }[] = [
+  { name: 'A successful answer', answer: { status: 204 } },
+  { name: 'A plain-text error', answer: { status: 502, contentType: 'text/plain', body: 'Bad Gateway' } },
+];
+for (const { name, answer } of answersThatShowNoPage) {
+  test(`${name} that never shows a page frees the button after 30 seconds`, async ({ page }) => {
+    // Fakes setTimeout and friends. Time stands still from pauseAt() on, so the
+    // 30 seconds are counted only by fastForward().
+    await page.clock.install();
+    await openMessageForm(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    const send = page.getByRole('button', { name: 'Send' });
 
-  await sendWithAnAnswerThatShowsNoPage(page);
+    await sendWithAnAnswerThatShowsNoPage(page, answer);
 
-  await page.clock.fastForward(29_999);
-  await expect(send).toBeDisabled();
-  await expect(send).toHaveAttribute('data-submitting', '');
+    await page.clock.fastForward(29_999);
+    await expect(send).toBeDisabled();
+    await expect(send).toHaveAttribute('data-submitting', '');
 
-  await page.clock.fastForward(1);
-  await expect(send).toBeEnabled();
-  await expect(send).not.toHaveAttribute('data-submitting');
-  await expect(page).toHaveURL(new RegExp(`${FORM}$`));
-});
+    await page.clock.fastForward(1);
+    await expect(send).toBeEnabled();
+    await expect(send).not.toHaveAttribute('data-submitting');
+    await expect(page).toHaveURL(new RegExp(`${FORM}$`));
+  });
+}

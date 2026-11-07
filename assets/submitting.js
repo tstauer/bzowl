@@ -1,5 +1,5 @@
 /*
- * A pressed submit button stays locked until the next page is on screen, so a
+ * A pressed submit button stays locked until the answer is on screen, so a
  * second press cannot send the form twice (docs/infrastructure/frontend-stack.md).
  *
  * Turbo disables the button only until the answer's headers arrive: it enables
@@ -11,7 +11,8 @@
  *
  * All forms inside frames target the whole page (target="_top"). A form that
  * renders into a frame would stay locked for the full 30 seconds; it needs a
- * release on turbo:frame-load first.
+ * release on turbo:frame-load first. The same holds for a form answered with a
+ * Turbo Stream (none is today): it needs a release on turbo:before-stream-render.
  */
 
 // An answer that never shows a page (not HTML, a cancelled visit) must not
@@ -51,15 +52,20 @@ document.addEventListener('turbo:submit-end', ({ detail }) => {
     if (!button) {
         return;
     }
-    // A refused form (errors, HTTP 422) or no answer: Turbo already freed it.
-    if (detail.success) {
+    // Any answer counts, also a refused form (HTTP 422) or an error page after
+    // the redirect: the form may have gone through. One Turbo does not show
+    // (not HTML) waits 30 seconds. With no answer, or one Turbo refuses itself,
+    // nothing changes on screen, so the button is free at once.
+    if (detail.fetchResponse) {
         lock(button);
     } else {
         delete button.dataset.submitting;
     }
 });
 
-document.addEventListener('turbo:load', releaseAll);
+// Every page Turbo shows fires turbo:render, also a refused form or an error
+// page, which get no turbo:load.
+document.addEventListener('turbo:render', releaseAll);
 // Turbo caches a copy of the page, which this Map does not know: a locked
 // copy would come back on Back and never be freed.
 document.addEventListener('turbo:before-cache', releaseAll);
