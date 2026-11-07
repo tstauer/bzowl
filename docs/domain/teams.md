@@ -112,7 +112,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   deactivating a team does; a link to an ended invitation leads back to that notice.
 - The list `/teams/invitations` shows the player's open invitations without buttons; each
   team links to its notice. The private message and the e-mail of a new invitation link
-  there too. What a team sent shows on the team page only.
+  there too. A decline sends the inviter a private message from the player, and the
+  captain one when someone else invited (`TeamInvitationNotificationSubscriber`). What a team sent shows on the team page only.
 - Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
   Joining that way marks the invitation accepted.
 - Public teams can be joined freely by any teamless user.

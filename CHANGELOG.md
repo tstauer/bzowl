@@ -250,7 +250,9 @@ read-only under `web/` during the transition.
   links to its invitation. Phones see who invited and the expiry under the team name. The
   list no longer shows what a captain sent; the team page does.
 - A new invitation sends the player a private message from the inviter that links to the
-  invitation; the e-mail placeholder links there too.
+  invitation; the e-mail placeholder links there too. A decline sends the inviter a private
+  message from the player (and the captain one, when someone else invited); the decline
+  page says so.
 - Several Messenger workers can now run side by side. Inviting, accepting, declining, and
   revoking each decide under the team's lock, on what they read again there, so none
   overwrites another's answer: a decline or revoke after an accept is refused instead of

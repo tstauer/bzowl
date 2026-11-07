@@ -90,6 +90,17 @@ final class TeamInvitationAnswerPageTest extends WebTestCase
         );
     }
 
+    public function testWhatHappensOnDecline(): void
+    {
+        $invitation = $this->persistInvitation();
+        $this->logInAs($invitation->invitedUser);
+
+        $crawler = $this->client->request('GET', sprintf('/teams/invitations/%d/decline', $invitation->id));
+
+        $lines = $crawler->filter('.confirm__list li')->each(static fn($li): string => $li->text());
+        self::assertContains(sprintf('%s gets a message that you declined.', $invitation->inviter->username), $lines);
+    }
+
     public function testCancelLeadsBackToTheTeam(): void
     {
         $invitation = $this->persistInvitation();

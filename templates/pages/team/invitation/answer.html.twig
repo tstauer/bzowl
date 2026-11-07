@@ -47,6 +47,8 @@
                     <li>{{ 'team.message.accept_effect.leave'|trans }}</li>
                 {% else %}
                     <li>{{ 'team.message.decline_effect.ends'|trans }}</li>
+                    {# |raw for the link; the name is escaped first. #}
+                    <li>{{ 'team.message.decline_effect.told'|trans({inviter: '<a href="' ~ path('app_user_show', {id: invitation.inviter.id}) ~ '">' ~ invitation.inviter.username|e ~ '</a>'})|raw }}</li>
                     <li>{{ 'team.message.decline_effect.again'|trans }}</li>
                 {% endif %}
             </ul>

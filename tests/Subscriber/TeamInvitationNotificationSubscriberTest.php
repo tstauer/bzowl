@@ -10,6 +10,7 @@ use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Event\TeamInvitationCreatedEvent;
+use App\Event\TeamInvitationDeclinedEvent;
 use App\Event\TeamInvitationWithdrawnEvent;
 use App\Repository\MessageRecipientRepository;
 use App\Service\DateTimeFormatter;
@@ -131,6 +132,43 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
     }
 
     /**
+     * The inviter learns that the player said no (the user, 2026-11-07). The
+     * player sends it, so the inviter can answer them.
+     */
+    public function testADeclineTellsTheInviter(): void
+    {
+        $invitation = $this->makeInvitation();
+        $messages = $this->recordingMessages();
+
+        $this->subscriber($messages['service'])->onInvitationDeclined(new TeamInvitationDeclinedEvent($invitation));
+
+        $this->assertCount(1, $messages['all']());
+        $message = $messages['all']()[0];
+        $this->assertSame($invitation->invitedUser, $message->sender);
+        $this->assertSame([$invitation->inviter], $message->addressedUsers->toArray());
+        $this->assertSame('newbie declined your invitation to Test Team', $message->subject);
+        $this->assertSame('newbie declined your invitation to Test Team.', $message->content);
+    }
+
+    /** Someone else invited: the captain hears of it too (design/daylight). */
+    public function testADeclineAlsoTellsTheCaptainWhenSomeoneElseInvited(): void
+    {
+        $invitation = $this->makeInvitation();
+        $member = new UserEntity();
+        $member->id = 3;
+        $member->username = 'member';
+        $invitation->inviter = $member;
+        $messages = $this->recordingMessages();
+
+        $this->subscriber($messages['service'])->onInvitationDeclined(new TeamInvitationDeclinedEvent($invitation));
+
+        [$toInviter, $toCaptain] = $messages['all']();
+        $this->assertSame([$member], $toInviter->addressedUsers->toArray());
+        $this->assertSame([$invitation->team->owner], $toCaptain->addressedUsers->toArray());
+        $this->assertSame("newbie declined member's invitation to Test Team", $toCaptain->subject);
+    }
+
+    /**
      * The team was deactivated while the player was accepting. The inviter
      * sends the private message, so the player can ask them about it.
      */
@@ -181,6 +219,30 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
                 return $persisted;
             },
         ];
+    }
+
+    /** @return array{service: MessageService, all: callable(): list<MessageEntity>} */
+    private function recordingMessages(): array
+    {
+        $persisted = [];
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('persist')->willReturnCallback(static function (object $entity) use (&$persisted): void {
+            if ($entity instanceof MessageEntity) {
+                $persisted[] = $entity;
+            }
+        });
+
+        return [
+            'service' => new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class)),
+            'all' => static function () use (&$persisted): array {
+                return $persisted;
+            },
+        ];
+    }
+
+    private function subscriber(MessageService $messageService): TeamInvitationNotificationSubscriber
+    {
+        return new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls());
     }
 
     private function urls(): UrlGeneratorInterface

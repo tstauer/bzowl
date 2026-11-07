@@ -411,5 +411,6 @@
     "team.message.accept_effect.others": "Your other invitations stay open. To accept one later, leave {team} first.",
     "team.message.accept_effect.leave": "You can leave the team at any time.",
     "team.message.decline_effect.ends": "The invitation ends; you can no longer accept it.",
+    "team.message.decline_effect.told": "{inviter} gets a message that you declined.",
     "team.message.decline_effect.again": "To join later, the team has to invite you again."
 }

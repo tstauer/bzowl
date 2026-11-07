@@ -6,6 +6,7 @@ namespace App\Subscriber;
 
 use App\Entity\MessageEntity;
 use App\Entity\TeamInvitationEntity;
+use App\Entity\UserEntity;
 use App\Enum\DateStyleEnum;
 use App\Event\TeamInvitationAcceptedEvent;
 use App\Event\TeamInvitationCreatedEvent;
@@ -41,10 +42,35 @@ final readonly class TeamInvitationNotificationSubscriber
         // TODO: Notify team owner that invitation was accepted
     }
 
+    /**
+     * The inviter learns that the player said no, and the captain too when
+     * someone else invited (the user, 2026-11-07). The player sends it, as
+     * every notice here comes from the one who acted, so the inviter can
+     * answer them.
+     */
     #[AsEventListener]
     public function onInvitationDeclined(TeamInvitationDeclinedEvent $event): void
     {
-        // TODO: Notify team owner that invitation was declined
+        $invitation = $event->invitation;
+        $player = $invitation->invitedUser->username;
+        $team = $invitation->team->name;
+
+        $this->sendDeclineMessage($invitation, $invitation->inviter, sprintf('%s declined your invitation to %s', $player, $team));
+
+        $captain = $invitation->team->owner;
+        if ($captain !== null && $captain->id !== $invitation->inviter->id) {
+            $this->sendDeclineMessage($invitation, $captain, sprintf("%s declined %s's invitation to %s", $player, $invitation->inviter->username, $team));
+        }
+    }
+
+    private function sendDeclineMessage(TeamInvitationEntity $invitation, UserEntity $recipient, string $what): void
+    {
+        $message = new MessageEntity();
+        $message->subject = $what;
+        $message->content = $what . '.';
+        $message->addressedUsers->add($recipient);
+
+        $this->messageService->createMessage($invitation->invitedUser, $message);
     }
 
     /**
