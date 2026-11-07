@@ -25,6 +25,7 @@ use App\Service\TeamFormService;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,6 +51,7 @@ final class TeamController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TeamService $teamService,
         private readonly TeamInvitationRepository $teamInvitationRepository,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -467,7 +469,7 @@ final class TeamController extends AbstractController
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $ended = $this->answerEnded($invitation);
+        $ended = $this->answerEnded($invitation, $user);
         if ($ended !== null) {
             return $ended;
         }
@@ -504,7 +506,7 @@ final class TeamController extends AbstractController
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $ended = $this->answerEnded($invitation);
+        $ended = $this->answerEnded($invitation, $user);
         if ($ended !== null) {
             return $ended;
         }
@@ -525,11 +527,12 @@ final class TeamController extends AbstractController
 
     /**
      * An old link to Accept or Decline: the team page says why the invitation
-     * ended, at #invitation. Nobody can answer a deactivated team's.
+     * ended, at #invitation. Nobody can answer a deactivated team's. Anyone
+     * but the invited player gets "not found", so an id tells them nothing.
      */
-    private function answerEnded(TeamInvitationEntity $invitation): ?Response
+    private function answerEnded(TeamInvitationEntity $invitation, UserEntity $user): ?Response
     {
-        if ($invitation->team->isDeactivated) {
+        if ($invitation->invitedUser->id !== $user->id || $invitation->team->isDeactivated) {
             throw $this->createNotFoundException('Team not found.');
         }
         if ($invitation->isPending()) {
@@ -549,8 +552,13 @@ final class TeamController extends AbstractController
         try {
             $this->messageBus->dispatch($message);
         } catch (HandlerFailedException $exception) {
-            if (!$exception->getPrevious() instanceof UnrecoverableExceptionInterface) {
+            $refusals = $exception->getWrappedExceptions(UnrecoverableExceptionInterface::class);
+            if (\count($refusals) !== \count($exception->getWrappedExceptions())) {
                 throw $exception;
+            }
+            // Logged: a refusal the voter should have caught shows up here.
+            foreach ($refusals as $refusal) {
+                $this->logger->notice('Invitation answer refused: {reason}', ['reason' => $refusal->getMessage(), 'exception' => $refusal]);
             }
         }
     }

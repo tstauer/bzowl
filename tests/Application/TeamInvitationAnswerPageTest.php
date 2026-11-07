@@ -115,6 +115,24 @@ final class TeamInvitationAnswerPageTest extends WebTestCase
         }
     }
 
+    /** Another player learns nothing from an id: not whether it exists, nor its team. */
+    public function testAnotherPlayersInvitationIsNotFound(): void
+    {
+        $open = $this->persistInvitation();
+        $ended = $this->persistInvitation();
+        $ended->status = InvitationStatusEnum::DECLINED;
+        $this->entityManager->flush();
+        $this->logInAs($this->persistUser());
+
+        foreach ([$open, $ended] as $invitation) {
+            foreach (['accept', 'decline'] as $action) {
+                $this->client->request('GET', sprintf('/teams/invitations/%d/%s', $invitation->id, $action));
+
+                self::assertResponseStatusCodeSame(404, $action . ' ' . $invitation->status->value);
+            }
+        }
+    }
+
     public function testAcceptOnATeamIsRefused(): void
     {
         $invitation = $this->persistInvitation();
