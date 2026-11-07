@@ -54,7 +54,8 @@
         </header>
 
         <section class="message-view__body">
-            {{- message.content -}}
+            {#- Addresses become links (the user, 2026-11-07). -#}
+            {{- include('components/user_text.html.twig', {text: message.content}, with_context: false) -}}
         </section>
 
         <footer class="message-view__footer">

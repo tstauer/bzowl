@@ -1,6 +1,7 @@
 {
     "auth.action.logout": "Logout",
     "auth.action.login": "Login",
+    "common.label.external_new_tab": "(external, opens in a new tab)",
     "common.label.welcome": "Welcome!",
     "common.label.theme": "Theme",
     "common.label.static": "static",

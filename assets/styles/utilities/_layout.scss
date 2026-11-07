@@ -153,6 +153,15 @@ main {
 // Keeps a short phrase such as "expires 4 Oct" on one line.
 .nobr { white-space: nowrap; }
 
+// The symbol after a link to another site, in the line and the link's colour.
+.link__ext {
+    display: inline-block;
+    width: 0.95em;
+    height: 0.95em;
+    margin-inline-start: 0.2em;
+    vertical-align: -0.1em;
+}
+
 .text-sm { font-size: var(--text-sm); }
 .text-base { font-size: var(--text-base); }
 .text-lg { font-size: var(--text-lg); }

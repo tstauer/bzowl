@@ -267,6 +267,11 @@
         line-height: 1.6;
         white-space: pre-wrap;
         word-wrap: break-word;
+
+        // A long address wraps anywhere, so it never widens the page.
+        a {
+            overflow-wrap: anywhere;
+        }
     }
 
     &__footer {
