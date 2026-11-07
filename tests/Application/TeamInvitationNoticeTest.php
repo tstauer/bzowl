@@ -113,6 +113,8 @@ final class TeamInvitationNoticeTest extends WebTestCase
 
         $notice = $this->noticeFor($invitation->invitedUser, $invitation->team);
 
+        // A team name never breaks inside (design/daylight).
+        self::assertSame([$ownTeam->name, $ownTeam->name], $notice->filter('p')->eq(1)->filter('.nobr')->each(static fn(Crawler $n): string => $n->text()));
         self::assertSame(
             [sprintf('/teams/%d/show', $ownTeam->id), sprintf('/teams/%d/leave', $ownTeam->id)],
             $notice->filter('p')->eq(1)->filter('a')->each(static fn(Crawler $a): ?string => $a->attr('href')),

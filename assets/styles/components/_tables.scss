@@ -389,3 +389,13 @@
         }
     }
 }
+
+// The invitation list: the team is the row header, but reads like data.
+.invitations-table tbody th {
+    font-weight: var(--font-normal);
+    white-space: normal;
+
+    > a {
+        overflow-wrap: anywhere;
+    }
+}

@@ -185,7 +185,7 @@ test.describe('the invitation notice at 320 px', () => {
             await page.goto(`/teams/${await IDS.team(page)}/show`);
 
             const notice = page.locator('#invitation .invitation');
-            await expect(notice.getByRole('heading', { name: 'Invitation' })).toBeVisible();
+            await expect(notice.getByRole('heading', { name: 'Invitation', exact: true })).toBeVisible();
             const width = await page.evaluate(() => document.documentElement.clientWidth);
             for (const name of buttons) {
                 const button = notice.getByRole('link', { name: new RegExp(`^${name} the invitation from `) });

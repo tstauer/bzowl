@@ -26,8 +26,10 @@
                     <p>{{ 'team.message.invitation_open'|trans({inviter: inviter, expires: time_tag(invitation.expiresAt, 'datetime')})|raw }}</p>
                     {% if hint %}
                         {% set way = hint.way.value %}
-                        {% set ownTeam = '<a href="' ~ path('app_team_show', {id: hint.teamId}) ~ '">' ~ hint.teamName|e ~ '</a>' %}
-                        {% set wayText = ('team.action.accept_hint.' ~ way)|trans({team: hint.teamName})|e %}
+                        {# A team name never breaks inside (design/daylight). #}
+                        {% set teamName = '<span class="nobr">' ~ hint.teamName|e ~ '</span>' %}
+                        {% set ownTeam = '<a href="' ~ path('app_team_show', {id: hint.teamId}) ~ '">' ~ teamName ~ '</a>' %}
+                        {% set wayText = ('team.action.accept_hint.' ~ way)|trans({team: teamName}) %}
                         {% set wayHref = {
                             leave: path('app_team_leave', {id: hint.teamId}),
                             hand_over: path('app_team_edit', {id: hint.teamId}) ~ '#captain-field',
@@ -37,7 +39,7 @@
                         <p>
                             {{ ('team.message.accept_hint.' ~ way)|trans({
                                 team: ownTeam,
-                                name: hint.teamName|e,
+                                name: teamName,
                                 way: hint.linkAllowed ? '<a href="' ~ wayHref ~ '">' ~ wayText ~ '</a>' : wayText,
                             })|raw }}
                             {%- if not hint.linkAllowed and way != 'leave' %} {{ ('team.message.accept_hint.' ~ way ~ '_admin')|trans }}{% endif %}
@@ -45,9 +47,9 @@
                     {% endif %}
                     <div class="invitation-actions">
                         {% if canAccept %}
-                            <a class="btn btn--primary" href="{{ path('app_team_invitation_accept', {id: invitation.id}) }}"><span class="btn__label">{{ 'common.action.accept'|trans }}</span><span class="visually-hidden">{{ 'team.label.invitation_from_team'|trans({team: team}) }}</span></a>
+                            <a class="btn btn--primary" href="{{ path('app_team_invitation_accept', {id: invitation.id}) }}"><span class="btn__label">{{ 'common.action.accept'|trans }}</span><span class="visually-hidden"> {{ 'team.label.invitation_from_team'|trans({team: team}) }}</span></a>
                         {% endif %}
-                        <a class="btn btn--secondary" href="{{ path('app_team_invitation_decline', {id: invitation.id}) }}"><span class="btn__label">{{ 'common.action.decline'|trans }}</span><span class="visually-hidden">{{ 'team.label.invitation_from_team'|trans({team: team}) }}</span></a>
+                        <a class="btn btn--secondary" href="{{ path('app_team_invitation_decline', {id: invitation.id}) }}"><span class="btn__label">{{ 'common.action.decline'|trans }}</span><span class="visually-hidden"> {{ 'team.label.invitation_from_team'|trans({team: team}) }}</span></a>
                     </div>
                 {% endif %}
             </div>

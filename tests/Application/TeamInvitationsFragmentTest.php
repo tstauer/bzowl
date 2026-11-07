@@ -47,6 +47,7 @@ final class TeamInvitationsFragmentTest extends WebTestCase
         $item = $this->itemFor($invitation);
 
         self::assertSame('on ' . $otherTeam->name, $item->filter('.team-invitations__team')->text());
+        self::assertSame($otherTeam->name, $item->filter('.team-invitations__team .nobr')->text());
     }
 
     public function testAPlayerOnNoTeamHasNoTeamLine(): void

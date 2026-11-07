@@ -47,6 +47,7 @@ final class TeamInvitationAnswerPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', sprintf('Accept the invitation from %s?', $invitation->team->name));
+        self::assertStringStartsWith('Accept invitation', $crawler->filter('title')->text());
         self::assertNull($this->freshUser($invitation->invitedUser)->team);
 
         $teamId = $invitation->team->id;

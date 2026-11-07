@@ -13,7 +13,7 @@
 
 {% set team = invitation.team.name %}
 
-{% block title %}{{ ('team.title.' ~ action ~ '_invitation')|trans({team: team}) }}{% endblock %}
+{% block title %}{{ ('team.label.' ~ action ~ '_invitation')|trans }}{% endblock %}
 
 {% block content %}
     {% include 'components/breadcrumb.html.twig' with {

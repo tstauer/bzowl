@@ -384,7 +384,7 @@
     "team.title.invitation": "Invitation",
     "team.title.invitation_ended": "Invitation ended",
     "team.message.invitation_open": "{inviter} invited you to this team. It expires on {expires}.",
-    "team.label.invitation_from_team": " the invitation from {team}",
+    "team.label.invitation_from_team": "the invitation from {team}",
     "team.message.invitation_expired": "This invitation expired on {expires}.",
     "team.message.invitation_withdrawn": "{inviter} withdrew this invitation.",
     "team.message.invitation_declined": "You declined this invitation.",
