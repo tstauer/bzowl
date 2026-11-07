@@ -4773,6 +4773,77 @@ class SmallButtonTest(unittest.TestCase):
         css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
         rule = re.search(r'^\.btn--small \{([^}]*)\}', css, re.M).group(1)
         self.assertIn('min-height: 44px', rule)
+class FormRefusedTest(unittest.TestCase):
+    """A form the website refused as a whole, with no field to blame (the
+    user, 2026-10-31): the summary on top says so and has the focus, and
+    everything typed stays."""
+
+    PAGES = ('match-create-refused', 'message-compose-refused')
+    LINE = 'Nothing was saved: this form had expired. Everything you entered is still here, so send the form again.'
+
+    def summary(self, name: str) -> Node:
+        return load(name).find('form').find(cls='alert--error')
+
+    def test_the_summary_says_nothing_was_saved_and_what_to_do(self):
+        for name in self.PAGES:
+            summary = self.summary(name)
+            self.assertEqual(summary.find(cls='alert__title').text(), '1 problem needs your attention', name)
+            self.assertEqual(summary.find(cls='alert__body').find_all('p')[1].text(), self.LINE, name)
+
+    def test_the_summary_comes_first_in_the_form(self):
+        for name in self.PAGES:
+            form = load(name).find('form')
+            first = next(c for c in form.children if isinstance(c, Node))
+            self.assertIn('alert--error', first.classes, name)
+
+    def test_the_summary_links_to_no_field(self):
+        for name in self.PAGES:
+            self.assertIsNone(self.summary(name).find('a'), name)
+
+    def test_the_summary_has_the_focus_and_nothing_else(self):
+        for name in self.PAGES:
+            page = load(name)
+            summary = page.find('form').find(cls='alert--error')
+            self.assertEqual(summary.attrs.get('tabindex'), '-1', name)
+            self.assertEqual([n for n in page.find_all() if 'autofocus' in n.attrs], [summary], name)
+
+    def test_the_announcement_sits_inside_the_focused_summary(self):
+        # The focused box itself is no alert, so a screen reader does not say it twice.
+        for name in self.PAGES:
+            summary = self.summary(name)
+            self.assertNotIn('role', summary.attrs, name)
+            self.assertEqual(summary.find(cls='alert__body').attrs.get('role'), 'alert', name)
+
+    def test_no_field_is_marked_invalid(self):
+        for name in self.PAGES:
+            form = load(name).find('form')
+            self.assertEqual([n for n in form.find_all() if n.attrs.get('aria-invalid')], [], name)
+            self.assertEqual(form.find_all(cls='field__error'), [], name)
+
+    def test_the_match_keeps_what_was_entered(self):
+        page = load('match-create-refused')
+        self.assertEqual([by_id(page, f'score{n}').attrs.get('value') for n in (1, 2)], ['5', '3'])
+        team2 = by_id(page, 'team2')
+        self.assertEqual([o.text() for o in team2.find_all('option') if 'selected' in o.attrs], ['Leffler-Stark'])
+        chosen = [c.text() for c in page.find('form').find_all(cls='picker__name')]
+        self.assertEqual(chosen, ['candido.herzog', 'vhackett', 'player', 'Løkke', 'Mirabelle'])
+
+    def test_the_message_keeps_what_was_typed(self):
+        page = load('message-compose-refused')
+        self.assertEqual(by_id(page, 'subject').attrs.get('value'), 'Rematch on Saturday?')
+        self.assertTrue(by_id(page, 'content').text().startswith('Hi Løkke'))
+        self.assertIn('Treutel-Olson', page.find('form').find(cls='ts-control').text())
+
+    def test_a_field_error_keeps_the_summary_without_the_form_line(self):
+        # Both at once: only the field errors; the next send carries a fresh form.
+        summary = load('match-create').find(cls='alert--error')
+        self.assertNotIn(self.LINE, summary.text())
+        self.assertNotIn('autofocus', summary.attrs)
+
+    def test_the_specimen_lists_them(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in self.PAGES:
+            self.assertIn(f'href="pages/{name}.html"', index)
 
 
 if __name__ == '__main__':

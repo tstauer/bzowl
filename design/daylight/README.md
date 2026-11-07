@@ -1934,3 +1934,25 @@ sheet had none. Asked: where Log out goes.
 | Not taken | A visible "Log out" link; Log out in the Menu sheet; `role="menu"`. |
 | Open (app) | Logout is a GET without CSRF (`security.yaml`): `enable_csrf` and a token in the link. "My team" from the lazy "Your team" fragment, not a query per page. Keys for "Signed in as", "My profile", "My team", "Log out" (today "Logout"). |
 
+## A form refused as a whole (2026-10-31)
+
+Agreed with the user point by point, after nine players and admins and three independent reviews
+(design, Symfony, frontend): when the website refuses a form for a reason no field holds, the
+summary on top says why. The demo pages are `match-create-refused` and `message-compose-refused`.
+New rule in `docs/design/daylight.md`: "Refused as a whole".
+
+| Point | Decision |
+|---|---|
+| Problem | Two checks refuse a whole form: the one-time key that keeps a form sent twice from being stored twice (missing in a form opened before the key existed, or broken), and the check that a form comes from this website. The website answers 422 and shows the form again as typed, with a fresh key, so a second send works. But it said nothing, or on the news form "This value should not be blank.", and players could not tell whether anything was saved. |
+| What | The summary on top, as for field errors: "1 problem needs your attention", then "Nothing was saved: this form had expired. Everything you entered is still here, so send the form again." No link, since no field holds the problem. The form keeps everything typed. |
+| Words | One text for every form and both checks. It says the outcome first and that the typed content stays. "Expired" rather than "out of date": two players looked at the date field below it. No "Check it": four asked "check what?". "Expired" is not exact either, since no clock runs out; the user took it as the plainest word. |
+| Focus | The summary has the focus (`tabindex="-1"` and `autofocus`, no script: Turbo and browsers both honour it), so a screen reader reads it at once. The alert sits on its inner part, to keep it from being read twice (to be checked with NVDA and VoiceOver in the app). The browser decides when the ring shows (`:focus-visible`): after a keyboard send and on a page loaded without scripts, not after a tap; the demo pages show it, as on a fresh load. The rule "Errors at the field" gains this case. |
+| Both at once | When a field is refused too, only the field errors show, and the first one has the focus: the form sent back works on the next send, so the line would only add a step with nothing to fix. Only these two checks are left out; any other problem of the whole form keeps its own message in the summary. |
+| Every form | Every form shows it the same way, the confirmation pages too (delete, leave, join, deactivate, remove a member), where only the origin check can refuse. There "Everything you entered" has nothing to point at; the user accepted that for one text. |
+| Players | Saying nothing (today) 1.1, the summary as for field errors 2.8, a title naming the outcome ("The result was not saved", with the button named) 4.8, a red line above the buttons 2.3. Eight picked the outcome title, the veteran the summary. |
+| Reviews | Design and frontend picked the outcome title, Symfony the summary: one title for every form, no title and button name per form, and the website's button still reads differently from the reference's. The user chose the summary and put the outcome into its line. |
+| Not taken | The outcome title per form: clearest for players, but a title and a button name for each form. The red line above the buttons: off the first screen (about four screens down on phones), and the page goes back to the top after a refused send. Saying nothing: players sent again and feared a duplicate. |
+| Later | "Error: " before the page title after a refused save (the screen reader and ADHD players). The summary title as a heading (`h2`), so heading navigation finds it. The summary for field errors in the app (`team-edit-error`), still a task of its own. |
+| For the app | The form theme draws the summary for the form's own errors; the three templates that draw their fields one by one (match create, match edit, and message, which serves the reply too) print it at the top. The key's checks (blank, malformed, not text) and the origin check give this one text, kept in one place, so the news form's "This value should not be blank." goes; both refused at once show it once. When a field has an error, only these two are dropped from the summary, never another error of the whole form. The summary takes the focus only when no field has an error; otherwise the app's focus code keeps it on the first field with an error. |
+| Agreed | By the user on 2026-10-31, point by point. |
+| Checks | `design/_tools/test_pages.py` |
