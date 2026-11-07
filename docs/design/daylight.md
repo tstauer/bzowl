@@ -298,9 +298,9 @@ A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixe
   happens, the action, Cancel back to the team. Decline is not red: red means delete,
   deactivate, or error only.
 - A player on a team gets no Accept, not even a disabled one. The notice says why and links
-  the way out: a member leaves the team; a captain hands the captaincy to another member
-  first; the only member deletes the team, or deactivates it once it has matches. Decline
-  stays. A captain who may not take the way out gets the sentence without the link, plus
+  the way out, naming the own team ("leave Leffler-Stark first"): a member leaves it; a
+  captain hands the captaincy to another member first; the only member deletes it, or
+  deactivates it once it has matches. Decline stays. A captain who may not take the way out gets the sentence without the link, plus
   "Ask an admin to make another member captain." or "Ask an admin to delete (deactivate)
   the team."
 - An old link shows in the same place why the invitation is no longer open, without

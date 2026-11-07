@@ -4513,8 +4513,9 @@ class TeamInvitedOnTeamTest(TeamInvitedTest):
 
     def test_the_way_out(self):
         why = self.notice().find_all('p')[1]
-        self.assertEqual(why.text(), 'You are on Leffler-Stark. To accept this invitation, leave the team first.')
-        self.assertEqual(links(why), [('Leffler-Stark', '#team'), ('leave the team', '#leave')])
+        # The team by name: on another team's page "the team" was unclear (the designer; the user, 2026-11-07).
+        self.assertEqual(why.text(), 'You are on Leffler-Stark. To accept this invitation, leave Leffler-Stark first.')
+        self.assertEqual(links(why), [('Leffler-Stark', '#team'), ('leave Leffler-Stark', '#leave')])
 
     def test_accept_and_decline_open_their_pages(self):
         buttons = self.notice().find(cls='invitation-actions').find_all('a')
@@ -4532,21 +4533,21 @@ class WayOutTest(unittest.TestCase):
 
     def test_a_member_leaves(self):
         why = parse(build.way_out('member', 'Treutel-Olson'))
-        self.assertEqual(why.text(), 'You are on Treutel-Olson. To accept this invitation, leave the team first.')
+        self.assertEqual(why.text(), 'You are on Treutel-Olson. To accept this invitation, leave Treutel-Olson first.')
         # Leave sits on the player's own team page, not on the inviting team's (the frontend review, 2026-11-07).
-        self.assertEqual(links(why), [('Treutel-Olson', 'team.html'), ('leave the team', 'team.html#leave')])
+        self.assertEqual(links(why), [('Treutel-Olson', 'team.html'), ('leave Treutel-Olson', 'team.html#leave')])
 
     def test_a_captain_hands_over_first(self):
         why = parse(build.way_out('captain', 'Treutel-Olson'))
         self.assertEqual(why.text(), 'You are the captain of Treutel-Olson. To accept this invitation, '
-                                     'hand the captaincy to another member, then leave the team.')
+                                     'hand the captaincy to another member, then leave Treutel-Olson.')
         self.assertEqual(links(why), [('Treutel-Olson', 'team.html'),
                                       ('hand the captaincy to another member', 'team-edit.html#captain-field')])
 
     def test_a_captain_who_may_not_edit_the_team_asks_an_admin(self):
         why = parse(build.way_out('captain', 'Treutel-Olson', link_allowed=False))
         self.assertEqual(why.text(), 'You are the captain of Treutel-Olson. To accept this invitation, hand the captaincy '
-                                     'to another member, then leave the team. Ask an admin to make another member captain.')
+                                     'to another member, then leave Treutel-Olson. Ask an admin to make another member captain.')
         self.assertEqual(links(why), [('Treutel-Olson', 'team.html')])
 
     def test_the_link_lands_on_the_whole_captain_field(self):
@@ -4559,15 +4560,15 @@ class WayOutTest(unittest.TestCase):
         for matches, way, href in ((False, 'delete', '#delete'), (True, 'deactivate', 'team-deactivate.html')):
             with self.subTest(way=way):
                 why = parse(build.way_out('alone', 'Quokka Squad', has_matches=matches))
-                self.assertEqual(why.text(), f'You are the only member of Quokka Squad. To accept this invitation, {way} the team first.')
-                self.assertEqual(links(why), [('Quokka Squad', '#team'), (f'{way} the team', href)])
+                self.assertEqual(why.text(), f'You are the only member of Quokka Squad. To accept this invitation, {way} Quokka Squad first.')
+                self.assertEqual(links(why), [('Quokka Squad', '#team'), (f'{way} Quokka Squad', href)])
 
     def test_the_only_member_who_may_not_delete_asks_an_admin(self):
         for matches, way in ((False, 'delete'), (True, 'deactivate')):
             with self.subTest(way=way):
                 why = parse(build.way_out('alone', 'Quokka Squad', has_matches=matches, link_allowed=False))
                 self.assertEqual(why.text(), f'You are the only member of Quokka Squad. To accept this invitation, '
-                                             f'{way} the team first. Ask an admin to {way} the team.')
+                                             f'{way} Quokka Squad first. Ask an admin to {way} the team.')
                 self.assertEqual(links(why), [('Quokka Squad', '#team')])
 
 

@@ -3113,7 +3113,8 @@ def way_out(role: str, team: str, *, has_matches: bool = False, link_allowed: bo
     """Why a player on a team sees no Accept, and the way out (the user,
     2026-10-31). role: 'member' leaves; 'captain' hands the captaincy over
     first; 'alone' cannot, so deletes the team, or deactivates it once it
-    has matches, as the team page's head decides. Without the right, no
+    has matches, as the team page's head decides. The team by name: on
+    another team's page "the team" was unclear (the user, 2026-11-07). Without the right, no
     link that ends on "no access": ask an admin (the user, 2026-11-06)."""
     def way(text: str, href: str) -> str:
         return f'<a href="{href}">{text}</a>' if link_allowed else text
@@ -3121,15 +3122,15 @@ def way_out(role: str, team: str, *, has_matches: bool = False, link_allowed: bo
     if role == 'member':
         # Leave sits on the player's own team page, not on the inviting team's.
         leave = 'team.html#leave' if team == d.YOUR_TEAM['team'] else '#leave'
-        text = f'You are on {team_link(team)}. To accept this invitation, {way("leave the team", leave)} first.'
+        text = f'You are on {team_link(team)}. To accept this invitation, {way(f"leave {team_name(team)}", leave)} first.'
     elif role == 'captain':
         admin = '' if link_allowed else ' Ask an admin to make another member captain.'
         text = (f'You are the captain of {team_link(team)}. To accept this invitation, '
-                f'{way("hand the captaincy to another member", "team-edit.html#captain-field")}, then leave the team.{admin}')
+                f'{way("hand the captaincy to another member", "team-edit.html#captain-field")}, then leave {team_name(team)}.{admin}')
     else:
         verb, href = ('deactivate', 'team-deactivate.html') if has_matches else ('delete', '#delete')
         admin = '' if link_allowed else f' Ask an admin to {verb} the team.'
-        text = f'You are the only member of {team_link(team)}. To accept this invitation, {way(f"{verb} the team", href)} first.{admin}'
+        text = f'You are the only member of {team_link(team)}. To accept this invitation, {way(f"{verb} {team_name(team)}", href)} first.{admin}'
     return f'<p>{text}</p>'
 
 
