@@ -3106,7 +3106,7 @@ def page_matches(s):
 def day(iso: str) -> str:
     """A bare date for running text: "Fri 2 Oct", the ISO date in datetime."""
     t = parse_iso(iso)
-    return f'<time datetime="{t.date().isoformat()}">{t:%a} {t.day} {t:%b}</time>'
+    return f'<time class="nobr" datetime="{t.date().isoformat()}">{t:%a} {t.day} {t:%b}</time>'
 
 
 def way_out(role: str, team: str, *, has_matches: bool = False, link_allowed: bool = True) -> str:
@@ -3119,7 +3119,9 @@ def way_out(role: str, team: str, *, has_matches: bool = False, link_allowed: bo
         return f'<a href="{href}">{text}</a>' if link_allowed else text
 
     if role == 'member':
-        text = f'You are on {team_link(team)}. To accept this invitation, {way("leave the team", "#leave")} first.'
+        # Leave sits on the player's own team page, not on the inviting team's.
+        leave = 'team.html#leave' if team == d.YOUR_TEAM['team'] else '#leave'
+        text = f'You are on {team_link(team)}. To accept this invitation, {way("leave the team", leave)} first.'
     elif role == 'captain':
         admin = '' if link_allowed else ' Ask an admin to make another member captain.'
         text = (f'You are the captain of {team_link(team)}. To accept this invitation, '
@@ -3227,7 +3229,7 @@ def page_invitations(s, *, filename: str = 'invitations.html', persona: str = 'b
     for name, inviter, when_sent, expires in d.RECEIVED_INVITATIONS[persona]:
         href = 'team-invited.html#invitation' if name == d.YOUR_TEAM['team'] else '#team'
         rows += f'''<tr>
-  <th scope="row"><a href="{href}">{e(name)}</a><span class="row-meta">invited by {e(inviter)} · expires {when(expires, "short")}</span></th>
+  <th scope="row"><a href="{href}">{e(name)}</a><span class="row-meta">invited by {e(inviter)} · <span class="nobr">expires {when(expires, "short")}</span></span></th>
   <td class="col-wide"><a href="#u">{e(inviter)}</a></td>
   <td class="col-wide col-date">{when(when_sent)}</td><td class="col-wide col-date">{when(expires)}</td>
 </tr>'''

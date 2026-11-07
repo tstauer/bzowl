@@ -690,13 +690,10 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .team-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
 .person__name { font-weight: 700; }
 .person__also { font-size: var(--text-sm); color: var(--c-muted); }
-/* Team invitations (route app_team_invitation_list): the website's table; one
-   notice above it says why a player on a team has no Accept (2026-10-31). */
-.invitations-section + .invitations-section { margin-block-start: 2rem; }
-.invitations-section > .alert { margin-block-end: 1rem; }
-/* Dates never wrap (over five lines on phones); names may. Below 48em the
-   deactivated teams' pattern: Invited by, Sent and Expires leave, a muted
-   line under the name carries them, Accept stacks over Decline. */
+/* Team invitations: the overview is a list without buttons; the invitation
+   itself is a notice on the inviting team's page (2026-11-06). Dates never
+   wrap; names may. Below 48em Invited by, Sent and Expires leave for a muted
+   line under the team, and Accept stacks over Decline. */
 .invitations-table .col-date { white-space: nowrap; }
 .section-intro { margin: 0 0 0.75rem; color: var(--c-muted); }
 .invitation-actions { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; }

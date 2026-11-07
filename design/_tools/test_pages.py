@@ -4414,6 +4414,8 @@ class InvitationsTest(unittest.TestCase):
     def test_phones_get_who_invited_and_the_expiry_under_the_team(self):
         row = self.rows()[0]
         self.assertEqual(row.find('th').find(cls='row-meta').text(), 'invited by Løkke · expires 4 Oct')
+        # Dates never wrap (the designer review, 2026-11-07).
+        self.assertEqual(row.find('th').find(cls='row-meta').find(cls='nobr').text(), 'expires 4 Oct')
         self.assertEqual([('col-wide' in c.classes) for c in row.find_all('td')], [True, True, True])
 
     def test_no_sent_invitations(self):
@@ -4472,6 +4474,10 @@ class TeamInvitedTest(unittest.TestCase):
         self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Fri 2 Oct.')
         self.assertEqual(self.notice().find('p').find('time').attrs['datetime'], '2026-10-02')
 
+    def test_the_date_never_wraps(self):
+        # "Thu 1 / Oct" broke at 320 px (the designer review, 2026-11-07).
+        self.assertIn('nobr', self.notice().find('p').find('time').classes)
+
     def test_accept_and_decline_open_their_pages(self):
         buttons = self.notice().find(cls='invitation-actions').find_all('a')
         self.assertEqual([(b.text(), b.attrs['href'], b.attrs.get('aria-label')) for b in buttons], [
@@ -4527,7 +4533,8 @@ class WayOutTest(unittest.TestCase):
     def test_a_member_leaves(self):
         why = parse(build.way_out('member', 'Treutel-Olson'))
         self.assertEqual(why.text(), 'You are on Treutel-Olson. To accept this invitation, leave the team first.')
-        self.assertEqual(links(why), [('Treutel-Olson', 'team.html'), ('leave the team', '#leave')])
+        # Leave sits on the player's own team page, not on the inviting team's (the frontend review, 2026-11-07).
+        self.assertEqual(links(why), [('Treutel-Olson', 'team.html'), ('leave the team', 'team.html#leave')])
 
     def test_a_captain_hands_over_first(self):
         why = parse(build.way_out('captain', 'Treutel-Olson'))
