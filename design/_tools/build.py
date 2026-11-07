@@ -51,6 +51,15 @@ e = html.escape
 _icon_cache: dict[str, str] = {}
 
 
+def external_link(href: str, text: str, icon_cls: str = 'link__ext') -> str:
+    """A link to another site: the external symbol stuck to its last
+    character, "(external, opens in a new tab)" for screen readers, and a new
+    tab, in menus as in messages (the user, 2026-11-07)."""
+    return (f'<a href="{e(href)}" target="_blank" rel="noopener noreferrer">{e(text[:-1])}'
+            f'<span class="nobr">{e(text[-1])}{icon("external-link", icon_cls)}</span>'
+            '<span class="visually-hidden"> (external, opens in a new tab)</span></a>')
+
+
 def icon(name: str, cls: str = 'icon') -> str:
     if name not in _icon_cache:
         raw = (TOOLS / 'icons' / f'{name}.svg').read_text()
@@ -169,7 +178,7 @@ def more_panel(persona: str | None) -> str:
           <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li></ul></div>
         <div class="more-panel__group"><h2 class="more-panel__title">Community</h2><ul>
           <li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li>
-          <li><a href="#forum">BZFlag forum {icon("external-link", "more-panel__ext")}<span class="visually-hidden"> (external)</span></a></li></ul></div>
+          <li>{external_link('https://forums.bzflag.org/', 'BZFlag forum', 'more-panel__ext')}</li></ul></div>
         {f'<div class="more-panel__group"><h2 class="more-panel__title">Account</h2><ul>{account}</ul></div>' if account else ''}
       </div>'''
 
@@ -248,7 +257,7 @@ def footer(persona: str | None, system: dict) -> str:
       <div class="footer-links__group"><h2 class="footer-links__title">League</h2>
         <ul><li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li></ul></div>
       <div class="footer-links__group"><h2 class="footer-links__title">Community</h2>
-        <ul><li><a href="players.html#servers">Server tracker</a></li><li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li><li><a href="#forum">BZFlag forum</a></li></ul></div>
+        <ul><li><a href="players.html#servers">Server tracker</a></li><li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li><li>{external_link('https://forums.bzflag.org/', 'BZFlag forum')}</li></ul></div>
     </nav>'''
     else:
         links = ''
@@ -2728,9 +2737,7 @@ def user_text(text: str) -> str:
         if _is_this_site(url):
             out.append(f'<a href="{e(url)}">{e(url)}</a>')
         else:
-            out.append(f'<a href="{e(url)}" target="_blank" rel="noopener noreferrer">{e(url[:-1])}'
-                       f'<span class="nobr">{e(url[-1])}{icon("external-link", "link__ext")}</span>'
-                       '<span class="visually-hidden"> (external, opens in a new tab)</span></a>')
+            out.append(external_link(url, url))
         last = match.start() + len(url)
     out.append(e(text[last:]))
     return ''.join(out)

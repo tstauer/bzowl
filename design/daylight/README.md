@@ -1960,4 +1960,4 @@ written text; only the "BZFlag forum" menu entry had the external symbol.
 | Where an address ends | Punctuation, quotes, angle brackets and direction marks end it; a closing bracket belongs to it only when it opened one, as GitHub's [extended autolinks](https://github.github.com/gfm/#extended-autolink-path-validation) (design and frontend reviews). |
 | Which host is this website | Compared by host, `http` or `https`, `www.` counted as the same site; a host that only starts alike (`owl-league.example.evil.test`) is another site (reviews). In the app: the host of `DEFAULT_URI`. |
 | Plain text stays | Snippets in the inbox and thread (inside a link) and the quoted original under Reply (frontend review). |
-| Open | The menu entry "BZFlag forum" has the same symbol but says "(external)" and opens in the same tab (design review). |
+| Every link to another site | Same symbol, "(external, opens in a new tab)" and a new tab, in messages as in menus: the "BZFlag forum" entry of the More panel and footer (not used by Daylight yet) follows it (the user, 2026-11-07). |

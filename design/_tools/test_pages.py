@@ -1080,6 +1080,20 @@ class MessageLinksTest(unittest.TestCase):
         self.assertIn('href="pages/message-invitation.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class ForumLinkTest(unittest.TestCase):
+    """The forum is another site: its menu entry says so and opens a new tab,
+    as an address in a message does (the user, 2026-11-07). Daylight has no
+    such menu yet; the More panel of the priority navigation holds it."""
+
+    def test_the_forum_entry_is_external(self):
+        [link] = [a for a in parse(build.more_panel('player')).find_all('a') if a.text().startswith('BZFlag forum')]
+        self.assertEqual(link.attrs['href'], 'https://forums.bzflag.org/')
+        self.assertEqual(link.attrs.get('target'), '_blank')
+        self.assertEqual(link.attrs.get('rel'), 'noopener noreferrer')
+        self.assertIsNotNone(link.find('svg'))
+        self.assertEqual(link.find(cls='visually-hidden').text(), '(external, opens in a new tab)')
+
+
 class MessageInvitationEndedTest(unittest.TestCase):
     """The league's message when an invitation ends, here because blinkfast
     declined it (message-invitation-ended), as Løkke gets it: no person as
