@@ -1940,5 +1940,6 @@ their sentences live on in the notice.
 | Asking first | Headings mirror each other: "Accept the invitation from Treutel-Olson?" / "Decline the invitation from Treutel-Olson?", buttons "Accept invitation" / "Decline invitation" (the user, 2026-11-07). Decline (the user: "like deleting or deactivating a team") and Accept (the user, against the panel's 7:2) each open their page: `team-invitation-decline`, `team-invitation-accept`. Decline is tangerine, not red. |
 | The overview | `invitations` stays after the panel's protests (deleted message, several offers): a list without buttons, each team leads to its notice, an intro line "To accept or decline, open the team." (the user). No sent invitations: the team page's box has them, with Revoke (the user). |
 | Reached from | A fixed entry "Team invitations" in the account menu (the user). Not built: the header's account area is redesigned in its own task; the entry goes there. |
-| Not built yet | The private message with the link to `#invitation`; "You joined Treutel-Olson." after Accept. |
+| After Accept | Same place, green, heading "Invitation accepted", "You accepted this invitation." (`team-invitation-accepted`), no flash message on the website (the user, 2026-11-07). It names no team, so it never needs one that was deleted. |
+| How long | An ended or accepted invitation shows for 30 days after its answer or expiry, then the page is quiet (the user, 2026-11-07). |
 | Agreed | Each point by the user on 2026-11-06; the pages wait for the reviewers. |

@@ -4574,8 +4574,8 @@ class WayOutTest(unittest.TestCase):
 
 class TeamInvitationEndedTest(unittest.TestCase):
     """An old link from the message: the same place says why the invitation
-    is no longer open, without buttons (the user, 2026-11-06). Accepted: no
-    notice, the player is a member."""
+    is no longer open, without buttons (the user, 2026-11-06), for 30 days
+    after it ended (the user, 2026-11-07)."""
 
     def notice(self) -> Node:
         return by_id(load('team-invitation-ended'), 'invitation')
@@ -4600,6 +4600,27 @@ class TeamInvitationEndedTest(unittest.TestCase):
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/team-invitation-ended.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class TeamInvitationAcceptedTest(unittest.TestCase):
+    """After Accept the player lands on the team page: the same place says it
+    is done, green, for 30 days (the user, 2026-11-07). It names no team, so
+    it never needs one that is gone."""
+
+    def notice(self) -> Node:
+        return by_id(load('team-invitation-accepted'), 'invitation')
+
+    def test_it_is_a_success_notice(self):
+        self.assertIn('alert--success', self.notice().attrs['class'])
+        title = by_id(self.notice(), self.notice().attrs['aria-labelledby'])
+        self.assertEqual((title.tag, title.text()), ('h2', 'Invitation accepted'))
+
+    def test_it_says_so_without_buttons(self):
+        self.assertEqual(self.notice().find('p').text(), 'You accepted this invitation.')
+        self.assertIsNone(self.notice().find(cls='invitation-actions'))
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/team-invitation-accepted.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 class InvitationAcceptTest(unittest.TestCase):
