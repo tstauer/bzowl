@@ -4580,6 +4580,11 @@ class TeamInvitationEndedTest(unittest.TestCase):
     def notice(self) -> Node:
         return by_id(load('team-invitation-ended'), 'invitation')
 
+    def test_the_heading_says_it_ended(self):
+        # The same box, so the heading tells it apart from an open one (the designer; the user, 2026-11-07).
+        title = by_id(self.notice(), self.notice().attrs['aria-labelledby'])
+        self.assertEqual((title.tag, title.text()), ('h2', 'Invitation ended'))
+
     def test_it_says_why(self):
         line = self.notice().find('p')
         self.assertEqual(line.text(), 'candido.herzog withdrew this invitation.')

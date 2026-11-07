@@ -3163,9 +3163,11 @@ def invitation_notice(persona: str, state: str) -> str:
                 + f'<div class="invitation-actions">{accept}{decline}</div>')
     else:
         text = invitation_ended(state, inviter, expires)
+    # The same box for an ended one; its heading tells them apart (the user, 2026-11-07).
+    title = 'Invitation' if state == 'open' else 'Invitation ended'
     return (f'\n<section class="alert alert--info invitation" id="invitation" aria-labelledby="invitation-title">'
             f'{icon("mail", "alert__icon")}<div class="alert__body">'
-            f'<h2 class="alert__title" id="invitation-title">Invitation</h2>{text}</div></section>')
+            f'<h2 class="alert__title" id="invitation-title">{title}</h2>{text}</div></section>')
 
 
 def page_team_invited(s):
