@@ -1,5 +1,6 @@
 import './stimulus_bootstrap.js';
 import './picker.js';
+import './submitting.js';
 /*
  * Welcome to your app's main JavaScript file!
  *
