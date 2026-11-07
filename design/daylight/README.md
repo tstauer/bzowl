@@ -1919,7 +1919,8 @@ turns odd. Asked: how to show that a name stands there.
 | Left as they are | Table cells and a row's muted line (the row's name is its link); headings, subjects and notice titles (`player-invited`, `team-member-removed`); chips, breadcrumbs and pickers. Names that lead to the page itself ("Matches with player in the line-up" on the player's page). Text people write themselves: news, team descriptions, message bodies. Form hints and errors (`team-reactivate`, `team-edit-error`): a hint is read as plain text and a link leads out of a half-filled form ([GOV.UK](https://design-system.service.gov.uk/components/text-input/): no links in hint text; a player panel agreed). The footer's "Signed in as" line: its own task, see Open. |
 | Checked | A player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player) and common practice agree on links. Bold is silent for screen readers ([TPGi](https://www.tpgi.com/screen-readers-support-for-text-level-html-semantics/), [WCAG H49](https://www.w3.org/WAI/WCAG22/Techniques/html/H49)) and tiring in lists of names ([player feedback](https://support.discord.com/hc/nl/community/posts/360057402292-Please-Remove-Bolded-Usernames)); quotes read as irony ([style guide](https://www.socialsecurity.gov.scot/guidance-resources/resources/style-guide/punctuation-and-formatting)). |
 | Not taken | Bold, chips, quotes. |
-| Open | Headings and subjects ("Invite player to Leffler-Stark?"): the next question. The footer's "Signed in as **player** · Log out": done, see "Account menu behind the avatar". |
+| Headings and subjects | The name stays in the sentence ("Invite player to Leffler-Stark?"), no label: the running text right below links it, and a label reads like a form (the user, 2026-11-06). |
+| Open | The footer's "Signed in as **player** · Log out": done, see "Account menu behind the avatar". The rest of the site: its own task. |
 
 ## Account menu behind the avatar (2026-11-06)
 
@@ -1956,3 +1957,26 @@ New rule in `docs/design/daylight.md`: "Refused as a whole".
 | For the app | The form theme draws the summary for the form's own errors; the three templates that draw their fields one by one (match create, match edit, and message, which serves the reply too) print it at the top. The key's checks (blank, malformed, not text) and the origin check give this one text, kept in one place, so the news form's "This value should not be blank." goes; both refused at once show it once. When a field has an error, only these two are dropped from the summary, never another error of the whole form. The summary takes the focus only when no field has an error; otherwise the app's focus code keeps it on the first field with an error. |
 | Agreed | By the user on 2026-10-31, point by point. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Invitations answered on the team page (2026-11-06)
+
+The user doubted that a list page is the place to answer. A player panel (three rounds) and
+common practice were asked; the old league sites were read. This replaces the rows "The
+invited player's list", "On a team" and "The notice by role" of "Invitations: anyone can be
+invited"; the pages `invitations-member`, `-captain`, `-captain-no-edit` and `-alone` are gone,
+their sentences live on in the notice.
+
+| Point | Decision |
+|---|---|
+| Where to answer | On the inviting team's page; the private message links there (the user). Common practice: a link from the message to the target, a banner there ([GitHub](https://docs.github.com/en/organizations/managing-membership-in-your-organization/inviting-users-to-join-your-organization), Discord, Google Groups); the old league sites accepted from the notification or message. |
+| The notice | Right under the head, only for the invited player (`team-invited`; on a team: `team-invited-on-team`): "candido.herzog invited you to this team. It expires on Fri 2 Oct.", Accept and Decline. Panel 9:0 against a row in "Pending invitations" (members only, far down). |
+| Screen readers | Heading "Invitation", `id="invitation"` for the message link, nothing announced on load; buttons name the team (the user). |
+| The way out | The sentences of 2026-10-31, now "To accept this invitation, leave Leffler-Stark first." with the own team by name (the designer review; the user, 2026-11-07); the link leads to the own team's page. Leaving keeps today's redirect, no way back to the invitation (the user). |
+| Old link | Same place and box, heading "Invitation ended" (the designer review; the user, 2026-11-07), why it is no longer open, no buttons: expired on a date, withdrawn, declined (`team-invitation-ended`; the user). Not announced: present on load, a status role would not be read out (designer and frontend reviews; the user, 2026-11-07). |
+| Asking first | Headings mirror each other: "Accept the invitation from Treutel-Olson?" / "Decline the invitation from Treutel-Olson?", buttons "Accept invitation" / "Decline invitation" (the user, 2026-11-07). Decline (the user: "like deleting or deactivating a team") and Accept (the user, against the panel's 7:2) each open their page: `team-invitation-decline`, `team-invitation-accept`. Decline is tangerine, not red. |
+| The overview | `invitations` stays after the panel's protests (deleted message, several offers): a list without buttons, each team leads to its notice, an intro line "To accept or decline, open the team." (the user). No sent invitations: the team page's box has them, with Revoke (the user). |
+| Reached from | A fixed entry "Team invitations" in the account menu (the user). Not built: the header's account area is redesigned in its own task; the entry goes there. |
+| After Accept | Same place, green, heading "Invitation accepted", "You accepted this invitation." (`team-invitation-accepted`), no flash message on the website (the user, 2026-11-07). It names no team, so it never needs one that was deleted. |
+| How long | An ended or accepted invitation shows for 30 days after its answer or expiry, then the page is quiet (the user, 2026-11-07). |
+| Decline is told | The inviter gets a private message, the captain too when someone else invited (the user, 2026-11-07). It comes from the player who declined, as every notice in the app comes from the one who acted, so the inviter can answer; the decline page says "candido.herzog gets a message that you declined." `message-invitation-ended` still shows the league as sender, for when the app has one. |
+| Agreed | Each point by the user on 2026-11-06; the pages wait for the reviewers. |

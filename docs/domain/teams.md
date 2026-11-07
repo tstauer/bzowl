@@ -99,7 +99,21 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   revoked, or was accepted and the player left again, the team can invite the player again.
 - Any player may be invited, also one on another team. Accepting needs the player to be on
   no team (a captain hands over the captaincy and leaves first); declining is always
-  possible. The player page still offers "Invite to Team" only for players without a team.
+  possible. The player page offers "Invite to Team" for any active player who is not on the
+  captain's own team.
+- The invited player answers on the inviting team's page: a notice under its head, loaded
+  into the frame `invitation` from `/teams/{id}/invitation-notice`, since it differs per
+  viewer. It shows Accept (only to a player on no team), Decline, and for a player on a team
+  the way off it (`TeamService::getInvitationAcceptHint()`: leave, hand over the captaincy,
+  delete, or deactivate the own team). An invitation that ended says why there instead
+  (expired, withdrawn, declined), and an accepted one says so in green, each for 30 days
+  after it ended (`respondedAt`, or `expiresAt` for an expired one). Neither names the
+  team, and a deleted team's invitations go with it (`onDelete: CASCADE`). Accept and Decline ask first, on their own page, as
+  deactivating a team does; a link to an ended invitation leads back to that notice.
+- The list `/teams/invitations` shows the player's open invitations without buttons; each
+  team links to its notice. The private message and the e-mail of a new invitation link
+  there too. A decline sends the inviter a private message from the player, and the
+  captain one when someone else invited (`TeamInvitationNotificationSubscriber`). What a team sent shows on the team page only.
 - Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
   Joining that way marks the invitation accepted.
 - Public teams can be joined freely by any teamless user.
@@ -142,7 +156,10 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 
 ### Async Messenger messages
 
-All invitation actions are dispatched to Symfony Messenger for async processing:
+All invitation actions are dispatched to Symfony Messenger. Invite and Revoke go to the
+worker (`async`). Accept and Decline run at once (`sync` in `config/packages/messenger.yaml`),
+so the team page the player lands on already shows the result; a refusal there leaves the
+page as it is, and the notice then shows what is true now.
 
 - `InviteUserToTeamMessage` (`src/Message/InviteUserToTeamMessage.php`)
 - `AcceptTeamInvitationMessage` (`src/Message/AcceptTeamInvitationMessage.php`)
@@ -195,8 +212,6 @@ left to do means exactly:
 
 Known gaps:
 
-- The invitation list shows Accept also to a player on a team; it leads to the plain 403
-  page (for example a player invited by two teams who accepted one).
 - `TeamService::createTeam()` and `reactivateTeam()` set the player's team without the
   team-then-player locks, so one of them at the same moment as an accept can overwrite it.
 - Joining through an open invitation marks it accepted but sends no
@@ -205,7 +220,6 @@ Known gaps:
 - An invite for a player deleted at the same moment, and a join of a team deleted at the
   same moment, fail on the foreign key: the invite is retried and then lands in the failed
   queue, the join shows an error page. Both are very rare.
-- The invitation e-mail placeholder says "Accept or decline" also to a player on a team.
 
 ### Domain events
 

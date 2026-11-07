@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Enum\UserStatusEnum;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Message\InviteUserToTeamMessage;
 use App\MessageHandler\InviteUserToTeamMessageHandler;
@@ -194,6 +195,15 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         [$team, $owner] = self::makeTeamWithOwner();
         $team->isDeactivated = true;
         yield 'the team is deactivated' => [$team, $invitedUser, $owner];
+
+        // Only active players are invited, as on the player page (the user, 2026-11-06).
+        foreach ([UserStatusEnum::LOGIN_DISABLED, UserStatusEnum::DELETED] as $status) {
+            [$team, $owner] = self::makeTeamWithOwner();
+            $inactive = new UserEntity();
+            $inactive->id = 2;
+            $inactive->status = $status;
+            yield 'the invited player is ' . $status->value => [$team, $inactive, $owner];
+        }
     }
 
     /**

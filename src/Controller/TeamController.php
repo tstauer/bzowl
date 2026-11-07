@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
 use App\Enum\PermissionEnum;
 use App\Form\Type\TeamCreateType;
 use App\Form\Type\TeamDeleteType;
@@ -24,10 +25,14 @@ use App\Service\TeamFormService;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use DateTimeImmutable;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\Exception\UnrecoverableExceptionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
@@ -40,11 +45,17 @@ final class TeamController extends AbstractController
     /** The ids of the frames the per-viewer fragments answer (the frame contract). */
     public const string ACTIONS_FRAME = 'team-actions';
     public const string INVITATIONS_FRAME = 'team-invitations';
+    // Also the anchor the invitation's message links to (…/show#invitation).
+    public const string INVITATION_NOTICE_FRAME = 'invitation';
+
+    /** How long the team page still says why an invitation ended. */
+    private const int ENDED_INVITATION_DAYS = 30;
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly TeamService $teamService,
         private readonly TeamInvitationRepository $teamInvitationRepository,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -100,6 +111,7 @@ final class TeamController extends AbstractController
             'teamPage' => $teamPage,
             'actionsFrameId' => self::ACTIONS_FRAME,
             'invitationsFrameId' => self::INVITATIONS_FRAME,
+            'invitationNoticeFrameId' => self::INVITATION_NOTICE_FRAME,
         ]);
     }
 
@@ -164,6 +176,55 @@ final class TeamController extends AbstractController
             'canView' => $canView,
             'canRevoke' => $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $teamEntity),
             'pendingInvitations' => $canView ? $this->teamInvitationRepository->findPendingInvitationsForTeam($teamEntity) : [],
+        ]);
+
+        // Per viewer: never stored by a shared cache.
+        $response->setPrivate();
+
+        return $response;
+    }
+
+    /**
+     * The invitation to the viewer, for the frame right under the team page's
+     * head: who invited and until when, Accept and Decline; on a team the way
+     * off it instead of Accept; for an invitation that ended, why. Anyone
+     * else gets an empty frame (the user, 2026-11-06).
+     */
+    #[Route('/teams/{id}/invitation-notice', name: 'app_team_invitation_notice', methods: ['GET'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_VIEW->value, subject: 'teamEntity')]
+    public function invitationNotice(TeamEntity $teamEntity, #[CurrentUser] UserEntity $user): Response
+    {
+        if ($teamEntity->isDeactivated) {
+            throw $this->createNotFoundException('Team not found.');
+        }
+
+        $invitation = $this->teamInvitationRepository->findPendingInvitation($teamEntity, $user);
+        $ended = null;
+        if ($invitation === null) {
+            $latest = $this->teamInvitationRepository->findLatestInvitation($teamEntity, $user);
+            $ended = match ($latest?->status) {
+                InvitationStatusEnum::ACCEPTED => 'accepted',
+                InvitationStatusEnum::DECLINED => 'declined',
+                InvitationStatusEnum::REVOKED => 'withdrawn',
+                InvitationStatusEnum::PENDING => 'expired',
+                default => null,
+            };
+            // The reason shows for a while, then the page is quiet (the user, 2026-11-07).
+            $endedAt = $latest?->respondedAt ?? $latest?->expiresAt;
+            if ($endedAt !== null && $endedAt < new DateTimeImmutable(sprintf('-%d days', self::ENDED_INVITATION_DAYS))) {
+                $ended = null;
+            }
+            $invitation = $ended !== null ? $latest : null;
+        }
+
+        $response = $this->render('pages/team/_invitation_notice.html.twig', [
+            'frameId' => self::INVITATION_NOTICE_FRAME,
+            'invitation' => $invitation,
+            'ended' => $ended,
+            'canAccept' => $ended === null && $invitation !== null
+                && $this->isGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, $invitation),
+            'hint' => $ended === null && $invitation !== null ? $this->teamService->getInvitationAcceptHint($user) : null,
         ]);
 
         // Per viewer: never stored by a shared cache.
@@ -398,53 +459,118 @@ final class TeamController extends AbstractController
     public function invitationList(
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $receivedInvitations = $this->teamInvitationRepository->findPendingInvitationsForUser($user);
-        $sentInvitations = [];
-
-        // If a user owns a team, show sent invitations
-        if ($user->team && $user->team->owner?->id === $user->id) {
-            $sentInvitations = $this->teamInvitationRepository->findPendingInvitationsForTeam($user->team);
-        }
-
+        // A captain sees what the team sent on the team page.
         return $this->render('pages/team/invitation/list.html.twig', [
-            'receivedInvitations' => $receivedInvitations,
-            'sentInvitations' => $sentInvitations,
+            'receivedInvitations' => $this->teamInvitationRepository->findPendingInvitationsForUser($user),
         ]);
     }
 
-    #[Route('/teams/invitations/{id}/accept', name: 'app_team_invitation_accept', methods: ['POST'])]
-    #[IsGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, subject: 'invitation')]
+    /**
+     * Accept asks first, on its own page, as deactivating a team does (the
+     * user, 2026-11-06). Runs at once (messenger routing: sync), so the team
+     * page the player lands on shows them on the roster.
+     */
+    #[Route('/teams/invitations/{id}/accept', name: 'app_team_invitation_accept', methods: ['GET', 'POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
     // The stateless token id that every form uses (config/packages/csrf.yaml).
-    #[IsCsrfTokenValid('submit')]
+    #[IsCsrfTokenValid('submit', methods: ['POST'])]
     public function acceptInvitation(
+        Request $request,
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $this->messageBus->dispatch(
-            new AcceptTeamInvitationMessage(
-                invitationId: $invitation->id,
-                userId: $user->id,
-            )
-        );
+        $ended = $this->answerEnded($invitation, $user);
+        if ($ended !== null) {
+            return $ended;
+        }
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, $invitation);
 
-        return $this->redirectToRoute('app_team_invitation_list');
+        if ($request->isMethod('POST')) {
+            $this->answer(new AcceptTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+            return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id]);
+        }
+
+        $others = array_values(array_filter(
+            $this->teamInvitationRepository->findPendingInvitationsForUser($user),
+            static fn(TeamInvitationEntity $other): bool => $other->id !== $invitation->id,
+        ));
+
+        return $this->render('pages/team/invitation/answer.html.twig', [
+            'invitation' => $invitation,
+            'action' => 'accept',
+            'others' => $others,
+        ]);
     }
 
-    #[Route('/teams/invitations/{id}/decline', name: 'app_team_invitation_decline', methods: ['POST'])]
-    #[IsGranted(PermissionEnum::TEAM_INVITATION_DECLINE->value, subject: 'invitation')]
-    #[IsCsrfTokenValid('submit')]
+    /**
+     * Decline asks first, on its own page, as deleting or deactivating a team
+     * does (the user, 2026-11-06). Runs at once, so the team page shows
+     * "You declined this invitation." in its place.
+     */
+    #[Route('/teams/invitations/{id}/decline', name: 'app_team_invitation_decline', methods: ['GET', 'POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsCsrfTokenValid('submit', methods: ['POST'])]
     public function declineInvitation(
+        Request $request,
         TeamInvitationEntity $invitation,
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $this->messageBus->dispatch(
-            new DeclineTeamInvitationMessage(
-                invitationId: $invitation->id,
-                userId: $user->id,
-            )
-        );
+        $ended = $this->answerEnded($invitation, $user);
+        if ($ended !== null) {
+            return $ended;
+        }
+        $this->denyAccessUnlessGranted(PermissionEnum::TEAM_INVITATION_DECLINE->value, $invitation);
 
-        return $this->redirectToRoute('app_team_invitation_list');
+        if ($request->isMethod('POST')) {
+            $this->answer(new DeclineTeamInvitationMessage(invitationId: $invitation->id, userId: $user->id));
+
+            return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id]);
+        }
+
+        return $this->render('pages/team/invitation/answer.html.twig', [
+            'invitation' => $invitation,
+            'action' => 'decline',
+            'others' => [],
+        ]);
+    }
+
+    /**
+     * An old link to Accept or Decline: the team page says why the invitation
+     * ended, at #invitation. Nobody can answer a deactivated team's. Anyone
+     * but the invited player gets "not found", so an id tells them nothing.
+     */
+    private function answerEnded(TeamInvitationEntity $invitation, UserEntity $user): ?Response
+    {
+        if ($invitation->invitedUser->id !== $user->id || $invitation->team->isDeactivated) {
+            throw $this->createNotFoundException('Team not found.');
+        }
+        if ($invitation->isPending()) {
+            return null;
+        }
+
+        return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id, '_fragment' => self::INVITATION_NOTICE_FRAME]);
+    }
+
+    /**
+     * Handles the answer at once. A refusal the handler finds under the lock
+     * (joined another team, answered in another tab) leaves the invitation
+     * as it is; the team page then shows its state.
+     */
+    private function answer(object $message): void
+    {
+        try {
+            $this->messageBus->dispatch($message);
+        } catch (HandlerFailedException $exception) {
+            $refusals = $exception->getWrappedExceptions(UnrecoverableExceptionInterface::class);
+            if (\count($refusals) !== \count($exception->getWrappedExceptions())) {
+                throw $exception;
+            }
+            // Logged: a refusal the voter should have caught shows up here.
+            foreach ($refusals as $refusal) {
+                $this->logger->notice('Invitation answer refused: {reason}', ['reason' => $refusal->getMessage(), 'exception' => $refusal]);
+            }
+        }
     }
 
     #[Route('/teams/invitations/{id}/revoke', name: 'app_team_invitation_revoke', methods: ['POST'])]
@@ -461,6 +587,7 @@ final class TeamController extends AbstractController
             )
         );
 
-        return $this->redirectToRoute('app_team_invitation_list');
+        // Back to the team page, whose box listed it (the sent list is gone).
+        return $this->redirectToRoute('app_team_show', ['id' => $invitation->team->id]);
     }
 }

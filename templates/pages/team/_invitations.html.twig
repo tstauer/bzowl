@@ -19,6 +19,12 @@
                 <li class="team-invitations__item">
                     <span class="team-invitations__text">
                         <a class="team-invitations__name" href="{{ path('app_user_show', {id: invitation.invitedUser.id}) }}">{{ invitation.invitedUser.username }}</a>
+                        {# Anyone may be invited; a deactivated team counts as none. #}
+                        {% set playerTeam = invitation.invitedUser.team %}
+                        {% if playerTeam and not playerTeam.isDeactivated %}
+                            {# |raw for the nobr span; the name is escaped first. #}
+                            <span class="team-invitations__team">{{ 'team.label.invited_player_on_team'|trans({team: '<span class="nobr">' ~ playerTeam.name|e ~ '</span>'})|raw }}</span>
+                        {% endif %}
                         <span class="team-invitations__meta">
                             {# |raw for the <time> tags; the name is escaped first. #}
                             {{ 'team.label.invitation_meta'|trans({

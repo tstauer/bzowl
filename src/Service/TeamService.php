@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Dto\InvitationAcceptHintViewData;
 use App\Dto\TeamMemberViewData;
 use App\Dto\TeamViewData;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationAcceptHintEnum;
 use App\Enum\InvitationStatusEnum;
 use App\Enum\PermissionEnum;
 use App\Event\TeamCaptainChangedEvent;
@@ -359,6 +361,34 @@ final readonly class TeamService
     public function hasDeactivatedTeams(): bool
     {
         return $this->repository->hasDeactivatedTeams();
+    }
+
+    /**
+     * The way off the player's own team before they can accept an invitation,
+     * for the logged-in player; null without a team. A member leaves; a
+     * captain with members hands over first; the only member deletes the
+     * team, or deactivates it once it has matches, as the team page decides.
+     */
+    public function getInvitationAcceptHint(UserEntity $user): ?InvitationAcceptHintViewData
+    {
+        $team = $user->team;
+        if ($team === null) {
+            return null;
+        }
+
+        [$way, $permission] = match (true) {
+            $this->security->isGranted(PermissionEnum::TEAM_LEAVE->value, $team) => [InvitationAcceptHintEnum::LEAVE, null],
+            $team->members->count() > 1 => [InvitationAcceptHintEnum::HAND_OVER, PermissionEnum::TEAM_CAPTAIN_EDIT],
+            $this->hasMatches($team) => [InvitationAcceptHintEnum::DEACTIVATE, PermissionEnum::TEAM_CAPTAIN_DEACTIVATE],
+            default => [InvitationAcceptHintEnum::DELETE, PermissionEnum::TEAM_CAPTAIN_DELETE],
+        };
+
+        return new InvitationAcceptHintViewData(
+            (int) $team->id,
+            (string) $team->name,
+            $way,
+            $permission === null || $this->security->isGranted($permission->value, $team),
+        );
     }
 
     public function hasMatches(TeamEntity $teamEntity): bool

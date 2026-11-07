@@ -33,29 +33,11 @@
         overflow-wrap: anywhere;
     }
 
-    .row-meta {
-        display: block;
-        margin-block-start: var(--space-1);
-        font-size: var(--text-sm);
-        color: var(--color-on-surface-variant, #475569);
-    }
-
-    .col-wide {
-        display: none;
-    }
-
+    // .col-wide and .row-meta: components/_tables.scss.
     @container (width >= 37.5rem) {
         th,
         td {
             padding: var(--space-3) var(--space-4);
-        }
-
-        .col-wide {
-            display: table-cell;
-        }
-
-        .row-meta {
-            display: none;
         }
     }
 }

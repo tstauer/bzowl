@@ -10,14 +10,15 @@
 {%- block form_row -%}
     {%- if compound and label is not same as(false) -%}
         {%- set described_by -%}{{ block('field_described_by') }}{%- endset -%}
-        <fieldset class="form-group"{% if described_by|trim is not empty %} aria-describedby="{{ described_by|trim }}"{% endif %}>
+        <fieldset class="form-group"{% if row_attr.id is defined %} id="{{ row_attr.id }}"{% endif %}{% if described_by|trim is not empty %} aria-describedby="{{ described_by|trim }}"{% endif %}>
             {{- form_label(form, null, {element: 'legend'}) -}}
             {{- form_widget(form) -}}
             {{- form_errors(form) -}}
             {{- form_help(form) -}}
         </fieldset>
     {%- else -%}
-        <div class="form-group">
+        {#- row_attr.id: an anchor a link can land on, label included. -#}
+        <div class="form-group"{% if row_attr.id is defined %} id="{{ row_attr.id }}"{% endif %}>
             {{- form_label(form) -}}
             {{- block('described_widget') -}}
             {{- form_errors(form) -}}

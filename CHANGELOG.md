@@ -237,8 +237,22 @@ read-only under `web/` during the transition.
   Two accepts of one invitation handled at the same moment now count once.
 - Any player can be invited, also one on another team: accepting needs the player to be
   on no team, and declining always works. Admins no longer get to accept or decline
-  someone else's invitation. The player page still offers "Invite to Team" only for
-  players without a team.
+  someone else's invitation. The player page offers "Invite to Team" for any active
+  player who is not on the captain's team.
+- The invited player answers on the inviting team's page: a notice under its head says who
+  invited them and until when, with Accept and Decline. A player on a team sees Decline and
+  the way off their own team instead of Accept (leave it, or as captain hand the captaincy
+  over, delete, or deactivate it). Accept and Decline ask first on their own page and take
+  effect at once, so the team page shows the result. An ended invitation says why there
+  (expired, withdrawn, or declined) for 30 days; after Accept it says "You accepted this
+  invitation." in green, also for 30 days.
+- The invitation list has no buttons any more: it says to open the team, and each team
+  links to its invitation. Phones see who invited and the expiry under the team name. The
+  list no longer shows what a captain sent; the team page does.
+- A new invitation sends the player a private message from the inviter that links to the
+  invitation; the e-mail placeholder links there too. A decline sends the inviter a private
+  message from the player (and the captain one, when someone else invited); the decline
+  page says so.
 - Several Messenger workers can now run side by side. Inviting, accepting, declining, and
   revoking each decide under the team's lock, on what they read again there, so none
   overwrites another's answer: a decline or revoke after an accept is refused instead of

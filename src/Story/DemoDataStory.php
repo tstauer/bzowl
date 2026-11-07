@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Story;
 
 use App\Entity\TeamEntity;
+use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\InvitationStatusEnum;
 use App\Enum\MatchTypeEnum;
 use App\Enum\MessageStatusEnum;
 use App\Factory\MatchEntityFactory;
@@ -204,6 +206,18 @@ final class DemoDataStory extends Story
             $this->findPersona('referee1'),
         );
 
+        // 3a3. Invitations for the invitation notice on the team page
+        // (tests/e2e/min_width.spec.ts). Captain Team invites invited1, who is
+        // on no team, and invited2, who captains Invited Team; invited1 has
+        // declined one from Active Team1, which shows the ended notice.
+        $invited1 = $this->findPersona('invited1');
+        $invited2 = $this->findPersona('invited2');
+        TeamEntityFactory::createOne(['name' => 'Invited Team', 'owner' => $invited2]);
+        $this->invite($captainTeam, $invited1);
+        $this->invite($captainTeam, $invited2);
+        $this->invite($activeTeam1, $invited1)->status = InvitationStatusEnum::DECLINED;
+        $this->entityManager->flush();
+
         // 3b. Two dedicated fixture matches pin the summary states for the E2E match-view
         // tests (tests/e2e/match_show.spec.ts): the random matches above rarely produce a
         // draw, so the draw presentation would otherwise almost never be exercised. Fixed
@@ -374,6 +388,18 @@ final class DemoDataStory extends Story
         ]);
 
         $this->entityManager->flush();
+    }
+
+    /** An open invitation from the team's captain; it expires a week after the load. */
+    private function invite(TeamEntity $team, UserEntity $player): TeamInvitationEntity
+    {
+        $invitation = new TeamInvitationEntity();
+        $invitation->team = $team;
+        $invitation->inviter = $team->owner;
+        $invitation->invitedUser = $player;
+        $this->entityManager->persist($invitation);
+
+        return $invitation;
     }
 
     private function findPersona(string $username): UserEntity
