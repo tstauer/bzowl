@@ -234,6 +234,39 @@ final class TeamInvitationNoticeTest extends WebTestCase
         self::assertCount(1, $notice->filter('p time'));
     }
 
+    /** The reason shows for 30 days after the end, then the page is quiet (the user, 2026-11-07). */
+    public function testAnInvitationDeclinedLongAgoShowsNothing(): void
+    {
+        $invitation = $this->persistInvitation();
+        $invitation->status = InvitationStatusEnum::DECLINED;
+        $invitation->respondedAt = new DateTimeImmutable('-31 days');
+        $this->entityManager->flush();
+
+        self::assertCount(0, $this->frameFor($invitation->invitedUser, $invitation->team)->filter('section'));
+    }
+
+    public function testAnInvitationExpiredLongAgoShowsNothing(): void
+    {
+        $invitation = $this->persistInvitation();
+        $invitation->createdAt = new DateTimeImmutable('-40 days');
+        $invitation->expiresAt = new DateTimeImmutable('-31 days');
+        $this->entityManager->flush();
+
+        self::assertCount(0, $this->frameFor($invitation->invitedUser, $invitation->team)->filter('section'));
+    }
+
+    public function testAnInvitationThatEndedWithinThirtyDaysStillSaysWhy(): void
+    {
+        $invitation = $this->persistInvitation();
+        $invitation->status = InvitationStatusEnum::DECLINED;
+        $invitation->respondedAt = new DateTimeImmutable('-29 days');
+        $this->entityManager->flush();
+
+        $notice = $this->noticeFor($invitation->invitedUser, $invitation->team);
+
+        self::assertSame('You declined this invitation.', $notice->filter('p')->text());
+    }
+
     public function testAnAcceptedInvitationShowsNothing(): void
     {
         $invitation = $this->persistInvitation();

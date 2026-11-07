@@ -25,6 +25,7 @@ use App\Service\TeamFormService;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,6 +47,9 @@ final class TeamController extends AbstractController
     public const string INVITATIONS_FRAME = 'team-invitations';
     // Also the anchor the invitation's message links to (…/show#invitation).
     public const string INVITATION_NOTICE_FRAME = 'invitation';
+
+    /** How long the team page still says why an invitation ended. */
+    private const int ENDED_INVITATION_DAYS = 30;
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
@@ -205,6 +209,11 @@ final class TeamController extends AbstractController
                 InvitationStatusEnum::PENDING => 'expired',
                 default => null,
             };
+            // The reason shows for a while, then the page is quiet (the user, 2026-11-07).
+            $endedAt = $latest?->respondedAt ?? $latest?->expiresAt;
+            if ($endedAt !== null && $endedAt < new DateTimeImmutable(sprintf('-%d days', self::ENDED_INVITATION_DAYS))) {
+                $ended = null;
+            }
             $invitation = $ended !== null ? $latest : null;
         }
 
