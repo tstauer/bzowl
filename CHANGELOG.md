@@ -440,6 +440,9 @@ read-only under `web/` during the transition.
   ratings are derived from match history).
 
 ### Security
+- Links in private messages (late match reports, invitations) are built from `DEFAULT_URI`,
+  never from the request's `Host` header, which a client can forge. The install guide
+  now sets `SYMFONY_TRUSTED_HOSTS`, so production refuses any other host.
 - The buttons that accept, decline, and revoke a team invitation, and "Invite to Team",
   now check that the post comes from this site, like every other form. Before, the
   token they sent was never checked; only the browser's rule for the session cookie
