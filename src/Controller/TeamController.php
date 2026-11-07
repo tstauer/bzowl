@@ -447,17 +447,9 @@ final class TeamController extends AbstractController
     public function invitationList(
         #[CurrentUser] UserEntity $user,
     ): Response {
-        $receivedInvitations = $this->teamInvitationRepository->findPendingInvitationsForUser($user);
-        $sentInvitations = [];
-
-        // If a user owns a team, show sent invitations
-        if ($user->team && $user->team->owner?->id === $user->id) {
-            $sentInvitations = $this->teamInvitationRepository->findPendingInvitationsForTeam($user->team);
-        }
-
+        // A captain sees what the team sent on the team page.
         return $this->render('pages/team/invitation/list.html.twig', [
-            'receivedInvitations' => $receivedInvitations,
-            'sentInvitations' => $sentInvitations,
+            'receivedInvitations' => $this->teamInvitationRepository->findPendingInvitationsForUser($user),
         ]);
     }
 

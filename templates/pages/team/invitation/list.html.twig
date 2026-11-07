@@ -1,103 +1,56 @@
 {% extends 'base.html.twig' %}
 
+{#
+    The invitations waiting for the player, without buttons: they answer on
+    the team page, which says how to get off their own team first (the user,
+    2026-11-06; design/daylight pages invitations, invitations-none).
+#}
+
 {% block title %}{{ 'team.title.invitations'|trans }}{% endblock %}
 
 {% block content %}
     <h1 class="text-3xl font-bold mb-6">{{ 'team.title.invitations'|trans }}</h1>
 
-    {% if receivedInvitations is not empty %}
-        <div class="card mb-6">
-            <div class="card__header">
-                <h2 class="card__title">{{ 'team.title.received_invitations'|trans }}</h2>
-            </div>
-            <div class="card__body">
-                <table class="table">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">{{ 'team.title.received_invitations'|trans }}</h2>
+        </div>
+        <div class="card__body">
+            {% if receivedInvitations is not empty %}
+                <p class="section-intro">{{ 'team.message.invitations_intro'|trans }}</p>
+                <table class="table invitations-table">
+                    <caption class="visually-hidden">{{ 'team.label.invitations_caption'|trans }}</caption>
                     <thead>
                         <tr>
-                            <th>{{ 'team.label.team'|trans }}</th>
-                            <th>{{ 'team.label.invited_by'|trans }}</th>
-                            <th>{{ 'common.label.date'|trans }}</th>
-                            <th>{{ 'common.label.expires'|trans }}</th>
-                            <th>{{ 'common.label.actions'|trans }}</th>
+                            <th scope="col">{{ 'team.label.team'|trans }}</th>
+                            <th scope="col" class="col-wide">{{ 'team.label.invited_by'|trans }}</th>
+                            <th scope="col" class="col-wide">{{ 'common.label.sent'|trans }}</th>
+                            <th scope="col" class="col-wide">{{ 'common.label.expires'|trans }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for invitation in receivedInvitations %}
                             <tr>
-                                <td>
-                                    <a href="{{ path('app_team_show', {id: invitation.team.id}) }}">
-                                        {{ invitation.team.name }}
-                                    </a>
+                                <th scope="row">
+                                    <a href="{{ path('app_team_show', {id: invitation.team.id, _fragment: 'invitation'}) }}">{{ invitation.team.name }}</a>
+                                    {# Phones show the columns that do not fit as a second line. #}
+                                    <span class="row-meta">
+                                        {{- 'team.label.invited_by_name'|trans({name: invitation.inviter.username}) }} ·
+                                        <span class="nobr">{{ 'team.label.expires_on'|trans({date: time_tag(invitation.expiresAt, 'short')})|raw }}</span>
+                                    </span>
+                                </th>
+                                <td class="col-wide">
+                                    <a href="{{ path('app_user_show', {id: invitation.inviter.id}) }}">{{ invitation.inviter.username }}</a>
                                 </td>
-                                <td>
-                                    <a href="{{ path('app_user_show', {id: invitation.inviter.id}) }}">
-                                        {{ invitation.inviter.username }}
-                                    </a>
-                                </td>
-                                <td>{{ time_tag(invitation.createdAt, 'datetime') }}</td>
-                                <td>{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
-                                <td>
-                                    <div class="flex gap-2">
-                                        <form method="post" action="{{ path('app_team_invitation_accept', {id: invitation.id}) }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                                            <button type="submit" class="btn btn--primary btn--small">{{ 'common.action.accept'|trans }}</button>
-                                        </form>
-                                        <form method="post" action="{{ path('app_team_invitation_decline', {id: invitation.id}) }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                                            <button type="submit" class="btn btn--secondary btn--small">{{ 'common.action.decline'|trans }}</button>
-                                        </form>
-                                    </div>
-                                </td>
+                                <td class="col-wide">{{ time_tag(invitation.createdAt, 'datetime') }}</td>
+                                <td class="col-wide">{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
-        </div>
-    {% else %}
-        <div class="card mb-6">
-            <div class="card__body">
+            {% else %}
                 <p>{{ 'team.message.no_pending_invitations'|trans }}</p>
-            </div>
+            {% endif %}
         </div>
-    {% endif %}
-
-    {% if sentInvitations is not empty %}
-        <div class="card">
-            <div class="card__header">
-                <h2 class="card__title">{{ 'team.title.sent_invitations'|trans }}</h2>
-            </div>
-            <div class="card__body">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>{{ 'team.label.invited_user'|trans }}</th>
-                            <th>{{ 'common.label.date_sent'|trans }}</th>
-                            <th>{{ 'common.label.expires'|trans }}</th>
-                            <th>{{ 'common.label.actions'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for invitation in sentInvitations %}
-                            <tr>
-                                <td>
-                                    <a href="{{ path('app_user_show', {id: invitation.invitedUser.id}) }}">
-                                        {{ invitation.invitedUser.username }}
-                                    </a>
-                                </td>
-                                <td>{{ time_tag(invitation.createdAt, 'datetime') }}</td>
-                                <td>{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
-                                <td>
-                                    <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                                        <button type="submit" class="btn btn--danger btn--small">{{ 'common.action.revoke'|trans }}</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    {% endif %}
+    </div>
 {% endblock %}

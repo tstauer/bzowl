@@ -53,9 +53,70 @@ final class TeamInvitationListPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h2.card__title', 'Received Invitations');
-        self::assertSame([$team->name], $crawler->filter('table tbody tr td:first-child a')->each(
+        self::assertSame([$team->name], $crawler->filter('table tbody tr th[scope="row"] > a')->each(
             static fn($link): string => trim($link->text()),
         ));
+    }
+
+    public function testTheOverviewHasNoButtons(): void
+    {
+        // Answering happens on the team page, with its way off the own team.
+        $player = $this->persistUser();
+        $this->persistInvitation($this->persistTeam(), $player);
+        $this->logInAs($player->username);
+
+        $crawler = $this->client->request('GET', '/teams/invitations');
+
+        self::assertCount(0, $crawler->filter('main form, main button'));
+        self::assertSelectorTextSame('main .section-intro', 'To accept or decline, open the team.');
+        self::assertSame(
+            ['Team', 'Invited By', 'Sent', 'Expires'],
+            $crawler->filter('table thead th')->each(static fn($th): string => $th->text()),
+        );
+    }
+
+    public function testEachTeamLeadsToItsInvitation(): void
+    {
+        $player = $this->persistUser();
+        $team = $this->persistTeam();
+        $this->persistInvitation($team, $player);
+        $this->logInAs($player->username);
+
+        $crawler = $this->client->request('GET', '/teams/invitations');
+
+        self::assertSame(
+            sprintf('/teams/%d/show#invitation', $team->id),
+            $crawler->filter('table tbody th[scope="row"] > a')->attr('href'),
+        );
+    }
+
+    public function testPhonesSeeInviterAndExpiryUnderTheTeam(): void
+    {
+        $player = $this->persistUser();
+        $team = $this->persistTeam();
+        $this->persistInvitation($team, $player);
+        $this->logInAs($player->username);
+
+        $crawler = $this->client->request('GET', '/teams/invitations');
+
+        $meta = $crawler->filter('table tbody th .row-meta');
+        self::assertStringStartsWith('invited by ' . $team->owner->username . ' · expires ', $meta->text());
+        self::assertCount(1, $meta->filter('.nobr time'));
+        self::assertCount(3, $crawler->filter('table tbody td.col-wide'));
+    }
+
+    public function testNoSentInvitations(): void
+    {
+        // A captain sees what the team sent on the team page.
+        $team = $this->persistTeam();
+        $team->owner->team = $team;
+        $this->persistInvitation($team, $this->persistUser());
+        $this->logInAs($team->owner->username);
+
+        $this->client->request('GET', '/teams/invitations');
+
+        self::assertSelectorNotExists('main table');
+        self::assertSelectorTextNotContains('main', 'Sent Invitations');
     }
 
     public function testSaysSoWithoutPendingInvitations(): void

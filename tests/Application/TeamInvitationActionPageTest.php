@@ -79,21 +79,6 @@ final class TeamInvitationActionPageTest extends WebTestCase
         self::assertSame([], $this->queuedMessages());
     }
 
-    public function testCaptainRevokesOnTheInvitationList(): void
-    {
-        $invitation = $this->persistInvitation();
-        $this->logInAs($invitation->inviter);
-
-        $crawler = $this->client->request('GET', '/teams/invitations');
-        $this->client->submit($this->formOf($crawler, 'Revoke'));
-
-        self::assertResponseRedirects(sprintf('/teams/%d/show', $invitation->team->id));
-        self::assertEquals(
-            [new RevokeTeamInvitationMessage($invitation->id, $invitation->inviter->id)],
-            $this->queuedMessages(),
-        );
-    }
-
     public function testCaptainRevokesOnTheTeamPage(): void
     {
         $invitation = $this->persistInvitation();
