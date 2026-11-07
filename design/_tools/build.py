@@ -2685,6 +2685,32 @@ def page_messages_all_read(s):
     return page_messages(s, filename='messages-all-read.html', inbox=read)
 
 
+# The website's own address: links to it open here (the user, 2026-11-07).
+SITE = 'https://owl-league.example'
+_WEB_ADDRESS = re.compile(r'https?://[^\s<>"]+')
+
+
+def user_text(text: str) -> str:
+    """Text a person wrote, escaped, with its web addresses as links (the
+    user, 2026-11-07). An address of this website opens here; one of another
+    site carries the external symbol, says so to screen readers, and opens a
+    new tab. Only http(s): no javascript:, mailto: or bare www. A full stop,
+    comma or bracket right after an address is not part of it."""
+    out, last = [], 0
+    for match in _WEB_ADDRESS.finditer(text):
+        url = match.group(0).rstrip('.,;:!?)\'')
+        out.append(e(text[last:match.start()]))
+        if url == SITE or url.startswith(SITE + '/'):
+            out.append(f'<a href="{e(url)}">{e(url)}</a>')
+        else:
+            out.append(f'<a href="{e(url)}" target="_blank" rel="noopener noreferrer">{e(url)}'
+                       f'{icon("external-link", "link__ext")}'
+                       '<span class="visually-hidden"> (external, opens in a new tab)</span></a>')
+        last = match.start() + len(url)
+    out.append(e(text[last:]))
+    return ''.join(out)
+
+
 def page_message(s, *, filename: str = 'message.html', m: dict | None = None, persona: str = 'player'):
     """A message. One from the league (m['league']) has the owl and no
     person as sender, a body that may link, no Reply, and says so (all nine
@@ -2696,7 +2722,7 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
     thread = ''.join(f'''<li class="thread-item"><a class="thread-item__link" href="#m">
       <span class="thread-item__from">{avatar(f)}{e(f)}</span><span class="thread-item__subject">{e(subj)}</span><time class="thread-item__time">{when}</time>
       <span class="thread-item__snippet">{e(txt)}</span></a></li>''' for f, subj, when, txt in m['thread'])
-    paras = ''.join(f'<p>{p if league else e(p)}</p>' for p in m['body'])
+    paras = ''.join(f'<p>{p if league else user_text(p)}</p>' for p in m['body'])
     sender = (f'<span class="recipient"><span class="avatar avatar--img" aria-hidden="true"><img src="../img/owl-favicon.svg" alt="" width="36" height="36"></span>{e(m["from"])}</span>'
               if league else f'<a class="recipient" href="#u">{avatar(m["from"])}{e(m["from"])}</a>')
     replies = ('' if league else '<a class="btn btn--primary" href="message-reply.html">Reply</a>\n    '
@@ -2725,6 +2751,17 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
   </div>
 </article>{thread_section}'''
     return page(s, filename, m['subject'], body, active=None, persona=persona)
+
+
+def page_message_invitation(s):
+    """The private message a new invitation sends, from the inviter (the
+    user, 2026-11-06): its address of this website is a link that opens
+    here (the user, 2026-11-07)."""
+    m = {'subject': 'candido.herzog invited you to Treutel-Olson', 'from': 'candido.herzog',
+         'to_users': ['blinkfast'], 'to_teams': [], 'sent': 'Fri, 25 Sep 2026, 21:10 UTC', 'thread': [],
+         'body': ['candido.herzog invited you to Treutel-Olson. The invitation expires on Fri, 2 Oct 2026, 23:10 UTC+2.',
+                  'To accept or decline, open the team page:', f'{SITE}/teams/12/show#invitation']}
+    return page_message(s, filename='message-invitation.html', m=m, persona='blinkfast')
 
 
 def page_message_invitation_ended(s):
@@ -3271,12 +3308,12 @@ def page_invitations_none(s):
     return page_invitations(s, filename='invitations-none.html', persona='vhackett')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_reply, page_news]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
-    'message': 'Single message', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',
+    'message': 'Single message', 'message-invitation': 'The private message of a new invitation: its link opens the team page here', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',

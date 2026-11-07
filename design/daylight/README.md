@@ -1944,3 +1944,16 @@ their sentences live on in the notice.
 | How long | An ended or accepted invitation shows for 30 days after its answer or expiry, then the page is quiet (the user, 2026-11-07). |
 | Decline is told | The inviter gets a private message, the captain too when someone else invited (the user, 2026-11-07). It comes from the player who declined, as every notice in the app comes from the one who acted, so the inviter can answer; the decline page says "candido.herzog gets a message that you declined." `message-invitation-ended` still shows the league as sender, for when the app has one. |
 | Agreed | Each point by the user on 2026-11-06; the pages wait for the reviewers. |
+
+## Addresses in messages are links (2026-11-07)
+
+The invitation's private message holds the address of the team page, and messages were plain
+text, so it could not be clicked. Nothing in the app or the design system covered links in
+written text; only the "BZFlag forum" menu entry had the external symbol.
+
+| Point | Decision |
+|---|---|
+| What becomes a link | `http(s)://` addresses in a message, written out as they are (the user). Nothing else: no `www.`, `mailto:` or `javascript:`. |
+| This website | Opens here, no symbol (`message-invitation`). |
+| Another site | External symbol after the address, "(external, opens in a new tab)" for screen readers, new tab with `rel="noopener noreferrer"` (`message`; the user). |
+| Long addresses | Wrap anywhere, so they never widen the page at 320 px. |

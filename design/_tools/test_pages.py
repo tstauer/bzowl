@@ -1001,6 +1001,51 @@ class MessageBreadcrumbTest(unittest.TestCase):
                 self.assertEqual(trail.find_all('li')[-1].find('span').attrs.get('aria-current'), 'page')
 
 
+class MessageLinksTest(unittest.TestCase):
+    """Web addresses in a message people wrote are links (the user,
+    2026-11-07). One to this website opens here; one to another site says
+    so with a symbol and opens in a new tab. The text stays as written."""
+
+    def body(self, name: str) -> Node:
+        return load(name).find('article', 'message').find(cls='message__body')
+
+    def test_an_address_of_this_site_opens_here(self):
+        [link] = self.body('message-invitation').find_all('a')
+        self.assertEqual(link.text(), 'https://owl-league.example/teams/12/show#invitation')
+        self.assertEqual(link.attrs['href'], 'https://owl-league.example/teams/12/show#invitation')
+        self.assertIsNone(link.attrs.get('target'))
+        self.assertIsNone(link.find('svg'))
+
+    def test_an_address_of_another_site_says_so_and_opens_a_new_tab(self):
+        [link] = self.body('message').find_all('a')
+        self.assertEqual(link.attrs['href'], 'https://forums.bzflag.org/viewtopic.php?t=4521')
+        self.assertEqual(link.attrs.get('target'), '_blank')
+        self.assertEqual(link.attrs.get('rel'), 'noopener noreferrer')
+        self.assertIn('link__ext', link.find('svg').classes)
+        self.assertEqual(link.find(cls='visually-hidden').text(), '(external, opens in a new tab)')
+
+    def test_written_markup_stays_text(self):
+        html = build.user_text('see <b>https://forums.bzflag.org/a?x=1&y=2</b>.')
+        self.assertIn('&lt;b&gt;', html)
+        node = parse(html)
+        # The address ends before the markup and the full stop.
+        self.assertEqual(node.find('a').attrs['href'], 'https://forums.bzflag.org/a?x=1&y=2')
+
+    def test_only_web_addresses(self):
+        for text in ('javascript:alert(1)', 'mailto:a@b.example', 'www.example.org'):
+            with self.subTest(text=text):
+                self.assertIsNone(parse(build.user_text(text)).find('a'))
+
+    def test_a_long_address_wraps(self):
+        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+        self.assertIn('.message__body a { overflow-wrap: anywhere; }', css)
+        # The symbol stays in the line, after the address (block by default in base.css).
+        self.assertIn('.link__ext { display: inline-block;', css)
+
+    def test_the_specimen_lists_the_invitation(self):
+        self.assertIn('href="pages/message-invitation.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class MessageInvitationEndedTest(unittest.TestCase):
     """The league's message when an invitation ends, here because blinkfast
     declined it (message-invitation-ended), as Løkke gets it: no person as

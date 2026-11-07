@@ -490,6 +490,10 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .recipient__icon { color: var(--c-blue); }
 .recipient__kind { font-weight: 400; color: var(--c-muted); font-size: 0.85rem; }
 .message__body { font-size: 1.125rem; }
+/* Addresses people write are links (the user, 2026-11-07); a long one wraps
+   anywhere so it never widens the page. Another site's link gets the symbol. */
+.message__body a { overflow-wrap: anywhere; }
+.link__ext { display: inline-block; width: 0.95em; height: 0.95em; margin-inline-start: 0.2em; vertical-align: -0.1em; }
 .thread-item { border-block-end: 1px solid var(--c-line); }
 .thread-item:last-child { border: 0; }
 .thread-item__subject { font-weight: 700; }

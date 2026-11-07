@@ -532,6 +532,7 @@ MESSAGE = {
         'Hi both,',
         'can both captains confirm Saturday, 19:30 UTC on Owl CTF? Standard rules, 30 minutes, official match.',
         'If one of you needs a later slot, reply here — I can move it to 20:30 UTC.',
+        'The map is in the forum: https://forums.bzflag.org/viewtopic.php?t=4521.',
         'Cheers, referee',
     ],
     'thread': [
