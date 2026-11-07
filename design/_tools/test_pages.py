@@ -4573,8 +4573,8 @@ class WayOutTest(unittest.TestCase):
 
 class TeamInvitationEndedTest(unittest.TestCase):
     """An old link from the message: the same place says why the invitation
-    is no longer open, without buttons (the user, 2026-11-06); announced
-    (the user, 2026-11-06). Accepted: no notice, the player is a member."""
+    is no longer open, without buttons (the user, 2026-11-06). Accepted: no
+    notice, the player is a member."""
 
     def notice(self) -> Node:
         return by_id(load('team-invitation-ended'), 'invitation')
@@ -4582,7 +4582,8 @@ class TeamInvitationEndedTest(unittest.TestCase):
     def test_it_says_why(self):
         line = self.notice().find('p')
         self.assertEqual(line.text(), 'candido.herzog withdrew this invitation.')
-        self.assertEqual(line.attrs.get('role'), 'status')
+        # Present on load, so a status role would not be read out; the heading finds it (the user, 2026-11-07).
+        self.assertIsNone(line.attrs.get('role'))
         self.assertIsNone(self.notice().find(cls='invitation-actions'))
 
     def test_the_other_reasons(self):

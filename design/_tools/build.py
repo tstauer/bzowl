@@ -3135,11 +3135,12 @@ def way_out(role: str, team: str, *, has_matches: bool = False, link_allowed: bo
 
 def invitation_ended(reason: str, inviter: str, expires: str) -> str:
     """Why an invitation from an old link is no longer open (the user,
-    2026-11-06): expired, withdrawn, or declined; announced."""
+    2026-11-06): expired, withdrawn, or declined. No status role: it is
+    there on load, so it would not be read out (the user, 2026-11-07)."""
     text = {'expired': f'This invitation expired on {day(expires)}.',
             'withdrawn': f'{player_link(inviter)} withdrew this invitation.',
             'declined': 'You declined this invitation.'}[reason]
-    return f'<p role="status">{text}</p>'
+    return f'<p>{text}</p>'
 
 
 def invitation_notice(persona: str, state: str) -> str:

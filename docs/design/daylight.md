@@ -304,7 +304,8 @@ A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixe
   "Ask an admin to make another member captain." or "Ask an admin to delete (deactivate)
   the team."
 - An old link shows in the same place why the invitation is no longer open, without
-  buttons, announced: expired on a date, withdrawn by its sender, or declined.
+  buttons: expired on a date, withdrawn by its sender, or declined. No status role: it is
+  there on load, and the heading "Invitation" finds it.
 - The overview "Team invitations" lists the invitations a player received: Team, Invited
   by, Sent, Expires, newest first, no buttons; each team leads to its notice. On phones
   Invited by, Sent and Expires leave below 48em for a muted line under the team ("invited by
