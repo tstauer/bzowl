@@ -101,6 +101,57 @@ final class TeamInvitationRepositoryTest extends KernelTestCase
     }
 
     /**
+     * Nobody can answer an invitation of a deactivated team, so the overview
+     * leaves it out. Set directly: deactivating through the website deletes
+     * the open invitations as well (TeamInvitationCleanupSubscriber).
+     */
+    public function testAnInvitationOfADeactivatedTeamIsNotListed(): void
+    {
+        $user = $this->createUser();
+        $open = $this->invite('+1 hour', $user, $this->createTeam());
+        $deactivated = $this->createTeam();
+        $this->invite('+1 hour', $user, $deactivated);
+        $deactivated->isDeactivated = true;
+        $this->entityManager->flush();
+
+        $pending = $this->repository->findPendingInvitationsForUser($user);
+
+        self::assertSame([$open->id], array_map(static fn(TeamInvitationEntity $i): ?int => $i->id, $pending));
+    }
+
+    /**
+     * An old link says why the invitation ended: the team's latest one to
+     * the player, also when it was declined, revoked, or expired. A team may
+     * invite again after a decline, so there can be several.
+     */
+    public function testTheLatestInvitationIsTheNewestOfTheTeamToThePlayer(): void
+    {
+        $user = $this->createUser();
+        $declined = $this->invite('+1 hour', $user);
+        $declined->status = InvitationStatusEnum::DECLINED;
+        $declined->createdAt = new DateTimeImmutable('-3 days');
+        $expired = $this->invite('-1 hour', $user);
+        $expired->createdAt = new DateTimeImmutable('-1 day');
+        $this->invite('+1 hour', $user, $this->createTeam());
+        $this->entityManager->flush();
+
+        self::assertSame($expired->id, $this->repository->findLatestInvitation($this->team, $user)?->id);
+        self::assertNull($this->repository->findLatestInvitation($this->team, $this->createUser()));
+    }
+
+    public function testTheLatestInvitationOfTheSameMomentIsTheLastSaved(): void
+    {
+        $user = $this->createUser();
+        $first = $this->invite('+1 hour', $user);
+        $first->status = InvitationStatusEnum::REVOKED;
+        $second = $this->invite('+1 hour', $user);
+        $second->createdAt = $first->createdAt;
+        $this->entityManager->flush();
+
+        self::assertSame($second->id, $this->repository->findLatestInvitation($this->team, $user)?->id);
+    }
+
+    /**
      * A deactivated team leaves no invitation open, expired ones included:
      * they would only block inviting the same player again later.
      */
