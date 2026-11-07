@@ -15,6 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity()]
 #[ORM\Table(name: 'bzowl_match')]
+#[ORM\UniqueConstraint(name: 'uniq_match_submission', columns: ['created_by', 'submission_key'])]
 class MatchEntity
 {
     #[ORM\Id]
@@ -46,6 +47,13 @@ class MatchEntity
 
     #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     public readonly DateTimeImmutable $createdAt;
+
+    // A hash of the new-match form's one-time key and what was sent (SubmissionKeyType),
+    // unique per user who entered the match: the same form sent twice must not store and rate
+    // it twice, while a form changed after sending is the next match. Null for matches from
+    // game servers and for matches entered before the key existed.
+    #[ORM\Column(length: 32, nullable: true)]
+    public ?string $submissionKey = null;
 
     // Many matches point at the same editor; a unique constraint here would break the
     // second edit by the same user. Deliberately unidirectional: UserEntity must not

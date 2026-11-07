@@ -511,9 +511,9 @@ independent reviews (UI design, frontend, Symfony) all chose the plain one, with
 
 | Point | Decision |
 |---|---|
-| What | "Your team" shows one sentence, "**Treutel-Olson** has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.", and the button "Leave Treutel-Olson" (outline). It leads to the leave page, whose Cancel leads home. |
+| What | "Your team" shows one sentence, "Treutel-Olson has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.", and the button "Leave Treutel-Olson" (outline). It leads to the leave page, whose Cancel leads home. |
 | Not chosen | The team name with an amber notice inside the box: that notice is the frame's "Could not load your team", so it would read like a loading error, and in Dark it is grey. The full block with numbers and the notice: the numbers say the team still plays, and its rank is wrong. |
-| No numbers, no team page | The team's page answers "not found" and a deactivated team is in no ranking, so the block has no rating, record, rating line, or last matches, and no link to the team. "Latest results" marks no row as "Your team". |
+| No numbers | A deactivated team is in no ranking, so the block has no rating, record, rating line, or last matches. "Latest results" marks no row as "Your team". Since its page stays readable, the name in the sentence is a link instead of bold ("Names are links", the user, 2026-11-06). |
 | Long names | A team name has up to 50 characters (30 until 2026-10-26). So this button may wrap (`.your-team__leave`) and the sentence breaks a long name; other buttons do not wrap. Checked at 320 px with "Pfannerstill-Hackett-Schneider". |
 | For the app | Built with the fix: `HomeController::yourTeam`, `templates/pages/home/_your_team.html.twig`, `.your-team__leave` in `assets/styles/pages/home.scss`; the home page's no-JavaScript note also leads to the leave page. |
 | Agreed | By the user on 2026-10-25 ("follow the recommendation"). |
@@ -1915,12 +1915,48 @@ turns odd. Asked: how to show that a name stands there.
 | Point | Decision |
 |---|---|
 | Rule | A callsign or team name in running text is a link to its page on its first mention; no link to the page itself (the user, 2026-11-06). |
-| Built | Ask pages `player-invite`, `player-invite-on-team`; the notices of the `invitations-*` pages (the team stays a link when the way out has none); the body of `message-invitation-ended`. |
-| Left as they are | Table cells and a row's muted line (the row's name is its link); headings, subjects and the notice title on `player-invited`. |
+| Built | Ask pages `player-invite`, `player-invite-on-team`; the notices of the `invitations-*` pages (the team stays a link when the way out has none); the body of `message-invitation-ended`. Then the rest of the site (the user, 2026-11-06): the late-entry note on `match-late`; the notice text on `team-member-removed`; every member and the invited player on `team-deactivate`, captain first; the deactivated team on `home-team-deactivated`, a link now instead of bold, since its page stays readable. |
+| Left as they are | Table cells and a row's muted line (the row's name is its link); headings, subjects and notice titles (`player-invited`, `team-member-removed`); chips, breadcrumbs and pickers. Names that lead to the page itself ("Matches with player in the line-up" on the player's page). Text people write themselves: news, team descriptions, message bodies. Form hints and errors (`team-reactivate`, `team-edit-error`): a hint is read as plain text and a link leads out of a half-filled form ([GOV.UK](https://design-system.service.gov.uk/components/text-input/): no links in hint text; a player panel agreed). The footer's "Signed in as" line: its own task, see Open. |
 | Checked | A player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player) and common practice agree on links. Bold is silent for screen readers ([TPGi](https://www.tpgi.com/screen-readers-support-for-text-level-html-semantics/), [WCAG H49](https://www.w3.org/WAI/WCAG22/Techniques/html/H49)) and tiring in lists of names ([player feedback](https://support.discord.com/hc/nl/community/posts/360057402292-Please-Remove-Bolded-Usernames)); quotes read as irony ([style guide](https://www.socialsecurity.gov.scot/guidance-resources/resources/style-guide/punctuation-and-formatting)). |
 | Not taken | Bold, chips, quotes. |
 | Headings and subjects | The name stays in the sentence ("Invite player to Leffler-Stark?"), no label: the running text right below links it, and a label reads like a form (the user, 2026-11-06). |
-| Open | The rest of the site: its own task. |
+| Open | The footer's "Signed in as **player** · Log out": done, see "Account menu behind the avatar". The rest of the site: its own task. |
+
+## Account menu behind the avatar (2026-11-06)
+
+The footer's "Signed in as **player** · Log out" was the only Log out, and the phone Menu
+sheet had none. Asked: where Log out goes.
+
+| Point | Decision |
+|---|---|
+| Rule | The avatar opens the account menu on every width: "Signed in as player", My profile, My team (only on a team), Team invitations (always, also with none open; the user, 2026-11-06), Log out. The footer line is gone (the user, 2026-11-06). |
+| Built | `account_menu()` in `build.py`; `home-account-open` shows it open. A disclosure button (`aria-expanded`, `aria-label` "player, your account", since the flex items would read "player , your account"); `menu.js` closes it on Escape, a click outside, focus leaving, and when the Menu sheet opens. From 64em the callsign ends in "…" after 8rem, so a 31-character callsign keeps the band inside 1024 px. Rows 48 px, text only. |
+| Checked | Mockups A (visible "Log out" beside the callsign), C and D (the menu). Player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player): A 5, A plus a team shortcut 1, C 0. Practice favours a visible link ([NHS](https://service-manual.nhs.uk/design-system/components/header), [HMRC](https://design.tax.service.gov.uk/hmrc-design-patterns/sign-out/), [GOV.UK One Login](https://sign-in.service.gov.uk/documentation/design-recommendations/let-users-navigate-sign-out)); no study compares the two on desktop; the [Census study](https://www.census.gov/library/working-papers/2022/adrm/rsm2022-04.html) found a sub-menu fails (54 %), one menu level not. The user chose the menu for the team shortcut, the same on every width. Pattern: [disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), [no menu role](https://adrianroselli.com/2017/10/dont-use-aria-menu-roles-for-site-nav.html). |
+| Not taken | A visible "Log out" link; Log out in the Menu sheet; `role="menu"`. |
+| Open (app) | Logout is a GET without CSRF (`security.yaml`): `enable_csrf` and a token in the link. "My team" from the lazy "Your team" fragment, not a query per page. Keys for "Signed in as", "My profile", "My team", "Log out" (today "Logout"). |
+
+## A form refused as a whole (2026-10-31)
+
+Agreed with the user point by point, after nine players and admins and three independent reviews
+(design, Symfony, frontend): when the website refuses a form for a reason no field holds, the
+summary on top says why. The demo pages are `match-create-refused` and `message-compose-refused`.
+New rule in `docs/design/daylight.md`: "Refused as a whole".
+
+| Point | Decision |
+|---|---|
+| Problem | Two checks refuse a whole form: the one-time key that keeps a form sent twice from being stored twice (missing in a form opened before the key existed, or broken), and the check that a form comes from this website. The website answers 422 and shows the form again as typed, with a fresh key, so a second send works. But it said nothing, or on the news form "This value should not be blank.", and players could not tell whether anything was saved. |
+| What | The summary on top, as for field errors: "1 problem needs your attention", then "Nothing was saved: this form had expired. Everything you entered is still here, so send the form again." No link, since no field holds the problem. The form keeps everything typed. |
+| Words | One text for every form and both checks. It says the outcome first and that the typed content stays. "Expired" rather than "out of date": two players looked at the date field below it. No "Check it": four asked "check what?". "Expired" is not exact either, since no clock runs out; the user took it as the plainest word. |
+| Focus | The summary has the focus (`tabindex="-1"` and `autofocus`, no script: Turbo and browsers both honour it), so a screen reader reads it at once. The alert sits on its inner part, to keep it from being read twice (to be checked with NVDA and VoiceOver in the app). The browser decides when the ring shows (`:focus-visible`): after a keyboard send and on a page loaded without scripts, not after a tap; the demo pages show it, as on a fresh load. The rule "Errors at the field" gains this case. |
+| Both at once | When a field is refused too, only the field errors show, and the first one has the focus: the form sent back works on the next send, so the line would only add a step with nothing to fix. Only these two checks are left out; any other problem of the whole form keeps its own message in the summary. |
+| Every form | Every form shows it the same way, the confirmation pages too (delete, leave, join, deactivate, remove a member), where only the origin check can refuse. There "Everything you entered" has nothing to point at; the user accepted that for one text. |
+| Players | Saying nothing (today) 1.1, the summary as for field errors 2.8, a title naming the outcome ("The result was not saved", with the button named) 4.8, a red line above the buttons 2.3. Eight picked the outcome title, the veteran the summary. |
+| Reviews | Design and frontend picked the outcome title, Symfony the summary: one title for every form, no title and button name per form, and the website's button still reads differently from the reference's. The user chose the summary and put the outcome into its line. |
+| Not taken | The outcome title per form: clearest for players, but a title and a button name for each form. The red line above the buttons: off the first screen (about four screens down on phones), and the page goes back to the top after a refused send. Saying nothing: players sent again and feared a duplicate. |
+| Later | "Error: " before the page title after a refused save (the screen reader and ADHD players). The summary title as a heading (`h2`), so heading navigation finds it. The summary for field errors in the app (`team-edit-error`), still a task of its own. |
+| For the app | The form theme draws the summary for the form's own errors; the three templates that draw their fields one by one (match create, match edit, and message, which serves the reply too) print it at the top. The key's checks (blank, malformed, not text) and the origin check give this one text, kept in one place, so the news form's "This value should not be blank." goes; both refused at once show it once. When a field has an error, only these two are dropped from the summary, never another error of the whole form. The summary takes the focus only when no field has an error; otherwise the app's focus code keeps it on the first field with an error. |
+| Agreed | By the user on 2026-10-31, point by point. |
+| Checks | `design/_tools/test_pages.py` |
 
 ## Invitations answered on the team page (2026-11-06)
 

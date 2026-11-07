@@ -11,12 +11,14 @@ use App\Form\Type\NewsDeleteType;
 use App\Form\Type\NewsEditType;
 use App\Repository\NewsRepository;
 use App\Service\ListPaginator;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class NewsController extends AbstractController
@@ -67,28 +69,55 @@ final class NewsController extends AbstractController
     #[IsGranted(PermissionEnum::NEWS_ADD->value)]
     public function add(
         EntityManagerInterface $entityManager,
-        Request $request
+        NewsRepository $newsRepository,
+        Request $request,
+        #[CurrentUser] UserEntity $user,
     ): Response {
         $news = new NewsEntity();
-        $user = $this->getUser();
-        if ($user instanceof UserEntity) {
-            $news->author = $user;
-        }
+        // Always the logged-in user: the one-time key is unique per author.
+        $news->author = $user;
 
         $form = $this->createForm(NewsEditType::class, $news, [
             'allow_author_override' => $this->isGranted(PermissionEnum::NEWS_SET_AUTHOR->value),
+            'with_submission_key' => true,
         ]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($news);
-            $entityManager->flush();
+            // The same form sent again adds nothing: the entry is on the list already.
+            if (!$this->isAddedAlready($newsRepository, $news)) {
+                $entityManager->persist($news);
+                try {
+                    $entityManager->flush();
+                } catch (UniqueConstraintViolationException $exception) {
+                    // Sent twice at the same moment: the database let the other request store it.
+                    // The entity manager is closed now, so only read.
+                    if (!$this->isAddedAlready($newsRepository, $news)) {
+                        throw $exception;
+                    }
+                }
+            }
 
             return $this->redirectToRoute('app_news_list');
         }
 
+        // A cached copy would hand out the same key twice, and the second new
+        // entry would pass for a repeat of the first.
         return $this->render('pages/news/add.html.twig', [
             'form' => $form,
-        ]);
+        ])->setPrivate();
+    }
+
+    /**
+     * Without a key there is no repeat: looking for "no key" would find any
+     * older entry of that author.
+     */
+    private function isAddedAlready(NewsRepository $newsRepository, NewsEntity $news): bool
+    {
+        if ($news->submissionKey === null) {
+            return false;
+        }
+
+        return $newsRepository->findOneBy(['author' => $news->author, 'submissionKey' => $news->submissionKey]) !== null;
     }
 
     #[Route('/news/{id}/edit', name: 'app_news_edit', methods: ['GET', 'POST'])]

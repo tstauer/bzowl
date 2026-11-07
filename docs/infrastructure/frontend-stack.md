@@ -144,7 +144,9 @@ Notable controllers:
 | `sortable_list_controller.js`   | Sort headings of a list in a Turbo frame: shows the new order at the tap ([below](#sortable-lists)) |
 
 Shared modules that are not controllers live in `assets/lib/` and are imported by
-relative path (e.g. `assets/lib/local_time.js`). Dates and times are covered in
+relative path (e.g. `assets/lib/local_time.js`). Listeners for the whole page that
+belong to no element (`assets/picker.js`, `assets/submitting.js`) sit next to
+`assets/app.js`, which imports them. Dates and times are covered in
 [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times).
 
 ## Autocomplete (pickers)
@@ -172,6 +174,30 @@ relative path (e.g. `assets/lib/local_time.js`). Dates and times are covered in
 
 Turbo Drive intercepts link clicks and form submissions, swapping the `<body>` via
 fetch. Turbo Frames and Turbo Streams are available for partial page updates.
+
+### One press, one request
+
+`assets/submitting.js` keeps a pressed submit button locked until the next page is on
+screen. Turbo disables the button while the request runs, but enables it again when the
+answer's headers arrive, before the page is read and shown. A press in that moment sent
+the form a second time, and Turbo dropped the first answer.
+
+- `turbo:submit-start` marks the pressed button with `data-submitting`.
+- `turbo:submit-end`: after a successful answer the button is disabled again. After a
+  refused answer (a form with errors, HTTP 422) or none at all, only the mark goes and
+  the button is usable at once.
+- `turbo:load` frees every locked button. `turbo:before-cache` and a `pageshow` from
+  the back-forward cache free them too: a cached copy of the page must never come back
+  with a locked button.
+- An answer that never shows a page (not HTML, a cancelled visit) frees the button
+  after 30 seconds.
+- Every form inside a frame targets the whole page (`target="_top"`). A form that
+  renders into a frame would keep its button locked for the full 30 seconds; it needs
+  a release on `turbo:frame-load` first.
+- Do not use `data-turbo-submits-with`: Turbo puts the old button text back when the
+  answer arrives, before the page is shown.
+- Tests: `tests/e2e/submitting.spec.ts` holds the request with `page.route` and pauses
+  the next page with `turbo:before-render` to look at the button in between.
 
 ### Lazy frames with states
 

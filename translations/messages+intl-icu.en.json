@@ -381,6 +381,7 @@
     "team.label.delete_caption": "The team you are about to delete",
     "team.label.deactivate_caption": "The team you are about to deactivate",
     "server.label.delete_caption": "The server you are about to delete",
+    "common.label.problems": "{count, plural, one {# problem needs your attention} other {# problems need your attention}}",
     "team.title.invitation": "Invitation",
     "team.title.invitation_ended": "Invitation ended",
     "team.title.invitation_accepted": "Invitation accepted",

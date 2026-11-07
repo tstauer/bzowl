@@ -9,6 +9,7 @@
         </div>
         <div class="card__body">
             {{ form_start(form) }}
+                {{ form_errors(form) }}
                 {{ form_row(form.timestamp) }}
                 {{ form_row(form.duration) }}
                 {{ form_row(form.type) }}

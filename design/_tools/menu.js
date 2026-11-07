@@ -1,10 +1,12 @@
 // Disclosures for the main navigation (mirrors assets/controllers/nav_controller.js):
-// the burger toggle opens the list, the "More" button opens the overflow panel.
-// Each trigger owns aria-expanded; Escape closes and returns focus, a click
-// outside closes the More panel. Systems that never collapse hide the toggle.
+// the burger toggle opens the list, the "More" button opens the overflow panel,
+// the avatar opens the account menu. Each trigger owns aria-expanded; only one
+// stays open at a time. Escape closes and returns focus; a click outside, or
+// focus leaving, closes the More panel and the account menu. Systems that
+// never collapse hide the toggle.
 document.addEventListener('DOMContentLoaded', () => {
     const disclosures = [];
-    const wire = (trigger, target, onToggle) => {
+    const wire = (trigger, target, onToggle, { light = false } = {}) => {
         if (!trigger || !target) {
             return;
         }
@@ -14,9 +16,28 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         trigger.addEventListener('click', (event) => {
             event.stopPropagation();
-            setOpen(trigger.getAttribute('aria-expanded') !== 'true');
+            const open = trigger.getAttribute('aria-expanded') !== 'true';
+            if (open) {
+                for (const other of disclosures) {
+                    if (other.trigger !== trigger && other.trigger.getAttribute('aria-expanded') === 'true') {
+                        other.setOpen(false);
+                    }
+                }
+            }
+            setOpen(open);
         });
-        disclosures.push({ trigger, target, setOpen });
+        if (light) {
+            // Tabbing past the last entry leaves nothing open over the page.
+            for (const el of [trigger, target]) {
+                el.addEventListener('focusout', (event) => {
+                    const next = event.relatedTarget;
+                    if (next && !trigger.contains(next) && !target.contains(next) && trigger.getAttribute('aria-expanded') === 'true') {
+                        setOpen(false);
+                    }
+                });
+            }
+        }
+        disclosures.push({ trigger, target, setOpen, light });
     };
 
     const list = document.getElementById('site-nav-list');
@@ -28,7 +49,11 @@ document.addEventListener('DOMContentLoaded', () => {
     wire(document.querySelector('.site-nav__more'), panel, (open) => {
         panel.hidden = !open;
         document.documentElement.classList.toggle('more-open', open);
-    });
+    }, { light: true });
+    const account = document.getElementById('account-menu');
+    wire(document.querySelector('.account__user'), account, (open) => {
+        account.hidden = !open;
+    }, { light: true });
 
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
@@ -42,8 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     document.addEventListener('click', (event) => {
-        for (const { trigger, target, setOpen } of disclosures) {
-            if (target.id === 'more-panel' && trigger.getAttribute('aria-expanded') === 'true' && !target.contains(event.target)) {
+        for (const { trigger, target, setOpen, light } of disclosures) {
+            if (light && trigger.getAttribute('aria-expanded') === 'true' && !target.contains(event.target)) {
                 setOpen(false);
             }
         }

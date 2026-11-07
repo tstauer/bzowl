@@ -11,6 +11,8 @@ use App\Dto\ParticipantViewData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Repository\MatchRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class MatchService
 {
@@ -21,7 +23,51 @@ final readonly class MatchService
         private MatchRanking $matchRanking,
         private MatchRepository $repository,
         private ListPaginator $listPaginator,
+        private MatchRatingService $matchRatingService,
+        private EntityManagerInterface $entityManager,
     ) {
+    }
+
+    /**
+     * Stores and rates a match from the new-match form.
+     *
+     * @return MatchEntity the match as stored: for the same form sent again (the same
+     *                     user and one-time key), the one stored the first time, rated once
+     */
+    public function enter(MatchEntity $match): MatchEntity
+    {
+        $stored = $this->findEnteredBefore($match);
+        if ($stored !== null) {
+            return $stored;
+        }
+
+        // Rates the match and replays every later match it can affect
+        // (a backfilled timestamp reaches into the middle of the chain).
+        $this->matchRatingService->applyRatings($match);
+
+        $this->entityManager->persist($match);
+        try {
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            // Sent twice at the same moment: the database let the other request store it.
+            // The entity manager is closed now, so only read.
+            return $this->findEnteredBefore($match) ?? throw $exception;
+        }
+
+        return $match;
+    }
+
+    /**
+     * The match the same form stored before. Without a key there is no repeat:
+     * looking for "no key" would find any older match of that user.
+     */
+    private function findEnteredBefore(MatchEntity $match): ?MatchEntity
+    {
+        if ($match->submissionKey === null) {
+            return null;
+        }
+
+        return $this->repository->findOneBy(['createdBy' => $match->createdBy, 'submissionKey' => $match->submissionKey]);
     }
 
     public function getViewData(MatchEntity $matchEntity): MatchViewData

@@ -13,6 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: MessageRepository::class)]
 #[ORM\Table(name: 'bzowl_message')]
+#[ORM\UniqueConstraint(name: 'uniq_message_submission', columns: ['sender_id', 'submission_key'])]
 class MessageEntity
 {
     #[ORM\Id]
@@ -59,6 +60,13 @@ class MessageEntity
     #[ORM\ManyToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(nullable: true)]
     public ?self $parent = null;
+
+    // A hash of the one-time key of the form that sent the message and what was sent
+    // (SubmissionKeyType), unique per sender: the same form sent twice must not reach every
+    // recipient twice, while a form changed after sending is a new message. Null for
+    // notices the website sends itself and for messages sent before the key existed.
+    #[ORM\Column(length: 32, nullable: true)]
+    public ?string $submissionKey = null;
 
     public function __construct()
     {

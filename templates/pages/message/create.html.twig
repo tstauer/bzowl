@@ -39,6 +39,7 @@
                 </details>
             {% endif %}
             {{ form_start(form, {attr: {class: 'compose'}}) }}
+                {{ form_errors(form) }}
                 {{ form_row(form.recipients) }}
                 {{ form_row(form.subject) }}
                 {{ form_row(form.content) }}

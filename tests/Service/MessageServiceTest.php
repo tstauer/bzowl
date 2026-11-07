@@ -11,10 +11,14 @@ use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
 use App\Repository\MessageRecipientRepository;
+use App\Repository\MessageRepository;
 use App\Service\MessageService;
 use DateTimeImmutable;
+use Exception;
 use LogicException;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\Driver\Exception as DriverException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -179,6 +183,53 @@ class MessageServiceTest extends TestCase
         );
         sort($copies);
         $this->assertSame(['inbox:direct', 'inbox:teammate', 'outbox:sender'], $copies);
+    }
+
+    /**
+     * Notices the website sends itself (a member removed, a match reported)
+     * carry no key. Looking for "the same sender without a key" would find any
+     * earlier notice and swallow this one.
+     */
+    public function testANoticeWithoutAKeyIsNeverTakenForARepeat(): void
+    {
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->never())->method('getRepository');
+        $entityManager->expects($this->once())->method('flush');
+        $message = new MessageEntity();
+        $message->addressedUsers->add($this->player(2, 'direct'));
+
+        $sent = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class))
+            ->createMessage($this->player(1, 'sender'), $message);
+
+        $this->assertSame($message, $sent);
+    }
+
+    /**
+     * The database refused a duplicate, but not of this form: no earlier
+     * message has its key. That is a failure of the website and must show.
+     */
+    public function testAnotherDuplicateInTheDatabaseIsNotTakenForARepeat(): void
+    {
+        $repository = $this->createStub(MessageRepository::class);
+        $repository->method('findOneBy')->willReturn(null);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('getRepository')->willReturn($repository);
+        $entityManager->method('flush')->willThrowException(new UniqueConstraintViolationException(
+            new class ('Duplicate entry') extends Exception implements DriverException {
+                public function getSQLState(): ?string
+                {
+                    return '23000';
+                }
+            },
+            null,
+        ));
+        $message = new MessageEntity();
+        $message->submissionKey = str_repeat('ab', 16);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class))
+            ->createMessage($this->player(1, 'sender'), $message);
     }
 
     private function player(int $id, string $username): UserEntity

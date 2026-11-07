@@ -112,18 +112,20 @@ final class MessageController extends AbstractController
             $user,
         );
 
-        $form = $this->createForm(MessageEditType::class, $messageEntity);
+        $form = $this->createForm(MessageEditType::class, $messageEntity, ['with_submission_key' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $messageService->createMessage($user, $messageEntity);
+            $sent = $messageService->createMessage($user, $messageEntity);
 
-            return $this->redirectToRoute('app_message_show', ['id' => $messageEntity->id]);
+            return $this->redirectToRoute('app_message_show', ['id' => $sent->id]);
         }
 
+        // A cached copy would hand out the same key twice, and the second new
+        // message would pass for a repeat of the first.
         return $this->render('pages/message/create.html.twig', [
             'form' => $form,
-        ]);
+        ])->setPrivate();
     }
 
     #[Route('/messages/folder/{folder}', name: 'app_message_folder')]
@@ -155,18 +157,19 @@ final class MessageController extends AbstractController
 
         $messageService->addressReply($replyMessage, $originalMessage, $user);
 
-        $form = $this->createForm(MessageEditType::class, $replyMessage);
+        $form = $this->createForm(MessageEditType::class, $replyMessage, ['with_submission_key' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $messageService->createMessage($user, $replyMessage);
+            $sent = $messageService->createMessage($user, $replyMessage);
 
-            return $this->redirectToRoute('app_message_show', ['id' => $replyMessage->id]);
+            return $this->redirectToRoute('app_message_show', ['id' => $sent->id]);
         }
 
+        // Private for the same reason as the new message form.
         return $this->render('pages/message/create.html.twig', [
             'form' => $form,
             'originalMessage' => $originalMessage,
-        ]);
+        ])->setPrivate();
     }
 }

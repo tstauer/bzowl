@@ -1234,6 +1234,8 @@ class TeamEditErrorTest(unittest.TestCase):
         self.assertEqual(name.attrs.get('aria-invalid'), 'true')
         error_id = name.attrs['aria-describedby'].split()[0]
         self.assertEqual(by_id(self.page(), error_id).text(), '“Leffler-Stark” is already a team. Choose another name.')
+        # The quotes show what was typed; no link out of the form (the user, 2026-11-06).
+        self.assertEqual(links(by_id(self.page(), error_id)), [])
         self.assertIn('has-error', name.parent.classes)
 
     def test_the_hint_stays_described(self):
@@ -1306,6 +1308,13 @@ class TeamDeactivateTest(unittest.TestCase):
     def test_the_pending_invitation_ends(self):
         self.assertEqual(self.consequences()[4], 'The pending invitation to blinkfast can no longer be accepted.')
 
+    def test_names_are_links_on_first_mention(self):
+        # Every member in the list too, captain first; "an admin" is a role (the user, 2026-11-06).
+        self.assertEqual(links(self.page().find('ul', 'confirm__list')), [
+            ('candido.herzog', 'player-many-matches.html'), ('vhackett', '#u'), ('player', 'player.html'),
+            ('tankgirl', '#u'), ('Saxifrage', '#u'), ('mo.otto', '#u'), ('Quillon', '#u'), ('ripcord', '#u'),
+            ('blinkfast', 'player-new.html')])
+
     def test_only_an_admin_can_reactivate(self):
         self.assertEqual(self.consequences()[5:], ['Only an admin can reactivate it, with a new captain.'])
 
@@ -1338,9 +1347,10 @@ class TeamDeactivateTest(unittest.TestCase):
 class HomeTeamDeactivatedTest(unittest.TestCase):
     """"Your team" for a player still on a deactivated team
     (home-team-deactivated), as the user chose on 2026-10-25 (draft a′, the
-    pick of three reviewers): one sentence with the team in bold and the one
-    way out, leaving. The team page answers "not found", so nothing links there,
-    and a team that no longer plays shows no numbers."""
+    pick of three reviewers): one sentence naming the team and the one way out,
+    leaving. A team that no longer plays shows no numbers. Its page stays
+    readable, so the name is a link, as every name in running text (the user,
+    2026-11-06)."""
 
     def page(self) -> Node:
         return load('home-team-deactivated')
@@ -1351,16 +1361,17 @@ class HomeTeamDeactivatedTest(unittest.TestCase):
     def team(self) -> str:
         return build.d.YOUR_TEAM['team']
 
-    def test_the_sentence_names_the_team_in_bold(self):
+    def test_the_sentence_links_the_team_not_in_bold(self):
         sentence = self.box().find('p', 'your-team__none')
-        self.assertEqual(sentence.find('strong').text(), self.team())
+        self.assertIsNone(sentence.find('strong'))
+        self.assertEqual(links(sentence), [(self.team(), 'team.html')])
         self.assertEqual(sentence.text(), f'{self.team()} has been deactivated. It no longer plays in the league. '
                                           'Leave it, then you can join another team or start your own.')
 
-    def test_leaving_is_the_only_link(self):
-        links = self.box().find_all('a')
-        self.assertEqual([(a.text(), a.attrs.get('href')) for a in links], [(f'Leave {self.team()}', '#leave')])
-        self.assertEqual(links[0].classes, ['btn', 'btn--secondary', 'your-team__leave'])
+    def test_leaving_is_the_only_way_out(self):
+        buttons = self.box().find_all(cls='btn')
+        self.assertEqual([(a.text(), a.attrs.get('href')) for a in buttons], [(f'Leave {self.team()}', '#leave')])
+        self.assertEqual(buttons[0].classes, ['btn', 'btn--secondary', 'your-team__leave'])
 
     def test_no_numbers_of_a_team_that_no_longer_plays(self):
         for cls in ('your-team__rank', 'stats', 'rline', 'ledger'):
@@ -1531,6 +1542,8 @@ class TeamReactivateTest(unittest.TestCase):
         field = by_id(self.page(), 'captain')
         hint = by_id(self.page(), field.attrs['aria-describedby'])
         self.assertEqual(hint.text(), 'Only players without a team: referee, blinkfast, admin right now.')
+        # A hint has no links: it is read as plain text, and a link leads out of the form (the user, 2026-11-06).
+        self.assertEqual(links(hint), [])
 
     def test_reactivate_is_the_main_action_and_cancel_a_link(self):
         actions = self.form().find(cls='form-actions')
@@ -3088,8 +3101,9 @@ class MatchLatePageTest(unittest.TestCase):
         self.assertEqual(body, ['Ratings are counted in the order matches were played, so entering it on 21 Aug '
                                 'changed the ratings of Treutel-Olson and Kub-Rempel in every match they played since 9 Aug. '
                                 'Questions? Write to nth_degree.'])
-        link = note.find('a')
-        self.assertEqual((link.text(), link.attrs.get('href')), ('Write to nth_degree', 'message-compose.html'))
+        # The teams are links on their first mention, as every name in running text (the user, 2026-11-06).
+        self.assertEqual(links(note), [('Treutel-Olson', 'team.html'), ('Kub-Rempel', '#team'),
+                                       ('Write to nth_degree', 'message-compose.html')])
 
     def test_matches_entered_on_time_say_nothing(self):
         for name in ('match', 'match-3', 'match-6'):
@@ -3508,6 +3522,93 @@ class TeamInvitationsFailedTest(unittest.TestCase):
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/team-invitations-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+def spoken(node: Node) -> str:
+    """The text a screen reader reads: without parts marked aria-hidden,
+    spaces kept where the markup has them."""
+    def raw(n: Node) -> str:
+        return ''.join(c if isinstance(c, str) else raw(c) for c in n.children
+                       if isinstance(c, str) or c.attrs.get('aria-hidden') != 'true')
+    return ' '.join(raw(node).split())
+
+
+class AccountMenuTest(unittest.TestCase):
+    """The avatar opens the account menu on every width: who is signed in,
+    the own profile, the own team, the team invitations, and Log out. It replaces the footer's
+    "Signed in as player · Log out" (the user, 2026-11-06)."""
+
+    def header(self, name: str = 'home') -> Node:
+        return load(name).find('header', 'site-header')
+
+    def menu(self, name: str = 'home') -> Node:
+        return self.header(name).find(cls='account-menu')
+
+    def entries(self, name: str) -> list[tuple[str, str]]:
+        return [(spoken(a), a.attrs['href']) for a in self.menu(name).find('ul').find_all('a')]
+
+    def signed_in_pages(self) -> list[str]:
+        return sorted(p.stem for p in PAGES_DIR.glob('*.html') if 'class="account__name"' in p.read_text())
+
+    def test_the_footer_says_nothing_about_the_session(self):
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            with self.subTest(page=path.stem):
+                footer = load(path.stem).find('footer', 'site-footer')
+                if footer is not None:
+                    self.assertNotIn('Signed in as', footer.text())
+                    self.assertNotIn('Log out', footer.text())
+
+    def test_the_avatar_is_the_button_that_opens_it(self):
+        button = self.header().find(cls='account__user')
+        self.assertEqual((button.tag, button.attrs.get('type')), ('button', 'button'))
+        self.assertEqual((button.attrs['aria-expanded'], button.attrs['aria-controls']), ('false', 'account-menu'))
+        self.assertEqual(self.menu().attrs.get('id'), 'account-menu')
+        self.assertIn('hidden', self.menu().attrs)
+
+    def test_the_button_names_the_callsign(self):
+        # On phones only the avatar shows; the name must still carry the callsign.
+        for name, callsign in (('home', 'player'), ('team-captain', 'candido.herzog'), ('player-admin', 'admin')):
+            with self.subTest(page=name):
+                button = self.header(name).find(cls='account__user')
+                self.assertEqual(button.attrs.get('aria-label'), f'{callsign}, your account')
+                self.assertEqual(button.find(cls='account__name').text(), callsign)
+
+    def test_it_says_who_is_signed_in(self):
+        self.assertEqual(self.menu().find(cls='account-menu__signed').text(), 'Signed in as player')
+
+    def test_profile_team_and_log_out(self):
+        self.assertEqual(self.entries('home'), [('My profile', 'player-self.html'),
+                                                ('My team, Treutel-Olson', 'team.html'),
+                                                ('Team invitations', 'invitations.html'), ('Log out', '#logout')])
+
+    def test_another_team_links_its_page(self):
+        self.assertIn(('My team, Leffler-Stark', '#team'), self.entries('player'))
+
+    def test_team_invitations_always_show(self):
+        # A fixed entry, also with no invitation open (the user, 2026-11-06).
+        for name in self.signed_in_pages():
+            with self.subTest(page=name):
+                self.assertIn(('Team invitations', 'invitations.html'), self.entries(name))
+
+    def test_without_a_team_no_team_entry(self):
+        self.assertEqual(self.entries('player-admin'), [('My profile', '#profile'), ('Team invitations', 'invitations.html'),
+                                                        ('Log out', '#logout')])
+
+    def test_every_signed_in_page_has_one_log_out(self):
+        for name in self.signed_in_pages():
+            with self.subTest(page=name):
+                page = load(name)
+                self.assertIsNotNone(page.find(cls='account-menu'))
+                self.assertEqual([a.text() for a in page.find_all('a') if a.text() == 'Log out'], ['Log out'])
+
+    def test_a_visitor_has_no_menu(self):
+        self.assertIsNone(self.header('team-visitor').find(cls='account-menu'))
+
+    def test_the_open_menu_is_in_the_reference(self):
+        button = self.header('home-account-open').find(cls='account__user')
+        self.assertEqual(button.attrs['aria-expanded'], 'true')
+        self.assertNotIn('hidden', self.menu('home-account-open').attrs)
+        self.assertIn('href="pages/home-account-open.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
 class HomeAccountRememberedTest(unittest.TestCase):
@@ -3995,8 +4096,9 @@ class TeamMemberRemovedTest(unittest.TestCase):
         self.assertEqual(self.notice().find('p', 'alert__title').text(), 'vhackett was removed from Treutel-Olson')
         body = self.notice().find('div', 'alert__body').find_all('p')[1]
         self.assertEqual(body.text(), 'We sent vhackett a private message in your name. Removed by mistake? Invite them again.')
-        link = body.find('a')
-        self.assertEqual((link.text(), link.attrs.get('href')), ('private message', 'message.html'))
+        # The title stays as it is, like a heading; the text links the player (the user, 2026-11-06).
+        self.assertEqual(links(self.notice().find('p', 'alert__title')), [])
+        self.assertEqual(links(body), [('vhackett', '#u'), ('private message', 'message.html')])
 
     def test_the_roster_no_longer_lists_them(self):
         rows = self.page().find('table', 'roster').find('tbody').find_all('tr')
@@ -4581,7 +4683,7 @@ class TeamInvitedTest(unittest.TestCase):
                          [(True, False), (False, True)])
 
     def test_the_inviter_is_a_link(self):
-        self.assertEqual(links(self.notice().find('p'))[0], ('candido.herzog', '#u'))
+        self.assertEqual(links(self.notice().find('p'))[0], ('candido.herzog', 'player-many-matches.html'))
 
     def test_the_header_shows_the_invited_player(self):
         self.assertEqual(self.page().find(cls='account__name').text(), 'blinkfast')
@@ -4796,6 +4898,77 @@ class SmallButtonTest(unittest.TestCase):
         css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
         rule = re.search(r'^\.btn--small \{([^}]*)\}', css, re.M).group(1)
         self.assertIn('min-height: 44px', rule)
+class FormRefusedTest(unittest.TestCase):
+    """A form the website refused as a whole, with no field to blame (the
+    user, 2026-10-31): the summary on top says so and has the focus, and
+    everything typed stays."""
+
+    PAGES = ('match-create-refused', 'message-compose-refused')
+    LINE = 'Nothing was saved: this form had expired. Everything you entered is still here, so send the form again.'
+
+    def summary(self, name: str) -> Node:
+        return load(name).find('form').find(cls='alert--error')
+
+    def test_the_summary_says_nothing_was_saved_and_what_to_do(self):
+        for name in self.PAGES:
+            summary = self.summary(name)
+            self.assertEqual(summary.find(cls='alert__title').text(), '1 problem needs your attention', name)
+            self.assertEqual(summary.find(cls='alert__body').find_all('p')[1].text(), self.LINE, name)
+
+    def test_the_summary_comes_first_in_the_form(self):
+        for name in self.PAGES:
+            form = load(name).find('form')
+            first = next(c for c in form.children if isinstance(c, Node))
+            self.assertIn('alert--error', first.classes, name)
+
+    def test_the_summary_links_to_no_field(self):
+        for name in self.PAGES:
+            self.assertIsNone(self.summary(name).find('a'), name)
+
+    def test_the_summary_has_the_focus_and_nothing_else(self):
+        for name in self.PAGES:
+            page = load(name)
+            summary = page.find('form').find(cls='alert--error')
+            self.assertEqual(summary.attrs.get('tabindex'), '-1', name)
+            self.assertEqual([n for n in page.find_all() if 'autofocus' in n.attrs], [summary], name)
+
+    def test_the_announcement_sits_inside_the_focused_summary(self):
+        # The focused box itself is no alert, so a screen reader does not say it twice.
+        for name in self.PAGES:
+            summary = self.summary(name)
+            self.assertNotIn('role', summary.attrs, name)
+            self.assertEqual(summary.find(cls='alert__body').attrs.get('role'), 'alert', name)
+
+    def test_no_field_is_marked_invalid(self):
+        for name in self.PAGES:
+            form = load(name).find('form')
+            self.assertEqual([n for n in form.find_all() if n.attrs.get('aria-invalid')], [], name)
+            self.assertEqual(form.find_all(cls='field__error'), [], name)
+
+    def test_the_match_keeps_what_was_entered(self):
+        page = load('match-create-refused')
+        self.assertEqual([by_id(page, f'score{n}').attrs.get('value') for n in (1, 2)], ['5', '3'])
+        team2 = by_id(page, 'team2')
+        self.assertEqual([o.text() for o in team2.find_all('option') if 'selected' in o.attrs], ['Leffler-Stark'])
+        chosen = [c.text() for c in page.find('form').find_all(cls='picker__name')]
+        self.assertEqual(chosen, ['candido.herzog', 'vhackett', 'player', 'Løkke', 'Mirabelle'])
+
+    def test_the_message_keeps_what_was_typed(self):
+        page = load('message-compose-refused')
+        self.assertEqual(by_id(page, 'subject').attrs.get('value'), 'Rematch on Saturday?')
+        self.assertTrue(by_id(page, 'content').text().startswith('Hi Løkke'))
+        self.assertIn('Treutel-Olson', page.find('form').find(cls='ts-control').text())
+
+    def test_a_field_error_keeps_the_summary_without_the_form_line(self):
+        # Both at once: only the field errors; the next send carries a fresh form.
+        summary = load('match-create').find(cls='alert--error')
+        self.assertNotIn(self.LINE, summary.text())
+        self.assertNotIn('autofocus', summary.attrs)
+
+    def test_the_specimen_lists_them(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in self.PAGES:
+            self.assertIn(f'href="pages/{name}.html"', index)
 
 
 if __name__ == '__main__':

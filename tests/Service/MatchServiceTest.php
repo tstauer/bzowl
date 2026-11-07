@@ -9,11 +9,20 @@ use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchRepository;
+use App\Repository\MatchResultRepository;
+use App\Service\EloCalculator;
+use App\Service\EloParameters;
 use App\Service\ListPaginator;
 use App\Service\MatchRanking;
+use App\Service\MatchRatingService;
 use App\Service\MatchService;
 use DateTimeImmutable;
+use Doctrine\DBAL\Driver\Exception as DriverException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -58,7 +67,7 @@ class MatchServiceTest extends TestCase
         $match->addResult($resultBlue);
 
         // 3. Execute
-        $service = new MatchService(new MatchRanking(), $matchRepository, new ListPaginator());
+        $service = $this->buildService($matchRepository);
         $viewData = $service->getViewData($match);
 
         // 4. Assert: participants are optional and mapped per team side
@@ -205,12 +214,107 @@ class MatchServiceTest extends TestCase
         $this->assertNull($viewData->matchResults[1]->ratingChange());
     }
 
-    private function buildService(): MatchService
+    public function testTheSameFormSentAgainLeadsToTheStoredMatchAndRatesNothing(): void
+    {
+        $stored = $this->buildMatch([3, 1]);
+        $repository = $this->createStub(MatchRepository::class);
+        $repository->method('findOneBy')->willReturn($stored);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->never())->method('persist');
+        $entityManager->expects($this->never())->method('flush');
+        $repeat = $this->buildMatch([3, 1]);
+        $repeat->submissionKey = str_repeat('ab', 16);
+
+        $entered = $this->buildService($repository, $entityManager)->enter($repeat);
+
+        $this->assertSame($stored, $entered);
+        $this->assertNull($repeat->results[0]->newRating);
+    }
+
+    public function testANewMatchIsRatedAndStored(): void
+    {
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->once())->method('persist');
+        $entityManager->expects($this->once())->method('flush');
+        $match = $this->buildMatch([3, 1]);
+        $match->submissionKey = str_repeat('ab', 16);
+
+        $entered = $this->buildService(entityManager: $entityManager)->enter($match);
+
+        $this->assertSame($match, $entered);
+        $this->assertNotNull($match->results[0]->newRating);
+    }
+
+    /**
+     * Looking for "the same user without a key" would find any of their
+     * older matches and swallow the new one.
+     */
+    public function testAMatchWithoutAKeyIsNeverTakenForARepeat(): void
+    {
+        $repository = $this->createMock(MatchRepository::class);
+        $repository->expects($this->never())->method('findOneBy');
+        $match = $this->buildMatch([3, 1]);
+
+        $entered = $this->buildService($repository)->enter($match);
+
+        $this->assertSame($match, $entered);
+    }
+
+    public function testTheSameFormSentAtTheSameMomentLeadsToTheMatchTheOtherRequestStored(): void
+    {
+        $other = $this->buildMatch([3, 1]);
+        $repository = $this->createStub(MatchRepository::class);
+        $repository->method('findOneBy')->willReturn(null, $other);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('flush')->willThrowException($this->duplicateEntry());
+        $match = $this->buildMatch([3, 1]);
+        $match->submissionKey = str_repeat('ab', 16);
+
+        $this->assertSame($other, $this->buildService($repository, $entityManager)->enter($match));
+    }
+
+    /**
+     * The database refused a duplicate, but not of this form: no match has
+     * its key. That is a failure of the website and must show.
+     */
+    public function testAnotherDuplicateInTheDatabaseIsNotTakenForARepeat(): void
+    {
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('flush')->willThrowException($this->duplicateEntry());
+        $match = $this->buildMatch([3, 1]);
+        $match->submissionKey = str_repeat('ab', 16);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->buildService(entityManager: $entityManager)->enter($match);
+    }
+
+    private function duplicateEntry(): UniqueConstraintViolationException
+    {
+        return new UniqueConstraintViolationException(
+            new class ('Duplicate entry') extends Exception implements DriverException {
+                public function getSQLState(): ?string
+                {
+                    return '23000';
+                }
+            },
+            null,
+        );
+    }
+
+    private function buildService(?MatchRepository $repository = null, ?EntityManagerInterface $entityManager = null): MatchService
     {
         return new MatchService(
             new MatchRanking(),
-            $this->createStub(MatchRepository::class),
+            $repository ?? $this->createStub(MatchRepository::class),
             new ListPaginator(),
+            new MatchRatingService(
+                new EloCalculator(new EloParameters()),
+                $this->createStub(MatchRepository::class),
+                $this->createStub(MatchResultRepository::class),
+                $this->createStub(MatchParticipationRepository::class),
+            ),
+            $entityManager ?? $this->createStub(EntityManagerInterface::class),
         );
     }
 

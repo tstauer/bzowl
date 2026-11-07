@@ -22,11 +22,18 @@ final class MessageEditType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => MessageEntity::class,
+            // For forms that send a new message, so the same form sent twice delivers it once.
+            'with_submission_key' => false,
         ]);
+        $resolver->setAllowedTypes('with_submission_key', 'bool');
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        if ($options['with_submission_key']) {
+            SubmissionKeyType::addTo($builder);
+        }
+
         // One "To" field for players and teams. The message keeps them apart
         // (addressedUsers, addressedTeams), so the field is not mapped
         // directly: the listeners below copy between the two.
