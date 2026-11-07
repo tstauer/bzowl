@@ -3,8 +3,9 @@
 // A notice in the page flow: icon, title, text, and maybe buttons
 // (design/daylight: Alerts). Plain and variable-based so every theme works;
 // a theme sets --alert-info-bg/-border and --alert-success-bg/-border.
+// Only these notices: the error pages keep their plain "alert" boxes.
 
-.alert {
+.alert:is(.alert--info, .alert--success) {
     display: flex;
     gap: var(--space-3);
     align-items: flex-start;
