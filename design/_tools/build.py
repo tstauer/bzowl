@@ -14,6 +14,7 @@ from __future__ import annotations
 import html
 import json
 import re
+from urllib.parse import urlsplit
 import shutil
 import sys
 from datetime import datetime, timedelta
@@ -2685,26 +2686,50 @@ def page_messages_all_read(s):
     return page_messages(s, filename='messages-all-read.html', inbox=read)
 
 
-# The website's own address: links to it open here (the user, 2026-11-07).
+# The website's own host: links to it open here (the user, 2026-11-07).
 SITE = 'https://owl-league.example'
-_WEB_ADDRESS = re.compile(r'https?://[^\s<>"]+')
+_SITE_HOST = 'owl-league.example'
+# Typographic quotes, angle brackets and direction marks end an address as a space does.
+_WEB_ADDRESS = re.compile(r'https?://[^\s<>"\u201c\u201d\u2018\u2019\u00ab\u00bb\u200e\u200f\u202a-\u202e\u2066-\u2069]+')
+_TRAILING = '.,;:!?\'\u2026'
+
+
+def _address_end(url: str) -> str:
+    """Punctuation right after an address is not part of it; a closing
+    bracket is, when the address opened it (as GitHub's extended autolinks:
+    https://github.github.com/gfm/#extended-autolink-path-validation)."""
+    while url:
+        last = url[-1]
+        if last in _TRAILING or (last == ')' and url.count(')') > url.count('(')) \
+                or (last == ']' and url.count(']') > url.count('[')):
+            url = url[:-1]
+        else:
+            break
+    return url
+
+
+def _is_this_site(url: str) -> bool:
+    """This website by its host, with http or https and with or without
+    "www."; the address itself stays as written."""
+    host = (urlsplit(url).hostname or '').lower()
+    return host.removeprefix('www.') == _SITE_HOST
 
 
 def user_text(text: str) -> str:
     """Text a person wrote, escaped, with its web addresses as links (the
     user, 2026-11-07). An address of this website opens here; one of another
     site carries the external symbol, says so to screen readers, and opens a
-    new tab. Only http(s): no javascript:, mailto: or bare www. A full stop,
-    comma or bracket right after an address is not part of it."""
+    new tab. Only http(s): no javascript:, mailto: or bare www. The symbol
+    sticks to the address's last character, so it never starts a line."""
     out, last = [], 0
     for match in _WEB_ADDRESS.finditer(text):
-        url = match.group(0).rstrip('.,;:!?)\'')
+        url = _address_end(match.group(0))
         out.append(e(text[last:match.start()]))
-        if url == SITE or url.startswith(SITE + '/'):
+        if _is_this_site(url):
             out.append(f'<a href="{e(url)}">{e(url)}</a>')
         else:
-            out.append(f'<a href="{e(url)}" target="_blank" rel="noopener noreferrer">{e(url)}'
-                       f'{icon("external-link", "link__ext")}'
+            out.append(f'<a href="{e(url)}" target="_blank" rel="noopener noreferrer">{e(url[:-1])}'
+                       f'<span class="nobr">{e(url[-1])}{icon("external-link", "link__ext")}</span>'
                        '<span class="visually-hidden"> (external, opens in a new tab)</span></a>')
         last = match.start() + len(url)
     out.append(e(text[last:]))

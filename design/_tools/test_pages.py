@@ -1031,6 +1031,40 @@ class MessageLinksTest(unittest.TestCase):
         # The address ends before the markup and the full stop.
         self.assertEqual(node.find('a').attrs['href'], 'https://forums.bzflag.org/a?x=1&y=2')
 
+    def test_where_an_address_ends(self):
+        # A closing bracket belongs to the address only when the address opened it (the reviews, 2026-11-07).
+        for text, href in (
+                ('see https://en.wikipedia.org/wiki/Capture_(game).', 'https://en.wikipedia.org/wiki/Capture_(game)'),
+                ('(see https://forums.bzflag.org/x)', 'https://forums.bzflag.org/x'),
+                ('[https://forums.bzflag.org/x]', 'https://forums.bzflag.org/x'),
+                ('“https://forums.bzflag.org/x”', 'https://forums.bzflag.org/x'),
+                ('https://forums.bzflag.org/x…', 'https://forums.bzflag.org/x'),
+                ("'https://forums.bzflag.org/x'!", 'https://forums.bzflag.org/x')):
+            with self.subTest(text=text):
+                self.assertEqual(parse(build.user_text(text)).find('a').attrs['href'], href)
+
+    def test_this_site_also_with_http_or_www(self):
+        for url in ('http://owl-league.example/teams/12/show', 'https://www.owl-league.example/teams/12/show',
+                    'https://OWL-LEAGUE.example/'):
+            with self.subTest(url=url):
+                link = parse(build.user_text(url)).find('a')
+                self.assertEqual(link.attrs['href'], url)
+                self.assertIsNone(link.attrs.get('target'))
+        # A host that only starts like this site's is another site.
+        self.assertEqual(parse(build.user_text('https://owl-league.example.evil.test/')).find('a').attrs.get('target'), '_blank')
+
+    def test_the_symbol_never_starts_a_line(self):
+        # It sticks to the last character of the address (the frontend review, 2026-11-07).
+        link = parse(build.user_text('https://forums.bzflag.org/viewtopic.php?t=4521')).find('a')
+        tail = link.find(cls='nobr')
+        self.assertEqual(tail.text(), '1')
+        self.assertIsNotNone(tail.find('svg'))
+
+    def test_direction_marks_end_an_address(self):
+        # They could make the shown address read differently from the real one (the Symfony review, 2026-11-07).
+        self.assertEqual(parse(build.user_text('https://forums.bzflag.org/x\u202egnp.exe')).find('a').attrs['href'],
+                         'https://forums.bzflag.org/x')
+
     def test_only_web_addresses(self):
         for text in ('javascript:alert(1)', 'mailto:a@b.example', 'www.example.org'):
             with self.subTest(text=text):
