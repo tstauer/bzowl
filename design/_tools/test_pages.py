@@ -3442,7 +3442,7 @@ def spoken(node: Node) -> str:
 
 class AccountMenuTest(unittest.TestCase):
     """The avatar opens the account menu on every width: who is signed in,
-    the own profile, the own team, and Log out. It replaces the footer's
+    the own profile, the own team, the team invitations, and Log out. It replaces the footer's
     "Signed in as player · Log out" (the user, 2026-11-06)."""
 
     def header(self, name: str = 'home') -> Node:
@@ -3485,13 +3485,21 @@ class AccountMenuTest(unittest.TestCase):
 
     def test_profile_team_and_log_out(self):
         self.assertEqual(self.entries('home'), [('My profile', 'player-self.html'),
-                                                ('My team, Treutel-Olson', 'team.html'), ('Log out', '#logout')])
+                                                ('My team, Treutel-Olson', 'team.html'),
+                                                ('Team invitations', 'invitations.html'), ('Log out', '#logout')])
 
     def test_another_team_links_its_page(self):
         self.assertIn(('My team, Leffler-Stark', '#team'), self.entries('player'))
 
+    def test_team_invitations_always_show(self):
+        # A fixed entry, also with no invitation open (the user, 2026-11-06).
+        for name in self.signed_in_pages():
+            with self.subTest(page=name):
+                self.assertIn(('Team invitations', 'invitations.html'), self.entries(name))
+
     def test_without_a_team_no_team_entry(self):
-        self.assertEqual(self.entries('player-admin'), [('My profile', '#profile'), ('Log out', '#logout')])
+        self.assertEqual(self.entries('player-admin'), [('My profile', '#profile'), ('Team invitations', 'invitations.html'),
+                                                        ('Log out', '#logout')])
 
     def test_every_signed_in_page_has_one_log_out(self):
         for name in self.signed_in_pages():

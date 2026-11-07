@@ -66,6 +66,7 @@ for (const [label, context] of [['phone', phone], ['desktop', desktop]]) {
         const { ctx, page } = await open(context);
         await page.click('.account__user');
         assert.equal(await isOpen(page), true);
+        await page.getByRole('link', { name: 'Team invitations' }).waitFor();
         await page.getByRole('link', { name: 'Log out' }).waitFor();
         await page.keyboard.press('Escape');
         assert.equal(await isOpen(page), false);

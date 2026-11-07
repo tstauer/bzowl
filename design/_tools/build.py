@@ -178,8 +178,8 @@ def unread_count(inbox: list | None = None) -> int:
 
 
 def account_menu(persona: str, is_open: bool = False) -> str:
-    """The avatar opens who is signed in, the own profile, the own team and
-    Log out, on every width (the user, 2026-11-06). A disclosure with a list
+    """The avatar opens who is signed in, the own profile, the own team, the
+    team invitations and Log out, on every width (the user, 2026-11-06). A disclosure with a list
     of links, not role="menu": nothing here needs arrow keys."""
     team = next((t for n, t, *_ in d.PLAYERS if n == persona), None)
     profile = 'player-self.html' if persona == d.PLAYER_PAGE['name'] else '#profile'
@@ -194,7 +194,9 @@ def account_menu(persona: str, is_open: bool = False) -> str:
         f'{avatar(persona)}<span class="account__name">{e(persona)}</span>{icon("chevron-down", "account__chevron")}</button>'
         f'<div class="account-menu" id="account-menu"{"" if is_open else " hidden"}>'
         f'<p class="account-menu__signed">Signed in as {e(persona)}</p>'
-        f'<ul><li><a href="{profile}">My profile</a></li>{team_row}<li><a href="#logout">Log out</a></li></ul></div>'
+        # Team invitations: a fixed entry, also with none open (the user, 2026-11-06).
+        f'<ul><li><a href="{profile}">My profile</a></li>{team_row}'
+        f'<li><a href="invitations.html">Team invitations</a></li><li><a href="#logout">Log out</a></li></ul></div>'
     )
 
 
