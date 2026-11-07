@@ -4614,7 +4614,8 @@ class InvitationAcceptTest(unittest.TestCase):
         lines = [li.text() for li in self.page().find('ul', 'confirm__list').find_all('li')]
         self.assertEqual(lines, [
             'You become a member of Treutel-Olson; your name appears in its roster.',
-            'Your invitation from Leffler-Stark stays open; to accept it later, you leave Treutel-Olson first.',
+            # Two sentences, the second an instruction (the designer; the user, 2026-11-07).
+            'Your invitation from Leffler-Stark stays open. To accept it later, leave Treutel-Olson first.',
             'You can leave the team at any time.',
         ])
         self.assertEqual(links(self.page().find('ul', 'confirm__list')),

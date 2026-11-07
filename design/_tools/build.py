@@ -3207,7 +3207,7 @@ def page_team_invitation_accept(s):
     return invitation_confirm(s, filename='team-invitation-accept.html', crumb='Accept invitation',
                               title=f'Join {team_name(team)}?', button=f'Join {e(team)}', lines=[
         f'You become a member of {team_link(team)}; your name appears in its roster.',
-        f'Your invitation from {team_link(other)} stays open; to accept it later, you leave {team_name(team)} first.',
+        f'Your invitation from {team_link(other)} stays open. To accept it later, leave {team_name(team)} first.',
         'You can leave the team at any time.'])
 
 
