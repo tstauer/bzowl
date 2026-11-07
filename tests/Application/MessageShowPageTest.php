@@ -119,6 +119,37 @@ final class MessageShowPageTest extends WebTestCase
     }
 
     /**
+     * Web addresses in the text are links (the user, 2026-11-07): this
+     * website's opens here, another site's says so and opens a new tab.
+     */
+    public function testAddressesInTheTextAreLinks(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $own = $_SERVER['DEFAULT_URI'] . '/teams/7/show#invitation';
+        $message = $this->persistMessageWithFolderCopy($this->fixtureUser('player2'), $player, $player, MessageFolderEnum::INBOX,
+            content: "Open {$own}.\nMap: https://forums.bzflag.org/viewtopic.php?t=4521 <b>bold</b>");
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
+
+        $body = $crawler->filter('.message-view__body');
+        $links = $body->filter('a');
+        self::assertCount(2, $links);
+        self::assertSame($own, $links->eq(0)->attr('href'));
+        self::assertSame($own, $links->eq(0)->text());
+        self::assertNull($links->eq(0)->attr('target'));
+        $external = $links->eq(1);
+        self::assertSame('https://forums.bzflag.org/viewtopic.php?t=4521', $external->attr('href'));
+        self::assertSame('_blank', $external->attr('target'));
+        self::assertSame('noopener noreferrer', $external->attr('rel'));
+        self::assertCount(1, $external->filter('svg.link__ext'));
+        self::assertSame(' (external, opens in a new tab)', $external->filter('.visually-hidden')->text(normalizeWhitespace: false));
+        // Written markup stays text; the line break and the full stop stay as written.
+        self::assertStringContainsString('&lt;b&gt;bold&lt;/b&gt;', $body->html());
+        self::assertSame("Open {$own}.\nMap: https://forums.bzflag.org/viewtopic.php?t=4521 (external, opens in a new tab) <b>bold</b>", $body->text(normalizeWhitespace: false));
+    }
+
+    /**
      * Deterministic login through the test-only route (TestLoginAuthenticator):
      * unknown personas fail visibly instead of being created implicitly.
      */
@@ -148,11 +179,12 @@ final class MessageShowPageTest extends WebTestCase
         UserEntity $copyOwner,
         MessageFolderEnum $folder,
         MessageStatusEnum $status = MessageStatusEnum::READ,
+        string $content = 'Body of the message under test.',
     ): MessageEntity {
         $message = new MessageEntity();
         $message->sender = $sender;
         $message->subject = 'Back link page test';
-        $message->content = 'Body of the message under test.';
+        $message->content = $content;
         $message->addressedUsers->add($addressedUser);
 
         $copy = new MessageRecipientEntity();

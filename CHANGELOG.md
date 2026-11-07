@@ -15,6 +15,10 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Web addresses in a private message are links. One to this site opens in the same tab;
+  one to another site carries the external symbol, tells screen readers that it opens a new
+  tab, and does. A long address wraps instead of widening the page. Folder snippets and the
+  quoted original in a reply stay plain text.
 - Sorting the team page's match list shows at once: at a tap on No. or Played, the heading
   takes the arrow, the line above the table names the new order, and a small spinner sits
   beside the arrow (none with reduced motion); the rows stay until the sorted list
@@ -441,6 +445,9 @@ read-only under `web/` during the transition.
   ratings are derived from match history).
 
 ### Security
+- Links in private messages (late match reports, invitations) are built from `DEFAULT_URI`,
+  never from the request's `Host` header, which a client can forge. The install guide
+  now sets `SYMFONY_TRUSTED_HOSTS`, so production refuses any other host.
 - The buttons that accept, decline, and revoke a team invitation, and "Invite to Team",
   now check that the post comes from this site, like every other form. Before, the
   token they sent was never checked; only the browser's rule for the session cookie

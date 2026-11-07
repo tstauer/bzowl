@@ -128,6 +128,15 @@ original message folded above the form.
 folder that copy was in (`app_message_folder`). The show page only links to it when the
 viewer is granted `MESSAGE_DELETE` on the message.
 
+The show page turns web addresses in the text into links
+(`templates/components/user_text.html.twig`, `WebAddressSplitter`): an `http` or `https`
+address on exactly the host and port of `DEFAULT_URI` opens in the same tab; any other
+host, `www.` included, gets the external symbol, " (external, opens in a new tab)" for
+screen readers, `target="_blank"` and `rel="noopener noreferrer"`. Trailing punctuation
+and an unbalanced closing bracket stay outside the link. Everything else stays escaped
+text; folder snippets and the quoted original in a reply stay plain
+(rule "Addresses in written text are links" in `docs/design/daylight.md`).
+
 ## Voter rules
 
 ### MessageVoter (`src/Security/MessageVoter.php`)

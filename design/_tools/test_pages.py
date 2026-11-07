@@ -1001,6 +1001,100 @@ class MessageBreadcrumbTest(unittest.TestCase):
                 self.assertEqual(trail.find_all('li')[-1].find('span').attrs.get('aria-current'), 'page')
 
 
+class MessageLinksTest(unittest.TestCase):
+    """Web addresses in a message people wrote are links (the user,
+    2026-11-07). One to this website opens here; one to another site says
+    so with a symbol and opens in a new tab. The text stays as written."""
+
+    def body(self, name: str) -> Node:
+        return load(name).find('article', 'message').find(cls='message__body')
+
+    def test_an_address_of_this_site_opens_here(self):
+        [link] = self.body('message-invitation').find_all('a')
+        self.assertEqual(link.text(), 'https://owl-league.example/teams/12/show#invitation')
+        self.assertEqual(link.attrs['href'], 'https://owl-league.example/teams/12/show#invitation')
+        self.assertIsNone(link.attrs.get('target'))
+        self.assertIsNone(link.find('svg'))
+
+    def test_an_address_of_another_site_says_so_and_opens_a_new_tab(self):
+        [link] = self.body('message').find_all('a')
+        self.assertEqual(link.attrs['href'], 'https://forums.bzflag.org/viewtopic.php?t=4521')
+        self.assertEqual(link.attrs.get('target'), '_blank')
+        self.assertEqual(link.attrs.get('rel'), 'noopener noreferrer')
+        self.assertIn('link__ext', link.find('svg').classes)
+        self.assertEqual(link.find(cls='visually-hidden').text(), '(external, opens in a new tab)')
+
+    def test_written_markup_stays_text(self):
+        html = build.user_text('see <b>https://forums.bzflag.org/a?x=1&y=2</b>.')
+        self.assertIn('&lt;b&gt;', html)
+        node = parse(html)
+        # The address ends before the markup and the full stop.
+        self.assertEqual(node.find('a').attrs['href'], 'https://forums.bzflag.org/a?x=1&y=2')
+
+    def test_where_an_address_ends(self):
+        # A closing bracket belongs to the address only when the address opened it (the reviews, 2026-11-07).
+        for text, href in (
+                ('see https://en.wikipedia.org/wiki/Capture_(game).', 'https://en.wikipedia.org/wiki/Capture_(game)'),
+                ('(see https://forums.bzflag.org/x)', 'https://forums.bzflag.org/x'),
+                ('[https://forums.bzflag.org/x]', 'https://forums.bzflag.org/x'),
+                ('“https://forums.bzflag.org/x”', 'https://forums.bzflag.org/x'),
+                ('https://forums.bzflag.org/x…', 'https://forums.bzflag.org/x'),
+                ("'https://forums.bzflag.org/x'!", 'https://forums.bzflag.org/x')):
+            with self.subTest(text=text):
+                self.assertEqual(parse(build.user_text(text)).find('a').attrs['href'], href)
+
+    def test_this_site_by_its_exact_host(self):
+        # http too: behind a proxy the app may write its own addresses so (the Symfony review, 2026-11-07).
+        for url in ('http://owl-league.example/teams/12/show', 'https://OWL-LEAGUE.example/'):
+            with self.subTest(url=url):
+                link = parse(build.user_text(url)).find('a')
+                self.assertEqual(link.attrs['href'], url)
+                self.assertIsNone(link.attrs.get('target'))
+        # Exactly the host: "www." is another host (the user, 2026-11-07), as is one that only starts alike.
+        self.assertEqual(parse(build.user_text('https://www.owl-league.example/')).find('a').attrs.get('target'), '_blank')
+        self.assertEqual(parse(build.user_text('https://owl-league.example.evil.test/')).find('a').attrs.get('target'), '_blank')
+
+    def test_the_symbol_never_starts_a_line(self):
+        # It sticks to the last character of the address (the frontend review, 2026-11-07).
+        link = parse(build.user_text('https://forums.bzflag.org/viewtopic.php?t=4521')).find('a')
+        tail = link.find(cls='nobr')
+        self.assertEqual(tail.text(), '1')
+        self.assertIsNotNone(tail.find('svg'))
+
+    def test_direction_marks_end_an_address(self):
+        # They could make the shown address read differently from the real one (the Symfony review, 2026-11-07).
+        self.assertEqual(parse(build.user_text('https://forums.bzflag.org/x\u202egnp.exe')).find('a').attrs['href'],
+                         'https://forums.bzflag.org/x')
+
+    def test_only_web_addresses(self):
+        for text in ('javascript:alert(1)', 'mailto:a@b.example', 'www.example.org'):
+            with self.subTest(text=text):
+                self.assertIsNone(parse(build.user_text(text)).find('a'))
+
+    def test_a_long_address_wraps(self):
+        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+        self.assertIn('.message__body a { overflow-wrap: anywhere; }', css)
+        # The symbol stays in the line, after the address (block by default in base.css).
+        self.assertIn('.link__ext { display: inline-block;', css)
+
+    def test_the_specimen_lists_the_invitation(self):
+        self.assertIn('href="pages/message-invitation.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class ForumLinkTest(unittest.TestCase):
+    """The forum is another site: its menu entry says so and opens a new tab,
+    as an address in a message does (the user, 2026-11-07). Daylight has no
+    such menu yet; the More panel of the priority navigation holds it."""
+
+    def test_the_forum_entry_is_external(self):
+        [link] = [a for a in parse(build.more_panel('player')).find_all('a') if a.text().startswith('BZFlag forum')]
+        self.assertEqual(link.attrs['href'], 'https://forums.bzflag.org/')
+        self.assertEqual(link.attrs.get('target'), '_blank')
+        self.assertEqual(link.attrs.get('rel'), 'noopener noreferrer')
+        self.assertIsNotNone(link.find('svg'))
+        self.assertEqual(link.find(cls='visually-hidden').text(), '(external, opens in a new tab)')
+
+
 class MessageInvitationEndedTest(unittest.TestCase):
     """The league's message when an invitation ends, here because blinkfast
     declined it (message-invitation-ended), as Løkke gets it: no person as

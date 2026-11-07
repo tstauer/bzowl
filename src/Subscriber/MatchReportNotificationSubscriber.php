@@ -15,9 +15,9 @@ use App\Event\MatchReportRejectedEvent;
 use App\Repository\TeamRepository;
 use App\Service\MatchApiRules;
 use App\Service\MessageService;
+use App\Service\SiteUrlGenerator;
 use DateTimeImmutable;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Tells the teams of a match when a game server reported it long after it was
@@ -29,7 +29,7 @@ final readonly class MatchReportNotificationSubscriber
         private MessageService $messageService,
         private TeamRepository $teamRepository,
         private MatchApiRules $rules,
-        private UrlGeneratorInterface $urlGenerator,
+        private SiteUrlGenerator $siteUrls,
     ) {
     }
 
@@ -60,7 +60,8 @@ final readonly class MatchReportNotificationSubscriber
                 $this->whatWasReported((string) $event->receipt->server?->name, $endedAt, $event->receipt->receivedAt),
                 $this->theMatch($sides, $match->type, $match->timestamp),
                 'A report normally arrives right after the match. Please check the result. If the match was not played like this, tell a league admin.',
-                $this->urlGenerator->generate('app_match_show', ['id' => $match->id], UrlGeneratorInterface::ABSOLUTE_URL),
+                // From DEFAULT_URI: the report's request carries a Host header a client chose.
+                $this->siteUrls->generate('app_match_show', ['id' => $match->id]),
             ],
         );
     }

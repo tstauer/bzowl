@@ -76,7 +76,17 @@ DATABASE_URL="mysql://root:<password>@mysql:3306/bzowl?serverVersion=8.0&charset
 MAILER_DSN=smtp://user:pass@smtp.example.com:587
 MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0
 DEFAULT_URI=https://league.example.com
+SYMFONY_TRUSTED_HOSTS='^league\.example\.com$'
 ```
+
+`DEFAULT_URI` is the canonical public address: links in private messages and
+e-mail are built from it (`src/Service/SiteUrlGenerator.php`).
+`SYMFONY_TRUSTED_HOSTS` makes Symfony refuse any other `Host` header with a 400,
+so a forged host cannot reach absolute links or cached pages. Write it by hand
+to match `DEFAULT_URI`: each entry is an anchored regular expression, with the
+dots escaped (`league.example.com` unescaped would also match
+`league-example.com`); several hosts are separated by commas. Leave it unset in
+development, the tests and the e2e stack, which use `localhost` and `nginx`.
 
 > **Never commit `.env.local`** or any file containing secrets. See
 > [`docs/CONSTRAINTS.md`](../CONSTRAINTS.md) for the project rules.
@@ -168,6 +178,11 @@ Symfony only reads these headers from trusted proxies. Set
 proxy reaches the container over a private network). Without it, the BZBB login
 sees the proxy's IP instead of the player's and cannot bind the login token to
 the player's IP.
+
+Behind a trusted proxy, `SYMFONY_TRUSTED_HOSTS` is checked against
+`X-Forwarded-Host`, so the proxy must send the public name there. Have the proxy
+answer other names itself (a 301 to the main host, or close the connection)
+rather than pass them on, and let health checks send the real `Host`.
 
 ## Verifying the install
 
