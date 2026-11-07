@@ -4,23 +4,38 @@ declare(strict_types=1);
 
 namespace App\Form\Extension;
 
+use App\Form\Type\SubmissionKeyType;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\Security\Csrf\CsrfToken;
 
 /**
- * Daylight's "Errors at the field", the parts the form theme cannot reach
- * (templates/form/form_theme.html.twig does the rest):
+ * Daylight's "Errors at the field" and "Refused as a whole", the parts the
+ * form theme cannot reach (templates/form/form_theme.html.twig does the rest):
  *
  * - The controls inside a group with an error carry the invalid mark
  *   themselves, e.g. each radio button of "Type": screen readers seldom say
  *   "invalid" for a group.
- * - After a refused save the first field with an error gets the focus, so a
- *   screen reader says at once that saving failed and why.
+ * - A form refused as a whole (its one-time key or the check that it comes
+ *   from this website) says so in one text in the summary on top.
+ * - After a refused save exactly one element has the focus, so a screen
+ *   reader says at once that saving failed and why: the first field with an
+ *   error, or else the summary on top.
  */
 final class FieldErrorAttributesExtension extends AbstractTypeExtension
 {
+    /**
+     * What the user reads when the website refused the whole form. Both
+     * checks mean the same to them, and the form sent back works on the next
+     * send. The CSRF check's own sentence is translated into this text in
+     * translations/validators+intl-icu.en.json.
+     */
+    public const string REFUSED = 'Nothing was saved: this form had expired. Everything you entered is still here, so send the form again.';
+
     public static function getExtendedTypes(): iterable
     {
         return [FormType::class];
@@ -39,10 +54,40 @@ final class FieldErrorAttributesExtension extends AbstractTypeExtension
 
         if ($view->parent === null && $form->isSubmitted() && !$form->isValid()) {
             $first = self::firstInvalidControl($view);
+            $view->vars['errors'] = self::summaryErrors($form, $view->vars['errors'], $first !== null);
             if ($first !== null) {
                 $first->vars['attr']['autofocus'] = 'autofocus';
+            } elseif (\count($view->vars['errors']) > 0) {
+                $view->vars['summary_has_focus'] = true;
             }
         }
+    }
+
+    /**
+     * The errors of the whole form, each message once. With a field error the
+     * refusal is left out: the field says what to fix, and the next send works.
+     *
+     * @param FormErrorIterator<FormError> $errors
+     *
+     * @return FormErrorIterator<FormError>
+     */
+    private static function summaryErrors(FormInterface $form, FormErrorIterator $errors, bool $fieldHasError): FormErrorIterator
+    {
+        $kept = [];
+        foreach ($errors as $error) {
+            if ($fieldHasError && self::isRefusal($error)) {
+                continue;
+            }
+            $kept[$error->getMessage()] ??= $error;
+        }
+
+        return new FormErrorIterator($form, array_values($kept));
+    }
+
+    private static function isRefusal(FormError $error): bool
+    {
+        return $error->getCause() instanceof CsrfToken
+            || $error->getOrigin()?->getConfig()->getType()->getInnerType() instanceof SubmissionKeyType;
     }
 
     /** A field made of several controls with a label of its own: the theme draws it as a fieldset. */

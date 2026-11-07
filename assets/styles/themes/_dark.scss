@@ -82,6 +82,10 @@
     // The error text's red frames a field with an error too: 4.98:1 on the
     // card, where the fallback red reached only 2.85:1 (3:1 is the minimum).
     --input-error-border-color: #f87171;
+    // The summary of a refused form: the tint is only 1.12:1 against the page,
+    // so the red border (6.0:1) draws its edge; the title is 5.4:1 on the tint.
+    --alert-error-bg: #3b1f22;
+    --alert-error-border: #f87171;
 
     // Navigation
     --nav-border-color: #374151;

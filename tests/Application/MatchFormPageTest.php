@@ -33,6 +33,8 @@ use Symfony\Component\DomCrawler\Form;
  */
 final class MatchFormPageTest extends WebTestCase
 {
+    use RefusedAsAWholeAssertions;
+
     private const string MESSAGE = 'Choose a team other than team 1.';
 
     private KernelBrowser $client;
@@ -217,6 +219,139 @@ final class MatchFormPageTest extends WebTestCase
 
         self::assertSame($before + 1, $matches->count([]));
         self::assertResponseRedirects(sprintf('/matches/%d/show', $this->newestMatch()->id));
+    }
+
+    /**
+     * A form refused as a whole, with no field to blame, says so at its top
+     * (Daylight "Refused as a whole"): nothing was saved, what was typed
+     * stays, send it again. The summary has the focus, so a screen reader
+     * reads it at once.
+     */
+    #[DataProvider('malformedKeys')]
+    public function testAMalformedKeySaysAtTheTopThatTheFormHadExpired(mixed $key): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $this->logInAs('referee1');
+        $values = $this->newMatchForm($first, $second)->getPhpValues();
+        if ($key === null) {
+            unset($values['match_edit']['submissionKey']);
+        } else {
+            $values['match_edit']['submissionKey'] = $key;
+        }
+
+        $crawler = $this->client->request('POST', '/matches/create', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'match_edit');
+    }
+
+    /** The check that the form comes from this website says the same, in the same place. */
+    public function testARefusedOriginCheckSaysTheSameAtTheTop(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $matches = static::getContainer()->get(MatchRepository::class);
+        $before = $matches->count([]);
+        $this->logInAs('referee1');
+        $form = $this->newMatchForm($first, $second);
+
+        // A wrong Origin alone passes: the browser also sends the Referer of the page.
+        $crawler = $this->client->submit($form, [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'match_edit');
+        self::assertSame($before, $matches->count([]));
+    }
+
+    /** Both refusals at once are one problem, said once. */
+    public function testAMalformedKeyAndARefusedOriginCheckSayItOnce(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $this->logInAs('referee1');
+        $values = $this->newMatchForm($first, $second)->getPhpValues();
+        $values['match_edit']['submissionKey'] = 'zz';
+
+        $crawler = $this->client->request('POST', '/matches/create', $values, [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'match_edit');
+    }
+
+    /**
+     * With a field to fix as well, only the field says so and has the focus:
+     * the form sent back works once the field is fixed.
+     */
+    public function testAMalformedKeyWithAFieldErrorShowsOnlyTheFieldError(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $matches = static::getContainer()->get(MatchRepository::class);
+        $before = $matches->count([]);
+        $this->logInAs('referee1');
+        $values = $this->newMatchForm($first, $first)->getPhpValues();
+        $values['match_edit']['submissionKey'] = 'zz';
+
+        $crawler = $this->client->request('POST', '/matches/create', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(0, $crawler->filter('.alert--error'));
+        self::assertStringNotContainsString(self::REFUSED, $crawler->text());
+        self::assertSame([self::MESSAGE], $this->errorsOfRow($crawler, 1));
+        self::assertSame(['match_edit_results_1_team'], $crawler->filter('[autofocus]')->each(
+            static fn(Crawler $control): string => (string) $control->attr('id'),
+        ));
+
+        $fixed = $crawler->selectButton('Create Match')->form();
+        $fixed['match_edit[results][1][team]']->select((string) $second->id);
+        $this->client->submit($fixed);
+
+        self::assertSame($before + 1, $matches->count([]));
+    }
+
+    /** The same for the origin check: the field error alone. */
+    public function testARefusedOriginCheckWithAFieldErrorShowsOnlyTheFieldError(): void
+    {
+        [$first] = $this->twoTeams();
+        $this->logInAs('referee1');
+
+        $crawler = $this->client->submit($this->newMatchForm($first, $first), [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(0, $crawler->filter('.alert--error'));
+        self::assertSame([self::MESSAGE], $this->errorsOfRow($crawler, 1));
+        self::assertSame(['match_edit_results_1_team'], $crawler->filter('[autofocus]')->each(
+            static fn(Crawler $control): string => (string) $control->attr('id'),
+        ));
+    }
+
+    /** Editing a match prints the summary at its top too. */
+    public function testARefusedOriginCheckOnTheEditFormSaysSoAtTheTop(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $match = $this->persistMatch($first, $second);
+        $this->logInAs('referee1');
+        $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->filter('form[name="match_edit"]')->form();
+
+        $crawler = $this->client->submit($form, [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'match_edit');
+    }
+
+    /**
+     * A confirmation page has nothing to type; only the origin check can
+     * refuse it, and it says so with the same text (the user chose one text).
+     */
+    public function testARefusedOriginCheckOnTheDeletePageSaysSoAtTheTop(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $match = $this->persistMatch($first, $second);
+        $this->logInAs('admin1');
+        $form = $this->client->request('GET', sprintf('/matches/%d/delete', $match->id))->filter('form[name="match_delete"]')->form();
+
+        $crawler = $this->client->submit($form, [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'match_delete');
+        self::assertNotNull(static::getContainer()->get(MatchRepository::class)->find($match->id));
     }
 
     /** @return iterable<string, array{mixed}> */

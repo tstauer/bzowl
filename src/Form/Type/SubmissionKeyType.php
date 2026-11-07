@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Type;
 
+use App\Form\Extension\FieldErrorAttributesExtension;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -80,8 +81,14 @@ final class SubmissionKeyType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         // A malformed key refuses the form instead of ending on an error page.
+        // Every way it can be wrong means the same to the user (Daylight
+        // "Refused as a whole"); the error goes to the summary on top.
         $resolver->setDefaults([
-            'constraints' => [new NotBlank(), new Regex(self::PATTERN)],
+            'constraints' => [
+                new NotBlank(message: FieldErrorAttributesExtension::REFUSED),
+                new Regex(self::PATTERN, message: FieldErrorAttributesExtension::REFUSED),
+            ],
+            'invalid_message' => FieldErrorAttributesExtension::REFUSED,
         ]);
     }
 

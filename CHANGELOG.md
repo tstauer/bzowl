@@ -259,6 +259,16 @@ read-only under `web/` during the transition.
   the match is rated once. Each new form carries a one-time key for this. The same
   form changed after sending (for example restored with Back) is a new entry. A form
   opened before the change is refused once and goes through when sent again.
+- A form refused as a whole says why, at its top: "1 problem needs your attention",
+  then "Nothing was saved: this form had expired. Everything you entered is still
+  here, so send the form again." It covers a refused one-time key and a refused check
+  that the form comes from this website, on every form. Before, the match and message
+  forms came back without a word, the news form said "This value should not be blank.",
+  and the other forms showed "The CSRF token is invalid. Please try to resubmit the
+  form." in a bare list. The summary has the focus, so a screen reader reads it at once;
+  when a field has an error too, only the field errors show, and the field keeps the
+  focus. The summary is red-tinted in Daylight and Dark and framed in the error red in
+  the other themes.
 - Form errors reach screen reader users: a field with an error is marked invalid and
   tied to its error, then its help text, so both are read with the field; the error
   stands right below the field, framed in red (in Dark in the lighter error red, which

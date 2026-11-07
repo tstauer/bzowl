@@ -114,8 +114,21 @@
     {%- endif -%}
 {%- endblock form_help -%}
 
+{#- The form's own errors are the summary on top (Daylight "Refused as a
+    whole"). It takes the focus when no field has an error; the alert sits on
+    its inner part, to keep it from being read twice. -#}
 {%- block form_errors -%}
-    {%- if errors|length > 0 -%}
+    {%- if errors|length > 0 and form is rootform -%}
+        <div class="alert alert--error" id="{{ id }}_errors" tabindex="-1"{% if summary_has_focus ?? false %} autofocus{% endif %}>
+            {{- ux_icon('lucide:circle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+            <div class="alert__body" role="alert">
+                <p class="alert__title">{{ 'common.label.problems'|trans({count: errors|length}) }}</p>
+                {%- for error in errors %}
+                    <p>{{ error.message }}</p>
+                {%- endfor -%}
+            </div>
+        </div>
+    {%- elseif errors|length > 0 -%}
         <ul>
             {%- for error in errors -%}
                 <li id="{{ id }}_error{{ loop.index }}" class="form-error">{{ error.message }}</li>

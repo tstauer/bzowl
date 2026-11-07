@@ -29,6 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class MessageCreatePageTest extends WebTestCase
 {
+    use RefusedAsAWholeAssertions;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -457,6 +459,42 @@ final class MessageCreatePageTest extends WebTestCase
         $this->client->request('POST', '/messages/create', $two);
 
         self::assertSame(2, $this->countMessages('Sent twice on purpose'));
+    }
+
+    /**
+     * A new message or a reply refused as a whole says so at its top
+     * (Daylight "Refused as a whole"), and keeps what was typed.
+     */
+    public function testAMalformedKeySaysAtTheTopThatNothingWasSent(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $this->logInAsFixturePersona('player1');
+        $values = $this->composedMessage('Refused at first', [sprintf('player:%d', $player2->id)]);
+        $values['message_edit']['submissionKey'] = 'zz';
+
+        $crawler = $this->client->request('POST', '/messages/create', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'message_edit');
+        self::assertSame('Refused at first', $crawler->filter('#message_edit_subject')->attr('value'));
+        self::assertSame(0, $this->countMessages('Refused at first'));
+    }
+
+    public function testAMalformedKeyOnAReplySaysAtTheTopThatNothingWasSent(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $original = $this->persistIncomingMessageFrom($this->fixturePersona('player2'), $player);
+        $this->logInAsFixturePersona('player1');
+        $url = sprintf('/messages/%d/reply', $original->id);
+        $values = $this->client->request('GET', $url)->filter('form.compose')->form()->getPhpValues();
+        $values['message_edit']['content'] = 'Typed before the refusal.';
+        unset($values['message_edit']['submissionKey']);
+
+        $crawler = $this->client->request('POST', $url, $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'message_edit');
+        self::assertSame('Typed before the refusal.', $crawler->filter('#message_edit_content')->text());
     }
 
     public function testSendingTheSameReplyTwiceDeliversItOnce(): void

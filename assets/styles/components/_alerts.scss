@@ -1,0 +1,50 @@
+// The summary on top of a refused form (docs/design/daylight.md, "Refused as a
+// whole"). Only the modifier is red: the error pages use "alert" for their own
+// boxes. Themes tint it with --alert-error-bg and --alert-error-border; without
+// them it is a card framed in the error red, which forced colours keep as a border.
+.alert--error {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    margin-block-end: var(--space-5);
+    padding: var(--space-4);
+    color: var(--color-on-surface);
+    background-color: var(--alert-error-bg, var(--color-surface));
+    border: 1px solid var(--alert-error-border, var(--error-text-color, #dc2626));
+    border-radius: var(--radius-md);
+
+    // It takes the focus after a refused send; the browser shows the ring
+    // after a keyboard send. The standard ring, with a fallback that exists
+    // in every theme.
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--focus-color, var(--primary-color, var(--color-primary)));
+        outline-offset: 2px;
+    }
+
+    .alert__icon {
+        flex: none;
+        inline-size: 1.25em;
+        block-size: 1.25em;
+        margin-block-start: 0.2em;
+        color: var(--error-text-color, #dc2626);
+    }
+
+    .alert__body {
+        display: grid;
+        gap: var(--space-1);
+        min-inline-size: 0;
+
+        > p {
+            margin: 0;
+        }
+    }
+
+    .alert__title {
+        font-weight: var(--font-bold);
+        color: var(--error-text-color, #dc2626);
+    }
+}

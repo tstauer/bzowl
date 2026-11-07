@@ -18,6 +18,8 @@ use Symfony\Component\DomCrawler\Form;
  */
 final class NewsAddPageTest extends WebTestCase
 {
+    use RefusedAsAWholeAssertions;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -125,6 +127,25 @@ final class NewsAddPageTest extends WebTestCase
             'SELECT submission_key FROM bzowl_news WHERE id = ?',
             [$news->id],
         ));
+    }
+
+    /**
+     * The whole-form error was Symfony's "This value should not be blank." in
+     * a list; now it is the summary on top, once (Daylight "Refused as a whole").
+     */
+    public function testAMalformedKeyIsExplainedOnceAtTheTop(): void
+    {
+        $this->logInAs('admin1');
+        $values = $this->newEntryForm('Refused at first')->getPhpValues();
+        unset($values['news_edit']['submissionKey']);
+
+        $crawler = $this->client->request('POST', '/news/add', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'news_edit');
+        self::assertCount(1, $crawler->filter('.alert--error'));
+        self::assertStringNotContainsString('This value should not be blank.', $crawler->text());
+        self::assertSame(0, $this->countEntries('Refused at first'));
     }
 
     /**
