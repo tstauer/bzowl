@@ -29,7 +29,7 @@
             <h1 class="card__title">{{ ('team.title.' ~ action ~ '_invitation')|trans({team: team}) }}</h1>
         </div>
         <div class="card__body">
-            <h2 class="card__subtitle">{{ 'team.title.what_happens'|trans }}</h2>
+            <h2 class="confirm__title">{{ 'team.title.what_happens'|trans }}</h2>
             {# |raw for the team links; the names are escaped first. #}
             {% set teamLink = '<a href="' ~ path('app_team_show', {id: invitation.team.id}) ~ '">' ~ team|e ~ '</a>' %}
             <ul class="confirm__list">

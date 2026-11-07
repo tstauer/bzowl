@@ -18,36 +18,38 @@
         <div class="card__body">
             {% if receivedInvitations is not empty %}
                 <p class="section-intro">{{ 'team.message.invitations_intro'|trans }}</p>
-                <table class="table invitations-table">
-                    <caption class="visually-hidden">{{ 'team.label.invitations_caption'|trans }}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ 'team.label.team'|trans }}</th>
-                            <th scope="col" class="col-wide">{{ 'team.label.invited_by'|trans }}</th>
-                            <th scope="col" class="col-wide">{{ 'common.label.sent'|trans }}</th>
-                            <th scope="col" class="col-wide">{{ 'common.label.expires'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for invitation in receivedInvitations %}
+                <div class="table-wrapper" data-controller="scroll-region">
+                    <table class="table invitations-table">
+                        <caption class="visually-hidden">{{ 'team.label.invitations_caption'|trans }}</caption>
+                        <thead>
                             <tr>
-                                <th scope="row">
-                                    <a href="{{ path('app_team_show', {id: invitation.team.id, _fragment: 'invitation'}) }}">{{ invitation.team.name }}</a>
-                                    {# Phones show the columns that do not fit as a second line. #}
-                                    <span class="row-meta">
-                                        {{- 'team.label.invited_by_name'|trans({name: invitation.inviter.username}) }} ·
-                                        <span class="nobr">{{ 'team.label.expires_on'|trans({date: time_tag(invitation.expiresAt, 'short')})|raw }}</span>
-                                    </span>
-                                </th>
-                                <td class="col-wide">
-                                    <a href="{{ path('app_user_show', {id: invitation.inviter.id}) }}">{{ invitation.inviter.username }}</a>
-                                </td>
-                                <td class="col-wide">{{ time_tag(invitation.createdAt, 'datetime') }}</td>
-                                <td class="col-wide">{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
+                                <th scope="col">{{ 'team.label.team'|trans }}</th>
+                                <th scope="col" class="col-wide">{{ 'team.label.invited_by'|trans }}</th>
+                                <th scope="col" class="col-wide">{{ 'common.label.sent'|trans }}</th>
+                                <th scope="col" class="col-wide">{{ 'common.label.expires'|trans }}</th>
                             </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {% for invitation in receivedInvitations %}
+                                <tr>
+                                    <th scope="row">
+                                        <a href="{{ path('app_team_show', {id: invitation.team.id, _fragment: 'invitation'}) }}">{{ invitation.team.name }}</a>
+                                        {# Phones show the columns that do not fit as a second line. #}
+                                        <span class="row-meta">
+                                            {{- 'team.label.invited_by_name'|trans({name: invitation.inviter.username}) }} ·
+                                            <span class="nobr">{{ 'team.label.expires_on'|trans({date: time_tag(invitation.expiresAt, 'short')})|raw }}</span>
+                                        </span>
+                                    </th>
+                                    <td class="col-wide">
+                                        <a href="{{ path('app_user_show', {id: invitation.inviter.id}) }}">{{ invitation.inviter.username }}</a>
+                                    </td>
+                                    <td class="col-wide">{{ time_tag(invitation.createdAt, 'datetime') }}</td>
+                                    <td class="col-wide">{{ time_tag(invitation.expiresAt, 'datetime') }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             {% else %}
                 <p>{{ 'team.message.no_pending_invitations'|trans }}</p>
             {% endif %}

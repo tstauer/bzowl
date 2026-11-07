@@ -38,6 +38,15 @@ const PAGES: Entry[] = [
     { path: '/', persona: 'captain1' },
     { path: '/teams/{team}/show', persona: 'captain1' },
 
+    // The invitation on the inviting team's page, its answer pages, and the
+    // list: invited1 is on no team, invited2 captains one (DemoDataStory).
+    { path: '/teams/{team}/show', persona: 'invited1' },
+    { path: '/teams/{team}/show', persona: 'invited2' },
+    { path: '/teams/{activeTeam1}/show', persona: 'invited1' },
+    { path: '/teams/invitations', persona: 'invited1' },
+    { path: '/teams/invitations/{invitation}/accept', persona: 'invited1' },
+    { path: '/teams/invitations/{invitation}/decline', persona: 'invited1' },
+
     { path: '/messages', persona: 'player1' },
     { path: '/messages/folder/outbox', persona: 'player1' },
     { path: '/messages/{message}/show', persona: 'player1' },
@@ -84,6 +93,9 @@ const IDS: Record<string, (page: Page) => Promise<string>> = {
     season: (page) => linkId(page, '/seasons', /^\/seasons\/([^/]+)$/),
     user: (page) => linkId(page, '/users', /^\/users\/(\d+)\/show$/, 'captain1'),
     message: (page) => linkId(page, '/messages', /^\/messages\/(\d+)\/show$/),
+    activeTeam1: (page) => linkId(page, '/teams', /^\/teams\/(\d+)\/show$/, 'Active Team1'),
+    // The frame's own page: the team page loads it only after the page.
+    invitation: async (page) => linkId(page, `/teams/${await IDS.team(page)}/invitation-notice`, /^\/teams\/invitations\/(\d+)\/decline$/),
 };
 
 const resolve = async (page: Page, path: string): Promise<string> => {
@@ -150,6 +162,10 @@ for (const { width, text } of CASES) {
                     await frame.scrollIntoViewIfNeeded();
                     await expect(frame).toHaveAttribute('complete');
                 }
+                // Frames that load at once, such as the invitation notice.
+                for (const frame of await page.locator('turbo-frame[src]').all()) {
+                    await expect(frame).toHaveAttribute('complete');
+                }
 
                 const { by, culprits } = await overflow(page);
                 expect(by, `the page scrolls sideways; sticking out: ${culprits.join(', ')}`).toBeLessThanOrEqual(0);
@@ -157,3 +173,39 @@ for (const { width, text } of CASES) {
         }
     });
 }
+
+// The answer must be in reach at the smallest width: on phones the buttons
+// stack and take the full width (the user, 2026-11-06).
+test.describe('the invitation notice at 320 px', () => {
+    test.use({ viewport: { width: 320, height: 800 } });
+
+    for (const [persona, buttons] of [['invited1', ['Accept', 'Decline']], ['invited2', ['Decline']]] as const) {
+        test(`${persona} sees ${buttons.join(' and ')} in full`, async ({ page }) => {
+            await loginAs(page, persona);
+            await page.goto(`/teams/${await IDS.team(page)}/show`);
+
+            const notice = page.locator('#invitation .invitation');
+            await expect(notice.getByRole('heading', { name: 'Invitation' })).toBeVisible();
+            const width = await page.evaluate(() => document.documentElement.clientWidth);
+            for (const name of buttons) {
+                const button = notice.getByRole('link', { name: new RegExp(`^${name} the invitation from `) });
+                const box = await button.boundingBox();
+                expect(box, `${name} is shown`).not.toBeNull();
+                expect(box!.x, `${name} starts on screen`).toBeGreaterThanOrEqual(0);
+                expect(box!.x + box!.width, `${name} ends on screen`).toBeLessThanOrEqual(width);
+            }
+            // On a team, the way off it takes the place of Accept.
+            await expect(notice.getByRole('link', { name: /^Accept / })).toHaveCount(buttons.includes('Accept') ? 1 : 0);
+        });
+    }
+
+    test('an ended invitation says so without buttons', async ({ page }) => {
+        await loginAs(page, 'invited1');
+        await page.goto(`/teams/${await IDS.activeTeam1(page)}/show`);
+
+        const notice = page.locator('#invitation .invitation');
+        await expect(notice.getByRole('heading', { name: 'Invitation ended' })).toBeVisible();
+        await expect(notice.getByText('You declined this invitation.')).toBeVisible();
+        await expect(notice.getByRole('link', { name: /invitation from/ })).toHaveCount(0);
+    });
+});

@@ -172,6 +172,23 @@ final class DefaultUsersStory extends Story
         // One fixed zone, so their dates read the same after every reload.
         self::createTeamOwnerPersona('viewer1', 'Europe/Berlin');
         self::createTeamOwnerPersona('viewer2', 'Europe/Berlin');
+
+        // Invited by Captain Team (DemoDataStory), to look at the invitation
+        // on the team page: invited1 is on no team and may accept, invited2
+        // captains a team and is told the way off it first. Read-only, so the
+        // invitations stay open; no spec may answer them.
+        foreach (['invited1', 'invited2'] as $username) {
+            self::createPersona($username, [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+                PermissionEnum::SERVER_VIEW->value,
+                PermissionEnum::MATCH_VIEW->value,
+                PermissionEnum::SEASON_VIEW->value,
+                PermissionEnum::MESSAGE_VIEW->value,
+                PermissionEnum::TEAM_VIEW->value,
+                PermissionEnum::TEAM_LEAVE->value,
+                PermissionEnum::TEAM_INVITATION_VIEW->value,
+                PermissionEnum::USER_VIEW->value,
+            ], 'Europe/Berlin');
+        }
     }
 
     /** Read-only, so their team's pages look the same on every visit. */

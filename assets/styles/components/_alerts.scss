@@ -1,0 +1,67 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
+// A notice in the page flow: icon, title, text, and maybe buttons
+// (design/daylight: Alerts). Plain and variable-based so every theme works;
+// a theme sets --alert-info-bg and --alert-info-border.
+
+.alert {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    margin-block-end: var(--space-6);
+    padding: var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+}
+
+.alert__icon {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.alert__body {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.alert__title {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--font-bold);
+}
+
+.alert__body p {
+    margin: 0;
+}
+
+.alert--info {
+    background: var(--alert-info-bg, var(--color-surface-variant, #eef1fb));
+    border-color: var(--alert-info-border, var(--color-border, #dde1ee));
+
+    .alert__icon {
+        color: var(--color-primary, #2d3ec9);
+    }
+}
+
+// Accept and Decline: full width and stacked on phones, so either is easy to
+// hit with a thumb; side by side from tablets on.
+.invitation-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+
+    .btn {
+        width: 100%;
+    }
+
+    @include bp.md {
+        flex-direction: row;
+
+        .btn {
+            width: auto;
+        }
+    }
+}
