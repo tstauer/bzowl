@@ -3205,7 +3205,7 @@ def page_team_invitation_accept(s):
     team = d.YOUR_TEAM['team']
     other = next(t for t, *_ in d.RECEIVED_INVITATIONS['blinkfast'] if t != team)
     return invitation_confirm(s, filename='team-invitation-accept.html', crumb='Accept invitation',
-                              title=f'Join {team_name(team)}?', button=f'Join {e(team)}', lines=[
+                              title=f'Accept the invitation from {team_name(team)}?', button='Accept invitation', lines=[
         f'You become a member of {team_link(team)}; your name appears in its roster.',
         f'Your invitation from {team_link(other)} stays open. To accept it later, leave {team_name(team)} first.',
         'You can leave the team at any time.'])

@@ -4605,7 +4605,8 @@ class InvitationAcceptTest(unittest.TestCase):
         return load('team-invitation-accept')
 
     def test_title_and_trail(self):
-        self.assertEqual(self.page().find('h1').text(), 'Join Treutel-Olson?')
+        # Mirrors the decline page (the user, 2026-11-07).
+        self.assertEqual(self.page().find('h1').text(), 'Accept the invitation from Treutel-Olson?')
         crumbs = self.page().find('nav', 'breadcrumb')
         self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Teams', 'Treutel-Olson', 'Accept invitation'])
         self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['teams.html', 'team-invited.html'])
@@ -4625,7 +4626,7 @@ class InvitationAcceptTest(unittest.TestCase):
         form = self.page().find('main').find('form')
         self.assertEqual(form.attrs.get('method'), 'post')
         button, cancel = form.find('button'), form.find('a')
-        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Join Treutel-Olson', True))
+        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Accept invitation', True))
         self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'team-invited.html'))
 
     def test_the_specimen_lists_it(self):
