@@ -133,6 +133,16 @@ A player's country shows as its flag (`lipis/flag-icons`, 4:3), always at a fixe
   broken-picture icon, a "?"), so the page says honestly that a picture is missing and
   nothing moves. No script hides it; the country stands in words beside it or in "Country".
 
+## Team pictures
+
+A team shows the picture uploaded on this site, else its initials on a sky tile; never a
+picture from another site.
+
+- **Alone in a fixed box:** 64 × 64 on the team page and its edit page, with no initials
+  behind it; the alt text is empty, as the team's name stands beside it.
+- **Does not load:** the browser shows its own sign in that box, as for flags; no script
+  hides it, and nothing moves.
+
 ## Match list
 
 - One table with a row group per match: a date row (date link, labels, a note) on the names'

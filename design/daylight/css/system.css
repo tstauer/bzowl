@@ -754,7 +754,7 @@ th[aria-sort] .sort { color: var(--c-ink); }
 /* ---- Record against each opponent (2026-10-25) --------------------------- */
 .team-opponents__lede { color: var(--c-muted); }
 .team-opponents tfoot th, .team-opponents tfoot td { padding: 0.75rem 0.5rem; font-weight: 700; border-block-start: 2px solid var(--c-line); border-block-end: 0; }
-.team-head__avatar { border-radius: var(--r-lg); }
+.team-head__avatar, .picture-field__image { border-radius: var(--r-lg); }
 .team-head__meta { color: var(--c-muted); }
 .rating--large .rating__num { font-size: 1.5rem; font-weight: 700; color: var(--c-ink); }
 

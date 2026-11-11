@@ -2035,3 +2035,20 @@ if that means the images have to be inline" (the user).
 | For the app | `templates/components/rating.html.twig` writes the SVG into the span; `assets/styles/components/_rank.scss` drops the mask for `.rank > svg { display: block; width: 100%; height: 100% }`, `.rank path { fill: var(--color-rank, currentColor) }` and `CanvasText` in forced colours; the comments in both change. How to write it in is open: Twig `source()` fails loudly on a missing file (frontend review); UX Icons with a local icon set is installed and caches the files, but in production a missing file renders nothing (`ignore_not_found`), and it keeps the title (Symfony review). Either way, a PHPUnit test renders all 13 steps. |
 | Checks | `design/_tools/test_pages.py` `RankInlineTest`: every rank image is its file without the title, and the files hold only `svg`, `title` and `path`. `design/_tools/test_ranks.mjs`: blocked files change nothing and something is painted, the numbers stay put, the fill is the theme's ink, and `CanvasText` in forced colours; in Chromium, Firefox, and WebKit. All red first; without the forced-colours rule the last check fails in all three. |
 | Agreed | By the user on 2026-11-07. |
+
+## Team picture: the order (2026-11-07)
+
+Agreed with the user point by point: the state "Team picture: the order" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Missing assets" group.
+Daylight already had the proposal's order: the picture uploaded on this site, else the
+initials, never the logo link (`logoUrl`). The two differed when the picture does not load:
+the proposal keeps the initials behind it and a script hides the failed picture.
+
+| Point | Decision |
+|---|---|
+| Does not load | The picture stands alone in its fixed 64 × 64 box, and the browser shows its own sign there (Chromium a broken picture, Firefox an empty frame, WebKit a "?"); no script, nothing hidden, nothing moves. As for flags (the user, 2026-11-07). |
+| Edit page | The current picture stands alone too (`picture-field__image`, with the head's size and corners), no longer over the initials "TO", where a failed picture mixed the browser's sign with the letters (the user). Without a picture, the initials stand in, as the hint says. |
+| Not taken | The proposal's initials with a script: tidy, but it hides the failure and needs JavaScript. Initials behind the picture without a script: the browser's sign lies over the letters (WebKit mixed "?" into "TO"). |
+| For the app | `templates/pages/team/show.html.twig` already shows the uploaded picture alone; without one it shows nothing, where Daylight shows the initials (`team-avatar`). The edit page shows no current picture yet. |
+| Checks | `design/_tools/test_pages.py` `TeamPictureTest`: no picture lies over initials, every team picture is 64 × 64 with an empty alt text, and the edit page shows the team page's picture. `design/_tools/test_team_picture.mjs`: on the team page and its edit page, a blocked picture keeps its box and the text beside it stays put, with nothing behind it; in Chromium, Firefox, and WebKit. Red first on the edit pages. |
+| Agreed | By the user on 2026-11-07. |

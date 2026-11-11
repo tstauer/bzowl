@@ -4581,6 +4581,35 @@ class RankInlineTest(unittest.TestCase):
                 self.assertEqual(set(re.findall(r'<(\w+)', path.read_text())) - {'svg', 'title', 'path'}, set())
 
 
+class TeamPictureTest(unittest.TestCase):
+    """A team shows the picture uploaded on this site, else its initials, never
+    a picture from another site. The picture stands alone in a fixed box, with
+    no initials behind it: when it does not load, the browser shows its own
+    sign there and no script hides it, on the team page and on its edit page
+    alike (the user, 2026-11-07)."""
+
+    def test_no_picture_lies_over_initials(self):
+        bad = [path.stem for path in sorted(PAGES_DIR.glob('*.html'))
+               for avatar in load(path.stem).find_all(cls='team-avatar') if avatar.find('img')]
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_a_picture_has_a_fixed_size_and_no_alt_text(self):
+        seen = 0
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            page = load(path.stem)
+            for img in page.find_all('img', 'team-head__avatar') + page.find_all('img', 'picture-field__image'):
+                seen += 1
+                with self.subTest(page=path.stem):
+                    self.assertEqual((img.attrs.get('width'), img.attrs.get('height'), img.attrs.get('alt')), ('64', '64', ''))
+        self.assertGreater(seen, 10)
+
+    def test_the_edit_page_shows_the_picture_as_the_team_page_does(self):
+        head = load('team').find('img', 'team-head__avatar')
+        current = load('team-edit').find(cls='picture-field').find('img', 'picture-field__image')
+        self.assertEqual(current.attrs['src'], head.attrs['src'])
+
+
+
 class PlayerInviteOnTeamTest(unittest.TestCase):
     """The page that asks before an invitation goes out, for a player who is
     on another team (player-invite-on-team): Løkke invites player, who is on

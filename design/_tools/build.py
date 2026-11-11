@@ -1705,7 +1705,7 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
   </fieldset>
   <fieldset class="form-section">
     <legend class="form-section__legend">Picture</legend>
-    <div class="picture-field"><span class="team-avatar team-avatar--large" aria-hidden="true">TO<img src="../img/demo/treutel-olson.png" alt="" width="64" height="64"></span><p class="field__hint">The current picture. Without one, the team’s initials stand in.</p></div>
+    <div class="picture-field"><img class="picture-field__image" src="../img/demo/treutel-olson.png" alt="" width="64" height="64"><p class="field__hint">The current picture. Without one, the team’s initials stand in.</p></div>
     <div class="field"><label class="field__label" for="avatar">Replace the picture <span class="field__optional">optional</span></label>
       <input class="input input--file" id="avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-hint">
       <p class="field__hint" id="avatar-hint">JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.</p></div>
