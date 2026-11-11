@@ -143,6 +143,16 @@ picture from another site.
 - **Does not load:** the browser shows its own sign in that box, as for flags; no script
   hides it, and nothing moves.
 
+## Pictures from other sites
+
+Pages show pictures from this website only (`img-src 'self'`).
+
+- **In a description:** the preview on the edit page names such a picture instead of
+  showing it ("Picture not shown: “Our crest” from i.imgur.example. …"), and saving
+  removes it.
+- **Still in an older description:** the browser blocks it and shows its own sign with
+  the alt text, as for any picture that does not load; nothing of the site's own.
+
 ## Player pictures
 
 A player shows the picture uploaded on this site, else the initial on a sky disc.

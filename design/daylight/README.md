@@ -2068,3 +2068,18 @@ script; a picture that failed mixed the browser's sign with the letter (Chromium
 | For the app | The website shows a player's picture only on the player page, large, with the alt text "… avatar"; lists show the initial or nothing. |
 | Checks | `design/_tools/test_pages.py` `PlayerPictureTest`: no picture lies over an initial, every picture is square with an empty alt text; the picture-or-initial tests of the players list, the inbox and the edit page now look for `img.avatar`. `design/_tools/test_player_picture.mjs`: in the roster and on the edit page, a blocked picture keeps its box, the callsign beside it stays put, and nothing stands behind it; in Chromium, Firefox, and WebKit. Red first. |
 | Agreed | By the user on 2026-11-11. |
+
+## A picture from another website in a description (2026-11-11)
+
+Agreed with the user: the state "A picture from another website in a description" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Missing assets" group.
+Daylight already has the proposal's preview: on the edit page it names such a picture
+instead of showing it ("Picture not shown: …"), and saving removes it (`team-edit`).
+
+| Point | Decision |
+|---|---|
+| Older descriptions | One saved before that rule may still hold such a picture. The page allows pictures from this website only, so the browser blocks it and shows its own sign with the alt text (Chromium a broken picture and "Our crest", Firefox and WebKit the words), as for any picture that does not load. Nothing of the site's own; the picture goes with the next save (the user, 2026-11-11). |
+| Not taken | Cleaning every saved description at once: it changes teams' texts without their saving. Naming it on the team page as the preview does: more code where the browser already says it. |
+| For the app | The CSP already allows only `'self'` and `data:` for pictures (`config/packages/nelmio_security.yaml`). Still to build: the preview's note, and the description sanitizer (`app.team_description` in `config/packages/framework.yaml`) keeping only pictures of this website; it allows `http`/`https` pictures from anywhere today. |
+| Checks | None new: `TeamEditTest` already checks the preview's note; the team page has no such picture in its example data. |
+| Agreed | By the user on 2026-11-11. |
