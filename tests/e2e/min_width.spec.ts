@@ -50,6 +50,8 @@ const PAGES: Entry[] = [
     { path: '/messages', persona: 'player1' },
     { path: '/messages/folder/outbox', persona: 'player1' },
     { path: '/messages/{message}/show', persona: 'player1' },
+    // A 120-character address wraps in the text (DemoDataStory).
+    { path: '/messages/{linksMessage}/show', persona: 'player1' },
     { path: '/messages/{message}/reply', persona: 'player1' },
     { path: '/messages/{message}/delete', persona: 'player1' },
     { path: '/messages/create', persona: 'player1' },
@@ -93,6 +95,14 @@ const IDS: Record<string, (page: Page) => Promise<string>> = {
     season: (page) => linkId(page, '/seasons', /^\/seasons\/([^/]+)$/),
     user: (page) => linkId(page, '/users', /^\/users\/(\d+)\/show$/, 'captain1'),
     message: (page) => linkId(page, '/messages', /^\/messages\/(\d+)\/show$/),
+    // The whole list item is the link, so it is found by its subject.
+    linksMessage: async (page) => {
+        await page.goto('/messages');
+        const href = await page.locator('.message-list-item', { hasText: 'Links in a message' }).locator('a.message-list-item__link').getAttribute('href');
+        const id = href?.match(/^\/messages\/(\d+)\/show$/)?.[1];
+        expect(id, 'the message "Links in a message" in the inbox').toBeTruthy();
+        return id!;
+    },
     activeTeam1: (page) => linkId(page, '/teams', /^\/teams\/(\d+)\/show$/, 'Active Team1'),
     // The frame's own page: the team page loads it only after the page.
     invitation: async (page) => linkId(page, `/teams/${await IDS.team(page)}/invitation-notice`, /^\/teams\/invitations\/(\d+)\/decline$/),

@@ -22,6 +22,7 @@ use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use RuntimeException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Zenstruck\Foundry\Story;
 
 final class DemoDataStory extends Story
@@ -38,7 +39,9 @@ final class DemoDataStory extends Story
 
     public function __construct(
         private readonly MatchRatingService $matchRatingService,
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
+        #[Autowire(env: 'DEFAULT_URI')]
+        private readonly string $defaultUri,
     ) {
     }
 
@@ -362,6 +365,21 @@ final class DemoDataStory extends Story
                 }
             }
         }
+
+        // 4f. Web addresses in a message (tests/e2e/messages.spec.ts): one of
+        // this site, which opens here, one of another site, which opens a new
+        // tab, and one of 120 characters without a break, which must wrap.
+        MessageEntityFactory::createOne([
+            'sender' => $referee1,
+            'addressedUsers' => new ArrayCollection([$player1]),
+            'subject' => 'Links in a message',
+            'content' => sprintf(
+                "The teams are listed here: %s/teams\nLast season's replays: https://example.org/replays.\nThe final: %s",
+                rtrim($this->defaultUri, '/'),
+                str_pad('https://example.org/replays?file=', 120, '0123456789abcdef'),
+            ),
+            'sentAt' => new DateTimeImmutable('-3 hours'),
+        ]);
 
         // 5. Create News entries
         // 5a. Random news entries by random users, one per week, enough for

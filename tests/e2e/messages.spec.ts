@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 import { chips, pick } from './helpers/picker';
 
@@ -161,4 +161,65 @@ test('Without an error the picker points to its hint only', async ({ page }) => 
   await expect(box).toHaveAttribute('aria-describedby', 'message_edit_recipients_help');
   await expect(box).not.toHaveAttribute('aria-invalid', /.*/);
   await expect(box).not.toBeFocused();
+});
+
+// Addresses in a message are links (rule "Addresses in written text are
+// links" in docs/design/daylight.md). The fixture message "Links in a
+// message" (DemoDataStory) holds one address of this site (DEFAULT_URI),
+// one of another site and one of 120 characters. PHPUnit pins the HTML;
+// these check what the browser does with it. Neither site is reached: the
+// route answers in their place.
+const LINKS_SUBJECT = 'Links in a message';
+
+const openLinksMessage = async (page: Page) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages');
+  await page.locator('.message-list-item', { hasText: LINKS_SUBJECT }).locator('.message-list-item__link').click();
+  await expect(page.locator('.message-view__subject')).toContainText(LINKS_SUBJECT);
+  return page.locator('.message-view__body a');
+};
+
+test('An address of this site opens in the same tab', async ({ page, context }) => {
+  const links = await openLinksMessage(page);
+  const link = links.filter({ hasText: /\/teams$/ });
+  const href = (await link.getAttribute('href'))!;
+  await expect(link).toHaveText(href);
+  await expect(link).not.toHaveAttribute('target', /.*/);
+  await expect(link.locator('svg.link__ext')).toHaveCount(0);
+
+  await context.route(href, (route) => route.fulfill({ contentType: 'text/html', body: '<title>here</title>' }));
+  await link.click();
+  await expect(page).toHaveURL(href);
+  expect(context.pages()).toHaveLength(1);
+});
+
+test('An address of another site opens in a new tab without a way back', async ({ page, context }) => {
+  const links = await openLinksMessage(page);
+  const link = links.and(page.locator('[href="https://example.org/replays"]'));
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(link.locator('svg.link__ext')).toHaveCount(1);
+
+  await context.route('https://example.org/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>there</title>' }));
+  const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  await expect(tab).toHaveURL('https://example.org/replays');
+  expect(await tab.evaluate(() => window.opener)).toBeNull();
+  expect(page.url()).toMatch(/\/messages\/\d+\/show$/);
+});
+
+test.describe('at 320 px', () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  test('a 120-character address wraps instead of widening the page', async ({ page }) => {
+    const links = await openLinksMessage(page);
+    const long = links.filter({ hasText: /^https:\/\/example\.org\/replays\?file=/ });
+    expect((await long.getAttribute('href'))!.length).toBe(120);
+
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const lines = await long.evaluate((a) => a.getClientRects().length);
+    expect(lines, 'the address takes several lines').toBeGreaterThan(1);
+    const box = (await long.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  });
 });
