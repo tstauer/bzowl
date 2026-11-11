@@ -2303,7 +2303,7 @@ class PlayerEditTest(unittest.TestCase):
     def test_the_roster_shows_the_new_picture(self):
         cell = next(n.parent.parent.parent for n in load('team').find('main').find_all(cls='player-cell__name')
                     if n.text() == 'player')
-        self.assertEqual(cell.find(cls='avatar').find('img').attrs['src'], '../img/demo/player.png')
+        self.assertEqual(cell.find('img', 'avatar').attrs['src'], '../img/demo/player.png')
 
 
 class PlayerEditAdminTest(unittest.TestCase):
@@ -2408,7 +2408,7 @@ class PlayersTableTest(unittest.TestCase):
         for row, (name, *_) in zip(self.rows(), build.d.PLAYERS):
             with self.subTest(player=name):
                 pic = build.d.PLAYER_PICTURES.get(name)
-                img = row.find(cls='avatar').find('img')
+                img = row.find('img', 'avatar')
                 self.assertEqual(img.attrs['src'] if img else None, pic and f'../img/demo/{pic}')
 
     def test_the_proposals_demo_pictures_show(self):
@@ -2417,7 +2417,7 @@ class PlayersTableTest(unittest.TestCase):
         for name, file in (('Løkke', 'lokke.png'), ('Zoë_K', 'zoe-k.png'), ('Mirabelle', 'mirabelle.png')):
             with self.subTest(player=name):
                 self.assertTrue((build.TOOLS / 'demo' / file).is_file())
-                self.assertEqual(rows[name].find(cls='avatar').find('img').attrs['src'], f'../img/demo/{file}')
+                self.assertEqual(rows[name].find('img', 'avatar').attrs['src'], f'../img/demo/{file}')
 
     def test_only_the_viewers_own_row_says_you(self):
         # Marked as in the roster (the user, 2026-10-26); the viewer is "player".
@@ -2654,7 +2654,7 @@ class MessagesListTest(unittest.TestCase):
         for item, (sender, *_) in zip(items, build.d.INBOX):
             with self.subTest(sender=sender):
                 pic = build.d.PLAYER_PICTURES.get(sender)
-                img = item.find(cls='avatar').find('img')
+                img = item.find('img', 'avatar')
                 self.assertEqual(img.attrs['src'] if img else None, pic and f'../img/demo/{pic}')
 
 
@@ -4548,6 +4548,31 @@ class FlagTest(unittest.TestCase):
                 rows = {item.find('dt').text(): item.find('dd').text() for item in page.find_all('div', 'datalist__item')}
                 self.assertEqual(flag.attrs['alt'], rows['Country'])
                 self.assertEqual((flag.attrs['width'], flag.attrs['height']), ('28', '21'))
+
+
+class PlayerPictureTest(unittest.TestCase):
+    """A player shows the picture uploaded on this site, else the initial. The
+    picture stands alone in its round box, with no initial behind it: when it
+    does not load, the browser shows its own sign there and no script hides
+    it, as for team pictures (the user, 2026-11-11)."""
+
+    def pages(self):
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            yield path.stem, load(path.stem)
+
+    def test_no_picture_lies_over_an_initial(self):
+        bad = [name for name, page in self.pages() for a in page.find_all('span', 'avatar') if a.find('img')]
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_a_picture_has_a_fixed_square_size_and_no_alt_text(self):
+        seen = 0
+        for name, page in self.pages():
+            for img in page.find_all('img', 'avatar'):
+                seen += 1
+                with self.subTest(page=name):
+                    self.assertTrue(img.attrs.get('width') and img.attrs.get('width') == img.attrs.get('height'))
+                    self.assertEqual(img.attrs.get('alt'), '')
+        self.assertGreater(seen, 30)
 
 
 class RankInlineTest(unittest.TestCase):

@@ -1032,14 +1032,13 @@ def nation(code: str) -> str:
 
 
 def avatar_with_picture(name: str, size: int = 36) -> str:
-    """The avatar (the initial), with the uploaded picture on top when the
-    player has one; a picture that fails to load leaves the initial."""
+    """The picture the player uploaded, else the initial. The picture stands
+    alone in its round box: when it does not load, the browser shows its own
+    sign there (the user, 2026-11-11)."""
     pic = d.PLAYER_PICTURES.get(name)
-    base = avatar(name)
     if not pic:
-        return base
-    return (base.replace('class="avatar"', 'class="avatar avatar--img"', 1)
-            .replace('</span>', f'<img src="../img/demo/{pic}" alt="" width="{size}" height="{size}"></span>', 1))
+        return avatar(name)
+    return f'<img class="avatar avatar--img" src="../img/demo/{pic}" alt="" width="{size}" height="{size}">'
 
 
 def when(iso: str, style: str = 'datetime') -> str:
@@ -2819,7 +2818,7 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
       <span class="thread-item__from">{avatar(f)}{e(f)}</span><span class="thread-item__subject">{e(subj)}</span><time class="thread-item__time">{when}</time>
       <span class="thread-item__snippet">{e(txt)}</span></a></li>''' for f, subj, when, txt in m['thread'])
     paras = ''.join(f'<p>{p if league else user_text(p)}</p>' for p in m['body'])
-    sender = (f'<span class="recipient"><span class="avatar avatar--img" aria-hidden="true"><img src="../img/owl-favicon.svg" alt="" width="36" height="36"></span>{e(m["from"])}</span>'
+    sender = (f'<span class="recipient"><img class="avatar avatar--img" src="../img/owl-favicon.svg" alt="" width="36" height="36">{e(m["from"])}</span>'
               if league else f'<a class="recipient" href="#u">{avatar(m["from"])}{e(m["from"])}</a>')
     replies = ('' if league else '<a class="btn btn--primary" href="message-reply.html">Reply</a>\n    '
                '<a class="btn btn--secondary" href="message-reply.html">Reply to all</a>\n    ')

@@ -143,6 +143,15 @@ picture from another site.
 - **Does not load:** the browser shows its own sign in that box, as for flags; no script
   hides it, and nothing moves.
 
+## Player pictures
+
+A player shows the picture uploaded on this site, else the initial on a sky disc.
+
+- **Alone in its round box:** the picture has the avatar's size wherever it stands, with
+  no initial behind it; the alt text is empty, as the callsign stands beside it.
+- **Does not load:** the browser shows its own sign in that box, as for team pictures; no
+  script hides it, and nothing moves.
+
 ## Match list
 
 - One table with a row group per match: a date row (date link, labels, a note) on the names'

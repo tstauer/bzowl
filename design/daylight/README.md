@@ -2052,3 +2052,19 @@ the proposal keeps the initials behind it and a script hides the failed picture.
 | For the app | `templates/pages/team/show.html.twig` already shows the uploaded picture alone; without one it shows nothing, where Daylight shows the initials (`team-avatar`). The edit page shows no current picture yet. |
 | Checks | `design/_tools/test_pages.py` `TeamPictureTest`: no picture lies over initials, every team picture is 64 × 64 with an empty alt text, and the edit page shows the team page's picture. `design/_tools/test_team_picture.mjs`: on the team page and its edit page, a blocked picture keeps its box and the text beside it stays put, with nothing behind it; in Chromium, Firefox, and WebKit. Red first on the edit pages. |
 | Agreed | By the user on 2026-11-07. |
+
+## Player picture does not load (2026-11-11)
+
+Agreed with the user: the state "Avatar image does not load" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Missing assets" group.
+Daylight put the uploaded picture over the initial, as the proposal does, but without its
+script; a picture that failed mixed the browser's sign with the letter (Chromium, Firefox).
+
+| Point | Decision |
+|---|---|
+| What | The picture stands alone in the avatar's round box (`img.avatar.avatar--img`), with no initial behind it; without an upload, the initial. When it does not load, the browser shows its own sign there; no script, nothing moves. As for team pictures (the user, 2026-11-11). The league's owl as a message sender is drawn the same way. |
+| Not taken | The proposal's initial with a script: tidy, but it hides the failure and needs JavaScript. The initial behind the picture without a script: the browser's sign lies over the letter. |
+| Layout | A picture has no text baseline, so in "About the team" the captain's row is a flex block that centres; it came out 1 px lower than with the initial. Every other shot differs only inside the pictures (edge smoothing). |
+| For the app | The website shows a player's picture only on the player page, large, with the alt text "… avatar"; lists show the initial or nothing. |
+| Checks | `design/_tools/test_pages.py` `PlayerPictureTest`: no picture lies over an initial, every picture is square with an empty alt text; the picture-or-initial tests of the players list, the inbox and the edit page now look for `img.avatar`. `design/_tools/test_player_picture.mjs`: in the roster and on the edit page, a blocked picture keeps its box, the callsign beside it stays put, and nothing stands behind it; in Chromium, Firefox, and WebKit. Red first. |
+| Agreed | By the user on 2026-11-11. |
