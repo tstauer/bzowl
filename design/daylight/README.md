@@ -2083,3 +2083,17 @@ instead of showing it ("Picture not shown: …"), and saving removes it (`team-e
 | For the app | The CSP already allows only `'self'` and `data:` for pictures (`config/packages/nelmio_security.yaml`). Still to build: the preview's note, and the description sanitizer (`app.team_description` in `config/packages/framework.yaml`) keeping only pictures of this website; it allows `http`/`https` pictures from anywhere today. |
 | Checks | None new: `TeamEditTest` already checks the preview's note; the team page has no such picture in its example data. |
 | Agreed | By the user on 2026-11-11. |
+
+## Icons (2026-11-11)
+
+Agreed with the user: the state "Icons" of the
+[`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's "Missing assets" group,
+the last of it. Daylight already does what the proposal says.
+
+| Point | Decision |
+|---|---|
+| What | Icons are Lucide SVG written into the page (`icon()` in `design/_tools/build.py`), so they cannot fail on their own; screen readers do not hear them (`aria-hidden`). Of 693 links and buttons with an icon, only two kinds have no visible word, both agreed before and named: the × on a chip ("Remove vhackett") and the envelope in the header band ("Messages", "Messages, 2 unread"; "No number at the envelope", 2026-10-29). |
+| Adopted | One sentence in "Symbols sparingly" and a check that keeps it so; no page changes (the user, 2026-11-11). |
+| For the app | UX Icons writes Lucide icons into the page the same way. |
+| Checks | `design/_tools/test_pages.py` `IconTest`: every SVG is hidden from screen readers, no icon is a file, and every link or button with an icon has a visible word except the two named ones. It passed at once, as it guards what already holds; with `aria-hidden` taken out of `icon()` and the chips' "Remove" labels taken away it failed. |
+| Agreed | By the user on 2026-11-11. |

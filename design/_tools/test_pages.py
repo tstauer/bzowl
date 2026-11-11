@@ -4550,6 +4550,67 @@ class FlagTest(unittest.TestCase):
                 self.assertEqual((flag.attrs['width'], flag.attrs['height']), ('28', '21'))
 
 
+class IconTest(unittest.TestCase):
+    """Icons are SVG written into the page, so they cannot fail on their own,
+    and screen readers do not hear them. None carries meaning alone: every
+    link or button with an icon has a word beside it, except the agreed
+    two, which carry a name: the × on a chip ("Remove …") and the envelope
+    in the header band ("Messages …") (the user, 2026-11-11)."""
+
+    def pages(self):
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            yield path.stem, load(path.stem)
+
+    @staticmethod
+    def visible_words(node) -> str:
+        words = []
+
+        def walk(n):
+            if isinstance(n, str):
+                words.append(n)
+            elif n.tag != 'svg' and 'visually-hidden' not in n.classes:
+                for child in n.children:
+                    walk(child)
+        walk(node)
+        return ''.join(words).strip()
+
+    def test_every_svg_is_hidden_from_screen_readers(self):
+        bad = []
+        for name, page in self.pages():
+            def walk(n, hidden):
+                if isinstance(n, str):
+                    return
+                hidden = hidden or n.attrs.get('aria-hidden') == 'true'
+                if n.tag == 'svg' and not hidden:
+                    bad.append(f'{name}: {n.attrs.get("class")}')
+                for child in n.children:
+                    walk(child, hidden)
+            walk(page, False)
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_no_icon_is_a_file(self):
+        bad = [name for name, page in self.pages() for img in page.find_all('img') if '/icons/' in img.attrs.get('src', '')]
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_an_icon_stands_beside_a_word(self):
+        bad, seen = [], 0
+        for name, page in self.pages():
+            for tag in ('a', 'button', 'summary'):
+                for el in page.find_all(tag):
+                    if not el.find('svg') or el.find(cls='rank'):
+                        continue
+                    seen += 1
+                    if self.visible_words(el):
+                        continue
+                    label = el.attrs.get('aria-label', '')
+                    if ('remove' in el.classes and label.startswith('Remove ')) or \
+                            ('account__inbox' in el.classes and label.startswith('Messages')):
+                        continue
+                    bad.append(f'{name}: {tag}.{el.attrs.get("class")} {label!r}')
+        self.assertGreater(seen, 500)
+        self.assertEqual(sorted(set(bad)), [])
+
+
 class PlayerPictureTest(unittest.TestCase):
     """A player shows the picture uploaded on this site, else the initial. The
     picture stands alone in its round box, with no initial behind it: when it
