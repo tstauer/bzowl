@@ -11,8 +11,9 @@ import { expect, type Page } from '@playwright/test';
 export async function loginAs(page: Page, persona: string): Promise<void> {
   await page.goto(`/login/test/${persona}`);
 
-  // The authenticator redirects to home on success; the layout's greeting is
-  // the visible proof that the session now belongs to the requested persona
-  // (unknown personas fail with 403 and never reach this assertion).
-  await expect(page.locator('.nav__user')).toContainText(`Hello ${persona}!`);
+  // The authenticator redirects to home on success; the account menu's
+  // "Signed in as" is the proof that the session now belongs to the requested
+  // persona (unknown personas fail with 403 and never reach this assertion).
+  // The menu is closed, so the text is checked, not its visibility.
+  await expect(page.locator('#account-menu .account-menu__signed')).toHaveText(`Signed in as ${persona}`);
 }

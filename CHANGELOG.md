@@ -15,6 +15,11 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- An account menu behind the avatar at the end of the header, in every theme and on every
+  width: it says who is signed in and leads to My profile, My team (only on an active team),
+  Team invitations (always, also with none open) and Log out. It replaces the greeting and
+  Logout link in the navigation. Escape, a click outside or focus leaving closes it; on
+  phones, opening the menu sheet closes it too.
 - Web addresses in a private message are links. One to this site opens in the same tab;
   one to another site carries the external symbol, tells screen readers that it opens a new
   tab, and does. A long address wraps instead of widening the page. Folder snippets and the

@@ -1,0 +1,159 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
+// The account menu behind the avatar, in every theme (docs/design/daylight.md,
+// "Header"): who is signed in, the own profile, the own team, the team
+// invitations and Log out. nav_controller.js opens it. Themes may restyle it
+// (daylight sets it on its header band).
+
+.site-header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+// Phones: the avatar ends the row after the burger, so the menu opens from
+// the screen's edge and fits a 320 px phone. From md it follows the nav.
+@include bp.below-md {
+    .site-header__inner .site-header__actions {
+        order: 1;
+    }
+}
+
+.account {
+    position: relative;
+}
+
+.account__user {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 48px;
+    min-height: 48px;
+    padding-inline: var(--space-1);
+    color: var(--nav-link-color, var(--text-color));
+    font: inherit;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--focus-color, var(--color-primary, #3b82f6));
+        outline-offset: 2px;
+    }
+
+    @include bp.hover-capable {
+        &:hover {
+            background-color: var(--nav-link-hover-bg, rgba(0, 0, 0, 0.05));
+        }
+    }
+}
+
+// The initial; a player's uploaded picture could take its place later.
+.account__user .avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--color-on-primary, #ffffff);
+    font-weight: var(--font-bold);
+    background: var(--color-primary, #3b82f6);
+    border-radius: 50%;
+}
+
+.account__name {
+    font-weight: var(--font-bold);
+}
+
+// Phones show only the avatar; the callsign stays in the button's name.
+@include bp.below-md {
+    .account__name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+// A long callsign ends in "…", so the header row never grows past its width.
+@include bp.md {
+    .account__name {
+        max-width: 8rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.account__chevron {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.account__user[aria-expanded="true"] .account__chevron {
+    transform: rotate(180deg);
+}
+
+.account-menu {
+    // The panel is a surface of its own: a header's light ring would vanish on it.
+    --focus-color: var(--link-color, var(--color-primary, #3b82f6));
+
+    position: absolute;
+    inset: calc(100% + var(--space-2)) 0 auto auto;
+    z-index: var(--z-popover, 1060);
+    width: min(18rem, calc(100vw - 2 * var(--gutter, var(--space-4))));
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    color: var(--color-on-surface, #1e293b);
+    background: var(--card-bg, var(--color-surface, #ffffff));
+    border: 1px solid var(--color-border, #e5e7eb);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+
+    &[hidden] {
+        display: none;
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    a {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 48px;
+        color: inherit;
+        font-weight: var(--font-bold);
+        text-decoration: none;
+        border-block-start: 1px solid var(--color-border, #e5e7eb);
+
+        @include bp.hover-capable {
+            &:hover {
+                color: var(--link-color, var(--color-primary, #3b82f6));
+                text-decoration: underline;
+            }
+        }
+    }
+}
+
+.account-menu__signed {
+    margin: 0 0 var(--space-1);
+    color: var(--color-on-surface-variant, #475569);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.account-menu__team {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-on-surface-variant, #475569);
+    font-weight: var(--font-normal, 400);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

@@ -124,6 +124,11 @@
         color: var(--color-on-background);
     }
 
+    // The account button sits on the page background, not on the grey bar.
+    .account__user {
+        color: var(--color-on-background);
+    }
+
     @include bp.md {
         .site-header {
             padding-block-start: var(--space-3);

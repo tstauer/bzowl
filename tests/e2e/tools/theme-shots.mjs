@@ -216,13 +216,12 @@ for (const tier of tiers) {
 
             if (persona) {
                 await page.goto(`${base}/login/test/${persona}`);
-                // The layout greeting proves that the login worked. Wait for
-                // "attached", not "visible": on the mobile tier the nav — and
-                // with it .nav__user — is hidden behind the burger toggle.
+                // The account menu's "Signed in as" proves that the login worked.
+                // Wait for "attached", not "visible": the menu stays closed.
                 // Keep capturing anyway so the shot shows the failure state.
                 let greeted = false;
                 try {
-                    await page.locator('.nav__user').filter({ hasText: `Hello ${persona}!` }).waitFor({ state: 'attached', timeout: 5000 });
+                    await page.locator('#account-menu .account-menu__signed').filter({ hasText: `Signed in as ${persona}` }).waitFor({ state: 'attached', timeout: 5000 });
                     greeted = true;
                 } catch {
                     greeted = false;

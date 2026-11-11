@@ -1,9 +1,11 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// Theme hooks in the header markup, hidden by default: header actions (login
-// call to action / inbox), a visible label on the burger toggle, and nav
-// icons. Themes that use them (daylight) reveal them.
-.site-header__actions,
+// Theme hooks in the header markup, hidden by default: the login call to
+// action and the inbox, a visible label on the burger toggle, and nav icons.
+// Themes that use them (daylight) reveal them. The account menu shows in
+// every theme (components/_account-menu.scss).
+.site-header__login,
+.site-header__inbox,
 .nav__toggle-label,
 .nav .nav__icon {
     display: none;

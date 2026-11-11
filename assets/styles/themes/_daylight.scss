@@ -527,6 +527,7 @@
     }
 
     .site-header__login {
+        display: inline-flex;
         min-height: 44px;
         border-color: #ff8c24;
     }
@@ -539,6 +540,70 @@
         min-height: 44px;
         color: #ffffff;
         border-radius: var(--radius-sm);
+    }
+
+    // The account menu on the band (design/daylight, "home-account-open").
+    // Below xl only the avatar shows; the callsign stays in the button's name.
+    // (The reference shows it from lg; the app's band has more entries and would
+    // wrap at 1024 px.)
+    .account__name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    @include bp.xl {
+        .account__name {
+            position: static;
+            width: auto;
+            height: auto;
+            clip-path: none;
+        }
+    }
+
+    .account__user {
+        color: #ffffff;
+
+        // The band's white ring, inside the button like the other band entries.
+        &:focus-visible {
+            outline: 3px solid #ffffff;
+            outline-offset: -4px;
+        }
+
+        @include bp.hover-capable {
+            &:hover {
+                background: none;
+            }
+        }
+    }
+
+    .account__user .avatar {
+        color: #1f2c99;
+        background: #e6eaff;
+        box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .account-menu {
+        // Dark ring on the white panel; the band's ring is white.
+        --focus-color: #1f2c99;
+
+        color: #171a2b;
+        background: #ffffff;
+        border-color: #dde1ee;
+        box-shadow: 0 10px 30px rgb(23 26 43 / 0.18);
+
+        a {
+            color: #171a2b;
+            border-block-start-color: #dde1ee;
+        }
+    }
+
+    .account-menu__signed,
+    .account-menu__team {
+        color: #4e5470;
     }
 
     // ---- Phones and tablets: tab bar in thumb reach ------------------------
@@ -771,6 +836,13 @@
         }
 
         .site-header__actions {
+            order: 2;
+        }
+
+        // The band's own Messages entry stands in for the inbox and its
+        // Login entry for the button; the account menu stays at the far end.
+        .site-header__inbox,
+        .site-header__login {
             display: none;
         }
 
@@ -873,11 +945,37 @@
         .site-header:has(.nav ul.is-open)::after {
             display: none;
         }
+
+        // With the account menu at its end the band is tight from 1024 px:
+        // narrower gaps keep every entry in one row up to xl.
+        .site-header__inner {
+            gap: var(--space-4);
+        }
+
+        .nav .nav--item,
+        .nav.nav--mobile-collapse ul.is-open .nav--item {
+            padding-inline: var(--space-2);
+        }
+    }
+
+    @include bp.xl {
+        .site-header__inner {
+            gap: var(--space-5);
+        }
+
+        .nav .nav--item,
+        .nav.nav--mobile-collapse ul.is-open .nav--item {
+            padding-inline: var(--space-3);
+        }
     }
 
     @include bp.hover-capable {
         .site-header__inbox:hover {
             background: #1f2c99;
+        }
+
+        .account-menu a:hover {
+            color: #2d3ec9;
         }
 
         .nav .nav__user .nav__user--login:hover {

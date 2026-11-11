@@ -109,7 +109,7 @@ stale compiled stylesheet and your changes appear to have no effect.
 
 | Hook | Content |
 |------|---------|
-| `.site-header__actions` | Header call to action: login button (logged out) or inbox link |
+| `.site-header__login`, `.site-header__inbox` | Header call to action: login button (logged out) or inbox link |
 | `.nav__icon` | Lucide icon per nav entry (`menu_item(label, route, permission, active_routes, icon, primary)`) |
 | `.nav__item--primary` | Entries a compact navigation keeps visible (daylight's tab bar) |
 | `.nav__toggle-label` | Visible "Menu" label on the toggle; stays part of its accessible name |
@@ -121,6 +121,13 @@ which also removes it from the accessibility tree.
 The brand (`.site-brand`: the owl mark and the `common.label.site_name` wordmark)
 is not a hook: every theme shows it, because it is the way home and the navigation
 has no "Home" entry. A theme may restyle it but must keep it visible.
+
+The account menu (`.account__user` and `#account-menu`,
+`templates/components/account_menu.html.twig`, base style in
+`assets/styles/components/_account-menu.scss`) is not a hook either: signed in, every
+theme shows the avatar at the end of the header. It opens who is signed in, My profile,
+My team (only on an active team), Team invitations (always) and Log out. A theme may
+restyle it.
 
 ## Optional rating colours
 

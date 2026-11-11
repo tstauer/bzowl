@@ -161,7 +161,7 @@ shared helper:
 ```ts
 import { loginAs } from './helpers/auth';
 
-await loginAs(page, 'player1'); // asserts the greeting as proof of success
+await loginAs(page, 'player1'); // asserts the account menu's "Signed in as" as proof of success
 ```
 
 Available personas come from `src/Story/DefaultUsersStory.php`:

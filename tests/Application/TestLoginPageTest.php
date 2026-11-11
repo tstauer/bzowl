@@ -29,11 +29,10 @@ final class TestLoginPageTest extends WebTestCase
         $client->followRedirect();
         self::assertResponseIsSuccessful();
 
-        // The base layout greets authenticated users and offers logout, while
+        // The account menu names the signed-in player and offers logout, while
         // anonymous visitors see the BZBB login link instead.
-        $content = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('Hello admin1!', $content);
-        self::assertStringContainsString('logout', $content);
+        self::assertSelectorTextSame('#account-menu .account-menu__signed', 'Signed in as admin1');
+        self::assertSelectorExists('#account-menu a[href="/logout"]');
     }
 
     public function testLoginFailsVisiblyForUnknownFixtureUsers(): void

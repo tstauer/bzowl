@@ -1,0 +1,32 @@
+{#
+    The avatar opens who is signed in, the own profile, the own team, the team
+    invitations and Log out, on every width and in every theme
+    (docs/design/daylight.md, "Header"). A disclosure with a list of links, not
+    role="menu": nothing here needs arrow keys. nav_controller.js opens it.
+#}
+{% set user = app.user %}
+{# A deactivated own team counts as no team. #}
+{% set own_team = user.team and not user.team.isDeactivated ? user.team : null %}
+<div class="account" data-action="focusout->nav#accountFocusOut">
+    {# A label, not hidden text: the button's flex items would read "name , your account". #}
+    <button type="button" class="account__user" data-nav-target="accountButton" data-action="click->nav#toggleAccount"
+            aria-expanded="false" aria-controls="account-menu"
+            aria-label="{{ 'account.label.button'|trans({username: user.username}) }}">
+        <span class="avatar" aria-hidden="true">{{ (user.username|trim('_.') ?: user.username)|first|upper }}</span>
+        <span class="account__name">{{ user.username }}</span>
+        {{ ux_icon('lucide:chevron-down', {class: 'account__chevron', 'aria-hidden': 'true'}) }}
+    </button>
+    <div class="account-menu" id="account-menu" data-nav-target="accountMenu" hidden>
+        <p class="account-menu__signed">{{ 'account.label.signed_in_as'|trans({username: user.username}) }}</p>
+        <ul>
+            <li><a href="{{ path('app_user_show', {id: user.id}) }}">{{ 'account.label.my_profile'|trans }}</a></li>
+            {% if own_team %}
+                {# The hidden comma keeps "My team" and the team's name apart when read aloud. #}
+                <li><a href="{{ path('app_team_show', {id: own_team.id}) }}">{{ 'account.label.my_team'|trans }}<span class="visually-hidden">, </span><span class="account-menu__team">{{ own_team.name }}</span></a></li>
+            {% endif %}
+            {# A fixed entry, also with none open. #}
+            <li><a href="{{ path('app_team_invitation_list') }}">{{ 'account.label.team_invitations'|trans }}</a></li>
+            <li><a href="{{ path('app_logout') }}">{{ 'auth.action.logout'|trans }}</a></li>
+        </ul>
+    </div>
+</div>
