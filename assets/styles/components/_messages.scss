@@ -115,8 +115,18 @@
     &__subject {
         margin: 0;
         font-size: var(--text-lg);
-        font-weight: var(--font-semibold);
         color: var(--color-on-surface);
+    }
+
+    // Only an unread subject is bold, a sign that needs no colour (the user,
+    // 2026-11-12). Three classes, so the themes' bold headings
+    // (`:root[data-theme] h3`) do not win.
+    & &__link &__subject {
+        font-weight: var(--font-normal);
+    }
+
+    &--unread &__link &__subject {
+        font-weight: var(--font-bold);
     }
 
     &__meta {

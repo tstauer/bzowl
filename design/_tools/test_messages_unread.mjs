@@ -84,14 +84,14 @@ for (const width of [393, 1280]) {
             assert.equal(r.edges, '0 0', 'tint and bar reach the list edges');
             assert.equal(r.bar, '4px solid rgb(45, 62, 201)');
             assert.equal(r.tint, 'rgb(238, 241, 251)');
-            assert.ok(r.weight >= 700, `weight ${r.weight}`);
+            assert.equal(r.weight, 700, "the app's --font-bold");
             assert.equal(r.labelAfterText, true);
             assert.equal(r.labelAtLineEnd, 0);
         }
         for (const r of read) {
             assert.match(r.bar, /^0px none /);
             assert.equal(r.tint, 'rgba(0, 0, 0, 0)');
-            assert.ok(r.weight < 700, `weight ${r.weight}`);
+            assert.equal(r.weight, 400);
             assert.equal(r.labelAfterText, null);
         }
     });

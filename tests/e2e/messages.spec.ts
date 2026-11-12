@@ -51,6 +51,33 @@ test('A player can send a private message and the recipient can read it', async 
   await expect(recipientBackLink).toHaveAttribute('href', '/messages/folder/inbox');
 });
 
+// Only an unread subject is bold, so unread keeps a sign that needs no colour
+// beside bar, tint and "New" (WCAG 1.4.1; the user, 2026-11-12).
+test('Only unread subjects are bold in the inbox', async ({ page }) => {
+  const subject = `E2E bold message ${Date.now()}`;
+
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  await page.fill('#message_edit_subject', subject);
+  await page.fill('#message_edit_content', 'Written by the Playwright E2E suite.');
+  await pick(page, 'To', 'player2');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('.message-view__subject')).toContainText(subject);
+
+  await loginAs(page, 'player2');
+  await page.goto('/messages');
+  const item = page.locator('.message-list-item', { hasText: subject });
+  const weight = () => item.locator('.message-list-item__subject').evaluate((el) => Number(getComputedStyle(el).fontWeight));
+  await expect(item).toHaveClass(/message-list-item--unread/);
+  expect(await weight()).toBeGreaterThanOrEqual(700);
+
+  await item.locator('.message-list-item__link').click();
+  await expect(page.locator('.message-view__subject')).toContainText(subject);
+  await page.goto('/messages');
+  await expect(item).not.toHaveClass(/message-list-item--unread/);
+  expect(await weight()).toBe(400);
+});
+
 // Deleting is a per-recipient soft delete: the recipient's inbox copy goes
 // away through the CSRF-protected confirmation page, while the sender's copy
 // in the Sent folder is untouched.

@@ -482,7 +482,8 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .message-item__time { order: 2; }
 .message-item__to { order: 3; flex-basis: 100%; }
 .message-item__subject { font-size: 1.05rem; }
-.message-item.is-unread .message-item__subject { font-weight: 800; }
+/* 700 as the app's --font-bold (the user, 2026-11-12). */
+.message-item.is-unread .message-item__subject { font-weight: 700; }
 /* Unread as the app marks it (the user, 2026-11-12): bar, tint, bold
    subject, reaching the list's edges (the user, 2026-11-12). The row takes
    back the list's padding and gives it to its link, minus the bar, so
