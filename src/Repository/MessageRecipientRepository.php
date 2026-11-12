@@ -18,7 +18,7 @@ class MessageRecipientRepository extends ServiceEntityRepository
         parent::__construct($registry, MessageRecipientEntity::class);
     }
 
-    public function findByUserAndFolderOrderedByMessageId(
+    public function findByUserAndFolderNewestFirst(
         UserEntity $user,
         MessageFolderEnum $folder
     ) {
@@ -34,7 +34,10 @@ class MessageRecipientRepository extends ServiceEntityRepository
 
         $qb->andWhere('mr.isDeleted = false');
 
-        $qb->orderBy('m.id', 'DESC');
+        // The list shows each message's date, so it goes by that date; the
+        // same date goes by the later stored one first.
+        $qb->orderBy('m.sentAt', 'DESC');
+        $qb->addOrderBy('m.id', 'DESC');
 
         return $qb->getQuery()->getResult();
     }

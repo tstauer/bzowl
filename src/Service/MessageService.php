@@ -255,7 +255,7 @@ final readonly class MessageService
         UserEntity $user,
         MessageFolderEnum $folder
     ): array {
-        $recipients = $this->recipientRepository->findByUserAndFolderOrderedByMessageId($user, $folder);
+        $recipients = $this->recipientRepository->findByUserAndFolderNewestFirst($user, $folder);
 
         return array_map(
             fn(MessageRecipientEntity $recipient) => $this->getViewData($recipient->message, $recipient),
