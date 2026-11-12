@@ -2097,3 +2097,24 @@ the last of it. Daylight already does what the proposal says.
 | For the app | UX Icons writes Lucide icons into the page the same way. |
 | Checks | `design/_tools/test_pages.py` `IconTest`: every SVG is hidden from screen readers, no icon is a file, and every link or button with an icon has a visible word except the two named ones. It passed at once, as it guards what already holds; with `aria-hidden` taken out of `icon()` and the chips' "Remove" labels taken away it failed. |
 | Agreed | By the user on 2026-11-11. |
+
+## Messages: unread as in the app (2026-11-12)
+
+The user found the app's marking of unread messages better than the reference's. This time
+the app is the model: the inbox (`messages`) takes it over, compared in the mockup
+[`messages-unread`](../proposals/messages-unread/index.html) (A the reference before, B a
+bar added, C the bar with "New" at the end, D as the app) and on an iPhone 15 Pro side by
+side ([`reference-vs-app-iphone15pro.png`](../proposals/messages-unread/reference-vs-app-iphone15pro.png)).
+
+| Point | Decision |
+|---|---|
+| What | D, as the app: an unread row has a 4 px ultramarine bar at its start, the tint `#eef1fb` (the app's `--color-surface-variant`, token `--c-unread-row`), a bold subject, and the tangerine "New" at the end of the subject line. Screen readers still hear "Unread:" before the subject (the user, 2026-11-12). |
+| Bold | Only unread subjects are bold, as the reference had it; the app makes every subject bold. So unread keeps a sign that needs no colour (WCAG 1.4.1; the user, 2026-11-12). |
+| Panel | Eight roles (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player, designer, frontend): A 4.4, B 3.8, C 3.1, D 3.0. The screen reader user rated all four alike (bar and tint are silent); protanomaly and deuteranomaly read "New" at the end later when scanning the left edge. |
+| Common practice | Unread is mostly a bold subject, often with a dot in a left gutter ([Apple Mail](https://support.apple.com/guide/mail/mark-messages-as-read-or-unread-mail0025/11.0/mac/10.13), [Outlook icons](https://services.dartmouth.edu/TDClient/1806/Portal/KB/Article/64577/Outlook-Icons), [Thunderbird bug 1852957](https://bugzilla.mozilla.org/show_bug.cgi?id=1852957)). A left bar for unread only in Outlook 2016; in [Carbon](https://carbondesignsystem.com/components/UI-shell-left-panel/style/) and [USWDS](https://designsystem.digital.gov/components/side-navigation/) it marks the current item. No source tints unread rows. |
+| Against the rules before | "Tints only for status" (unread added as a third case), the picker's highlighted row (sky with an ultramarine bar: alike on purpose, lighter tint), and the tangerine "Your team" bar (ultramarine is unread, tangerine is your team). `docs/design/daylight.md` says so in "Inbox". |
+| Edges | Tint and bar reach the list's edges, the bar at its left side; read rows keep their inset separators (the user, 2026-11-12, after seeing them inset). |
+| Forced colours | The bar is a border, not a shadow, so it stays. |
+| For the app | Only unread subjects bold (`.message-list-item__subject` in `assets/styles/components/_messages.scss`). Found while comparing: the inbox is not sorted by date (20 Feb, 1 Nov, 10 Jul, …); a point of its own. |
+| Checks | `design/_tools/test_pages.py` `MessagesUnreadTest` ("Unread:" first, "New" last and hidden from screen readers, nothing on read rows) and `design/_tools/test_messages_unread.mjs` (at 393 and 1280 px bar, tint, weight, "New" at the line's end, tint and bar at the list's edges, avatars in one line; forced colours keep the bar). Both failed before the change. |
+| Agreed | By the user on 2026-11-12. |

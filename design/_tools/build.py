@@ -2738,7 +2738,7 @@ def page_messages(s, *, filename: str = 'messages.html', inbox: list | None = No
     {avatar_with_picture(frm)}
     <span class="message-item__main">
       <span class="message-item__top"><span class="message-item__from">{e(frm)}</span>{f'<span class="message-item__to">to team {e(team)}</span>' if team else ''}<time class="message-item__time">{when}</time></span>
-      <span class="message-item__subject">{'<span class="unread-dot" aria-hidden="true"></span><span class="visually-hidden">Unread: </span>' if unread else ''}{e(subj)}</span>
+      <span class="message-item__subject">{'<span class="visually-hidden">Unread: </span>' if unread else ''}{e(subj)}{'<span class="unread-dot" aria-hidden="true"></span>' if unread else ''}</span>
       <span class="message-item__snippet">{e(snip)}</span>
     </span>
   </a>

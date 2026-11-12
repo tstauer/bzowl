@@ -39,6 +39,7 @@ design/
     test_flags.mjs  browser check: a flag that does not load keeps its size (three engines)
     test_team_picture.mjs  browser check: a team picture that does not load keeps its box, nothing behind it (three engines)
     test_player_picture.mjs  browser check: a player's picture that does not load keeps its box, nothing behind it (three engines)
+    test_messages_unread.mjs  browser check: unread rows in the inbox have bar, tint, bold subject, "New" at the end
     fallback_metrics.mjs  measures the Verdana fallback; needs Verdana in var/fonts/ (see the file)
     icons/       Lucide icons (the same library as in the app)
     demo/        pictures players uploaded, drawn for the demo
@@ -105,6 +106,10 @@ docker compose exec -T playwright node --test design/_tools/test_ranks.mjs
 docker compose exec -T playwright node --test design/_tools/test_flags.mjs
 docker compose exec -T playwright node --test design/_tools/test_team_picture.mjs
 docker compose exec -T playwright node --test design/_tools/test_player_picture.mjs
+```
+
+```bash
+docker compose exec -T playwright node --test design/_tools/test_messages_unread.mjs
 ```
 
 Then open `design/daylight/index.html` in a browser; the renders are in

@@ -28,7 +28,7 @@ and the mockup disagree, this file wins; update the mockup afterwards.
 | Errors at the field | An error stands right below its field, the field's hint below the error; a group's error stands at the end of the group, then its hint. The field is marked invalid (`aria-invalid`) and points to its error, then its hint (`aria-describedby`), so a screen reader reads them with the field, in the order shown. A group of controls (radio buttons, a duration, the teams of a match) is a `fieldset` named by its `legend`, drawn without a frame; the fieldset points to its error and hint, and its own controls carry the invalid mark. After a refused save, the first field with an error has the focus; with none, the summary on top (see "Refused as a whole"). |
 | Refused as a whole | When the website refuses a form for a reason no field holds (the one-time key, or the check that the form comes from this website), the summary on top of the form says so, in one text for every form: "Nothing was saved: this form had expired. Everything you entered is still here, so send the form again." It has no link, since no field holds the problem. Everything typed stays. The summary has the focus (`tabindex="-1"` and `autofocus`, the alert on its inner part, to keep it from being read twice). The browser decides when the focus ring shows (`:focus-visible`: after a keyboard send, and on a page loaded without scripts), in the standard focus style, never as a box-shadow. When a field is refused too, only the field errors show, since the form sent back works on the next send; any other problem of the whole form keeps its own message in the summary. |
 | Cards only for things | A match, a message, a widget, a form section may be a card. Lists and tables are one surface with rows — no stripes. |
-| Tints only for status | Light background tints exist only for notices (info, success, warning, error) and selection, never as decoration. Chosen chips and the highlighted suggestion in a picker count as selection. |
+| Tints only for status | Light background tints exist only for notices (info, success, warning, error), selection, and unread messages in the inbox (see [Inbox](#inbox)), never as decoration. Chosen chips and the highlighted suggestion in a picker count as selection. |
 
 ## Pickers
 
@@ -40,7 +40,7 @@ class names, so its CSS carries over to the app unchanged.
 |---|---|
 | Field | Looks like a text input (Control border, at least 48 px high). Chosen entries sit in it as chips, the typing cursor follows them. A hint below says what to type. |
 | Chip | Sky tint, avatar initial (player) or `users` icon plus "team" (team), bold name, × with a 44 px hit area. |
-| Suggestions | A list right below the field, in the page flow, so on phones it never hides under the tab bar. Rows 48 px with avatar, callsign (matched letters bold), and a meta line (player: team or "no team"; team: "n members"). The highlighted row is sky with an ultramarine bar. Chosen entries do not show up again. |
+| Suggestions | A list right below the field, in the page flow, so on phones it never hides under the tab bar. Rows 48 px with avatar, callsign (matched letters bold), and a meta line (player: team or "no team"; team: "n members"). The highlighted row is sky with an ultramarine bar. An unread message in the inbox looks alike on purpose, with a lighter tint; there it means unread, not selection (the user, 2026-11-12). Chosen entries do not show up again. |
 | Search | From the first letter (callsigns can be very short). Exact match first, then names that start with the text, then names that contain it; alphabetical within each step. Only who can receive it: never yourself, no inactive players, no deactivated teams, no teams without members. |
 | Groups | Where it helps, suggestions come in groups, each ranked on its own: in "To", "Players" before "Teams" (at most five players and three teams, so both fit a phone screen); in a match side, "Members of {team}" before "Other players". With an empty field, the members show up alone, followed by "Type a callsign to find other players." |
 | States | "Searching…", "No player matches “xq”.", and errors like every field (red border, message that names the fix, summary on top). |
@@ -61,6 +61,7 @@ class names, so its CSS carries over to the app unchanged.
 | Morning air (page) | `#f4f6fc` | Page background |
 | White (surface) | `#ffffff` | Lists, cards, forms |
 | Sky | `#e6eaff` | Selection, info notice, neutral counts |
+| Unread row | `#eef1fb` | Unread message in the inbox, with the ultramarine bar (ink 15.3:1, slate 6.6:1). Token: `--c-unread-row` |
 | Control | `#6b7190` | Form borders |
 | Signal red | `#c42b2b` | Errors, delete, deactivate |
 | Leaf green | `#137a3a` | Rating gains, always with ↑ and + (5.4:1 on white, 4.54:1 on the sky hover tint, so that tint must not get darker); also the success button. Token: `--rating-up-color` |
@@ -161,6 +162,21 @@ A player shows the picture uploaded on this site, else the initial on a sky disc
   no initial behind it; the alt text is empty, as the callsign stands beside it.
 - **Does not load:** the browser shows its own sign in that box, as for team pictures; no
   script hides it, and nothing moves.
+
+## Inbox
+
+An unread message is marked as the app marks it (the user, 2026-11-12):
+
+- **Unread:** a 4 px ultramarine bar at the row's start, the unread-row tint, the subject
+  bold, and the tangerine "New" label at the end of the subject line. Screen readers hear
+  "Unread:" before the subject; the label is hidden from them.
+- **Read:** no bar, no tint, the subject in regular weight.
+- **To the list's edges:** tint and bar reach the list's sides (and its top or bottom
+  when the row is first or last); the list's round corners clip them. Avatars stay in
+  line with read rows.
+- **The bar is a border**, not a shadow, so forced colours keep it.
+- **Two bars, two meanings:** ultramarine at a row's start is unread; tangerine is "Your
+  team" (see [Lazy parts](#lazy-parts)).
 
 ## Match list
 

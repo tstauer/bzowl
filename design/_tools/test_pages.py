@@ -2695,6 +2695,33 @@ class MessagesAllReadTest(unittest.TestCase):
         self.assertIn('href="pages/messages-all-read.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class MessagesUnreadTest(unittest.TestCase):
+    """An unread message as the app marks it (the user, 2026-11-12): screen
+    readers hear "Unread:" first, the "New" label stands at the end of the
+    subject line; bar and tint live in the CSS (test_messages_unread.mjs)."""
+
+    def items(self) -> list[Node]:
+        return load('messages').find('ul', 'message-list').find_all('li', 'message-item')
+
+    def test_unread_says_so_first_and_new_stands_last(self):
+        unread = [i for i in self.items() if 'is-unread' in i.classes]
+        self.assertTrue(unread)
+        for item in unread:
+            subject = item.find('span', 'message-item__subject')
+            nodes = [c for c in subject.children if not (isinstance(c, str) and not c.strip())]
+            self.assertEqual(nodes[0].text(), 'Unread:', subject.text())
+            self.assertIn('visually-hidden', nodes[0].classes)
+            self.assertIsInstance(nodes[1], str)
+            self.assertIn('unread-dot', nodes[-1].classes)
+            self.assertEqual(nodes[-1].attrs.get('aria-hidden'), 'true')
+
+    def test_a_read_message_has_no_label(self):
+        read = [i for i in self.items() if 'is-unread' not in i.classes]
+        self.assertTrue(read)
+        for item in read:
+            self.assertIsNone(item.find(cls='unread-dot'))
+            self.assertIsNone(item.find(cls='visually-hidden'))
+
 
 class MatchPageTest(unittest.TestCase):
     """A match's page (match): head, result as one row per team by place,

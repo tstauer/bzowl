@@ -69,6 +69,7 @@
     --c-accent-strong: var(--c-blue);
     --c-live: #1f9d55;
     --c-unread: var(--c-tangerine);
+    --c-unread-row: #eef1fb;
     --c-disabled-bg: #e4e7f0;
     --c-disabled-fg: #4e5470;
     --focus-color: var(--c-blue-deep);
@@ -266,7 +267,7 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .online, .widget, .side-form, .form-section, .message, .thread, .news-item, .cms-text, .legend { padding: 1.25rem; }
 @media (min-width: 48em) { .online, .widget, .side-form, .form-section, .message, .thread, .news-item, .cms-text { padding: 1.75rem; } }
 .table-wrap, .message-list { padding: 0.25rem 1rem; }
-.message-item__link { padding-inline: 0.25rem; }
+.message-item__link { padding-inline: 0.75rem; }
 .cms-text { max-width: none; }
 .cms-text > * { max-width: 65ch; }
 
@@ -482,8 +483,18 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .message-item__to { order: 3; flex-basis: 100%; }
 .message-item__subject { font-size: 1.05rem; }
 .message-item.is-unread .message-item__subject { font-weight: 800; }
-/* Unread says so in words: the dot becomes a "New" label. */
-.unread-dot { width: auto; height: auto; border-radius: 6px; padding: 0 0.4rem; font-size: 0.75rem; font-weight: 800; line-height: 1.5; color: var(--c-ink); }
+/* Unread as the app marks it (the user, 2026-11-12): bar, tint, bold
+   subject, reaching the list's edges (the user, 2026-11-12). The row takes
+   back the list's padding and gives it to its link, minus the bar, so
+   avatars stay in line with read rows. The bar is a border, so forced
+   colours keep it; the list clips the tint to its round corners. */
+.message-list { overflow: clip; }
+.message-item.is-unread { background: var(--c-unread-row); border-inline-start: 4px solid var(--c-blue); margin-inline: -1rem; }
+.message-item.is-unread:first-child { margin-block-start: -0.25rem; padding-block-start: 0.25rem; }
+.message-item.is-unread:last-child { margin-block-end: -0.25rem; padding-block-end: 0.25rem; }
+.message-item.is-unread .message-item__link { padding-inline: calc(1.75rem - 4px) 1.75rem; }
+/* Unread says so in words: the dot becomes a "New" label at the line's end. */
+.unread-dot { width: auto; height: auto; border-radius: 6px; padding: 0 0.4rem; font-size: 0.75rem; font-weight: 800; line-height: 1.5; color: var(--c-ink); margin-inline-start: auto; }
 .unread-dot::after { content: "New"; }
 @media (hover: hover) { .message-item__link:hover .message-item__subject { color: var(--c-blue); text-decoration: underline; } }
 .message__subject { font-size: clamp(1.75rem, 5.5vw, 2.5rem); }
