@@ -1,0 +1,21 @@
+// A player's picture or initial in a round box (templates/components/avatar.html.twig).
+// The colours follow the account menu's avatar; a theme sets its own with
+// --avatar-bg and --avatar-color.
+.avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    color: var(--avatar-color, var(--color-on-primary, #ffffff));
+    font-weight: var(--font-bold);
+    line-height: 1;
+    background: var(--avatar-bg, var(--color-primary, #3b82f6));
+}
+
+// The picture fills its box; nothing stands behind it.
+.avatar--img {
+    object-fit: cover;
+    background: none;
+}

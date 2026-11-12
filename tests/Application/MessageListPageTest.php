@@ -13,6 +13,7 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Unread counter on the Inbox folder tab. It must track the viewer's unread
@@ -67,6 +68,59 @@ final class MessageListPageTest extends WebTestCase
     }
 
     /**
+     * Each message in the list shows its sender's picture, else the initial
+     * (design/daylight/README.md "Messages: the sender's picture"). The
+     * picture's alt text is empty: the name stands beside it.
+     */
+    public function testAMessageShowsItsSendersPicture(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $player2 = $this->fixtureUser('player2');
+        $player2->avatarFilename = 'sender-picture.png';
+        $message = $this->persistInboxCopy($player2, $player, MessageStatusEnum::UNREAD, 'Sender picture test');
+
+        $this->logInAsFixturePersona('player1');
+        $link = $this->listItemLink('/messages', $message);
+
+        $picture = $link->filter('img.avatar.avatar--img');
+        self::assertCount(1, $picture);
+        self::assertSame('/uploads/avatars/sender-picture.png', $picture->attr('src'));
+        self::assertSame('', $picture->attr('alt'));
+        self::assertSame(['36', '36'], [$picture->attr('width'), $picture->attr('height')]);
+        self::assertCount(0, $link->filter('span.avatar'));
+        // Before the subject, the first thing in the row.
+        self::assertSame('img', $link->children()->first()->nodeName());
+    }
+
+    public function testASenderWithoutAPictureShowsTheInitial(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $player2 = $this->fixtureUser('player2');
+        $player2->avatarFilename = null;
+        $message = $this->persistInboxCopy($player2, $player, MessageStatusEnum::READ, 'Sender initial test');
+
+        $this->logInAsFixturePersona('player1');
+        $link = $this->listItemLink('/messages', $message);
+
+        $initial = $link->filter('span.avatar');
+        self::assertCount(1, $initial);
+        self::assertSame('P', $initial->text());
+        self::assertSame('true', $initial->attr('aria-hidden'));
+        self::assertCount(0, $link->filter('img'));
+        self::assertSame('span', $link->children()->first()->nodeName());
+    }
+
+    private function listItemLink(string $path, MessageEntity $message): Crawler
+    {
+        $crawler = $this->client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        $link = $crawler->filter(sprintf('a.message-list-item__link[href="/messages/%d/show"]', $message->id));
+        self::assertCount(1, $link);
+
+        return $link;
+    }
+
+    /**
      * The badge is omitted entirely at zero, which reads as a count of 0.
      */
     private function inboxBadgeCount(string $path): int
@@ -94,11 +148,11 @@ final class MessageListPageTest extends WebTestCase
         return $user;
     }
 
-    private function persistInboxCopy(UserEntity $sender, UserEntity $recipient, MessageStatusEnum $status): MessageEntity
+    private function persistInboxCopy(UserEntity $sender, UserEntity $recipient, MessageStatusEnum $status, string $subject = 'Unread badge page test'): MessageEntity
     {
         $message = new MessageEntity();
         $message->sender = $sender;
-        $message->subject = 'Unread badge page test';
+        $message->subject = $subject;
         $message->content = 'Body of the message under test.';
         $message->addressedUsers->add($recipient);
 

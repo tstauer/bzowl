@@ -1012,7 +1012,7 @@ draws it.
 | What | The picture in the round avatar where the sender has one, else the initial, as in the player list. In the demo data Løkke and candido.herzog have pictures. |
 | Unread count | The plain "2" on the Inbox tab stays, as today. Seven players rated it 4.6 against the proposal's sentence "2 of 4 messages unread." (3.0) and the user's idea of a popup on the "2" for the mouse (2.4: nobody hovers over a number they know; phones have no hover). A second round on "2 new" in the badge: "2" 4.4, "2 new" 3.7, picked only by the two who suggested it; against it the numbers' type, four orange "new" close together, the header's plain "2", and for the screen reader "new" on the tab but "Unread:" on each message (the user, 2026-10-26). |
 | Contacts box | Not taken: the proposal's box "Online among your contacts" beside the list (who of the inbox is online, where, with "Message" links). "Online now" on the player list already shows who is around (the user, 2026-10-26). |
-| For the app | The website shows no picture in the list. |
+| For the app | Done on 2026-11-12: `templates/components/avatar.html.twig` (picture with empty alt text, else the initial) in `templates/pages/message/_list_item.html.twig`, round 36 px from `assets/styles/components/_avatar.scss`, sky disc in Daylight; the Sent folder shows the sender as its "From" line does. Checked by `tests/Application/MessageListPageTest.php` and `tests/e2e/messages.spec.ts` (320 and 1280 px). |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 

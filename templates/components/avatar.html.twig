@@ -1,0 +1,14 @@
+{#-
+    A player's picture, else the initial (docs/design/daylight.md "Player
+    pictures"). The picture stands alone in its round box: when it does not
+    load, the browser shows its own sign there. Its alt text is empty, as the
+    name stands beside it.
+    Expects: user (UserEntity or UserViewData), optional size in px (36).
+-#}
+{%- set size = size|default(36) -%}
+{%- set url = avatar_url(user) -%}
+{%- if url -%}
+    <img class="avatar avatar--img" src="{{ url }}" alt="" width="{{ size }}" height="{{ size }}">
+{%- else -%}
+    <span class="avatar" aria-hidden="true">{{ (user.username|trim('_.') ?: user.username)|first|upper }}</span>
+{%- endif -%}

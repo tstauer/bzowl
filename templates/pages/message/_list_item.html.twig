@@ -5,7 +5,10 @@
        class="message-list-item__link"
        data-turbo-frame="_top"
     >
+        {#- The sender's picture, else the initial (the user, 2026-10-26). -#}
+        {{ include('components/avatar.html.twig', {user: message.sender}, with_context: false) }}
 
+        <div class="message-list-item__main">
         <div class="message-list-item__header">
             <h3 class="message-list-item__subject">
                 {{ message.subject }}
@@ -20,6 +23,7 @@
                 <strong>{{ 'common.label.from'|trans }}</strong> {{ message.sender.username }}
             </p>
             <span class="message-list-item__date">{{ time_tag(message.sentAt, 'short') }}</span>
+        </div>
         </div>
     </a>
 </article>

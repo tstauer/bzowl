@@ -206,6 +206,10 @@
     --input-disabled-bg: #e4e7f0;
     --input-placeholder-color: #6b7190;
 
+    // Player pictures: the initial on a sky disc (docs/design/daylight.md).
+    --avatar-bg: #e6eaff;
+    --avatar-color: #1f2c99;
+
     // Picker (docs/design/daylight.md#pickers): chips and the highlighted
     // suggestion are a selection, so they get the sky tint.
     --picker-chip-bg: #e6eaff;

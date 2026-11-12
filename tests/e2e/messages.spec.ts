@@ -78,6 +78,32 @@ test('Only unread subjects are bold in the inbox', async ({ page }) => {
   expect(await weight()).toBe(400);
 });
 
+// Every message in the list starts with its sender's picture or initial: a
+// round 36 px box beside the subject, also at 320 px without sideways scroll
+// (design/daylight/README.md "Messages: the sender's picture").
+for (const width of [320, 1280]) {
+  test(`At ${width} px each message shows its sender in a round 36 px box`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await loginAs(page, 'player1');
+    await page.goto('/messages');
+
+    const boxes = await page.locator('.message-list-item__link').evaluateAll((links) => links.map((link) => {
+      const avatar = link.firstElementChild as HTMLElement;
+      const r = avatar.getBoundingClientRect();
+      const subject = link.querySelector('.message-list-item__subject')!.getBoundingClientRect();
+      return {
+        avatar: avatar.classList.contains('avatar'),
+        size: `${Math.round(r.width)}x${Math.round(r.height)}`,
+        round: getComputedStyle(avatar).borderRadius === '50%',
+        beside: subject.left >= r.right,
+      };
+    }));
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const box of boxes) expect(box).toEqual({ avatar: true, size: '36x36', round: true, beside: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 // Deleting is a per-recipient soft delete: the recipient's inbox copy goes
 // away through the CSRF-protected confirmation page, while the sender's copy
 // in the Sent folder is untouched.

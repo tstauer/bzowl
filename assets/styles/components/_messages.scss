@@ -94,7 +94,10 @@
     }
 
     &__link {
-        display: block;
+        // The sender's picture on the left, the rest beside it.
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-3);
         padding: var(--space-4);
         color: var(--color-on-surface);
         text-decoration: none;
@@ -102,6 +105,11 @@
         &:hover {
             color: var(--color-on-surface);
         }
+    }
+
+    &__main {
+        flex: 1;
+        min-width: 0;
     }
 
     &__header {
