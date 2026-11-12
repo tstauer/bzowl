@@ -1351,7 +1351,7 @@ when every message is read (`messages-all-read`).
 | Not taken | An orange "0" (a false alarm on every page) and the proposal's "0 of 4 messages unread." above the list (it says what the list already shows). |
 | Players | Badge with 0: 1.1, the proposal's sentence 2.7, no number anywhere 4.9; all nine picked no number, as mail and chat apps do. |
 | Generator | The header and the Inbox tab count the unread messages of the inbox; before, both said 2 on every page. |
-| For the app | The website's Inbox badge already shows only from one unread message on; its header envelope has no number at all yet. |
+| For the app | The website's Inbox badge already shows only from one unread message on; the header envelope since 2026-11-12 too (see "Header unread count: loaded and refreshed"). |
 | Agreed | By the user on 2026-10-29. |
 
 ## Player page: last seen, time zone, joined, invite (2026-10-29)
@@ -1563,7 +1563,7 @@ the header when the unread count could not load, the name known (`home-unread-fa
 | Players | No number 2.9, the grey "?" 3.4; six picked the "?", three no number. The colour-blind player can hardly tell the grey "?" from an orange "2" in the small circle; three read "?" as a help icon. |
 | Not taken | A dashed ring instead of the filled badge, to differ by shape, not only by colour; no number with the name alone (one). The user took the "?" as rated. |
 | Later | Five asked for the same words on hover ("Could not check for new messages"); the screen reader user for a shorter name, "Messages, unread count unknown". Two thought the browser remembers the last count; it remembers the name only (`home-account-remembered`). |
-| For the app | The count comes with the viewer check after the cached page; when that check answers without a count, the inbox shows this "?". |
+| For the app | Done on 2026-11-12 for the count alone: its own frame loads it after the page and shows this "?" when a load fails (see "Header unread count: loaded and refreshed"). The name and the account still come with the page ("Header account: before the check"). |
 | Agreed | By the user on 2026-10-29. |
 
 ## Online now: without a connection (2026-10-30)
@@ -1806,7 +1806,7 @@ unread). Two pages: `match-big-numbers` (a 45-minute match won 27:25, 1735 → 1
 | Pages | The players chose B, 9 to 2 (the nine, then one player with protanomaly and one with deuteranomaly): the match page and the league table, which everyone opens daily and whose last row on a phone is already tight. The two who chose the match page alone said a four-digit rating is no wider than 1200. Nobody wanted a check of the badge alone. |
 | Found while checking | In the league table at 320 px, as on `teams` before: a hyphenated team name breaks at its hyphen ("Treutel- / Olson"; elsewhere in tables it stays whole), and "last match 22 Sep" splits between day and month ("Sep" alone on a line, six players). Points of their own. |
 | Later | "99+" still covers most of the envelope (four players); the proposal sets the badge beside the icon. Worth watching, not seen to break: over 1000 matches beside a long name, swings like ±38, ratings below 1000, scores like 31:4. No thousands separators: in a German setting NVDA reads "1,735" as "one comma seven three five" (the screen reader user). |
-| For the app | The header's inbox link (`templates/base.html.twig`, `site-header__inbox`) has no unread count yet; when it gets one: "99+" from 100, the label with the count. The tables need nothing. |
+| For the app | Done on 2026-11-12: "99+" from 100, the name with the exact count (`templates/components/inbox_link.html.twig`). The tables need nothing. |
 | Checks | `design/_tools/test_pages.py` (99 and "99+" from 100 with the exact count in the name; the match page's scores, ratings, length, and badge; the table's first and last rating with their rank images), `design/_tools/test_match.mjs` (at 320, 375, and 1280 px no name runs into its score, each rating on one line inside its row, the badge holds "99+"), `design/_tools/test_teams.mjs` (every rating in view, no sideways scroll). The browser checks passed at once: they guard what already fits. |
 | Agreed | By the user on 2026-11-05. |
 
@@ -2117,4 +2117,21 @@ side ([`reference-vs-app-iphone15pro.png`](../proposals/messages-unread/referenc
 | Forced colours | The bar is a border, not a shadow, so it stays. |
 | For the app | Only unread subjects bold: done in `assets/styles/components/_messages.scss` (2026-11-12, every theme; read 400, unread 700; the reference took the 700 from the app, the user, 2026-11-12), checked by `tests/e2e/messages.spec.ts`. Found while comparing: the inbox is not sorted by date (20 Feb, 1 Nov, 10 Jul, …); a point of its own. |
 | Checks | `design/_tools/test_pages.py` `MessagesUnreadTest` ("Unread:" first, "New" last and hidden from screen readers, nothing on read rows) and `design/_tools/test_messages_unread.mjs` (at 393 and 1280 px bar, tint, weight (unread 700, read 400), "New" at the line's end, tint and bar at the list's edges, avatars in one line; forced colours keep the bar). Both failed before the change. |
+| Agreed | By the user on 2026-11-12. |
+
+## Header unread count: loaded and refreshed (2026-11-12)
+
+The header's envelope gets its unread count in the app. The user chose to load it in the
+browser now rather than with the page, as the caching work will need it, and because the
+count should also refresh after a few minutes.
+
+| Point | Decision |
+|---|---|
+| Page | Carries the envelope without a number and the name "Messages", the same for every signed-in player; so does a browser without JavaScript. |
+| Loading | A Turbo frame of its own (`app_message_inbox_link`, `Cache-Control: private, no-store`) answers with the envelope and the count: nothing at 0, the number from 1, "99+" from 100 with the exact count in the name. |
+| Refresh | Every 5 minutes, only while the tab is visible; a tab shown again loads at once when its last check is 5 minutes old or more (the user, 2026-11-12). Weighed: 2 minutes, 60 seconds, hidden tabs too. |
+| Failure | Any load that fails, the first or a later one, shows the grey "?" with "Messages, could not check for new ones"; the next success brings the count back; no "Try again" (the user, 2026-11-12). Not taken: keeping the last count, as a stale number can be wrong unnoticed. |
+| Screen readers | A new count is not announced; the link's name carries it (the user, 2026-11-12). Not taken: a polite "1 new message" when it rises. |
+| Where | The app shows the envelope in Daylight below `lg` only; on wider screens Daylight's band has its own Messages entry, and other themes hide the envelope. Bringing it to every width and theme is markup proposal 2 ("PM in the account area"), a point of its own. |
+| For the app | Done on 2026-11-12: `templates/components/inbox_link.html.twig`, `templates/pages/message/_inbox_link_frame.html.twig`, `assets/controllers/inbox_count_controller.js`, `MessageController::inboxLink`. Checked by `tests/Application/HeaderInboxLinkTest.php` and `tests/e2e/header_inbox.spec.ts` (count, "?" on a 500 and on a network failure, refresh after 5 minutes, "?" and back, hidden tab). |
 | Agreed | By the user on 2026-11-12. |

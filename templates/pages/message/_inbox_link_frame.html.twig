@@ -1,0 +1,4 @@
+{#- The answer the header's frame loads: the envelope with the viewer's unread count. -#}
+<turbo-frame id="header-inbox">
+    {{- include('components/inbox_link.html.twig', {state: 'count', count: count}, with_context: false) -}}
+</turbo-frame>

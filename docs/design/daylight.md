@@ -97,6 +97,12 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - The inbox shows the unread count in a tangerine badge, none while nothing is unread.
   From 100 on the badge says "99+", so it never grows past three characters; the link's
   name keeps the count ("Messages, 120 unread").
+- The page carries the envelope without a number, the same for every signed-in player;
+  the browser loads the count after it and again every 5 minutes, only while the tab is
+  visible. A tab shown again loads at once when its last check is 5 minutes old. A load
+  that fails shows a grey "?" ("Messages, could not check for new ones"), the next
+  success the count again; no "Try again". A new count is not announced: the link's
+  name carries it (the user, 2026-11-12).
 - Below `lg` a bottom tab bar with icon and label; the active entry has a tangerine
   bar and bold label. At most five slots — the fifth ("Menu") opens the rest.
 - Buttons stand at the end of a form; no sticky action bar above the tab bar.

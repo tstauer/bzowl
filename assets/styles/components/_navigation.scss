@@ -11,6 +11,42 @@
     display: none;
 }
 
+// The envelope's frame and its wrapper add no box of their own: the envelope
+// stays an item of the header's actions (inbox_count_controller.js).
+.site-header__inbox-check,
+.site-header__inbox-check > turbo-frame {
+    display: contents;
+}
+
+.site-header__inbox {
+    position: relative;
+}
+
+// The unread count on the envelope, "99+" at most; a grey "?" when it could
+// not be loaded. Themes that show the envelope set the colours.
+.site-header__count {
+    position: absolute;
+    top: 2px;
+    right: -2px;
+    display: grid;
+    place-items: center;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    padding: 0 0.3rem;
+    border-radius: 0.7rem;
+    font-size: 0.8rem;
+    font-weight: var(--font-bold);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-primary);
+    background: var(--badge-primary-bg, var(--color-primary));
+
+    &--unknown {
+        color: var(--color-on-surface-variant);
+        background: var(--color-border);
+    }
+}
+
 // The brand (owl and site name) is the way home in every theme: the
 // navigation has no "Home" entry. Themes may restyle it (daylight sets it on
 // its header band).

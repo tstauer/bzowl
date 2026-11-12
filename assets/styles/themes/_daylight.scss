@@ -546,6 +546,19 @@
         border-radius: var(--radius-sm);
     }
 
+    // Tangerine with ink, ringed by the band so it stands off the envelope;
+    // the "?" is grey (design/daylight, "home", "home-unread-failed").
+    .site-header__count {
+        color: #171a2b;
+        background: #ff8c24;
+        box-shadow: 0 0 0 2px #2d3ec9;
+    }
+
+    .site-header__count--unknown {
+        color: #4e5470;
+        background: #dde1ee;
+    }
+
     // The account menu on the band (design/daylight, "home-account-open").
     // Below xl only the avatar shows; the callsign stays in the button's name.
     // (The reference shows it from lg; the app's band has more entries and would
