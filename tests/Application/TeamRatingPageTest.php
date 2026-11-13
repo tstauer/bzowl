@@ -54,6 +54,27 @@ final class TeamRatingPageTest extends WebTestCase
         self::assertSame('1387', $rating->filter('.rating__num')->text());
     }
 
+    /**
+     * The rank image is its file's SVG in the page, hidden from screen
+     * readers, without the title: the number beside it says the rating, and
+     * the title would add English text to it (design/daylight/README.md "Rank
+     * image written into the page").
+     */
+    public function testTheRankImageIsWrittenIntoThePageWithoutItsTitle(): void
+    {
+        $team = $this->persistTeam();
+        $this->persistOfficialResult($team, 1387);
+        $this->logInAs('player1');
+
+        $rating = $this->ratingOn(sprintf('/teams/%d/show', $team->id), 'dd');
+
+        $rank = $rating->filter('.rank[data-rank="1300"]');
+        self::assertSame('true', $rank->attr('aria-hidden'));
+        self::assertCount(1, $rank->filter('svg > path'));
+        self::assertCount(0, $rank->filter('title'));
+        self::assertSame('1387', trim($rating->text()));
+    }
+
     public function testTeamWithoutOfficialMatchShowsTheStartingRatingAndItsImage(): void
     {
         $team = $this->persistTeam();
