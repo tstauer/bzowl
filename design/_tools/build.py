@@ -85,6 +85,16 @@ def delta(old: int, new: int) -> str:
     return '<span class="delta delta--zero">±0</span>'
 
 
+def team_initials(name: str) -> str:
+    """A team's initials when it has no picture (the user, 2026-11-13):
+    letters and digits count, everything else parts the words; the first
+    letter of the first two words, or the first two letters of one word."""
+    words = re.findall(r'[^\W_]+', name)
+    if len(words) >= 2:
+        return (words[0][0] + words[1][0]).upper()
+    return words[0][:2].upper() if words else ''
+
+
 def avatar(name: str) -> str:
     initial = name.strip('_.')[0].upper()
     hue = sum(ord(c) for c in name) % 6
@@ -1619,7 +1629,7 @@ def page_team_new(s):
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(team)}</span></li></ol></nav>
 <header class="page-head team-head">
   <div class="team-head__id">
-    <span class="team-avatar team-avatar--large" aria-hidden="true">{e(n["initials"])}</span>
+    <span class="team-avatar team-avatar--large" aria-hidden="true">{e(team_initials(team))}</span>
     <div><h1 class="page-head__title">{e(team)}</h1>
       <p class="team-head__meta">{large_rating(n["start"])} <span>· not ranked</span> <span>· {members_label(len(d.NEW_TEAM_ROSTER))}</span></p></div>
   </div>
@@ -1800,7 +1810,7 @@ def page_team_deactivated(s):
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(team)}</span></li></ol></nav>
 <header class="page-head team-head">
   <div class="team-head__id">
-    <span class="team-avatar team-avatar--large" aria-hidden="true">{e(n["initials"])}</span>
+    <span class="team-avatar team-avatar--large" aria-hidden="true">{e(team_initials(team))}</span>
     <div><h1 class="page-head__title">{e(team)}</h1>
       <p class="team-head__meta">{deactivated} {large_rating(last["after"])} <span>· not ranked</span></p></div>
   </div>

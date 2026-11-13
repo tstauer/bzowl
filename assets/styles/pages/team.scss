@@ -28,12 +28,57 @@
     min-width: 0;
 }
 
-.team-head__avatar {
+// The team's picture, alone in its fixed box on the team page and its edit
+// page (docs/design/daylight.md "Team pictures").
+.team-head__avatar,
+.picture-field__image {
     flex: none;
     width: 4rem;
     height: 4rem;
     object-fit: cover;
     border-radius: var(--radius-lg);
+}
+
+// A team's initials when it has no picture (the team_initials filter). The
+// colours follow the player's initial (components/_avatar.scss).
+.team-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-sm);
+    color: var(--avatar-color, var(--color-on-primary, #ffffff));
+    font-weight: var(--font-bold);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    background: var(--avatar-bg, var(--color-primary, #3b82f6));
+}
+
+.team-avatar--large {
+    width: 4rem;
+    height: 4rem;
+    font-size: 1.4rem;
+}
+
+// On the narrowest phones the tile gives the name room (as the reference).
+@media (width < 22.5em) {
+    .team-avatar--large {
+        width: 3rem;
+        height: 3rem;
+    }
+}
+
+// The edit page: the current picture or the initials beside their hint.
+.picture-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-block-end: var(--space-3);
+
+    .form-help {
+        margin: 0;
+    }
 }
 
 .team-head__title {

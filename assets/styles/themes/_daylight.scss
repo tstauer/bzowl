@@ -206,7 +206,7 @@
     --input-disabled-bg: #e4e7f0;
     --input-placeholder-color: #6b7190;
 
-    // Player pictures: the initial on a sky disc (docs/design/daylight.md).
+    // Player pictures and team initials: on sky (docs/design/daylight.md).
     --avatar-bg: #e6eaff;
     --avatar-color: #1f2c99;
 
@@ -595,6 +595,11 @@
                 background: none;
             }
         }
+    }
+
+    // Team initials as the reference draws them (design/daylight, "team-new").
+    .team-avatar {
+        font-weight: 800;
     }
 
     .account__user .avatar {

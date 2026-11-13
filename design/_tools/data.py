@@ -393,7 +393,7 @@ PLAYER_NEW = {
 # A new team, founded three days before the mockup's date, before its first
 # match (the data proposal's Owlbears). Its members carry their own ratings.
 NEW_TEAM = {
-    'team': 'Owlbears', 'initials': 'OB', 'founded': '24 Sep 2026', 'captain': 'Grimbold',
+    'team': 'Owlbears', 'founded': '24 Sep 2026', 'captain': 'Grimbold',
     'joining': 'Invite only: players join when the captain invites them', 'start': 1200,
 }
 NEW_TEAM_ROSTER = [
@@ -403,7 +403,7 @@ NEW_TEAM_ROSTER = [
 ]
 
 NIGHT_SHIFT = {
-    'team': 'Night Shift', 'initials': 'NS', 'founded': '2 Apr 2024',
+    'team': 'Night Shift', 'founded': '2 Apr 2024',
     'deactivated': ('3 Aug', '2026-08-03T20:12Z'), 'by': 'Łukasz.W', 'members_before': 5,
     'start': 1200,
 }

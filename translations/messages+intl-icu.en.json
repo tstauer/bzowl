@@ -105,6 +105,7 @@
     "message.label.pm": "PM",
     "message.title.inbox": "Inbox",
     "message.label.inbox": "Messages",
+    "team.help.current_picture": "The current picture. Without one, the team’s initials stand in.",
     "message.label.inbox_unread": "Messages, {count} unread",
     "message.label.inbox_unknown": "Messages, could not check for new ones",
     "message.title.list": "PM",

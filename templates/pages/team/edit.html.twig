@@ -1,5 +1,24 @@
 {% extends 'base.html.twig' %}
 
+{% form_theme form _self %}
+{% use 'form/form_theme.html.twig' with form_row as base_form_row %}
+
+{#- The current picture stands above its upload field, alone in its box, else
+    the initials (docs/design/daylight.md "Team pictures"). -#}
+{% block _team_edit_avatar_row %}
+    {%- set team = form.parent.vars.value -%}
+    {%- set url = avatar_url(team) -%}
+    <div class="picture-field">
+        {%- if url -%}
+            <img class="picture-field__image" src="{{ url }}" alt="" width="64" height="64">
+        {%- else -%}
+            <span class="team-avatar team-avatar--large" aria-hidden="true">{{ team.name|team_initials }}</span>
+        {%- endif -%}
+        <p class="form-help">{{ 'team.help.current_picture'|trans }}</p>
+    </div>
+    {{- block('base_form_row') -}}
+{% endblock %}
+
 {% block title %}{{ 'team.action.edit'|trans }}{% endblock %}
 
 {% block content %}

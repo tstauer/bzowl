@@ -47,8 +47,11 @@
         <header class="team-head{{ app.user ? ' has-page-actions' }}">
             <div class="team-head__id">
                 {% set avatar = avatar_url(team) %}
+                {#- The picture alone, else the initials (docs/design/daylight.md "Team pictures"). -#}
                 {% if avatar %}
                     <img src="{{ avatar }}" alt="" class="team-head__avatar" width="64" height="64">
+                {% else %}
+                    <span class="team-avatar team-avatar--large" aria-hidden="true">{{ team.name|team_initials }}</span>
                 {% endif %}
                 <div>
                     <h1 class="team-head__title">{{ team.name }}</h1>

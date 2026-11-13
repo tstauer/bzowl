@@ -96,3 +96,58 @@ test('A new captain can invite a teamless player', async ({ page }) => {
     await cleanup.close();
   }
 });
+
+// A team shows its picture alone in a fixed 64 x 64 box, else its initials in
+// a tile of the same size, on its page and on its edit page; a picture that
+// does not load keeps its box, so nothing beside it moves (docs/design/
+// daylight.md "Team pictures"). Same persona and cleanup as above.
+const PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+const pictureBox = (page: import('@playwright/test').Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const next = (el.nextElementSibling as HTMLElement).getBoundingClientRect();
+    return { box: `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`, next: `${Math.round(next.left)},${Math.round(next.top)}`, text: el.textContent!.trim() };
+  });
+
+test('A team shows its initials, then its picture, which keeps its box when it does not load', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const teamName = `E2E Picture ${Date.now()}`;
+  await loginAs(page, 'teamleader1');
+  await page.goto('/teams/create');
+  await page.fill('#team_create_name', teamName);
+  await page.getByRole('button', { name: 'Create team' }).click();
+  await expect(page.locator('h1')).toContainText(teamName);
+  const teamId = page.url().match(/\/teams\/(\d+)\/show/)![1];
+
+  // No picture: the initials, E and P, in the 64 x 64 tile.
+  const initials = await pictureBox(page, '.team-head__id .team-avatar');
+  expect(initials.box.startsWith('64x64')).toBe(true);
+  expect(initials.text).toBe('EP');
+  await page.goto(`/teams/${teamId}/edit`);
+  expect((await pictureBox(page, '.picture-field .team-avatar')).box.startsWith('64x64')).toBe(true);
+
+  // Upload a picture: it stands alone in the same box on both pages.
+  await page.locator('input[type="file"]').setInputFiles({ name: 'team.png', mimeType: 'image/png', buffer: PIXEL_PNG });
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.locator('h1')).toContainText(teamName);
+
+  for (const [path, selector] of [[`/teams/${teamId}/show`, '.team-head__avatar'], [`/teams/${teamId}/edit`, '.picture-field__image']] as const) {
+    await page.unrouteAll();
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await pictureBox(page, selector);
+    expect(loaded.box.startsWith('64x64'), `${path}: ${loaded.box}`).toBe(true);
+    await expect(page.locator(`${selector} ~ .team-avatar, .team-avatar`)).toHaveCount(0);
+
+    await page.route('**/uploads/avatars/**', (route) => route.abort());
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await pictureBox(page, selector), path).toEqual(loaded);
+  }
+
+  await page.unrouteAll();
+  await page.goto(`/teams/${teamId}/delete`);
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
+});

@@ -2723,6 +2723,23 @@ class MessagesUnreadTest(unittest.TestCase):
             self.assertIsNone(item.find(cls='visually-hidden'))
 
 
+class TeamInitialsTest(unittest.TestCase):
+    """A team without a picture shows its initials, made from its name (the
+    user, 2026-11-13): letters and digits count, everything else parts the
+    words; the first letter of the first two words, or the first two letters
+    of a single word, in capitals."""
+
+    def test_the_rule(self):
+        for name, initials in [('Treutel-Olson', 'TO'), ('Effertz, Bashirian and Blanda', 'EB'),
+                               ('Mayer Ltd', 'ML'), ('Night Shift', 'NS'), ('Owlbears', 'OW'),
+                               ('42 Clan', '4C'), ('øresund łódź', 'ØŁ'), ('  --Night--  ', 'NI'),
+                               ('X', 'X')]:
+            self.assertEqual(build.team_initials(name), initials, name)
+
+    def test_the_new_team_shows_its_initials(self):
+        self.assertEqual(load('team-new').find('header', 'team-head').find(cls='team-avatar').text(), 'OW')
+
+
 class MatchPageTest(unittest.TestCase):
     """A match's page (match): head, result as one row per team by place,
     players per team and the entry line, as the daylight-data-2 proposal

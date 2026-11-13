@@ -147,6 +147,10 @@ picture from another site.
 
 - **Alone in a fixed box:** 64 × 64 on the team page and its edit page, with no initials
   behind it; the alt text is empty, as the team's name stands beside it.
+- **Initials from the name:** letters and digits count, everything else parts the words;
+  the first letter of the first two words, or the first two letters of a single word, in
+  capitals ("Treutel-Olson" TO, "Owlbears" OW, "42 Clan" 4C). Nothing to enter per team
+  (the user, 2026-11-13).
 - **Does not load:** the browser shows its own sign in that box, as for flags; no script
   hides it, and nothing moves.
 
