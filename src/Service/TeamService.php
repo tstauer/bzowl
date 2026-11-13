@@ -294,6 +294,7 @@ final readonly class TeamService
                     $member->country,
                     $member->lastLoginAt,
                     $canRemoveMembers && !$isOwner,
+                    $member->avatarFilename,
                 );
             }
         }

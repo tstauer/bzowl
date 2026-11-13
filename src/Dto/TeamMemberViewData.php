@@ -15,6 +15,7 @@ final readonly class TeamMemberViewData
         public ?string $country = null,
         public ?DateTimeImmutable $lastLoginAt = null,
         public bool $canBeRemoved = false,
+        public ?string $avatarFilename = null,
     ) {
     }
 }

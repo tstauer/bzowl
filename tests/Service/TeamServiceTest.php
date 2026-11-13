@@ -451,6 +451,24 @@ class TeamServiceTest extends TestCase
         $this->assertFalse($viewData->members[0]->isOwner);
     }
 
+    /**
+     * The roster shows each member's picture (docs/design/daylight.md
+     * "Player pictures").
+     */
+    public function testGetViewDataRosterCarriesThePicture(): void
+    {
+        $team = $this->buildTeam(1, 'Alpha');
+        $member = new UserEntity();
+        $member->id = 7;
+        $member->username = 'roster-member';
+        $member->avatarFilename = 'roster-member.png';
+        $team->members->add($member);
+
+        $viewData = $this->buildService()->getViewData($team, true);
+
+        $this->assertSame('roster-member.png', $viewData->members[0]->avatarFilename);
+    }
+
     public function testGetViewDataMarksMembersRemovableForTheCaptainOnly(): void
     {
         $team = $this->buildTeam(1, 'Alpha');

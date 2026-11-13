@@ -19,3 +19,18 @@
     object-fit: cover;
     background: none;
 }
+
+// The avatar before a callsign; the text beside it may wrap, the avatar not.
+.player-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+// Smaller in a facts list, as "About the team"'s captain.
+.dl-grid .avatar {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.85rem;
+}

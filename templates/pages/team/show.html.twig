@@ -89,7 +89,10 @@
                         <dd>
                             {% set captain = team.members|filter(m => m.isOwner)|first %}
                             {% if captain %}
-                                <a href="{{ path('app_user_show', {id: captain.id}) }}">{{ captain.username }}</a>
+                                <span class="player-cell">
+                                    {{ include('components/avatar.html.twig', {user: captain, size: 28}) }}
+                                    <a href="{{ path('app_user_show', {id: captain.id}) }}">{{ captain.username }}</a>
+                                </span>
                             {% else %}
                                 <em>{{ 'team.label.no_captain'|trans }}</em>
                             {% endif %}
@@ -175,8 +178,13 @@
                                 {% for member in team.members|sort((a, b) => b.isOwner <=> a.isOwner) %}
                                     <tr data-member-id="{{ member.id }}">
                                         <th scope="row" class="roster__player">
-                                            <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
-                                            {% if member.isOwner %}<span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>{% endif %}
+                                            <span class="player-cell">
+                                                {{ include('components/avatar.html.twig', {user: member}) }}
+                                                <span>
+                                                    <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
+                                                    {% if member.isOwner %}<span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>{% endif %}
+                                                </span>
+                                            </span>
                                         </th>
                                         <td class="roster__wide">
                                             {% if member.country %}

@@ -151,3 +151,77 @@ test('A team shows its initials, then its picture, which keeps its box when it d
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
 });
+
+// A player's picture stands alone in the round 36 x 36 avatar before the
+// callsign, in the player list and the roster, else the initial; a picture
+// that does not load keeps its box, so the callsign beside it stays put
+// (docs/design/daylight.md "Player pictures"). The roster needs a team, so
+// the same persona and cleanup as above. That persona may not edit its own
+// profile, so an admin sets and removes the picture through the same form.
+const setPlayerPicture = async (browser: import('@playwright/test').Browser, userId: string, picture: Buffer | null) => {
+  const admin = await browser.newPage();
+  await loginAs(admin, 'admin1');
+  await admin.goto(`/users/${userId}/edit`);
+  if (picture) {
+    await admin.locator('input[type="file"]').setInputFiles({ name: 'player.png', mimeType: 'image/png', buffer: picture });
+  } else {
+    await admin.locator('input[name="user_edit[removeAvatar]"]').check();
+  }
+  await admin.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(admin).toHaveURL(new RegExp(`/users/${userId}/show`));
+  await admin.close();
+};
+
+test('A player shows the initial, then the picture, which keeps its box when it does not load', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const teamName = `E2E Player picture ${Date.now()}`;
+  await loginAs(page, 'teamleader1');
+  await page.goto('/teams/create');
+  await page.fill('#team_create_name', teamName);
+  await page.getByRole('button', { name: 'Create team' }).click();
+  await expect(page.locator('h1')).toContainText(teamName);
+  const teamId = page.url().match(/\/teams\/(\d+)\/show/)![1];
+  const userHref = await page.locator('table.roster tbody th.roster__player a').first().getAttribute('href');
+  const userId = userHref!.match(/\/users\/(\d+)\/show/)![1];
+
+  const places = [
+    [`/teams/${teamId}/show`, 'table.roster tbody tr:first-child th .avatar'],
+    ['/users', `table tbody tr:has(a[href="/users/${userId}/show"]) .avatar`],
+  ] as const;
+
+  try {
+    // No picture: the initial in the 36 x 36 disc.
+    for (const [path, selector] of places) {
+      await page.goto(path);
+      // Fails within the expect timeout, so the cleanup below still runs.
+      await expect(page.locator(selector)).toHaveCount(1);
+      const initial = await pictureBox(page, selector);
+      expect(initial.box.startsWith('36x36'), `${path}: ${initial.box}`).toBe(true);
+      expect(initial.text).toBe('T');
+    }
+
+    // Upload a picture: it stands alone in the same box.
+    await setPlayerPicture(browser, userId, PIXEL_PNG);
+
+    for (const [path, selector] of places) {
+      await page.unrouteAll();
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const loaded = await pictureBox(page, selector);
+      expect(loaded.box.startsWith('36x36'), `${path}: ${loaded.box}`).toBe(true);
+      expect(await page.locator(selector).evaluate((el) => el.tagName)).toBe('IMG');
+
+      await page.route('**/uploads/avatars/**', (route) => route.abort());
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await pictureBox(page, selector), path).toEqual(loaded);
+    }
+  } finally {
+    // Leave the persona as it was, even after a failure: no picture, no team.
+    await page.unrouteAll();
+    await setPlayerPicture(browser, userId, null);
+    await page.goto(`/teams/${teamId}/delete`);
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
+  }
+});

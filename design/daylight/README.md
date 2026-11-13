@@ -864,7 +864,7 @@ Agreed with the user on its own: the Callsign column of the table of all players
 | What | The player's picture in the round avatar, as in the team roster; without one, the initial stands in. |
 | Demo pictures | "candido.herzog" and "player", and from the proposal "Løkke", "Zoë_K" and "Mirabelle" (agreed on its own, 2026-10-26), so the list mixes pictures and initials as the proposal does. |
 | Not yet | "Online now" keeps its initials; it is a point of its own. |
-| For the app | The website shows no picture in the list. |
+| For the app | Done (2026-11-13): the player list, the roster and the captain under "About the team" show the picture or the initial before the callsign (`components/avatar.html.twig`), 36 px, the captain 28 px. Checks: `tests/Application/PlayerPicturePageTest.php`, `tests/e2e/team_create.spec.ts` (a blocked picture keeps its box). |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -2066,7 +2066,7 @@ script; a picture that failed mixed the browser's sign with the letter (Chromium
 | What | The picture stands alone in the avatar's round box (`img.avatar.avatar--img`), with no initial behind it; without an upload, the initial. When it does not load, the browser shows its own sign there; no script, nothing moves. As for team pictures (the user, 2026-11-11). The league's owl as a message sender is drawn the same way. |
 | Not taken | The proposal's initial with a script: tidy, but it hides the failure and needs JavaScript. The initial behind the picture without a script: the browser's sign lies over the letter. |
 | Layout | A picture has no text baseline, so in "About the team" the captain's row is a flex block that centres; it came out 1 px lower than with the initial. Every other shot differs only inside the pictures (edge smoothing). |
-| For the app | The website shows a player's picture only on the player page, large, with the alt text "… avatar"; lists show the initial or nothing. |
+| For the app | The lists show the picture alone in its box, else the initial (2026-11-13, "Players: the player's picture"). Still: the player page shows it large, with the alt text "… avatar"; the reference shows none there. |
 | Checks | `design/_tools/test_pages.py` `PlayerPictureTest`: no picture lies over an initial, every picture is square with an empty alt text; the picture-or-initial tests of the players list, the inbox and the edit page now look for `img.avatar`. `design/_tools/test_player_picture.mjs`: in the roster and on the edit page, a blocked picture keeps its box, the callsign beside it stays put, and nothing stands behind it; in Chromium, Firefox, and WebKit. Red first. |
 | Agreed | By the user on 2026-11-11. |
 

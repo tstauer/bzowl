@@ -3,7 +3,7 @@
     pictures"). The picture stands alone in its round box: when it does not
     load, the browser shows its own sign there. Its alt text is empty, as the
     name stands beside it.
-    Expects: user (UserEntity or UserViewData), optional size in px (36).
+    Expects: user (UserEntity, UserViewData or TeamMemberViewData), optional size in px (36).
 -#}
 {%- set size = size|default(36) -%}
 {%- set url = avatar_url(user) -%}
