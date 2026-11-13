@@ -1,6 +1,9 @@
+// A fixed box (4:3): a flag that does not load keeps it, so nothing beside
+// it moves, and the browser shows its own sign there (docs/design/daylight.md
+// "Flags"). 28 x 21 beside a callsign, 20 x 15 beside the country name.
 .country-flag {
     width: 28px;
-    height: auto;
+    height: 21px;
     border-radius: 2px;
     vertical-align: middle;
     // Many flags carry the colour of the surface they sit on (white stripes on
@@ -8,6 +11,11 @@
     // hairline is drawn inside, so it leaves the flag's size alone.
     outline: 1px solid var(--flag-border-color);
     outline-offset: -1px;
+}
+
+.country-flag--small {
+    width: 20px;
+    height: 15px;
 }
 
 .avatar-img {

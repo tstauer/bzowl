@@ -95,3 +95,42 @@ test('the dark theme draws the flag edge lighter than its dividers', async ({ pa
     // with a black field needs a clearly lighter line to stay a rectangle.
     expect(await edgeContrast(flag)).toBeGreaterThanOrEqual(2.5);
 });
+
+// A flag that does not load keeps its box, so nothing beside it moves; the
+// browser shows its own sign there and no script hides it (docs/design/
+// daylight.md "Flags"): 28 x 21 beside a callsign, 20 x 15 beside the
+// country name in the roster.
+const flagBoxes = (page: Page) =>
+    page.locator('img.country-flag').evaluateAll((flags) => flags.map((flag) => {
+        const r = flag.getBoundingClientRect();
+        const next = (flag.nextSibling as Node | null);
+        const range = document.createRange();
+        if (next) range.selectNode(next);
+        const after = next ? range.getBoundingClientRect() : null;
+
+        return `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}${after ? ` next at ${Math.round(after.left)}` : ''}`;
+    }));
+
+test('a flag that does not load keeps its size and place', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/users');
+    const row = page.locator('tbody tr', { has: page.locator('img.country-flag') }).first();
+    const player = (await row.locator('td').first().locator('a').getAttribute('href'))!;
+    const team = await page.locator('tbody tr', { has: page.locator('img.country-flag') })
+        .locator('a[href^="/teams/"]').first().getAttribute('href');
+    expect(team).not.toBeNull();
+
+    for (const [path, size] of [['/users', '28x21'], [player, '28x21'], [team!, '20x15']] as const) {
+        await page.unrouteAll();
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        const loaded = await flagBoxes(page);
+        expect(loaded.length, path).toBeGreaterThan(0);
+        for (const box of loaded) expect(box.startsWith(size), `${path}: ${box}`).toBe(true);
+
+        await page.route('**/flags/**', (route) => route.abort());
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        expect(await flagBoxes(page), path).toEqual(loaded);
+    }
+});

@@ -17,7 +17,7 @@
                 {{ user.username }}
                 {% set flagUrl = country_flag_url(user.country) %}
                 {% if flagUrl %}
-                    <img src="{{ flagUrl }}" alt="{{ user.country|country_name }} flag" title="{{ user.country|country_name }}" class="country-flag">
+                    <img src="{{ flagUrl }}" alt="{{ user.country|country_name }}" title="{{ user.country|country_name }}" class="country-flag" width="28" height="21">
                 {% endif %}
             </h1>
             {% if hasActions %}

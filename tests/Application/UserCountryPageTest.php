@@ -63,7 +63,10 @@ final class UserCountryPageTest extends WebTestCase
         $flag = $crawler->filter('h1 img.country-flag');
         self::assertCount(1, $flag);
         self::assertMatchesRegularExpression('#/flags/dk-[\w-]+\.svg$#', (string) $flag->attr('src'));
-        self::assertSame('Denmark flag', $flag->attr('alt'));
+        // Alone in the head the flag names the country, not "Denmark flag", and
+        // keeps a fixed box (docs/design/daylight.md "Flags").
+        self::assertSame('Denmark', $flag->attr('alt'));
+        self::assertSame(['28', '21'], [$flag->attr('width'), $flag->attr('height')]);
         self::assertSame('Denmark', $crawler->filter('dt:contains("Country:") + dd')->text());
     }
 
@@ -103,7 +106,32 @@ final class UserCountryPageTest extends WebTestCase
         self::assertCount(1, $cell);
         self::assertSame('Country', trim($crawler->filter('table.roster thead th.roster__wide')->first()->text()));
         self::assertSame('Denmark', $cell->text());
-        self::assertMatchesRegularExpression('#/flags/dk-[\w-]+\.svg$#', (string) $cell->filter('img.country-flag')->attr('src'));
+        $flag = $cell->filter('img.country-flag');
+        self::assertMatchesRegularExpression('#/flags/dk-[\w-]+\.svg$#', (string) $flag->attr('src'));
+        // Beside the country name: empty alt text, so it is not heard twice;
+        // 20 x 15 as in lists (docs/design/daylight.md "Flags").
+        self::assertSame('', $flag->attr('alt'));
+        self::assertSame(['20', '15'], [$flag->attr('width'), $flag->attr('height')]);
+        self::assertStringContainsString('country-flag--small', (string) $flag->attr('class'));
+    }
+
+    public function testThePlayerListNamesTheCountryInTheFlagsAltText(): void
+    {
+        $referee = $this->fixturePersona('referee1');
+        $referee->country = 'DK';
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('referee1');
+
+        $crawler = $this->client->request('GET', '/users');
+
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter(sprintf('table tbody tr:has(a[href="/users/%d/show"])', $referee->id));
+        self::assertCount(1, $row);
+        $flag = $row->filter('img.country-flag');
+        self::assertCount(1, $flag);
+        // No country name stands beside it in the list, so the alt text says it.
+        self::assertSame('Denmark', $flag->attr('alt'));
+        self::assertSame(['28', '21'], [$flag->attr('width'), $flag->attr('height')]);
     }
 
     private function saveCountry(UserEntity $user, string $country): void

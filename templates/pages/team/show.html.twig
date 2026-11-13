@@ -179,7 +179,7 @@
                                             {% if member.country %}
                                                 <span class="inline-flex items-center gap-2">
                                                     {% set flagUrl = country_flag_url(member.country) %}
-                                                    {% if flagUrl %}<img src="{{ flagUrl }}" alt="" class="country-flag">{% endif %}
+                                                    {% if flagUrl %}<img src="{{ flagUrl }}" alt="" class="country-flag country-flag--small" width="20" height="15">{% endif %}
                                                     {{ member.country|country_name }}
                                                 </span>
                                             {% else %}
