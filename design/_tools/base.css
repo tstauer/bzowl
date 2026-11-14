@@ -138,12 +138,34 @@ main:focus { outline: none; }
 .btn--cta { background: var(--btn-cta-bg); color: var(--btn-cta-fg); border-color: var(--btn-cta-border, var(--btn-cta-bg)); }
 .btn[disabled] { opacity: 1; background: var(--c-disabled-bg); color: var(--c-disabled-fg); border-color: var(--c-disabled-bg); cursor: not-allowed; }
 @media (hover: hover) {
-    .btn--primary:hover { background: var(--btn-primary-hover-bg); color: var(--btn-primary-hover-fg, var(--btn-primary-fg)); border-color: var(--btn-primary-hover-border, var(--btn-primary-hover-bg)); }
-    .btn--secondary:hover { background: var(--btn-secondary-hover-bg); color: var(--btn-secondary-hover-fg, var(--btn-secondary-fg)); border-color: var(--btn-secondary-hover-border, var(--btn-secondary-border)); }
-    .btn--cta:hover { background: var(--btn-cta-hover-bg); color: var(--btn-cta-hover-fg, var(--btn-cta-fg)); border-color: var(--btn-cta-hover-border, var(--btn-cta-hover-bg)); }
-    .btn--danger:hover { background: var(--btn-danger-hover-bg); border-color: var(--btn-danger-hover-bg); }
-    .btn--quiet:hover { text-decoration-thickness: 2px; }
+    .btn--primary:not([aria-disabled="true"]):hover { background: var(--btn-primary-hover-bg); color: var(--btn-primary-hover-fg, var(--btn-primary-fg)); border-color: var(--btn-primary-hover-border, var(--btn-primary-hover-bg)); }
+    .btn--secondary:not([aria-disabled="true"]):hover { background: var(--btn-secondary-hover-bg); color: var(--btn-secondary-hover-fg, var(--btn-secondary-fg)); border-color: var(--btn-secondary-hover-border, var(--btn-secondary-border)); }
+    .btn--cta:not([aria-disabled="true"]):hover { background: var(--btn-cta-hover-bg); color: var(--btn-cta-hover-fg, var(--btn-cta-fg)); border-color: var(--btn-cta-hover-border, var(--btn-cta-hover-bg)); }
+    .btn--danger:not([aria-disabled="true"]):hover { background: var(--btn-danger-hover-bg); border-color: var(--btn-danger-hover-bg); }
+    .btn--quiet:not([aria-disabled="true"]):hover { text-decoration-thickness: 2px; }
 }
+
+/* While its form is on its way (Daylight, 2026-11-14): the label and the busy
+   word share one cell, so the button keeps the width of the longer. The label
+   is hidden with opacity, not visibility, so it stays the button's name. The
+   pressed action keeps its colour and stays focusable (aria-disabled). */
+.btn__text { display: inline-grid; }
+.btn__label, .btn__busy { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.btn__busy { visibility: hidden; }
+.btn[data-busy] .btn__label { opacity: 0; }
+.btn[data-busy] .btn__busy { visibility: visible; }
+.btn[aria-disabled="true"] { cursor: progress; }
+.btn__busy .spinner { width: 1em; height: 1em; margin: 0; vertical-align: 0; }
+@media (prefers-reduced-motion: reduce) { .btn__busy .spinner { display: none; } }
+@media (forced-colors: active) {
+    .btn__busy .spinner { forced-color-adjust: none; border-color: GrayText; border-top-color: ButtonText; }
+}
+/* The two lines stay in the page from the start, so screen readers hear what
+   is written into them; with nothing to show they take no room. */
+.send-lines:not(:has(.send-line__text)) { position: absolute; }
+.send-line { margin: 0; }
+.send-line__text { display: flex; gap: 0.5rem; align-items: flex-start; margin-block-start: 0.5rem; }
+.send-line__icon { width: 1.1rem; height: 1.1rem; flex: none; margin-block-start: 0.2rem; }
 
 /* ---- Small parts ------------------------------------------------------ */
 

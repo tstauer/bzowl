@@ -2136,3 +2136,31 @@ count should also refresh after a few minutes.
 | Where | The app shows the envelope in Daylight below `lg` only; on wider screens Daylight's band has its own Messages entry, and other themes hide the envelope. Bringing it to every width and theme is markup proposal 2 ("PM in the account area"), a point of its own. |
 | For the app | Done on 2026-11-12: `templates/components/inbox_link.html.twig`, `templates/pages/message/_inbox_link_frame.html.twig`, `assets/controllers/inbox_count_controller.js`, `MessageController::inboxLink`. Checked by `tests/Application/HeaderInboxLinkTest.php` and `tests/e2e/header_inbox.spec.ts` (count, "?" on a 500 and on a network failure, refresh after 5 minutes, "?" and back, hidden tab). |
 | Agreed | By the user on 2026-11-12. |
+
+## A button while its form is on its way (2026-11-14)
+
+Agreed with the user point by point, as step 5 of the plan against double clicks: what a
+button says and does between the press and the next page. The demo pages are
+`team-deactivate-sending`, `team-deactivate-waiting`, `team-deactivate-no-answer`,
+`message-compose-sending` and `message-compose-offline`; every other submit button in the
+reference carries the same markup at rest. New rule in `docs/design/daylight.md`: "A button
+while its form is on its way".
+
+| Point | Decision |
+|---|---|
+| Problem | The website keeps a pressed button locked until the next page is on screen (since 2026-11-07), but the browser greys it out and takes the focus away, and on a slow phone nothing says that anything happens; players press again "after a second of silence". |
+| The word | For everyone: the button says what is happening ("Deactivating…", "Sending…"); a spinner before the word only when motion is allowed (the user, 2026-10-29, after three players with reduced motion all chose the word over a still sign, a slower spinner, pulsing or nothing). |
+| When | Half a second after the press; the lock holds from the press (the user, 2026-11-14). Players 5 to 4 for half a second over "at once", none for one second; the frontend and Symfony reviewers for half a second (no flicker on fast answers, as early as Turbo's bar today), the designer for "at once" (a lock without a sign). |
+| Look | The button keeps its colour and stays focusable (`aria-disabled`), `cursor: progress`, no hover. Not taken: grey as before, which says "not available" rather than "on its way" and drops the red of a delete (all three reviewers; players 6 to 2, the two with a tremor and with deuteranomaly liked grey as a clear "locked"). |
+| Width | Label and busy word share one cell, so the button has the width of the longer and never jumps; "Send" is as wide as "Sending…" at rest (players 4.8 of 5, two of eight noticed). With reduced motion the button is narrower, as the spinner takes no room. |
+| Screen readers | The name stays the label; the label is hidden with opacity, not visibility, so it keeps the name. A polite status line says the busy word once, with the visible word (the user, 2026-11-14; designer, frontend reviewer and the NVDA player). Not taken: the name changing with the word (Symfony reviewer), as some screen readers re-read a focused button or say nothing. |
+| Long wait | After 8 seconds a muted line, `role="status"`: "Still waiting for the website’s answer…" (players 4.4 of 5). |
+| Failure | No answer after 30 seconds, or no connection: the button is free again, and an alert line (`role="alert"`, the user, 2026-11-14: a player who waited should hear it at once) with the amber warning symbol, as the other offline notices. Texts agreed by the user on 2026-11-14: "No answer from the website. It may still have worked, so check before you try again." and "No connection, so this may not have gone through. Try again once you are back online."; "Everything you entered is still here." only on forms with fields. Not "send it again" (wrong on Deactivate and Save), not "Not sent" (a connection can break after the website got the form), not "reload the page" (it shows an error page after a delete). |
+| Lines | Both lines are in the page from the start and empty, so screen readers hear what is written into them; empty, they take no room. The focus stays on the button. |
+| Cancel | Stays a link; it leaves the page and cannot stop what was sent (two players asked). |
+| Forced colours | The spinner keeps a visible turning arc (GrayText track, ButtonText arc). |
+| Sources | [GOV.UK button: stop users sending information twice](https://design-system.service.gov.uk/components/button/#stop-users-from-accidentally-sending-information-more-than-once); [Adrian Roselli: don't disable form controls](https://adrianroselli.com/2024/02/dont-disable-form-controls.html); React Spectrum's pending button (stays focusable, announced, shown after a delay); [NN/g: response times](https://www.nngroup.com/articles/response-times-3-important-limits/). |
+| Reviews | Designer, Symfony and frontend reviewers each approved with changes, all taken; nine players asked. |
+| Checks | `design/_tools/test_pages.py` `SubmitButtonTest` (every submit button with label and busy word in one cell, hidden from screen readers; two empty lines per form) and `BusyStatesTest` (the five states). |
+| For the app | Done on 2026-11-14: `templates/components/submit_button.html.twig` for every submit button, the `common.busy.*` words and `common.submit.*` texts, `assets/submitting.js` (`aria-disabled`, the page-wide lock, the word at half a second, the 8 and 30 second lines, the offline line, Turbo's bar hidden), `assets/styles/components/_send-lines.scss`. Checked by `tests/e2e/busy_button.spec.ts` (three engines) and `tests/Twig/SubmitButtonTemplateTest.php`. |
+| Agreed | By the user on 2026-11-14. |

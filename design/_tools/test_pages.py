@@ -33,6 +33,11 @@ class Node:
     def text(self) -> str:
         return ' '.join(''.join(c if isinstance(c, str) else c.text() for c in self.children).split())
 
+    def label(self) -> str:
+        """The text without a button's busy word, which waits hidden beside it."""
+        return ' '.join(''.join(c if isinstance(c, str) else '' if 'btn__busy' in c.classes else c.label()
+                                for c in self.children).split())
+
     def find_all(self, tag: str | None = None, cls: str | None = None) -> list[Node]:
         found = []
         for c in self.children:
@@ -584,7 +589,7 @@ class TeamCaptainTest(unittest.TestCase):
 
     def test_invitations_can_be_revoked(self):
         button = self.page().find('ul', 'invitations').find(cls='btn')
-        self.assertEqual((button.text(), button.attrs.get('aria-label')), ('Revoke', 'Revoke the invitation to blinkfast'))
+        self.assertEqual((button.label(), button.attrs.get('aria-label')), ('Revoke', 'Revoke the invitation to blinkfast'))
 
     def test_sections_are_the_members(self):
         member = [h.text() for h in load('team').find('main').find_all('h2')]
@@ -618,7 +623,7 @@ class TeamAdminTest(unittest.TestCase):
         self.assertEqual([n for n, r in self.rows().items() if r.find(cls='btn') is not None], [])
 
     def test_invitations_can_be_revoked(self):
-        self.assertEqual(self.page().find('ul', 'invitations').find(cls='btn').text(), 'Revoke')
+        self.assertEqual(self.page().find('ul', 'invitations').find(cls='btn').label(), 'Revoke')
 
     def test_sections_are_the_members(self):
         member = [h.text() for h in load('team').find('main').find_all('h2')]
@@ -840,7 +845,7 @@ class TeamEditTest(unittest.TestCase):
 
     def test_save_is_the_main_action_and_cancel_a_link(self):
         actions = self.form().find(cls='form-actions')
-        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
+        self.assertEqual([(b.tag, b.label()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
         self.assertIn('btn--primary', actions.find('button').classes)
         self.assertEqual(actions.find('a').attrs['href'], 'team-captain.html')
 
@@ -950,7 +955,7 @@ class PlayerInviteTest(unittest.TestCase):
         self.assertEqual(form.attrs.get('method'), 'post')
         actions = form.find(cls='form-actions')
         button, cancel = actions.find('button'), actions.find('a')
-        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Send invitation', True))
+        self.assertEqual((button.label(), 'btn--primary' in button.classes), ('Send invitation', True))
         self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'player-new.html'))
 
     def test_the_header_shows_who_invites(self):
@@ -1348,11 +1353,11 @@ class TeamDeactivateTest(unittest.TestCase):
 
     def test_deactivate_is_red_and_names_the_team(self):
         button = self.page().find('section', 'confirm').find('button')
-        self.assertEqual((button.text(), 'btn--danger' in button.classes), ('Deactivate Treutel-Olson', True))
+        self.assertEqual((button.label(), 'btn--danger' in button.classes), ('Deactivate Treutel-Olson', True))
 
     def test_cancel_is_a_link_back_to_the_team(self):
         actions = self.page().find('section', 'confirm').find(cls='form-actions')
-        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Deactivate Treutel-Olson'), ('a', 'Cancel')])
+        self.assertEqual([(b.tag, b.label()) for b in actions.find_all(cls='btn')], [('button', 'Deactivate Treutel-Olson'), ('a', 'Cancel')])
         cancel = actions.find('a')
         self.assertEqual((cancel.attrs['href'], 'btn--quiet' in cancel.classes), ('team-captain.html', True))
 
@@ -1567,7 +1572,7 @@ class TeamReactivateTest(unittest.TestCase):
 
     def test_reactivate_is_the_main_action_and_cancel_a_link(self):
         actions = self.form().find(cls='form-actions')
-        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Reactivate'), ('a', 'Cancel')])
+        self.assertEqual([(b.tag, b.label()) for b in actions.find_all(cls='btn')], [('button', 'Reactivate'), ('a', 'Cancel')])
         self.assertIn('btn--primary', actions.find('button').classes)
         self.assertEqual(actions.find('a').attrs['href'], 'team-deactivated.html')
 
@@ -2287,7 +2292,7 @@ class PlayerEditTest(unittest.TestCase):
 
     def test_save_is_the_main_action_and_cancel_a_link(self):
         actions = self.form().find(cls='form-actions')
-        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
+        self.assertEqual([(b.tag, b.label()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
         self.assertIn('btn--primary', actions.find('button').classes)
         self.assertEqual(actions.find('a').attrs['href'], 'player-self.html')
 
@@ -2376,7 +2381,7 @@ class PlayerEditAdminTest(unittest.TestCase):
 
     def test_cancel_leads_back_to_the_admins_view(self):
         actions = self.form().find(cls='form-actions')
-        self.assertEqual([(b.tag, b.text()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
+        self.assertEqual([(b.tag, b.label()) for b in actions.find_all(cls='btn')], [('button', 'Save'), ('a', 'Cancel')])
         self.assertEqual(actions.find('a').attrs['href'], 'player-admin.html')
 
     def test_edit_on_the_admins_view_leads_here(self):
@@ -5057,7 +5062,7 @@ class InvitationAcceptTest(unittest.TestCase):
         form = self.page().find('main').find('form')
         self.assertEqual(form.attrs.get('method'), 'post')
         button, cancel = form.find('button'), form.find('a')
-        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Accept invitation', True))
+        self.assertEqual((button.label(), 'btn--primary' in button.classes), ('Accept invitation', True))
         self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'team-invited.html'))
 
     def test_the_specimen_lists_it(self):
@@ -5089,7 +5094,7 @@ class InvitationDeclineTest(unittest.TestCase):
         self.assertEqual(form.attrs.get('method'), 'post')
         button, cancel = form.find('button'), form.find('a')
         # Red means delete, deactivate, or error only (daylight.md).
-        self.assertEqual((button.text(), 'btn--primary' in button.classes), ('Decline invitation', True))
+        self.assertEqual((button.label(), 'btn--primary' in button.classes), ('Decline invitation', True))
         self.assertEqual((cancel.text(), cancel.attrs['href']), ('Cancel', 'team-invited.html'))
 
     def test_the_specimen_lists_it(self):
@@ -5179,6 +5184,158 @@ class FormRefusedTest(unittest.TestCase):
         index = (build.ROOT / 'daylight' / 'index.html').read_text()
         for name in self.PAGES:
             self.assertIn(f'href="pages/{name}.html"', index)
+
+
+BUSY_WORDS = {
+    'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
+    'Save result': 'Saving…', 'Reactivate': 'Reactivating…', 'Send invitation': 'Inviting…',
+    'Revoke': 'Revoking…', 'Accept invitation': 'Accepting…', 'Decline invitation': 'Declining…',
+}
+WAITING = 'Still waiting for the website’s answer…'
+NO_ANSWER = 'No answer from the website. It may still have worked, so check before you try again.'
+OFFLINE = 'No connection, so this may not have gone through. Try again once you are back online.'
+KEPT = 'Everything you entered is still here.'
+
+
+def form_of(node: Node) -> Node:
+    while node.tag != 'form':
+        node = node.parent
+    return node
+
+
+def inside(node: Node, tag: str) -> bool:
+    while node is not None:
+        if node.tag == tag:
+            return True
+        node = node.parent
+    return False
+
+
+def submit_buttons(page: Node) -> list[Node]:
+    """Every submit button a script can watch: not the button that only
+    stands in for the script (noscript)."""
+    return [b for b in page.find_all('button') if b.attrs.get('type') == 'submit' and not inside(b, 'noscript')]
+
+
+def lines(form: Node, role: str) -> list[Node]:
+    return [n for n in form.find_all(cls='send-line') if n.attrs.get('role') == role]
+
+
+class SubmitButtonTest(unittest.TestCase):
+    """Every submit button carries the word it says while its form is on its
+    way, and every such form its two empty lines for later words (the user,
+    2026-11-14: the word for everyone, the name stays, failures interrupt)."""
+
+    def pages(self) -> list[str]:
+        return sorted(p.stem for p in PAGES_DIR.glob('*.html') if 'type="submit"' in p.read_text())
+
+    def test_the_reference_has_submit_buttons(self):
+        self.assertIn('team-deactivate', self.pages())
+        self.assertIn('message-compose', self.pages())
+
+    def test_each_button_holds_its_label_and_its_busy_word_in_one_cell(self):
+        for name in self.pages():
+            for button in submit_buttons(load(name)):
+                text = button.find('span', 'btn__text')
+                self.assertIsNotNone(text, name)
+                cells = [c for c in text.children if isinstance(c, Node)]
+                self.assertEqual([c.classes[0] for c in cells], ['btn__label', 'btn__busy'], name)
+                label, busy = cells
+                self.assertEqual(busy.text(), BUSY_WORDS[label.text()], name)
+
+    def test_the_busy_word_and_its_spinner_are_not_read_out(self):
+        for name in self.pages():
+            for button in submit_buttons(load(name)):
+                busy = button.find('span', 'btn__busy')
+                self.assertEqual(busy.attrs.get('aria-hidden'), 'true', name)
+                spinner = busy.find('span', 'spinner')
+                self.assertIsNotNone(spinner, name)
+                self.assertEqual(busy.children[0], spinner, name)
+
+    def test_a_button_at_rest_is_neither_busy_nor_disabled(self):
+        for name in self.pages():
+            if name in BusyStatesTest.BUSY:
+                continue
+            for button in submit_buttons(load(name)):
+                for attr in ('data-busy', 'aria-disabled', 'disabled'):
+                    self.assertNotIn(attr, button.attrs, f'{name}: {attr}')
+
+    def test_each_form_has_one_empty_status_and_one_empty_alert(self):
+        for name in self.pages():
+            if name in BusyStatesTest.ALL:
+                continue
+            for button in submit_buttons(load(name)):
+                form = form_of(button)
+                for role in ('status', 'alert'):
+                    found = lines(form, role)
+                    self.assertEqual(len(found), 1, f'{name}: {role}')
+                    self.assertEqual(found[0].text(), '', f'{name}: {role}')
+
+
+class BusyStatesTest(unittest.TestCase):
+    """The deactivate and compose pages while the form is on its way: the word
+    at half a second, the line after eight, and the two ways it can fail."""
+
+    BUSY = {'team-deactivate-sending', 'team-deactivate-waiting', 'message-compose-sending'}
+    ALL = BUSY | {'team-deactivate-no-answer', 'message-compose-offline'}
+
+    def button(self, name: str) -> Node:
+        return submit_buttons(load(name))[0]
+
+    def line(self, name: str, role: str) -> Node:
+        found = lines(form_of(self.button(name)), role)
+        self.assertEqual(len(found), 1, name)
+        return found[0]
+
+    def test_every_state_is_a_page(self):
+        for name in self.ALL:
+            self.assertTrue((PAGES_DIR / f'{name}.html').exists(), name)
+
+    def test_a_busy_button_stays_focusable_and_keeps_its_name(self):
+        for name in self.BUSY:
+            button = self.button(name)
+            self.assertIn('data-busy', button.attrs, name)
+            self.assertEqual(button.attrs.get('aria-disabled'), 'true', name)
+            self.assertNotIn('disabled', button.attrs, name)
+        self.assertEqual(self.button('team-deactivate-sending').find('span', 'btn__label').text(),
+                         'Deactivate Treutel-Olson')
+
+    def test_the_status_says_the_busy_word_once_for_screen_readers(self):
+        for name, word in (('team-deactivate-sending', 'Deactivating…'), ('message-compose-sending', 'Sending…')):
+            status = self.line(name, 'status')
+            self.assertEqual(status.text(), word, name)
+            self.assertIsNotNone(status.find('span', 'visually-hidden'), name)
+            self.assertEqual(self.line(name, 'alert').text(), '', name)
+
+    def test_after_eight_seconds_a_quiet_line_says_it_still_waits(self):
+        status = self.line('team-deactivate-waiting', 'status')
+        self.assertEqual(status.text(), WAITING)
+        self.assertIsNone(status.find('span', 'visually-hidden'))
+        self.assertIsNone(status.find('svg'))
+        self.assertEqual(self.line('team-deactivate-waiting', 'alert').text(), '')
+
+    def test_after_thirty_seconds_the_button_is_free_and_the_alert_says_check(self):
+        button = self.button('team-deactivate-no-answer')
+        self.assertNotIn('data-busy', button.attrs)
+        self.assertNotIn('aria-disabled', button.attrs)
+        self.assertEqual(self.line('team-deactivate-no-answer', 'alert').text(), NO_ANSWER)
+        self.assertEqual(self.line('team-deactivate-no-answer', 'status').text(), '')
+
+    def test_without_a_connection_the_alert_keeps_what_was_typed(self):
+        button = self.button('message-compose-offline')
+        self.assertNotIn('data-busy', button.attrs)
+        self.assertEqual(self.line('message-compose-offline', 'alert').text(), f'{OFFLINE} {KEPT}')
+        typed = by_id(load('message-compose-offline'), 'content').text()
+        self.assertEqual(typed, ' '.join(build.COMPOSE_TYPED.split()))
+
+    def test_a_form_without_fields_does_not_speak_of_what_was_entered(self):
+        self.assertNotIn(KEPT, self.line('team-deactivate-no-answer', 'alert').text())
+
+    def test_failures_carry_the_amber_warning_symbol(self):
+        for name in ('team-deactivate-no-answer', 'message-compose-offline'):
+            svg = self.line(name, 'alert').find('svg')
+            self.assertIn('send-line__icon', svg.classes, name)
+            self.assertEqual(svg.attrs.get('aria-hidden'), 'true', name)
 
 
 if __name__ == '__main__':

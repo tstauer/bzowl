@@ -71,6 +71,47 @@ def icon(name: str, cls: str = 'icon') -> str:
     return _icon_cache[name].replace('<svg ', f'<svg class="{cls}" aria-hidden="true" focusable="false" ', 1)
 
 
+# While a form is on its way (the user, 2026-11-14): the button says what is
+# happening after half a second, for everyone; a spinner stands before the word
+# only when motion is allowed. Both texts share one cell, so the button keeps the
+# width of the longer one. The name stays the label; a status line says the word
+# once. After eight seconds a quiet line says the website is still being waited
+# for; with no answer after thirty, or without a connection, the button is free
+# again and an alert says so.
+SEND_WAITING = 'Still waiting for the website’s answer…'
+SEND_NO_ANSWER = 'No answer from the website. It may still have worked, so check before you try again.'
+SEND_OFFLINE = 'No connection, so this may not have gone through. Try again once you are back online.'
+SEND_KEPT = 'Everything you entered is still here.'
+
+
+def submit_button(label: str, busy: str, variant: str = 'primary', *, cls: str = '', attrs: str = '',
+                  state: str | None = None) -> str:
+    """A submit button with its busy word. state 'sending' and 'waiting' draw
+    it busy: still focusable (aria-disabled), never disabled."""
+    extra = f' {cls}' if cls else ''
+    busy_attrs = ' data-busy aria-disabled="true"' if state in ('sending', 'waiting') else ''
+    return (f'<button class="btn btn--{variant}{extra}" type="submit"{attrs}{busy_attrs}><span class="btn__text">'
+            f'<span class="btn__label">{label}</span>'
+            f'<span class="btn__busy" aria-hidden="true"><span class="spinner"></span>{busy}</span></span></button>')
+
+
+def send_lines(busy: str, state: str | None = None, *, fields: bool = True) -> str:
+    """The two lines under a form's buttons: empty from the start, so screen
+    readers hear what is written into them later."""
+    status = alert = ''
+    if state == 'sending':
+        status = f'<span class="visually-hidden">{busy}</span>'
+    elif state == 'waiting':
+        status = f'<span class="send-line__text">{SEND_WAITING}</span>'
+    elif state in ('no-answer', 'offline'):
+        text = SEND_NO_ANSWER if state == 'no-answer' else SEND_OFFLINE
+        if fields:
+            text += f' {SEND_KEPT}'
+        alert = f'<span class="send-line__text">{icon("triangle-alert", "send-line__icon")}<span>{text}</span></span>'
+    return (f'<div class="send-lines"><p class="send-line" role="status">{status}</p>'
+            f'<p class="send-line send-line--failed" role="alert">{alert}</p></div>')
+
+
 def num(n: int) -> str:
     """Typographic minus for negative numbers."""
     return f'−{abs(n)}' if n < 0 else str(n)
@@ -1451,8 +1492,10 @@ def invitations_block(revoke: bool = False, invitations: list | None = None, tea
     <div class="team-panel"><p class="empty">No pending invitations.{way}</p></div>
   </section>'''
     def button(player: str) -> str:
-        return (f'<form method="post" action="#revoke"><button type="submit" class="btn btn--secondary btn--small" '
-                f'aria-label="Revoke the invitation to {e(player)}">Revoke</button></form>') if revoke else ''
+        return (f'<form method="post" action="#revoke">'
+                + submit_button('Revoke', 'Revoking…', 'secondary', cls='btn--small',
+                                attrs=f' aria-label="Revoke the invitation to {e(player)}"')
+                + send_lines('Revoking…', fields=False) + '</form>') if revoke else ''
     items = ''.join(f'''<li class="person invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
   <span class="person__name"><a href="#u">{e(player)}</a></span>
   {on_team(player)}<span class="person__also">invited by <span class="nobr">{e(inviter)}</span> {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
@@ -1734,9 +1777,10 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
     </div>
   </fieldset>
   <div class="form-actions">
-    <button class="btn btn--primary" type="submit">Save</button>
+    {submit_button('Save', 'Saving…')}
     <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
   </div>
+  {send_lines('Saving…')}
 </form>
 {members_block()}'''
     return page(s, filename, f'Edit {y["team"]}', body, active='teams', persona=captain)
@@ -1754,7 +1798,7 @@ def page_team_edit_preview_failed(s):
     return page_team_edit(s, filename='team-edit-preview-failed.html', preview_failed=True)
 
 
-def page_team_deactivate(s):
+def page_team_deactivate(s, *, state: str | None = None, filename: str = 'team-deactivate.html'):
     """Deactivating the team as its captain: the website's table of the team
     (Name, Rating, Members) above the proposal's consequences. No list of
     inactive teams yet; the page stays readable (team-deactivated)."""
@@ -1785,13 +1829,28 @@ def page_team_deactivate(s):
     <li>Only an admin can reactivate it, with a new captain.</li>
   </ul>
   <p class="confirm__why">A team with matches is deactivated, not deleted, so that results and ratings stay correct. Its page stays readable for everyone.</p>
-  <form class="form-actions" action="#" method="post">
-    <button class="btn btn--danger" type="submit">Deactivate {e(team)}</button>
-    <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
+  <form action="#" method="post">
+    <div class="form-actions">
+      {submit_button(f'Deactivate {e(team)}', 'Deactivating…', 'danger', state=state)}
+      <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
+    </div>
+    {send_lines('Deactivating…', state, fields=False)}
   </form>
 </section>
 </div>'''
-    return page(s, 'team-deactivate.html', f'Deactivate {team}', body, active='teams', persona=captain)
+    return page(s, filename, f'Deactivate {team}', body, active='teams', persona=captain)
+
+
+def page_team_deactivate_sending(s):
+    return page_team_deactivate(s, state='sending', filename='team-deactivate-sending.html')
+
+
+def page_team_deactivate_waiting(s):
+    return page_team_deactivate(s, state='waiting', filename='team-deactivate-waiting.html')
+
+
+def page_team_deactivate_no_answer(s):
+    return page_team_deactivate(s, state='no-answer', filename='team-deactivate-no-answer.html')
 
 
 def page_team_deactivated(s):
@@ -1867,9 +1926,10 @@ def page_team_reactivate(s):
     {captain}
   </fieldset>
   <div class="form-actions">
-    <button class="btn btn--primary" type="submit">Reactivate</button>
+    {submit_button('Reactivate', 'Reactivating…')}
     <a class="btn btn--quiet" href="team-deactivated.html">Cancel</a>
   </div>
+  {send_lines('Reactivating…')}
 </form>'''
     return page(s, 'team-reactivate.html', f'Reactivate {team}', body, active='teams', persona='admin')
 
@@ -2023,9 +2083,10 @@ def page_player_invite(s, *, filename: str = 'player-invite.html', pl: dict | No
       <textarea class="input input--area" id="note" name="note" rows="3" maxlength="500" aria-describedby="note-hint"></textarea>
       <p class="field__hint" id="note-hint">Sent with the invitation, for example when your team plays. Up to 500 characters.</p></div>
     <div class="form-actions">
-      <button class="btn btn--primary" type="submit">Send invitation</button>
+      {submit_button('Send invitation', 'Inviting…')}
       <a class="btn btn--quiet" href="{back}">Cancel</a>
     </div>
+    {send_lines('Inviting…')}
   </form>
 </section>
 </div>'''
@@ -2107,9 +2168,10 @@ def page_player_edit(s, *, editor: str = 'self'):
       <p class="field__hint" id="description-hint">Plain text, shown as you type it. What you play, when you are around, what you are looking for.</p></div>
   </fieldset>
   <div class="form-actions">
-    <button class="btn btn--primary" type="submit">Save</button>
+    {submit_button('Save', 'Saving…')}
     <a class="btn btn--quiet" href="{ed["back"]}">Cancel</a>
   </div>
+  {send_lines('Saving…')}
 </form>'''
     return page(s, ed['file'], ed['title'], body, active='players', persona=ed['persona'])
 
@@ -2726,9 +2788,10 @@ def page_match_create(s, *, refused: bool = False):
   </div>
   {add_team_row()}
   <div class="form-actions">
-    <button class="btn btn--primary" type="submit">Save result</button>
+    {submit_button('Save result', 'Saving…')}
     <a class="btn btn--quiet" href="match.html">Cancel</a>
   </div>
+  {send_lines('Saving…')}
 </form>'''
     name = 'match-create-refused.html' if refused else 'match-create.html'
     return page(s, name, 'Enter a match result', body, active='matches', persona='referee')
@@ -3006,7 +3069,8 @@ def picker(fid: str, label: str, chips=(), *, kind: str = 'player', query: str =
             f'{err}{h}</div>')
 
 
-def page_message_compose(s, *, reply: bool = False, refused: bool = False):
+def page_message_compose(s, *, reply: bool = False, refused: bool = False, state: str | None = None,
+                         filename: str | None = None):
     """New message, or a reply with its recipients filled in. One "To" field
     takes players and teams; suggestions come in two groups. With refused, the
     website refused the whole new message (it had expired): it comes back as
@@ -3047,14 +3111,15 @@ def page_message_compose(s, *, reply: bool = False, refused: bool = False):
     <div class="field"><label class="field__label" for="subject">Subject</label>
       <input class="input" id="subject" maxlength="255" required value="{e(subject)}"></div>
     <div class="field"><label class="field__label" for="content">Text</label>
-      <textarea class="input input--area" id="content" rows="10" required>{e(COMPOSE_TYPED) if refused else ''}</textarea></div>
+      <textarea class="input input--area" id="content" rows="10" required>{e(COMPOSE_TYPED) if refused or state else ''}</textarea></div>
   </div>
   <div class="form-actions">
-    <button class="btn btn--primary" type="submit">Send</button>
+    {submit_button('Send', 'Sending…', state=state)}
     <a class="btn btn--quiet" href="{cancel}">Cancel</a>
   </div>
+  {send_lines('Sending…', state)}
 </form>'''
-    name = 'message-reply.html' if reply else 'message-compose-refused.html' if refused else 'message-compose.html'
+    name = filename or ('message-reply.html' if reply else 'message-compose-refused.html' if refused else 'message-compose.html')
     return page(s, name, title, body, active=None, persona='player', page_class='message-compose')
 
 
@@ -3066,6 +3131,14 @@ we would like a rematch on Saturday, 19:30 UTC on Owl CTF. Standard rules, 30 mi
 Does that work for you? If not, name a time on Sunday.
 
 Cheers, player'''
+
+
+def page_message_compose_sending(s):
+    return page_message_compose(s, state='sending', filename='message-compose-sending.html')
+
+
+def page_message_compose_offline(s):
+    return page_message_compose(s, state='offline', filename='message-compose-offline.html')
 
 
 def page_message_reply(s):
@@ -3352,7 +3425,8 @@ def page_team_invitation_accepted(s):
     return page_team(s, filename='team-invitation-accepted.html', viewer='invited', invitation='accepted')
 
 
-def invitation_confirm(s, *, filename: str, crumb: str, title: str, lines: list[str], button: str) -> str:
+def invitation_confirm(s, *, filename: str, crumb: str, title: str, lines: list[str], button: str,
+                       busy: str) -> str:
     """Accept and Decline ask first, on their own page, as deactivating a
     team does (the user, 2026-11-06)."""
     team = d.YOUR_TEAM['team']
@@ -3364,9 +3438,12 @@ def invitation_confirm(s, *, filename: str, crumb: str, title: str, lines: list[
 <section class="widget confirm" aria-labelledby="what">
   <h2 class="widget__title" id="what">What happens</h2>
   <ul class="confirm__list">{items}</ul>
-  <form class="form-actions" action="#" method="post">
-    <button class="btn btn--primary" type="submit">{button}</button>
-    <a class="btn btn--quiet" href="team-invited.html">Cancel</a>
+  <form action="#" method="post">
+    <div class="form-actions">
+      {submit_button(button, busy)}
+      <a class="btn btn--quiet" href="team-invited.html">Cancel</a>
+    </div>
+    {send_lines(busy, fields=False)}
   </form>
 </section>
 </div>'''
@@ -3377,7 +3454,7 @@ def page_team_invitation_accept(s):
     team = d.YOUR_TEAM['team']
     other = next(t for t, *_ in d.RECEIVED_INVITATIONS['blinkfast'] if t != team)
     return invitation_confirm(s, filename='team-invitation-accept.html', crumb='Accept invitation',
-                              title=f'Accept the invitation from {team_name(team)}?', button='Accept invitation', lines=[
+                              title=f'Accept the invitation from {team_name(team)}?', button='Accept invitation', busy='Accepting…', lines=[
         f'You become a member of {team_link(team)}; your name appears in its roster.',
         f'Your invitation from {team_link(other)} stays open. To accept it later, leave {team_name(team)} first.',
         'You can leave the team at any time.'])
@@ -3387,7 +3464,7 @@ def page_team_invitation_decline(s):
     team = d.YOUR_TEAM['team']
     inviter = next(i[1] for i in d.TEAM_INVITATIONS if i[0] == 'blinkfast')
     return invitation_confirm(s, filename='team-invitation-decline.html', crumb='Decline invitation',
-                              title=f'Decline the invitation from {team_name(team)}?', button='Decline invitation', lines=[
+                              title=f'Decline the invitation from {team_name(team)}?', button='Decline invitation', busy='Declining…', lines=[
         'The invitation ends; you can no longer accept it.',
         f'{player_link(inviter)} gets a message that you declined.',
         'To join later, the team has to invite you again.'])
@@ -3432,12 +3509,12 @@ def page_invitations_none(s):
     return page_invitations(s, filename='invitations-none.html', persona='vhackett')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_match_create_refused, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_refused, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_match_create_refused, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'match-create-refused': 'Enter a match: the form had expired', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
-    'message': 'Single message', 'message-invitation': 'The private message of a new invitation: its link opens the team page here', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)', 'message-compose-refused': 'New message: the form had expired',
+    'message': 'Single message', 'message-invitation': 'The private message of a new invitation: its link opens the team page here', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)', 'message-compose-sending': 'New message: half a second after Send', 'message-compose-offline': 'New message: sent without a connection, the text kept', 'message-compose-refused': 'New message: the form had expired',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',

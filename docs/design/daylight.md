@@ -422,6 +422,31 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   order of the rows; nothing is shown or said, as there is no room for a button there.
   Mechanics: [infrastructure/frontend-stack.md](../infrastructure/frontend-stack.md#sortable-lists).
 
+## A button while its form is on its way
+
+- The pressed button is locked at once, so a second press sends nothing. It stays
+  focusable (`aria-disabled`, never `disabled`) and keeps its colour; it does not react to
+  hover. While any form on the page is on its way, no other form there can be sent.
+- After half a second the button says what is happening, for everyone: "Deleting…",
+  "Saving…", "Sending…". A small spinner in the button's text colour stands before the
+  word only when motion is allowed. A faster answer shows no word at all.
+- The label and the busy word share one cell, so the button always has the width of the
+  longer text and never jumps; "Send" is as wide as "Sending…".
+- Screen readers: the button keeps its name (the label), and a polite status line under
+  the buttons says the busy word once, together with the visible word.
+- Turbo's progress bar is hidden while a form is on its way; link visits keep it.
+- After 8 seconds a muted line under the buttons says "Still waiting for the website’s
+  answer…" (status, no symbol). With no answer after 30 seconds, or without a connection,
+  the button is free again with its label, and an alert line with the amber warning
+  symbol (in other themes their own amber, a light one on a dark theme) says "No answer from the website. It may still have worked, so check before you
+  try again." or "No connection, so this may not have gone through. Try again once you
+  are back online." Forms with fields add "Everything you entered is still here."
+- Both lines are in the page from the start and empty, so screen readers hear what is
+  written into them; empty, they take no room. The focus stays on the button. Cancel
+  stays a link; it leaves the page and does not stop what was sent.
+- Without JavaScript the form is sent as before; the website keeps a form sent twice
+  from being stored twice.
+
 ## Related
 
 - Theme mechanics and hooks: [patterns/add-scss-theme.md](../patterns/add-scss-theme.md)
