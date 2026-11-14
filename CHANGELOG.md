@@ -15,6 +15,11 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- After removing a member, the team page says so under its head: "vhackett was removed from
+  Treutel-Olson. We sent vhackett a private message in your name. Removed by mistake? Invite
+  them again.", the player and the message linked, and screen readers hear it. Only the one
+  who removed them sees it, and only for 15 minutes; the page itself stays the same for
+  everybody.
 - A pressed button says what is happening while its form is on its way: after half a
   second "Deleting…", "Saving…", "Sending…" and so on, for everyone, with a small spinner
   before the word only when motion is allowed. The button keeps its colour, its width and

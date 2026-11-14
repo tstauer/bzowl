@@ -110,6 +110,16 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   after it ended (`respondedAt`, or `expiresAt` for an expired one). Neither names the
   team, and a deleted team's invitations go with it (`onDelete: CASCADE`). Accept and Decline ask first, on their own page, as
   deactivating a team does; a link to an ended invitation leads back to that notice.
+- After removing a member, the team page says so under its head: who was removed, that the
+  website sent them a private message in the remover's name (linked while the remover keeps
+  their copy), and "Removed by mistake? Invite them again." The redirect carries the hint
+  `?removed=<id>`; only then the page has the frame `member-removed` (`role="status"`), which
+  loads `/teams/{id}/member-removed-notice?removed=<id>` (private). The frame checks the hint:
+  the viewer may remove this team's members, the player is not on the team, and the viewer's
+  newest website notice to them (`MessageRepository::findLatestNoticeTo()`, no one-time key)
+  is at most 15 minutes old. Otherwise it stays empty. A reload repeats the notice until then;
+  the team page without the hint, or another device, never shows it. Back shows it again
+  from Turbo's cache, without asking the server (the user, 2026-11-14).
 - The list `/teams/invitations` shows the player's open invitations without buttons; each
   team links to its notice. The private message and the e-mail of a new invitation link
   there too. A decline sends the inviter a private message from the player, and the
@@ -260,6 +270,7 @@ Known gaps:
 | app_team_join                   | GET/POST | /teams/{id}/join                   | TEAM_JOIN (subject)            |
 | app_team_leave                  | GET/POST | /teams/{id}/leave                  | TEAM_LEAVE (subject)           |
 | app_team_member_remove          | GET/POST | /teams/{id}/members/{memberId}/remove | TEAM_CAPTAIN_REMOVE_MEMBER (subject) |
+| app_team_member_removed_notice  | GET      | /teams/{id}/member-removed-notice  | IS_AUTHENTICATED, TEAM_VIEW (subject) |
 | app_team_reactivate             | GET/POST | /teams/reactivate                  | TEAM_REACTIVATE                |
 | app_team_invitation_list        | GET      | /teams/invitations                 | IS_AUTHENTICATED               |
 | app_team_invitation_accept      | POST     | /teams/invitations/{id}/accept     | TEAM_INVITATION_ACCEPT (subject)|
@@ -268,7 +279,7 @@ Known gaps:
 
 The deactivate route redirects to delete when the team has no matches, and vice versa.
 The member remove route answers 404 when the member is the captain, not on this team, or
-the team is deactivated.
+the team is deactivated; after removing, it redirects to the team page with `?removed=<id>`.
 
 ## Voter rules
 

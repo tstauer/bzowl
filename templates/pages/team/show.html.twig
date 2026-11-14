@@ -74,6 +74,14 @@
             {% endif %}
         </header>
 
+        {% if app.user and removedMemberId %}
+            {# After removing a member (TeamController::memberRemovedNotice). Only with the
+               redirect's hint, so other views load nothing. role="status" sits on the frame,
+               not on the notice as in design/daylight: the live region must be there before
+               the notice arrives, or screen readers may miss it. Back shows it again from
+               Turbo's cache without asking the server; that is wanted (the user, 2026-11-14). #}
+            <turbo-frame id="{{ memberRemovedFrameId }}" src="{{ path('app_team_member_removed_notice', {id: team.id, removed: removedMemberId}) }}" target="_top" role="status"></turbo-frame>
+        {% endif %}
         {% if app.user %}
             {# The invitation to the viewer (TeamController::invitationNotice). Not lazy:
                its id is the anchor the invitation's message links to. #}

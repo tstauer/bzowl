@@ -139,7 +139,8 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         $this->client->submit($crawler->selectButton('Remove from team')->form());
 
-        self::assertResponseRedirects(sprintf('/teams/%d/show', $team->id));
+        // The hint tells the team page's notice who was removed (TeamMemberRemovedNoticeTest).
+        self::assertResponseRedirects(sprintf('/teams/%d/show?removed=%d', $team->id, $member->id));
         $removed = $this->reload($member);
         self::assertNull($removed->team);
         self::assertSame($unreadBefore + 1, $recipientRepository->countUnreadInbox($removed));

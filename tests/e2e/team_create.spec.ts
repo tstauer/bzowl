@@ -249,3 +249,70 @@ test('A player shows the initial, then the picture, which keeps its box when it 
     await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
   }
 });
+
+// After removing a member, the team page says so in a status line under its
+// head (docs/domain/teams.md). The line must be on the page, empty, before the
+// notice arrives: a live region added together with its text is often not
+// read out. player2 is on the new team for a moment and gets the removal
+// message; deleting the team at the end leaves it teamless in any case.
+test('Removing a member fills the status line under the team head', async ({ page, browser }) => {
+  const teamName = `E2E Remove ${Date.now()}`;
+  await loginAs(page, 'teamleader1');
+  await page.goto('/teams/create');
+  await page.fill('#team_create_name', teamName);
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Create team' }).click();
+  await expect(page.locator('h1')).toContainText(teamName);
+  const teamId = page.url().match(/\/teams\/(\d+)\/show/)![1];
+
+  let release = (): void => {};
+  try {
+    const member = await browser.newContext();
+    try {
+      const memberPage = await member.newPage();
+      await loginAs(memberPage, 'player2');
+      await memberPage.goto(`/teams/${teamId}/join`);
+      await memberPage.waitForLoadState('networkidle');
+      await memberPage.getByRole('button', { name: 'Confirm join' }).click();
+      await expect(memberPage.locator('h1')).toContainText(teamName);
+    } finally {
+      await member.close();
+    }
+
+    // Hold the notice until the empty frame has been looked at.
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    let caught = false;
+    await page.route((url) => url.pathname === `/teams/${teamId}/member-removed-notice`, async (route) => {
+      caught = true;
+      await held;
+      await route.continue();
+    });
+
+    await page.goto(`/teams/${teamId}/show`);
+    const removeLink = page.getByRole('link', { name: 'Remove player2 from team' });
+    const player2Id = (await removeLink.getAttribute('href'))!.match(/\/members\/(\d+)\/remove/)![1];
+    await removeLink.click();
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Remove from team' }).click();
+    await expect(page).toHaveURL(new RegExp(`/teams/${teamId}/show\\?removed=${player2Id}$`));
+
+    await expect.poll(() => caught, 'the notice request is held').toBe(true);
+    const status = page.locator('turbo-frame#member-removed');
+    await expect(status).toHaveAttribute('role', 'status');
+    await expect(status).toHaveText('');
+    release();
+
+    await expect(status).toContainText(`player2 was removed from ${teamName}`);
+    await expect(status).toContainText('We sent player2 a private message in your name. Removed by mistake? Invite them again.');
+    await expect(status.getByRole('link', { name: 'private message' })).toHaveAttribute('href', /\/messages\/\d+\/show$/);
+  } finally {
+    release();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    const cleanup = await page.context().newPage();
+    await cleanup.goto(`/teams/${teamId}/delete`);
+    await cleanup.waitForLoadState('networkidle');
+    await cleanup.getByRole('button', { name: 'Delete' }).click();
+    await expect(cleanup).toHaveURL(/\/teams$/);
+    await cleanup.close();
+  }
+});

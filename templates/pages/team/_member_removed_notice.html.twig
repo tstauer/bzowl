@@ -1,0 +1,30 @@
+{#
+    After removing a member, right under the team page's head: the fragment
+    the frame <turbo-frame id="member-removed" role="status"> loads
+    (TeamController::memberRemovedNotice). Only for the one who removed them,
+    for a while; anyone else gets the empty frame (design/daylight
+    "Team: a notice after removing a member").
+
+    frameId  string          the frame contract (TeamController::MEMBER_REMOVED_FRAME)
+    team     TeamEntity
+    member   ?UserEntity     the removed player; null: nothing to say
+    message  ?MessageEntity  the website's message to them in the remover's name
+    messageLinked bool       the remover may still open it (not deleted)
+#}
+<turbo-frame id="{{ frameId }}" target="_top">
+    {% if member %}
+        {# A team name never breaks inside (design/daylight). #}
+        {% set teamName = '<span class="nobr">' ~ team.name|e ~ '</span>' %}
+        {% set player = '<a href="' ~ path('app_user_show', {id: member.id}) ~ '">' ~ member.username|e ~ '</a>' %}
+        {% set messageText = 'team.label.private_message'|trans %}
+        {% set messageLink = messageLinked ? '<a href="' ~ path('app_message_show', {id: message.id}) ~ '">' ~ messageText ~ '</a>' : messageText %}
+        <div class="alert alert--success">
+            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', ariaHidden: 'true'}) }}
+            <div class="alert__body">
+                {# |raw for the span and the links; the names are escaped first. #}
+                <p class="alert__title">{{ 'team.title.member_removed'|trans({member: member.username|e, team: teamName})|raw }}</p>
+                <p>{{ 'team.message.member_removed'|trans({member: player, message: messageLink})|raw }}</p>
+            </div>
+        </div>
+    {% endif %}
+</turbo-frame>

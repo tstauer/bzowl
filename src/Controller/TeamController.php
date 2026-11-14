@@ -20,7 +20,9 @@ use App\Message\AcceptTeamInvitationMessage;
 use App\Message\DeclineTeamInvitationMessage;
 use App\Message\RevokeTeamInvitationMessage;
 use App\Enum\TeamMatchSortEnum;
+use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
+use App\Repository\UserRepository;
 use App\Service\TeamFormService;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
@@ -47,9 +49,13 @@ final class TeamController extends AbstractController
     public const string INVITATIONS_FRAME = 'team-invitations';
     // Also the anchor the invitation's message links to (…/show#invitation).
     public const string INVITATION_NOTICE_FRAME = 'invitation';
+    public const string MEMBER_REMOVED_FRAME = 'member-removed';
 
     /** How long the team page still says why an invitation ended. */
     private const int ENDED_INVITATION_DAYS = 30;
+
+    /** How long a reload still says who was removed (the user, 2026-11-14). */
+    private const int MEMBER_REMOVED_MINUTES = 15;
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
@@ -92,6 +98,7 @@ final class TeamController extends AbstractController
         TeamFormService $teamFormService,
         #[MapQueryParameter] string $sort = TeamMatchSortEnum::NUMBER_DESC->value,
         #[MapQueryParameter] int $page = 1,
+        #[MapQueryParameter(options: ['min_range' => 1])] ?int $removed = null,
     ): Response {
         if ($teamEntity->isDeactivated) {
             throw $this->createNotFoundException('Team not found.');
@@ -112,6 +119,9 @@ final class TeamController extends AbstractController
             'actionsFrameId' => self::ACTIONS_FRAME,
             'invitationsFrameId' => self::INVITATIONS_FRAME,
             'invitationNoticeFrameId' => self::INVITATION_NOTICE_FRAME,
+            'memberRemovedFrameId' => self::MEMBER_REMOVED_FRAME,
+            // Only a hint from the redirect after a removal; the frame checks it.
+            'removedMemberId' => $removed,
         ]);
     }
 
@@ -225,6 +235,47 @@ final class TeamController extends AbstractController
             'canAccept' => $ended === null && $invitation !== null
                 && $this->isGranted(PermissionEnum::TEAM_INVITATION_ACCEPT->value, $invitation),
             'hint' => $ended === null && $invitation !== null ? $this->teamService->getInvitationAcceptHint($user) : null,
+        ]);
+
+        // Per viewer: never stored by a shared cache.
+        $response->setPrivate();
+
+        return $response;
+    }
+
+    /**
+     * After removing a member, for the frame right under the team page's head:
+     * who was removed, that the website told them in the remover's name, and
+     * the way back. Worked out from that message, for 15 minutes after it was
+     * sent; anyone else, or a member back on the team, gets an empty frame.
+     */
+    #[Route('/teams/{id}/member-removed-notice', name: 'app_team_member_removed_notice', methods: ['GET'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsGranted(PermissionEnum::TEAM_VIEW->value, subject: 'teamEntity')]
+    public function memberRemovedNotice(
+        TeamEntity $teamEntity,
+        #[CurrentUser] UserEntity $user,
+        UserRepository $userRepository,
+        MessageRepository $messageRepository,
+        #[MapQueryParameter(options: ['min_range' => 1])] int $removed = 0,
+    ): Response {
+        if ($teamEntity->isDeactivated) {
+            throw $this->createNotFoundException('Team not found.');
+        }
+
+        // Only who may remove this team's members: the same hint on another team says nothing.
+        $member = $this->isGranted(PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value, $teamEntity) ? $userRepository->find($removed) : null;
+        $message = $member !== null && !$member->isMember($teamEntity)
+            ? $messageRepository->findLatestNoticeTo($user, $member, new DateTimeImmutable(sprintf('-%d minutes', self::MEMBER_REMOVED_MINUTES)))
+            : null;
+
+        $response = $this->render('pages/team/_member_removed_notice.html.twig', [
+            'frameId' => self::MEMBER_REMOVED_FRAME,
+            'team' => $teamEntity,
+            'member' => $message !== null ? $member : null,
+            'message' => $message,
+            // The link only while the remover still has their copy.
+            'messageLinked' => $message !== null && $this->isGranted(PermissionEnum::MESSAGE_VIEW->value, $message),
         ]);
 
         // Per viewer: never stored by a shared cache.
@@ -419,7 +470,8 @@ final class TeamController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->teamService->removeMember($user, $teamEntity, $member);
 
-            return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
+            // The team page's frame says who was removed (memberRemovedNotice()).
+            return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id, 'removed' => $member->id]);
         }
 
         return $this->render('pages/team/member_remove.html.twig', [
