@@ -35,20 +35,22 @@ test('A teamless player can create a team and it appears in the team list', asyn
   const teamId = page.url().match(/\/teams\/(\d+)\/show/)?.[1];
   expect(teamId, 'team show URL must contain the team id').toBeTruthy();
 
-  // And the team list shows it — the full round trip, not just the redirect.
-  await page.goto('/teams');
-  await expect(page.locator('table tbody td a', { hasText: teamName })).toBeVisible();
-
-  // Cleanup through the same GUI the players use: delete the matchless team,
-  // which also clears the creator's membership again.
-  await page.goto(`/teams/${teamId}/delete`);
-  // The token cookie's script loads late; a post without it is refused.
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Delete' }).click();
-  // The delete page lists no teams, so only the redirect shows that the team
-  // is gone before the next test logs in as the same persona.
-  await expect(page).toHaveURL(/\/teams$/);
-  await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
+  try {
+    // And the team list shows it — the full round trip, not just the redirect.
+    await page.goto('/teams');
+    await expect(page.locator('table tbody td a', { hasText: teamName })).toBeVisible();
+  } finally {
+    // Cleanup through the same GUI the players use, even after a failure:
+    // delete the matchless team, which also clears the creator's membership.
+    await page.goto(`/teams/${teamId}/delete`);
+    // The token cookie's script loads late; a post without it is refused.
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Delete' }).click();
+    // The delete page lists no teams, so only the redirect shows that the
+    // team is gone before the next test logs in as the same persona.
+    await expect(page).toHaveURL(/\/teams$/);
+    await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
+  }
 });
 
 // "Invite to Team" is a hand-written form, not a form type. Its token field
@@ -131,40 +133,43 @@ test('A team shows its initials, then its picture, which keeps its box when it d
   await expect(page.locator('h1')).toContainText(teamName);
   const teamId = page.url().match(/\/teams\/(\d+)\/show/)![1];
 
-  // No picture: the initials, E and P, in the 64 x 64 tile.
-  const initials = await pictureBox(page, '.team-head__id .team-avatar');
-  expect(initials.box.startsWith('64x64')).toBe(true);
-  expect(initials.text).toBe('EP');
-  await page.goto(`/teams/${teamId}/edit`);
-  expect((await pictureBox(page, '.picture-field .team-avatar')).box.startsWith('64x64')).toBe(true);
+  try {
+    // No picture: the initials, E and P, in the 64 x 64 tile.
+    const initials = await pictureBox(page, '.team-head__id .team-avatar');
+    expect(initials.box.startsWith('64x64')).toBe(true);
+    expect(initials.text).toBe('EP');
+    await page.goto(`/teams/${teamId}/edit`);
+    expect((await pictureBox(page, '.picture-field .team-avatar')).box.startsWith('64x64')).toBe(true);
 
-  // Upload a picture: it stands alone in the same box on both pages.
-  await page.locator('input[type="file"]').setInputFiles({ name: 'team.png', mimeType: 'image/png', buffer: PIXEL_PNG });
-  await page.getByRole('button', { name: 'Save Changes' }).click();
-  await expect(page.locator('h1')).toContainText(teamName);
+    // Upload a picture: it stands alone in the same box on both pages.
+    await page.locator('input[type="file"]').setInputFiles({ name: 'team.png', mimeType: 'image/png', buffer: PIXEL_PNG });
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await expect(page.locator('h1')).toContainText(teamName);
 
-  for (const [path, selector] of [[`/teams/${teamId}/show`, '.team-head__avatar'], [`/teams/${teamId}/edit`, '.picture-field__image']] as const) {
+    for (const [path, selector] of [[`/teams/${teamId}/show`, '.team-head__avatar'], [`/teams/${teamId}/edit`, '.picture-field__image']] as const) {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      const first = (await page.goto(path))!;
+      await page.evaluate(() => document.fonts.ready);
+      const loaded = await pictureBox(page, selector);
+      expect(loaded.box.startsWith('64x64'), `${path}: ${loaded.box}`).toBe(true);
+      await expect(page.locator(`${selector} ~ .team-avatar, .team-avatar`)).toHaveCount(0);
+      expect(await pictureLoaded(page, selector), path).toBe(true);
+
+      await gotoSamePageWithout(page, first, '**/uploads/avatars/**');
+      await page.evaluate(() => document.fonts.ready);
+      expect(await pictureBox(page, selector), path).toEqual(loaded);
+      expect(await pictureLoaded(page, selector), path).toBe(false);
+    }
+  } finally {
+    // Even after a failure: while teamleader1 owns a team, no test can create one.
     await page.unrouteAll({ behavior: 'ignoreErrors' });
-    const first = (await page.goto(path))!;
-    await page.evaluate(() => document.fonts.ready);
-    const loaded = await pictureBox(page, selector);
-    expect(loaded.box.startsWith('64x64'), `${path}: ${loaded.box}`).toBe(true);
-    await expect(page.locator(`${selector} ~ .team-avatar, .team-avatar`)).toHaveCount(0);
-    expect(await pictureLoaded(page, selector), path).toBe(true);
-
-    await gotoSamePageWithout(page, first, '**/uploads/avatars/**');
-    await page.evaluate(() => document.fonts.ready);
-    expect(await pictureBox(page, selector), path).toEqual(loaded);
-    expect(await pictureLoaded(page, selector), path).toBe(false);
+    await page.goto(`/teams/${teamId}/delete`);
+    // The token cookie's script loads late; a post without it is refused.
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await expect(page).toHaveURL(/\/teams$/);
+    await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
   }
-
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
-  await page.goto(`/teams/${teamId}/delete`);
-  // The token cookie's script loads late; a post without it is refused.
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Delete' }).click();
-  await expect(page).toHaveURL(/\/teams$/);
-  await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
 });
 
 // A player's picture stands alone in the round 36 x 36 avatar before the
