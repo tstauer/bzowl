@@ -111,6 +111,15 @@ const flagBoxes = (page: Page) =>
         return `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}${after ? ` next at ${Math.round(after.left)}` : ''}`;
     }));
 
+// Whether each flag's picture arrived, and whether it is still shown at all.
+const flagStates = (page: Page) =>
+    page.locator('img.country-flag').evaluateAll((flags) => flags.map((flag) => {
+        const img = flag as HTMLImageElement;
+        const style = window.getComputedStyle(img);
+
+        return { loaded: img.complete && img.naturalWidth > 0, shown: style.visibility === 'visible' && style.opacity === '1' };
+    }));
+
 test('a flag that does not load keeps its size and place', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/users');
@@ -121,16 +130,36 @@ test('a flag that does not load keeps its size and place', async ({ page }) => {
     expect(team).not.toBeNull();
 
     for (const [path, size] of [['/users', '28x21'], [player, '28x21'], [team!, '20x15']] as const) {
-        await page.unrouteAll();
-        await page.goto(path);
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        const first = (await page.goto(path))!;
+        const html = await first.text();
+        const headers = {
+            'content-type': first.headers()['content-type'],
+            'content-security-policy': first.headers()['content-security-policy'],
+        };
         await page.evaluate(() => document.fonts.ready);
         const loaded = await flagBoxes(page);
         expect(loaded.length, path).toBeGreaterThan(0);
         for (const box of loaded) expect(box.startsWith(size), `${path}: ${box}`).toBe(true);
+        for (const state of await flagStates(page)) expect(state, path).toEqual({ loaded: true, shown: true });
 
+        // Specs running in parallel change these pages between the two loads
+        // (a player comes online, a team or a last login changes), so the
+        // second load gets the first one's HTML and only the flags differ.
+        // Everything else passes through the route as well: Chrome blocks a
+        // fulfilled page from loading its styles straight from a local server.
+        await page.route('**/*', async (route) => {
+            if (new URL(route.request().url()).pathname === path) {
+                return route.fulfill({ status: first.status(), headers, body: html });
+            }
+
+            return route.fulfill({ response: await route.fetch() });
+        });
         await page.route('**/flags/**', (route) => route.abort());
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
         expect(await flagBoxes(page), path).toEqual(loaded);
+        for (const state of await flagStates(page)) expect(state, path).toEqual({ loaded: false, shown: true });
     }
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
