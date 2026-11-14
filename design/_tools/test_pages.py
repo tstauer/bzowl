@@ -1012,6 +1012,95 @@ class PlayerInvitedTest(unittest.TestCase):
         self.assertIn('href="pages/player-invited.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PlayerInviteOnItsWayTest(unittest.TestCase):
+    """Back on blinkfast's page before the invitation exists: it is made in
+    the background, so the notice says it is on its way and checks by
+    itself; after 2 minutes it says it takes longer, and a refusal says why
+    (the user, 2026-11-14). "Invite to team" is gone meanwhile."""
+
+    @staticmethod
+    def text_of(notice: Node) -> str:
+        """The paragraph right after the title."""
+        paras = notice.find(cls='alert__body').find_all('p')
+        return paras[[p.classes for p in paras].index(['alert__title']) + 1].text()
+
+    def notice(self, name: str) -> Node:
+        alerts = self.main(name).find_all(cls='alert')
+        self.assertEqual(len(alerts), 1)
+        return alerts[0]
+
+    def main(self, name: str) -> Node:
+        return load(name).find('main')
+
+    def test_sending_says_so_in_a_status(self):
+        notice = self.notice('player-inviting')
+        self.assertIn('alert--info', notice.classes)
+        self.assertEqual(notice.attrs.get('role'), 'status')
+        self.assertEqual(notice.find(cls='alert__title').text(), 'Sending the invitation to blinkfast for Leffler-Stark…')
+        self.assertEqual(self.text_of(notice), 'This usually takes under a minute. This notice changes once it is sent.')
+        self.assertIsNone(notice.find('button'))
+
+    def test_sending_turns_a_spinner_in_place_of_the_icon(self):
+        # The spinner only when motion is allowed; else the send icon (the user, 2026-11-14).
+        notice = self.notice('player-inviting')
+        spin = notice.find(cls='alert__spin')
+        self.assertIn('spinner', spin.classes)
+        self.assertEqual(spin.attrs.get('aria-hidden'), 'true')
+        still = notice.find(cls='alert__icon--still')
+        self.assertEqual((still.tag, still.attrs.get('aria-hidden')), ('svg', 'true'))
+        css = (build.TOOLS / 'base.css').read_text()
+        self.assertRegex(css, r'\.alert__icon--still \{ display: none; \}', 'the still icon waits')
+        self.assertRegex(css, r'prefers-reduced-motion: reduce\)\s*\{[^}]*\.alert__spin \{ display: none; \}\s*'
+                              r'\.alert__icon--still \{ display: block; \}', 'with reduced motion the icon, not the spinner')
+
+    def test_the_spinner_takes_the_icons_size_and_place(self):
+        # As heavy as the shared .spinner rule would lose to it, which comes later.
+        css = (build.TOOLS / 'base.css').read_text()
+        rule = re.search(r'\.alert \.alert__spin \{([^}]*)\}', css)
+        self.assertIsNotNone(rule)
+        self.assertIn('width: 1.25em; height: 1.25em;', rule.group(1))
+        self.assertIn('margin: 0.1em 0 0;', rule.group(1))
+        self.assertIn('vertical-align: 0;', rule.group(1))
+
+    def test_every_spinner_keeps_turning_in_forced_colours(self):
+        css = (build.TOOLS / 'base.css').read_text()
+        self.assertRegex(css, r'forced-colors: active\)\s*\{\s*\.spinner \{ forced-color-adjust: none; '
+                              r'border-color: GrayText; border-top-color: CanvasText; \}', 'a grey track, a dark arc')
+
+    def test_later_it_says_it_takes_longer(self):
+        notice = self.notice('player-invite-late')
+        self.assertIn('alert--warning', notice.classes)
+        self.assertEqual(notice.attrs.get('role'), 'status', 'nothing failed yet: polite, not an alert')
+        self.assertEqual(notice.find(cls='alert__title').text(), 'The invitation has not gone out yet')
+        self.assertEqual(self.text_of(notice),
+                         'It is taking longer than usual and may still go out. We keep checking; you can also check again yourself.')
+        button = notice.find('button')
+        self.assertEqual((button.text(), button.attrs.get('type')), ('Check again', 'button'))
+
+    def test_a_refusal_says_why(self):
+        notice = self.notice('player-invite-refused')
+        self.assertIn('alert--error', notice.classes)
+        self.assertEqual(notice.attrs.get('role'), 'alert', 'the final answer interrupts, as when a press gives up')
+        self.assertEqual(notice.find(cls='alert__title').text(), 'The invitation could not be sent')
+        self.assertEqual(self.text_of(notice), 'blinkfast’s account is no longer active.')
+        self.assertIsNone(notice.find('button'))
+
+    def test_the_notice_comes_before_the_card_and_invite_is_gone(self):
+        for name in ('player-inviting', 'player-invite-late', 'player-invite-refused'):
+            with self.subTest(name):
+                main = [c for c in self.main(name).children if isinstance(c, Node)]
+                self.assertEqual([c.tag for c in main[:3]], ['nav', 'div', 'div'])
+                self.assertIn('alert', main[1].classes)
+                self.assertIn('player-card', main[2].classes)
+                actions = self.main(name).find(cls='page-head__actions').find_all(cls='btn')
+                self.assertEqual([a.text() for a in actions], ['Send message'])
+
+    def test_the_specimen_lists_them(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in ('player-inviting', 'player-invite-late', 'player-invite-refused'):
+            self.assertIn(f'href="pages/{name}.html"', index)
+
+
 class MessageBreadcrumbTest(unittest.TestCase):
     """A message's trail ends in a short "Message", not the subject: the H1
     right below says it, a long subject wrapped on phones and was read

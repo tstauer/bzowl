@@ -377,7 +377,20 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   no pending team invitations." alone. It is reached from the account menu.
 - Where a team sees its pending invitations, an invited player on another team has that team
   on a line of its own under the name ("on Leffler-Stark"), above "invited by …".
-- Decisions and pages: `design/daylight/README.md`, "Invitations: anyone can be invited".
+- After sending, the inviter is back on the player's page, where a status under the
+  breadcrumb follows the invitation, which is made in the background. First a sky notice
+  "Sending the invitation to blinkfast for Leffler-Stark…" ("This usually takes under a
+  minute. This notice changes once it is sent."), with a spinner in the icon's place (the
+  send icon with reduced motion, never both; in forced colours, as every spinner, a grey
+  track with a dark arc); then the green "blinkfast was invited to Leffler-Stark"
+  with the expiry date. The page checks by itself; after 2 minutes an amber "The invitation
+  has not gone out yet" with "Check again", still checking every 30 seconds up to 15 minutes.
+  A refusal is red, "The invitation could not be sent", with the reason (the team was
+  deactivated, the player's account is no longer active, the inviter left the team or may no
+  longer invite). Only a change is announced, politely; the refusal as an alert, at once.
+  "Invite to team" is hidden while any of these notices shows.
+- Decisions and pages: `design/daylight/README.md`, "Invitations: anyone can be invited" and
+  "Invitations: while the invitation is on its way".
 
 ## Wide tables
 

@@ -295,6 +295,11 @@ legend { padding: 0; }
 .alert { display: flex; gap: 0.75rem; align-items: flex-start; padding: 1rem; }
 .alert__body { display: grid; gap: 0.25rem; }
 .alert__title { font-weight: 700; }
+/* While something is on its way (2026-11-14): a spinner in the icon's place,
+   the still icon when motion is reduced, never both. */
+.alert .alert__spin { flex: none; box-sizing: border-box; width: 1.25em; height: 1.25em; margin: 0.1em 0 0; vertical-align: 0; }
+.alert__icon--still { display: none; }
+@media (prefers-reduced-motion: reduce) { .alert__spin { display: none; } .alert__icon--still { display: block; } }
 
 /* ---- Messages --------------------------------------------------------- */
 
@@ -477,6 +482,10 @@ legend { padding: 0; }
            border: 2.5px solid; border-radius: 50%; animation: spinner-turn 0.9s linear infinite; }
 @keyframes spinner-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { display: none; } }
+/* Forced colours paint both borders alike, so the ring would seem to stand still. */
+@media (forced-colors: active) {
+    .spinner { forced-color-adjust: none; border-color: GrayText; border-top-color: CanvasText; }
+}
 .loading-line, .failed-line { margin: 0; }
 /* A gap, not a margin: where "Try again" wraps it starts at the edge. */
 .failed-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; }

@@ -2164,3 +2164,28 @@ while its form is on its way".
 | Checks | `design/_tools/test_pages.py` `SubmitButtonTest` (every submit button with label and busy word in one cell, hidden from screen readers; two empty lines per form) and `BusyStatesTest` (the five states). |
 | For the app | Done on 2026-11-14: `templates/components/submit_button.html.twig` for every submit button, the `common.busy.*` words and `common.submit.*` texts, `assets/submitting.js` (`aria-disabled`, the page-wide lock, the word at half a second, the 8 and 30 second lines, the offline line, Turbo's bar hidden), `assets/styles/components/_send-lines.scss`. Checked by `tests/e2e/busy_button.spec.ts` (three engines) and `tests/Twig/SubmitButtonTemplateTest.php`. |
 | Agreed | By the user on 2026-11-14. |
+
+## Invitations: while the invitation is on its way (2026-11-14)
+
+Agreed with the user point by point, as part of step 6 of the plan against double clicks
+(success notices). The invitation is made in the background (the user kept it so on
+2026-11-14), so the agreed notice after sending (`player-invited`) can only show once it
+exists. The demo pages are `player-inviting`, `player-invite-late` and `player-invite-refused`.
+The rule is in `docs/design/daylight.md`, "Invitations".
+
+| Point | Decision |
+|---|---|
+| Problem | Back on the player's page, the invitation usually does not exist yet; the green notice needs its expiry date and its message. With nothing shown, players press "Invite to team" again or reload. |
+| The way | A notice that checks by itself and turns into the green one, announced once (the user chose it, with its late state). Players: checks by itself 4.1 of 5, eight of nine picked it; "Check again" by hand 3.4 (one); nothing 2.0. All three reviewers approved it with changes. |
+| On its way | Sky, "Sending the invitation to blinkfast for Leffler-Stark…", "This usually takes under a minute. This notice changes once it is sent." The message is named in the green notice only (designer). |
+| Spinner | In the icon's place when motion is allowed, the send icon with reduced motion, never both (the user; designer: two symbols broke the heading's line). Every spinner keeps a turning arc in forced colours (frontend). |
+| Late | After 2 minutes, amber: "The invitation has not gone out yet", "It is taking longer than usual and may still go out. We keep checking; you can also check again yourself.", "Check again". It keeps checking every 30 seconds up to 15 minutes (the user, after the designer; the frontend reviewer had asked for by hand only). A status, not an alert: nothing failed yet. |
+| Refused | Red, as an error: "The invitation could not be sent" and the reason: "Leffler-Stark was deactivated, so it cannot invite players.", "blinkfast’s account is no longer active.", "You are no longer on Leffler-Stark.", "You may no longer invite players to Leffler-Stark." (the user). Not amber: it would look like "late". If the player joined the team meanwhile, nothing shows. |
+| Invite button | Hidden while any of these notices shows (the user; designer, and five of nine players read it as "my press did not count"). The Symfony reviewer would have kept it, as a second press ends quietly. |
+| Screen readers | One status under the breadcrumb; only a change of state is announced (all three reviewers), so a player hears at most on its way, late, and sent or refused. On its way, late and sent are polite; the refusal is an alert and interrupts, as when a press gives up (the user, 2026-11-14; reviewer's suggestion). |
+| Colour vision | Under protanomaly and deuteranomaly amber, green and the tangerine button come out close; heading and icon (send, triangle, check, circle) carry each state. |
+| Sources | [NN/g: response time limits](https://www.nngroup.com/articles/response-times-3-important-limits/) (an indicator beyond about 10 seconds); [WCAG 2.2, 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). |
+| Reviews | Designer, Symfony and frontend reviewers each approved with changes; nine players asked, among them one with protanomaly, one with deuteranomaly, a blind NVDA user and one with reduced motion. |
+| Checks | `design/_tools/test_pages.py` `PlayerInviteOnItsWayTest` (the three notices, the spinner and still icon, forced colours, the order, no Invite). |
+| For the app | To come: a hint in the redirect after Invite, a private frame that works out the state from the database (on its way, late, sent, refused) with the handler's own checks in one shared place, a small controller that checks by itself and hides Invite. |
+| Agreed | By the user on 2026-11-14. |
