@@ -11,7 +11,7 @@
             {{ form_start(form) }}
                 {{ form_widget(form) }}
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--primary">{{ 'news.action.add'|trans }}</button>
+                    {{ include('components/submit_button.html.twig', {label: 'news.action.add'|trans, busy: 'common.busy.adding'|trans, fields: true}, with_context = false) }}
                     <a href="{{ path('app_news_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}

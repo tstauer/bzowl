@@ -11,7 +11,6 @@ use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -49,7 +48,6 @@ final class TeamReactivateType extends AbstractType
                         ->setParameter('status', UserStatusEnum::ACTIVE)
                         ->orderBy('u.username', 'ASC');
                 },
-            ])
-            ->add('save', SubmitType::class, ['label' => 'Reactivate team']);
+            ]);
     }
 }

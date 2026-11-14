@@ -1,0 +1,54 @@
+// The two lines under a form's buttons (components/submit_button.html.twig,
+// assets/submitting.js): a status that says the busy word to screen readers
+// and, after 8 seconds, that the website is still being waited for; an alert
+// when no answer came or the connection is gone. They are in the page from the
+// start, so screen readers hear what is written into them; empty, they take no
+// room.
+.send-lines {
+    // After the Cancel link in a row of buttons, on a line of its own.
+    order: 1;
+    flex-basis: 100%;
+}
+
+// A form that is no row of buttons itself (Invite in the page head, Revoke
+// in an invitation's row) takes a row of its own while its line shows, so the
+// sentence wraps there instead of widening the form.
+form:has(> .send-lines .send-line__text) {
+    flex-basis: 100%;
+}
+
+.send-lines:not(:has(.send-line__text)) {
+    position: absolute;
+}
+
+.send-line {
+    margin: 0;
+}
+
+.send-line__text {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin-block-start: var(--space-2);
+    color: var(--color-on-surface-variant, inherit);
+}
+
+.send-line--failed .send-line__text {
+    color: inherit;
+}
+
+.send-line__icon {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin-block-start: 0.15em;
+    // Amber in every theme, as the other notices (the user, 2026-11-14); a
+    // theme with an amber of its own, or a dark one, sets its own.
+    color: var(--send-line-icon-color, #8a5a00);
+}
+
+// The button says it while a form is on its way, so Turbo's progress bar stays
+// hidden then, also on the visit after the redirect. Link visits keep it.
+html[data-submitting] .turbo-progress-bar {
+    visibility: hidden;
+}

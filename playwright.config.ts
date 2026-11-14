@@ -31,17 +31,19 @@ export default defineConfig({
         // fine pointer (2) plus hover (4).
         launchOptions: { firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 } },
       },
-      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts', 'table_wrapper.spec.ts', 'table_scroll_region.spec.ts', 'min_width.spec.ts'],
+      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts', 'table_wrapper.spec.ts', 'table_scroll_region.spec.ts', 'min_width.spec.ts', 'busy_button.spec.ts'],
     },
     // Safari does not make scroll boxes keyboard-focusable on its own (WebKit
     // bug 277290), which is why wide tables get a tab stop of their own; the
     // spec for it runs in WebKit too. So does sorting the team page's match
     // list: Safari does not focus a link on click, and it put in an earlier
     // list while the last one loaded, which the other browsers rarely do.
+    // The busy button runs in all three: whether a pressed button keeps the
+    // focus while Turbo briefly disables it differs between engines.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts'],
+      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts', 'busy_button.spec.ts'],
     },
   ],
 });

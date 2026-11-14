@@ -178,31 +178,54 @@ fetch. Turbo Frames and Turbo Streams are available for partial page updates.
 ### One press, one request
 
 `assets/submitting.js` keeps a pressed submit button locked until the answer is on
-screen. Turbo disables the button while the request runs, but enables it again when the
+screen, and lets it say what is happening meanwhile (Daylight rule
+[A button while its form is on its way](../design/daylight.md#a-button-while-its-form-is-on-its-way)).
+Turbo disables the button while the request runs, but enables it again when the
 answer's headers arrive, before the page is read and shown. A press in that moment sent
 the form a second time, and Turbo dropped the first answer.
 
-- `turbo:submit-start` marks the pressed button with `data-submitting`.
-- `turbo:submit-end` disables the button again after any answer Turbo may show: the
-  next page, a refused form (HTTP 422), or an error page after the redirect (the form
-  may have gone through). Without an answer (no connection), or with one Turbo refuses
-  itself (a 200 without a redirect), only the mark goes and the button is usable at
-  once.
+- Every submit button is written with `templates/components/submit_button.html.twig`
+  (`with_context = false`: `label`, `busy` from `common.busy.*`, `variant`, `class`,
+  `aria_label`, `fields`). It renders the label and the busy word in one cell, and the
+  two empty lines after the button (`.send-lines`: a status and an alert) with their
+  texts from `common.submit.*` in `data-*` attributes. `tests/Twig/SubmitButtonTemplateTest.php`
+  fails on any other submit button, a `SubmitType` or `form(form)` in a template.
+- The lock is `aria-disabled`, never `disabled`: a disabled button loses the focus.
+  `turbo:submit-start` takes away the `disabled` Turbo has just set and gives the focus
+  back when Chromium already moved it. A submit listener on `window` in the capture
+  phase cancels every further submit on the page while a form is on its way, before
+  Turbo's own listener sees it: a press, Enter in a field, `requestSubmit()`, another
+  form (Decline beside Accept). A second submission would abort the first one.
+- Timers from the press: after 0.5 seconds `data-busy` shows the busy word and the status
+  line says it once (visually hidden); after 8 seconds the status line says the website
+  is still being waited for; after 30 seconds the button is free and the alert line says
+  that no answer came. A request that never gets headers is covered too.
+- `turbo:submit-end` keeps the lock after any answer Turbo may show: the next page, a
+  refused form (HTTP 422), or an error page after the redirect (the form may have gone
+  through). With `detail.error` (no connection, or it broke) the button is free at once
+  and the alert line says so; without an answer and without an error (cancelled, or a
+  200 without a redirect, which Turbo refuses itself) the button is free and nothing is
+  said.
+- The failure line's warning symbol is amber in every theme: `#8a5a00` by default, a
+  theme's own amber or a light one on a dark theme through `--send-line-icon-color`
+  (cream, dark); `tests/e2e/theme_contrast.spec.ts` checks colour and 3:1 per theme.
+- `html[data-submitting]` hides Turbo's progress bar while a form is on its way, also on
+  the visit after the redirect; link visits keep it.
 - `turbo:render` frees every locked button. Every page Turbo shows fires it, also a
   refused form or an error page, which are shown without a visit and get no
   `turbo:load`.
-- `turbo:before-cache` and a `pageshow` from the back-forward cache free them too: a
-  cached copy of the page must never come back with a locked button.
-- An answer that never shows a page (not HTML, a cancelled visit) frees the button
-  after 30 seconds. A plain-text error from a proxy is one: Turbo shows nothing for it.
+- `turbo:before-cache` and a `pageshow` from the back-forward cache free them and empty
+  every line: a cached copy of the page must never come back locked or with an old line.
 - Every form inside a frame targets the whole page (`target="_top"`). A form that
   renders into a frame would keep its button locked for the full 30 seconds; it needs
   a release on `turbo:frame-load` first. So would a form answered with a Turbo Stream
   (none is today); it needs a release on `turbo:before-stream-render`.
 - Do not use `data-turbo-submits-with`: Turbo puts the old button text back when the
   answer arrives, before the page is shown.
-- Tests: `tests/e2e/submitting.spec.ts` holds the request with `page.route` and pauses
-  the next page with `turbo:before-render` to look at the button in between.
+- Tests: `tests/e2e/submitting.spec.ts` (the lock) and `tests/e2e/busy_button.spec.ts`
+  (word, width, focus, lines, progress bar, the page-wide lock; Chromium, Firefox and
+  WebKit) hold the request with `page.route`, drive the timers with `page.clock`, and
+  pause the next page with `turbo:before-render` to look at the button in between.
 
 ### Lazy frames with states
 

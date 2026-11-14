@@ -11,7 +11,7 @@
             {{ form_start(form) }}
                 {{ form_widget(form) }}
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--primary">{{ 'team.action.create'|trans }}</button>
+                    {{ include('components/submit_button.html.twig', {label: 'team.action.create'|trans, busy: 'common.busy.creating'|trans, fields: true}, with_context = false) }}
                     <a href="{{ path('app_team_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}

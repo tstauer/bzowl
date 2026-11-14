@@ -1,4 +1,6 @@
 :root[data-theme="dark"] {
+    // The warning symbol of a failed send: a light amber on the dark page.
+    --send-line-icon-color: #f5b544;
     // Semantic color system
     --color-background: #1e1e1e;
     --color-on-background: #e2e8f0;

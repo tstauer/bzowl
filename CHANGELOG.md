@@ -15,6 +15,17 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- A pressed button says what is happening while its form is on its way: after half a
+  second "Deleting…", "Saving…", "Sending…" and so on, for everyone, with a small spinner
+  before the word only when motion is allowed. The button keeps its colour, its width and
+  the focus, and screen readers hear the word once while the button keeps its name. While
+  one form is on its way, no other form on the page can be sent. After 8 seconds a quiet
+  line says the website is still being waited for; with no answer after 30 seconds, or
+  without a connection, the button is free again and a line with an amber warning symbol
+  says so, in every theme in its own amber (forms with fields add that everything entered
+  is still there). Turbo's progress bar stays hidden while a
+  form is sent. Every submit button is written with `components/submit_button.html.twig`;
+  the reactivate form's button moved from its form type into the template.
 - An account menu behind the avatar at the end of the header, in every theme and on every
   width: it says who is signed in and leads to My profile, My team (only on an active team),
   Team invitations (always, also with none open) and Log out. It replaces the greeting and
@@ -297,7 +308,8 @@ read-only under `web/` during the transition.
   arrive, so a second press while the page was still loading sent the form again (a
   message could reach every recipient twice), and the second answer replaced the first.
   Without a connection the button is free at once; an answer that never shows a page
-  frees it after 30 seconds.
+  frees it after 30 seconds, counted from the press. The lock keeps the button
+  focusable (`aria-disabled`) instead of disabling it.
 - Form errors reach screen reader users: a field with an error is marked invalid and
   tied to its error, then its help text, so both are read with the field; the error
   stands right below the field, framed in red (in Dark in the lighter error red, which

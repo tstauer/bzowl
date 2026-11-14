@@ -1,4 +1,6 @@
 :root[data-theme="cream"] {
+    // The warning symbol of a failed send in the theme's own amber.
+    --send-line-icon-color: #a05e2c;
     // Semantic color system (warm cream surfaces with caramel accents)
     --color-background: #faf3e1;
     --color-on-background: #3e2f1c;

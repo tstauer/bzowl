@@ -79,7 +79,7 @@ final class MessageDeletePageTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Delete Message');
         self::assertSelectorTextContains('.card__body', 'Message delete page test');
         self::assertCount(1, $crawler->filter('form input[type="hidden"][name="message_delete[_token]"]'));
-        self::assertSame('Delete Message', trim($crawler->filter('.form-actions button.btn--danger')->text()));
+        self::assertSame('Delete Message', trim($crawler->filter('.form-actions button.btn--danger .btn__label')->text()));
         self::assertSame(
             sprintf('/messages/%d/show', $message->id),
             $crawler->filter('.form-actions a.btn--secondary')->attr('href'),

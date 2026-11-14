@@ -37,8 +37,13 @@
                     {% if canRevoke %}
                         <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                            <button type="submit" class="btn btn--secondary btn--small"
-                                    aria-label="{{ 'team.action.revoke_invitation'|trans({username: invitation.invitedUser.username}) }}">{{ 'common.action.revoke'|trans }}</button>
+                            {{ include('components/submit_button.html.twig', {
+                                label: 'common.action.revoke'|trans,
+                                busy: 'common.busy.revoking'|trans,
+                                variant: 'secondary',
+                                class: 'btn--small',
+                                aria_label: 'team.action.revoke_invitation'|trans({username: invitation.invitedUser.username}),
+                            }, with_context = false) }}
                         </form>
                     {% endif %}
                 </li>

@@ -1,0 +1,36 @@
+{#
+    A form's submit button with the word it says while the form is on its way,
+    and the two lines under it (Daylight, "A button while its form is on its way").
+    assets/submitting.js locks the button at the press, shows the busy word after
+    half a second, and writes into the lines after 8 and 30 seconds or without a
+    connection.
+
+    Both texts share one cell, so the button keeps the width of the longer. The
+    busy word is hidden from screen readers: the button keeps its name, and the
+    status line says the word once. Both lines are in the page from the start, so
+    screen readers hear what is written into them later; empty, they take no room.
+
+    Include with_context = false (every value is escaped; HTML shows as text):
+      label       the button's text (translated)
+      busy        the busy word (translated), e.g. 'common.busy.deleting'|trans
+      variant     primary (default), secondary, danger, success
+      class       further classes, e.g. 'btn--small'
+      aria_label  a longer name for the button, when its text alone is too short
+      fields      true when the form has fields: a failure line then says they
+                  are kept
+#}
+<button type="submit" class="btn btn--{{ variant|default('primary') }}{{ class is defined and class ? ' ' ~ class }}"
+        {%- if aria_label is defined and aria_label %} aria-label="{{ aria_label }}"{% endif %}>
+    {#- A space between the two texts: a test or tool reading the button's text
+        finds the label as a word of its own. The grid cell drops it. #}
+    <span class="btn__text"><span class="btn__label">{{ label }}</span> <span class="btn__busy" aria-hidden="true"><span class="spinner"></span>{{ busy }}</span></span>
+</button>
+<div class="send-lines"
+     data-waiting="{{ 'common.submit.still_waiting'|trans }}"
+     data-no-answer="{{ 'common.submit.no_answer'|trans }}"
+     data-offline="{{ 'common.submit.offline'|trans }}"
+     {%- if fields|default(false) %} data-kept="{{ 'common.submit.kept'|trans }}"{% endif %}>
+    <p class="send-line" role="status"></p>
+    <p class="send-line send-line--failed" role="alert"></p>
+    <template>{{ ux_icon('lucide:triangle-alert', {class: 'send-line__icon', 'aria-hidden': 'true'}) }}</template>
+</div>

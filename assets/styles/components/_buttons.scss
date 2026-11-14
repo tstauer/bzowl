@@ -35,12 +35,12 @@
     // Touch press feedback: the hover background doubles as the :active
     // treatment, so taps still get a visible response now that hover is
     // hover-gated.
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
         background-color: var(--btn-primary-hover-bg, var(--primary-hover-color, #2563eb));
     }
 
     @include bp.hover-capable {
-        &:hover:not(:disabled) {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
             background-color: var(--btn-primary-hover-bg, var(--primary-hover-color, #2563eb));
             border-color: var(--btn-primary-hover-border, var(--primary-hover-color, #2563eb));
             color: var(--btn-primary-hover-text, white);
@@ -53,12 +53,12 @@
     color: var(--btn-secondary-text, var(--text-color));
     border-color: var(--btn-secondary-border, var(--border-color, #d1d5db));
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
         background-color: var(--btn-secondary-hover-bg, rgba(0, 0, 0, 0.05));
     }
 
     @include bp.hover-capable {
-        &:hover:not(:disabled) {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
             background-color: var(--btn-secondary-hover-bg, rgba(0, 0, 0, 0.05));
             border-color: var(--btn-secondary-hover-border, var(--border-hover-color, #9ca3af));
             color: var(--btn-secondary-hover-text, var(--text-color));
@@ -71,12 +71,12 @@
     color: var(--btn-danger-text, white);
     border-color: var(--btn-danger-border, #dc2626);
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
         background-color: var(--btn-danger-hover-bg, #b91c1c);
     }
 
     @include bp.hover-capable {
-        &:hover:not(:disabled) {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
             background-color: var(--btn-danger-hover-bg, #b91c1c);
             border-color: var(--btn-danger-hover-border, #b91c1c);
             color: var(--btn-danger-hover-text, white);
@@ -91,12 +91,12 @@
     color: var(--btn-success-text, white);
     border-color: var(--btn-success-border, #15803d);
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
         background-color: var(--btn-success-hover-bg, #166534);
     }
 
     @include bp.hover-capable {
-        &:hover:not(:disabled) {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
             background-color: var(--btn-success-hover-bg, #166534);
             border-color: var(--btn-success-hover-border, #166534);
             color: var(--btn-success-hover-text, white);
@@ -117,4 +117,58 @@
 .btn-group {
     display: inline-flex;
     gap: var(--space-2);
+}
+
+// While its form is on its way (Daylight, "A button while its form is on its
+// way"; assets/submitting.js). The label and the busy word share one cell, so
+// the button keeps the width of the longer and never jumps. The label is hidden
+// with opacity, not visibility: it stays the button's name. The pressed button
+// keeps its colour and its focus (aria-disabled, never disabled).
+.btn__text {
+    display: inline-grid;
+}
+
+.btn__label,
+.btn__busy {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+}
+
+.btn__busy {
+    visibility: hidden;
+}
+
+.btn[data-busy] {
+    .btn__label {
+        opacity: 0;
+    }
+
+    .btn__busy {
+        visibility: visible;
+    }
+}
+
+.btn[aria-disabled="true"] {
+    cursor: progress;
+}
+
+// The spinner in the button's own text colour: white on red or blue.
+.btn__busy .spinner {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    vertical-align: 0;
+    border-color: color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+
+    // Both border colours would be forced to the same system colour, and the
+    // ring would not seem to turn.
+    @media (forced-colors: active) {
+        forced-color-adjust: none;
+        border-color: GrayText;
+        border-top-color: ButtonText;
+    }
 }

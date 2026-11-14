@@ -15,7 +15,7 @@ import { loginAs } from './helpers/auth';
 
 const FORM = '/messages/create';
 
-type SubmitEndState = { success: boolean; disabled: boolean; marked: boolean };
+type SubmitEndState = { success: boolean; locked: boolean; marked: boolean };
 type Answer = { status: number; location?: string; contentType?: string; body?: string };
 type TestWindow = Window & {
   atSubmitEnd?: SubmitEndState;
@@ -41,7 +41,7 @@ async function openMessageForm(page: Page): Promise<void> {
       const button = formSubmission.submitter as HTMLButtonElement;
       (window as TestWindow).atSubmitEnd = {
         success,
-        disabled: button.disabled,
+        locked: button.getAttribute('aria-disabled') === 'true',
         marked: button.hasAttribute('data-submitting'),
       };
     }, { once: true });
@@ -96,9 +96,9 @@ const renderIsPaused = (page: Page): Promise<boolean> =>
 const atSubmitEnd = (page: Page): Promise<SubmitEndState | undefined> =>
   page.evaluate(() => (window as TestWindow).atSubmitEnd);
 
-const lockState = (button: ElementHandle<HTMLElement>): Promise<{ disabled: boolean; marked: boolean }> =>
+const lockState = (button: ElementHandle<HTMLElement>): Promise<{ locked: boolean; marked: boolean }> =>
   button.evaluate((element) => ({
-    disabled: (element as HTMLButtonElement).disabled,
+    locked: element.getAttribute('aria-disabled') === 'true' || (element as HTMLButtonElement).disabled,
     marked: element.hasAttribute('data-submitting'),
   }));
 
@@ -108,7 +108,7 @@ async function sendWithAnAnswerThatShowsNoPage(page: Page, answer: Answer = { st
   const { release } = await holdPosts(page, answer);
   release();
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: answer.status < 400, disabled: true, marked: true });
+  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: answer.status < 400, locked: true, marked: true });
 }
 
 test('The pressed button is locked from the press until the next page is on screen', async ({ page }) => {
@@ -126,7 +126,7 @@ test('The pressed button is locked from the press until the next page is on scre
   release();
   await expect.poll(() => renderIsPaused(page)).toBe(true);
   // Right after Turbo enabled the button again, and while the page waits.
-  expect(await atSubmitEnd(page)).toEqual({ success: true, disabled: true, marked: true });
+  expect(await atSubmitEnd(page)).toEqual({ success: true, locked: true, marked: true });
   await expect(send).toBeDisabled();
   await expect(send).toHaveAttribute('data-submitting', '');
 
@@ -139,7 +139,7 @@ test('The pressed button is locked from the press until the next page is on scre
   await expect(page.locator('[data-submitting]')).toHaveCount(0);
   // The new page frees every lock and its timer, also the one of the button
   // that left with the old page.
-  await expect.poll(() => lockState(button)).toEqual({ disabled: false, marked: false });
+  await expect.poll(() => lockState(button)).toEqual({ locked: false, marked: false });
   expect(posts()).toBe(1);
 });
 
@@ -158,7 +158,7 @@ test('A refused form keeps the button locked until the answer is on screen, then
   expect((await answer).status()).toBe(422);
   await expect.poll(() => renderIsPaused(page)).toBe(true);
   // Right after Turbo enabled the button again, and while the answer waits.
-  expect(await atSubmitEnd(page)).toEqual({ success: false, disabled: true, marked: true });
+  expect(await atSubmitEnd(page)).toEqual({ success: false, locked: true, marked: true });
   await send.click({ force: true });
   await page.locator('#message_edit_subject').press('Enter');
 
@@ -167,7 +167,7 @@ test('A refused form keeps the button locked until the answer is on screen, then
   await expect(page.locator('.form-error')).toContainText('Add at least one player or team.');
   await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
   await expect(page.locator('[data-submitting]')).toHaveCount(0);
-  await expect.poll(() => lockState(button)).toEqual({ disabled: false, marked: false });
+  await expect.poll(() => lockState(button)).toEqual({ locked: false, marked: false });
   expect(posts()).toBe(1);
 });
 
@@ -186,7 +186,7 @@ for (const { status, title } of [{ status: 404, title: 'Not found' }, { status: 
     release();
     await expect.poll(() => renderIsPaused(page)).toBe(true);
     // Turbo counts the error after the redirect as a failure, but the form went through.
-    expect(await atSubmitEnd(page)).toEqual({ success: false, disabled: true, marked: true });
+    expect(await atSubmitEnd(page)).toEqual({ success: false, locked: true, marked: true });
     await send.click({ force: true });
     await page.locator('#message_edit_subject').press('Enter');
 
@@ -195,7 +195,7 @@ for (const { status, title } of [{ status: 404, title: 'Not found' }, { status: 
     await expect(page).toHaveTitle(title);
     await expect(page.getByRole('button', { name: 'Send' })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${FORM}$`));
-    await expect.poll(() => lockState(button)).toEqual({ disabled: false, marked: false });
+    await expect.poll(() => lockState(button)).toEqual({ locked: false, marked: false });
     expect(posts()).toBe(1);
   });
 }
@@ -213,7 +213,7 @@ test('A request that gets no answer leaves the button usable at once', async ({ 
 
   await send.click();
 
-  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: false, disabled: false, marked: false });
+  await expect.poll(() => atSubmitEnd(page)).toEqual({ success: false, locked: false, marked: false });
   await expect(send).toBeEnabled();
   await expect(send).not.toHaveAttribute('data-submitting');
   await expect(page).toHaveURL(new RegExp(`${FORM}$`));

@@ -33,7 +33,7 @@
             {{ form_start(form) }}
                 {{ form_widget(form) }}
                 <div class="form-actions">
-                    <button type="submit" class="btn btn--success">{{ 'team.action.confirm_join'|trans }}</button>
+                    {{ include('components/submit_button.html.twig', {label: 'team.action.confirm_join'|trans, busy: 'common.busy.joining'|trans, variant: 'success'}, with_context = false) }}
                     <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}

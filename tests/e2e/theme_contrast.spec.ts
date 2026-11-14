@@ -48,6 +48,14 @@ const outcomeColours: Record<string, [string, string, string]> = {
     '6x7': ['#15803d', '#8b93a1', '#86198f'],
 };
 
+// The warning symbol of a failed send (components/_send-lines.scss): amber in
+// every theme, in the theme's own amber where it has one, a light amber where
+// the theme is dark (the user, 2026-11-14). Others take Daylight's #8a5a00.
+const warningColours: Record<string, string> = {
+    'cream': '#a05e2c',
+    'dark': '#f5b544',
+};
+
 // WCAG relative luminance contrast of two CSS rgb() colours.
 const contrast = (a: string, b: string): number => {
     const luminance = (rgb: string): number => {
@@ -109,6 +117,36 @@ for (const theme of themes) {
                 expectReadable(results);
             });
         }
+
+        // The warning symbol of a failed send is amber in every theme, a light
+        // amber on dark ones, and stands out from what is behind it (3:1 for
+        // a symbol; the words beside it say the same).
+        test('the warning symbol of a failed send is amber and stands out', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            await page.goto('/messages');
+            const href = await page.locator('main a[href$="/show"]').first().getAttribute('href');
+            const path = href!.replace(/\/show$/, '/delete');
+            await page.goto(path);
+            await page.route(`**${path}`, (route) => (route.request().method() === 'POST'
+                ? route.abort('internetdisconnected') : route.continue()));
+
+            await page.locator('main button[type="submit"]').click();
+
+            const icon = page.locator('main .send-lines [role="alert"] svg');
+            await expect(icon).toBeVisible();
+            const [colour, behind] = await icon.evaluate((el) => {
+                let node: Element | null = el.parentElement;
+                let background = 'rgba(0, 0, 0, 0)';
+                while (node && background === 'rgba(0, 0, 0, 0)') {
+                    background = window.getComputedStyle(node).backgroundColor;
+                    node = node.parentElement;
+                }
+                return [window.getComputedStyle(el).color, background];
+            });
+            expect(colour).toBe(hexToRgb(warningColours[theme] ?? '#8a5a00'));
+            expect(contrast(colour, behind), `${colour} on ${behind}`).toBeGreaterThanOrEqual(3);
+        });
 
         // The record pie on a team page: Captain Team won 3 and lost 1, so it
         // has a won and a lost slice and a swatch for every outcome.

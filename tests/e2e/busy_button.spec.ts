@@ -1,0 +1,317 @@
+import { test, expect, type Page } from '@playwright/test';
+import { loginAs } from './helpers/auth';
+
+// While a form is on its way, its button says what is happening (Daylight,
+// "A button while its form is on its way", 2026-11-14): after half a second
+// the busy word, for everyone; the button stays focusable (aria-disabled),
+// keeps its name and its width, and a second press sends nothing.
+//
+// The answers are faked or held, so nothing is ever deleted or sent.
+
+type Held = { posts: () => number; release: (answer: { status: number; location?: string }) => void };
+
+// Holds every POST to `path` until release() and counts them.
+async function holdPosts(page: Page, path: string): Promise<Held> {
+  let posts = 0;
+  let answer!: (value: { status: number; location?: string }) => void;
+  const answered = new Promise<{ status: number; location?: string }>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(`**${path}`, async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.continue();
+      return;
+    }
+    posts += 1;
+    const { status, location } = await answered;
+    await route.fulfill({ status, headers: location ? { location } : {} });
+  });
+
+  return { posts: () => posts, release: answer };
+}
+
+// The delete page of the first message in player1's inbox.
+async function openMessageDelete(page: Page): Promise<string> {
+  await loginAs(page, 'player1');
+  await page.goto('/messages');
+  const href = await page.locator('main a[href$="/show"]').first().getAttribute('href');
+  const path = href!.replace(/\/show$/, '/delete');
+  await page.goto(path);
+
+  return path;
+}
+
+test('A delayed delete names its button Deleting…, keeps its width and focus, and sends once', async ({ page }) => {
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  const { posts, release } = await holdPosts(page, path);
+  const button = page.locator('main button[type="submit"]');
+  await page.evaluate(() => document.fonts.ready);
+  const width = (await button.boundingBox())!.width;
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+
+  // Locked from the press, but the word waits half a second.
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).not.toHaveAttribute('data-busy');
+  await page.clock.fastForward(500);
+
+  await expect(button).toHaveAttribute('data-busy', '');
+  await expect(button.locator('.btn__busy')).toBeVisible();
+  await expect(button.locator('.btn__busy')).toHaveText('Deleting…');
+  // The name stays the label; a status line says the word once.
+  await expect(button).toHaveAccessibleName('Delete Message');
+  await expect(page.getByRole('status').filter({ hasText: 'Deleting…' })).toHaveCount(1);
+  await expect(button).not.toHaveAttribute('disabled');
+  await expect(button).toBeFocused();
+  expect((await button.boundingBox())!.width).toBe(width);
+
+  // A second press, by keyboard and by mouse, sends nothing.
+  await page.keyboard.press('Enter');
+  await button.click({ force: true });
+
+  // Nothing is deleted: the held request ends without a page (WebKit cannot
+  // fake a redirect).
+  release({ status: 204 });
+  await page.clock.fastForward(1_000);
+  // Routing a second request would take real time: wait for it before counting.
+  await page.waitForTimeout(500);
+  expect(posts()).toBe(1);
+});
+
+// The message form: a form with fields, sent with a held or failed answer.
+async function openMessageForm(page: Page): Promise<void> {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  await page.fill('#message_edit_subject', 'E2E busy button, never sent');
+  await page.fill('#message_edit_content', 'Written by the Playwright E2E suite and never sent.');
+  // The picker's hidden select is "required"; without this the browser would
+  // stop the form before it is sent.
+  await page.locator('form[name="message_edit"]').evaluate((form: HTMLFormElement) => {
+    form.noValidate = true;
+  });
+}
+
+const statusLine = (page: Page) => page.locator('main .send-lines [role="status"]');
+const alertLine = (page: Page) => page.locator('main .send-lines [role="alert"]');
+
+test('With reduced motion the button says the word without a spinner', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await holdPosts(page, path);
+  const button = page.locator('main button[type="submit"]');
+
+  await button.click();
+  await page.clock.fastForward(500);
+
+  await expect(button.locator('.btn__busy')).toHaveText('Deleting…');
+  await expect(button.locator('.btn__busy')).toBeVisible();
+  await expect(button.locator('.spinner')).toBeHidden();
+});
+
+test('A spinner turns before the word when motion is allowed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await holdPosts(page, path);
+  const button = page.locator('main button[type="submit"]');
+
+  await button.click();
+  await page.clock.fastForward(500);
+
+  await expect(button.locator('.btn__busy .spinner')).toBeVisible();
+});
+
+test('Turbo’s progress bar stays hidden while a form is on its way', async ({ page }) => {
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await holdPosts(page, path);
+
+  await page.locator('main button[type="submit"]').click();
+  await page.clock.fastForward(600);
+
+  // Turbo shows its bar after half a second; it is there, but not seen. Its
+  // width starts at 0, so the style itself is checked.
+  await expect(page.locator('.turbo-progress-bar')).toHaveCount(1);
+  await expect(page.locator('.turbo-progress-bar')).toHaveCSS('visibility', 'hidden');
+});
+
+test('After 8 seconds a quiet line says the website is still being waited for', async ({ page }) => {
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await holdPosts(page, path);
+  const button = page.locator('main button[type="submit"]');
+
+  await button.click();
+  await page.clock.fastForward(7_999);
+  await expect(statusLine(page)).toHaveText('Deleting…');
+
+  await page.clock.fastForward(1);
+  await expect(statusLine(page)).toHaveText('Still waiting for the website’s answer…');
+  await expect(statusLine(page)).toBeVisible();
+  await expect(button).toHaveAttribute('data-busy', '');
+  await expect(alertLine(page)).toHaveText('');
+});
+
+test('With no answer after 30 seconds the button is free again and an alert says to check', async ({ page }) => {
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  const { posts } = await holdPosts(page, path);
+  const button = page.locator('main button[type="submit"]');
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await page.clock.fastForward(29_999);
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+
+  await page.clock.fastForward(1);
+  await expect(button).not.toHaveAttribute('aria-disabled');
+  await expect(button).not.toHaveAttribute('data-busy');
+  await expect(button.locator('.btn__label')).toBeVisible();
+  // A form without fields does not speak of what was entered.
+  await expect(alertLine(page)).toHaveText(
+    'No answer from the website. It may still have worked, so check before you try again.',
+  );
+  await expect(alertLine(page).locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(statusLine(page)).toHaveText('');
+  await expect(button).toBeFocused();
+  expect(posts()).toBe(1);
+});
+
+test('Without a connection the button is free at once and the alert keeps what was typed', async ({ page }) => {
+  await openMessageForm(page);
+  await page.route('**/messages/create', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.abort('internetdisconnected');
+    } else {
+      await route.continue();
+    }
+  });
+  const send = page.getByRole('button', { name: 'Send' });
+
+  await send.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(alertLine(page)).toHaveText(
+    'No connection, so this may not have gone through. Try again once you are back online. '
+    + 'Everything you entered is still here.',
+  );
+  await expect(send).not.toHaveAttribute('aria-disabled');
+  await expect(send).toBeFocused();
+  await expect(page.locator('#message_edit_subject')).toHaveValue('E2E busy button, never sent');
+  await expect(page.locator('html')).not.toHaveAttribute('data-submitting');
+});
+
+test('While one form is on its way no other form on the page is sent', async ({ page }) => {
+  const path = await openMessageDelete(page);
+  const { posts } = await holdPosts(page, path);
+  let others = 0;
+  await page.route('**/e2e-other-form', async (route) => {
+    others += 1;
+    await route.fulfill({ status: 204 });
+  });
+  // A second form, as Decline stands beside Accept.
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '/e2e-other-form';
+    form.innerHTML = '<button type="submit" id="other">Other</button>';
+    document.querySelector('main')!.append(form);
+  });
+
+  await page.locator('main button[type="submit"]').first().click();
+  await expect(page.locator('main button[type="submit"]').first()).toHaveAttribute('aria-disabled', 'true');
+  await page.locator('#other').click();
+  await page.locator('#other').evaluate((button) => (button as HTMLButtonElement).form!.requestSubmit());
+
+  // Routing a request takes real time: wait for one before counting none.
+  await page.waitForTimeout(500);
+  expect(others).toBe(0);
+  expect(posts()).toBe(1);
+});
+
+test('Leaving after a failure and coming back with Back shows neither lock nor line', async ({ page }) => {
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await holdPosts(page, path);
+  const button = page.locator('main button[type="submit"]');
+  await button.click();
+  await page.clock.fastForward(30_000);
+  await expect(alertLine(page)).not.toHaveText('');
+
+  // Turbo keeps a copy of the page it leaves and shows that copy on Back.
+  await page.clock.resume();
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/\/show$/);
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/delete$/);
+  await expect(button).not.toHaveAttribute('data-busy');
+  await expect(button).not.toHaveAttribute('aria-disabled');
+  await expect(statusLine(page)).toHaveText('');
+  await expect(alertLine(page)).toHaveText('');
+  await expect(page.locator('html')).not.toHaveAttribute('data-submitting');
+});
+
+// Invite stands in the page head beside Edit, in a form of its own: its line
+// takes a row of its own there and wraps, also on the narrowest phone.
+for (const width of [320, 1280]) {
+  test(`A failure line in the page head stays inside the page at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await loginAs(page, 'player1');
+    const { results } = await (await page.request.get('/autocomplete/recipient?query=player2')).json();
+    const player2Id = results.options[0].value.replace('player:', '');
+    await loginAs(page, 'captain1');
+    await page.goto(`/users/${player2Id}/show`);
+    await page.route('**/invite', (route) => route.abort('internetdisconnected'));
+
+    await page.getByRole('button', { name: 'Invite to Team' }).click();
+
+    const line = alertLine(page);
+    await expect(line).toContainText('No connection');
+    const box = (await line.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+test('A link pressed while a form is on its way still leads away and frees the page', async ({ page }) => {
+  const path = await openMessageDelete(page);
+  await holdPosts(page, path);
+  await page.locator('main button[type="submit"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-submitting', '');
+
+  await page.getByRole('link', { name: 'Cancel' }).click();
+
+  await expect(page).toHaveURL(/\/show$/);
+  await expect(page.locator('html')).not.toHaveAttribute('data-submitting');
+});
+
+test('A page the browser brings back from its back-forward cache shows neither lock nor line', async ({ page }) => {
+  await page.clock.install();
+  const path = await openMessageDelete(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await holdPosts(page, path);
+  const button = page.locator('main button[type="submit"]');
+  await button.click();
+  await page.clock.fastForward(8_000);
+  await expect(statusLine(page)).not.toHaveText('');
+
+  // Playwright's Chromium runs without that cache, so the event is sent by hand.
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+
+  await expect(button).not.toHaveAttribute('aria-disabled');
+  await expect(button).not.toHaveAttribute('data-busy');
+  await expect(statusLine(page)).toHaveText('');
+  await expect(page.locator('html')).not.toHaveAttribute('data-submitting');
+});
