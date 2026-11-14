@@ -160,6 +160,13 @@ final class DefaultUsersStory extends Story
             PermissionEnum::USER_EDIT->value,
         ]);
 
+        // Receives the messages of tests/e2e/header_inbox.spec.ts, which checks
+        // exact unread counts while other specs read player1's messages in
+        // parallel. No other spec may log in as inbox1 or write to it.
+        self::createPersona('inbox1', [PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_VERIFIED->value], [
+            PermissionEnum::MESSAGE_VIEW->value,
+        ]);
+
         // Owns "Captain Team" (DemoDataStory), so the home page's "Your team"
         // has a team to show and mark (tests/e2e/home.spec.ts). Read-only,
         // like player1 otherwise.

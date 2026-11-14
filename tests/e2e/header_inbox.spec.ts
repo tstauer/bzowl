@@ -10,8 +10,10 @@ import { pick } from './helpers/picker';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
-// Other specs may send player1 messages meanwhile: the checks compare the
-// name with the number shown, and a load is proven by a changed name.
+// The checks compare exact counts across loads, so they use inbox1, whose
+// messages no other spec touches (other specs read player1's in parallel).
+// The tests here change inbox1's count themselves, so they run one after the
+// other; a load is proven by a changed name.
 test.describe.configure({ mode: 'serial' });
 
 async function onPhone(page: Page): Promise<void> {
@@ -22,7 +24,7 @@ async function onPhone(page: Page): Promise<void> {
 const inbox = (page: Page) => page.locator('a.site-header__inbox');
 const count = (page: Page) => inbox(page).locator('.site-header__count');
 
-// The count the server gives player1 right now.
+// The count the server gives inbox1 right now.
 async function unread(page: Page): Promise<number> {
   const html = await (await page.request.get('/messages/inbox-link')).text();
   const match = html.match(/aria-label="Messages, (\d+) unread"/);
@@ -40,15 +42,15 @@ function shown(n: number): string {
   return n > 99 ? '99+' : String(n);
 }
 
-// player2 sends player1 a message from a browser of its own.
-async function sendToPlayer1(browser: Browser): Promise<void> {
+// player2 sends inbox1 a message from a browser of its own.
+async function sendToInbox1(browser: Browser): Promise<void> {
   const context = await browser.newContext();
   const page = await context.newPage();
   await loginAs(page, 'player2');
   await page.goto('/messages/create');
   await page.fill('#message_edit_subject', `E2E header count ${Date.now()}`);
   await page.fill('#message_edit_content', 'Written by the Playwright E2E suite.');
-  await pick(page, 'To', 'player1');
+  await pick(page, 'To', 'inbox1');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.message-view__subject')).toBeVisible();
   await context.close();
@@ -64,15 +66,15 @@ async function setHidden(page: Page, hidden: boolean): Promise<void> {
 
 test('The count appears after the page, with the exact count in the name', async ({ page, browser }) => {
   await onPhone(page);
-  await loginAs(page, 'player1');
-  await sendToPlayer1(browser);
+  await loginAs(page, 'inbox1');
+  await sendToInbox1(browser);
   const n = await unread(page);
   expect(n).toBeGreaterThan(0);
 
   await page.goto('/news');
   await expect(count(page)).toBeVisible();
   const x = await named(page);
-  expect(x).toBeGreaterThanOrEqual(n);
+  expect(x).toBe(n);
   await expect(count(page)).toHaveText(shown(x));
   await expect(count(page)).toHaveAttribute('aria-hidden', 'true');
 });
@@ -83,7 +85,7 @@ for (const [label, fail] of [
 ] as const) {
   test(`When ${label}, a grey "?" says so and the page stays`, async ({ page }) => {
     await onPhone(page);
-    await loginAs(page, 'player1');
+    await loginAs(page, 'inbox1');
     await page.route('**/messages/inbox-link', fail);
 
     await page.goto('/news');
@@ -98,14 +100,14 @@ for (const [label, fail] of [
 test('Every 5 minutes the count is loaded again; a failure shows "?", the next success the count', async ({ page, browser }) => {
   await onPhone(page);
   await page.clock.install();
-  await loginAs(page, 'player1');
+  await loginAs(page, 'inbox1');
   const n = await unread(page);
 
   await page.goto('/news');
   const first = n ? `Messages, ${n} unread` : 'Messages';
   await expect(inbox(page)).toHaveAttribute('aria-label', first);
 
-  await sendToPlayer1(browser);
+  await sendToInbox1(browser);
   await page.clock.runFor(FIVE_MINUTES - 1000);
   await expect(inbox(page)).toHaveAttribute('aria-label', first);
   await page.clock.runFor(1000);
@@ -127,7 +129,7 @@ test('Every 5 minutes the count is loaded again; a failure shows "?", the next s
 test('A hidden tab does not load; shown again after 5 minutes, it loads at once', async ({ page, browser }) => {
   await onPhone(page);
   await page.clock.install();
-  await loginAs(page, 'player1');
+  await loginAs(page, 'inbox1');
   const n = await unread(page);
 
   await page.goto('/news');
@@ -140,7 +142,7 @@ test('A hidden tab does not load; shown again after 5 minutes, it loads at once'
     return route.continue();
   });
   await setHidden(page, true);
-  await sendToPlayer1(browser);
+  await sendToInbox1(browser);
   await page.clock.runFor(3 * FIVE_MINUTES);
   expect(loads).toBe(0);
 

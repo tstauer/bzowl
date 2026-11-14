@@ -173,6 +173,7 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
 | `player1`     | verified player set: messaging, invitations, team read      | read-heavy specs (never mutated) |
 | `player2`     | same as `player1`                                           | message and invitation recipient |
 | `teamleader1` | team create/edit/delete (mutation-dedicated)                | team-create spec |
+| `inbox1`      | receives messages only (count-dedicated)                    | header-inbox spec: exact unread counts |
 | `captain1`    | read-only player who owns "Captain Team"                    | home page "Your team" |
 | `viewer1`     | read-only player who owns "Active Team1": 8 official matches (dips below the start rating, one draw) and a fun match, dated so the team is active when the fixtures are loaded | looking at "Your team" and the team page by eye: record, pie, rating line with its low, "Not counted" |
 | `viewer2`     | read-only player who owns "Active Team2": one rated match   | the rating line's one-match state (the sentence alone) |
@@ -184,6 +185,10 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
   `teamleader1` briefly owns a team, no other spec may read team or message
   pages through the same user (403s and stale lazy team references otherwise).
 - Read-only specs share `player1`/`player2`.
+- A spec that compares exact counts across loads needs a persona of its own
+  as well, since other specs read `player1`'s messages in parallel:
+  `inbox1` gets its messages from `tests/e2e/header_inbox.spec.ts` alone
+  (sent by `player2`), and no other spec may log in as it.
 - In `tests/e2e/team_create.spec.ts`, `teamleader1` invites `player2` from a
   team it deletes again. Each run leaves one queued invitation message; a
   worker started later moves it to the failed queue, since the team is gone.

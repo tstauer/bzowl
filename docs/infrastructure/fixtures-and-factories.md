@@ -31,7 +31,7 @@ Located in `src/Story/`. Stories compose multiple factory calls into reusable sc
 |--------------------|----------------------------------------|
 | `DefaultUsersStory`| Named users for manual testing (`admin1`,
   `testuser`, `ts`) plus the E2E personas for the test-only login
-  (`/login/test/{username}`): `referee1`, `player1`, `player2`, `teamleader1`, `captain1`,
+  (`/login/test/{username}`): `referee1`, `player1`, `player2`, `teamleader1`, `inbox1`, `captain1`,
   `viewer1`, `viewer2`.
   See the persona table in
   [testing-guide.md](testing-guide.md). |
