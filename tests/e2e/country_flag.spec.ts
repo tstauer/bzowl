@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { gotoSamePageWithout } from './helpers/same_page';
 
 // A flag is drawn on whatever surface the row has, and many flags carry that
 // surface's colour themselves (white stripes on a white table, a dark field on
@@ -132,31 +133,13 @@ test('a flag that does not load keeps its size and place', async ({ page }) => {
     for (const [path, size] of [['/users', '28x21'], [player, '28x21'], [team!, '20x15']] as const) {
         await page.unrouteAll({ behavior: 'ignoreErrors' });
         const first = (await page.goto(path))!;
-        const html = await first.text();
-        const headers = {
-            'content-type': first.headers()['content-type'],
-            'content-security-policy': first.headers()['content-security-policy'],
-        };
         await page.evaluate(() => document.fonts.ready);
         const loaded = await flagBoxes(page);
         expect(loaded.length, path).toBeGreaterThan(0);
         for (const box of loaded) expect(box.startsWith(size), `${path}: ${box}`).toBe(true);
         for (const state of await flagStates(page)) expect(state, path).toEqual({ loaded: true, shown: true });
 
-        // Specs running in parallel change these pages between the two loads
-        // (a player comes online, a team or a last login changes), so the
-        // second load gets the first one's HTML and only the flags differ.
-        // Everything else passes through the route as well: Chrome blocks a
-        // fulfilled page from loading its styles straight from a local server.
-        await page.route('**/*', async (route) => {
-            if (new URL(route.request().url()).pathname === path) {
-                return route.fulfill({ status: first.status(), headers, body: html });
-            }
-
-            return route.fulfill({ response: await route.fetch() });
-        });
-        await page.route('**/flags/**', (route) => route.abort());
-        await page.goto(path);
+        await gotoSamePageWithout(page, first, '**/flags/**');
         await page.evaluate(() => document.fonts.ready);
         expect(await flagBoxes(page), path).toEqual(loaded);
         for (const state of await flagStates(page)) expect(state, path).toEqual({ loaded: false, shown: true });

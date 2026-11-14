@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from './helpers/auth';
+import { gotoSamePageWithout } from './helpers/same_page';
 
-// Both tests use 'teamleader1' and need it teamless at the start, so they run
-// one after the other, never in parallel.
+// All tests here use 'teamleader1' and need it teamless at the start, so they
+// run one after the other, never in parallel.
 test.describe.configure({ mode: 'default' });
 
 // Team creation is the league's growth path: if this GUI breaks, no new team
@@ -41,7 +42,12 @@ test('A teamless player can create a team and it appears in the team list', asyn
   // Cleanup through the same GUI the players use: delete the matchless team,
   // which also clears the creator's membership again.
   await page.goto(`/teams/${teamId}/delete`);
+  // The token cookie's script loads late; a post without it is refused.
+  await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Delete' }).click();
+  // The delete page lists no teams, so only the redirect shows that the team
+  // is gone before the next test logs in as the same persona.
+  await expect(page).toHaveURL(/\/teams$/);
   await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
 });
 
@@ -103,6 +109,11 @@ test('A new captain can invite a teamless player', async ({ page }) => {
 // daylight.md "Team pictures"). Same persona and cleanup as above.
 const PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
+// Whether the picture arrived. Comparing the boxes proves nothing unless it
+// did on the first load and did not on the second.
+const pictureLoaded = (page: import('@playwright/test').Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
+
 const pictureBox = (page: import('@playwright/test').Page, selector: string) =>
   page.locator(selector).first().evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -133,22 +144,26 @@ test('A team shows its initials, then its picture, which keeps its box when it d
   await expect(page.locator('h1')).toContainText(teamName);
 
   for (const [path, selector] of [[`/teams/${teamId}/show`, '.team-head__avatar'], [`/teams/${teamId}/edit`, '.picture-field__image']] as const) {
-    await page.unrouteAll();
-    await page.goto(path);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    const first = (await page.goto(path))!;
     await page.evaluate(() => document.fonts.ready);
     const loaded = await pictureBox(page, selector);
     expect(loaded.box.startsWith('64x64'), `${path}: ${loaded.box}`).toBe(true);
     await expect(page.locator(`${selector} ~ .team-avatar, .team-avatar`)).toHaveCount(0);
+    expect(await pictureLoaded(page, selector), path).toBe(true);
 
-    await page.route('**/uploads/avatars/**', (route) => route.abort());
-    await page.goto(path);
+    await gotoSamePageWithout(page, first, '**/uploads/avatars/**');
     await page.evaluate(() => document.fonts.ready);
     expect(await pictureBox(page, selector), path).toEqual(loaded);
+    expect(await pictureLoaded(page, selector), path).toBe(false);
   }
 
-  await page.unrouteAll();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.goto(`/teams/${teamId}/delete`);
+  // The token cookie's script loads late; a post without it is refused.
+  await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page).toHaveURL(/\/teams$/);
   await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
 });
 
@@ -204,24 +219,28 @@ test('A player shows the initial, then the picture, which keeps its box when it 
     await setPlayerPicture(browser, userId, PIXEL_PNG);
 
     for (const [path, selector] of places) {
-      await page.unrouteAll();
-      await page.goto(path);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      const first = (await page.goto(path))!;
       await page.evaluate(() => document.fonts.ready);
       const loaded = await pictureBox(page, selector);
       expect(loaded.box.startsWith('36x36'), `${path}: ${loaded.box}`).toBe(true);
       expect(await page.locator(selector).evaluate((el) => el.tagName)).toBe('IMG');
+      expect(await pictureLoaded(page, selector), path).toBe(true);
 
-      await page.route('**/uploads/avatars/**', (route) => route.abort());
-      await page.goto(path);
+      await gotoSamePageWithout(page, first, '**/uploads/avatars/**');
       await page.evaluate(() => document.fonts.ready);
       expect(await pictureBox(page, selector), path).toEqual(loaded);
+      expect(await pictureLoaded(page, selector), path).toBe(false);
     }
   } finally {
     // Leave the persona as it was, even after a failure: no picture, no team.
-    await page.unrouteAll();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
     await setPlayerPicture(browser, userId, null);
     await page.goto(`/teams/${teamId}/delete`);
+    // The token cookie's script loads late; a post without it is refused.
+    await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'Delete' }).click();
+    await expect(page).toHaveURL(/\/teams$/);
     await expect(page.locator('table tbody td a', { hasText: teamName })).toHaveCount(0);
   }
 });
