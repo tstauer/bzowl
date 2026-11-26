@@ -172,6 +172,30 @@ final class TeamFormPageTest extends WebTestCase
         self::assertSame('', $team->rawDescription);
     }
 
+    /**
+     * A description shows no pictures (the user, 2026-11-26): saving removes
+     * one, and the team page shows the text without it.
+     */
+    public function testTheTeamPageShowsTheDescriptionWithoutItsPicture(): void
+    {
+        $captain = $this->fixturePersona('teamleader1');
+        $name = 'team-form-page-test-' . bin2hex(random_bytes(6));
+        $this->logInAsFixturePersona('teamleader1');
+
+        $crawler = $this->client->request('GET', '/teams/create');
+        $form = $crawler->selectButton('Create team')->form();
+        $form['team_create[name]'] = $name;
+        $form['team_create[owner]']->select((string) $captain->id);
+        $form['team_create[rawDescription]'] = "Capture the flag since 2019.\n\n![Our crest](https://i.imgur.example/crest.png)";
+        $this->client->submit($form);
+        $crawler = $this->client->followRedirect();
+
+        $description = $crawler->filter('.team-about__description');
+        self::assertCount(1, $description);
+        self::assertSame('Capture the flag since 2019.', trim($description->text()));
+        self::assertCount(0, $description->filter('img'));
+    }
+
     private function persistTeamOwnedBy(string $personaName): TeamEntity
     {
         $team = new TeamEntity($this->fixturePersona($personaName));

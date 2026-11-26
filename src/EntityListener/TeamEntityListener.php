@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\Events;
 use Parsedown;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 #[AsEntityListener(event: Events::prePersist, method: 'prePersist', entity: TeamEntity::class)]
@@ -16,6 +17,8 @@ final readonly class TeamEntityListener
 {
     public function __construct(
         private Parsedown $parsedown,
+        // Named, else autowiring passes the default sanitizer.
+        #[Target('app.team_description')]
         private HtmlSanitizerInterface $appTeamDescriptionSanitizer,
     ) {
     }

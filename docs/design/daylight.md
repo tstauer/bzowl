@@ -158,11 +158,13 @@ picture from another site.
 
 Pages show pictures from this website only (`img-src 'self'`).
 
-- **In a description:** the preview on the edit page names such a picture instead of
-  showing it ("Picture not shown: “Our crest” from i.imgur.example. …"), and saving
-  removes it.
-- **Still in an older description:** the browser blocks it and shows its own sign with
-  the alt text, as for any picture that does not load; nothing of the site's own.
+- **In a description:** no pictures, from this website or another; the team picture is
+  uploaded on its own (the user, 2026-11-26). The preview on the edit page names a
+  picture instead of showing it ("Picture not shown: “Our crest” from i.imgur.example.
+  Pictures are removed when you save; …"), and saving removes it.
+- **Still in an older description:** one from another site is blocked by the browser,
+  which shows its own sign with the alt text, as for any picture that does not load;
+  nothing of the site's own. The next save removes it.
 
 ## Player pictures
 

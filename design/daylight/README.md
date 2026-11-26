@@ -2081,7 +2081,7 @@ instead of showing it ("Picture not shown: …"), and saving removes it (`team-e
 |---|---|
 | Older descriptions | One saved before that rule may still hold such a picture. The page allows pictures from this website only, so the browser blocks it and shows its own sign with the alt text (Chromium a broken picture and "Our crest", Firefox and WebKit the words), as for any picture that does not load. Nothing of the site's own; the picture goes with the next save (the user, 2026-11-11). |
 | Not taken | Cleaning every saved description at once: it changes teams' texts without their saving. Naming it on the team page as the preview does: more code where the browser already says it. |
-| For the app | The CSP already allows only `'self'` and `data:` for pictures (`config/packages/nelmio_security.yaml`). Still to build: the preview's note, and the description sanitizer (`app.team_description` in `config/packages/framework.yaml`) keeping only pictures of this website; it allows `http`/`https` pictures from anywhere today. |
+| For the app | The CSP already allows only `'self'` and `data:` for pictures (`config/packages/nelmio_security.yaml`). The sanitizer now removes every picture (2026-11-26, "Descriptions: no pictures"). Still to build: the preview's note, with the preview itself. |
 | Checks | None new: `TeamEditTest` already checks the preview's note; the team page has no such picture in its example data. |
 | Agreed | By the user on 2026-11-11. |
 
@@ -2189,3 +2189,17 @@ The rule is in `docs/design/daylight.md`, "Invitations".
 | Checks | `design/_tools/test_pages.py` `PlayerInviteOnItsWayTest` (the three notices, the spinner and still icon, forced colours, the order, no Invite). |
 | For the app | To come: a hint in the redirect after Invite, a private frame that works out the state from the database (on its way, late, sent, refused) with the handler's own checks in one shared place, a small controller that checks by itself and hides Invite. |
 | Agreed | By the user on 2026-11-14. |
+
+## Descriptions: no pictures (2026-11-26)
+
+Agreed with the user, while bringing "A picture from another website in a description" into
+the app: a team description shows no pictures at all, from this website or another.
+
+| Point | Decision |
+|---|---|
+| Why | Simplest: the sanitizer drops every picture by its settings alone, no code of the site's own. Keeping only this website's pictures left an empty `<img>` behind: the sanitizer drops the address, not the element, and Chromium and WebKit then still show a broken picture. Only the team picture is uploaded anyway, and the preview already points to it. |
+| What | The preview's note says "Pictures are removed when you save; upload the team picture above instead." (was "Pictures from other websites are removed …"). `docs/design/daylight.md` "Pictures from other sites" says so. |
+| For the app | Done: `app.team_description` drops `img` (`config/packages/framework.yaml`). The team's entity listener now gets that sanitizer by name; it had been given the default one. Checks: `tests/EntityListener/TeamDescriptionPictureTest.php`, `TeamFormPageTest`. Still to build: the preview, with its note. |
+| Checks | `design/_tools/test_pages.py` `TeamEditTest` (the note's words). Red first. |
+| Agreed | By the user on 2026-11-26. |
+

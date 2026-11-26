@@ -1727,7 +1727,7 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
     name_error = (f'<p class="field__error" id="name-error">{icon("circle-alert", "field__error-icon")}'
                   f'“{e(name)}” is already a team. Choose another name.</p>') if error else ''
     preview = ('<p class="empty">Empty, so the team page shows no description.</p>' if empty else
-               f'{t["description"]}<p class="preview-blocked">{icon("triangle-alert", "preview-blocked__icon")}<span><strong>Picture not shown:</strong> “Our crest” from i.imgur.example. Pictures from other websites are removed when you save; upload the team picture above instead.</span></p>')
+               f'{t["description"]}<p class="preview-blocked">{icon("triangle-alert", "preview-blocked__icon")}<span><strong>Picture not shown:</strong> “Our crest” from i.imgur.example. Pictures are removed when you save; upload the team picture above instead.</span></p>')
     body = ('<div class="preview__body"><p class="failed-line">Could not load the preview. '
             '<button class="btn btn--secondary btn--small" type="button">Try again</button></p></div>'
             if preview_failed else f'<div class="preview__body user-content description">{preview}</div>')

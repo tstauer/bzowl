@@ -842,6 +842,8 @@ class TeamEditTest(unittest.TestCase):
     def test_preview_names_a_picture_from_another_site(self):
         blocked = self.form().find(cls='preview-blocked').text()
         self.assertTrue(blocked.startswith('Picture not shown: “Our crest” from i.imgur.example.'), blocked)
+        # A description shows no pictures, from this website or another (the user, 2026-11-26).
+        self.assertIn('Pictures are removed when you save; upload the team picture above instead.', blocked)
 
     def test_save_is_the_main_action_and_cancel_a_link(self):
         actions = self.form().find(cls='form-actions')
