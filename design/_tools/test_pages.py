@@ -4302,6 +4302,63 @@ class TeamMemberRemovedTest(unittest.TestCase):
         self.assertIn('href="pages/team-member-removed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class MatchDeletedTest(unittest.TestCase):
+    """Back on the match list after deleting a match (on the website's "are
+    you sure" page): a notice names the match by number and time, and says the
+    ratings were recalculated only when the match was rated (the user,
+    2026-11-26). No teams, no score, no undo."""
+
+    @staticmethod
+    def notice(name: str) -> Node:
+        alerts = load(name).find('main').find_all(cls='alert')
+        assert len(alerts) == 1, name
+        return alerts[0]
+
+    def test_the_notice_follows_the_page_head(self):
+        main = [c for c in load('matches-match-deleted').find('main').children if isinstance(c, Node)]
+        heads = [i for i, c in enumerate(main) if c.tag == 'header']
+        self.assertIn('alert--success', main[heads[0] + 1].classes)
+        self.assertEqual(self.notice('matches-match-deleted').attrs.get('role'), 'status')
+
+    def test_a_rated_match_says_the_ratings_were_recalculated(self):
+        notice = self.notice('matches-match-deleted')
+        self.assertEqual(notice.find('p', 'alert__title').text(), 'Match #20 was deleted')
+        self.assertEqual(notice.find('div', 'alert__body').find_all('p')[1].text(),
+                         'It was played on Sat 26 Sep, 19:30 UTC. The ratings of all later matches were recalculated.')
+
+    def test_an_unrated_match_says_only_when_it_was_played(self):
+        notice = self.notice('matches-match-deleted-unrated')
+        self.assertEqual(notice.find('p', 'alert__title').text(), 'Match #17 was deleted')
+        self.assertEqual(notice.find('div', 'alert__body').find_all('p')[1].text(),
+                         'It was played on Mon 21 Sep, 18:30 UTC.')
+
+    def test_the_time_is_the_list_s_and_stays_on_one_line(self):
+        # The list's form, so the admin recognises it; the browser localizes it.
+        time = self.notice('matches-match-deleted').find('time')
+        self.assertEqual(time.attrs.get('datetime'), '2026-09-26T19:30:00Z')
+        self.assertIn('nobr', time.parent.classes)
+
+    def test_nothing_else_is_named_or_linked(self):
+        for name in ('matches-match-deleted', 'matches-match-deleted-unrated'):
+            self.assertEqual(links(self.notice(name)), [])
+            self.assertIsNone(self.notice(name).find('button'))
+
+    def test_the_list_no_longer_shows_the_match(self):
+        def days(name):
+            return [t.text() for t in load(name).find('table', 'match-table').find_all('time')]
+        self.assertIn('Sat 26 Sep, 19:30 UTC', days('matches'))
+        self.assertNotIn('Sat 26 Sep, 19:30 UTC', days('matches-match-deleted'))
+        self.assertNotIn('Mon 21 Sep, 18:30 UTC', days('matches-match-deleted-unrated'))
+
+    def test_the_list_without_a_deletion_has_no_notice(self):
+        self.assertIsNone(load('matches').find('main').find(cls='alert'))
+
+    def test_the_specimen_lists_both(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        self.assertIn('href="pages/matches-match-deleted.html"', index)
+        self.assertIn('href="pages/matches-match-deleted-unrated.html"', index)
+
+
 class TeamsInactiveNoneTest(unittest.TestCase):
     """The Inactive tab without inactive teams says so in one sentence; the
     link to deactivated teams shows only when a team is deactivated (nine

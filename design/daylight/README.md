@@ -2191,6 +2191,27 @@ The rule is in `docs/design/daylight.md`, "Invitations".
 | For the app | Done on 2026-11-26: a signed hint in the redirect after Invite, the frame `invitation-sending` loads `UserController::invitationNotice` (private, `no-store`, state from the database), `TeamInvitationGuard` shared with the worker, `templates/pages/user/_invitation_notice.html.twig`, `assets/controllers/invitation_notice_controller.js`, `_alerts.scss`. Checked by `tests/Application/PlayerInvitationNoticeTest.php`, `tests/Service/TeamInvitationGuardTest.php`, `tests/e2e/player_invitation_notice.spec.ts` and `tests/e2e/team_create.spec.ts`. |
 | Agreed | By the user on 2026-11-14. |
 
+## Matches: a notice after deleting a match (2026-11-26)
+
+Agreed with the user point by point, as part of step 6 of the plan against double clicks
+(success notices). After deleting a match on the website's "are you sure" page, the admin
+lands on the match list as today, now with a notice. The demo pages are
+`matches-match-deleted` (the rated match #20) and `matches-match-deleted-unrated` (the fun
+match #17). The rule is in `docs/design/daylight.md`, "Match list".
+
+| Point | Decision |
+|---|---|
+| What | Under the page head, a success notice (a status for screen readers): "Match #20 was deleted", "It was played on Sat 26 Sep, 19:30 UTC. The ratings of all later matches were recalculated." The match is gone from the list. |
+| Who and how long | Only the admin who deleted it, for 15 minutes. Nothing in the database records a deletion, so the redirect carries what the notice needs (the user, 2026-11-26). |
+| Wording | The match by number and by its time, in the list's form ("Sat 26 Sep, 19:30 UTC", localized in the browser), on one line; on phones "It was played on" may stand alone on the first line. The ratings sentence only for a rated match (official, exactly two teams), as only then are later ratings recalculated. "From that match on" was vague when heard (two players), so "all later matches" (the user). No teams, no score, no undo (the user). |
+| Not here | The "are you sure" page itself: next, as its own entry (all reviewers and the user). The app's "Enter a match" button on the list, which the reference does not show yet; the notice goes before it. A record of deletions (asked by the referee). |
+| Colour vision | Under protanomaly and deuteranomaly the green turns beige-grey; the check icon and the title carry it. |
+| Sources | [WCAG 2.2, 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). |
+| Reviews | Designer, Symfony and frontend reviewers each approved with changes; six players asked (an admin, a referee, a captain, a screen reader user, one with protanomaly, one with deuteranomaly), 4.5 of 5, none blocking. |
+| For the app | A signed hint in the redirect after Delete (id, deleter, time, played, rated), read before the match is removed; "rated" from the rating replay's own rule. The private frame `match-deleted` (`role="status"`) under the lede, also when no match is left, and only with a hint; its endpoint takes the id as a number, as the match no longer exists. The page links must not carry the hint. |
+| Checks | `design/_tools/test_pages.py` `MatchDeletedTest` (place, words with and without ratings, the time, no links, the match gone, no notice without a deletion). Red first. |
+| Agreed | By the user on 2026-11-26. |
+
 ## Descriptions: no pictures (2026-11-26)
 
 Agreed with the user, while bringing "A picture from another website in a description" into

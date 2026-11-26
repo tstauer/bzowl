@@ -205,6 +205,11 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - The pointer tints the team row it is on, because a name and its numbers stand far apart on
   wide screens; keyboard focus tints the whole match. On the tint, links take their hover
   colour.
+- After deleting a match, the admin who deleted it finds a green notice under the page head
+  for 15 minutes: "Match #20 was deleted", "It was played on Sat 26 Sep, 19:30 UTC.", the
+  time as the list shows it and kept on one line. "The ratings of all later matches were
+  recalculated." follows only for a rated match. No teams, no score, no undo. Decisions and
+  pages: `design/daylight/README.md`, "Matches: a notice after deleting a match".
 - Design and reviews: [design/proposals/match-list](../../design/proposals/match-list/README.md).
 
 ## Match page
