@@ -32,6 +32,12 @@ const caption = (page: Page): Locator => frame(page).locator('caption');
 const statusLine = (page: Page): Locator => page.locator('[data-controller~="sortable-list"] > [role="status"]');
 const spinner = (page: Page): Locator => frame(page).locator('.spinner');
 
+// Waits for a list on its way. Turbo puts it in over three animation frames,
+// and the status line names it one frame later. Under machine load WebKit can
+// leave most of a second between frames while timers run on, on top of the
+// server's answer, so these waits get 20 s instead of the 5 s default.
+const arrived = expect.configure({ timeout: 20_000 });
+
 // Two taps on one heading, pauseMs apart, as quick mouse clicks on the same
 // spot (a locator click waits for the element, which under load can take
 // longer than the pause). Returns the time between the two clicks as the page
@@ -107,7 +113,7 @@ test.describe('sorting the match list', () => {
 
         release();
 
-        await expect(statusLine(page)).toHaveText('Sorted: most recently played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: most recently played first.');
         await expect(spinner(page)).toHaveCount(0);
         await expect(heading(page, 'played').getByRole('link')).toBeFocused();
         // Focus came back for the keyboard; a mouse tap shows no ring.
@@ -127,7 +133,7 @@ test.describe('sorting the match list', () => {
 
         expect(gap, 'the second tap came within half a second').toBeLessThan(500);
 
-        await expect(statusLine(page)).toHaveText('Sorted: most recently played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: most recently played first.');
         await expect(heading(page, 'played')).toHaveAttribute('aria-sort', 'descending');
         expect(requests).toEqual(['played-desc']);
     });
@@ -137,7 +143,7 @@ test.describe('sorting the match list', () => {
 
         expect(await tapTwice(page, 'played', 800)).toBeGreaterThanOrEqual(500);
 
-        await expect(statusLine(page)).toHaveText('Sorted: earliest played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: earliest played first.');
         await expect(heading(page, 'played')).toHaveAttribute('aria-sort', 'ascending');
         await expect(heading(page, 'played')).toHaveText('Played ↑');
         await expect(frame(page).locator('table')).toHaveAttribute('data-order', 'played-asc');
@@ -149,7 +155,7 @@ test.describe('sorting the match list', () => {
         const releaseFirst = await holdAnswer(page, 'played-desc');
 
         expect(await tapTwice(page, 'played', 800)).toBeGreaterThanOrEqual(500);
-        await expect(frame(page).locator('table')).toHaveAttribute('data-order', 'played-asc');
+        await arrived(frame(page).locator('table')).toHaveAttribute('data-order', 'played-asc');
         const sorted = await numbers(page);
 
         // The answer to the first tap arrives only now.
@@ -160,7 +166,7 @@ test.describe('sorting the match list', () => {
         expect(await numbers(page)).toEqual(sorted);
         await expect(heading(page, 'played')).toHaveAttribute('aria-sort', 'ascending');
         await expect(caption(page)).toHaveText(/^Earliest played first\./);
-        await expect(statusLine(page)).toHaveText('Sorted: earliest played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: earliest played first.');
         await expect(page).toHaveURL(/[?&]sort=played-asc$/);
     });
 
@@ -195,8 +201,8 @@ test.describe('sorting the match list', () => {
 
         releaseSecond();
 
-        await expect(frame(page).locator('table')).toHaveAttribute('data-order', 'played-asc');
-        await expect(statusLine(page)).toHaveText('Sorted: earliest played first.');
+        await arrived(frame(page).locator('table')).toHaveAttribute('data-order', 'played-asc');
+        await arrived(statusLine(page)).toHaveText('Sorted: earliest played first.');
         await expect(spinner(page)).toHaveCount(0);
         await expect(heading(page, 'played').getByRole('link')).toBeFocused();
     });
@@ -211,7 +217,7 @@ test.describe('sorting the match list', () => {
         await frame(page).getByRole('link', { name: 'Next' }).click();
 
         await page.waitForURL(/[?&]page=2/);
-        await expect(frame(page).locator('table')).toHaveAttribute('data-order', 'no-desc');
+        await arrived(frame(page).locator('table')).toHaveAttribute('data-order', 'no-desc');
         await expect(heading(page, 'no')).toHaveAttribute('aria-sort', 'descending');
         await expect(spinner(page)).toHaveCount(0);
         expect(await numbers(page)).not.toEqual(before);
@@ -227,7 +233,7 @@ test.describe('sorting the match list', () => {
         await page.waitForTimeout(200);
         await tap(page, 'no');
 
-        await expect(statusLine(page)).toHaveText('Sorted: newest entry first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: newest entry first.');
         await expect(heading(page, 'no')).toHaveAttribute('aria-sort', 'descending');
         await expect(frame(page).locator('table')).toHaveAttribute('data-order', 'no-desc');
         expect(requests).toEqual(['played-desc', 'no-desc']);
@@ -258,7 +264,7 @@ test.describe('sorting the match list', () => {
         await heading(page, 'played').getByRole('link').focus();
         await page.keyboard.press('Enter');
 
-        await expect(statusLine(page)).toHaveText('Sorted: most recently played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: most recently played first.');
         await expect(heading(page, 'played').getByRole('link')).toBeFocused();
     });
 
@@ -271,7 +277,7 @@ test.describe('sorting the match list', () => {
         await elsewhere.focus();
         release();
 
-        await expect(statusLine(page)).toHaveText('Sorted: most recently played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: most recently played first.');
         await expect(elsewhere).toBeFocused();
     });
 
@@ -295,7 +301,7 @@ test.describe('sorting the match list', () => {
         await openCaptainTeam(page);
         const before = await numbers(page);
         await tap(page, 'played');
-        await expect(statusLine(page)).toHaveText('Sorted: most recently played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: most recently played first.');
 
         await page.goBack();
         await page.waitForURL(/\/teams\/\d+\/show$/);
@@ -325,7 +331,7 @@ test.describe('sorting with reduced motion', () => {
         await expect(spinner(page)).toBeHidden();
 
         release();
-        await expect(statusLine(page)).toHaveText('Sorted: most recently played first.');
+        await arrived(statusLine(page)).toHaveText('Sorted: most recently played first.');
     });
 });
 
