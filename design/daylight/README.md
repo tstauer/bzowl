@@ -1261,7 +1261,7 @@ today, now with a notice. The demo page is `team-member-removed`.
 | What | Under the page head, a success notice (a status for screen readers): "vhackett was removed from Treutel-Olson. We sent vhackett a private message in your name. Removed by mistake? Invite them again.", "private message" linking to the message. The roster and the head count one member fewer. |
 | Players | Back on the team page without a notice (today) 1.1, with the notice 4.1, back on Edit with the notice 4.2; seven picked Edit (several removals in a row), two the team page (on Edit they wondered whether Save was still needed). The user chose the team page (2026-10-28). |
 | Wording | The website writes the message to the removed player in the remover's name ("You were removed from …"); six stumbled over "from you" and "they got", as they did not write it and it is not read yet. The notice says "in your name", repeats the name (the screen reader user), links the message (four asked) and names the way back (two). |
-| For the app | `app_team_member_remove` redirects to the team page without a flash message today; it needs the notice. |
+| For the app | Done on 2026-11-14: the redirect carries `?removed=<id>`, the frame `member-removed` (`role="status"`) loads `TeamController::memberRemovedNotice` (private, 15 minutes, from the website's message), `templates/pages/team/_member_removed_notice.html.twig`. Checked by `tests/Application/TeamMemberRemovedNoticeTest.php` and `tests/e2e/team_create.spec.ts`. |
 | Agreed | By the user on 2026-10-28, the place and the wording. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -2188,7 +2188,7 @@ The rule is in `docs/design/daylight.md`, "Invitations".
 | Sources | [NN/g: response time limits](https://www.nngroup.com/articles/response-times-3-important-limits/) (an indicator beyond about 10 seconds); [WCAG 2.2, 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). |
 | Reviews | Designer, Symfony and frontend reviewers each approved with changes; nine players asked, among them one with protanomaly, one with deuteranomaly, a blind NVDA user and one with reduced motion. |
 | Checks | `design/_tools/test_pages.py` `PlayerInviteOnItsWayTest` (the three notices, the spinner and still icon, forced colours, the order, no Invite). |
-| For the app | To come: a hint in the redirect after Invite, a private frame that works out the state from the database (on its way, late, sent, refused) with the handler's own checks in one shared place, a small controller that checks by itself and hides Invite. |
+| For the app | Done on 2026-11-26: a signed hint in the redirect after Invite, the frame `invitation-sending` loads `UserController::invitationNotice` (private, `no-store`, state from the database), `TeamInvitationGuard` shared with the worker, `templates/pages/user/_invitation_notice.html.twig`, `assets/controllers/invitation_notice_controller.js`, `_alerts.scss`. Checked by `tests/Application/PlayerInvitationNoticeTest.php`, `tests/Service/TeamInvitationGuardTest.php`, `tests/e2e/player_invitation_notice.spec.ts` and `tests/e2e/team_create.spec.ts`. |
 | Agreed | By the user on 2026-11-14. |
 
 ## Descriptions: no pictures (2026-11-26)
