@@ -8,6 +8,7 @@ use App\Entity\NewsEntity;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\Events;
 use Parsedown;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 #[AsEntityListener(event: Events::prePersist, method: 'prePersist', entity: NewsEntity::class)]
@@ -16,6 +17,8 @@ final readonly class NewsEntityListener
 {
     public function __construct(
         private Parsedown $parsedown,
+        // Named, else autowiring passes the default sanitizer.
+        #[Target('app.news_content')]
         private HtmlSanitizerInterface $appNewsContentSanitizer,
     ) {
     }
