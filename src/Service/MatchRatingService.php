@@ -71,6 +71,15 @@ final readonly class MatchRatingService
     }
 
     /**
+     * Whether the match moves ratings: official, between exactly two teams.
+     * The replay below and the notice after a deletion both ask this.
+     */
+    public static function rates(MatchEntity $match): bool
+    {
+        return $match->type->isRated() && $match->results->count() === 2;
+    }
+
+    /**
      * Recompute ratings for every match played at or after a point in time.
      * Standalone entry point for deletions, where the match is already gone.
      * Nothing is flushed here; the caller persists in a single transaction.
@@ -114,7 +123,7 @@ final readonly class MatchRatingService
                 continue;
             }
 
-            if (count($results) !== 2) {
+            if (!self::rates($match)) {
                 continue; // ELO only works with exactly 2 teams
             }
 

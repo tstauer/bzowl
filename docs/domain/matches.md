@@ -218,6 +218,8 @@ their last rated participation before the window, exactly like teams.
   entity; the replay starts at the earlier of old and new.
 - `replayFrom(DateTimeImmutable)` -- recomputes every match at or after a point
   in time; the standalone entry point for deletions.
+- `rates(MatchEntity)` (static) -- whether a match moves ratings: official and
+  exactly two teams. The replay and the notice after a deletion both ask it.
 
 **Replay rule (product decision 2026-09):** a team's rating is derived from the
 chain of its official matches, so editing or deleting a match in the middle of
@@ -311,11 +313,21 @@ is required), and showing the map and the recording on the match page.
 | app_match_create  | GET/POST | /matches/create        | MATCH_CREATE           |
 | app_match_edit    | GET/POST | /matches/{id}/edit     | MATCH_EDIT (subject)   |
 | app_match_delete  | GET/POST | /matches/{id}/delete   | MATCH_DELETE (subject) |
+| app_match_deleted_notice | GET | /matches/deleted-notice?… | logged in    |
 
 The create action pre-populates 2 empty `MatchResultEntity` entries and the form
 offers the match type (radio, default `official`). Ratings are applied on create
 and edit before flushing, and after a delete the chain is replayed — all three
 paths go through `MatchRatingService`.
+
+After a delete, the redirect to the list carries a signed hint (`_hash`, `at`,
+`by`, `deleted`, `played`, `rated`), read before the match is removed: nothing in
+the database records a deletion. The list loads the frame `match-deleted`
+(`role="status"`) from `app_match_deleted_notice`, which tells only the one who
+deleted, for 15 minutes: "Match #20 was deleted", when it was played, and that
+later ratings were recalculated when `rated` (private, `no-store`;
+`templates/pages/match/_deleted_notice.html.twig`). The page links of the list
+leave the hint behind. The rule: `docs/design/daylight.md`, "Match list".
 
 ## Voter rules
 

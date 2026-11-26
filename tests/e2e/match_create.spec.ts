@@ -65,7 +65,23 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   // check for the 404.
   await page.goto(`/matches/${matchId}/delete`);
   await page.getByRole('button', { name: 'Delete' }).click();
-  await expect(page).toHaveURL(/\/matches$/);
+  await expect(page).toHaveURL(/\/matches\?_hash=/);
+
+  // Back on the list, the deleter is told which match it was (design/daylight
+  // "Matches: a notice after deleting a match"); it was rated, so later
+  // ratings were recalculated. The time is in the browser's zone.
+  const status = page.locator('turbo-frame#match-deleted[role="status"]');
+  await expect(status.locator('.alert__title')).toHaveText(`Match #${matchId} was deleted`);
+  await expect(status.locator('.alert__body p').nth(1)).toHaveText(/^It was played on .+\. The ratings of all later matches were recalculated\.$/);
+  // The page links leave the hint behind: page 2 says nothing.
+  await page.getByRole('navigation', { name: 'Match pages' }).getByRole('link', { name: '2', exact: true }).click();
+  await expect(page).toHaveURL(/\/matches\?page=2$/);
+  await expect(page.locator('turbo-frame#match-deleted')).toHaveCount(0);
+  // Turbo's snapshot of the list leaves it out: Back does not tell it again.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/matches\?_hash=/);
+  await expect(page.locator('.match-table')).toBeVisible();
+  await expect(page.locator('turbo-frame#match-deleted .alert')).toHaveCount(0);
 
   const response = await page.goto(`/matches/${matchId}/show`);
   expect(response?.status()).toBe(404);

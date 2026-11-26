@@ -44,6 +44,15 @@ class MatchRatingServiceTest extends TestCase
         $this->assertSame(1175, $this->resultFor($match, 2)->newRating);
     }
 
+    /** One rule for the replay and for what the match list says after a deletion. */
+    public function testOnlyAnOfficialMatchOfTwoTeamsRates(): void
+    {
+        self::assertTrue(MatchRatingService::rates($this->buildMatch(null, self::T0, [1 => 3, 2 => 1])));
+        self::assertFalse(MatchRatingService::rates($this->buildMatch(null, self::T0, [1 => 3, 2 => 1], MatchTypeEnum::FUN)));
+        self::assertFalse(MatchRatingService::rates($this->buildMatch(null, self::T0, [1 => 3, 2 => 1, 3 => 0])));
+        self::assertFalse(MatchRatingService::rates($this->buildMatch(null, self::T0, [1 => 3])));
+    }
+
     public function testFunMatchIsNeverRated(): void
     {
         $match = $this->buildMatch(null, self::T0, [1 => 3, 2 => 1], MatchTypeEnum::FUN);

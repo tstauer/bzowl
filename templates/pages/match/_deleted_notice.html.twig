@@ -1,0 +1,28 @@
+{#
+    After deleting a match, right under the match list's heading: the fragment
+    the frame <turbo-frame id="match-deleted" role="status"> loads
+    (MatchController::deletedNotice). Only for the one who deleted it, for a
+    while; anyone else gets the empty frame (design/daylight "Matches: a
+    notice after deleting a match"). No teams, no score, no undo.
+
+    frameId   string             the frame contract (MatchController::DELETED_FRAME)
+    matchId   ?int               the deleted match; null: nothing to say
+    playedAt  ?DateTimeImmutable when it was played; null with nothing to say
+    rated     bool               it moved ratings, so later ones were recalculated
+#}
+<turbo-frame id="{{ frameId }}" target="_top">
+    {% if matchId %}
+        {# Temporary: Back to the list later must not show it again from Turbo's snapshot. #}
+        <div class="alert alert--success" data-turbo-temporary>
+            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', ariaHidden: 'true'}) }}
+            <div class="alert__body">
+                <p class="alert__title">{{ 'match.title.deleted'|trans({id: matchId}) }}</p>
+                {# |raw for the time tag, which escapes its own text; the time stays on one line (design/daylight). #}
+                <p>
+                    {{- 'match.message.deleted_played'|trans({time: '<span class="nobr">' ~ time_tag(playedAt, 'datetime') ~ '</span>'})|raw -}}
+                    {%- if rated %} {{ 'match.message.deleted_ratings'|trans }}{% endif -%}
+                </p>
+            </div>
+        </div>
+    {% endif %}
+</turbo-frame>

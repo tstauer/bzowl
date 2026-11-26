@@ -14,6 +14,11 @@
         <p class="match-list-intro">{{ 'match.help.list'|trans }}</p>
     {% endif %}
 
+    {# After a deletion, also when no match is left; the frame loads the notice (MatchController::deletedNotice). #}
+    {% if app.user and deletedHint|default(null) %}
+        <turbo-frame id="{{ deletedFrameId }}" src="{{ path('app_match_deleted_notice', deletedHint) }}" target="_top" role="status"></turbo-frame>
+    {% endif %}
+
     {% if canCreateMatch %}
         <div class="mb-6">
             <a href="{{ path('app_match_create') }}" class="btn btn--primary">{{ 'match.action.create'|trans }}</a>
@@ -23,7 +28,7 @@
     {% if matches %}
         {{ include('pages/match/_table.html.twig', {matches: matches, caption: 'match.title.newest_first'|trans}) }}
 
-        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans}) }}
+        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, routeParams: pageParams|default({})}) }}
     {% else %}
         <p>{{ 'match.message.not_found'|trans }}</p>
     {% endif %}

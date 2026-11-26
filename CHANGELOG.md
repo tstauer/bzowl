@@ -15,6 +15,11 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- After deleting a match, the match list tells the admin who deleted it which match it was:
+  "Match #20 was deleted. It was played on Sat 26 Sep, 19:30 UTC.", and for a rated match
+  "The ratings of all later matches were recalculated." Only the one who deleted it sees it,
+  for 15 minutes; page links and Back leave it behind (a reload within those minutes shows it
+  again), and the list itself stays the same for everybody.
 - After "Invite to Team", the player's page follows the invitation, which is made in the
   background: "Sending the invitation to blinkfast for Leffler-Stark…" with a spinner, then
   "blinkfast was invited to Leffler-Stark" with the expiry date and the message linked. After

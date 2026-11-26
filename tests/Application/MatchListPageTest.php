@@ -10,6 +10,7 @@ use App\Dto\PaginationViewData;
 use App\Dto\ParticipantViewData;
 use App\Enum\MatchTypeEnum;
 use App\Repository\MatchRepository;
+use App\Repository\UserRepository;
 use App\Service\MatchService;
 use DateInterval;
 use DateTimeImmutable;
@@ -17,6 +18,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 /**
  * The match list is paginated (newest first); the shared pagination contract
@@ -269,6 +271,17 @@ final class MatchListPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('table, .match-list-intro, nav.pagination'));
     }
 
+    /** Deleting the last match still says so (design/daylight "Matches: a notice after deleting a match"). */
+    public function testTheNoticeAfterDeletingTheLastMatchStillShows(): void
+    {
+        $hint = ['_hash' => 'h', 'at' => '1', 'by' => '1', 'deleted' => '7', 'played' => '1', 'rated' => '0'];
+
+        $crawler = $this->renderList([], $hint);
+
+        self::assertCount(1, $crawler->filter('turbo-frame#match-deleted[role="status"]'));
+        self::assertStringContainsString('No matches yet.', $crawler->filter('#content')->text());
+    }
+
     /**
      * @return array<string, string> match show URL => the listed moment (UTC, ISO 8601), in list order
      */
@@ -290,11 +303,17 @@ final class MatchListPageTest extends WebTestCase
 
     /**
      * @param list<MatchViewData> $matches
+     * @param array<string, string>|null $deletedHint the hint after a deletion, for admin1
      */
-    private function renderList(array $matches): Crawler
+    private function renderList(array $matches, ?array $deletedHint = null): Crawler
     {
         static::bootKernel();
         $container = static::getContainer();
+        if ($deletedHint !== null) {
+            // The frame is only for a logged-in viewer.
+            $user = $container->get(UserRepository::class)->findOneBy(['username' => 'admin1']);
+            $container->get('security.token_storage')->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+        }
 
         // The base layout's menu macro reads app.request – give it a request like the real route does.
         $request = Request::create('/matches');
@@ -306,6 +325,8 @@ final class MatchListPageTest extends WebTestCase
             'matches' => $matches,
             'pagination' => new PaginationViewData(1, MatchService::LIST_PAGE_SIZE, count($matches)),
             'canCreateMatch' => false,
+            'deletedFrameId' => 'match-deleted',
+            'deletedHint' => $deletedHint,
         ]);
 
         return new Crawler($html);
