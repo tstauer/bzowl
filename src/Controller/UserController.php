@@ -10,13 +10,18 @@ use App\Enum\UserStatusEnum;
 use App\Form\Type\UserDeleteType;
 use App\Form\Type\UserEditType;
 use App\Message\InviteUserToTeamMessage;
+use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
+use App\Repository\TeamRepository;
 use App\Service\AvatarManager;
+use App\Service\TeamInvitationGuard;
 use App\Service\UserService;
 use DateTimeImmutable;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -27,6 +32,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class UserController extends AbstractController
 {
+    /** The frame on the player's page that follows an invitation (invitationNotice()). */
+    public const string INVITATION_FRAME = 'invitation-sending';
+    /** Until then it says the invitation is on its way, then that it takes longer. */
+    public const int INVITATION_LATE_SECONDS = 120;
+    /** How long after the press the page still says anything. */
+    public const int INVITATION_NOTICE_SECONDS = 900;
+    /** The hint's fields; UriSigner adds its signature as "_hash". */
+    private const array INVITATION_HINT = ['_hash', 'at', 'by', 'invited'];
+
     public function __construct(
         private readonly UserService $userService,
     ) {}
@@ -54,6 +68,7 @@ final class UserController extends AbstractController
     public function show(
         UserEntity $userEntity,
         TeamInvitationRepository $invitationRepository,
+        Request $request,
     ): Response {
         $canEdit = $this->isGranted(PermissionEnum::USER_EDIT->value, $userEntity);
         $canDelete = $this->isGranted(PermissionEnum::USER_DELETE->value, $userEntity);
@@ -89,7 +104,88 @@ final class UserController extends AbstractController
             'canDelete' => $canDelete,
             'canInvite' => $canInvite,
             'canMessage' => $canMessage,
+            // Back after "Invite to team": the frame that follows it. Passed on
+            // as it came, never judged here (a bad one never stops the page);
+            // the frame checks the signature, so this page depends on its
+            // address only.
+            'invitationFrameId' => self::INVITATION_FRAME,
+            'invitationHint' => $this->invitationHint($request),
         ]);
+    }
+
+    /** @return array<string, string>|null the four strings of the hint, or null when one is missing */
+    private function invitationHint(Request $request): ?array
+    {
+        $hint = [];
+        foreach (self::INVITATION_HINT as $name) {
+            $value = $request->query->all()[$name] ?? null;
+            if (!is_string($value) || $value === '') {
+                return null;
+            }
+            $hint[$name] = $value;
+        }
+
+        return $hint;
+    }
+
+    /**
+     * The status on the player's page after "Invite to team", which the worker
+     * makes in the background: on its way, late, invited, or refused with the
+     * reason (design/daylight "Invitations: while the invitation is on its
+     * way"). Worked out from the database on every check, for the one who
+     * pressed, from a signed hint (team, inviter, when); anything else gets
+     * nothing to say, as a 200, so the page keeps its frame.
+     */
+    #[Route('/users/{id}/invitation-notice', name: 'app_user_invitation_notice', methods: ['GET'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    public function invitationNotice(
+        UserEntity $player,
+        Request $request,
+        #[CurrentUser] UserEntity $viewer,
+        UriSigner $uriSigner,
+        ClockInterface $clock,
+        TeamRepository $teamRepository,
+        TeamInvitationRepository $invitationRepository,
+        MessageRepository $messageRepository,
+        TeamInvitationGuard $guard,
+        #[MapQueryParameter] int $invited = 0,
+        #[MapQueryParameter] int $by = 0,
+        #[MapQueryParameter] int $at = 0,
+    ): Response {
+        $view = ['frameId' => self::INVITATION_FRAME, 'state' => 'none', 'player' => $player];
+        $age = $clock->now()->getTimestamp() - $at;
+        // Not checkRequest(): behind a proxy the scheme and host may differ.
+        $team = $uriSigner->check($request->getRequestUri()) && $by === $viewer->id && $age < self::INVITATION_NOTICE_SECONDS
+            ? $teamRepository->find($invited)
+            : null;
+
+        if ($team !== null && !$player->isMember($team)) {
+            $view += ['team' => $team];
+            $pending = $invitationRepository->findPendingInvitation($team, $player);
+            $latest = $pending ?? $invitationRepository->findLatestInvitation($team, $player);
+            if ($pending !== null) {
+                // A teammate may have invited them a moment earlier: then nothing went out from the viewer.
+                $message = $pending->inviter->id === $viewer->id
+                    ? $messageRepository->findLatestNoticeTo($viewer, $player, $pending->createdAt)
+                    : null;
+                $view = ['state' => 'sent', 'invitation' => $pending, 'message' => $message,
+                    'messageLinked' => $message !== null && $this->isGranted(PermissionEnum::MESSAGE_VIEW->value, $message)] + $view;
+            } elseif ($latest?->respondedAt !== null && $latest->respondedAt->getTimestamp() >= $at) {
+                // Declined or withdrawn since the press: it went out, and is over.
+                // One that ended before it is an earlier invitation.
+            } elseif (($refusal = $guard->refusal($team, $player, $viewer)) !== null) {
+                $view = ['state' => 'refused', 'refusal' => $refusal] + $view;
+            } else {
+                $view = ['state' => $age >= self::INVITATION_LATE_SECONDS ? 'late' : 'sending'] + $view;
+            }
+        }
+
+        $response = $this->render('pages/user/_invitation_notice.html.twig', $view);
+        // Per viewer, and every check asks the database again.
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 
     #[Route('/users/{id}/edit', name: 'app_user_edit')]
@@ -153,6 +249,8 @@ final class UserController extends AbstractController
         UserEntity $invitedUser,
         MessageBusInterface $messageBus,
         #[CurrentUser] UserEntity $currentUser,
+        UriSigner $uriSigner,
+        ClockInterface $clock,
     ): Response {
         if (!$currentUser->team) {
             throw $this->createAccessDeniedException('You must be in a team to invite users.');
@@ -167,6 +265,13 @@ final class UserController extends AbstractController
             inviterId: $currentUser->id,
         ));
 
-        return $this->redirectToRoute('app_user_show', ['id' => $invitedUser->id]);
+        // The player's page follows it in a frame (invitationNotice()). The
+        // hint is signed, or anyone could ask whether a team invited a player;
+        // "at" is the server's, so "late" never trusts the browser's clock.
+        $hint = ['at' => $clock->now()->getTimestamp(), 'by' => $currentUser->id, 'invited' => $currentUser->team->id];
+        $signed = $uriSigner->sign($this->generateUrl('app_user_invitation_notice', ['id' => $invitedUser->id] + $hint));
+        parse_str((string) parse_url($signed, PHP_URL_QUERY), $query);
+
+        return $this->redirectToRoute('app_user_show', ['id' => $invitedUser->id, '_hash' => $query['_hash']] + $hint);
     }
 }

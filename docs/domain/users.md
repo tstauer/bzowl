@@ -75,6 +75,7 @@ Each status maps to a required permission via `requiredPermission()`.
 | app_user_edit       | GET/POST | /users/{id}/edit      | USER_EDIT (subject)   |
 | app_user_delete     | GET/POST | /users/{id}/delete    | USER_DELETE (subject)  |
 | app_user_invite     | POST     | /users/{id}/invite    | IS_AUTHENTICATED + TEAM_INVITE_CREATE |
+| app_user_invitation_notice | GET | /users/{id}/invitation-notice | IS_AUTHENTICATED (signed hint) |
 
 The player list is paginated (`UserService::LIST_PAGE_SIZE` = 50 per page, over
 `UserRepository::createActiveListQueryBuilder()`); pages outside the list answer 404.
@@ -107,7 +108,25 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   player list.
 - Not yet: an "appear offline" setting; players on game servers.
 
-The invite route dispatches an `InviteUserToTeamMessage` via Symfony Messenger for async processing.
+The invite route dispatches an `InviteUserToTeamMessage` via Symfony Messenger for async processing,
+and leads back to the player page with a signed hint `?_hash=…&at=…&by=…&invited=…` (team,
+inviter, the server's time of the press; `UriSigner` signs the notice's address). Only then the
+page has the frame `invitation-sending` (`role="status"`), which loads
+`/users/{id}/invitation-notice` with the same hint. The page passes the hint on unchecked, so it
+depends on its address only; the notice checks the signature, that the viewer is the inviter,
+and that the press is less than 15 minutes ago, and otherwise answers with nothing to say
+(200, `data-state="none"`, private and `no-store`). It works out the state from the database
+on every check, in this order: the player is on the team now (nothing); an open invitation of
+the team (sent; from a teammate it names them and links no message); an invitation answered or
+withdrawn since the press (`respondedAt`; nothing); a refusal from `TeamInvitationGuard` (refused, with the reason, as
+`role="alert"`); 2 minutes after the press (late, with "Check again"); otherwise on its way.
+`assets/controllers/invitation_notice_controller.js` checks again after 3, 5, 10 and 15 seconds,
+then every 30, only while the tab is visible, and stops at sent, refused or nothing, or after
+15 minutes of failed checks; an answer in the same state is not drawn again, so only changes
+are announced, and a refusal takes the frame's `role` away, as it is an alert of its own. Back
+shows the cached notice and checks again at once. "Invite to Team" is
+hidden while the notice says on its way or late (`_alerts.scss`). See design/daylight
+"Invitations: while the invitation is on its way".
 
 ## Voter rules
 

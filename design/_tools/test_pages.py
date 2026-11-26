@@ -1014,6 +1014,36 @@ class PlayerInvitedTest(unittest.TestCase):
         self.assertIn('href="pages/player-invited.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PlayerInvitedByTeammateTest(unittest.TestCase):
+    """Back on blinkfast's page when Mirabelle, a teammate, had invited them
+    a moment earlier: the same green notice, but nothing was sent "from
+    you", so it names her and links no message (the user, 2026-11-26)."""
+
+    def notice(self) -> Node:
+        alerts = load('player-invited-by-teammate').find('main').find_all(cls='alert')
+        self.assertEqual(len(alerts), 1)
+        return alerts[0]
+
+    def test_it_names_the_teammate_who_invited(self):
+        notice = self.notice()
+        self.assertIn('alert--success', notice.classes)
+        self.assertEqual(notice.attrs.get('role'), 'status')
+        self.assertEqual(notice.find(cls='alert__title').text(), 'blinkfast was invited to Leffler-Stark')
+        self.assertEqual(notice.find_all('p')[1].text(),
+                         'Mirabelle invited blinkfast earlier. The invitation expires on Sun 4 Oct; '
+                         'until then your team sees it under Pending invitations.')
+
+    def test_no_message_is_linked(self):
+        self.assertEqual(links(self.notice()), [])
+
+    def test_no_second_invitation(self):
+        actions = load('player-invited-by-teammate').find(cls='page-head__actions').find_all(cls='btn')
+        self.assertEqual([a.text() for a in actions], ['Send message'])
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/player-invited-by-teammate.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class PlayerInviteOnItsWayTest(unittest.TestCase):
     """Back on blinkfast's page before the invitation exists: it is made in
     the background, so the notice says it is on its way and checks by

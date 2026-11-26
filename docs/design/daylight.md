@@ -385,7 +385,8 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   minute. This notice changes once it is sent."), with a spinner in the icon's place (the
   send icon with reduced motion, never both; in forced colours, as every spinner, a grey
   track with a dark arc); then the green "blinkfast was invited to Leffler-Stark"
-  with the expiry date. The page checks by itself; after 2 minutes an amber "The invitation
+  with the expiry date (when a teammate had invited them a moment earlier: "Mirabelle
+  invited blinkfast earlier", no message link). The page checks by itself; after 2 minutes an amber "The invitation
   has not gone out yet" with "Check again", still checking every 30 seconds up to 15 minutes.
   A refusal is red, "The invitation could not be sent", with the reason (the team was
   deactivated, the player's account is no longer active, the inviter left the team or may no

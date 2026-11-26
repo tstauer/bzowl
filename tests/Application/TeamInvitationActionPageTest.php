@@ -109,7 +109,9 @@ final class TeamInvitationActionPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player->id));
         $this->client->submit($this->formOf($crawler, 'Invite to Team'));
 
-        self::assertResponseRedirects(sprintf('/users/%d/show', $player->id));
+        // Back on the player's page, with the hint its notice frame follows (PlayerInvitationNoticeTest).
+        self::assertResponseRedirects();
+        self::assertStringStartsWith(sprintf('/users/%d/show?_hash=', $player->id), (string) $this->client->getResponse()->headers->get('Location'));
         self::assertEquals(
             [new InviteUserToTeamMessage($captain->team->id, $player->id, $captain->id)],
             $this->queuedMessages(),

@@ -8,6 +8,17 @@
         current: user.username,
     } only %}
 
+    {# Back after "Invite to team": a status that follows the invitation, loaded
+       for the viewer alone (UserController::invitationNotice). The role is on
+       the frame, so the live region is there before its text; the controller
+       checks again until the answer is final, and "Check again" inside it
+       reaches it. #}
+    {% if app.user and invitationHint %}
+        <div data-controller="invitation-notice">
+            <turbo-frame id="{{ invitationFrameId }}" src="{{ path('app_user_invitation_notice', {id: user.id}|merge(invitationHint)) }}" target="_top" role="status" data-invitation-notice-target="frame"></turbo-frame>
+        </div>
+    {% endif %}
+
     {# One primary action: inviting for team leaders, otherwise editing,
        otherwise sending a message. #}
     {% set hasActions = canInvite or canEdit or canDelete or canMessage %}
@@ -23,7 +34,8 @@
             {% if hasActions %}
                 <div class="page-actions">
                     {% if canInvite %}
-                        <form method="post" action="{{ path('app_user_invite', {id: user.id}) }}">
+                        {# Hidden while the notice says it is on its way (_alerts.scss). #}
+                        <form class="player-invite" method="post" action="{{ path('app_user_invite', {id: user.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                             {{ include('components/submit_button.html.twig', {label: 'team.action.invite'|trans, busy: 'common.busy.inviting'|trans}, with_context = false) }}
                         </form>

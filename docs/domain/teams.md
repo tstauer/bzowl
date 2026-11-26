@@ -120,6 +120,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   is at most 15 minutes old. Otherwise it stays empty. A reload repeats the notice until then;
   the team page without the hint, or another device, never shows it. Back shows it again
   from Turbo's cache, without asking the server (the user, 2026-11-14).
+- After "Invite to Team", the player page follows the invitation, which the worker makes in
+  the background: on its way, late after 2 minutes, invited, or refused with the reason.
+  How it works is in [users.md](users.md) (`app_user_invitation_notice`).
 - The list `/teams/invitations` shows the player's open invitations without buttons; each
   team links to its notice. The private message and the e-mail of a new invitation link
   there too. A decline sends the inviter a private message from the player, and the

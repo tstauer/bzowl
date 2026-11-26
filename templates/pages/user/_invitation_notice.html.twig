@@ -1,0 +1,71 @@
+{#
+    After "Invite to team", right under the player page's breadcrumb: the
+    fragment the frame <turbo-frame id="invitation-sending" role="status">
+    loads, again on every check (UserController::invitationNotice). Only for
+    the one who pressed, for a while; anyone else gets nothing to say
+    (design/daylight "Invitations: while the invitation is on its way").
+
+    frameId       string                  the frame contract (UserController::INVITATION_FRAME)
+    state         string                  sending, late, sent, refused; none: nothing to say
+    player        UserEntity              the invited player
+    team          ?TeamEntity             the team that invites; set unless none
+    invitation    ?TeamInvitationEntity   sent: the open invitation
+    message       ?MessageEntity          sent: the website's message to the player from the viewer;
+                                          null when a teammate invited them
+    messageLinked bool                    the viewer may still open it (not deleted)
+    refusal       ?InvitationRefusalEnum  refused: why
+#}
+{# data-state tells the page whether to check again (invitation_notice_controller.js). #}
+<turbo-frame id="{{ frameId }}" target="_top">
+    <div data-state="{{ state }}">
+        {%- if state != 'none' %}
+            {# A team name never breaks inside (design/daylight); |raw below for it and the links, the names are escaped first. #}
+            {% set teamName = '<span class="nobr">' ~ team.name|e ~ '</span>' %}
+            {% set playerName = player.username|e %}
+            {% if state == 'sending' %}
+                <div class="alert alert--info">
+                    {# The spinner in the icon's place; the send icon with reduced motion, never both. #}
+                    <span class="spinner alert__spin" aria-hidden="true"></span>
+                    {{ ux_icon('lucide:send', {class: 'alert__icon alert__icon--still', ariaHidden: 'true'}) }}
+                    <div class="alert__body">
+                        <p class="alert__title" tabindex="-1">{{ 'team.title.invitation_sending'|trans({player: playerName, team: teamName})|raw }}</p>
+                        <p>{{ 'team.message.invitation_sending'|trans }}</p>
+                    </div>
+                </div>
+            {% elseif state == 'late' %}
+                <div class="alert alert--warning">
+                    {{ ux_icon('lucide:triangle-alert', {class: 'alert__icon', ariaHidden: 'true'}) }}
+                    <div class="alert__body">
+                        <p class="alert__title" tabindex="-1">{{ 'team.title.invitation_late'|trans }}</p>
+                        <p>{{ 'team.message.invitation_late'|trans }}</p>
+                        <p><button class="btn btn--secondary btn--sm" type="button" data-action="invitation-notice#check">{{ 'team.action.check_again'|trans }}</button></p>
+                    </div>
+                </div>
+            {% elseif state == 'sent' %}
+                {% set expires = time_tag(invitation.expiresAt, 'datetime') %}
+                <div class="alert alert--success">
+                    {{ ux_icon('lucide:circle-check', {class: 'alert__icon', ariaHidden: 'true'}) }}
+                    <div class="alert__body">
+                        <p class="alert__title" tabindex="-1">{{ 'team.title.player_invited'|trans({player: playerName, team: teamName})|raw }}</p>
+                        {% if message %}
+                            {% set messageText = 'team.label.private_message'|trans %}
+                            {% set messageLink = messageLinked ? '<a href="' ~ path('app_message_show', {id: message.id}) ~ '">' ~ messageText ~ '</a>' : messageText %}
+                            <p>{{ 'team.message.player_invited'|trans({player: playerName, message: messageLink, expires: expires})|raw }}</p>
+                        {% else %}
+                            <p>{{ 'team.message.player_invited_by_teammate'|trans({inviter: invitation.inviter.username|e, player: playerName, expires: expires})|raw }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+                {# Final, so it interrupts (the user, 2026-11-14). #}
+                <div class="alert alert--error" role="alert">
+                    {{ ux_icon('lucide:circle-alert', {class: 'alert__icon', ariaHidden: 'true'}) }}
+                    <div class="alert__body">
+                        <p class="alert__title" tabindex="-1">{{ 'team.title.invitation_refused'|trans }}</p>
+                        <p>{{ ('team.message.invitation_refused.' ~ refusal.value)|trans({player: playerName, team: teamName})|raw }}</p>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif -%}
+    </div>
+</turbo-frame>
