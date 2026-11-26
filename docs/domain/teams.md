@@ -181,7 +181,9 @@ So each handler decides under the team row lock, on what it reads again there; w
 comes second waits for the lock and sees the first one's change:
 
 - `InviteUserToTeamMessageHandler` locks the team row and reads the player again. It refuses
-  a deactivated team, and checks `hasPendingInvitation()` (expired invitations do not count)
+  with `TeamInvitationGuard::refusal()` (team deactivated, player not active, inviter not on
+  the team, inviter may not invite; in that order), the reasons the inviter's player page
+  names too (see [users.md](users.md)), and checks `hasPendingInvitation()` (expired invitations do not count)
   and saves the new invitation before the lock is released. Two invitations for the same
   player at the same moment therefore give one, not two.
 - `AcceptTeamInvitationMessageHandler` locks the team row like `deactivateTeam`, then the

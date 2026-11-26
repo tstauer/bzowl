@@ -13,6 +13,7 @@ use App\Event\TeamInvitationCreatedEvent;
 use App\Message\InviteUserToTeamMessage;
 use App\MessageHandler\InviteUserToTeamMessageHandler;
 use App\Repository\TeamInvitationRepository;
+use App\Service\TeamInvitationGuard;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -30,7 +31,7 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         EventDispatcherInterface $eventDispatcher,
         ?LoggerInterface $logger = null,
     ): InviteUserToTeamMessageHandler {
-        return new InviteUserToTeamMessageHandler($entityManager, $invitationRepository, $eventDispatcher, $logger ?? $this->createStub(LoggerInterface::class));
+        return new InviteUserToTeamMessageHandler($entityManager, $invitationRepository, $eventDispatcher, $logger ?? $this->createStub(LoggerInterface::class), new TeamInvitationGuard());
     }
 
     /**
@@ -246,6 +247,42 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         $handler(
             new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id)
         );
+    }
+
+    /**
+     * Deactivating takes the captain off the team too: the reason the worker
+     * records is the deactivation, the same one the inviter's page names.
+     */
+    public function testADeactivatedTeamIsTheReasonEvenAfterItsCaptainLeft(): void
+    {
+        [$team, $owner] = self::makeTeamWithOwner();
+        $team->isDeactivated = true;
+        $team->members->removeElement($owner);
+        $owner->team = null;
+        $invitedUser = new UserEntity();
+        $invitedUser->id = 2;
+
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $teamRepo = $this->createStub(EntityRepository::class);
+        $teamRepo->method('find')->willReturn($team);
+        $userRepo = $this->createStub(EntityRepository::class);
+        $userRepo->method('find')->willReturnMap([
+            [$invitedUser->id, $invitedUser],
+            [$owner->id, $owner],
+        ]);
+        $entityManager->method('getRepository')->willReturnMap([
+            [TeamEntity::class, $teamRepo],
+            [UserEntity::class, $userRepo],
+        ]);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(
+            static fn(callable $func): mixed => $func($entityManager),
+        );
+
+        $handler = $this->createHandler($entityManager, $this->createStub(TeamInvitationRepository::class), $this->createStub(EventDispatcherInterface::class));
+
+        $this->expectException(UnrecoverableMessageHandlingException::class);
+        $this->expectExceptionMessage('team_deactivated');
+        $handler(new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id));
     }
 
     #[DataProvider('refusalsARetryCannotChange')]

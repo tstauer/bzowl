@@ -7,11 +7,10 @@ namespace App\MessageHandler;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
-use App\Enum\PermissionEnum;
-use App\Enum\UserStatusEnum;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Message\InviteUserToTeamMessage;
 use App\Repository\TeamInvitationRepository;
+use App\Service\TeamInvitationGuard;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,6 +36,7 @@ final readonly class InviteUserToTeamMessageHandler
         private TeamInvitationRepository $invitationRepository,
         private EventDispatcherInterface $eventDispatcher,
         private LoggerInterface $logger,
+        private TeamInvitationGuard $guard,
     ) {
     }
 
@@ -50,14 +50,6 @@ final readonly class InviteUserToTeamMessageHandler
             throw new UnrecoverableMessageHandlingException('Team, invited user, or inviter not found.');
         }
 
-        // Validate: inviter is a team member with invite permission
-        if ($inviter->team?->id !== $team->id) {
-            throw new UnrecoverableMessageHandlingException('Only team members can send invitations.');
-        }
-        if (!$inviter->isTeamOwner($team) && !$inviter->hasPermission(PermissionEnum::TEAM_INVITE_CREATE->value)) {
-            throw new UnrecoverableMessageHandlingException('You do not have permission to send invitations.');
-        }
-
         $outcome = $this->entityManager->wrapInTransaction(function () use ($team, $invitedUser, $inviter): TeamInvitationEntity|UnrecoverableMessageHandlingException|null {
             // Two invitations for the same player at the same moment: the
             // second waits here until the first is saved, and then finds it.
@@ -66,16 +58,13 @@ final readonly class InviteUserToTeamMessageHandler
             $this->entityManager->refresh($team, LockMode::PESSIMISTIC_WRITE);
             $this->entityManager->refresh($invitedUser);
 
-            // Thrown after the transaction: Doctrine closes the entity manager
-            // when the transaction throws.
-            if ($team->isDeactivated) {
-                return new UnrecoverableMessageHandlingException('The team is deactivated.');
-            }
-
-            // Only active players, as the player page offers it; read after
-            // the refresh, since an admin may have disabled them meanwhile.
-            if ($invitedUser->status !== UserStatusEnum::ACTIVE) {
-                return new UnrecoverableMessageHandlingException('The invited player is not active.');
+            // Read after the refresh: the team may have been deactivated, or
+            // the player disabled, meanwhile. The inviter's page names the
+            // same reason (TeamInvitationGuard). Thrown after the transaction:
+            // Doctrine closes the entity manager when the transaction throws.
+            $refusal = $this->guard->refusal($team, $invitedUser, $inviter);
+            if ($refusal !== null) {
+                return new UnrecoverableMessageHandlingException(sprintf('The invitation is refused: %s.', $refusal->value));
             }
 
             if ($invitedUser->team === $team) {
