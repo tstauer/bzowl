@@ -15,6 +15,15 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- After "Invite to Team", the player's page follows the invitation, which is made in the
+  background: "Sending the invitation to blinkfast for Leffler-Stark…" with a spinner, then
+  "blinkfast was invited to Leffler-Stark" with the expiry date and the message linked. After
+  2 minutes an amber note says it takes longer, with "Check again"; a refusal says why in red
+  (the team was deactivated, the player's account is no longer active, you left the team or
+  may no longer invite). The page checks by itself, only while the tab is visible, and screen
+  readers hear only changes. "Invite to Team" is hidden meanwhile. Only the one who invited
+  sees it, for 15 minutes; the page itself stays the same for everybody. In forced colours
+  every spinner keeps a grey track and a dark arc.
 - After removing a member, the team page says so under its head: "vhackett was removed from
   Treutel-Olson. We sent vhackett a private message in your name. Removed by mistake? Invite
   them again.", the player and the message linked, and screen readers hear it. Only the one

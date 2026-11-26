@@ -90,7 +90,13 @@ test('A new captain can invite a teamless player', async ({ page }) => {
 
     // A refused token must not pass as a redirect to the login either.
     expect(response.status(), 'the invitation is sent, not refused').toBe(302);
-    expect(response.headers()['location']).toMatch(new RegExp(`/users/${player2Id}/show$`));
+    expect(response.headers()['location']).toMatch(new RegExp(`/users/${player2Id}/show\\?_hash=`));
+
+    // Without a worker it stays on its way: the status says so, and "Invite
+    // to Team" is gone meanwhile (player_invitation_notice.spec.ts has the rest).
+    const status = page.locator('turbo-frame#invitation-sending[role="status"]');
+    await expect(status.locator('.alert__title')).toHaveText(`Sending the invitation to player2 for ${teamName}…`);
+    await expect(page.getByRole('button', { name: 'Invite to Team' })).toBeHidden();
   } finally {
     // Even after a failure: while teamleader1 owns a team, the next run cannot
     // create one. A tab of its own, because Turbo may still be rendering the

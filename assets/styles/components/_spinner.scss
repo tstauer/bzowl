@@ -28,3 +28,13 @@
         display: none;
     }
 }
+
+// Forced colours would drop the arc's colour and the ring would seem to
+// stand still: a grey track and a dark arc (design/daylight, 2026-11-14).
+@media (forced-colors: active) {
+    .spinner {
+        forced-color-adjust: none;
+        border-color: GrayText;
+        border-top-color: CanvasText;
+    }
+}

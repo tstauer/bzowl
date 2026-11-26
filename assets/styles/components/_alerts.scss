@@ -5,7 +5,7 @@
 // a theme sets --alert-info-bg/-border and --alert-success-bg/-border.
 // Only these notices: the error pages keep their plain "alert" boxes.
 
-.alert:is(.alert--info, .alert--success) {
+.alert:is(.alert--info, .alert--success, .alert--warning) {
     display: flex;
     gap: var(--space-3);
     align-items: flex-start;
@@ -54,6 +54,50 @@
     .alert__icon {
         color: var(--color-success, #1f7a3d);
     }
+}
+
+// Not gone through yet, but not failed either: an invitation that takes
+// longer than usual. A theme tints it with --alert-warning-bg/-border; the
+// symbol is in each theme's own amber, as on a failed send (_send-lines.scss).
+.alert--warning {
+    background: var(--alert-warning-bg, var(--color-surface-variant, #eef1fb));
+    border-color: var(--alert-warning-border, var(--color-border, #dde1ee));
+
+    .alert__icon {
+        color: var(--send-line-icon-color, #8a5a00);
+    }
+}
+
+// A spinner in the icon's place while something is on its way; the still
+// icon with reduced motion, never both (design/daylight, 2026-11-14). The
+// .alert prefix wins over the general .spinner size and spacing.
+.alert .alert__spin {
+    flex: none;
+    box-sizing: border-box;
+    width: 1.25em;
+    height: 1.25em;
+    margin: 0.1em 0 0;
+    vertical-align: 0;
+}
+
+.alert__icon--still {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alert__spin {
+        display: none;
+    }
+
+    .alert__icon--still {
+        display: block;
+    }
+}
+
+// A second press while the invitation is on its way would only end quietly
+// and reads as "my press did not count" (design/daylight, 2026-11-14).
+body:has(#invitation-sending :is([data-state="sending"], [data-state="late"])) .player-invite {
+    display: none;
 }
 
 // Accept and Decline: full width and stacked on phones, so either is easy to
