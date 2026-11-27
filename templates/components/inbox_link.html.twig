@@ -20,7 +20,7 @@
     {%- set label = 'message.label.inbox'|trans -%}
 {%- endif -%}
 <a class="site-header__inbox" href="{{ path('app_message_list') }}" aria-label="{{ label }}">
-    {{- ux_icon('lucide:mail', {ariaHidden: 'true', height: '22', width: '22'}) -}}
+    {{- ux_icon('lucide:mail', {'aria-hidden': 'true', height: '22', width: '22'}) -}}
     {%- if state == 'unknown' -%}
         <span class="site-header__count site-header__count--unknown" aria-hidden="true">?</span>
     {%- elseif state == 'count' and count > 0 -%}

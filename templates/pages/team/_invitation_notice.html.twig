@@ -18,7 +18,7 @@
         {# Accepted is green and names no team, so it never needs one that is gone. #}
         {% set accepted = ended == 'accepted' %}
         <section class="alert {{ accepted ? 'alert--success' : 'alert--info' }} invitation" aria-labelledby="invitation-title">
-            {{ ux_icon(accepted ? 'lucide:circle-check' : 'lucide:mail', {class: 'alert__icon', ariaHidden: 'true'}) }}
+            {{ ux_icon(accepted ? 'lucide:circle-check' : 'lucide:mail', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
             <div class="alert__body">
                 <h2 class="alert__title" id="invitation-title">{{ (accepted ? 'team.title.invitation_accepted' : ended ? 'team.title.invitation_ended' : 'team.title.invitation')|trans }}</h2>
                 {% if accepted %}

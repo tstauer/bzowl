@@ -16,7 +16,7 @@
     {%- else -%}
         <a href="{{ part.url }}" target="_blank" rel="noopener noreferrer">
             {{- part.url|slice(0, -1) -}}
-            <span class="nobr">{{ part.url|slice(-1) }}{{ ux_icon('lucide:external-link', {class: 'link__ext', ariaHidden: 'true'}) }}</span>
+            <span class="nobr">{{ part.url|slice(-1) }}{{ ux_icon('lucide:external-link', {class: 'link__ext', 'aria-hidden': 'true'}) }}</span>
             {#- The space before it lives here, where no translation tool can trim it. -#}
             <span class="visually-hidden"> {{ 'common.label.external_new_tab'|trans }}</span></a>
     {%- endif -%}

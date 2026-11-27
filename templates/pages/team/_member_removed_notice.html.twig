@@ -19,7 +19,7 @@
         {% set messageText = 'team.label.private_message'|trans %}
         {% set messageLink = messageLinked ? '<a href="' ~ path('app_message_show', {id: message.id}) ~ '">' ~ messageText ~ '</a>' : messageText %}
         <div class="alert alert--success">
-            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', ariaHidden: 'true'}) }}
+            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
             <div class="alert__body">
                 {# |raw for the span and the links; the names are escaped first. #}
                 <p class="alert__title">{{ 'team.title.member_removed'|trans({member: member.username|e, team: teamName})|raw }}</p>

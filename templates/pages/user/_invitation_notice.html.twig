@@ -26,7 +26,7 @@
                 <div class="alert alert--info">
                     {# The spinner in the icon's place; the send icon with reduced motion, never both. #}
                     <span class="spinner alert__spin" aria-hidden="true"></span>
-                    {{ ux_icon('lucide:send', {class: 'alert__icon alert__icon--still', ariaHidden: 'true'}) }}
+                    {{ ux_icon('lucide:send', {class: 'alert__icon alert__icon--still', 'aria-hidden': 'true'}) }}
                     <div class="alert__body">
                         <p class="alert__title" tabindex="-1">{{ 'team.title.invitation_sending'|trans({player: playerName, team: teamName})|raw }}</p>
                         <p>{{ 'team.message.invitation_sending'|trans }}</p>
@@ -34,7 +34,7 @@
                 </div>
             {% elseif state == 'late' %}
                 <div class="alert alert--warning">
-                    {{ ux_icon('lucide:triangle-alert', {class: 'alert__icon', ariaHidden: 'true'}) }}
+                    {{ ux_icon('lucide:triangle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
                     <div class="alert__body">
                         <p class="alert__title" tabindex="-1">{{ 'team.title.invitation_late'|trans }}</p>
                         <p>{{ 'team.message.invitation_late'|trans }}</p>
@@ -44,7 +44,7 @@
             {% elseif state == 'sent' %}
                 {% set expires = time_tag(invitation.expiresAt, 'datetime') %}
                 <div class="alert alert--success">
-                    {{ ux_icon('lucide:circle-check', {class: 'alert__icon', ariaHidden: 'true'}) }}
+                    {{ ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
                     <div class="alert__body">
                         <p class="alert__title" tabindex="-1">{{ 'team.title.player_invited'|trans({player: playerName, team: teamName})|raw }}</p>
                         {% if message %}
@@ -59,7 +59,7 @@
             {% else %}
                 {# Final, so it interrupts (the user, 2026-11-14). #}
                 <div class="alert alert--error" role="alert">
-                    {{ ux_icon('lucide:circle-alert', {class: 'alert__icon', ariaHidden: 'true'}) }}
+                    {{ ux_icon('lucide:circle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
                     <div class="alert__body">
                         <p class="alert__title" tabindex="-1">{{ 'team.title.invitation_refused'|trans }}</p>
                         <p>{{ ('team.message.invitation_refused.' ~ refusal.value)|trans({player: playerName, team: teamName})|raw }}</p>

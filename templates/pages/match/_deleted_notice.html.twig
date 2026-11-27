@@ -14,7 +14,7 @@
     {% if matchId %}
         {# Temporary: Back to the list later must not show it again from Turbo's snapshot. #}
         <div class="alert alert--success" data-turbo-temporary>
-            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', ariaHidden: 'true'}) }}
+            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
             <div class="alert__body">
                 <p class="alert__title">{{ 'match.title.deleted'|trans({id: matchId}) }}</p>
                 {# |raw for the time tag, which escapes its own text; the time stays on one line (design/daylight). #}

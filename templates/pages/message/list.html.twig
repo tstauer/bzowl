@@ -21,7 +21,7 @@
                    class="folder-link {% if currentFolder == 'inbox' %}folder-link--active{% endif %}"
                    aria-current="{% if currentFolder == 'inbox' %}page{% endif %}"
                 >
-                    {{ ux_icon('lucide:mail', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
+                    {{ ux_icon('lucide:mail', {'aria-hidden': 'true', class: 'folder-icon', height: '24', width: '24'}) }}
                     <span>{{ 'message.title.inbox'|trans }}</span>
                     {% if unreadInboxCount > 0 %}
                         <span class="badge badge--primary">{{ unreadInboxCount }}</span>
@@ -33,7 +33,7 @@
                    class="folder-link {% if currentFolder == 'outbox' %}folder-link--active{% endif %}"
                    aria-current="{% if currentFolder == 'outbox' %}page{% endif %}"
                 >
-                    {{ ux_icon('lucide:send-horizontal', {ariaHidden: 'true', class: 'folder-icon', height: '24', width: '24'}) }}
+                    {{ ux_icon('lucide:send-horizontal', {'aria-hidden': 'true', class: 'folder-icon', height: '24', width: '24'}) }}
                     <span>{{ 'common.label.sent'|trans }}</span>
                 </a>
             </li>
