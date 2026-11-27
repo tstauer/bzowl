@@ -8,6 +8,7 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 | Service      | Image / Build                          | Purpose                |
 |--------------|----------------------------------------|------------------------|
 | `php`        | Built from `docker/php/Dockerfile` (PHP-FPM 8.4) | Application runtime    |
+| `worker`     | Same build as `php`                    | Messenger worker       |
 | `mysql`      | MySQL 8.0                              | Database               |
 | `nginx`      | Alpine-based Nginx                     | Web server (port 80)   |
 | `mailer`     | Mailpit                                | Mail catcher for dev   |
@@ -19,8 +20,20 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 - Mounts the project root at `/var/www/html`
 - Includes Xdebug configuration for step debugging
 
+### Worker
+
+- Container name: `bzowl-worker`; same image, mounts and environment as `php`, Xdebug off
+- Runs `bin/console messenger:consume async` all the time, so queued messages (team
+  invitations, mails) are handled without anyone starting a worker
+- A worker keeps the code it started with. It ends every minute (`--time-limit=60`) and
+  `restart: unless-stopped` starts it again with the current code;
+  `docker compose restart worker` does so at once
+- Output: `docker compose logs -f worker`
+- See [Async Messaging](../architecture/async-messaging.md#running-the-worker)
+
 ### MySQL
 
+- Has a healthcheck; `php` and `worker` start once it answers
 - Exposed on port 3306
 - Data persisted at `docker/data/mysql/`
 - Environment sourced from `.env.docker`

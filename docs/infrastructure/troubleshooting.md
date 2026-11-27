@@ -55,14 +55,35 @@ migration (`doctrine:migrations:diff` requires user approval — see
 ### Message dispatched but nothing happens
 
 Messenger uses the Doctrine transport; messages queue in the database until a worker
-consumes them. In dev, run the worker manually:
+consumes them. The dev stack runs one as the `worker` service. Check that it is up and
+what it says:
 
 ```bash
-docker compose exec php bash -c './bin/console messenger:consume async -vv'
+docker compose ps worker
+docker compose logs --tail=50 worker
 ```
+
+A worker that restarts over and over usually cannot reach the database, or the
+migrations have not run yet (the transport's table comes from them).
 
 Check for stuck/failed messages with `./bin/console messenger:stats` and
 `./bin/console messenger:failed:show`.
+
+### A handler still runs the old code
+
+A worker keeps the code it started with. The `worker` service ends every minute and
+comes back with the current code; `docker compose restart worker` does so at once.
+
+### Step debugging a handler
+
+The `worker` service runs with Xdebug off. Stop it and handle one message by hand in the
+`php` container:
+
+```bash
+docker compose stop worker
+docker compose exec -e XDEBUG_TRIGGER=1 php bin/console messenger:consume async --limit=1 -vv
+docker compose start worker
+```
 
 ## Tests
 

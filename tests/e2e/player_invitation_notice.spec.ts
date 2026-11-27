@@ -3,9 +3,9 @@ import { loginAs } from './helpers/auth';
 
 // After "Invite to team" the player's page follows the invitation in a status
 // that checks by itself (invitation_notice_controller.js; design/daylight
-// "Invitations: while the invitation is on its way"). The stack starts no
-// worker, so these tests answer the frame themselves, one state per answer;
-// the real "on its way" is in team_create.spec.ts. The page shows the frame
+// "Invitations: while the invitation is on its way"). How fast the worker is
+// must not decide, so these tests answer the frame themselves, one state per
+// answer; the real invitation is in team_create.spec.ts. The page shows the frame
 // for any hint: the frame's own address checks the signature, not the page.
 
 const NOTICE = '**/invitation-notice?*';

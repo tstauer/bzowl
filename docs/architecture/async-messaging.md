@@ -20,8 +20,8 @@ framework:
             failed: 'doctrine://default?queue_name=failed'
         routing:
             App\Message\InviteUserToTeamMessage: async
-            App\Message\AcceptTeamInvitationMessage: async
-            App\Message\DeclineTeamInvitationMessage: async
+            App\Message\AcceptTeamInvitationMessage: sync
+            App\Message\DeclineTeamInvitationMessage: sync
             App\Message\RevokeTeamInvitationMessage: async
 ```
 
@@ -184,11 +184,19 @@ of the domain event.
 
 ## Running the Worker
 
-To process async messages in development:
+In development the Compose stack runs the worker as the `worker` service
+(`compose.yml`), so async messages are handled as soon as the stack is up:
 
 ```bash
-bin/console messenger:consume async --limit=10
+docker compose logs -f worker
 ```
+
+A worker keeps the code it started with. The service ends every minute
+(`--time-limit=60`) and its restart policy brings it back with the current
+code; `docker compose restart worker` does so at once. To step through a
+handler, see [Troubleshooting](../infrastructure/troubleshooting.md#step-debugging-a-handler).
+Production runs the same command under a process supervisor, see
+[Install](../operations/install.md#7-run-the-messenger-worker).
 
 To inspect failed messages:
 

@@ -19,12 +19,20 @@ services:
       - ./docker/data/mysql:/var/lib/mysql
     ports:
       - "3306:3306"
+    # Over TCP: the image's first start runs a temporary server on the socket
+    # only. ping answers 0 once the server answers, so it needs no password.
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
     networks:
       - bzowl-net
   ###< doctrine/doctrine-bundle ###
 
   # --- PHP-FPM ---
-  php:
+  php: &php
     build:
       context: .
       dockerfile: ./docker/php/Dockerfile
@@ -36,9 +44,28 @@ services:
       - ./docker/php/config/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
     depends_on:
       mysql:
-        condition: service_started
+        condition: service_healthy
     networks:
       - bzowl-net
+
+  # --- Messenger worker ---
+  # Handles the queued messages (team invitations, mails), so nobody starts a
+  # worker by hand. It keeps the code it started with: the time limit ends it
+  # every minute and the restart policy brings it back with the current code.
+  # https://symfony.com/doc/current/messenger.html#deploying-to-production
+  worker:
+    <<: *php
+    container_name: bzowl-worker
+    command: ["php", "bin/console", "messenger:consume", "async", "-vv", "--time-limit=60", "--memory-limit=128M"]
+    # The time limit ends with exit code 0, which on-failure would not restart.
+    restart: unless-stopped
+    # The image stops with SIGQUIT (for FPM); the worker finishes its message
+    # on SIGTERM.
+    init: true
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    environment:
+      XDEBUG_MODE: "off"
 
   # --- Nginx ---
   nginx:

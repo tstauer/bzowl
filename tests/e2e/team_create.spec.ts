@@ -59,9 +59,9 @@ test('A teamless player can create a team and it appears in the team list', asyn
 // without it, and the button answers 403. Page tests run no JavaScript, so
 // only a browser sees this.
 //
-// The dev stack starts no worker, so the invitation usually stays a queued
-// message. The team is deleted at the end; a worker started later then moves
-// the message to the failed queue.
+// The stack's worker makes the invitation in the background, so the notice
+// ends on "was invited" by itself. The team is deleted at the end and takes
+// the invitation with it; the website's message to player2 stays.
 test('A new captain can invite a teamless player', async ({ page }) => {
   // teamleader1 may not search players, so player1 looks up player2's id.
   await loginAs(page, 'player1');
@@ -92,11 +92,11 @@ test('A new captain can invite a teamless player', async ({ page }) => {
     expect(response.status(), 'the invitation is sent, not refused').toBe(302);
     expect(response.headers()['location']).toMatch(new RegExp(`/users/${player2Id}/show\\?_hash=`));
 
-    // Without a worker it stays on its way: the status says so, and "Invite
-    // to Team" is gone meanwhile (player_invitation_notice.spec.ts has the rest).
+    // The worker may be done before the page asks, so "Sending…" is not
+    // waited for (player_invitation_notice.spec.ts has every state). The
+    // notice checks again after 3 and 5 seconds.
     const status = page.locator('turbo-frame#invitation-sending[role="status"]');
-    await expect(status.locator('.alert__title')).toHaveText(`Sending the invitation to player2 for ${teamName}…`);
-    await expect(page.getByRole('button', { name: 'Invite to Team' })).toBeHidden();
+    await expect(status.locator('.alert__title')).toHaveText(`player2 was invited to ${teamName}`, { timeout: 10_000 });
   } finally {
     // Even after a failure: while teamleader1 owns a team, the next run cannot
     // create one. A tab of its own, because Turbo may still be rendering the

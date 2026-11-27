@@ -132,7 +132,11 @@ or can write both.
 ### 7. Run the Messenger worker
 
 Symfony Messenger uses the Doctrine transport by default. A worker must be
-running for async jobs (team-invitation notifications, etc.) to be processed:
+running for async jobs (team-invitation notifications, etc.) to be processed.
+
+The shipped `compose.yml` is the development stack and starts one as its
+`worker` service, with a one-minute time limit so that code changes arrive.
+Outside that stack, run:
 
 ```bash
 docker compose exec php bash -c './bin/console messenger:consume async --time-limit=3600'

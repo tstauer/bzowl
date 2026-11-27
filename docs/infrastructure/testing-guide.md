@@ -190,8 +190,9 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
   `inbox1` gets its messages from `tests/e2e/header_inbox.spec.ts` alone
   (sent by `player2`), and no other spec may log in as it.
 - In `tests/e2e/team_create.spec.ts`, `teamleader1` invites `player2` from a
-  team it deletes again. Each run leaves one queued invitation message; a
-  worker started later moves it to the failed queue, since the team is gone.
+  team it deletes again. The stack's `worker` service makes the invitation,
+  and the test waits for it; deleting the team removes the invitation, while
+  the website's message to `player2` stays.
 - `viewer1` and `viewer2` are for people and mockup scripts looking at the
   pages (`/login/test/viewer1`); no spec may change their data. Both see
   times in Europe/Berlin, while the other personas get a random zone on each load. Their teams
