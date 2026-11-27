@@ -11,8 +11,12 @@ import { Controller } from '@hotwired/stimulus';
  * - The invitations frame carries data-team-invitations="shown" or
  *   "hidden"; its section starts hidden and shows only when the viewer may
  *   see the invitations.
+ * - When the invitations could not load, their own frame cannot say who may
+ *   see them: the actions frame does (data-team-can-view-invitations), and
+ *   only then does the section show its failed line.
  *
- * Runs on turbo:frame-load of either frame (they load independently).
+ * Runs on turbo:frame-load of either frame (they load independently) and on
+ * live-frame:failed of the invitations section.
  */
 export default class extends Controller {
     static targets = ['removeCell', 'invitations'];
@@ -28,11 +32,27 @@ export default class extends Controller {
             this.removeCellTargets.forEach((cell) => {
                 cell.hidden = !canRemove;
             });
+            this.canViewInvitations = viewer.dataset.teamCanViewInvitations === '1';
+            this.showFailedInvitations();
         }
 
         const invitations = frame.querySelector('[data-team-invitations]');
         if (invitations && this.hasInvitationsTarget) {
+            this.invitationsFailed = false;
             this.invitationsTarget.hidden = invitations.dataset.teamInvitations !== 'shown';
+        }
+    }
+
+    failed(event) {
+        if (this.hasInvitationsTarget && event.target === this.invitationsTarget) {
+            this.invitationsFailed = true;
+            this.showFailedInvitations();
+        }
+    }
+
+    showFailedInvitations() {
+        if (this.invitationsFailed && this.canViewInvitations && this.hasInvitationsTarget) {
+            this.invitationsTarget.hidden = false;
         }
     }
 

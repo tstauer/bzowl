@@ -3649,6 +3649,11 @@ class TeamActionsFailedTest(unittest.TestCase):
         self.assertEqual(line.text(), 'Could not load what you can do here. Try again')
         self.assertEqual(line.find('button').attrs.get('type'), 'button')
 
+    def test_try_again_is_named_for_its_part(self):
+        # Two "Try again" on one page differ for screen readers (the user, 2026-11-27).
+        button = self.head().find(cls='page-head__actions').find('button')
+        self.assertEqual(button.attrs.get('aria-label'), 'Try again: what you can do here')
+
     def test_no_button_but_try_again(self):
         labels = [n.text() for n in self.head().find_all() if 'btn' in n.classes]
         self.assertEqual(labels, ['Try again'])
@@ -3690,6 +3695,10 @@ class TeamInvitationsFailedTest(unittest.TestCase):
         line = self.section().find('p', 'failed-line')
         self.assertEqual(line.text(), 'Could not load the invitations. Try again')
         self.assertEqual(line.find('button').attrs.get('type'), 'button')
+
+    def test_try_again_is_named_for_its_part(self):
+        button = self.section().find('p', 'failed-line').find('button')
+        self.assertEqual(button.attrs.get('aria-label'), 'Try again: the invitations')
 
     def test_no_list_no_revoke(self):
         self.assertIsNone(self.section().find('ul', 'invitations'))
@@ -3864,9 +3873,10 @@ class HomeUnreadFailedTest(unittest.TestCase):
 
 class HomeLoadingTest(unittest.TestCase):
     """"Your team" on the home page before it arrives (home-loading): the box
-    with a spinner and "Loading your team…", as "Online now"; eight of nine
-    chose it (the user, 2026-10-29). The viewer's team is not yet marked in
-    "Latest results"."""
+    with a spinner and "Loading…", as "Online now"; eight of nine chose it
+    (the user, 2026-10-29). "Loading…" alone since 2026-11-27: "your team"
+    is untrue for a player without one, and the heading names the part. The
+    viewer's team is not yet marked in "Latest results"."""
 
     def page(self) -> Node:
         return load('home-loading')
@@ -3876,7 +3886,7 @@ class HomeLoadingTest(unittest.TestCase):
 
     def test_the_box_says_it_loads(self):
         line = self.box().find('p', 'loading-line')
-        self.assertEqual(line.text(), 'Loading your team…')
+        self.assertEqual(line.text(), 'Loading…')
         self.assertEqual(line.find('span', 'spinner').attrs.get('aria-hidden'), 'true')
 
     def test_it_holds_the_box(self):
@@ -3918,6 +3928,10 @@ class HomeFailedTest(unittest.TestCase):
         line = self.box().find('p', 'failed-line')
         self.assertEqual(line.text(), 'Could not load your team. Try again')
         self.assertEqual(line.find('button').attrs.get('type'), 'button')
+
+    def test_try_again_is_named_for_its_part(self):
+        button = self.box().find('p', 'failed-line').find('button')
+        self.assertEqual(button.attrs.get('aria-label'), 'Try again: your team')
 
     def test_no_box_no_colour_no_icon(self):
         self.assertEqual(self.box().find_all(cls='alert'), [])

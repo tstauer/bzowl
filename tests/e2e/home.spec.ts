@@ -1,31 +1,10 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 
-// The home page's "Your team" is a lazy Turbo frame (/home/your-team) with its
-// own states (assets/controllers/live_frame_controller.js). captain1 owns
+// The home page's "Your team" is a lazy Turbo frame (/home/your-team); its
+// loading and failure states are checked in lazy_parts.spec.ts. captain1 owns
 // "Captain Team", which the fixtures put into "Latest results" with a late
 // entry (src/Story/DemoDataStory.php).
-const FRAGMENT = '**/home/your-team';
-
-async function failNextFragment(page: Page, how: 'server' | 'network'): Promise<() => void> {
-  let failing = true;
-  await page.route(FRAGMENT, async (route) => {
-    if (!failing) {
-      await route.continue();
-      return;
-    }
-    if (how === 'server') {
-      // A server error page: no <turbo-frame id="home-your-team"> in it.
-      await route.fulfill({ status: 500, contentType: 'text/html', body: '<!doctype html><title>Error</title><p>Server error</p>' });
-    } else {
-      await route.abort('internetdisconnected');
-    }
-  });
-
-  return () => {
-    failing = false;
-  };
-}
 
 // The newest news entry shows in full with its Markdown formatting: the
 // fixture "New season starting soon" is a paragraph and a two-item list.
@@ -53,39 +32,6 @@ test.describe('Home page: Your team', () => {
     await expect(rows.first()).toHaveClass(/is-your-team/);
     await expect(rows.first().locator('.your-team-label')).toHaveText('Your team');
     await expect(page.locator('.home-results tr.is-your-team')).toHaveCount(await rows.count());
-  });
-
-  test('a server error shows the error state, and Try again loads the team', async ({ page }) => {
-    const recover = await failNextFragment(page, 'server');
-    await loginAs(page, 'captain1');
-
-    const frame = page.locator('turbo-frame#home-your-team');
-    // The frame loads lazily, when it comes into view: below the news on most screens.
-    await frame.scrollIntoViewIfNeeded();
-    await expect(frame.locator('.live-state--error')).toContainText('Could not load your team.');
-    // The rest of the page stays: Turbo did not replace it with the error page.
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('.home-results')).toBeVisible();
-
-    recover();
-    await frame.getByRole('button', { name: 'Try again' }).click();
-    await expect(frame.locator('.your-team__name')).toHaveText('Captain Team');
-    await expect(page.locator('.home-results tr.is-your-team').first()).toBeVisible();
-  });
-
-  test('a network failure shows the offline state', async ({ page }) => {
-    const recover = await failNextFragment(page, 'network');
-    await loginAs(page, 'captain1');
-
-    const frame = page.locator('turbo-frame#home-your-team');
-    // The frame loads lazily, when it comes into view: below the news on most screens.
-    await frame.scrollIntoViewIfNeeded();
-    await expect(frame.locator('.live-state--offline')).toContainText('No connection.');
-    await expect(page.locator('.home-results')).toBeVisible();
-
-    recover();
-    await frame.getByRole('button', { name: 'Try again' }).click();
-    await expect(frame.locator('.your-team__name')).toHaveText('Captain Team');
   });
 
   test('visitors get no Your team block', async ({ page }) => {
@@ -130,21 +76,5 @@ test.describe('Home page: Your team on a narrow phone', () => {
     expect(fit.table, 'table wider than its box').toBeLessThanOrEqual(fit.box);
     expect(fit.overflowing, 'cells whose content overflows').toEqual([]);
     expect(fit.split, 'words split across lines').toEqual([]);
-  });
-});
-
-test.describe('Home page without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
-
-  test('Your team points to the team page instead of loading forever', async ({ page }) => {
-    // Without JavaScript the test login cannot check the greeting the same
-    // way, so it follows the redirect directly.
-    await page.goto('/login/test/captain1');
-    await page.goto('/');
-
-    const frame = page.locator('turbo-frame#home-your-team');
-    await expect(frame.locator('.live-state--loading')).toBeHidden();
-    await expect(frame.locator('.live-state--nojs')).toContainText('Your team’s numbers load with JavaScript.');
-    await expect(frame.getByRole('link', { name: 'Open your team’s page' })).toHaveAttribute('href', /\/teams\/\d+\/show$/);
   });
 });

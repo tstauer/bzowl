@@ -95,14 +95,9 @@
     color: var(--color-on-surface-variant);
 }
 
-// The actions frame: its loading note must not push the title around.
+// The actions frame: its line must not push the title around.
 .team-head__actions {
     min-width: 0;
-
-    .live-state {
-        padding: var(--space-2) var(--space-3);
-        font-size: var(--text-sm);
-    }
 }
 
 // ---- Top row: About, and Statistics with Invitations beside it -----------

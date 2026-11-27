@@ -1428,7 +1428,7 @@ buttons in a page head (team, player) depend on who you are, so they load after 
 | Why not as the boxes | The two home page boxes hold content everybody waits for; buttons are tools for a few, and most viewers of a team page are visitors who get none, so a loading line would promise something and vanish. |
 | Players | Spinner and "Loading your options…" 2.6, nothing 3.9, an empty row 2.4; eight picked nothing, the screen reader user the line (to know to wait). "Options" read as vague. |
 | Later | Buttons can appear under a thumb, so "Deactivate" and "Leave" must always ask first (six asked); "Deactivate" does (`team-deactivate`), Daylight's "Leave Team" leads nowhere yet. On phones the captain's "Deactivate" wraps to a second row and keeps the gap meant for the first row, so it looks indented (an admin). |
-| For the app | The team page's actions frame shows "Loading your options…" today; it should show nothing. |
+| For the app | Done (2026-11-27): the actions frame holds no loading line; "Loading…" comes only after "Try again" (see "Lazy parts: only what the page knows"). |
 | Agreed | By the user on 2026-10-29. |
 
 ## Header account: before the check (2026-10-29)
@@ -1501,7 +1501,7 @@ team" on the home page when it could not load (`home-failed`).
 | Players | The line alone 3.0, with the link 4.4, the proposal's "Your team's page has the same numbers" 3.8; five picked the link, four the proposal's sentence with the team's name. All nine wanted the same quiet look as "Online now": a louder one would alarm about your own team, and the named link is difference enough. The line alone is a dead end; the name shows the site still knows you. |
 | Not taken | "Open Treutel-Olson's page" (two; five found "Treutel-Olson: team page" reads like a label): the loaded box ends with the same link, so both say the same. The proposal's sentence with the name (four). A note that "Latest results" marks no row (the colour-blind player; the screen reader user and the referee found none needed). |
 | Later | The screen reader user asked to name the button "Try again to load your team", to tell it from Online now's in the list of buttons; not decided, as for "Online now". A player without a team must get the no-team sentence, never this error (three; that state is still open). |
-| For the app | The frame's error today is an amber box with "Your team's page has the same numbers." and "Try again"; it should be this line, with the team page link only when the team is known. |
+| For the app | Done (2026-11-27) for the line alone: "Could not load your team." with "Try again" in the box (see "Lazy parts: only what the page knows"). The team page link needs the browser to know the team: with the caching. |
 | Agreed | By the user on 2026-10-29. |
 
 ## Page head buttons: when they could not load (2026-10-29)
@@ -1518,7 +1518,7 @@ team page when the head buttons could not load (`team-actions-failed`).
 | Players | Nothing 1.8, the line 4.4; all nine picked the line. All nine found "options" vague ("sounds like settings"). Then, between "what you can do here" and "your actions": 4.2 against 2.9, all nine for the first; six read "your actions" as a history of what you did. On phones "Try again" moves to a second row, which all called a small price. |
 | Not taken | "Could not load your buttons." (four, two more as their second choice): the user took "what you can do here". "Your actions" (2.9). Aligning the line with the team name on phones (two): the loaded buttons start at the left edge too. |
 | Later | Where focus goes after "Try again": the line goes, and while the buttons load the head shows nothing; not decided. The screen reader user asked to name the button "Try again to load what you can do"; not decided, as for the boxes. |
-| For the app | The actions frame's error today is an amber box with "Could not load your options. The page itself is complete."; it should be this line. Edit and Leave keep working at their own addresses, and the server checks rights anyway (an admin). |
+| For the app | Done (2026-11-27): this line in the buttons' place (see "Lazy parts: only what the page knows"). Edit and Leave keep working at their own addresses, and the server checks rights anyway (an admin). |
 | Agreed | By the user on 2026-10-29. |
 
 ## Pending invitations: when they could not load (2026-10-29)
@@ -1531,7 +1531,7 @@ team page when the pending invitations could not load (`team-invitations-failed`
 |---|---|
 | What | The section keeps its heading; in its panel the quiet line of the other failed parts, "Could not load the invitations.", with "Try again". No list, no Revoke, no box, no colour, no icon. Only the button loads again; nothing is announced. |
 | Why without the nine | The same pattern as "Online now", "Your team" and the head buttons; the user had it built directly. The proposal's "The rest of the page still works." went, as for "Online now". There is no other page that lists the invitations, so no link. |
-| For the app | The invitations frame's error today is an amber box with "Could not load the invitations. The rest of the page still works."; it should be this line. |
+| For the app | Done (2026-11-27): this line in the panel, for the viewers the actions frame says may see the invitations (see "Lazy parts: only what the page knows"). |
 | Agreed | By the user on 2026-10-29. |
 
 ## Team edit preview: when it could not load (2026-10-29)
@@ -2225,3 +2225,24 @@ the app: a team description shows no pictures at all, from this website or anoth
 | Checks | `design/_tools/test_pages.py` `TeamEditTest` (the note's words). Red first. |
 | Agreed | By the user on 2026-11-26. |
 
+## Lazy parts: only what the page knows (2026-11-27)
+
+Agreed with the user point by point, while bringing the loading and failed lines of "Your team",
+the page head buttons and the pending invitations into the app: every line says only what the
+page knows. Each doubt went to independent reviewers (accessibility, web platform, UX writing)
+and seven players (a captain, a member on a weak phone connection, a new player, an admin, a
+screen reader user, one with protanomaly, one with deuteranomaly), all given the rule in the
+user's words.
+
+| Point | Decision |
+|---|---|
+| No reason | One line for every failed load: "Could not load your team.", "Could not load what you can do here.", "Could not load the invitations.", with "Try again". No "No connection.": Turbo reports a failed request alike when the server is out of reach, and the browser's own offline flag can be wrong too (WHATWG: "inherently unreliable"). Gone with it: "will load when you are back online" (nothing loads by itself), "Your team's page has the same numbers.", "The page itself is complete.", "The rest of the page still works." The web platform review chose this, the writer and the players (before they had the rule) "no connection" only when the browser reports offline; the user chose the line alone. |
+| Loading | "Loading…" alone: "your team" is untrue for a player without one, "the invitations" assumes some, and the heading names the part. It shows only while Turbo marks the frame busy. The page head shows nothing on its first load (as decided on 2026-10-29) and "Loading…" only after "Try again", where an empty head would read as "no rights" (players 33 of 35, the writer and accessibility: the same). |
+| Nothing came | A request that ends with nothing to show (an empty or non-HTML answer: Turbo fires no event) gets the failed line too, never an endless "Loading…" or an empty box that reads as "no team" or "no invitations" (players 31 of 35; accessibility and web platform: the same). No timeout: after 20 seconds the answer may still come. |
+| Screen readers | No live region on the first load. After "Try again" the focus goes to the part's heading (the team name in the head: the accessibility review and the screen reader user, so focus never lands on Leave), and a failed retry is said once, "Still could not load your team.", in a status line outside the frame (WCAG 4.1.3: the result of a press). A success says nothing: the content after the heading is the answer. Each "Try again" is named for its part, "Try again: your team" (WCAG 2.4.6, 2.5.3). |
+| Invitations | Only the viewers the actions frame says may see them (`data-team-can-view-invitations`) see their failed line; when both failed, the box stays away, as the page then knows nothing. |
+| Without JavaScript | "This part needs JavaScript." (was "Your team's numbers load with JavaScript.", untrue without a team) with the link as before; the head: "Without JavaScript, this page cannot show what you can do here." (was a list of rights the viewer may not have, and "need JavaScript", untrue for actions that work at their own addresses). |
+| Later | "Online now" keeps "Could not load who is online: no connection." in the reference (2026-10-30); to be brought in line with this point when it loads in the browser. After a session ended, "Try again" cannot help; a sign-in line is not decided. A run with NVDA, JAWS and VoiceOver that the retry is said once. |
+| For the app | Done (2026-11-27): `assets/controllers/live_frame_controller.js` (one failed template, the busy guard, focus and the status line), `templates/components/live_part_states.html.twig` and `live_part_loading.html.twig`, `assets/styles/components/_live-parts.scss` (the amber boxes are gone), `team_viewer_controller.js` and `TeamController::actions` for the invitations. Checks: `tests/Application/LazyPartStatesTest.php`, `tests/e2e/lazy_parts.spec.ts` (three engines). |
+| Checks | `design/_tools/test_pages.py` `HomeLoadingTest`, `HomeFailedTest`, `TeamActionsFailedTest`, `TeamInvitationsFailedTest` (the words and the names of "Try again"). Red first. |
+| Agreed | By the user on 2026-11-27. |

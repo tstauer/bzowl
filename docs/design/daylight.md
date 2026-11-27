@@ -420,10 +420,20 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 - Only the parts that differ per viewer load on their own, in a lazy Turbo frame; the
   rest of the page is the same HTML for everybody.
-- States, from `assets/controllers/live_frame_controller.js`: "Loading your team…"; a
-  failed answer says "Could not load your team." with "Try again"; no network says "No
-  connection." with "Try again"; without JavaScript a note links to the team page. Error
-  and offline are amber notices; the rest of the page keeps working.
+- A part says only what the page knows (the user, 2026-11-27). No reason in a failed
+  line: the page cannot tell no connection from a server out of reach, and nothing
+  loads by itself later.
+- States, from `assets/controllers/live_frame_controller.js`: "Loading…" only while
+  the request runs (Turbo's `busy`); every failed load, an empty answer included, says
+  "Could not load your team." (the part's own words) with "Try again". Quiet grey
+  lines: no box, colour, or icon. The page head's buttons show nothing while they
+  load, and "Loading…" only after "Try again".
+- Screen readers: no live region on the first load. After "Try again" the focus goes
+  to the part's heading, and a failed retry is said once in a status line outside
+  the frame ("Still could not load your team."); a success says nothing. Each "Try
+  again" is named for its part ("Try again: your team").
+- Without JavaScript a note says what is missing ("This part needs JavaScript.") and,
+  on the home page, links to the team page.
 - The viewer's team in Latest results is marked in the browser after the frame loaded
   (`assets/controllers/your_team_controller.js`): a tangerine "Your team" label and a
   tangerine bar at the row's start ("you / here / act").

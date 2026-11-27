@@ -318,33 +318,6 @@
     color: var(--color-on-surface-variant);
 }
 
-// Loading, error, offline, and no JavaScript: one quiet box each.
-.live-state {
-    margin: 0;
-    padding: var(--space-4) var(--space-5);
-    color: var(--color-on-surface);
-    background-color: var(--card-bg, var(--color-surface));
-    border: 1px solid var(--card-border-color, var(--color-border));
-    border-radius: var(--radius-lg);
-
-    p {
-        margin: 0 0 var(--space-3);
-    }
-
-    p:last-child {
-        margin-block-end: 0;
-    }
-}
-
-.live-state--loading {
-    color: var(--color-on-surface-variant);
-}
-
-.live-state--error,
-.live-state--offline {
-    border-inline-start-width: 4px;
-}
-
 // The viewer's team in "Latest results", marked by your_team_controller.js.
 .your-team-label {
     display: inline-block;

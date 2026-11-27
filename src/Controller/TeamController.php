@@ -156,6 +156,8 @@ final class TeamController extends AbstractController
             // Only the captain is never removable: a team of one has no Remove column.
             'canRemoveMembers' => $teamEntity->members->count() > 1
                 && $this->isGranted(PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value, $teamEntity),
+            // The invitations' own frame cannot say it when it fails to load.
+            'canViewInvitations' => $this->isGranted(PermissionEnum::TEAM_INVITATION_VIEW->value, $teamEntity),
         ]);
 
         // Per viewer: never stored by a shared cache.

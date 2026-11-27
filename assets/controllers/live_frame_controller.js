@@ -1,48 +1,77 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * A lazy Turbo frame with honest states: loading, could not load (with
- * "Try again"), and no connection. Wraps the <turbo-frame> and two
- * <template>s (error, offline); the rest of the page keeps working whatever
- * the frame does. Used by "Your team" on the home page.
+ * A part that loads after the page in a lazy Turbo frame, saying only what
+ * the page knows (docs/design/daylight.md "Lazy parts"). Wraps the
+ * <turbo-frame>, the <template>s of the failed line and of "Loading…", and a
+ * hidden status line (templates/components/live_part_states.html.twig).
  *
- * - The loading note is hidden in the HTML and shown here, so a browser
- *   without JavaScript only sees the <noscript> note.
- * - A response without the matching frame (a server error page, the login
- *   page after the session ended) fires turbo:frame-missing. Turbo would then
- *   replace the whole page with it; preventDefault keeps the page and shows
- *   the error state instead.
- * - A network failure fires turbo:fetch-request-error: the offline state.
- * - "Try again" loads the frame again, eagerly: it is in view already.
+ * - "Loading…" shows only while Turbo marks the frame busy (CSS), so it never
+ *   stays when nothing loads any more. A part without a loading line in its
+ *   HTML (the team head) shows nothing on its first load.
+ * - Every failure gets the same line, without a reason: a response without
+ *   the matching frame (a server error page, the login page after the
+ *   session ended: turbo:frame-missing, whose page Turbo would otherwise put
+ *   in place of the whole page), a request that did not get through
+ *   (turbo:fetch-request-error: offline, or a server out of reach; the page
+ *   cannot tell which), and a request that ended with nothing to show (an
+ *   empty or non-HTML answer: Turbo fires no event, only busy ends).
+ * - "Try again" loads the frame again, eagerly: it is in view already. The
+ *   focus goes to the part's heading, where "Loading…" follows. A failed
+ *   retry is said once in the status line; a success says nothing.
  */
 export default class extends Controller {
-    static targets = ['frame', 'loading', 'error', 'offline'];
+    static targets = ['frame', 'error', 'loading', 'status'];
+    static values = { focus: String, retryFailed: String };
 
     connect() {
-        // Kept for "Try again": the note itself goes once the frame loads.
-        this.loadingText = this.hasLoadingTarget ? this.loadingTarget.textContent.trim() : '';
-        this.loadingTargets.forEach((element) => {
-            element.hidden = false;
-        });
+        this.settled = false;
+        this.retried = false;
 
+        this.onLoad = (event) => this.ownFrame(event) && this.settle();
         this.onMissing = (event) => {
+            if (!this.ownFrame(event)) {
+                return;
+            }
             event.preventDefault();
-            this.show(this.errorTarget);
+            this.fail();
         };
-        this.onRequestError = () => this.show(this.offlineTarget);
+        this.onRequestError = (event) => this.ownFrame(event) && this.fail();
 
-        this.frameTarget.addEventListener('turbo:frame-missing', this.onMissing);
-        this.frameTarget.addEventListener('turbo:fetch-request-error', this.onRequestError);
+        const frame = this.frameTarget;
+        frame.addEventListener('turbo:frame-load', this.onLoad);
+        frame.addEventListener('turbo:frame-missing', this.onMissing);
+        frame.addEventListener('turbo:fetch-request-error', this.onRequestError);
+
+        // Turbo sets busy for each request and removes it after the events
+        // that decide its end; busy gone without one of them: nothing came.
+        this.observer = new MutationObserver(() => {
+            if (frame.hasAttribute('busy')) {
+                this.settled = false;
+            } else if (!this.settled) {
+                this.fail();
+            }
+        });
+        this.observer.observe(frame, { attributes: true, attributeFilter: ['busy'] });
     }
 
     disconnect() {
+        this.observer.disconnect();
+        this.frameTarget.removeEventListener('turbo:frame-load', this.onLoad);
         this.frameTarget.removeEventListener('turbo:frame-missing', this.onMissing);
         this.frameTarget.removeEventListener('turbo:fetch-request-error', this.onRequestError);
+        clearTimeout(this.saying);
     }
 
     retry() {
         const frame = this.frameTarget;
-        this.showLoading();
+        this.retried = true;
+        this.say('');
+
+        frame.replaceChildren(this.loadingTarget.content.cloneNode(true));
+
+        // The pressed button is gone; the heading keeps the reader's place.
+        document.querySelector(this.focusValue)?.focus();
 
         // A frame that failed on the network never counted as loaded, so a
         // lazy frame would wait for the viewport again; eager loads it now.
@@ -54,16 +83,35 @@ export default class extends Controller {
         }
     }
 
-    showLoading() {
-        const note = document.createElement('p');
-        note.className = 'live-state live-state--loading';
-        note.textContent = this.loadingText;
-        this.frameTarget.replaceChildren(note);
+    ownFrame(event) {
+        return event.target === this.frameTarget;
     }
 
-    show(template) {
-        this.frameTarget.replaceChildren(template.content.cloneNode(true));
+    settle() {
+        this.settled = true;
+        this.say('');
+    }
+
+    fail() {
+        this.settled = true;
+        this.frameTarget.replaceChildren(this.errorTarget.content.cloneNode(true));
         this.frameTarget.removeAttribute('busy');
         this.frameTarget.removeAttribute('aria-busy');
+        if (this.retried) {
+            this.say(this.retryFailedValue);
+        }
+        this.dispatch('failed');
+    }
+
+    // Emptied first and written a moment later: some screen readers skip a
+    // status whose text has not changed.
+    say(text) {
+        clearTimeout(this.saying);
+        this.statusTarget.textContent = '';
+        if (text) {
+            this.saying = setTimeout(() => {
+                this.statusTarget.textContent = text;
+            }, 100);
+        }
     }
 }

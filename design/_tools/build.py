@@ -732,13 +732,15 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
     With `deactivated`, the player is still on a team that was deactivated.
     With `no_news`, the league has no news yet: the heading and the link stay,
     the strip says it is empty (the user, 2026-10-27). With `loading`, "Your
-    team" before it arrives: a spinner and "Loading your team…", as "Online
-    now", and no team marked in "Latest results" yet (2026-10-29). With
+    team" before it arrives: a spinner and "Loading…" (the heading names the
+    part; "your team" is untrue without one, 2026-11-27), as "Online now",
+    and no team marked in "Latest results" yet (2026-10-29). With
     `remembered`, the header before the check: the name the browser kept from
     the last visit at once, the unread count only after the check
     (2026-10-29). With `failed`, "Your team" could not load: the quiet line
     of "Online now" with "Try again", then the loaded box's own link; without
-    a known team the line alone (2026-10-29). With `unread_failed`, the
+    a known team the line alone (2026-10-29). Each "Try again" is named for
+    its part, "Try again: your team" (2026-11-27). With `unread_failed`, the
     unread count could not load: a grey "?" on the inbox (2026-10-29). With
     `account_open`, the account menu behind the avatar is open (2026-11-06)."""
     news = [] if no_news else keep_fresh(d.NEWS, d.NOW_ISO, d.NEWS_FRESH_DAYS)
@@ -753,10 +755,10 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
     mine = None if deactivated or loading or failed else d.YOUR_TEAM['team']
     if failed:
         your_team = ('<div class="your-team"><p class="failed-line">Could not load your team. '
-                     f'<button class="btn btn--secondary btn--small" type="button">Try again</button></p>{your_team_more()}</div>')
+                     f'<button class="btn btn--secondary btn--small" type="button" aria-label="Try again: your team">Try again</button></p>{your_team_more()}</div>')
     elif loading:
         your_team = ('<div class="your-team"><p class="loading-line"><span class="spinner" aria-hidden="true"></span>'
-                     'Loading your team…</p></div>')
+                     'Loading…</p></div>')
     else:
         your_team = your_team_block(deactivated=deactivated)
     groups = ''.join(match_list_group(*m, mine=mine) for m in d.MATCH_LIST[:4])
@@ -1482,7 +1484,7 @@ def invitations_block(revoke: bool = False, invitations: list | None = None, tea
     if failed:
         return '''<section aria-labelledby="team-invitations-title">
     <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
-    <div class="team-panel"><p class="failed-line">Could not load the invitations. <button class="btn btn--secondary btn--small" type="button">Try again</button></p></div>
+    <div class="team-panel"><p class="failed-line">Could not load the invitations. <button class="btn btn--secondary btn--small" type="button" aria-label="Try again: the invitations">Try again</button></p></div>
   </section>'''
     if not invitations:
         way = (' To invite a player, open their page under <a href="players.html">Players</a>'
@@ -1616,7 +1618,7 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
                + '</div>') if v['actions'] else ''
     if actions_failed:
         actions = ('<div class="page-head__actions"><p class="failed-line">Could not load what you can do here. '
-                   '<button class="btn btn--secondary btn--small" type="button">Try again</button></p></div>')
+                   '<button class="btn btn--secondary btn--small" type="button" aria-label="Try again: what you can do here">Try again</button></p></div>')
     ranked = sum(1 for x in teams() if x[4])
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(y["team"])}</span></li></ol></nav>

@@ -1,0 +1,24 @@
+// The parts that load after the page (assets/controllers/live_frame_controller.js,
+// templates/components/live_part_*.html.twig): quiet lines, no box, colour or
+// icon, as the rest of the page keeps its own look (docs/design/daylight.md
+// "Lazy parts").
+.loading-line,
+.failed-line,
+.nojs-line {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+}
+
+// A gap, not a margin: where "Try again" wraps, it starts at the edge.
+.failed-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+// "Loading…" only while Turbo marks the frame busy: a request that ends
+// with nothing to show leaves no line that claims it still loads.
+turbo-frame:not([busy]) > .live-loading {
+    display: none;
+}

@@ -14,23 +14,7 @@
     teamPage  App\Dto\TeamPageViewData
 #}
 
-{% macro live_states(errorTitle, errorText, offlineText) %}
-    <template data-live-frame-target="error">
-        <div class="live-state live-state--error" role="status">
-            <p><strong>{{ errorTitle }}</strong> {{ errorText }}</p>
-            <button class="btn btn--secondary btn--small" type="button" data-action="live-frame#retry">{{ 'home.action.retry'|trans }}</button>
-        </div>
-    </template>
-    <template data-live-frame-target="offline">
-        <div class="live-state live-state--offline" role="status">
-            <p><strong>{{ 'home.state.offline_title'|trans }}</strong> {{ offlineText }}</p>
-            <button class="btn btn--secondary btn--small" type="button" data-action="live-frame#retry">{{ 'home.action.retry'|trans }}</button>
-        </div>
-    </template>
-{% endmacro %}
-
 {% block content %}
-    {% import _self as page %}
     {% import 'components/team_match.html.twig' as team_match %}
     {% import 'components/match_sort.html.twig' as match_sort %}
     {% set form = teamPage.form %}
@@ -42,7 +26,7 @@
     <div class="team-page"
          data-controller="team-viewer"
          data-team-viewer-you-value="{{ 'team.label.you'|trans }}"
-         data-action="turbo:frame-load->team-viewer#apply">
+         data-action="turbo:frame-load->team-viewer#apply live-frame:failed->team-viewer#failed">
 
         <header class="team-head{{ app.user ? ' has-page-actions' }}">
             <div class="team-head__id">
@@ -54,7 +38,7 @@
                     <span class="team-avatar team-avatar--large" aria-hidden="true">{{ team.name|team_initials }}</span>
                 {% endif %}
                 <div>
-                    <h1 class="team-head__title">{{ team.name }}</h1>
+                    <h1 class="team-head__title" tabindex="-1">{{ team.name }}</h1>
                     <p class="team-head__meta">
                         {{ include('components/rating.html.twig', {score: form.rating}) }}
                         <span>· {{ 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
@@ -63,13 +47,19 @@
                 </div>
             </div>
             {% if app.user %}
-                <div class="team-head__actions live-frame" data-controller="live-frame">
+                {# Nothing while the buttons load: most viewers get none
+                   (docs/design/daylight.md "Lazy parts"). #}
+                <div class="team-head__actions live-frame" data-controller="live-frame"
+                     data-live-frame-focus-value="h1.team-head__title"
+                     data-live-frame-retry-failed-value="{{ 'team.state.actions_retry_failed'|trans }}">
                     <turbo-frame id="{{ actionsFrameId }}" src="{{ path('app_team_actions', {id: team.id}) }}" loading="lazy" target="_top"
-                                 aria-live="polite" data-live-frame-target="frame">
-                        <p class="live-state live-state--loading" data-live-frame-target="loading" hidden>{{ 'team.state.actions_loading'|trans }}</p>
-                        <noscript><p class="live-state live-state--nojs">{{ 'team.state.no_js'|trans }}</p></noscript>
+                                 data-live-frame-target="frame">
+                        <noscript><p class="nojs-line">{{ 'team.state.no_js'|trans }}</p></noscript>
                     </turbo-frame>
-                    {{ page.live_states('team.state.actions_error_title'|trans, 'team.state.actions_error_text'|trans, 'team.state.actions_offline'|trans) }}
+                    {{ include('components/live_part_states.html.twig', {
+                        failed: 'team.state.actions_failed'|trans,
+                        retryWhat: 'team.action.retry_actions'|trans,
+                    }) }}
                 </div>
             {% endif %}
         </header>
@@ -151,14 +141,19 @@
                     {# Hidden until the frame says the viewer may see the invitations;
                        eager, because a lazy frame in a hidden box would never load. #}
                     <section class="card live-frame" id="team-invitations-section" aria-labelledby="team-invitations-title" hidden
-                             data-controller="live-frame" data-team-viewer-target="invitations">
-                        <div class="card__header"><h2 class="card__title" id="team-invitations-title">{{ 'team.title.pending_invitations'|trans }}</h2></div>
+                             data-controller="live-frame" data-team-viewer-target="invitations"
+                             data-live-frame-focus-value="#team-invitations-title"
+                             data-live-frame-retry-failed-value="{{ 'team.state.invitations_retry_failed'|trans }}">
+                        <div class="card__header"><h2 class="card__title" id="team-invitations-title" tabindex="-1">{{ 'team.title.pending_invitations'|trans }}</h2></div>
                         <div class="card__body">
                             <turbo-frame id="{{ invitationsFrameId }}" src="{{ path('app_team_invitations', {id: team.id}) }}" target="_top"
-                                         aria-live="polite" data-live-frame-target="frame">
-                                <p class="live-state live-state--loading" data-live-frame-target="loading" hidden>{{ 'team.state.invitations_loading'|trans }}</p>
+                                         data-live-frame-target="frame">
+                                {{ include('components/live_part_loading.html.twig') }}
                             </turbo-frame>
-                            {{ page.live_states('team.state.invitations_error_title'|trans, 'team.state.invitations_error_text'|trans, 'team.state.invitations_offline'|trans) }}
+                            {{ include('components/live_part_states.html.twig', {
+                                failed: 'team.state.invitations_failed'|trans,
+                                retryWhat: 'team.action.retry_invitations'|trans,
+                            }) }}
                         </div>
                     </section>
                 {% endif %}

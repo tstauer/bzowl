@@ -179,14 +179,14 @@ final class HomePageTest extends WebTestCase
         self::assertSame('/home/your-team', $frame->attr('src'));
         self::assertSame('lazy', $frame->attr('loading'));
         self::assertSame('_top', $frame->attr('target'));
-        // The loading note waits for JavaScript; without it the <noscript> note shows.
-        self::assertSame('', $frame->filter('.live-state--loading')->attr('hidden'));
+        // "Loading…" shows only while the frame loads; without JavaScript the <noscript> note shows.
+        self::assertCount(1, $frame->filter('.live-loading .loading-line'));
         self::assertCount(1, $frame->filter('noscript'));
 
+        // The states themselves: LazyPartStatesTest.
         $section = $crawler->filter('.home-your-team');
         self::assertStringContainsString('live-frame', (string) $section->attr('data-controller'));
         self::assertCount(1, $section->filter('template[data-live-frame-target="error"]'));
-        self::assertCount(1, $section->filter('template[data-live-frame-target="offline"]'));
         self::assertCount(1, $crawler->filter('.home-cols--two[data-controller="your-team"]'));
     }
 

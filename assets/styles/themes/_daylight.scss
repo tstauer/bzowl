@@ -448,8 +448,7 @@
     // viewer's rows in "Latest results" get the tangerine label and bar
     // ("you / here / act"). Ink on tangerine is 7.4:1.
 
-    .your-team,
-    .live-state {
+    .your-team {
         padding: var(--space-4);
         background: #ffffff;
         border-color: #dde1ee;
@@ -458,12 +457,6 @@
         @include bp.md {
             padding: var(--space-5);
         }
-    }
-
-    .live-state--error,
-    .live-state--offline {
-        background: #fff1d6;
-        border-color: #8a5a00;
     }
 
     .your-team__name {

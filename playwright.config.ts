@@ -31,7 +31,7 @@ export default defineConfig({
         // fine pointer (2) plus hover (4).
         launchOptions: { firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 } },
       },
-      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts', 'table_wrapper.spec.ts', 'table_scroll_region.spec.ts', 'min_width.spec.ts', 'busy_button.spec.ts'],
+      testMatch: ['match_list.spec.ts', 'match_show.spec.ts', 'theme_contrast.spec.ts', 'rating_line.spec.ts', 'table_wrapper.spec.ts', 'table_scroll_region.spec.ts', 'min_width.spec.ts', 'busy_button.spec.ts', 'lazy_parts.spec.ts'],
     },
     // Safari does not make scroll boxes keyboard-focusable on its own (WebKit
     // bug 277290), which is why wide tables get a tab stop of their own; the
@@ -39,11 +39,13 @@ export default defineConfig({
     // list: Safari does not focus a link on click, and it put in an earlier
     // list while the last one loaded, which the other browsers rarely do.
     // The busy button runs in all three: whether a pressed button keeps the
-    // focus while Turbo briefly disables it differs between engines.
+    // focus while Turbo briefly disables it differs between engines. So do
+    // the parts that load after the page: Firefox and Safari reject a fetch
+    // differently, and the button's name and the focus are each engine's own.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts', 'busy_button.spec.ts'],
+      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts', 'busy_button.spec.ts', 'lazy_parts.spec.ts'],
     },
   ],
 });

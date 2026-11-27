@@ -27,18 +27,20 @@
         {% if app.user %}
             {# Per viewer, so it loads on its own (HomeController::yourTeam) and the
                page stays the same for everybody. live_frame_controller.js shows
-               the loading, error, and offline states; without JavaScript the
-               <noscript> note points to the team page. #}
+               the failed line and "Try again"; without JavaScript the <noscript>
+               note points to the team page. #}
             <section class="home-your-team live-frame" aria-labelledby="home-your-team-title"
-                     data-controller="live-frame">
+                     data-controller="live-frame"
+                     data-live-frame-focus-value="#home-your-team-title"
+                     data-live-frame-retry-failed-value="{{ 'home.state.retry_failed'|trans }}">
                 <header class="section-head">
-                    <h2 class="section-head__title" id="home-your-team-title">{{ 'home.title.your_team'|trans }}</h2>
+                    <h2 class="section-head__title" id="home-your-team-title" tabindex="-1">{{ 'home.title.your_team'|trans }}</h2>
                 </header>
                 <turbo-frame id="home-your-team" src="{{ path('app_home_your_team') }}" loading="lazy" target="_top"
-                             aria-live="polite" data-live-frame-target="frame">
-                    <p class="live-state live-state--loading" data-live-frame-target="loading" hidden>{{ 'home.state.loading'|trans }}</p>
+                             data-live-frame-target="frame">
+                    {{ include('components/live_part_loading.html.twig', {box: 'your-team'}) }}
                     <noscript>
-                        <p class="live-state live-state--nojs">
+                        <p class="nojs-line">
                             {{ 'home.state.no_js'|trans }}
                             {% if app.user.team and app.user.team.isDeactivated %}
                                 {# Its page answers "not found"; leaving is the way out. #}
@@ -51,18 +53,11 @@
                         </p>
                     </noscript>
                 </turbo-frame>
-                <template data-live-frame-target="error">
-                    <div class="live-state live-state--error" role="status">
-                        <p><strong>{{ 'home.state.error_title'|trans }}</strong> {{ 'home.state.error_text'|trans }}</p>
-                        <button class="btn btn--secondary" type="button" data-action="live-frame#retry">{{ 'home.action.retry'|trans }}</button>
-                    </div>
-                </template>
-                <template data-live-frame-target="offline">
-                    <div class="live-state live-state--offline" role="status">
-                        <p><strong>{{ 'home.state.offline_title'|trans }}</strong> {{ 'home.state.offline_text'|trans }}</p>
-                        <button class="btn btn--secondary" type="button" data-action="live-frame#retry">{{ 'home.action.retry'|trans }}</button>
-                    </div>
-                </template>
+                {{ include('components/live_part_states.html.twig', {
+                    failed: 'home.state.failed'|trans,
+                    retryWhat: 'home.action.retry_what'|trans,
+                    box: 'your-team',
+                }) }}
             </section>
         {% endif %}
 
