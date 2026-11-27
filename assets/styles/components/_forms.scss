@@ -30,6 +30,9 @@ fieldset.form-group {
 .form-select {
     display: block;
     width: 100%;
+    // A field fits its column, not its content: a date field in a grid
+    // column would otherwise keep its own width and run out of its card.
+    min-width: 0;
     padding: var(--space-3) var(--space-4);
     font-size: var(--text-base);
     line-height: var(--leading-normal);

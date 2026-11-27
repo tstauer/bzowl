@@ -58,6 +58,54 @@
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+// Verdana scaled to the room the web font takes, for when it is blocked or
+// still loading: pages keep their height and nothing runs over. local() loads
+// no file. Values from design/_tools/fallback_metrics.mjs; measure again when
+// the font changes (design/daylight/README.md "Web fonts blocked").
+@font-face {
+    font-family: "Atkinson Hyperlegible Next Fallback";
+    font-style: normal;
+    font-weight: 200 549;
+    src: local("Verdana");
+    size-adjust: 86.8%;
+    ascent-override: 112.9%;
+    descent-override: 36.9%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next Fallback";
+    font-style: normal;
+    font-weight: 550 800;
+    src: local("Verdana Bold"), local("Verdana-Bold");
+    size-adjust: 83.8%;
+    ascent-override: 116.9%;
+    descent-override: 38.2%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next Fallback";
+    font-style: italic;
+    font-weight: 200 549;
+    src: local("Verdana Italic"), local("Verdana-Italic");
+    size-adjust: 86.8%;
+    ascent-override: 112.9%;
+    descent-override: 36.9%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next Fallback";
+    font-style: italic;
+    font-weight: 550 800;
+    src: local("Verdana Bold Italic"), local("Verdana-BoldItalic");
+    size-adjust: 83.8%;
+    ascent-override: 116.9%;
+    descent-override: 38.2%;
+    line-gap-override: 0%;
+}
+
 :root[data-theme="daylight"] {
     // Design intent: "plain talk in daylight" — friendly, colourful and
     // accessibility-first. Two complementary colours with a fixed meaning:
@@ -102,7 +150,8 @@
 
     // Typography: "legibility before style" — at least 17px text (18px from
     // md), 1.6 line height; small print never drops below 14px.
-    --font-family: "Atkinson Hyperlegible Next", Verdana, system-ui, sans-serif;
+    // Plain Verdana stays behind the scaled one where local() is refused.
+    --font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", Verdana, system-ui, sans-serif;
     --heading-color: #171a2b;
     --text-xs: 0.875rem;
     --text-sm: 0.9375rem;
