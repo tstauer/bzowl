@@ -185,16 +185,40 @@
 
 // ---- Roster ----------------------------------------------------------------
 
+// On phones the roster's card keeps no padding of its own: the cells'
+// padding is the inset, as in the reference, and the roster fits at 320 px
+// with every rating in view (design/daylight/README.md "Roster: 17 members
+// and a long callsign"; five reviewers, 2026-11-27). The card is the query
+// container (components/_cards.scss).
+// The card is then the one frame: the table's own border and its gaps would
+// sit inside the card as a second one.
+@container (width < 36rem) {
+    .team-roster > .card__body {
+        padding: 0;
+    }
+
+    .team-roster .table-wrapper {
+        margin-block-end: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
 .roster {
     width: 100%;
 
     // The name is a header cell, and header cells keep to one line
     // (components/_tables.scss). A long callsign has to wrap, or the roster
-    // gets wider than a phone.
+    // gets wider than a phone: at its own seams first (the callsign filter),
+    // within a word only where a piece does not fit.
     .roster__player {
         font-weight: var(--font-normal);
         text-align: start;
         white-space: normal;
+    }
+
+    .player-cell__name {
         overflow-wrap: anywhere;
     }
 

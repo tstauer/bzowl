@@ -161,7 +161,7 @@
         </div>
 
         {% if team.members is not empty %}
-            <section class="card mt-6" aria-labelledby="team-roster-title">
+            <section class="card mt-6 team-roster" aria-labelledby="team-roster-title">
                 <div class="card__header"><h2 class="card__title" id="team-roster-title">{{ 'team.title.roster'|trans({count: team.memberCount}) }}</h2></div>
                 <div class="card__body">
                     <div class="table-wrapper" data-controller="scroll-region">
@@ -184,7 +184,8 @@
                                             <span class="player-cell">
                                                 {{ include('components/avatar.html.twig', {user: member}) }}
                                                 <span>
-                                                    <a href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username }}</a>
+                                                    {# Breaks at the callsign's own seams first (CallsignExtension). #}
+                                                    <a class="player-cell__name" href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username|callsign }}</a>
                                                     {% if member.isOwner %}<span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>{% endif %}
                                                 </span>
                                             </span>
