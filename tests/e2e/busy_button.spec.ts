@@ -186,7 +186,7 @@ test('With no answer after 30 seconds the button is free again and an alert says
   expect(posts()).toBe(1);
 });
 
-test('Without a connection the button is free at once and the alert keeps what was typed', async ({ page }) => {
+test('When the request fails the button is free at once and the alert keeps what was typed', async ({ page }) => {
   await openMessageForm(page);
   await page.route('**/messages/create', async (route) => {
     if (route.request().method() === 'POST') {
@@ -200,10 +200,14 @@ test('Without a connection the button is free at once and the alert keeps what w
   await send.focus();
   await page.keyboard.press('Enter');
 
+  // The page cannot tell no connection from a website out of reach, and the
+  // form may have arrived before the connection broke: it says only that no
+  // answer came (docs/design/daylight.md "Lazy parts", the user, 2026-11-27).
   await expect(alertLine(page)).toHaveText(
-    'No connection, so this may not have gone through. Try again once you are back online. '
+    'No answer from the website. It may still have worked, so check before you try again. '
     + 'Everything you entered is still here.',
   );
+  await expect(alertLine(page)).not.toContainText(/connection|online/i);
   await expect(send).not.toHaveAttribute('aria-disabled');
   await expect(send).toBeFocused();
   await expect(page.locator('#message_edit_subject')).toHaveValue('E2E busy button, never sent');
@@ -277,7 +281,7 @@ for (const width of [320, 1280]) {
     await page.getByRole('button', { name: 'Invite to Team' }).click();
 
     const line = alertLine(page);
-    await expect(line).toContainText('No connection');
+    await expect(line).toContainText('No answer from the website.');
     const box = (await line.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);

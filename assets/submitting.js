@@ -185,11 +185,14 @@ document.addEventListener('turbo:submit-end', ({ detail }) => {
         return;
     }
     release(target);
-    // No connection, or it broke: the form may or may not have reached the
-    // website. Without an error the submission was cancelled or refused by
-    // Turbo itself; nothing changed on screen, so nothing is said.
+    // The request failed: no connection, a website out of reach, or a
+    // connection that broke after the form arrived. The page cannot tell
+    // which, so it says only that no answer came, as after 30 seconds
+    // (Daylight, "Lazy parts: only what the page knows"). Without an error
+    // the submission was cancelled or refused by Turbo itself; nothing changed
+    // on screen, so nothing is said.
     if (detail.error && target instanceof HTMLButtonElement) {
-        showFailure(target, 'offline');
+        showFailure(target, 'noAnswer');
     }
 });
 

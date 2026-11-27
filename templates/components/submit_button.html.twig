@@ -2,8 +2,8 @@
     A form's submit button with the word it says while the form is on its way,
     and the two lines under it (Daylight, "A button while its form is on its way").
     assets/submitting.js locks the button at the press, shows the busy word after
-    half a second, and writes into the lines after 8 and 30 seconds or without a
-    connection.
+    half a second, and writes into the lines after 8 and 30 seconds or when the
+    request fails.
 
     Both texts share one cell, so the button keeps the width of the longer. The
     busy word is hidden from screen readers: the button keeps its name, and the
@@ -28,7 +28,6 @@
 <div class="send-lines"
      data-waiting="{{ 'common.submit.still_waiting'|trans }}"
      data-no-answer="{{ 'common.submit.no_answer'|trans }}"
-     data-offline="{{ 'common.submit.offline'|trans }}"
      {%- if fields|default(false) %} data-kept="{{ 'common.submit.kept'|trans }}"{% endif %}>
     <p class="send-line" role="status"></p>
     <p class="send-line send-line--failed" role="alert"></p>

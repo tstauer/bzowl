@@ -50,7 +50,6 @@
     "common.submit.still_waiting": "Still waiting for the website’s answer…",
     "common.submit.no_answer": "No answer from the website. It may still have worked, so check before you try again.",
     "common.state.loading": "Loading…",
-    "common.submit.offline": "No connection, so this may not have gone through. Try again once you are back online.",
     "common.submit.kept": "Everything you entered is still here.",
     "match.title.information": "Match Information",
     "common.label.date_time": "Date & Time:",

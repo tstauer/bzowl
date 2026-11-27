@@ -76,11 +76,11 @@ def icon(name: str, cls: str = 'icon') -> str:
 # only when motion is allowed. Both texts share one cell, so the button keeps the
 # width of the longer one. The name stays the label; a status line says the word
 # once. After eight seconds a quiet line says the website is still being waited
-# for; with no answer after thirty, or without a connection, the button is free
-# again and an alert says so.
+# for; with no answer after thirty, or when the request fails, the button is
+# free again and an alert says that no answer came: the page cannot tell no
+# connection from a website out of reach (2026-11-27).
 SEND_WAITING = 'Still waiting for the website’s answer…'
 SEND_NO_ANSWER = 'No answer from the website. It may still have worked, so check before you try again.'
-SEND_OFFLINE = 'No connection, so this may not have gone through. Try again once you are back online.'
 SEND_KEPT = 'Everything you entered is still here.'
 
 
@@ -104,7 +104,7 @@ def send_lines(busy: str, state: str | None = None, *, fields: bool = True) -> s
     elif state == 'waiting':
         status = f'<span class="send-line__text">{SEND_WAITING}</span>'
     elif state in ('no-answer', 'offline'):
-        text = SEND_NO_ANSWER if state == 'no-answer' else SEND_OFFLINE
+        text = SEND_NO_ANSWER
         if fields:
             text += f' {SEND_KEPT}'
         alert = f'<span class="send-line__text">{icon("triangle-alert", "send-line__icon")}<span>{text}</span></span>'
@@ -3587,7 +3587,7 @@ PAGE_TITLES = {
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
     'matches-match-deleted-unrated': 'Matches right after an admin deleted an unrated match',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'match-create-refused': 'Enter a match: the form had expired', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
-    'message': 'Single message', 'message-invitation': 'The private message of a new invitation: its link opens the team page here', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)', 'message-compose-sending': 'New message: half a second after Send', 'message-compose-offline': 'New message: sent without a connection, the text kept', 'message-compose-refused': 'New message: the form had expired',
+    'message': 'Single message', 'message-invitation': 'The private message of a new invitation: its link opens the team page here', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)', 'message-compose-sending': 'New message: half a second after Send', 'message-compose-offline': 'New message: sent without a connection, the same line as without an answer, the text kept', 'message-compose-refused': 'New message: the form had expired',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',

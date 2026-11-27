@@ -2155,7 +2155,7 @@ while its form is on its way".
 | Width | Label and busy word share one cell, so the button has the width of the longer and never jumps; "Send" is as wide as "Sending…" at rest (players 4.8 of 5, two of eight noticed). With reduced motion the button is narrower, as the spinner takes no room. |
 | Screen readers | The name stays the label; the label is hidden with opacity, not visibility, so it keeps the name. A polite status line says the busy word once, with the visible word (the user, 2026-11-14; designer, frontend reviewer and the NVDA player). Not taken: the name changing with the word (Symfony reviewer), as some screen readers re-read a focused button or say nothing. |
 | Long wait | After 8 seconds a muted line, `role="status"`: "Still waiting for the website’s answer…" (players 4.4 of 5). |
-| Failure | No answer after 30 seconds, or no connection: the button is free again, and an alert line (`role="alert"`, the user, 2026-11-14: a player who waited should hear it at once) with the amber warning symbol, as the other offline notices. Texts agreed by the user on 2026-11-14: "No answer from the website. It may still have worked, so check before you try again." and "No connection, so this may not have gone through. Try again once you are back online."; "Everything you entered is still here." only on forms with fields. Not "send it again" (wrong on Deactivate and Save), not "Not sent" (a connection can break after the website got the form), not "reload the page" (it shows an error page after a delete). |
+| Failure | No answer after 30 seconds, or no connection: the button is free again, and an alert line (`role="alert"`, the user, 2026-11-14: a player who waited should hear it at once) with the amber warning symbol, as the other offline notices. Texts agreed by the user on 2026-11-14: "No answer from the website. It may still have worked, so check before you try again." and "No connection, so this may not have gone through. Try again once you are back online." (replaced on 2026-11-27 by the first, see "A failed send says no more than it knows"); "Everything you entered is still here." only on forms with fields. Not "send it again" (wrong on Deactivate and Save), not "Not sent" (a connection can break after the website got the form), not "reload the page" (it shows an error page after a delete). |
 | Lines | Both lines are in the page from the start and empty, so screen readers hear what is written into them; empty, they take no room. The focus stays on the button. |
 | Cancel | Stays a link; it leaves the page and cannot stop what was sent (two players asked). |
 | Forced colours | The spinner keeps a visible turning arc (GrayText track, ButtonText arc). |
@@ -2245,4 +2245,18 @@ user's words.
 | Later | "Online now" keeps "Could not load who is online: no connection." in the reference (2026-10-30); to be brought in line with this point when it loads in the browser. After a session ended, "Try again" cannot help; a sign-in line is not decided. A run with NVDA, JAWS and VoiceOver that the retry is said once. |
 | For the app | Done (2026-11-27): `assets/controllers/live_frame_controller.js` (one failed template, the busy guard, focus and the status line), `templates/components/live_part_states.html.twig` and `live_part_loading.html.twig`, `assets/styles/components/_live-parts.scss` (the amber boxes are gone), `team_viewer_controller.js` and `TeamController::actions` for the invitations. Checks: `tests/Application/LazyPartStatesTest.php`, `tests/e2e/lazy_parts.spec.ts` (three engines). |
 | Checks | `design/_tools/test_pages.py` `HomeLoadingTest`, `HomeFailedTest`, `TeamActionsFailedTest`, `TeamInvitationsFailedTest` (the words and the names of "Try again"). Red first. |
+| Agreed | By the user on 2026-11-27. |
+
+## A failed send says no more than it knows (2026-11-27)
+
+Agreed with the user, as a follow-up of "Lazy parts: only what the page knows": when a
+form's request fails, the alert under its buttons no longer claims "No connection".
+
+| Point | Decision |
+|---|---|
+| What | A failed request gets the line of a missing answer, agreed on 2026-11-14: "No answer from the website. It may still have worked, so check before you try again." (with "Everything you entered is still here." on forms with fields), the amber symbol and `role="alert"` as before. |
+| Why | Turbo reports a failed request alike without a connection, when the website is out of reach, and when the connection broke after the form arrived. "No connection, so this may not have gone through. Try again once you are back online." named a reason the page does not know and assumed the viewer was offline. The line of a missing answer holds in every case, and its next step, to check first, is right after a delete or a save too. |
+| Kept | The alert, the symbol and the focus on the button: here a player's own action failed, unlike a part that loads by itself. The demo page `message-compose-offline` stays as the case of a lost connection, with the same line. |
+| For the app | Done (2026-11-27): `assets/submitting.js` shows the no-answer line on `turbo:submit-end` with an error; `data-offline` and `common.submit.offline` are gone. Checks: `tests/e2e/busy_button.spec.ts` (three engines), `tests/Twig/SubmitButtonTemplateTest.php`. |
+| Checks | `design/_tools/test_pages.py` `BusyStatesTest` (the offline page shows the no-answer line). Red first. |
 | Agreed | By the user on 2026-11-27. |

@@ -467,11 +467,12 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   the buttons says the busy word once, together with the visible word.
 - Turbo's progress bar is hidden while a form is on its way; link visits keep it.
 - After 8 seconds a muted line under the buttons says "Still waiting for the website’s
-  answer…" (status, no symbol). With no answer after 30 seconds, or without a connection,
-  the button is free again with its label, and an alert line with the amber warning
-  symbol (in other themes their own amber, a light one on a dark theme) says "No answer from the website. It may still have worked, so check before you
-  try again." or "No connection, so this may not have gone through. Try again once you
-  are back online." Forms with fields add "Everything you entered is still here."
+  answer…" (status, no symbol). With no answer after 30 seconds, or when the request
+  fails, the button is free again with its label, and an alert line with the amber
+  warning symbol (in other themes their own amber, a light one on a dark theme) says
+  "No answer from the website. It may still have worked, so check before you try
+  again." No reason: the page cannot tell no connection from a website out of reach
+  (see "Lazy parts"). Forms with fields add "Everything you entered is still here."
 - Both lines are in the page from the start and empty, so screen readers hear what is
   written into them; empty, they take no room. The focus stays on the button. Cancel
   stays a link; it leaves the page and does not stop what was sent.

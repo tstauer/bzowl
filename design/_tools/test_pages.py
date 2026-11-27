@@ -5385,7 +5385,6 @@ BUSY_WORDS = {
 }
 WAITING = 'Still waiting for the website’s answer…'
 NO_ANSWER = 'No answer from the website. It may still have worked, so check before you try again.'
-OFFLINE = 'No connection, so this may not have gone through. Try again once you are back online.'
 KEPT = 'Everything you entered is still here.'
 
 
@@ -5514,9 +5513,11 @@ class BusyStatesTest(unittest.TestCase):
         self.assertEqual(self.line('team-deactivate-no-answer', 'status').text(), '')
 
     def test_without_a_connection_the_alert_keeps_what_was_typed(self):
+        # The same line as without an answer: the page cannot tell no
+        # connection from a website out of reach (the user, 2026-11-27).
         button = self.button('message-compose-offline')
         self.assertNotIn('data-busy', button.attrs)
-        self.assertEqual(self.line('message-compose-offline', 'alert').text(), f'{OFFLINE} {KEPT}')
+        self.assertEqual(self.line('message-compose-offline', 'alert').text(), f'{NO_ANSWER} {KEPT}')
         typed = by_id(load('message-compose-offline'), 'content').text()
         self.assertEqual(typed, ' '.join(build.COMPOSE_TYPED.split()))
 

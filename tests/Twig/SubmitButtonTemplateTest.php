@@ -78,10 +78,9 @@ final class SubmitButtonTemplateTest extends KernelTestCase
             'No answer from the website. It may still have worked, so check before you try again.',
             $lines->attr('data-no-answer'),
         );
-        self::assertSame(
-            'No connection, so this may not have gone through. Try again once you are back online.',
-            $lines->attr('data-offline'),
-        );
+        // A failed request says the same: the page cannot tell no connection
+        // from a website out of reach (the user, 2026-11-27).
+        self::assertNull($lines->attr('data-offline'));
         // A form without fields does not speak of what was entered.
         self::assertNull($lines->attr('data-kept'));
         self::assertStringContainsString('send-line__icon', $lines->filter('template')->html());
