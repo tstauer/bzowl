@@ -34,7 +34,7 @@
             {% if hasActions %}
                 <div class="page-actions">
                     {% if canInvite %}
-                        {# Hidden while the notice says it is on its way (_alerts.scss). #}
+                        {# Hidden while the notice has something to say (_alerts.scss). #}
                         <form class="player-invite" method="post" action="{{ path('app_user_invite', {id: user.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                             {{ include('components/submit_button.html.twig', {label: 'team.action.invite'|trans, busy: 'common.busy.inviting'|trans}, with_context = false) }}

@@ -34,10 +34,14 @@ async function answerWith(page: Page, answers: string[]): Promise<{ count: () =>
   return { count: () => calls };
 }
 
-async function openPlayer2WithAHint(page: Page): Promise<void> {
+/** player1 may search players; another viewer logs in after the search. */
+async function openPlayer2WithAHint(page: Page, viewer = 'player1'): Promise<void> {
   await loginAs(page, 'player1');
   const { results } = await (await page.request.get('/autocomplete/recipient?query=player2')).json();
   const player2Id = results.options[0].value.replace('player:', '');
+  if (viewer !== 'player1') {
+    await loginAs(page, viewer);
+  }
   await page.goto(`/users/${player2Id}/show?_hash=stub&at=1&by=1&invited=1`);
 }
 
@@ -94,6 +98,25 @@ test('A refusal interrupts and ends the checks', async ({ page }) => {
   await expect(status(page)).not.toHaveAttribute('role');
   await page.clock.runFor(10 * 60 * 1000);
   expect(answers.count()).toBe(2);
+});
+
+// captain1 may invite player2, so their page has the button. A reload would
+// not offer it beside any of the notices, and a press beside "was invited"
+// reads as "not done yet" (docs/design/daylight.md, "Invite to team" is hidden).
+for (const state of ['sending', 'late', 'sent', 'refused']) {
+  test(`"Invite to Team" is hidden beside the notice "${state}"`, async ({ page }) => {
+    await answerWith(page, [notice(state, state)]);
+    await openPlayer2WithAHint(page, 'captain1');
+    await expect(status(page).locator('.alert__title')).toHaveText(state);
+    await expect(page.getByRole('button', { name: 'Invite to Team' })).toBeHidden();
+  });
+}
+
+test('"Invite to Team" is there when the notice has nothing to say', async ({ page }) => {
+  await answerWith(page, [notice('none')]);
+  await openPlayer2WithAHint(page, 'captain1');
+  await expect(status(page).locator('[data-state="none"]')).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Invite to Team' })).toBeVisible();
 });
 
 test('A hidden tab does not check; shown again, it checks at once', async ({ page }) => {

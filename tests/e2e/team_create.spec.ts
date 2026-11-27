@@ -94,9 +94,10 @@ test('A new captain can invite a teamless player', async ({ page }) => {
 
     // The worker may be done before the page asks, so "Sending…" is not
     // waited for (player_invitation_notice.spec.ts has every state). The
-    // notice checks again after 3 and 5 seconds.
+    // notice checks again after 3 and 5 seconds; "Invite to Team" stays gone.
     const status = page.locator('turbo-frame#invitation-sending[role="status"]');
     await expect(status.locator('.alert__title')).toHaveText(`player2 was invited to ${teamName}`, { timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Invite to Team' })).toBeHidden();
   } finally {
     // Even after a failure: while teamleader1 owns a team, the next run cannot
     // create one. A tab of its own, because Turbo may still be rendering the

@@ -95,8 +95,10 @@
 }
 
 // A second press while the invitation is on its way would only end quietly
-// and reads as "my press did not count" (design/daylight, 2026-11-14).
-body:has(#invitation-sending :is([data-state="sending"], [data-state="late"])) .player-invite {
+// and reads as "my press did not count" (design/daylight, 2026-11-14). Beside
+// "was invited" or a refusal the button reads as "not done yet", and a reload
+// would not offer it; it is back when the notice has nothing to say.
+body:has(#invitation-sending [data-state]:not([data-state="none"])) .player-invite {
     display: none;
 }
 
