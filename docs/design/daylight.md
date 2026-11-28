@@ -165,6 +165,9 @@ Pages show pictures from this website only (`img-src 'self'`).
 - **Still in an older description:** one from another site is blocked by the browser,
   which shows its own sign with the alt text, as for any picture that does not load;
   nothing of the site's own. The next save removes it.
+- **In news:** no pictures either; saving removes them, and the hint under the text no
+  longer offers them (the user, 2026-11-28). An older entry keeps its pictures until it is
+  saved again.
 
 ## Player pictures
 

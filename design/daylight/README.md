@@ -2279,3 +2279,21 @@ deuteranomaly: 7 for 36 px, 2 for 64 px (the new player and the captain).
 | For the app | Done (2026-11-28): `templates/pages/user/show.html.twig` takes `components/avatar.html.twig` into the `h1`; the picture among the facts (up to 200 px, alt text "… avatar") and its rule `.avatar-img` are gone. Checks: `tests/Application/PlayerPicturePageTest.php` (the picture first in the head, else the initial; the picture only once on the page). |
 | Checks | `design/_tools/test_pages.py` `PlayerPictureTest` (the picture first in the head of `player` and `player-many-matches`, the initial on `player-new`); `PlayerNewTest` now reads the title as heard, without the hidden initial. Red first. |
 | Agreed | By the user on 2026-11-28. |
+
+## News: no pictures (2026-11-28)
+
+Agreed with the user, as for descriptions ("Descriptions: no pictures", 2026-11-26): a news
+entry shows no pictures, from this website or another. Compared in three mockups (none;
+this website's pictures shown and another site's blocked by the browser, as the app did;
+this website's pictures shown and another site's removed on save) and put to independent
+reviewers and players, among them one with protanomaly and one with deuteranomaly: 11 for
+none, 1 for keeping this website's pictures (the captain).
+
+| Point | Decision |
+|---|---|
+| Why | Simplest, and the same as descriptions: the sanitizer drops every picture by its settings alone. News has no upload, so a picture could only come from another site, which `img-src 'self'` blocks anyway, or be written into the text as `data:`. Not known: whether the league's news use pictures today; the demo data has none. |
+| What | No page of the reference changes: it shows no news form, and its news have no pictures. `docs/design/daylight.md` "Pictures from other sites" says so. |
+| Kept | `data:` in the CSP's `img-src`: the style sheets draw with it. The home page keeps `img { max-width: 100% }` for entries saved before, which show their pictures until saved again. |
+| For the app | Done (2026-11-28): `app.news_content` drops `img` and no longer allows media schemes (`config/packages/framework.yaml`); the hint under the text (`NewsEditType`) says "Markdown formatting is supported: **bold**, *italic*, lists, headings, and links." (was "…, links, and images. Describe every image …"). Checks: `tests/EntityListener/NewsPictureTest.php` (six ways to write a picture; text and links stay), `tests/Form/Type/NewsEditTypeTest.php`. Red first. |
+| Checks | None in the reference: no page shows a picture in news. |
+| Agreed | By the user on 2026-11-28. |
