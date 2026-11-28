@@ -13,9 +13,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Lists show a player's picture uploaded on this site, else the initial, in
- * the round avatar before the callsign: the player list, the team roster and
- * the captain under "About" (docs/design/daylight.md "Player pictures";
+ * A player's picture uploaded on this site, else the initial, shows in the
+ * round avatar before the callsign: the player list, the team roster and
+ * the captain under "About", and the head of the player page
+ * (docs/design/daylight.md "Player pictures";
  * design/daylight/README.md "Players: the player's picture"). The picture
  * stands alone in its box with an empty alt text, as the callsign stands
  * beside it.
@@ -104,6 +105,42 @@ final class PlayerPicturePageTest extends WebTestCase
         $this->assertInitialFirst($this->captainCell($crawler), 'T');
     }
 
+    public function testThePlayerPageShowsThePictureBeforeTheCallsign(): void
+    {
+        $referee = $this->fixtureUser('referee1');
+        $referee->avatarFilename = 'player-picture.png';
+        $this->entityManager->flush();
+        $this->logInAs('teamleader1');
+
+        $title = $this->playerPageTitle($referee);
+
+        $first = $title->children()->first();
+        self::assertSame('img', $first->nodeName());
+        self::assertSame('avatar avatar--img', $first->attr('class'));
+        self::assertSame('/uploads/avatars/player-picture.png', $first->attr('src'));
+        self::assertSame('', $first->attr('alt'));
+        self::assertSame(['36', '36'], [$first->attr('width'), $first->attr('height')]);
+        self::assertStringStartsWith('referee1', trim($title->text()));
+        // At avatar size only: not large among the facts as well.
+        self::assertCount(1, $this->client->getCrawler()->filter('.card img[src="/uploads/avatars/player-picture.png"]'));
+    }
+
+    public function testWithoutAPictureThePlayerPageShowsTheInitial(): void
+    {
+        $referee = $this->fixtureUser('referee1');
+        $referee->avatarFilename = null;
+        $this->entityManager->flush();
+        $this->logInAs('teamleader1');
+
+        $title = $this->playerPageTitle($referee);
+
+        $first = $title->children()->first();
+        self::assertSame('span', $first->nodeName());
+        self::assertSame('avatar', $first->attr('class'));
+        self::assertSame('true', $first->attr('aria-hidden'));
+        self::assertSame('R', $first->text());
+    }
+
     private function assertPictureFirst(Crawler $cell, int $size): void
     {
         self::assertCount(1, $cell);
@@ -154,6 +191,16 @@ final class PlayerPicturePageTest extends WebTestCase
         self::assertCount(1, $row);
 
         return $row->children()->first();
+    }
+
+    private function playerPageTitle(UserEntity $user): Crawler
+    {
+        $crawler = $this->client->request('GET', sprintf('/users/%d/show', $user->id));
+        self::assertResponseIsSuccessful();
+        $title = $crawler->filter('h1.card__title');
+        self::assertCount(1, $title);
+
+        return $title;
     }
 
     private function captainCell(Crawler $crawler): Crawler

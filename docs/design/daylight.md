@@ -172,6 +172,8 @@ A player shows the picture uploaded on this site, else the initial on a sky disc
 
 - **Alone in its round box:** the picture has the avatar's size wherever it stands, with
   no initial behind it; the alt text is empty, as the callsign stands beside it.
+- **On the player page too:** before the callsign in the head, at the size of the lists,
+  never large among the facts (the user, 2026-11-28).
 - **Does not load:** the browser shows its own sign in that box, as for team pictures; no
   script hides it, and nothing moves.
 

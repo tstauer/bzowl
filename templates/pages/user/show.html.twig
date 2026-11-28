@@ -24,7 +24,9 @@
     {% set hasActions = canInvite or canEdit or canDelete or canMessage %}
     <div class="card">
         <div class="card__header{{ hasActions ? ' has-page-actions' }}">
+            {# The picture at the lists' size, else the initial (docs/design/daylight.md "Player pictures"). #}
             <h1 class="card__title m-0 flex items-center gap-3">
+                {{ include('components/avatar.html.twig', {user: user}, with_context = false) }}
                 {{ user.username }}
                 {% set flagUrl = country_flag_url(user.country) %}
                 {% if flagUrl %}
@@ -53,12 +55,6 @@
             {% endif %}
         </div>
         <div class="card__body">
-            {% set avatar = avatar_url(user) %}
-            {% if avatar %}
-                <div class="mb-6">
-                    <img src="{{ avatar }}" alt="{{ user.username }} avatar" class="avatar-img">
-                </div>
-            {% endif %}
             <dl class="dl-grid">
                 <dt>{{ 'team.label.team'|trans }}</dt>
                 <dd>

@@ -870,7 +870,8 @@ class PlayerNewTest(unittest.TestCase):
         return by_id(self.page(), title).parent.parent
 
     def test_title_is_the_players_name(self):
-        self.assertEqual(self.page().find('h1').text(), 'blinkfast')
+        # As heard: the initial before it is hidden from screen readers.
+        self.assertEqual(spoken(self.page().find('h1')), 'blinkfast')
 
     def test_team_says_no_team_as_the_player_list(self):
         team = self.fact('Team')
@@ -4875,6 +4876,22 @@ class PlayerPictureTest(unittest.TestCase):
                     self.assertTrue(img.attrs.get('width') and img.attrs.get('width') == img.attrs.get('height'))
                     self.assertEqual(img.attrs.get('alt'), '')
         self.assertGreater(seen, 30)
+
+    def test_the_player_page_shows_it_before_the_callsign(self):
+        # At avatar size, not large in the facts (the user, 2026-11-28).
+        for name, page_name in (('player', 'player'), ('candido.herzog', 'player-many-matches')):
+            with self.subTest(page=page_name):
+                first = load(page_name).find('h1', 'card__title').children[0]
+                self.assertIsInstance(first, Node, 'the callsign comes first')
+                self.assertEqual((first.tag, first.attrs.get('src'), first.attrs.get('alt'), first.attrs.get('width')),
+                                 ('img', f'../img/demo/{build.d.PLAYER_PICTURES[name]}', '', '36'))
+                self.assertIn('avatar', first.classes)
+
+    def test_without_a_picture_the_player_page_shows_the_initial(self):
+        first = load('player-new').find('h1', 'card__title').children[0]
+        self.assertIsInstance(first, Node, 'the callsign comes first')
+        self.assertEqual((first.tag, first.text()), ('span', 'B'))
+        self.assertIn('avatar', first.classes)
 
 
 class RankInlineTest(unittest.TestCase):

@@ -2067,7 +2067,7 @@ script; a picture that failed mixed the browser's sign with the letter (Chromium
 | What | The picture stands alone in the avatar's round box (`img.avatar.avatar--img`), with no initial behind it; without an upload, the initial. When it does not load, the browser shows its own sign there; no script, nothing moves. As for team pictures (the user, 2026-11-11). The league's owl as a message sender is drawn the same way. |
 | Not taken | The proposal's initial with a script: tidy, but it hides the failure and needs JavaScript. The initial behind the picture without a script: the browser's sign lies over the letter. |
 | Layout | A picture has no text baseline, so in "About the team" the captain's row is a flex block that centres; it came out 1 px lower than with the initial. Every other shot differs only inside the pictures (edge smoothing). |
-| For the app | The lists show the picture alone in its box, else the initial (2026-11-13, "Players: the player's picture"). Still: the player page shows it large, with the alt text "… avatar"; the reference shows none there. |
+| For the app | The lists show the picture alone in its box, else the initial (2026-11-13, "Players: the player's picture"). The player page shows it at the same size before the callsign (2026-11-28, "Player page: the picture at avatar size"). |
 | Checks | `design/_tools/test_pages.py` `PlayerPictureTest`: no picture lies over an initial, every picture is square with an empty alt text; the picture-or-initial tests of the players list, the inbox and the edit page now look for `img.avatar`. `design/_tools/test_player_picture.mjs`: in the roster and on the edit page, a blocked picture keeps its box, the callsign beside it stays put, and nothing stands behind it; in Chromium, Firefox, and WebKit. Red first. |
 | Agreed | By the user on 2026-11-11. |
 
@@ -2261,3 +2261,21 @@ form's request fails, the alert under its buttons no longer claims "No connectio
 | For the app | Done (2026-11-27): `assets/submitting.js` shows the no-answer line on `turbo:submit-end` with an error; `data-offline` and `common.submit.offline` are gone. Checks: `tests/e2e/busy_button.spec.ts` (three engines), `tests/Twig/SubmitButtonTemplateTest.php`. |
 | Checks | `design/_tools/test_pages.py` `BusyStatesTest` (the offline page shows the no-answer line). Red first. |
 | Agreed | By the user on 2026-11-27. |
+
+## Player page: the picture at avatar size (2026-11-28)
+
+Agreed with the user: the player page shows the uploaded picture as the lists do, in the
+round avatar before the callsign; without an upload, the initial. Until now the reference
+showed none there and the app showed it up to 200 px wide among the facts. Compared in four
+mockups (none, large among the facts, 36 px before the callsign, 64 px in the head) and put
+to independent reviewers and players, among them one with protanomaly and one with
+deuteranomaly: 7 for 36 px, 2 for 64 px (the new player and the captain).
+
+| Point | Decision |
+|---|---|
+| What | `img.avatar.avatar--img` (36 px, empty alt text) or the initial first in the `h1` of the player page, the callsign and the flag after it; `.card__title` already lays them out in a row. The rule in `docs/design/daylight.md` "Player pictures" says so. |
+| Why | One size everywhere, as the rule asks, with the component the lists already use; the callsign beside it names the player. A picture large among the facts pushed the facts down on a phone. |
+| Not taken | 64 px in the head, as the team page shows its picture. Common practice leans that way: a profile's head often shows the picture larger than lists do ([a forum's avatar sizes](https://meta.discourse.org/t/avatar-size-and-shape/106124), [a design system's avatar sizes](https://design.gitlab.com/components/avatar)). But it needs a size and a layout of its own, and the rule asks for one size. |
+| For the app | Done (2026-11-28): `templates/pages/user/show.html.twig` takes `components/avatar.html.twig` into the `h1`; the picture among the facts (up to 200 px, alt text "… avatar") and its rule `.avatar-img` are gone. Checks: `tests/Application/PlayerPicturePageTest.php` (the picture first in the head, else the initial; the picture only once on the page). |
+| Checks | `design/_tools/test_pages.py` `PlayerPictureTest` (the picture first in the head of `player` and `player-many-matches`, the initial on `player-new`); `PlayerNewTest` now reads the title as heard, without the hidden initial. Red first. |
+| Agreed | By the user on 2026-11-28. |
