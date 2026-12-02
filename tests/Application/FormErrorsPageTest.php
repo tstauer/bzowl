@@ -65,7 +65,7 @@ final class FormErrorsPageTest extends WebTestCase
         $field = $crawler->filter('#team_create_rawDescription');
         self::assertNull($field->attr('aria-invalid'));
         self::assertSame('team_create_rawDescription_help', $field->attr('aria-describedby'));
-        self::assertStringStartsWith('Markdown formatting is supported', $crawler->filter('#team_create_rawDescription_help')->text());
+        self::assertStringStartsWith('Up to 5,000 characters.', $crawler->filter('#team_create_rawDescription_help')->text());
         self::assertCount(0, $crawler->filter('[autofocus]'));
     }
 

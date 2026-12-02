@@ -63,7 +63,8 @@ final class TeamCreateType extends AbstractType
                 'attr' => ['maxlength' => 5000],
                 'required' => false,
                 'empty_data' => '',
-                'help' => 'Markdown formatting is supported: **bold**, *italic*, `code`, lists, headings, blockquotes, and images.',
+                // As the reference's team edit page; no pictures (app.team_description drops them).
+                'help' => 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, > quotes, links.',
             ]);
     }
 }
