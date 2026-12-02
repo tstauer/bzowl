@@ -318,7 +318,7 @@ legend { padding: 0; }
 .message__meta > div { display: grid; grid-template-columns: 4rem 1fr; gap: 0.75rem; align-items: center; }
 .message__meta dd { margin: 0; }
 .recipient-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.recipient { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; }
+.recipient { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; overflow-wrap: anywhere; }
 .message__body { max-width: 65ch; }
 .message__body > * + * { margin-block-start: 1em; }
 .message__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }

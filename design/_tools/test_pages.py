@@ -4221,6 +4221,21 @@ class CallsignTest(unittest.TestCase):
     def test_escaped(self):
         self.assertEqual(build.callsign('a<b>c.def'), 'a&lt;b&gt;c.<wbr>def')
 
+    def test_a_callsign_in_a_message_has_its_seams(self):
+        # The sender's chip held a message 12 px past its card at 320 px (the user, 2026-11-28).
+        seen = 0
+        for path in sorted(PAGES_DIR.glob('message*.html')):
+            for chip in load(path.stem).find_all(cls='recipient'):
+                if 'recipient--team' in chip.classes:
+                    continue
+                name = Node('a', {}, None)
+                name.children = [c for c in chip.children if isinstance(c, str) or 'avatar' not in c.classes]
+                with self.subTest(page=path.stem, callsign=name.text()):
+                    seen += 1
+                    self.assertEqual(len(pieces(name)), build.callsign(name.text()).count('<wbr>') + 1)
+        self.assertGreater(seen, 5)
+        chip = load('message-invitation').find('dl', 'message__meta').find(cls='recipient')
+        self.assertEqual(pieces(chip)[-1], 'herzog')
 
 class TeamRosterSeamsTest(unittest.TestCase):
     """The roster's callsigns may break at their seams (the user, 2026-10-31)."""

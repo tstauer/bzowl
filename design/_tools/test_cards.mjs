@@ -1,0 +1,73 @@
+// Nothing reaches past its card on a phone, whatever font stands in: a
+// message's head did at 320 px, with the web font too (2026-11-28). Inside a
+// box that scrolls or clips (a wide table's wrapper) content may be wider.
+// Build the reference first, then:
+//
+//   docker compose exec -T playwright node --test design/_tools/test_cards.mjs
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, readdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from '@playwright/test';
+
+const root = new URL('..', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+let server;
+let browser;
+const port = 8183;
+
+before(async () => {
+    server = createServer(async (req, res) => {
+        const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+        try {
+            const body = await readFile(join(root, path));
+            res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
+            res.end(body);
+        } catch {
+            res.writeHead(404).end();
+        }
+    });
+    await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+    browser = await chromium.launch();
+});
+
+after(async () => {
+    await browser.close();
+    server.close();
+});
+
+// Each element's right edge against its card's (border box).
+const pastTheCard = () => {
+    const out = [];
+    for (const card of document.querySelectorAll('.card, .message, .news-item, .widget')) {
+        const edge = card.getBoundingClientRect().right;
+        for (const el of card.querySelectorAll('*')) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || r.right <= edge + 0.5) continue;
+            let clipped = false;
+            for (let up = el.parentElement; up && up !== card; up = up.parentElement) {
+                if (getComputedStyle(up).overflowX !== 'visible') { clipped = true; break; }
+            }
+            if (!clipped) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} +${Math.round(r.right - edge)} px`);
+        }
+    }
+    return out;
+};
+
+const pages = (await readdir(join(root, 'daylight/pages'))).filter((f) => f.endsWith('.html') && !f.startsWith('mockup-'));
+
+for (const width of [320, 375]) {
+    test(`at ${width} px nothing reaches past its card`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        const bad = [];
+        for (const file of pages) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}`, { waitUntil: 'load' });
+            await page.evaluate(() => document.fonts.ready);
+            for (const el of await page.evaluate(pastTheCard)) bad.push(`${file}: ${el}`);
+        }
+        assert.deepEqual(bad, []);
+        await page.close();
+    });
+}

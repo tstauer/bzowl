@@ -2934,14 +2934,14 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
     players and admins, the user, 2026-10-29)."""
     m = d.MESSAGE if m is None else m
     league = m.get('league', False)
-    to = ''.join(f'<li><a class="recipient" href="#u">{avatar(u)}{e(u)}</a></li>' for u in m['to_users'])
+    to = ''.join(f'<li><a class="recipient" href="#u">{avatar(u)}{callsign(u)}</a></li>' for u in m['to_users'])
     to += ''.join(f'<li><a class="recipient recipient--team" href="#team">{icon("users", "recipient__icon")}{e(t)} <span class="recipient__kind">team</span></a></li>' for t in m['to_teams'])
     thread = ''.join(f'''<li class="thread-item"><a class="thread-item__link" href="#m">
       <span class="thread-item__from">{avatar(f)}{e(f)}</span><span class="thread-item__subject">{e(subj)}</span><time class="thread-item__time">{when}</time>
       <span class="thread-item__snippet">{e(txt)}</span></a></li>''' for f, subj, when, txt in m['thread'])
     paras = ''.join(f'<p>{p if league else user_text(p)}</p>' for p in m['body'])
     sender = (f'<span class="recipient"><img class="avatar avatar--img" src="../img/owl-favicon.svg" alt="" width="36" height="36">{e(m["from"])}</span>'
-              if league else f'<a class="recipient" href="#u">{avatar(m["from"])}{e(m["from"])}</a>')
+              if league else f'<a class="recipient" href="#u">{avatar(m["from"])}{callsign(m["from"])}</a>')
     replies = ('' if league else '<a class="btn btn--primary" href="message-reply.html">Reply</a>\n    '
                '<a class="btn btn--secondary" href="message-reply.html">Reply to all</a>\n    ')
     automatic = ('<p class="message__automatic muted">An automatic message from the league; replies are not possible.</p>\n  '

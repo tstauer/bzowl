@@ -1831,7 +1831,8 @@ fallback is a narrower CJK font, so a picture taken there would have shown none 
 | Legibility | The scaled Verdana's x-height is 5 % below the web font's (bold 8 %); Verdana's open shapes and distinct I/l/1 make up for it (designer). Browser zoom and text size still apply. |
 | Normal view | With the web font, only `match-create` at 320 px looks different (the date field); the other pages are pixel for pixel the same, with Verdana and Menlo installed. |
 | For the app | Done (2026-11-27): `assets/styles/themes/_daylight.scss` has the four faces after the Atkinson faces, and the stack in `--font-family`; the themes that use Verdana itself stay as they are. `assets/styles/components/_forms.scss`: `min-width: 0` on `.form-input`, `.form-select`, `.form-textarea`, `.form-multiselect`; in a grid column of 120 px a date field took 275 px without it. CSP, Sass, and AssetMapper need nothing: `local()` loads no file. Checks: `tests/e2e/fonts_fallback.spec.ts`. |
-| Later | Check on an iPhone: Safari takes `size-adjust` but, as far as known, not the line metrics, and Lockdown Mode keeps the fallback for good. The smallest bold labels (tab bar, 12 px) are below the 14 px floor already; a point of its own. Devices without Verdana (Android, many Linux desktops) keep their system font unscaled. |
+| iPhone | Checked on 2026-11-28 in the iOS 27 simulator (iPhone 17, Mobile Safari: the WebKit and system fonts of an iPhone), on all 93 pages with the web font taken away. Safari takes `size-adjust`: the scaled face is exactly 0.868 (bold 0.838) of Verdana's width. It ignores the line metrics, as expected ([support](https://caniuse.com/mdn-css_at-rules_font-face_ascent-override)): at 100 px with `line-height: normal` the line box is 107 px, not 130; the pages set their own line height, so this changes little. Page heights against the web font: −38 to +51 px at 375 px, −76 to +117 px at 320 px; no page wider than the window. Not tested: whether Lockdown Mode, which keeps the fallback for good ([Apple](https://support.apple.com/en-us/105120)), also refuses `local()`; then plain Verdana stands in, and at 320 px pages grow by up to 583 px and one, `message-invitation`, is 20 px too wide. Low risk, as few use Lockdown Mode, and that page is too wide with the web font as well ("Messages: nothing past the card at 320 px"). |
+| Later | Points of their own: the smallest bold labels (tab bar, 12 px) are below the 14 px floor already; devices without Verdana (Android, many Linux desktops) keep their system font unscaled. |
 | Checks | `design/_tools/test_pages.py` (the four faces, their size and line metrics, the stack, the mono stack unchanged), `design/_tools/test_fonts.mjs` (the faces reach the browser with every value; the stack as computed), `design/_tools/test_forms.mjs` (at 320 and 375 px no form field reaches into its card's padding). All three were red first. |
 | Agreed | By the user on 2026-11-05. |
 
@@ -2297,3 +2298,21 @@ none, 1 for keeping this website's pictures (the captain).
 | For the app | Done (2026-11-28): `app.news_content` drops `img` and no longer allows media schemes (`config/packages/framework.yaml`); the hint under the text (`NewsEditType`) says "Markdown formatting is supported: **bold**, *italic*, lists, headings, and links." (was "…, links, and images. Describe every image …"). Checks: `tests/EntityListener/NewsPictureTest.php` (six ways to write a picture; text and links stay), `tests/Form/Type/NewsEditTypeTest.php`. Red first. |
 | Checks | None in the reference: no page shows a picture in news. |
 | Agreed | By the user on 2026-11-28. |
+
+## Messages: nothing past the card at 320 px (2026-11-28)
+
+Found while checking the fallback font on an iPhone ("Web fonts blocked", 2026-11-28): on
+`message-invitation` at 320 px the message's head, the From/To/Sent box, the text and the
+buttons reached 12 px past the message card, with the web font too. The sender's chip
+"candido.herzog" has no place to break, so it held the column at 279 px where the card has
+248 px inside. No other page did this. Compared in two mockups: A, callsigns in the chips
+break at their seams as in the roster; B, on the smallest phones the label stands above the
+value. B keeps the name whole but still runs out with a long callsign.
+
+| Point | Decision |
+|---|---|
+| What | A: the callsigns in a message's chips (sender and players addressed) break at their seams with `callsign()`, as the roster does since 2026-10-31; `.recipient` gets `overflow-wrap: anywhere` for a piece that does not fit. A team's chip is unchanged. The first guess, the long address in the text, was wrong: it breaks at its "-" and "/" already. |
+| For the app | Nothing to change: the message page keeps everything inside its card at 320 px, with a sender "xX_ThunderPyramidTeleporter_Xx" put in by hand too. `tests/e2e/min_width.spec.ts` checks the page as a whole. |
+| Checks | `design/_tools/test_cards.mjs` (at 320 and 375 px nothing reaches past its card, except inside a box that scrolls or clips), `design/_tools/test_pages.py` `CallsignTest` (every player's chip in a message has its seams). Red first. |
+| Agreed | By the user on 2026-11-28. |
+
