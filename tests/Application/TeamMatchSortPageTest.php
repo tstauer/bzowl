@@ -151,6 +151,22 @@ final class TeamMatchSortPageTest extends WebTestCase
         self::assertSame('No.', $this->text($heading('no')));
     }
 
+    /**
+     * DemoDataStory names one team of the random league "League Team", so the
+     * end-to-end tests of paging and sorting always find a team with page links
+     * (tests/e2e/team_sort.spec.ts).
+     */
+    public function testTheFixtureLeagueTeamHasMatchesForSeveralPages(): void
+    {
+        $team = static::getContainer()->get(TeamRepository::class)->findOneBy(['name' => 'League Team']);
+        self::assertInstanceOf(TeamEntity::class, $team, 'Fixture team "League Team".');
+
+        $crawler = $this->client->request('GET', '/teams/' . $team->id . '/show');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('nav[aria-label="Pages of matches"]'));
+    }
+
     private function teamPage(?string $sort = null): Crawler
     {
         $url = '/teams/' . $this->captainTeam()->id . '/show' . ($sort === null ? '' : '?sort=' . $sort);

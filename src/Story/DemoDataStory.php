@@ -52,7 +52,10 @@ final class DemoDataStory extends Story
 
         // 1. Create 10 random Teams
         // Our customized TeamEntityFactory automatically creates an owner for each team.
-        TeamEntityFactory::createMany(10);
+        // One has a fixed name, so tests find a team with matches for several pages
+        // (tests/e2e/team_sort.spec.ts); the list's order changes with the ratings.
+        TeamEntityFactory::createOne(['name' => 'League Team']);
+        TeamEntityFactory::createMany(9);
 
         // 2. Create 30 random users
         UserEntityFactory::createMany(30);
