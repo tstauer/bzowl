@@ -163,6 +163,22 @@ final class TeamEditPageTest extends WebTestCase
         self::assertSame($public, $saved->isPubliclyJoinable);
     }
 
+    public function testSaveIsTheOneMainActionAndCancelAQuietLink(): void
+    {
+        $crawler = $this->editPage();
+
+        $actions = $crawler->filter('form[name="team_edit"] .form-actions');
+        $primary = $actions->filter('.btn--primary');
+        self::assertCount(1, $primary);
+        self::assertSame('button', $primary->nodeName());
+        self::assertSame('Save', trim($primary->filter('.btn__label')->text()));
+        $cancel = $actions->filter('a.btn--quiet');
+        self::assertCount(1, $cancel);
+        self::assertSame('Cancel', trim($cancel->text()));
+        self::assertSame(sprintf('/teams/%d/show', $this->team()->id), $cancel->attr('href'));
+        self::assertCount(0, $actions->filter('.btn--secondary'));
+    }
+
     private function section(Crawler $crawler, string $legend): Crawler
     {
         $section = $crawler->filter('fieldset.form-section')->reduce(static fn(Crawler $f): bool => trim($f->filter('legend')->first()->text()) === $legend);

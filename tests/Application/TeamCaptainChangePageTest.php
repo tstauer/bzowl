@@ -57,7 +57,7 @@ final class TeamCaptainChangePageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Captain', trim($crawler->filter('label[for="team_edit_owner"]')->text()));
 
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save')->form();
         $form['team_edit[owner]']->select((string) $member->id);
         $this->client->submit($form);
 
@@ -151,7 +151,7 @@ final class TeamCaptainChangePageTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         // a crafted request can post any value, not only the rendered choices
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save')->form();
         $form->disableValidation();
         $form['team_edit[owner]']->setValue($ownerId);
         $this->client->submit($form);

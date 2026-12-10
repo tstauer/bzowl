@@ -83,7 +83,8 @@ final class TeamFormPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
 
         self::assertResponseIsSuccessful();
-        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        // A quiet link, as the reference's team edit page (TeamEditPageTest).
+        $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertCount(1, $cancelLink);
         self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
     }

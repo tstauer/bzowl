@@ -70,8 +70,9 @@
         </fieldset>
         {{ form_rest(form) }}
         <div class="form-actions">
-            {{ include('components/submit_button.html.twig', {label: 'common.action.save_changes'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
-            <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+            {{ include('components/submit_button.html.twig', {label: 'common.action.save'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
+            {#- A link back, not a second button (Daylight: "Cancel as a link"). -#}
+            <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
         </div>
     {{ form_end(form) }}
 {% endblock %}

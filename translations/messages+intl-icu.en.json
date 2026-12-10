@@ -31,6 +31,7 @@
     "team.action.remove": "Remove Team",
     "team.action.add": "Add Team",
     "common.action.save_changes": "Save Changes",
+    "common.action.save": "Save",
     "common.action.toggle_menu": "Toggle menu",
     "common.action.skip_to_content": "Skip to content",
     "common.action.cancel": "Cancel",

@@ -66,6 +66,23 @@
     }
 }
 
+// A way back without weight, such as Cancel beside Save: underlined text in a
+// button's room (design/daylight: team-edit).
+.btn--quiet {
+    background-color: transparent;
+    color: var(--btn-quiet-text, var(--text-color));
+    border-color: transparent;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+
+    @include bp.hover-capable {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+            text-decoration-thickness: 2px;
+        }
+    }
+}
+
 .btn--danger {
     background-color: var(--btn-danger-bg, #dc2626);
     color: var(--btn-danger-text, white);

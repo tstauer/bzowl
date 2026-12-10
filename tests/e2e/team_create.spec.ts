@@ -150,8 +150,9 @@ test('A team shows its initials, then its picture, which keeps its box when it d
 
     // Upload a picture: it stands alone in the same box on both pages.
     await page.locator('input[type="file"]').setInputFiles({ name: 'team.png', mimeType: 'image/png', buffer: PIXEL_PNG });
-    await page.getByRole('button', { name: 'Save Changes' }).click();
-    await expect(page.locator('h1')).toContainText(teamName);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    // The edit page's title names the team too, so wait for the team page.
+    await expect(page).toHaveURL(new RegExp(`/teams/${teamId}/show$`));
 
     for (const [path, selector] of [[`/teams/${teamId}/show`, '.team-head__avatar'], [`/teams/${teamId}/edit`, '.picture-field__image']] as const) {
       await page.unrouteAll({ behavior: 'ignoreErrors' });
