@@ -133,13 +133,10 @@ document.addEventListener('autocomplete:connect', (event) => {
             tomSelect.control_input.removeAttribute(name);
         }
     }
-    // After a refused save the first field with an error has the focus. Turbo
-    // gives it to the <select>, which Tom Select hides but which can still take
-    // the focus: the <select> passes it on to the box, whenever it comes.
+    // The error summary's link to the field focuses the <select>, which Tom
+    // Select hides but which can still take the focus: the <select> passes it
+    // on to the box, whenever it comes.
     select.addEventListener('focus', () => tomSelect.control_input.focus());
-    if (select.autofocus) {
-        tomSelect.control_input.focus();
-    }
 
     if (!select.dataset.picker) {
         return;

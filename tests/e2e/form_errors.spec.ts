@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 
 // Daylight's rule "Errors at the field", in the browser: after a refused save the
-// first field with an error has the focus (Turbo honours autofocus when it shows
-// the answer), the field wears the theme's error red, and a group of controls is
-// a fieldset that looks like any other field.
+// summary on top has the focus (Turbo honours autofocus when it shows the
+// answer), the field wears the theme's error red, and a group of controls is a
+// fieldset that looks like any other field.
 
 const useTheme = (page: Page, theme: string): Promise<void> =>
     page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
@@ -35,10 +35,52 @@ for (const theme of Object.keys(errorRed)) {
     });
 }
 
-test('A refused save puts the cursor in the first field with an error', async ({ page }) => {
+test('A refused save puts the focus on the summary on top, which links to the field', async ({ page }) => {
     await sendMatchWithANegativeScore(page);
 
-    await expect(page.locator('#match_edit_results_0_score')).toBeFocused();
+    const summary = page.locator('form[name="match_edit"] .alert--error');
+    await expect(summary).toBeFocused();
+    await expect(summary.locator('a[href="#match_edit_results_0_score"]')).toHaveCount(1);
+});
+
+// A summary link jumps to its field and leaves room above it for the field's
+// label (the reference's scroll padding of 5rem), instead of the very top edge.
+test('A summary link puts the cursor in its field, with room above for the label', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 500 });
+    await sendMatchWithANegativeScore(page);
+    // Starting below the field, so the jump has to scroll.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    await page.locator('form[name="match_edit"] .alert--error a[href="#match_edit_results_0_score"]').dispatchEvent('click');
+
+    const score = page.locator('#match_edit_results_0_score');
+    await expect(score).toBeFocused();
+    const top = await score.evaluate((field) => field.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(5 * 16 - 1);
+});
+
+// On the team edit page the summary is one more item of the form's column: as
+// far from the first section as the sections are from each other. A refused
+// save stores nothing.
+test('The summary on the team edit page keeps the spacing of the column', async ({ page }) => {
+    await loginAs(page, 'admin1');
+    await page.goto('/teams');
+    const links = page.locator('main a[href$="/show"][href*="/teams/"]');
+    const [own, other] = [await links.nth(0).getAttribute('href'), await links.nth(1).getAttribute('href')];
+    // The other team's name as stored, so the save is always refused.
+    await page.goto(other!.replace(/\/show$/, '/edit'));
+    const otherName = await page.locator('#team_edit_name').inputValue();
+    await page.goto(own!.replace(/\/show$/, '/edit'));
+    await page.fill('#team_edit_name', otherName);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+    const summary = page.locator('form[name="team_edit"] .alert--error');
+    await expect(summary).toBeFocused();
+    const [toSummary, betweenSections] = await summary.evaluate((box) => {
+        const sections = [...box.closest('form')!.querySelectorAll(':scope > fieldset.form-section')].map((s) => s.getBoundingClientRect());
+        return [sections[0].top - box.getBoundingClientRect().bottom, sections[1].top - sections[0].bottom];
+    });
+    expect(toSummary).toBeCloseTo(betweenSections, 0);
 });
 
 test('A group of controls looks like any other field: no frame, no indent', async ({ page }) => {

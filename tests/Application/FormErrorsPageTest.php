@@ -50,11 +50,12 @@ final class FormErrorsPageTest extends WebTestCase
         self::assertStringContainsString(self::RESERVED_NAME_MESSAGE, $described[0]->text());
     }
 
-    public function testAfterARefusedSaveTheFirstFieldWithAnErrorHasTheFocus(): void
+    /** The summary on top has the focus, so a screen reader starts with every problem (Daylight "Errors at the field"). */
+    public function testAfterARefusedSaveTheSummaryOnTopHasTheFocus(): void
     {
         $crawler = $this->createTeamNamed('no team');
 
-        self::assertSame(['team_create_name'], $crawler->filter('[autofocus]')->each(fn(Crawler $n) => $n->attr('id')));
+        self::assertSame(['team_create_errors'], $crawler->filter('[autofocus]')->each(fn(Crawler $n) => $n->attr('id')));
     }
 
     public function testAFieldWithAHintAndNoErrorPointsToTheHintOnly(): void
@@ -82,11 +83,11 @@ final class FormErrorsPageTest extends WebTestCase
         );
     }
 
-    public function testOnlyTheFirstFieldWithAnErrorHasTheFocus(): void
+    public function testWithSeveralFieldErrorsOnlyTheSummaryHasTheFocus(): void
     {
         $crawler = $this->sendMatch(fn(array $match) => ['timestamp' => 'nonsense', 'type' => 'bogus'] + $match);
 
-        self::assertSame(['match_edit_timestamp'], $crawler->filter('[autofocus]')->each(fn(Crawler $n) => $n->attr('id')));
+        self::assertSame(['match_edit_errors'], $crawler->filter('[autofocus]')->each(fn(Crawler $n) => $n->attr('id')));
     }
 
     public function testAGroupOfChoicesIsAFieldsetNamedByItsLegend(): void

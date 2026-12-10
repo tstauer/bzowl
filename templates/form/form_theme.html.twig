@@ -137,7 +137,7 @@
                     <p>{{ error.message }}</p>
                 {%- endfor -%}
                 {%- for entry in field_errors %}
-                    <p><a href="#{{ entry.target.vars.id }}">
+                    <p><a href="#{{ entry.target }}">
                         {%- if entry.field.vars.label is not same as(false) -%}
                             {#- The field's own label rule (label_format, translation, "optional" left out). -#}
                             {%- with entry.field.vars only -%}{{- block('form_label_content') -}}{%- endwith -%}

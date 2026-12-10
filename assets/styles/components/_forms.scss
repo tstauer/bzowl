@@ -222,8 +222,13 @@ fieldset.form-section {
     color: var(--help-text-color, #6b7280);
 }
 
+// The column's gap spaces its items: the summary and the buttons bring no margin of their own.
 .team-form > .form-actions {
     margin-block-start: 0;
+}
+
+.team-form > .alert {
+    margin-block-end: 0;
 }
 
 .form-help {

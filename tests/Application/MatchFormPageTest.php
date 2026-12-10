@@ -296,7 +296,7 @@ final class MatchFormPageTest extends WebTestCase
         self::assertSummaryLinks($crawler, ['Team 2: ' . self::MESSAGE => '#match_edit_results_1_team']);
         self::assertStringNotContainsString(self::REFUSED, $crawler->text());
         self::assertSame([self::MESSAGE], $this->errorsOfRow($crawler, 1));
-        self::assertSame(['match_edit_results_1_team'], $crawler->filter('[autofocus]')->each(
+        self::assertSame(['match_edit_errors'], $crawler->filter('[autofocus]')->each(
             static fn(Crawler $control): string => (string) $control->attr('id'),
         ));
 
@@ -336,7 +336,7 @@ final class MatchFormPageTest extends WebTestCase
         // The summary lists the field's message alone, never the refusal: the next send works.
         self::assertSummaryLinks($crawler, ['Team 2: ' . self::MESSAGE => '#match_edit_results_1_team']);
         self::assertSame([self::MESSAGE], $this->errorsOfRow($crawler, 1));
-        self::assertSame(['match_edit_results_1_team'], $crawler->filter('[autofocus]')->each(
+        self::assertSame(['match_edit_errors'], $crawler->filter('[autofocus]')->each(
             static fn(Crawler $control): string => (string) $control->attr('id'),
         ));
     }

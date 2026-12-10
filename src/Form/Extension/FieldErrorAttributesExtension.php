@@ -22,9 +22,9 @@ use Symfony\Component\Security\Csrf\CsrfToken;
  *   "invalid" for a group.
  * - A form refused as a whole (its one-time key or the check that it comes
  *   from this website) says so in one text in the summary on top.
- * - After a refused save exactly one element has the focus, so a screen
- *   reader says at once that saving failed and why: the first field with an
- *   error, or else the summary on top.
+ * - The summary on top lists every field error as a link to its field.
+ * - After a refused save the summary alone has the focus, so a screen
+ *   reader says at once that saving failed and every reason why.
  */
 final class FieldErrorAttributesExtension extends AbstractTypeExtension
 {
@@ -56,11 +56,7 @@ final class FieldErrorAttributesExtension extends AbstractTypeExtension
             $fieldErrors = self::fieldErrors($view);
             $view->vars['errors'] = self::summaryErrors($form, $view->vars['errors'], $fieldErrors !== []);
             $view->vars['field_errors'] = $fieldErrors;
-            if ($fieldErrors !== []) {
-                $fieldErrors[0]['target']->vars['attr']['autofocus'] = 'autofocus';
-            } elseif (\count($view->vars['errors']) > 0) {
-                $view->vars['summary_has_focus'] = true;
-            }
+            $view->vars['summary_has_focus'] = $fieldErrors !== [] || \count($view->vars['errors']) > 0;
         }
     }
 
@@ -96,7 +92,7 @@ final class FieldErrorAttributesExtension extends AbstractTypeExtension
      * match's own message does: a row removed in the browser leaves a gap in
      * the keys.
      *
-     * @return list<array{field: FormView, row: ?int, message: string, target: FormView}>
+     * @return list<array{field: FormView, row: ?int, message: string, target: string}>
      */
     private static function fieldErrors(FormView $view, ?int $row = null): array
     {
@@ -106,7 +102,7 @@ final class FieldErrorAttributesExtension extends AbstractTypeExtension
             if (self::hasErrors($child)) {
                 $target = $child->vars['compound'] ? (self::firstControl($child) ?? $child) : $child;
                 foreach ($child->vars['errors'] as $error) {
-                    $entries[] = ['field' => $child, 'row' => $row, 'message' => $error->getMessage(), 'target' => $target];
+                    $entries[] = ['field' => $child, 'row' => $row, 'message' => $error->getMessage(), 'target' => $target->vars['id']];
                 }
             }
             if ($child->vars['compound']) {

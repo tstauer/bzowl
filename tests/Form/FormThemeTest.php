@@ -99,8 +99,7 @@ final class FormThemeTest extends KernelTestCase
         self::assertSame(['2 problems need your attention', 'Try again later.', 'Nick: Choose another nick.'], $summary->filter('p')->each(
             static fn(Crawler $line): string => trim($line->text()),
         ));
-        self::assertNull($summary->attr('autofocus'));
-        self::assertSame(['demo_nick'], $page->filter('[autofocus]')->each(
+        self::assertSame(['demo_errors'], $page->filter('[autofocus]')->each(
             static fn(Crawler $control): string => (string) $control->attr('id'),
         ));
     }

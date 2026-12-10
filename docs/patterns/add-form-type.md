@@ -145,8 +145,8 @@ theme `templates/form/form_theme.html.twig` follows the Daylight rule "Errors at
 field" ([design/daylight.md](../design/daylight.md)): the error right below its field,
 then the help text, and the field points to both (`aria-invalid`, `aria-describedby`).
 A field made of several controls (expanded choices, a duration, a collection with a
-label) becomes a `fieldset` with a `legend`. After a refused save the first field with
-an error has the focus (`src/Form/Extension/FieldErrorAttributesExtension.php`).
+label) becomes a `fieldset` with a `legend`. After a refused save the summary on top
+has the focus (`src/Form/Extension/FieldErrorAttributesExtension.php`).
 
 - A page that writes a group by hand (the teams of a match in
   `templates/pages/match/create.html.twig`) uses a `fieldset`, `form_label(…, null,
@@ -155,12 +155,15 @@ an error has the focus (`src/Form/Extension/FieldErrorAttributesExtension.php`).
   the whole form by default (`error_bubbling`), where they land in the summary on top
   instead of at the field: set `'error_bubbling' => false` where the error belongs to
   the group (as on `MatchEditType`'s `results`).
-- The errors of the whole form are the summary on top (Daylight "Refused as a whole"):
-  the theme draws the root form's `form_errors()` as a red notice with its title
-  ("1 problem needs your attention") and each message once. `form_widget(form)` and
-  `form(form)` print it themselves; a page that writes its rows one by one prints
-  `{{ form_errors(form) }}` right after `form_start()` (match create and edit, message).
-  The summary has the focus when no field has an error.
+- The summary on top (Daylight "Errors at the field", "Refused as a whole"): the theme
+  draws the root form's `form_errors()` as a red notice with its title ("1 problem
+  needs your attention"), each error of the whole form once, then each field error as
+  a link to its field, the label and then the field's own message ("Name: “Leffler-Stark”
+  is already a team. Choose another name."). A field in a row of a list carries the
+  row's number by position ("Team 2: …"). `form_widget(form)` and `form(form)` print it
+  themselves; a page that writes its rows one by one prints `{{ form_errors(form) }}`
+  right after `form_start()` (match create and edit, message, team edit). The summary
+  always has the focus.
 - A refused one-time key and a refused CSRF check say the same text,
   `FieldErrorAttributesExtension::REFUSED` ("Nothing was saved: this form had
   expired. …"). The key uses the constant; the CSRF check's own sentence is translated
