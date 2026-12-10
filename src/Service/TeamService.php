@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\InvitationAcceptHintViewData;
+use App\Dto\TeamDeactivationRecordViewData;
 use App\Dto\TeamMemberViewData;
 use App\Dto\TeamViewData;
 use App\Entity\TeamEntity;
@@ -95,11 +96,16 @@ final readonly class TeamService
 
     public function deactivateTeam(UserInterface $user, TeamEntity $teamEntity): void
     {
-        $this->entityManager->wrapInTransaction(function () use ($teamEntity): void {
+        $this->entityManager->wrapInTransaction(function () use ($teamEntity, $user): void {
             // Accepting an invitation locks the same row. Reloading under the
             // lock also picks up a player who joined a moment ago, so they
             // leave with everybody else instead of staying on a dead team.
             $this->entityManager->refresh($teamEntity, LockMode::PESSIMISTIC_WRITE);
+            // For the team's page: when, by whom, and how many left.
+            $teamEntity->deactivatedAt = new DateTimeImmutable();
+            $teamEntity->deactivatedBy = $user instanceof UserEntity ? $user : null;
+            $teamEntity->deactivatedByCaptain = $user instanceof UserEntity && $teamEntity->owner === $user;
+            $teamEntity->deactivatedMemberCount = $teamEntity->members->count();
             $this->clearMembership($teamEntity);
             $teamEntity->isDeactivated = true;
         });
@@ -233,6 +239,10 @@ final readonly class TeamService
         }
 
         $teamEntity->isDeactivated = false;
+        $teamEntity->deactivatedAt = null;
+        $teamEntity->deactivatedBy = null;
+        $teamEntity->deactivatedByCaptain = false;
+        $teamEntity->deactivatedMemberCount = null;
         $teamEntity->owner = $newOwner;
         $newOwner->team = $teamEntity;
         if (!$teamEntity->members->contains($newOwner)) {
@@ -339,6 +349,15 @@ final readonly class TeamService
             $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value, $teamEntity),
             $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_DELETE->value, $teamEntity),
             $teamEntity->isDeactivated,
+            $teamEntity->isDeactivated && $teamEntity->deactivatedAt !== null
+                ? new TeamDeactivationRecordViewData(
+                    $teamEntity->deactivatedAt,
+                    $teamEntity->deactivatedBy?->id,
+                    $teamEntity->deactivatedBy?->username,
+                    $teamEntity->deactivatedByCaptain,
+                    (int) $teamEntity->deactivatedMemberCount,
+                )
+                : null,
         );
     }
 

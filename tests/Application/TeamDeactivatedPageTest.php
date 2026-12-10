@@ -9,6 +9,7 @@ use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Repository\UserRepository;
+use App\Service\TeamService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -133,6 +134,61 @@ final class TeamDeactivatedPageTest extends WebTestCase
         self::assertSame('It is not ranked and has no members. An admin can reactivate it with a new captain.', $this->squash($crawler->filter('.team-page > .alert--info .alert__body > p:not(.alert__title)')->text()));
     }
 
+    /**
+     * Deactivating records when, by whom, and how many members left, so the
+     * page can say it as the reference does: "Deactivated on 3 Aug, by
+     * Łukasz.W, its captain then" and "none: deactivating removed all 5".
+     */
+    public function testTheCaptainsDeactivationIsToldWithDateNameAndMembers(): void
+    {
+        $team = $this->activeTeamOfTeamleader1(withOneMore: true);
+        $this->client->request('GET', '/login/test/teamleader1');
+        $form = $this->client->request('GET', sprintf('/teams/%d/deactivate', $team->id))->filter('form[name="team_delete"]')->form();
+        $this->client->submit($form);
+        self::assertResponseRedirects('/teams');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+
+        $about = $crawler->filter('section[aria-labelledby="team-about-title"] dd');
+        $status = $about->eq(0);
+        self::assertCount(1, $status->filter('time'));
+        self::assertMatchesRegularExpression('/^Deactivated on .+, by teamleader1, its captain then$/', $this->squash($status->text()));
+        self::assertSame(sprintf('/users/%d/show', $this->persona('teamleader1')->id), $status->filter('a')->attr('href'));
+        self::assertSame('none: deactivating removed all 2', $this->squash($about->eq(2)->text()));
+    }
+
+    public function testAnAdminsDeactivationIsNotTheCaptains(): void
+    {
+        $team = $this->activeTeamOfTeamleader1(withOneMore: false);
+        $this->client->request('GET', '/login/test/admin1');
+        $form = $this->client->request('GET', sprintf('/teams/%d/deactivate', $team->id))->filter('form[name="team_delete"]')->form();
+        $this->client->submit($form);
+
+        $about = $this->client->request('GET', sprintf('/teams/%d/show', $team->id))->filter('section[aria-labelledby="team-about-title"] dd');
+
+        self::assertMatchesRegularExpression('/^Deactivated on .+, by admin1$/', $this->squash($about->eq(0)->text()));
+        self::assertSame('none: deactivating removed its one member', $this->squash($about->eq(2)->text()));
+    }
+
+    /** A reactivated team keeps no trace of the last deactivation. */
+    public function testReactivatingClearsTheRecord(): void
+    {
+        $team = $this->activeTeamOfTeamleader1(withOneMore: false);
+        $service = static::getContainer()->get(TeamService::class);
+        $service->deactivateTeam($this->persona('admin1'), $team);
+        self::assertNotNull($team->deactivatedAt);
+
+        $newCaptain = new UserEntity();
+        $newCaptain->username = 'new-captain-' . bin2hex(random_bytes(3));
+        $this->entityManager->persist($newCaptain);
+        $service->reactivateTeam($this->persona('admin1'), $team, $newCaptain);
+
+        self::assertNull($team->deactivatedAt);
+        self::assertNull($team->deactivatedBy);
+        self::assertFalse($team->deactivatedByCaptain);
+        self::assertNull($team->deactivatedMemberCount);
+    }
+
     /** Nobody can join, be invited, or see invitations of a deactivated team. */
     public function testThePageLoadsNoInvitationParts(): void
     {
@@ -185,6 +241,42 @@ final class TeamDeactivatedPageTest extends WebTestCase
         $this->entityManager->flush();
 
         return $team;
+    }
+
+    /** An active team of teamleader1 (captain and member), with one match. */
+    private function activeTeamOfTeamleader1(bool $withOneMore): TeamEntity
+    {
+        $leader = $this->persona('teamleader1');
+        $team = new TeamEntity($leader);
+        $team->name = 'Day Shift ' . bin2hex(random_bytes(3));
+        $players = [$leader];
+        if ($withOneMore) {
+            $other = new UserEntity();
+            $other->username = 'day-shift-' . bin2hex(random_bytes(3));
+            $this->entityManager->persist($other);
+            $players[] = $other;
+        }
+        foreach ($players as $player) {
+            $team->members->add($player);
+            $player->team = $team;
+        }
+        $this->entityManager->persist($team);
+        $match = new MatchEntity($this->persona('referee1'));
+        $result = new MatchResultEntity();
+        $result->team = $team;
+        $match->addResult($result);
+        $this->entityManager->persist($match);
+        $this->entityManager->flush();
+
+        return $team;
+    }
+
+    private function persona(string $username): UserEntity
+    {
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => $username]);
+        self::assertInstanceOf(UserEntity::class, $user);
+
+        return $user;
     }
 
     private function squash(string $text): string

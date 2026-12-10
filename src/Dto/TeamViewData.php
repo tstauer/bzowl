@@ -23,8 +23,10 @@ final readonly class TeamViewData
         public bool $canEdit,
         public bool $canDeactivate,
         public bool $canDelete,
-        /** Its page answers "not found"; links lead elsewhere (the leave page's Cancel). */
+        /** Its page stays readable and says so (templates/pages/team/show.html.twig). */
         public bool $isDeactivated = false,
+        /** When, by whom, and from how many members; null if not recorded. */
+        public ?TeamDeactivationRecordViewData $deactivation = null,
     ) {
     }
 }

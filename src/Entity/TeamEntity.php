@@ -58,6 +58,24 @@ class TeamEntity
     // Teams with match history are deactivated (not hard-deleted).
     public bool $isDeactivated = false;
 
+    /*
+     * What the page of a deactivated team tells: when, by whom (and whether
+     * they were its captain then), and how many members deactivating removed.
+     * Empty for teams deactivated before 2026-12-10 and for active teams.
+     */
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
+    public ?DateTimeImmutable $deactivatedAt = null;
+
+    #[ORM\ManyToOne(targetEntity: UserEntity::class)]
+    #[ORM\JoinColumn(name: 'deactivated_by_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    public ?UserEntity $deactivatedBy = null;
+
+    #[ORM\Column(options: ['default' => false])]
+    public bool $deactivatedByCaptain = false;
+
+    #[ORM\Column(nullable: true)]
+    public ?int $deactivatedMemberCount = null;
+
     public function __construct(?UserEntity $owner = null)
     {
         $this->owner = $owner;

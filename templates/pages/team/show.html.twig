@@ -101,9 +101,22 @@
                 <div class="card__body">
                     <dl class="dl-grid">
                         {% if team.isDeactivated %}
-                            {#- Only what the app knows: it does not store when or by whom. -#}
+                            {#- Only what the app recorded (none before 2026-12-10). |raw for the
+                                time tag and the player link; the name is escaped first. -#}
+                            {% set record = team.deactivation %}
                             <dt>{{ 'team.label.status'|trans }}</dt>
-                            <dd><span class="badge badge--quiet">{{ 'team.label.deactivated'|trans }}</span></dd>
+                            <dd>
+                                <span class="badge badge--quiet">{{ 'team.label.deactivated'|trans }}</span>
+                                {%- if record %}
+                                    {{ 'team.label.deactivated_on'|trans({date: time_tag(record.at, 'short')})|raw -}}
+                                    {%- if record.byId -%}
+                                        {{ 'team.label.deactivated_by'|trans({
+                                            player: '<a href="' ~ path('app_user_show', {id: record.byId}) ~ '">' ~ record.byName|e ~ '</a>',
+                                            captain: record.byCaptain ? 'yes' : 'no',
+                                        })|raw }}
+                                    {%- endif -%}
+                                {% endif %}
+                            </dd>
 
                             {% if teamPage.foundedAt %}
                                 <dt>{{ 'team.label.founded'|trans }}</dt>
@@ -112,7 +125,14 @@
 
                             <dt>{{ 'team.label.members'|trans }}</dt>
                             {#- Someone can still be on it: a join in the moment of deactivating, or older data. -#}
-                            <dd>{% if team.memberCount == 0 %}<span class="team-about__muted">{{ 'team.label.no_members'|trans }}</span>{% else %}{{ team.memberCount }}{% endif %}</dd>
+                            <dd>
+                                {%- if team.memberCount == 0 -%}
+                                    <span class="team-about__muted">{{ 'team.label.no_members'|trans }}</span>
+                                    {{- team.deactivation ? 'team.label.removed_by_deactivating'|trans({count: team.deactivation.memberCount}) -}}
+                                {%- else -%}
+                                    {{ team.memberCount }}
+                                {%- endif -%}
+                            </dd>
 
                             <dt>{{ 'team.label.last_rating'|trans }}</dt>
                             <dd>
