@@ -133,7 +133,11 @@ test.describe('daylight theme navigation', () => {
     await players.hover();
     expect(await style(players)).toEqual(blueOnWhite);
 
-    await page.locator('.nav__toggle').click();
+    const toggle = page.locator('.nav__toggle');
+    await toggle.hover();
+    expect(await style(toggle)).toEqual(blueOnWhite);
+
+    await toggle.click();
     const news = menu.getByRole('link', { name: 'News' });
     await news.hover();
     expect(await style(news)).toEqual(blueOnWhite);

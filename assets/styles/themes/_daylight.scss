@@ -887,6 +887,14 @@
             color: #2d3ec9;
         }
 
+        // Same hover as the tabs beside it.
+        @include bp.hover-capable {
+            &:hover {
+                color: #2d3ec9;
+                background: none;
+            }
+        }
+
         &:focus-visible {
             outline: 3px solid #1f2c99;
             outline-offset: -4px;
