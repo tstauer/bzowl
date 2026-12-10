@@ -118,6 +118,34 @@ final class HomeYourTeamFragmentTest extends WebTestCase
      * says what happened and offers the one way out: leaving. The name in the
      * sentence is bold, and still escaped.
      */
+    /** A team without a match in the last 45 days is not ranked (design/daylight "Teams: Active and Inactive tabs"). */
+    public function testPlayerOnAnInactiveTeamSeesNotRanked(): void
+    {
+        $this->client->disableReboot();
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager->beginTransaction();
+        try {
+            $player = new UserEntity();
+            $player->username = 'paused-member-' . bin2hex(random_bytes(4));
+            $team = new TeamEntity();
+            $team->name = 'Paused ' . bin2hex(random_bytes(4));
+            $team->created = new \DateTimeImmutable('2004-11-20');
+            $player->team = $team;
+            $team->members->add($player);
+            $entityManager->persist($player);
+            $entityManager->persist($team);
+            $entityManager->flush();
+            $this->logInAs($player->username);
+
+            $crawler = $this->client->request('GET', '/home/your-team');
+
+            self::assertSame('not ranked', trim($crawler->filter('.your-team__rank')->text()));
+        } finally {
+            $entityManager->rollback();
+        }
+    }
+
     public function testPlayerOnADeactivatedTeamGetsTheWayOut(): void
     {
         $this->client->disableReboot();

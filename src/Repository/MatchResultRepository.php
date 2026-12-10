@@ -8,6 +8,7 @@ use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
 use DateInterval;
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
@@ -72,6 +73,31 @@ class MatchResultRepository extends ServiceEntityRepository
         $rating = $qb->getQuery()->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
 
         return $rating !== null ? (int) $rating : null;
+    }
+
+    /**
+     * When each team last played, any match type: whether it is active (and
+     * ranked) depends on it (ActivityScore::isCurrent).
+     *
+     * @return array<int, DateTimeImmutable> team id => time of its latest match
+     */
+    public function findLastMatchTimesPerTeam(): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('IDENTITY(r.team) AS teamId', 'MAX(m.timestamp) AS lastAt')
+            ->join('r.match', 'm')
+            ->groupBy('r.team')
+            ->getQuery()
+            ->getArrayResult();
+
+        $times = [];
+        foreach ($rows as $row) {
+            if ($row['teamId'] !== null) {
+                $times[(int) $row['teamId']] = new DateTimeImmutable((string) $row['lastAt'], new DateTimeZone('UTC'));
+            }
+        }
+
+        return $times;
     }
 
     /**

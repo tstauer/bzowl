@@ -560,11 +560,39 @@ class TeamServiceTest extends TestCase
         $service = $this->buildService($teamRepository, $matchResultRepository);
         $list = $service->getListViewData();
 
+        // All four were founded just now, so all are active and ranked.
         // Bravo leads, unrated teams share the default 1200 in name order, Alpha last.
         $this->assertSame(
             [['Bravo', 1500], ['Charlie', 1200], ['Delta', 1200], ['Alpha', 1100]],
-            array_map(static fn($team): array => [$team->name, $team->score], $list),
+            array_map(static fn($entry): array => [$entry->team->name, $entry->team->score], $list->active),
         );
+        $this->assertSame([], $list->inactive);
+        $this->assertSame([1, 2, 2, 4], array_map(static fn($entry): ?int => $entry->rank, $list->active), 'equal ratings share a place');
+    }
+
+    public function testGetListViewDataPutsTeamsWithoutRecentPlayInactiveMostRecentFirst(): void
+    {
+        $now = new \DateTimeImmutable('2026-12-10 12:00:00');
+        $teams = [];
+        foreach (['Alpha', 'Bravo', 'Charlie', 'Delta'] as $i => $name) {
+            $teams[] = $team = $this->buildTeam($i + 1, $name);
+            $team->created = new \DateTimeImmutable('2001-01-01');
+        }
+        $teamRepository = $this->createStub(TeamRepository::class);
+        $teamRepository->method('findAllActive')->willReturn($teams);
+        $matchResultRepository = $this->createStub(MatchResultRepository::class);
+        $matchResultRepository->method('findLatestRatingsPerTeam')->willReturn([]);
+        $matchResultRepository->method('findLastMatchTimesPerTeam')->willReturn([
+            2 => new \DateTimeImmutable('2026-12-01'),
+            3 => new \DateTimeImmutable('2025-01-01'),
+            4 => new \DateTimeImmutable('2026-06-01'),
+        ]);
+
+        $list = $this->buildService($teamRepository, $matchResultRepository)->getListViewData($now);
+
+        $names = static fn(array $entries): array => array_map(static fn($entry): string => $entry->team->name, $entries);
+        $this->assertSame(['Bravo'], $names($list->active));
+        $this->assertSame(['Delta', 'Charlie', 'Alpha'], $names($list->inactive), 'most recent first, never played last');
     }
 
     /**

@@ -11,12 +11,12 @@ const backgroundColor = (row: Locator): Promise<string> =>
 const settleTransition = (row: Locator): Promise<unknown> =>
   row.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
 
-// The team list is a striped responsive table (the match list is a table of
-// match groups now, without stripes or stacking).
+// The player list is a striped responsive table (the match list is a table of
+// match groups, the team list a ranking: neither stacks).
 const listRows = (page: Page): Locator => page.locator('.table--responsive.table--striped tbody tr');
 
 test('Desktop tints odd and even rows alike on hover', async ({ page }) => {
-  await page.goto('/teams');
+  await page.goto('/users');
   const odd = listRows(page).nth(0);
   const even = listRows(page).nth(1);
 
@@ -40,13 +40,13 @@ test.describe('Stacked mobile layout (390px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('cards keep a uniform background without zebra striping', async ({ page }) => {
-    await page.goto('/teams');
+    await page.goto('/users');
     const rows = listRows(page);
     expect(await backgroundColor(rows.nth(0))).toBe(await backgroundColor(rows.nth(1)));
   });
 
   test('mouse hover does not tint stacked cards', async ({ page }) => {
-    await page.goto('/teams');
+    await page.goto('/users');
     const row = listRows(page).nth(0);
     const baseline = await backgroundColor(row);
 
@@ -59,7 +59,7 @@ test.describe('Stacked mobile layout (390px)', () => {
     test.use({ hasTouch: true });
 
     test('tapping a row does not leave a stuck hover tint', async ({ page }) => {
-      await page.goto('/teams');
+      await page.goto('/users');
       expect(await page.evaluate(() => window.matchMedia('(hover: hover)').matches)).toBe(false);
 
       const row = listRows(page).nth(0);

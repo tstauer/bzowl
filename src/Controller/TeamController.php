@@ -24,6 +24,7 @@ use App\Enum\TeamMatchSortEnum;
 use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
 use App\Repository\UserRepository;
+use App\Service\ActivityScore;
 use App\Service\TeamFormService;
 use App\Service\TeamDeactivationService;
 use App\Service\TeamService;
@@ -69,23 +70,36 @@ final class TeamController extends AbstractController
     ) {
     }
 
+    /** The team list's Active tab: teams that played or were founded recently, ranked. */
     #[Route('/teams', name: 'app_team_list')]
     #[IsGranted(PermissionEnum::TEAM_VIEW->value)]
     public function list(): Response
     {
-        $canCreateTeam = $this->isGranted(PermissionEnum::TEAM_CREATE->value);
+        return $this->renderTeamList('active');
+    }
+
+    /** The Inactive tab: the other teams, not ranked, most recent match first. */
+    #[Route('/teams/inactive', name: 'app_team_list_inactive')]
+    #[IsGranted(PermissionEnum::TEAM_VIEW->value)]
+    public function listInactive(): Response
+    {
+        return $this->renderTeamList('inactive');
+    }
+
+    /** @param 'active'|'inactive' $tab */
+    private function renderTeamList(string $tab): Response
+    {
         $canReactivateTeams = $this->isGranted(PermissionEnum::TEAM_REACTIVATE->value);
-        $hasDeactivatedTeams = $canReactivateTeams && $this->teamService->hasDeactivatedTeams();
         $currentUser = $this->getUser();
-        $isTeamless = $currentUser instanceof UserEntity && !$currentUser->team;
-        $activeTeams = $this->teamService->getListViewData();
 
         return $this->render('pages/team/list.html.twig', [
-            'activeTeams' => $activeTeams,
-            'canCreateTeam' => $canCreateTeam,
+            'tab' => $tab,
+            'teams' => $this->teamService->getListViewData(),
+            'activityDays' => ActivityScore::recentDays(),
+            'canCreateTeam' => $this->isGranted(PermissionEnum::TEAM_CREATE->value),
             'canReactivateTeams' => $canReactivateTeams,
-            'hasDeactivatedTeams' => $hasDeactivatedTeams,
-            'isTeamless' => $isTeamless,
+            'hasDeactivatedTeams' => $canReactivateTeams && $this->teamService->hasDeactivatedTeams(),
+            'isTeamless' => $currentUser instanceof UserEntity && !$currentUser->team,
         ]);
     }
 

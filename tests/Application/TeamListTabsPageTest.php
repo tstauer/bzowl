@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application;
+
+use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
+use App\Entity\TeamEntity;
+use App\Entity\UserEntity;
+use App\Repository\UserRepository;
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * The team list's folder tabs (design/daylight/README.md "Teams: Active and
+ * Inactive tabs", pages teams and teams-inactive): Active ranks the teams that
+ * played in the last 45 days or were founded in them; Inactive lists the
+ * others, most recent match first, never played last, not ranked.
+ */
+final class TeamListTabsPageTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->entityManager->rollback();
+        $this->entityManager->close();
+        parent::tearDown();
+    }
+
+    public function testTheActiveTabRanksOnlyCurrentTeams(): void
+    {
+        $recent = $this->team('Recent', founded: '-10 years', lastMatch: '-3 days');
+        $new = $this->team('New', founded: '-2 days');
+        $paused = $this->team('Paused', founded: '-10 years', lastMatch: '-60 days');
+        $never = $this->team('Never', founded: '-10 years');
+
+        $crawler = $this->client->request('GET', '/teams');
+
+        self::assertResponseIsSuccessful();
+        $tabs = $crawler->filter('nav.folder-tabs[aria-label="Which teams"] a.folder-tab');
+        self::assertCount(2, $tabs);
+        self::assertSame('page', $tabs->eq(0)->attr('aria-current'));
+        self::assertNull($tabs->eq(1)->attr('aria-current'));
+        self::assertSame('/teams/inactive', $tabs->eq(1)->attr('href'));
+        $names = $this->names($crawler);
+        self::assertContains($recent->name, $names);
+        self::assertContains($new->name, $names);
+        self::assertNotContains($paused->name, $names);
+        self::assertNotContains($never->name, $names);
+        $newRow = $crawler->filter('tbody tr')->eq((int) array_search($new->name, $names, true));
+        self::assertSame('0 members', $this->squash($newRow->filter('th .row-meta')->text()));
+        self::assertMatchesRegularExpression('/^Active \d+$/', $this->squash($tabs->eq(0)->text()));
+        self::assertSame(sprintf('Active %d', count($names)), $this->squash($tabs->eq(0)->text()));
+        self::assertStringStartsWith(sprintf('Teams that played in the last 45 days, or were founded in them: %d ranked by rating. Teams that stopped playing are under Inactive', count($names)), $this->squash($crawler->filter('p.tab-lede')->text()));
+    }
+
+    public function testTheInactiveTabListsTheOthersMostRecentFirstNeverPlayedLast(): void
+    {
+        $older = $this->team('Older', founded: '-10 years', lastMatch: '-400 days');
+        $never = $this->team('Never', founded: '2004-11-20');
+        $paused = $this->team('Paused', founded: '-10 years', lastMatch: '-60 days');
+        $recent = $this->team('Recent', founded: '-10 years', lastMatch: '-3 days');
+
+        $crawler = $this->client->request('GET', '/teams/inactive');
+
+        self::assertResponseIsSuccessful();
+        $tabs = $crawler->filter('nav.folder-tabs a.folder-tab');
+        self::assertSame('page', $tabs->eq(1)->attr('aria-current'));
+        self::assertSame('/teams', $tabs->eq(0)->attr('href'));
+        self::assertSame('No match in the last 45 days, most recent first. They keep their pages, their matches and their last rating, but are not ranked; a match makes them active again.', $this->squash($crawler->filter('p.tab-lede')->text()));
+        self::assertSame(['Team', 'Last rating', 'Last match', 'Members'], $crawler->filter('table thead th')->each(fn(Crawler $th): string => $this->squash($th->text())));
+        $names = $this->names($crawler);
+        self::assertNotContains($recent->name, $names);
+        self::assertSame(sprintf('Inactive %d', count($names)), $this->squash($tabs->eq(1)->text()));
+        $positions = array_map(static fn(TeamEntity $t): int|false => array_search($t->name, $names, true), [$paused, $older, $never]);
+        self::assertSame($positions, array_values(array_filter($positions, 'is_int')), 'all three are listed');
+        self::assertTrue($positions[0] < $positions[1] && $positions[1] < $positions[2], 'most recent first, never played after');
+
+        $neverRow = $crawler->filter('tbody tr')->eq($positions[2]);
+        self::assertSame('none · founded 20 Nov 2004', $this->squash($neverRow->filter('td')->eq(1)->text()));
+        // On phones the facts stand under the name (.row-meta).
+        self::assertSame('no match yet · 0 members', $this->squash($neverRow->filter('th .row-meta')->text()));
+        self::assertMatchesRegularExpression('/^last match \d+ \w+ \d{4} · 0 members$/', $this->squash($crawler->filter('tbody tr')->eq($positions[0])->filter('th .row-meta')->text()));
+        self::assertCount(0, $crawler->filter('td.col-rank'), 'nobody is ranked here');
+    }
+
+    public function testAnEmptyInactiveTabSaysSoInsteadOfAnEmptyTable(): void
+    {
+        $this->entityManager->createQuery('UPDATE App\Entity\TeamEntity t SET t.created = :now')
+            ->setParameter('now', new DateTimeImmutable('now', new DateTimeZone('UTC')))
+            ->execute();
+
+        $crawler = $this->client->request('GET', '/teams/inactive');
+
+        self::assertSame('Inactive 0', $this->squash($crawler->filter('nav.folder-tabs a.folder-tab')->eq(1)->text()));
+        self::assertSame('No inactive teams: every team played a match in the last 45 days. A team that goes 45 days without one shows up here.', $this->squash($crawler->filter('p.tab-lede')->text()));
+        self::assertCount(0, $crawler->filter('table'));
+    }
+
+    /** Its page says "not ranked" instead of a place nobody else counts it in. */
+    public function testAnInactiveTeamsPageSaysNotRanked(): void
+    {
+        $paused = $this->team('Paused', founded: '-10 years', lastMatch: '-60 days');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $paused->id));
+
+        $meta = $this->squash($crawler->filter('.team-head__meta')->text());
+        self::assertStringContainsString('· not ranked', $meta);
+        self::assertStringNotContainsString(' of ', $meta);
+    }
+
+    /** The team page keeps its own wording for a team that never played. */
+    public function testATeamPageWithoutMatchesSaysNoMatchYet(): void
+    {
+        $never = $this->team('Never', founded: '-10 years');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $never->id));
+
+        self::assertSame(['No match yet'], array_values(array_filter(
+            $crawler->filter('section[aria-labelledby="team-about-title"] dd')->each(fn(Crawler $dd): string => $this->squash($dd->text())),
+            static fn(string $text): bool => str_contains(strtolower($text), 'no match'),
+        )));
+    }
+
+    private function team(string $label, string $founded, ?string $lastMatch = null): TeamEntity
+    {
+        $utc = new DateTimeZone('UTC');
+        $team = new TeamEntity();
+        $team->name = sprintf('%s %s', $label, bin2hex(random_bytes(3)));
+        $team->created = new DateTimeImmutable($founded, $utc);
+        $this->entityManager->persist($team);
+        if ($lastMatch !== null) {
+            $referee = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'referee1']);
+            self::assertInstanceOf(UserEntity::class, $referee);
+            $match = new MatchEntity($referee);
+            $match->timestamp = new DateTimeImmutable($lastMatch, $utc);
+            $result = new MatchResultEntity();
+            $result->team = $team;
+            $result->newRating = 1250;
+            $match->addResult($result);
+            $this->entityManager->persist($match);
+        }
+        $this->entityManager->flush();
+
+        return $team;
+    }
+
+    /** @return list<string> */
+    private function names(Crawler $crawler): array
+    {
+        return $crawler->filter('main table tbody tr th[scope="row"] a, main table tbody tr td a.team-cell__name')
+            ->each(static fn(Crawler $a): string => trim($a->text()));
+    }
+
+    private function squash(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+}

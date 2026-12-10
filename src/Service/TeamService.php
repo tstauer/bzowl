@@ -6,6 +6,8 @@ namespace App\Service;
 
 use App\Dto\InvitationAcceptHintViewData;
 use App\Dto\TeamDeactivationRecordViewData;
+use App\Dto\TeamListEntryViewData;
+use App\Dto\TeamListViewData;
 use App\Dto\TeamMemberViewData;
 use App\Dto\TeamViewData;
 use App\Entity\TeamEntity;
@@ -361,21 +363,45 @@ final readonly class TeamService
         );
     }
 
-    public function getListViewData(): array
+    /**
+     * Teams that are not deactivated, split as the team list's tabs show them:
+     * active ones (played or founded in the recent window) ranked by rating,
+     * the others by their latest match, never played last.
+     */
+    public function getListViewData(DateTimeImmutable $now = new DateTimeImmutable()): TeamListViewData
     {
         $teams = $this->repository->findAllActive();
         $ratings = $this->matchResultRepository->findLatestRatingsPerTeam();
+        $lastMatches = $this->matchResultRepository->findLastMatchTimesPerTeam();
 
-        $list = array_map(
-            fn(TeamEntity $team) => $this->buildViewData($team, null, $ratings[$team->id] ?? null),
-            $teams
-        );
+        $active = [];
+        $inactive = [];
+        foreach ($teams as $team) {
+            $entry = new TeamListEntryViewData(
+                $this->buildViewData($team, null, $ratings[$team->id] ?? null),
+                $lastMatches[$team->id] ?? null,
+                $team->created,
+            );
+            if ($this->activityScore->isCurrent($entry->lastMatchAt, $entry->foundedAt, $now)) {
+                $active[] = $entry;
+            } else {
+                $inactive[] = $entry;
+            }
+        }
 
-        // The league table is ordered by current rating; usort is stable, so teams
-        // with equal ratings keep the alphabetical base order from the repository.
-        usort($list, static fn(TeamViewData $a, TeamViewData $b): int => $b->score <=> $a->score);
+        // Both sorts are stable, so ties keep the alphabetical order of the repository.
+        usort($active, static fn(TeamListEntryViewData $a, TeamListEntryViewData $b): int => $b->team->score <=> $a->team->score);
+        // Equal ratings share a place, as on the team page (TeamFormService::rank).
+        foreach ($active as $i => $entry) {
+            $rank = $i > 0 && $active[$i - 1]->team->score === $entry->team->score ? $active[$i - 1]->rank : $i + 1;
+            $active[$i] = new TeamListEntryViewData($entry->team, $entry->lastMatchAt, $entry->foundedAt, $rank);
+        }
+        usort($inactive, static fn(TeamListEntryViewData $a, TeamListEntryViewData $b): int => match (true) {
+            $a->lastMatchAt === null || $b->lastMatchAt === null => ($a->lastMatchAt === null) <=> ($b->lastMatchAt === null),
+            default => $b->lastMatchAt <=> $a->lastMatchAt,
+        });
 
-        return $list;
+        return new TeamListViewData($active, $inactive);
     }
 
     public function hasDeactivatedTeams(): bool

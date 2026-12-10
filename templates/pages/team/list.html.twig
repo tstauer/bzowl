@@ -2,7 +2,16 @@
 
 {% block title %}{{ 'team.label.teams'|trans }}{% endblock %}
 
+{#-
+    The team list in two folder tabs (design/daylight pages teams, teams-inactive):
+    tab: 'active' or 'inactive'
+    teams: App\Dto\TeamListViewData, both tabs (their counts show on the tabs)
+-#}
 {% block content %}
+    <header class="page-header">
+        <h1>{{ 'team.label.teams'|trans }}</h1>
+    </header>
+
     <div class="flex gap-3 mb-6">
         {% if canCreateTeam %}
             <a href="{{ path('app_team_create') }}" class="btn btn--primary">{{ 'team.action.create'|trans }}</a>
@@ -12,47 +21,111 @@
         {% endif %}
     </div>
 
-    {% if activeTeams %}
-        {# The actions column exists only for the contextual Join action offered to
-           teamless players. Management actions (edit/deactivate/delete) live on the
-           team detail page, reachable via the linked team name. #}
-        {% set showActions = isTeamless and activeTeams|filter(t => t.isPubliclyJoinable)|length > 0 %}
+    <nav class="folder-tabs" aria-label="{{ 'team.tab.label'|trans }}">
+        {% for name, entries in {active: teams.active, inactive: teams.inactive} %}
+            <a class="folder-tab" href="{{ path(name == 'active' ? 'app_team_list' : 'app_team_list_inactive') }}"{% if name == tab %} aria-current="page"{% endif %}>
+                {{- ('team.tab.' ~ name)|trans }} <span class="count">{{ entries|length }}</span>
+            </a>
+        {% endfor %}
+    </nav>
+
+    {% if tab == 'active' %}
+        <p class="tab-lede">{{ 'team.message.active_lede'|trans({
+            days: activityDays,
+            count: teams.active|length,
+            inactive: '<a href="' ~ path('app_team_list_inactive') ~ '">' ~ ('team.tab.inactive'|trans|e) ~ '</a>',
+        })|raw }}</p>
+
+        {% if teams.active %}
+            {# The actions column exists only for the contextual Join action offered to
+               teamless players. Management actions (edit/deactivate/delete) live on the
+               team detail page, reachable via the linked team name. #}
+            {% set showActions = isTeamless and teams.active|filter(e => e.team.isPubliclyJoinable)|length > 0 %}
+            {#- A ranking stays a real table on phones; what does not fit moves under the name (_standings.scss). -#}
+            <div class="table-wrapper" data-controller="scroll-region">
+                <table class="table table--ranking table--striped">
+                    <caption class="visually-hidden">{{ 'team.title.active_ranked'|trans }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="col-rank"><abbr title="{{ 'team.label.rank'|trans }}">#</abbr></th>
+                            <th scope="col">{{ 'team.label.team'|trans }}</th>
+                            <th scope="col" class="col-num">{{ 'common.label.rating'|trans }}</th>
+                            <th scope="col" class="col-num col-wide">{{ 'common.label.activity'|trans }}</th>
+                            <th scope="col" class="col-num col-wide">{{ 'team.label.members'|trans }}</th>
+                            {% if showActions %}
+                                <th scope="col"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for entry in teams.active %}
+                        {% set team = entry.team %}
+                        <tr>
+                            <td class="col-rank">{{ entry.rank }}</td>
+                            <th scope="row" class="col-name">
+                                <a href="{{ path('app_team_show', {'id': team.id}) }}">{{ team.name }}</a>
+                                <span class="row-meta">{{ 'team.label.member_count'|trans({count: team.memberCount}) }}</span>
+                            </th>
+                            <td class="col-num">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
+                            <td class="col-num col-wide">{{ team.activity|format_number({decimal_always_shown:true, max_fraction_digit:2, min_fraction_digit: 2}) }}</td>
+                            <td class="col-num col-wide">{{ team.memberCount }}</td>
+                            {% if showActions %}
+                                <td>
+                                    {% if team.isPubliclyJoinable %}
+                                        <a href="{{ path('app_team_join', {'id': team.id}) }}" class="btn btn--sm btn--success">{{ 'common.action.join'|trans }}</a>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% elseif teams.inactive is empty %}
+        <p class="tab-lede">{{ 'team.message.inactive_none'|trans({days: activityDays}) }}</p>
+    {% else %}
+        <p class="tab-lede">{{ 'team.message.inactive_lede'|trans({days: activityDays}) }}</p>
+
         <div class="table-wrapper" data-controller="scroll-region">
-            <table class="table table--responsive table--striped">
-                <caption>{{ 'team.title.active'|trans }}</caption>
+            <table class="table table--ranking table--striped">
+                <caption class="visually-hidden">{{ 'team.title.inactive_recent_first'|trans }}</caption>
                 <thead>
                     <tr>
-                        <th>{{ 'common.label.name'|trans }}</th>
-                        <th>{{ 'common.label.rating'|trans }}</th>
-                        <th>{{ 'common.label.activity'|trans }}</th>
-                        <th>{{ 'team.label.members'|trans }}</th>
-                        {% if showActions %}
-                            <th>{{ 'common.label.actions'|trans }}</th>
-                        {% endif %}
+                        <th scope="col">{{ 'team.label.team'|trans }}</th>
+                        <th scope="col" class="col-num">{{ 'team.label.last_rating'|trans }}</th>
+                        <th scope="col" class="col-wide">{{ 'team.label.last_match'|trans }}</th>
+                        <th scope="col" class="col-num col-wide">{{ 'team.label.members'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                {% for team in activeTeams %}
+                {% for entry in teams.inactive %}
+                    {% set members = 'team.label.member_count'|trans({count: entry.team.memberCount}) %}
                     <tr>
-                        <td data-label="Name"><a href="{{ path('app_team_show', {'id': team.id}) }}">{{ team.name }}</a></td>
-                        <td data-label="Score">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
-                        <td data-label="Activity">{{ team.activity|format_number({decimal_always_shown:true, max_fraction_digit:2, min_fraction_digit: 2}) }}</td>
-                        <td data-label="Members">{{ team.memberCount }}</td>
-                        {% if showActions %}
-                            <td data-label="Actions">
-                                <div class="table__actions">
-                                    {% if isTeamless and team.isPubliclyJoinable %}
-                                        <a href="{{ path('app_team_join', {'id': team.id}) }}" class="btn btn--sm btn--success">{{ 'common.action.join'|trans }}</a>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        {% endif %}
+                        <th scope="row" class="col-name">
+                            <a href="{{ path('app_team_show', {'id': entry.team.id}) }}">{{ entry.team.name }}</a>
+                            {#- time_tag is safe HTML; the sentences around it are ours. -#}
+                            <span class="row-meta">
+                                {%- if entry.lastMatchAt -%}
+                                    {{ 'team.label.last_match_on'|trans({date: time_tag(entry.lastMatchAt, 'short'), members: members})|raw }}
+                                {%- else -%}
+                                    {{ 'team.label.no_match_yet_members'|trans({members: members}) }}
+                                {%- endif -%}
+                            </span>
+                        </th>
+                        <td class="col-num">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
+                        <td class="col-wide">
+                            {%- if entry.lastMatchAt -%}
+                                {{ time_tag(entry.lastMatchAt, 'short') }}
+                            {%- else -%}
+                                {{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}
+                            {%- endif -%}
+                        </td>
+                        <td class="col-num col-wide">{{ entry.team.memberCount }}</td>
                     </tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
-    {% else %}
-        <p>{{ 'team.message.not_found'|trans }}</p>
     {% endif %}
 {% endblock %}

@@ -93,6 +93,10 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   which then asks for another name.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
+- Active and inactive: a team that played a match (any type) or was founded in the last 45
+  days is active and ranked (`ActivityScore::isCurrent`); the others are listed on the team
+  list's Inactive tab, not ranked, and their page says "not ranked". A match makes a team
+  active again.
 - Only admins can reactivate deactivated teams, one team at a time from its page
   (`/teams/{id}/reactivate`): the new captain is chosen in a single-choice player picker
   that finds only active players without a team (`TeamlessPlayerAutocompleteType`).
@@ -155,7 +159,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 
 ### TeamService (`src/Service/TeamService.php`)
 
-- `getListViewData()` -- active teams for list display, sorted by current rating (derived from match history; equal ratings fall back to alphabetical)
+- `getListViewData()` -- `TeamListViewData`: teams that are not deactivated, split into the active tab (sorted by current rating, derived from match history; equal ratings fall back to alphabetical) and the inactive tab (latest match first, never played last)
 - `getViewData(TeamEntity, bool)` -- team detail view data; `score` is the team's latest match rating (default 1200 without matches), not the `bzowl_team.score` column
 - `activity` (list and detail) -- activity score of the last 45 days, computed by `src/Service/ActivityScore.php`, the rule the season's most active players share (see [seasons.md](seasons.md))
 - `createTeam(UserEntity $owner, TeamEntity)` -- creates team, assigns owner and membership
@@ -276,6 +280,7 @@ Known gaps:
 | Route name                      | Method   | Path                               | Permission                     |
 |---------------------------------|----------|------------------------------------|---------------------------------|
 | app_team_list                   | GET      | /teams                             | TEAM_VIEW                      |
+| app_team_list_inactive          | GET      | /teams/inactive                    | TEAM_VIEW                      |
 | app_team_show                   | GET      | /teams/{id}/show                   | TEAM_VIEW (subject)            |
 | app_team_create                 | GET/POST | /teams/create                      | TEAM_CREATE (subject)          |
 | app_team_edit                   | GET/POST | /teams/{id}/edit                   | TEAM_CAPTAIN_EDIT (subject)    |

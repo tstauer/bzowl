@@ -46,7 +46,7 @@
                             <span>· {{ 'team.label.not_ranked'|trans }}</span>
                         {% else %}
                             {{ include('components/rating.html.twig', {score: form.rating}) }}
-                            <span>· {{ 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
+                            <span>· {{ form.rank is null ? 'team.label.not_ranked'|trans : 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
                             <span>· {{ 'team.label.member_count'|trans({count: team.memberCount}) }}</span>
                         {% endif %}
                     </p>
@@ -170,7 +170,7 @@
                             <dt>{{ 'common.label.rating'|trans }}</dt>
                             <dd>
                                 {{ include('components/rating.html.twig', {score: form.rating}) }}
-                                <span class="team-about__muted">{{ 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
+                                <span class="team-about__muted">{{ form.rank is null ? 'team.label.not_ranked'|trans : 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
                             </dd>
 
                             <dt>{{ 'common.label.activity'|trans }}</dt>

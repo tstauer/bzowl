@@ -37,9 +37,11 @@ const openActiveTeam1 = async (page: Page): Promise<void> => {
     await page.locator('details.team-rating__details').evaluate((details) => { (details as HTMLDetailsElement).open = true; });
 };
 
-const teamListWrapper = (page: Page): Promise<Wrapper> =>
+// The player list is one stacked responsive table; the team list is a
+// ranking, a real table on phones too.
+const onlyWrapper = (page: Page, what: string): Promise<Wrapper> =>
     wrappers(page).then((found) => {
-        expect(found.length, 'the team list is one wrapped table').toBe(1);
+        expect(found.length, `${what} is one wrapped table`).toBe(1);
         return found[0];
     });
 
@@ -61,10 +63,10 @@ test('no table wrapper on the team page can scroll up and down', async ({ page }
     expectNoVerticalScroll(found);
 });
 
-test('the team list, a responsive table with its frame, scrolls sideways only', async ({ page }) => {
-    await page.goto('/teams');
+test('the player list, a responsive table with its frame, scrolls sideways only', async ({ page }) => {
+    await page.goto('/users');
 
-    const wrapper = await teamListWrapper(page);
+    const wrapper = await onlyWrapper(page, 'the player list');
     expect(wrapper.x, `${wrapper.name}: overflow-x`).toBe('auto');
     expectNoVerticalScroll([wrapper]);
 });
@@ -82,12 +84,23 @@ test.describe('on a phone', () => {
         }
     });
 
-    test('the stacked team list is no scroll container at all', async ({ page }) => {
-        await page.goto('/teams');
+    test('the stacked player list is no scroll container at all', async ({ page }) => {
+        await page.goto('/users');
 
         // Its rows are cards; one visible axis next to a hidden one would turn
         // into auto and make the card list scroll.
-        const wrapper = await teamListWrapper(page);
+        const wrapper = await onlyWrapper(page, 'the player list');
         expect([wrapper.x, wrapper.y], wrapper.name).toEqual(['visible', 'visible']);
+    });
+});
+
+test.describe('the team list on a phone', () => {
+    test.use({ viewport: { width: 375, height: 812 } });
+
+    test('stays a ranking table that scrolls sideways only, never up and down', async ({ page }) => {
+        await page.goto('/teams');
+        const wrapper = await onlyWrapper(page, 'the team list');
+        expect(wrapper.x, `${wrapper.name}: overflow-x`).toBe('auto');
+        expectNoVerticalScroll([wrapper]);
     });
 });

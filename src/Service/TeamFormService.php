@@ -19,6 +19,7 @@ use App\Enum\TeamMatchSortEnum;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
+use DateTimeImmutable;
 
 /**
  * The form of one team: its rating and place, its record, the rating line,
@@ -46,6 +47,7 @@ final readonly class TeamFormService
         private RatingLineBuilder $ratingLineBuilder,
         private MatchParticipationRepository $participationRepository,
         private MatchRanking $matchRanking = new MatchRanking(),
+        private ActivityScore $activityScore = new ActivityScore(),
     ) {
     }
 
@@ -250,33 +252,36 @@ final readonly class TeamFormService
     }
 
     /**
-     * The team's place among all active teams by current rating (shared
-     * ratings share a place), and the number of active teams. Teams without
-     * a rated match stand at the start rating, like on the team list.
+     * The team's place among the active teams by current rating (shared
+     * ratings share a place), or null if it is not one of them (inactive or
+     * deactivated), and the number of active teams. Teams without a rated
+     * match stand at the start rating, like on the team list.
      *
-     * @return array{int, int}
+     * @return array{?int, int}
      */
     private function rank(int $teamId, int $rating, int $startRating): array
     {
         $ratings = $this->matchResultRepository->findLatestRatingsPerTeam();
-        $teams = $this->teamRepository->findAllActive();
+        $lastMatches = $this->matchResultRepository->findLastMatchTimesPerTeam();
+        $now = new DateTimeImmutable();
 
+        // Only active teams are ranked, as on the team list's Active tab.
         $higher = 0;
         $ranked = 0;
-        $isActive = false;
-        foreach ($teams as $other) {
-            $ranked++;
-            if ($other->id === $teamId) {
-                $isActive = true;
+        $isRanked = false;
+        foreach ($this->teamRepository->findAllActive() as $other) {
+            if (!$this->activityScore->isCurrent($lastMatches[$other->id] ?? null, $other->created, $now)) {
                 continue;
             }
-            if (($ratings[$other->id] ?? $startRating) > $rating) {
+            $ranked++;
+            if ($other->id === $teamId) {
+                $isRanked = true;
+            } elseif (($ratings[$other->id] ?? $startRating) > $rating) {
                 $higher++;
             }
         }
 
-        // A deactivated team still sees where it would stand.
-        return [$higher + 1, $isActive ? $ranked : $ranked + 1];
+        return [$isRanked ? $higher + 1 : null, $ranked];
     }
 
     /**

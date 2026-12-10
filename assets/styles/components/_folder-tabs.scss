@@ -1,0 +1,49 @@
+// Folder tabs: a few views of one list, each its own page (design/daylight
+// pages teams, teams-inactive). The current one carries aria-current="page".
+.folder-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.3rem;
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--color-border, #e5e7eb);
+    border-radius: var(--radius-md, 0.75rem);
+}
+
+.folder-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1rem;
+    border-radius: var(--radius-sm, 0.5rem);
+    color: var(--folder-link-color, var(--color-on-surface));
+    font-weight: 700;
+    text-decoration: none;
+
+    &[aria-current="page"] {
+        background: var(--picker-active-bg, var(--color-surface-variant));
+        color: var(--folder-link-hover-color, var(--color-primary));
+    }
+}
+
+// The number beside a tab's name.
+.count {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 1.5em;
+    padding: 0 0.4rem;
+    border-radius: 0.7rem;
+    background: var(--picker-active-bg, var(--color-surface-variant));
+    color: var(--folder-link-active-color, var(--color-primary));
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
+
+// What the current tab holds, right under the tabs.
+.tab-lede {
+    max-width: 70ch;
+    color: var(--help-text-color, var(--color-on-surface-variant));
+}

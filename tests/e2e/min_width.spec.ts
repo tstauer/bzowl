@@ -29,6 +29,7 @@ const PAGES: Entry[] = [
     { path: '/seasons' },
     { path: '/seasons/{season}' },
     { path: '/teams' },
+    { path: '/teams/inactive' },
     { path: '/teams/{team}/show' },
     { path: '/users' },
     { path: '/users/{user}/show' },

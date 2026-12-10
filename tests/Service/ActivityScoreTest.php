@@ -38,4 +38,20 @@ class ActivityScoreTest extends TestCase
     {
         $this->assertSame(0.0, new ActivityScore()->totalFor([]));
     }
+
+    /**
+     * A team is ranked while it played in the last 45 days or was founded in
+     * them (design/daylight/README.md "Teams: Active and Inactive tabs").
+     */
+    public function testATeamIsCurrentWithARecentMatchOrARecentFounding(): void
+    {
+        $now = new \DateTimeImmutable('2026-12-10 12:00:00');
+        $score = new ActivityScore();
+
+        $this->assertTrue($score->isCurrent(new \DateTimeImmutable('2026-10-27 12:00:01'), null, $now), 'a match 45 days ago, a second later');
+        $this->assertFalse($score->isCurrent(new \DateTimeImmutable('2026-10-26 12:00:00'), null, $now), 'the last match 45 days and a day ago');
+        $this->assertTrue($score->isCurrent(null, new \DateTimeImmutable('2026-12-01'), $now), 'founded this month, no match yet');
+        $this->assertFalse($score->isCurrent(null, new \DateTimeImmutable('2004-11-20'), $now), 'never played, founded long ago');
+        $this->assertFalse($score->isCurrent(null, null, $now));
+    }
 }

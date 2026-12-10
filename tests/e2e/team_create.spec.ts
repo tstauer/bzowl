@@ -38,7 +38,8 @@ test('A teamless player can create a team and it appears in the team list', asyn
   try {
     // And the team list shows it — the full round trip, not just the redirect.
     await page.goto('/teams');
-    await expect(page.locator('table tbody td a', { hasText: teamName })).toBeVisible();
+    // A new team is active (founded in the last 45 days), so it is on the first tab.
+    await expect(page.locator('table tbody th[scope="row"] a', { hasText: teamName })).toBeVisible();
   } finally {
     // Cleanup through the same GUI the players use, even after a failure:
     // delete the matchless team, which also clears the creator's membership.

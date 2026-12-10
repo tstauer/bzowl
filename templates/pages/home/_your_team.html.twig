@@ -29,7 +29,7 @@
             <p class="your-team__head">
                 <a class="your-team__name" href="{{ path('app_team_show', {id: yourTeam.teamId}) }}">{{ yourTeam.teamName }}</a>
                 {{ include('components/rating.html.twig', {score: yourTeam.rating}) }}
-                <span class="your-team__rank">{{ 'team.label.rank_of'|trans({rank: yourTeam.rank, count: yourTeam.rankedTeams}) }}</span>
+                <span class="your-team__rank">{{ yourTeam.rank is null ? 'team.label.not_ranked'|trans : 'team.label.rank_of'|trans({rank: yourTeam.rank, count: yourTeam.rankedTeams}) }}</span>
             </p>
 
             {{ include('components/team_record.html.twig', {record: yourTeam.record, pie: false}, with_context = false) }}

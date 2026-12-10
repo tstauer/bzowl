@@ -34,6 +34,17 @@ final readonly class ActivityScore
         return $now->sub(new DateInterval(self::RECENT_WINDOW));
     }
 
+    /**
+     * Whether a team counts as active, and so is ranked: it played in the
+     * recent window or was founded in it. A match makes it active again.
+     */
+    public function isCurrent(?DateTimeImmutable $lastMatch, ?DateTimeImmutable $founded, DateTimeImmutable $now): bool
+    {
+        $since = $this->recentSince($now);
+
+        return ($lastMatch !== null && $lastMatch > $since) || ($founded !== null && $founded > $since);
+    }
+
     public function pointsFor(DateInterval $duration): float
     {
         // Measured from a fixed UTC moment: the hours of a match must count too,

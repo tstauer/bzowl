@@ -20,7 +20,8 @@ final readonly class YourTeamViewData
         public string $teamName,
         public int $rating,
         public int $startRating,
-        public int $rank,
+        /** Null when the team is not ranked: inactive or deactivated. */
+        public ?int $rank,
         public int $rankedTeams,
         public TeamRecordViewData $record,
         public int $ratedMatches,
