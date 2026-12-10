@@ -19,12 +19,20 @@
     {{- block('base_form_row') -}}
 {% endblock %}
 
-{% block title %}{{ 'team.action.edit'|trans }}{% endblock %}
+{% block title %}{{ 'team.title.edit'|trans({team: team.name}) }}{% endblock %}
 
 {% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'team.title.list'|trans, url: path('app_team_list')},
+            {label: team.name, url: path('app_team_show', {id: team.id})},
+        ],
+        current: 'common.action.edit'|trans,
+    } only %}
+
     <div class="card">
         <div class="card__header">
-            <h1 class="card__title">{{ 'team.action.edit'|trans }}</h1>
+            <h1 class="card__title">{{ 'team.title.edit'|trans({team: team.name}) }}</h1>
         </div>
         <div class="card__body">
             {{ form_start(form) }}
