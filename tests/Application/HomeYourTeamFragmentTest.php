@@ -144,13 +144,16 @@ final class HomeYourTeamFragmentTest extends WebTestCase
             $frame = $crawler->filter('turbo-frame#home-your-team');
             self::assertCount(1, $frame->filter('.your-team--deactivated'));
             self::assertSame('', $frame->filter('[data-your-team-id]')->attr('data-your-team-id'), 'no row in Latest results is marked as yours');
-            self::assertSame($team->name, $frame->filter('.your-team__none strong')->text());
+            // Its page stays readable, so the name is a link (design/daylight "Names are links").
+            $name = $frame->filter('.your-team__none a');
+            self::assertSame($team->name, $name->text());
+            self::assertSame(sprintf('/teams/%d/show', $team->id), $name->attr('href'));
             self::assertStringContainsString(
                 ' has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.',
                 $frame->filter('.your-team__none')->text(),
             );
-            $links = $frame->filter('a');
-            self::assertCount(1, $links, 'leaving is the only way, the team page answers "not found"');
+            $links = $frame->filter('a.btn');
+            self::assertCount(1, $links, 'leaving is the only action');
             self::assertSame(sprintf('/teams/%d/leave', $team->id), $links->attr('href'));
             self::assertSame('Leave ' . $team->name, trim($links->text()));
             self::assertCount(0, $frame->filter('.stats__item, .rline, .ledger'), 'no numbers of a team that no longer plays');

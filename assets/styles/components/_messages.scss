@@ -372,3 +372,12 @@
     overflow-wrap: break-word;
 }
 
+
+// A status in words that asks for nothing ("Deactivated"): framed, not
+// filled, so it stays apart from the tangerine "New" (design/daylight .tag--quiet).
+.badge--quiet {
+    color: var(--help-text-color, #4b5563);
+    background-color: var(--color-surface, #fff);
+    border: 1px solid var(--input-border-color, currentColor);
+    border-radius: var(--radius-md);
+}

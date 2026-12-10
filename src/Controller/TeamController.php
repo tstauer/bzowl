@@ -102,10 +102,7 @@ final class TeamController extends AbstractController
         #[MapQueryParameter] int $page = 1,
         #[MapQueryParameter(options: ['min_range' => 1])] ?int $removed = null,
     ): Response {
-        if ($teamEntity->isDeactivated) {
-            throw $this->createNotFoundException('Team not found.');
-        }
-
+        // A deactivated team's page stays readable: match lists and tables link to it.
         $teamPage = $teamFormService->getTeamPageViewData(
             $teamEntity,
             TeamMatchSortEnum::tryFrom($sort) ?? TeamMatchSortEnum::NUMBER_DESC,
@@ -140,7 +137,15 @@ final class TeamController extends AbstractController
     public function actions(TeamEntity $teamEntity, #[CurrentUser] UserEntity $user): Response
     {
         if ($teamEntity->isDeactivated) {
-            throw $this->createNotFoundException('Team not found.');
+            // Only an admin can do anything with it: reactivate it.
+            $response = $this->render('pages/team/_actions_deactivated.html.twig', [
+                'frameId' => self::ACTIONS_FRAME,
+                'viewerId' => $user->id,
+                'canReactivate' => $this->isGranted(PermissionEnum::TEAM_REACTIVATE->value),
+            ]);
+            $response->setPrivate();
+
+            return $response;
         }
 
         // "Message the team" opens the form with this team already chosen;

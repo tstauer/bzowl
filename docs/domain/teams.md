@@ -94,6 +94,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
 - Only admins can reactivate deactivated teams.
+- A deactivated team's page stays readable for everyone (match lists and tables link to it):
+  "Deactivated", not ranked, no members, its matches and record. Only an admin's actions
+  frame offers anything: "Reactivate" (`_actions_deactivated.html.twig`).
 - Invitations expire after 7 days.
 - A team has at most one open invitation per player. Once it expired, was declined, was
   revoked, or was accepted and the player left again, the team can invite the player again.
@@ -140,7 +143,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   whoever comes second sees the other's change.
 - Whoever is still on a deactivated team (a join in the very moment of deactivating, older
   data) can leave it, the captain too. "Your team" on the home page says what happened and
-  links to the leave page, whose Cancel leads home (the team page answers "not found").
+  links to the team's page and to the leave page, whose Cancel leads home.
 
 ## Service layer
 

@@ -111,7 +111,7 @@ final class TeamDeactivatePageTest extends WebTestCase
             [sprintf('/users/%d/show', $this->persona('teamleader1')->id), sprintf('/users/%d/show', $member->id), sprintf('/users/%d/show', $invited->id)],
             $box->filter('ul.confirm__list a')->extract(['href']),
         );
-        self::assertSame('A team with matches is deactivated, not deleted, so that results and ratings stay correct.', trim($box->filter('.confirm__why')->text()));
+        self::assertSame('A team with matches is deactivated, not deleted, so that results and ratings stay correct. Its page stays readable for everyone.', trim($box->filter('.confirm__why')->text()));
         self::assertCount(1, $box->filter('form .form-actions button.btn--danger'));
     }
 

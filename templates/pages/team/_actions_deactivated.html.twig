@@ -1,0 +1,13 @@
+{#
+    The viewer's actions on a deactivated team's page (TeamController::actions):
+    only an admin can do anything, reactivate it. The root carries what
+    team_viewer_controller.js reads, as in _actions.html.twig: no members to
+    remove, no invitations to see.
+#}
+<turbo-frame id="{{ frameId }}" target="_top">
+    <div class="page-actions" data-team-viewer-id="{{ viewerId }}" data-team-can-remove="0" data-team-can-view-invitations="0">
+        {% if canReactivate %}
+            <a class="btn btn--primary" href="{{ path('app_team_reactivate') }}">{{ 'common.action.reactivate'|trans }}</a>
+        {% endif %}
+    </div>
+</turbo-frame>

@@ -474,5 +474,16 @@
     "team.message.deactivate_effect.matches": "{count, plural, one {Its one match stays in the history, and every rating stays as it is.} other {Its # matches stay in the history, and every rating stays as it is.}}",
     "team.message.deactivate_effect.invitations": "{count, plural, one {The pending invitation to {names} can no longer be accepted.} other {The pending invitations to {names} can no longer be accepted.}}",
     "team.message.deactivate_effect.reactivate": "Only an admin can reactivate it, with a new captain.",
-    "team.message.deactivate_why": "A team with matches is deactivated, not deleted, so that results and ratings stay correct."
+    "team.message.deactivate_why": "A team with matches is deactivated, not deleted, so that results and ratings stay correct. Its page stays readable for everyone.",
+    "common.action.reactivate": "Reactivate",
+    "team.label.deactivated": "Deactivated",
+    "team.label.not_ranked": "not ranked",
+    "team.label.status": "Status",
+    "team.label.no_members": "none",
+    "team.label.last_rating": "Last rating",
+    "team.label.not_ranked_while_deactivated": "not ranked while deactivated",
+    "team.title.deactivated_notice": "This team is deactivated",
+    "team.message.deactivated_notice": "{count, plural, =0 {} one {Its one match stays in the history and in other teams’ ratings. } other {Its # matches stay in the history and in other teams’ ratings. }}It is not ranked{empty, select, yes { and has no members} other {}}. An admin can reactivate it with a new captain.",
+    "team.title.roster_plain": "Roster",
+    "team.message.roster_deactivated": "No members. Deactivating a team removes everyone from it, the captain too; they can join or found other teams."
 }

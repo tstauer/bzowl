@@ -40,9 +40,15 @@
                 <div>
                     <h1 class="team-head__title" tabindex="-1">{{ team.name }}</h1>
                     <p class="team-head__meta">
-                        {{ include('components/rating.html.twig', {score: form.rating}) }}
-                        <span>· {{ 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
-                        <span>· {{ 'team.label.member_count'|trans({count: team.memberCount}) }}</span>
+                        {% if team.isDeactivated %}
+                            <span class="badge badge--quiet">{{ 'team.label.deactivated'|trans }}</span>
+                            {{ include('components/rating.html.twig', {score: form.rating}) }}
+                            <span>· {{ 'team.label.not_ranked'|trans }}</span>
+                        {% else %}
+                            {{ include('components/rating.html.twig', {score: form.rating}) }}
+                            <span>· {{ 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
+                            <span>· {{ 'team.label.member_count'|trans({count: team.memberCount}) }}</span>
+                        {% endif %}
                     </p>
                 </div>
             </div>
@@ -64,7 +70,18 @@
             {% endif %}
         </header>
 
-        {% if app.user and removedMemberId %}
+        {% if team.isDeactivated %}
+            {#- What stays of a deactivated team (design/daylight page team-deactivated). -#}
+            <div class="alert alert--info">
+                {{- ux_icon('lucide:info', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+                <div class="alert__body">
+                    <p class="alert__title">{{ 'team.title.deactivated_notice'|trans }}</p>
+                    <p>{{ 'team.message.deactivated_notice'|trans({count: teamPage.pagination.total, empty: team.memberCount == 0 ? 'yes' : 'no'}) }}</p>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if app.user and removedMemberId and not team.isDeactivated %}
             {# After removing a member (TeamController::memberRemovedNotice). Only with the
                redirect's hint, so other views load nothing. role="status" sits on the frame,
                not on the notice as in design/daylight: the live region must be there before
@@ -72,7 +89,7 @@
                Turbo's cache without asking the server; that is wanted (the user, 2026-11-14). #}
             <turbo-frame id="{{ memberRemovedFrameId }}" src="{{ path('app_team_member_removed_notice', {id: team.id, removed: removedMemberId}) }}" target="_top" role="status"></turbo-frame>
         {% endif %}
-        {% if app.user %}
+        {% if app.user and not team.isDeactivated %}
             {# The invitation to the viewer (TeamController::invitationNotice). Not lazy:
                its id is the anchor the invitation's message links to. #}
             <turbo-frame id="{{ invitationNoticeFrameId }}" src="{{ path('app_team_invitation_notice', {id: team.id}) }}" target="_top"></turbo-frame>
@@ -83,44 +100,68 @@
                 <div class="card__header"><h2 class="card__title" id="team-about-title">{{ 'team.title.about'|trans }}</h2></div>
                 <div class="card__body">
                     <dl class="dl-grid">
-                        <dt>{{ 'team.label.captain'|trans }}</dt>
-                        <dd>
-                            {% set captain = team.members|filter(m => m.isOwner)|first %}
-                            {% if captain %}
-                                <span class="player-cell">
-                                    {{ include('components/avatar.html.twig', {user: captain, size: 28}) }}
-                                    <a href="{{ path('app_user_show', {id: captain.id}) }}">{{ captain.username }}</a>
-                                </span>
-                            {% else %}
-                                <em>{{ 'team.label.no_captain'|trans }}</em>
+                        {% if team.isDeactivated %}
+                            {#- Only what the app knows: it does not store when or by whom. -#}
+                            <dt>{{ 'team.label.status'|trans }}</dt>
+                            <dd><span class="badge badge--quiet">{{ 'team.label.deactivated'|trans }}</span></dd>
+
+                            {% if teamPage.foundedAt %}
+                                <dt>{{ 'team.label.founded'|trans }}</dt>
+                                <dd>{{ time_tag(teamPage.foundedAt, 'short') }}</dd>
                             {% endif %}
-                        </dd>
 
-                        {% if teamPage.foundedAt %}
-                            <dt>{{ 'team.label.founded'|trans }}</dt>
-                            <dd>{{ time_tag(teamPage.foundedAt, 'short') }}</dd>
+                            <dt>{{ 'team.label.members'|trans }}</dt>
+                            {#- Someone can still be on it: a join in the moment of deactivating, or older data. -#}
+                            <dd>{% if team.memberCount == 0 %}<span class="team-about__muted">{{ 'team.label.no_members'|trans }}</span>{% else %}{{ team.memberCount }}{% endif %}</dd>
+
+                            <dt>{{ 'team.label.last_rating'|trans }}</dt>
+                            <dd>
+                                {{ include('components/rating.html.twig', {score: form.rating}) }}
+                                <span class="team-about__muted">{{ 'team.label.not_ranked_while_deactivated'|trans }}</span>
+                            </dd>
+
+                            <dt>{{ 'team.label.last_match'|trans }}</dt>
+                            <dd>{{ teamPage.lastPlayedAt ? time_tag(teamPage.lastPlayedAt, 'short') : 'team.label.no_match_yet'|trans }}</dd>
+                        {% else %}
+                            <dt>{{ 'team.label.captain'|trans }}</dt>
+                            <dd>
+                                {% set captain = team.members|filter(m => m.isOwner)|first %}
+                                {% if captain %}
+                                    <span class="player-cell">
+                                        {{ include('components/avatar.html.twig', {user: captain, size: 28}) }}
+                                        <a href="{{ path('app_user_show', {id: captain.id}) }}">{{ captain.username }}</a>
+                                    </span>
+                                {% else %}
+                                    <em>{{ 'team.label.no_captain'|trans }}</em>
+                                {% endif %}
+                            </dd>
+
+                            {% if teamPage.foundedAt %}
+                                <dt>{{ 'team.label.founded'|trans }}</dt>
+                                <dd>{{ time_tag(teamPage.foundedAt, 'short') }}</dd>
+                            {% endif %}
+
+                            <dt>{{ 'team.label.members'|trans }}</dt>
+                            <dd>{{ team.memberCount }}</dd>
+
+                            <dt>{{ 'team.label.joining_title'|trans }}</dt>
+                            <dd>{{ (team.isPubliclyJoinable ? 'team.label.joining_public' : 'team.label.joining_invite')|trans }}</dd>
+
+                            <dt>{{ 'common.label.rating'|trans }}</dt>
+                            <dd>
+                                {{ include('components/rating.html.twig', {score: form.rating}) }}
+                                <span class="team-about__muted">{{ 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
+                            </dd>
+
+                            <dt>{{ 'common.label.activity'|trans }}</dt>
+                            <dd>
+                                <span class="team-about__num">{{ team.activity|number_format(2) }}</span>
+                                <span class="team-about__muted">{{ 'team.help.activity'|trans({days: teamPage.activityDays, minutes: teamPage.activityMinutes}) }}</span>
+                            </dd>
+
+                            <dt>{{ 'team.label.last_match'|trans }}</dt>
+                            <dd>{{ teamPage.lastPlayedAt ? time_tag(teamPage.lastPlayedAt, 'short') : 'team.label.no_match_yet'|trans }}</dd>
                         {% endif %}
-
-                        <dt>{{ 'team.label.members'|trans }}</dt>
-                        <dd>{{ team.memberCount }}</dd>
-
-                        <dt>{{ 'team.label.joining_title'|trans }}</dt>
-                        <dd>{{ (team.isPubliclyJoinable ? 'team.label.joining_public' : 'team.label.joining_invite')|trans }}</dd>
-
-                        <dt>{{ 'common.label.rating'|trans }}</dt>
-                        <dd>
-                            {{ include('components/rating.html.twig', {score: form.rating}) }}
-                            <span class="team-about__muted">{{ 'team.label.rank_of'|trans({rank: form.rank, count: form.rankedTeams}) }}</span>
-                        </dd>
-
-                        <dt>{{ 'common.label.activity'|trans }}</dt>
-                        <dd>
-                            <span class="team-about__num">{{ team.activity|number_format(2) }}</span>
-                            <span class="team-about__muted">{{ 'team.help.activity'|trans({days: teamPage.activityDays, minutes: teamPage.activityMinutes}) }}</span>
-                        </dd>
-
-                        <dt>{{ 'team.label.last_match'|trans }}</dt>
-                        <dd>{{ teamPage.lastPlayedAt ? time_tag(teamPage.lastPlayedAt, 'short') : 'team.label.no_match_yet'|trans }}</dd>
                     </dl>
                     {% if team.description %}
                         {# Markdown interpreted by the Parsedown package #}
@@ -137,7 +178,7 @@
                     </div>
                 </section>
 
-                {% if app.user %}
+                {% if app.user and not team.isDeactivated %}
                     {# Hidden until the frame says the viewer may see the invitations;
                        eager, because a lazy frame in a hidden box would never load. #}
                     <section class="card live-frame" id="team-invitations-section" aria-labelledby="team-invitations-title" hidden
@@ -160,7 +201,13 @@
             </div>
         </div>
 
-        {% if team.members is not empty %}
+        {% if team.isDeactivated and team.members is empty %}
+            {#- Without team-roster: that class lets the table reach the card's edges. -#}
+            <section class="card mt-6" aria-labelledby="team-roster-title">
+                <div class="card__header"><h2 class="card__title" id="team-roster-title">{{ 'team.title.roster_plain'|trans }}</h2></div>
+                <div class="card__body"><p class="team-empty">{{ 'team.message.roster_deactivated'|trans }}</p></div>
+            </section>
+        {% elseif team.members is not empty %}
             <section class="card mt-6 team-roster" aria-labelledby="team-roster-title">
                 <div class="card__header"><h2 class="card__title" id="team-roster-title">{{ 'team.title.roster'|trans({count: team.memberCount}) }}</h2></div>
                 <div class="card__body">
