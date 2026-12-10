@@ -1369,9 +1369,11 @@ class TeamEditErrorTest(unittest.TestCase):
         summary = self.page().find(cls='alert--error')
         self.assertEqual(summary.find(cls='alert__title').text(), '1 problem needs your attention')
 
-    def test_summary_links_to_the_field_with_the_fix(self):
+    def test_summary_links_to_the_field_with_its_own_message(self):
+        # The field's label, then its message unchanged: one text for one problem (the user, 2026-12-10).
         link = self.page().find(cls='alert--error').find('a')
-        self.assertEqual((link.text(), link.attrs['href']), ('Name: choose a name no other team has', '#name'))
+        self.assertEqual((link.text(), link.attrs['href']),
+                         ('Name: “Leffler-Stark” is already a team. Choose another name.', '#name'))
 
     def test_the_field_keeps_the_name_typed(self):
         self.assertEqual(by_id(self.page(), 'name').attrs.get('value'), 'Leffler-Stark')
@@ -5337,6 +5339,38 @@ class SmallButtonTest(unittest.TestCase):
         css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
         rule = re.search(r'^\.btn--small \{([^}]*)\}', css, re.M).group(1)
         self.assertIn('min-height: 44px', rule)
+class FieldErrorSummaryTest(unittest.TestCase):
+    """A form refused for its fields: the summary on top names each field and
+    repeats its message unchanged, as a link to it, and has the focus, as for a
+    form refused as a whole (the user, 2026-12-10, after reviewers and players
+    chose the same message 9 of 10 and the focus on the summary 8 of 10)."""
+
+    CASES = (('team-edit-error', 'Name: “Leffler-Stark” is already a team. Choose another name.', '#name'),
+             ('match-create', 'Team 2: Choose a team other than team 1.', '#team2'))
+
+    def test_each_link_is_the_label_and_the_fields_own_message(self):
+        for name, text, href in self.CASES:
+            with self.subTest(page=name):
+                page = load(name)
+                link = page.find('form').find(cls='alert--error').find('a')
+                self.assertEqual((link.text(), link.attrs['href']), (text, href))
+                error = by_id(page, href[1:] + '-error')
+                self.assertEqual(text.split(': ', 1)[1], error.text())
+
+    def test_the_design_system_shows_the_same(self):
+        index = parse((build.ROOT / 'daylight' / 'index.html').read_text())
+        link = next(a for a in index.find_all('a') if a.attrs.get('href') == '#dsp8')
+        self.assertEqual(link.text(), 'To: Add at least one player or team.')
+
+    def test_the_summary_has_the_focus_and_is_read_once(self):
+        for name, _, _ in self.CASES:
+            with self.subTest(page=name):
+                summary = load(name).find('form').find(cls='alert--error')
+                self.assertEqual((summary.attrs.get('tabindex'), 'autofocus' in summary.attrs), ('-1', True))
+                self.assertIsNone(summary.attrs.get('role'))
+                self.assertEqual(summary.find(cls='alert__body').attrs.get('role'), 'alert')
+
+
 class FormRefusedTest(unittest.TestCase):
     """A form the website refused as a whole, with no field to blame (the
     user, 2026-10-31): the summary on top says so and has the focus, and
@@ -5402,7 +5436,8 @@ class FormRefusedTest(unittest.TestCase):
         # Both at once: only the field errors; the next send carries a fresh form.
         summary = load('match-create').find(cls='alert--error')
         self.assertNotIn(self.LINE, summary.text())
-        self.assertNotIn('autofocus', summary.attrs)
+        # The summary has the focus for field errors too (the user, 2026-12-10).
+        self.assertIn('autofocus', summary.attrs)
 
     def test_the_specimen_lists_them(self):
         index = (build.ROOT / 'daylight' / 'index.html').read_text()

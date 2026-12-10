@@ -1723,9 +1723,7 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
     again (the user, 2026-10-29)."""
     t, y = d.TEAM_PAGE, d.YOUR_TEAM
     name = 'Leffler-Stark' if error else y['team']
-    summary = (f'<div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
-               '<p class="alert__title">1 problem needs your attention</p>'
-               '<p><a href="#name">Name: choose a name no other team has</a></p></div></div>') if error else ''
+    summary = field_error_summary([('name', f'Name: “{name}” is already a team. Choose another name.')]) if error else ''
     name_error = (f'<p class="field__error" id="name-error">{icon("circle-alert", "field__error-icon")}'
                   f'“{e(name)}” is already a team. Choose another name.</p>') if error else ''
     preview = ('<p class="empty">Empty, so the team page shows no description.</p>' if empty else
@@ -2757,6 +2755,19 @@ def form_refused_summary() -> str:
             f'<p>{FORM_REFUSED}</p></div></div>')
 
 
+def field_error_summary(entries: list[tuple[str, str]], focus: bool = True) -> str:
+    """The summary of a form refused for its fields: each field's label, then
+    its own message unchanged, as a link to it. It has the focus, as when the
+    whole form was refused; the alert sits inside it, to keep it from being
+    read twice (the user, 2026-12-10). `entries` are (field id, "Label: message");
+    without `focus` for the design system's sample, which must not take it."""
+    count = f'{len(entries)} problem needs your attention' if len(entries) == 1 else f'{len(entries)} problems need your attention'
+    links = ''.join(f'<p><a href="#{e(field)}">{e(text)}</a></p>' for field, text in entries)
+    attrs = ' tabindex="-1" autofocus' if focus else ''
+    return (f'<div class="alert alert--error"{attrs}>{icon("circle-alert", "alert__icon")}'
+            f'<div class="alert__body" role="alert"><p class="alert__title">{count}</p>{links}</div></div>')
+
+
 def page_match_create(s, *, refused: bool = False):
     """Entering a result with a field error: team 2 is team 1 again. With
     refused, the website refused the whole form instead (it had expired): the
@@ -2803,7 +2814,7 @@ def page_match_create(s, *, refused: bool = False):
 </fieldset>'''
 
     summary = (form_refused_summary() if refused else
-               f'<div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">1 problem needs your attention</p><p><a href="#team2">Team 2: choose a team other than team 1</a></p></div></div>')
+               field_error_summary([('team2', 'Team 2: Choose a team other than team 1.')]))
     if refused:
         sides = (side_form(1, "Treutel-Olson", 5, "red", ["candido.herzog", "vhackett", "player"]) +
                  side_form(2, "Leffler-Stark", 3, "green", ["Løkke", "Mirabelle"]))
@@ -3720,7 +3731,7 @@ def specimen(s: dict) -> str:
   <div><p class="ds-type__label">No matches</p>{picker("dsp6", "Players", query="xq", status="No player matches “xq”.")}</div>
   <div><p class="ds-type__label">“To” of a message: players and teams, grouped (“le”)</p>{picker("dsp7", "To", ["vhackett", ("Treutel-Olson", "team")], query="le", groups=to_groups("le", ["vhackett", "Treutel-Olson"]), hint=TO_HINT)}</div>
   <div><p class="ds-type__label">Error (with a summary at the top)</p>
-    <div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body"><p class="alert__title">1 problem needs your attention</p><p><a href="#dsp8">To: add at least one player or team</a></p></div></div>
+    {field_error_summary([('dsp8', 'To: Add at least one player or team.')], focus=False)}
     {picker("dsp8", "To", error="Add at least one player or team.", hint=TO_HINT)}</div>
 </div>
 <h3>Player chips</h3>
