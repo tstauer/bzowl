@@ -119,7 +119,8 @@ final class TeamNamePageTest extends WebTestCase
         $this->submitCreateForm($taken->name);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-error', 'Another team already has this name.');
+        // The message names the fix (Daylight "Status in words").
+        self::assertSelectorTextSame('.form-error', sprintf('“%s” is already a team. Choose another name.', $taken->name));
         self::assertCount(1, static::getContainer()->get(TeamRepository::class)->findBy(['name' => $taken->name]));
     }
 
@@ -131,7 +132,7 @@ final class TeamNamePageTest extends WebTestCase
         $crawler = $this->submitCreateForm(str_replace(' ', '   ', $taken->name));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-error', 'Another team already has this name.');
+        self::assertSelectorTextSame('.form-error', sprintf('“%s” is already a team. Choose another name.', $taken->name));
         self::assertSame($taken->name, $crawler->filter('#team_create_name')->attr('value'));
     }
 
@@ -144,7 +145,7 @@ final class TeamNamePageTest extends WebTestCase
         $this->submitEditForm($team, $taken->name);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-error', 'Another team already has this name.');
+        self::assertSelectorTextSame('.form-error', sprintf('“%s” is already a team. Choose another name.', $taken->name));
         $this->entityManager->clear();
         self::assertSame($oldName, static::getContainer()->get(TeamRepository::class)->find($team->id)?->name);
     }

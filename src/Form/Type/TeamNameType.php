@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Form\Type;
 
 use App\Entity\TeamEntity;
+use App\Validator\TeamNameTaken;
 use Normalizer;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -97,12 +97,11 @@ final class TeamNameType extends AbstractType
     }
 
     /**
-     * Refuses a name another team has. MySQL compares names without case or
-     * accents, so there "night shift" is taken by "Night Shift" too.
+     * Refuses a name another team has (App\Validator\TeamNameTaken).
      */
-    public static function takenName(): UniqueEntity
+    public static function takenName(): TeamNameTaken
     {
-        return new UniqueEntity(fields: ['name'], message: 'Another team already has this name.', errorPath: 'name');
+        return new TeamNameTaken();
     }
 
     /**
