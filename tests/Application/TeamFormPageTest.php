@@ -119,9 +119,9 @@ final class TeamFormPageTest extends WebTestCase
         // Match history routes this flow to the deactivate page — with its
         // own heading, button, and cancel target, not the delete page's copy.
         self::assertResponseIsSuccessful();
-        self::assertSame('Deactivate team from the list', trim($crawler->filter('h1')->text()));
-        self::assertSame('Deactivate team', trim($crawler->filter('.form-actions button.btn--danger .btn__label')->text()));
-        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        self::assertSame(sprintf('Deactivate %s?', $team->name), trim($crawler->filter('h1')->text()));
+        self::assertSame(sprintf('Deactivate %s', $team->name), trim($crawler->filter('.form-actions button.btn--danger .btn__label')->text()));
+        $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertCount(1, $cancelLink);
         self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
     }

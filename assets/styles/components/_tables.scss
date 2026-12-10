@@ -399,3 +399,11 @@
         overflow-wrap: anywhere;
     }
 }
+
+// Numbers people compare stand on the right, so their digits line up
+// (design/daylight: every table; ranking tables add their own widths).
+.table .col-num {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}

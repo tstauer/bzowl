@@ -17,12 +17,16 @@
         border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
     }
 
-    .col-rank,
-    .col-num {
+    .col-rank {
         width: 1%;
         text-align: end;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
+    }
+
+    // The rest of .col-num is every table's (_tables.scss).
+    .col-num {
+        width: 1%;
     }
 
     .col-points {

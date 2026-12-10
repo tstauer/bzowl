@@ -1,42 +1,79 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'team.action.deactivate'|trans }}{% endblock %}
+{#- The players as links, comma-separated as in the reference. |raw where
+    the list goes into a sentence: the names are escaped here. -#}
+{%- macro players(list) -%}
+    {%- for player in list -%}
+        <a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.name }}</a>{% if not loop.last %}, {% endif %}
+    {%- endfor -%}
+{%- endmacro -%}
 
+{% block title %}{{ 'team.title.deactivate'|trans({team: team.name}) }}{% endblock %}
+
+{#- As the reference's team-deactivate: the question as the title, the team in
+    a table, a red button that names the team, and a quiet Cancel. -#}
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'team.action.deactivate_from_list'|trans }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="mb-6">{{ 'team.message.deactivate_confirm'|trans }}</p>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'team.title.list'|trans, url: path('app_team_list')},
+            {label: team.name, url: path('app_team_show', {id: team.id})},
+        ],
+        current: 'common.action.deactivate'|trans,
+    } only %}
 
-            <div class="table-wrapper mb-6" data-controller="scroll-region">
-                <table class="table">
-                    <caption class="visually-hidden">{{ 'team.label.deactivate_caption'|trans }}</caption>
-                    <thead>
+    <header class="page-header">
+        <h1>{{ 'team.title.deactivate'|trans({team: team.name}) }}</h1>
+    </header>
+
+    <div class="deactivate">
+        <div class="table-wrapper" data-controller="scroll-region">
+            <table class="table">
+                <caption class="visually-hidden">{{ 'team.label.deactivate_caption'|trans }}</caption>
+                <thead>
+                <tr>
+                    <th scope="col">{{ 'common.label.name'|trans }}</th>
+                    <th scope="col" class="col-num">{{ 'common.label.rating'|trans }}</th>
+                    <th scope="col" class="col-num">{{ 'team.label.members'|trans }}</th>
+                </tr>
+                </thead>
+                <tbody>
                     <tr>
-                        <th>{{ 'common.label.name'|trans }}</th>
-                        <th>{{ 'common.label.rating'|trans }}</th>
-                        <th>{{ 'team.label.members'|trans }}</th>
+                        <th scope="row">{{ team.name }}</th>
+                        <td class="col-num">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
+                        <td class="col-num">{{ team.memberCount }}</td>
                     </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>{{ team.name }}</td>
-                            <td>{{ include('components/rating.html.twig', {score: team.score}) }}</td>
-                            <td>{{ team.memberCount }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'team.action.deactivate'|trans, busy: 'common.busy.deactivating'|trans, variant: 'danger'}, with_context = false) }}
-                    <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
+                </tbody>
+            </table>
         </div>
+
+        <section class="card" aria-labelledby="what-happens">
+            <div class="card__body">
+                <h2 class="confirm__title" id="what-happens">{{ 'team.title.what_happens'|trans }}</h2>
+                {#- Only what deactivating does in the app (TeamDeactivationService). -#}
+            <ul class="confirm__list">
+                    {% if effects.members is not empty %}
+                        <li>{{ 'team.message.deactivate_effect.members'|trans({count: effects.members|length, names: _self.players(effects.members)})|raw }}</li>
+                    {% endif %}
+                    {% if effects.captainName %}
+                        <li>{{ 'team.message.deactivate_effect.captain'|trans({captain: effects.captainName}) }}</li>
+                    {% endif %}
+                    <li>{{ 'team.message.deactivate_effect.list'|trans }}</li>
+                    <li>{{ 'team.message.deactivate_effect.matches'|trans({count: effects.matchCount}) }}</li>
+                    {% if effects.invited is not empty %}
+                        <li>{{ 'team.message.deactivate_effect.invitations'|trans({count: effects.invited|length, names: _self.players(effects.invited)})|raw }}</li>
+                    {% endif %}
+                    <li>{{ 'team.message.deactivate_effect.reactivate'|trans }}</li>
+                </ul>
+                <p class="confirm__why">{{ 'team.message.deactivate_why'|trans }}</p>
+
+                {{ form_start(form) }}
+                    {{ form_widget(form) }}
+                    <div class="form-actions">
+                        {{ include('components/submit_button.html.twig', {label: 'team.action.deactivate_named'|trans({team: team.name}), busy: 'common.busy.deactivating'|trans, variant: 'danger'}, with_context = false) }}
+                        <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </section>
     </div>
 {% endblock %}

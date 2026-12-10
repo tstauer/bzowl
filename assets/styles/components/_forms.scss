@@ -268,3 +268,11 @@ fieldset.form-section {
     padding-inline-start: 1.25em;
     list-style: disc;
 }
+
+// Why the page does what it does, below the list (team-deactivate).
+.confirm__why {
+    max-width: 65ch;
+    margin-block-start: var(--space-4);
+    color: var(--help-text-color, #6b7280);
+}
+

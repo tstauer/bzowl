@@ -154,7 +154,7 @@ final class TeamInvitationListPageTest extends WebTestCase
         $this->logInAs('teamleader1');
         $crawler = $this->client->request('GET', sprintf('/teams/%d/deactivate', $team->id));
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->selectButton('Deactivate team')->form());
+        $this->client->submit($crawler->selectButton(sprintf('Deactivate %s', $team->name))->form());
         self::assertResponseRedirects('/teams');
 
         $this->logInAs($player->username);

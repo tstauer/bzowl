@@ -395,3 +395,15 @@
     margin: 0;
     color: var(--color-on-surface-variant);
 }
+
+// The deactivate page: the team's table and "What happens" in one column.
+.deactivate {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 48rem;
+
+    // The column's gap spaces the table and the box, as the reference.
+    > * {
+        margin-block: 0;
+    }
+}

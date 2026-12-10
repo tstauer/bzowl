@@ -168,6 +168,16 @@ class MatchResultRepository extends ServiceEntityRepository
         return (int) $count > 0;
     }
 
+    public function countTeamMatches(int $teamId): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(DISTINCT r.match)')
+            ->where('r.team = :team')
+            ->setParameter('team', $teamId)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /**
      * Every result of one team, in played order (kickoff, then recording
      * order), for the home page's "Your team" and the team page. Each

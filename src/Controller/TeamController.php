@@ -24,6 +24,7 @@ use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
 use App\Repository\UserRepository;
 use App\Service\TeamFormService;
+use App\Service\TeamDeactivationService;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -60,6 +61,7 @@ final class TeamController extends AbstractController
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly TeamService $teamService,
+        private readonly TeamDeactivationService $teamDeactivationService,
         private readonly TeamInvitationRepository $teamInvitationRepository,
         private readonly LoggerInterface $logger,
     ) {
@@ -385,6 +387,7 @@ final class TeamController extends AbstractController
         return $this->render('pages/team/deactivate.html.twig', [
             'form' => $form,
             'team' => $teamView,
+            'effects' => $this->teamDeactivationService->getViewData($teamEntity),
         ]);
     }
 

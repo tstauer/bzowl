@@ -170,10 +170,8 @@
     "team.action.edit": "Edit team",
     "team.action.delete_from_list": "Delete team from the list",
     "team.message.delete_confirm": "Are you sure you want to delete this team? This action cannot be undone.",
-    "team.message.deactivate_confirm": "Are you sure you want to deactivate this team? The team will be hidden from the team list, but its match history is preserved.",
     "team.action.delete": "Delete team",
     "team.action.deactivate": "Deactivate team",
-    "team.action.deactivate_from_list": "Deactivate team from the list",
     "team.action.reactivate_a_team": "Reactivate a team",
     "team.message.reactivate_instruction": "Select a deactivated team and a new owner to reactivate it.",
     "team.action.reactivate": "Reactivate team",
@@ -467,5 +465,14 @@
     "team.message.accept_effect.leave": "You can leave the team at any time.",
     "team.message.decline_effect.ends": "The invitation ends; you can no longer accept it.",
     "team.message.decline_effect.told": "{inviter} gets a message that you declined.",
-    "team.message.decline_effect.again": "To join later, the team has to invite you again."
+    "team.message.decline_effect.again": "To join later, the team has to invite you again.",
+    "team.title.deactivate": "Deactivate {team}?",
+    "team.action.deactivate_named": "Deactivate {team}",
+    "team.message.deactivate_effect.members": "{count, plural, one {Its one member leaves the team: {names}. They can join or found another team.} other {All # members leave the team: {names}. Each can join or found another team.}}",
+    "team.message.deactivate_effect.captain": "{captain} is no longer captain.",
+    "team.message.deactivate_effect.list": "The team disappears from the team list.",
+    "team.message.deactivate_effect.matches": "{count, plural, one {Its one match stays in the history, and every rating stays as it is.} other {Its # matches stay in the history, and every rating stays as it is.}}",
+    "team.message.deactivate_effect.invitations": "{count, plural, one {The pending invitation to {names} can no longer be accepted.} other {The pending invitations to {names} can no longer be accepted.}}",
+    "team.message.deactivate_effect.reactivate": "Only an admin can reactivate it, with a new captain.",
+    "team.message.deactivate_why": "A team with matches is deactivated, not deleted, so that results and ratings stay correct."
 }
