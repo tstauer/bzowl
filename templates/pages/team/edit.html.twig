@@ -50,6 +50,8 @@
 
     {#- Four sections, each in its own box, as the reference's team-edit. -#}
     {{ form_start(form, {attr: {class: 'team-form'}}) }}
+        {#- The summary on top: drawn field by field, the form does not print it itself. -#}
+        {{ form_errors(form) }}
         <fieldset class="form-section">
             <legend class="form-section__legend">{{ 'team.section.team'|trans }}</legend>
             {{ form_row(form.name) }}

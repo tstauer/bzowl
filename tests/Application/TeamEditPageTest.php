@@ -18,6 +18,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class TeamEditPageTest extends WebTestCase
 {
+    use RefusedAsAWholeAssertions;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -177,6 +179,44 @@ final class TeamEditPageTest extends WebTestCase
         self::assertSame('Cancel', trim($cancel->text()));
         self::assertSame(sprintf('/teams/%d/show', $this->team()->id), $cancel->attr('href'));
         self::assertCount(0, $actions->filter('.btn--secondary'));
+    }
+
+    public function testATakenNameIsListedOnTopAsALinkToTheFieldWithItsLabelAndItsOwnMessage(): void
+    {
+        $taken = $this->otherTeam()->name;
+        $form = $this->editPage()->filter('form[name="team_edit"]')->form();
+        $form['team_edit[name]'] = $taken;
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        $summary = $crawler->filter('form[name="team_edit"] .alert--error');
+        self::assertCount(1, $summary);
+        self::assertSame('1 problem needs your attention', trim($summary->filter('.alert__title')->text()));
+        $message = trim($crawler->filter('#team_edit_name_error1')->text());
+        self::assertSame(sprintf('“%s” is already a team. Choose another name.', $taken), $message);
+        $links = $summary->filter('a');
+        self::assertSame(['Name: ' . $message], $links->each(static fn(Crawler $a): string => trim($a->text())));
+        self::assertSame('#team_edit_name', $links->attr('href'));
+    }
+
+    public function testAFormRefusedAsAWholeSaysSoOnTop(): void
+    {
+        // The check that the form comes from this website refuses a send from elsewhere.
+        $form = $this->editPage()->filter('form[name="team_edit"]')->form();
+        $crawler = $this->client->submit($form, [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertRefusedAsAWhole($crawler, 'team_edit');
+    }
+
+    private function otherTeam(): TeamEntity
+    {
+        $team = new TeamEntity();
+        $team->name = 'Taken ' . bin2hex(random_bytes(4));
+        $this->entityManager->persist($team);
+        $this->entityManager->flush();
+
+        return $team;
     }
 
     private function section(Crawler $crawler, string $legend): Crawler

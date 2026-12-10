@@ -292,7 +292,8 @@ final class MatchFormPageTest extends WebTestCase
         $crawler = $this->client->request('POST', '/matches/create', $values);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(0, $crawler->filter('.alert--error'));
+        // The summary lists the field's message alone, never the refusal: the next send works.
+        self::assertSummaryLinks($crawler, ['Team 2: ' . self::MESSAGE => '#match_edit_results_1_team']);
         self::assertStringNotContainsString(self::REFUSED, $crawler->text());
         self::assertSame([self::MESSAGE], $this->errorsOfRow($crawler, 1));
         self::assertSame(['match_edit_results_1_team'], $crawler->filter('[autofocus]')->each(
@@ -306,7 +307,24 @@ final class MatchFormPageTest extends WebTestCase
         self::assertSame($before + 1, $matches->count([]));
     }
 
-    /** The same for the origin check: the field error alone. */
+    /**
+     * A row removed in the browser leaves a gap in the keys (0, 2); the summary
+     * numbers the rows as they stand, as the field's own message does.
+     */
+    public function testTheSummaryNumbersTheRowsAsTheyStandAfterARowWasRemoved(): void
+    {
+        [$first] = $this->twoTeams();
+        $this->logInAs('referee1');
+        $values = $this->newMatchForm($first, $first)->getPhpValues();
+        $values['match_edit']['results'] = [0 => $values['match_edit']['results'][0], 2 => $values['match_edit']['results'][1]];
+
+        $crawler = $this->client->request('POST', '/matches/create', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSummaryLinks($crawler, ['Team 2: ' . self::MESSAGE => '#match_edit_results_2_team']);
+    }
+
+    /** The same for the origin check: the field's message alone. */
     public function testARefusedOriginCheckWithAFieldErrorShowsOnlyTheFieldError(): void
     {
         [$first] = $this->twoTeams();
@@ -315,7 +333,8 @@ final class MatchFormPageTest extends WebTestCase
         $crawler = $this->client->submit($this->newMatchForm($first, $first), [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(0, $crawler->filter('.alert--error'));
+        // The summary lists the field's message alone, never the refusal: the next send works.
+        self::assertSummaryLinks($crawler, ['Team 2: ' . self::MESSAGE => '#match_edit_results_1_team']);
         self::assertSame([self::MESSAGE], $this->errorsOfRow($crawler, 1));
         self::assertSame(['match_edit_results_1_team'], $crawler->filter('[autofocus]')->each(
             static fn(Crawler $control): string => (string) $control->attr('id'),
@@ -452,6 +471,20 @@ final class MatchFormPageTest extends WebTestCase
     }
 
     /** The new-match form for two teams, filled in and ready to send. */
+    /**
+     * The summary's lines are exactly these links, text => target.
+     *
+     * @param array<string, string> $links
+     */
+    private static function assertSummaryLinks(Crawler $crawler, array $links): void
+    {
+        $summary = $crawler->filter('.alert--error');
+        self::assertSame(array_keys($links), $summary->filter('.alert__body > p:not(.alert__title)')->each(
+            static fn(Crawler $line): string => trim($line->text()),
+        ));
+        self::assertSame(array_values($links), $summary->filter('a')->extract(['href']));
+    }
+
     private function newMatchForm(TeamEntity $first, TeamEntity $second): Form
     {
         $form = $this->client->request('GET', '/matches/create')->selectButton('Create Match')->form();

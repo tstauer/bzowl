@@ -95,12 +95,47 @@ final class FormThemeTest extends KernelTestCase
         $page = $this->render($form);
 
         $summary = $page->filter('.alert--error');
-        self::assertSame(['1 problem needs your attention', 'Try again later.'], $summary->filter('p')->each(
+        // The form's own error, then the field's label and message; the refusal is left out.
+        self::assertSame(['2 problems need your attention', 'Try again later.', 'Nick: Choose another nick.'], $summary->filter('p')->each(
             static fn(Crawler $line): string => trim($line->text()),
         ));
         self::assertNull($summary->attr('autofocus'));
         self::assertSame(['demo_nick'], $page->filter('[autofocus]')->each(
             static fn(Crawler $control): string => (string) $control->attr('id'),
+        ));
+    }
+
+    /**
+     * Each field error is a link to its control, named by the field's label;
+     * a field without a label gives its message alone.
+     */
+    public function testTheSummaryLinksEachFieldErrorToItsControl(): void
+    {
+        $form = $this->submittedForm();
+        $form->get('nick')->addError(new FormError('Choose another nick.'));
+        $form->get('entry')->get('note')->addError(new FormError('Write a note.'));
+        $page = $this->render($form);
+
+        $links = $page->filter('.alert--error a');
+        self::assertSame('2 problems need your attention', trim($page->filter('.alert__title')->text()));
+        self::assertSame(['Nick: Choose another nick.', 'Note: Write a note.'], $links->each(static fn(Crawler $a): string => trim($a->text())));
+        self::assertSame(['#demo_nick', '#demo_entry_note'], $links->extract(['href']));
+    }
+
+    /** The summary names a field as its label does: none, or untranslated. */
+    public function testAFieldWithoutALabelGivesItsMessageAloneAndAnUntranslatedLabelStaysAsWritten(): void
+    {
+        $form = static::getContainer()->get('form.factory')
+            ->createNamedBuilder('demo', FormType::class, null, ['csrf_protection' => false])
+            ->add('nick', TextType::class, ['label' => false, 'required' => false])
+            ->add('code', TextType::class, ['label' => 'Code %n%', 'translation_domain' => false, 'required' => false])
+            ->getForm();
+        $form->submit(['nick' => 'x', 'code' => 'y']);
+        $form->get('nick')->addError(new FormError('Choose another nick.'));
+        $form->get('code')->addError(new FormError('Check the code.'));
+
+        self::assertSame(['Choose another nick.', 'Code %n%: Check the code.'], $this->render($form)->filter('.alert--error a')->each(
+            static fn(Crawler $a): string => trim($a->text()),
         ));
     }
 

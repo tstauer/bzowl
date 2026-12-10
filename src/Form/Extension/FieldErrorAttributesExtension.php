@@ -53,10 +53,11 @@ final class FieldErrorAttributesExtension extends AbstractTypeExtension
         }
 
         if ($view->parent === null && $form->isSubmitted() && !$form->isValid()) {
-            $first = self::firstInvalidControl($view);
-            $view->vars['errors'] = self::summaryErrors($form, $view->vars['errors'], $first !== null);
-            if ($first !== null) {
-                $first->vars['attr']['autofocus'] = 'autofocus';
+            $fieldErrors = self::fieldErrors($view);
+            $view->vars['errors'] = self::summaryErrors($form, $view->vars['errors'], $fieldErrors !== []);
+            $view->vars['field_errors'] = $fieldErrors;
+            if ($fieldErrors !== []) {
+                $fieldErrors[0]['target']->vars['attr']['autofocus'] = 'autofocus';
             } elseif (\count($view->vars['errors']) > 0) {
                 $view->vars['summary_has_focus'] = true;
             }
@@ -84,6 +85,38 @@ final class FieldErrorAttributesExtension extends AbstractTypeExtension
         return new FormErrorIterator($form, array_values($kept));
     }
 
+    /**
+     * Every field error for the summary on top, in form order: the field (the
+     * theme names it by its label) and its own message, and the control a link
+     * to it lands on (for a group, its first control). One text for one
+     * problem: the summary repeats the message the field shows.
+     *
+     * A field inside a row of a list carries the row's number, "Team 2", since
+     * every row has a field of the same name. Rows count by position, as the
+     * match's own message does: a row removed in the browser leaves a gap in
+     * the keys.
+     *
+     * @return list<array{field: FormView, row: ?int, message: string, target: FormView}>
+     */
+    private static function fieldErrors(FormView $view, ?int $row = null): array
+    {
+        $entries = [];
+        $isList = \in_array('collection', $view->vars['block_prefixes'], true);
+        foreach (array_values($view->children) as $index => $child) {
+            if (self::hasErrors($child)) {
+                $target = $child->vars['compound'] ? (self::firstControl($child) ?? $child) : $child;
+                foreach ($child->vars['errors'] as $error) {
+                    $entries[] = ['field' => $child, 'row' => $row, 'message' => $error->getMessage(), 'target' => $target];
+                }
+            }
+            if ($child->vars['compound']) {
+                array_push($entries, ...self::fieldErrors($child, $isList ? $index + 1 : $row));
+            }
+        }
+
+        return $entries;
+    }
+
     private static function isRefusal(FormError $error): bool
     {
         return $error->getCause() instanceof CsrfToken
@@ -99,21 +132,6 @@ final class FieldErrorAttributesExtension extends AbstractTypeExtension
     private static function hasErrors(FormView $view): bool
     {
         return \count($view->vars['errors']) > 0;
-    }
-
-    /** The control to focus for the first field with an error, in form order. */
-    private static function firstInvalidControl(FormView $view): ?FormView
-    {
-        foreach ($view->children as $child) {
-            if (self::hasErrors($child)) {
-                return $child->vars['compound'] ? self::firstControl($child) : $child;
-            }
-            if ($child->vars['compound'] && ($found = self::firstInvalidControl($child)) !== null) {
-                return $found;
-            }
-        }
-
-        return null;
     }
 
     private static function firstControl(FormView $view): ?FormView

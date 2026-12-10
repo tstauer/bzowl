@@ -122,17 +122,29 @@
     {%- endif -%}
 {%- endblock form_help -%}
 
-{#- The form's own errors are the summary on top (Daylight "Refused as a
-    whole"). It takes the focus when no field has an error; the alert sits on
-    its inner part, to keep it from being read twice. -#}
+{#- The summary on top (Daylight "Errors at the field", "Refused as a
+    whole"): the form's own errors, then each field's label and its own
+    message as a link to it (field_errors, FieldErrorAttributesExtension).
+    The alert sits on its inner part, to keep it from being read twice. -#}
 {%- block form_errors -%}
-    {%- if errors|length > 0 and form is rootform -%}
+    {%- set field_errors = field_errors ?? [] -%}
+    {%- if (errors|length > 0 or field_errors|length > 0) and form is rootform -%}
         <div class="alert alert--error" id="{{ id }}_errors" tabindex="-1"{% if summary_has_focus ?? false %} autofocus{% endif %}>
             {{- ux_icon('lucide:circle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
             <div class="alert__body" role="alert">
-                <p class="alert__title">{{ 'common.label.problems'|trans({count: errors|length}) }}</p>
+                <p class="alert__title">{{ 'common.label.problems'|trans({count: errors|length + field_errors|length}) }}</p>
                 {%- for error in errors %}
                     <p>{{ error.message }}</p>
+                {%- endfor -%}
+                {%- for entry in field_errors %}
+                    <p><a href="#{{ entry.target.vars.id }}">
+                        {%- if entry.field.vars.label is not same as(false) -%}
+                            {#- The field's own label rule (label_format, translation, "optional" left out). -#}
+                            {%- with entry.field.vars only -%}{{- block('form_label_content') -}}{%- endwith -%}
+                            {{- (entry.row is not null ? ' ' ~ entry.row) ~ ': ' -}}
+                        {%- endif -%}
+                        {{- entry.message -}}
+                    </a></p>
                 {%- endfor -%}
             </div>
         </div>
