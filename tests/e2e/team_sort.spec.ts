@@ -16,12 +16,22 @@ const openCaptainTeam = async (page: Page): Promise<void> => {
     await page.waitForURL(/\/teams\/\d+\/show$/);
 };
 
-// A team of the random league: it has matches for several pages.
+// A team with matches for several pages. The league's matches are random, so
+// the first team in the list need not have them (after a reset it is Captain
+// Team): the first team whose page shows page links.
 const openLeagueTeam = async (page: Page): Promise<void> => {
     await page.goto('/teams');
-    await page.locator('main table a[href$="/show"]').first().click();
-    await page.waitForURL(/\/teams\/\d+\/show$/);
-    await expect(page.getByRole('navigation', { name: 'Pages of matches' })).toBeVisible();
+    const teams = await page.locator('main table a[href$="/show"]').evaluateAll(
+        (links) => links.map((link) => link.getAttribute('href')!),
+    );
+    const pager = page.getByRole('navigation', { name: 'Pages of matches' });
+    for (const team of teams) {
+        await page.goto(team);
+        if (await pager.count() > 0) {
+            return;
+        }
+    }
+    throw new Error('No team has matches for several pages; reload the fixtures.');
 };
 
 const frame = (page: Page): Locator => page.locator('turbo-frame#team-matches');
