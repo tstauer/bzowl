@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
+use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -78,6 +79,57 @@ final class TeamInvitationsFragmentTest extends WebTestCase
         $this->itemFor($invitation);
 
         self::assertStringNotContainsString('<i>x</i>', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testWithNoneTheCaptainReadsWhereToInvite(): void
+    {
+        $captain = $this->persistUser();
+        $team = $this->persistTeam($captain);
+
+        $empty = $this->emptyLineFor($captain, $team);
+
+        self::assertSame(
+            'No pending invitations. To invite a player, open their page under Players and choose “Invite to Team”.',
+            $empty->text(),
+        );
+        self::assertSame('/users', $empty->filter('a')->attr('href'));
+        self::assertSame('Players', $empty->filter('a')->text());
+    }
+
+    public function testWithNoneAMemberWhoMayNotInviteReadsOnlyThatThereAreNone(): void
+    {
+        $team = $this->persistTeam($this->persistUser());
+        $member = $this->persistUser();
+        $this->join($member, $team);
+
+        self::assertSame('No pending invitations.', $this->emptyLineFor($member, $team)->text());
+    }
+
+    public function testWithNoneAnAdminOfAnotherTeamReadsOnlyThatThereAreNone(): void
+    {
+        // "Invite to Team" on a player's page invites to the admin's own team, not this one.
+        $team = $this->persistTeam($this->persistUser());
+        $admin = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']);
+        self::assertNotNull($admin, 'The test database must contain the fixture persona "admin1".');
+        self::assertNotSame($team, $admin->team);
+
+        self::assertSame('No pending invitations.', $this->emptyLineFor($admin, $team)->text());
+    }
+
+    private function emptyLineFor(UserEntity $viewer, TeamEntity $team): Crawler
+    {
+        // A real login gets it from the group mapping in config/services.yaml.
+        $viewer->setPermissions(array_unique([...$viewer->getPermissions(), PermissionEnum::TEAM_VIEW->value]));
+        $this->entityManager->flush();
+        $this->client->request('GET', '/login/test/' . $viewer->username);
+        self::assertResponseRedirects('/');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/invitations', $team->id));
+        self::assertResponseIsSuccessful();
+        $empty = $crawler->filter('.team-invitations__none');
+        self::assertCount(1, $empty);
+
+        return $empty;
     }
 
     private function itemFor(TeamInvitationEntity $invitation): Crawler

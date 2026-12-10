@@ -5,14 +5,21 @@
     says data-team-invitations="hidden" and team_viewer_controller.js keeps
     the section hidden.
 
-    teamName, canView, canRevoke, pendingInvitations (list<TeamInvitationEntity>)
+    teamName, canView, canRevoke, canInvite, pendingInvitations (list<TeamInvitationEntity>)
 #}
 {# target="_top": revoking and the player links open a full page, not the frame. #}
 <turbo-frame id="{{ frameId }}" target="_top">
     {% if not canView %}
         <div data-team-invitations="hidden"></div>
     {% elseif pendingInvitations is empty %}
-        <p class="team-invitations__none" data-team-invitations="shown">{{ 'team.message.no_invitations'|trans }}</p>
+        <p class="team-invitations__none" data-team-invitations="shown">
+            {{- 'team.message.no_invitations'|trans -}}
+            {#- To those whose "Invite to Team" invites here (TeamController::invitations); |raw for the link, the label escaped first. -#}
+            {%- if canInvite %} {{ 'team.message.no_invitations_how'|trans({
+                players: '<a href="' ~ path('app_user_list')|e ~ '">' ~ 'player.title.list'|trans|e ~ '</a>',
+                action: 'team.action.invite'|trans|e,
+            })|raw }}{% endif -%}
+        </p>
     {% else %}
         <ul class="team-invitations" data-team-invitations="shown" aria-label="{{ 'team.label.invitations_to'|trans({team: teamName}) }}">
             {% for invitation in pendingInvitations %}

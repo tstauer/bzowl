@@ -391,6 +391,7 @@
     "team.label.last_result": "{outcome, select, won {won} drawn {drawn} other {lost}} {score}",
     "team.label.opponents_total": "{count, plural, one {# opponent} other {# opponents}}",
     "team.message.no_invitations": "No pending invitations.",
+    "team.message.no_invitations_how": "To invite a player, open their page under {players} and choose “{action}”.",
     "team.label.invitations_to": "Pending invitations to {team}",
     "team.label.invitation_meta": "invited by {inviter} {sent}; expires {expires}",
     "team.action.revoke_invitation": "Revoke the invitation to {username}",
