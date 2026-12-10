@@ -12,7 +12,6 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
-use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
@@ -30,14 +29,17 @@ final class TeamEditType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('name', TeamNameType::class);
+        $builder->add('name', TeamNameType::class, [
+            'help' => 'Up to 50 characters. It appears in the table and in every result.',
+        ]);
 
         /** @var TeamEntity $team */
         $team = $options['data'];
         // handing over the captaincy: a team always keeps a captain from its roster
         $builder->add('owner', EntityType::class, [
             'label' => 'team.label.captain',
-            'help' => 'The previous captain stays on the team as a member.',
+            // Everyone involved but whoever changed it: TeamMemberNotificationSubscriber::onCaptainChanged.
+            'help' => 'Only members can be captain. The previous captain stays on the team as a member; everyone involved gets a message.',
             // The invitation notice links here; the whole field, so the label shows too.
             'row_attr' => ['id' => 'captain-field'],
             'class' => UserEntity::class,
@@ -54,9 +56,10 @@ final class TeamEditType extends AbstractType
         ]);
 
         $builder
-            ->add('logoUrl', UrlType::class, ['default_protocol' => 'https', 'required' => false])
+            // No logo link: pictures stay on this site (design/daylight/README.md "Team edit").
             ->add('avatar', FileType::class, [
-                'label' => 'Avatar Image',
+                'label' => 'Replace the picture',
+                'help' => 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.',
                 'mapped' => false,
                 'required' => false,
                 'constraints' => [
@@ -72,12 +75,13 @@ final class TeamEditType extends AbstractType
                 ],
             ])
             ->add('removeAvatar', CheckboxType::class, [
-                'label' => 'Remove current avatar',
+                'label' => 'Remove the current picture',
                 'mapped' => false,
                 'required' => false,
             ])
             ->add('isPubliclyJoinable', CheckboxType::class)
             ->add('rawDescription', TextareaType::class, [
+                'label' => 'About the team',
                 'attr' => ['maxlength' => 5000],
                 'required' => false,
                 'empty_data' => '',

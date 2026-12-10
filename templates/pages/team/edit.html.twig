@@ -30,18 +30,34 @@
         current: 'common.action.edit'|trans,
     } only %}
 
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'team.title.edit'|trans({team: team.name}) }}</h1>
+    <header class="page-header">
+        <h1>{{ 'team.title.edit'|trans({team: team.name}) }}</h1>
+    </header>
+
+    {#- Four sections, each in its own box, as the reference's team-edit. -#}
+    {{ form_start(form, {attr: {class: 'team-form'}}) }}
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.team'|trans }}</legend>
+            {{ form_row(form.name) }}
+            {{ form_row(form.owner) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.joining'|trans }}</legend>
+            {{ form_row(form.isPubliclyJoinable) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.picture'|trans }}</legend>
+            {{ form_row(form.avatar, {optional: true}) }}
+            {{ form_row(form.removeAvatar) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.description'|trans }}</legend>
+            {{ form_row(form.rawDescription, {optional: true}) }}
+        </fieldset>
+        {{ form_rest(form) }}
+        <div class="form-actions">
+            {{ include('components/submit_button.html.twig', {label: 'common.action.save_changes'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
+            <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
         </div>
-        <div class="card__body">
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'common.action.save_changes'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
-                    <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
-    </div>
+    {{ form_end(form) }}
 {% endblock %}

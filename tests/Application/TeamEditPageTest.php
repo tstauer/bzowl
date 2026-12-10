@@ -7,6 +7,7 @@ namespace App\Tests\Application;
 use App\Entity\TeamEntity;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -54,6 +55,64 @@ final class TeamEditPageTest extends WebTestCase
         $crawler = $this->editPage();
 
         self::assertSame(['Edit ' . $this->team()->name], $crawler->filter('h1')->each(static fn(Crawler $h): string => trim($h->text())));
+    }
+
+    public function testTheFormHasTheFourSectionsOfTheReference(): void
+    {
+        $crawler = $this->editPage();
+
+        self::assertSame(
+            ['Team', 'Joining', 'Picture', 'Description'],
+            $crawler->filter('form[name="team_edit"] fieldset.form-section > legend')->each(static fn(Crawler $l): string => trim($l->text())),
+        );
+    }
+
+    /**
+     * Each field in its section, with the reference's label and hint; the
+     * optional ones say so in words.
+     *
+     * @return iterable<string, array{string, string, string, ?string}>
+     */
+    public static function fields(): iterable
+    {
+        yield 'name' => ['Team', 'team_edit_name', 'Name', 'Up to 50 characters. It appears in the table and in every result.'];
+        yield 'captain' => ['Team', 'team_edit_owner', 'Captain', 'Only members can be captain. The previous captain stays on the team as a member; everyone involved gets a message.'];
+        yield 'picture' => ['Picture', 'team_edit_avatar', 'Replace the picture optional', 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.'];
+        yield 'remove picture' => ['Picture', 'team_edit_removeAvatar', 'Remove the current picture', null];
+        yield 'description' => ['Description', 'team_edit_rawDescription', 'About the team optional', 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, > quotes, links.'];
+    }
+
+    #[DataProvider('fields')]
+    public function testEachFieldHasTheReferencesLabelAndHint(string $section, string $id, string $label, ?string $hint): void
+    {
+        $crawler = $this->editPage();
+
+        $fieldset = $crawler->filter('fieldset.form-section')->reduce(static fn(Crawler $f): bool => trim($f->filter('legend')->first()->text()) === $section);
+        self::assertCount(1, $fieldset);
+        self::assertCount(1, $fieldset->filter('#' . $id), sprintf('%s stands in the section %s', $id, $section));
+        self::assertSame($label, trim($crawler->filter(sprintf('label[for="%s"]', $id))->text()));
+        if ($hint === null) {
+            self::assertCount(0, $crawler->filter(sprintf('#%s_help', $id)));
+        } else {
+            self::assertSame($hint, trim($crawler->filter(sprintf('#%s_help', $id))->text()));
+        }
+    }
+
+    public function testThePictureSectionShowsTheCurrentPicture(): void
+    {
+        $crawler = $this->editPage();
+
+        $section = $crawler->filter('fieldset.form-section')->reduce(static fn(Crawler $f): bool => trim($f->filter('legend')->first()->text()) === 'Picture');
+        self::assertCount(1, $section->filter('.picture-field .team-avatar, .picture-field img'));
+        self::assertSame('The current picture. Without one, the team’s initials stand in.', trim($section->filter('.picture-field .form-help')->text()));
+    }
+
+    public function testThereIsNoLogoLink(): void
+    {
+        // Pictures stay on this site; the logo link went (the user, 2026-10-25).
+        $crawler = $this->editPage();
+
+        self::assertCount(0, $crawler->filter('[name="team_edit[logoUrl]"]'));
     }
 
     private ?TeamEntity $team = null;

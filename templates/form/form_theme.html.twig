@@ -56,6 +56,13 @@
     {%- endif -%}
 {%- endblock form_label -%}
 
+{#- "optional" in words after the label, for a field that asks for it:
+    form_row(form.x, {optional: true}) (Daylight: "optional in words"). -#}
+{%- block form_label_content -%}
+    {{- parent() -}}
+    {%- if optional|default(false) %} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span>{% endif -%}
+{%- endblock form_label_content -%}
+
 {%- block form_widget_simple -%}
     {% set attr = attr|merge({'class': (attr.class|default('') ~ ' form-input')|trim}) %}
     {{- parent() -}}

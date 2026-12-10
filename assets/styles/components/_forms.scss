@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 .form-group {
     margin-block-end: var(--space-5);
 }
@@ -130,6 +132,54 @@ fieldset.form-group {
         cursor: pointer;
         user-select: none;
     }
+}
+
+.form-label__optional {
+    font-weight: var(--font-normal, 400);
+    color: var(--help-text-color, #6b7280);
+}
+
+// A long form in sections, each in its own box like a card (design/daylight:
+// team-edit); the page head stands above them, the buttons below.
+.team-form {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 48rem;
+}
+
+fieldset.form-section {
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--space-5);
+    background-color: var(--card-bg, var(--color-surface, white));
+    border: 1px solid var(--card-border-color, var(--color-border, #e5e7eb));
+    border-radius: var(--radius-lg);
+
+    @include bp.md {
+        padding: var(--space-6);
+    }
+
+    // A legend sits on the frame by default; floated, it is the box's heading.
+    > .form-section__legend {
+        float: inline-start;
+        width: 100%;
+        margin-block-end: var(--space-4);
+        padding: 0;
+        font-size: var(--text-xl);
+        font-weight: var(--font-bold, 700);
+
+        + * {
+            clear: both;
+        }
+    }
+
+    > .form-group:last-child {
+        margin-block-end: 0;
+    }
+}
+
+.team-form > .form-actions {
+    margin-block-start: 0;
 }
 
 .form-help {
