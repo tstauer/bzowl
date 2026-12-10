@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -79,7 +80,13 @@ final class TeamEditType extends AbstractType
                 'mapped' => false,
                 'required' => false,
             ])
-            ->add('isPubliclyJoinable', CheckboxType::class)
+            // Two choice cards; the section's legend "Joining" names them.
+            ->add('isPubliclyJoinable', ChoiceType::class, [
+                'label' => false,
+                'expanded' => true,
+                'choices' => ['team.joining.public' => true, 'team.joining.invite' => false],
+                'choice_value' => static fn(?bool $public): ?string => $public === null ? null : ($public ? 'public' : 'invite'),
+            ])
             ->add('rawDescription', TextareaType::class, [
                 'label' => 'About the team',
                 'attr' => ['maxlength' => 5000],

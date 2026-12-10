@@ -115,6 +115,62 @@ final class TeamEditPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[name="team_edit[logoUrl]"]'));
     }
 
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function joining(): iterable
+    {
+        yield 'public' => [true, 'Public'];
+        yield 'invite only' => [false, 'Invite only'];
+    }
+
+    #[DataProvider('joining')]
+    public function testJoiningIsTwoChoiceCardsWithTheTeamsOwnChecked(bool $public, string $checked): void
+    {
+        $this->team()->isPubliclyJoinable = $public;
+        $this->entityManager->flush();
+
+        $section = $this->section($this->editPage(), 'Joining');
+
+        $cards = $section->filter('label.choice-card');
+        self::assertSame(['Public', 'Invite only'], $cards->each(static fn(Crawler $c): string => trim($c->filter('.choice-card__title')->text())));
+        self::assertSame(
+            ['Any player without a team can join right away.', 'Players join when you invite them. Invitations expire after 7 days.'],
+            $cards->each(static fn(Crawler $c): string => trim($c->filter('.choice-card__text')->text())),
+        );
+        self::assertSame(['radio', 'radio'], $cards->each(static fn(Crawler $c): ?string => $c->filter('input')->attr('type')));
+        self::assertSame([$checked], $cards->reduce(static fn(Crawler $c): bool => $c->filter('input[checked]')->count() === 1)
+            ->each(static fn(Crawler $c): string => trim($c->filter('.choice-card__title')->text())));
+    }
+
+    #[DataProvider('joining')]
+    public function testSavingAChoiceSetsHowPlayersJoin(bool $public, string $choice): void
+    {
+        $this->team()->isPubliclyJoinable = !$public;
+        $this->entityManager->flush();
+        $crawler = $this->editPage();
+
+        $form = $crawler->filter('form[name="team_edit"]')->form();
+        $card = $this->section($crawler, 'Joining')->filter('label.choice-card')
+            ->reduce(static fn(Crawler $c): bool => trim($c->filter('.choice-card__title')->text()) === $choice);
+        $form['team_edit[isPubliclyJoinable]']->select((string) $card->filter('input')->attr('value'));
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        $saved = $this->entityManager->getRepository(TeamEntity::class)->find($this->team()->id);
+        self::assertNotNull($saved);
+        $this->entityManager->refresh($saved);
+        self::assertSame($public, $saved->isPubliclyJoinable);
+    }
+
+    private function section(Crawler $crawler, string $legend): Crawler
+    {
+        $section = $crawler->filter('fieldset.form-section')->reduce(static fn(Crawler $f): bool => trim($f->filter('legend')->first()->text()) === $legend);
+        self::assertCount(1, $section);
+
+        return $section;
+    }
+
     private ?TeamEntity $team = null;
 
     private function editPage(): Crawler

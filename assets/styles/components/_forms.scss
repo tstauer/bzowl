@@ -178,6 +178,50 @@ fieldset.form-section {
     }
 }
 
+// Two or more options, each a card with its title and what it means
+// (design/daylight: team-edit, "Joining"); the checked one is tinted.
+.choice-cards {
+    display: grid;
+    gap: var(--space-3);
+
+    @include bp.sm {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.choice-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.15rem var(--space-3);
+    padding: var(--space-4);
+    background-color: var(--card-bg, var(--color-surface, white));
+    border: 2px solid var(--card-border-color, var(--color-border, #e5e7eb));
+    border-radius: var(--radius-md);
+    cursor: pointer;
+
+    &:has(input:checked) {
+        border-color: var(--color-primary, #2d3ec9);
+        background-color: var(--avatar-bg, #e6eaff);
+    }
+
+    input {
+        grid-row: span 2;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-block-start: 0.15rem;
+        accent-color: var(--color-primary, #2d3ec9);
+    }
+}
+
+.choice-card__title {
+    font-weight: var(--font-bold, 700);
+}
+
+.choice-card__text {
+    font-size: var(--text-sm);
+    color: var(--help-text-color, #6b7280);
+}
+
 .team-form > .form-actions {
     margin-block-start: 0;
 }

@@ -19,6 +19,20 @@
     {{- block('base_form_row') -}}
 {% endblock %}
 
+{#- Joining: two choice cards, each radio with its title and what it means
+    (design/daylight page team-edit). -#}
+{% block _team_edit_isPubliclyJoinable_widget %}
+    <div class="choice-cards"{% if attr['aria-describedby'] is defined %} aria-describedby="{{ attr['aria-describedby'] }}"{% endif %}>
+        {%- for child in form %}
+            <label class="choice-card" for="{{ child.vars.id }}">
+                {{- form_widget(child) -}}
+                <span class="choice-card__title">{{ child.vars.label|trans }}</span>
+                <span class="choice-card__text">{{ ('team.joining.' ~ child.vars.value ~ '_text')|trans }}</span>
+            </label>
+        {%- endfor %}
+    </div>
+{% endblock %}
+
 {% block title %}{{ 'team.title.edit'|trans({team: team.name}) }}{% endblock %}
 
 {% block content %}
