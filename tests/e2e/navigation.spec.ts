@@ -113,6 +113,32 @@ test.describe('daylight theme navigation', () => {
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
 
+  // With a mouse the band's dark hover background must not reach the white
+  // tab bar and sheet: grey text on it was unreadable.
+  test('hovering a tab or a sheet entry keeps the white ground and turns the text blue', async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 800 });
+    await page.goto('/teams');
+    await hideDebugToolbar(page);
+
+    const style = (link: import('@playwright/test').Locator) =>
+      link.evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished));
+        const s = getComputedStyle(el);
+        return { color: s.color, background: s.backgroundColor };
+      });
+    const blueOnWhite = { color: 'rgb(45, 62, 201)', background: 'rgba(0, 0, 0, 0)' };
+
+    const menu = page.locator('#main-navigation-menu');
+    const players = menu.getByRole('link', { name: 'Players' });
+    await players.hover();
+    expect(await style(players)).toEqual(blueOnWhite);
+
+    await page.locator('.nav__toggle').click();
+    const news = menu.getByRole('link', { name: 'News' });
+    await news.hover();
+    expect(await style(news)).toEqual(blueOnWhite);
+  });
+
   test('tablets keep the tab bar: the header row would not fit below lg', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto('/teams');
@@ -132,5 +158,19 @@ test.describe('daylight theme navigation', () => {
     await expect(page.locator('#main-navigation-menu').getByRole('link', { name: 'Home' })).toHaveCount(0);
     await expect(page.locator('.nav__user--login')).toBeVisible();
     expect(await noHorizontalOverflow(page)).toBe(true);
+  });
+
+  test('desktops keep the dark hover ground in the blue band', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/teams');
+
+    const players = page.locator('#main-navigation-menu').getByRole('link', { name: 'Players' });
+    await players.hover();
+    const style = await players.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+      const s = getComputedStyle(el);
+      return { color: s.color, background: s.backgroundColor };
+    });
+    expect(style).toEqual({ color: 'rgb(255, 255, 255)', background: 'rgb(31, 44, 153)' });
   });
 });

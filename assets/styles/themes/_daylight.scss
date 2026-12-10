@@ -734,6 +734,15 @@
             border-radius: 0;
             box-shadow: none;
 
+            // The band's dark hover ground is for the blue header; on the
+            // white bar and sheet only the text turns blue.
+            @include bp.hover-capable {
+                &:hover {
+                    color: #2d3ec9;
+                    background: none;
+                }
+            }
+
             &.is-active,
             &[aria-current="page"] {
                 color: #2d3ec9;
@@ -799,6 +808,12 @@
                 padding-inline: var(--space-2);
                 color: #171a2b;
                 font-size: var(--text-base);
+
+                @include bp.hover-capable {
+                    &:hover {
+                        color: #2d3ec9;
+                    }
+                }
 
                 &::before {
                     display: none;
@@ -954,6 +969,14 @@
                 // Fixed, not --text-base: the band must fit six entries from
                 // lg on (bold white on ultramarine stays legible at 16px).
                 font-size: 1rem;
+
+                // Back to the band's own hover (the tab bar's is for white).
+                @include bp.hover-capable {
+                    &:hover {
+                        color: #ffffff;
+                        background: var(--nav-link-hover-bg);
+                    }
+                }
 
                 &.is-active,
                 &[aria-current="page"] {
