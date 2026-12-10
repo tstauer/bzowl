@@ -43,6 +43,16 @@ class UserRepository extends ServiceEntityRepository
             ->setParameter('activeStatus', UserStatusEnum::ACTIVE);
     }
 
+    /** How many active players are on no team: the new captain of a reactivated team is one. */
+    public function countActiveTeamless(): int
+    {
+        return (int) $this->createActiveQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->andWhere('u.team IS NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /**
      * Players a message can go to: active, and not the sender (a message to
      * oneself would reach nobody, the sender only keeps the Sent copy).

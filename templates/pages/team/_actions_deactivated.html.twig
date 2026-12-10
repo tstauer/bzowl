@@ -7,7 +7,7 @@
 <turbo-frame id="{{ frameId }}" target="_top">
     <div class="page-actions" data-team-viewer-id="{{ viewerId }}" data-team-can-remove="0" data-team-can-view-invitations="0">
         {% if canReactivate %}
-            <a class="btn btn--primary" href="{{ path('app_team_reactivate') }}">{{ 'common.action.reactivate'|trans }}</a>
+            <a class="btn btn--primary" href="{{ path('app_team_reactivate_team', {id: team.id}) }}">{{ 'common.action.reactivate'|trans }}</a>
         {% endif %}
     </div>
 </turbo-frame>

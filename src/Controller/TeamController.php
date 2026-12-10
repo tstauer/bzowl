@@ -15,6 +15,7 @@ use App\Form\Type\TeamEditType;
 use App\Form\Type\TeamJoinType;
 use App\Form\Type\TeamLeaveType;
 use App\Form\Type\TeamMemberRemoveType;
+use App\Form\Type\TeamReactivateCaptainType;
 use App\Form\Type\TeamReactivateType;
 use App\Message\AcceptTeamInvitationMessage;
 use App\Message\DeclineTeamInvitationMessage;
@@ -42,6 +43,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class TeamController extends AbstractController
 {
@@ -140,6 +142,7 @@ final class TeamController extends AbstractController
             // Only an admin can do anything with it: reactivate it.
             $response = $this->render('pages/team/_actions_deactivated.html.twig', [
                 'frameId' => self::ACTIONS_FRAME,
+                'team' => $teamEntity,
                 'viewerId' => $user->id,
                 'canReactivate' => $this->isGranted(PermissionEnum::TEAM_REACTIVATE->value),
             ]);
@@ -494,6 +497,43 @@ final class TeamController extends AbstractController
             'form' => $form,
             'team' => $this->teamService->getViewData($teamEntity, false),
             'member' => $member,
+        ]);
+    }
+
+    /**
+     * Reactivating one team, from its page (design/daylight team-reactivate):
+     * an admin chooses its new captain among the players without a team.
+     */
+    #[Route('/teams/{id}/reactivate', name: 'app_team_reactivate_team', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionEnum::TEAM_REACTIVATE->value)]
+    public function reactivateTeam(
+        Request $request,
+        TeamEntity $teamEntity,
+        #[CurrentUser] UserEntity $user,
+        UserRepository $userRepository,
+        TranslatorInterface $translator,
+    ): Response {
+        if (!$teamEntity->isDeactivated) {
+            throw $this->createNotFoundException('Only a deactivated team can be reactivated.');
+        }
+
+        $form = $this->createForm(TeamReactivateCaptainType::class, null, [
+            'captain_hint' => $translator->trans('team.help.teamless_captain', ['count' => $userRepository->countActiveTeamless()]),
+        ]);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $captain = $form->get('captain')->getData();
+            if (!$captain instanceof UserEntity) {
+                throw $this->createNotFoundException('No captain chosen.');
+            }
+            $this->teamService->reactivateTeam($user, $teamEntity, $captain);
+
+            return $this->redirectToRoute('app_team_show', ['id' => $teamEntity->id]);
+        }
+
+        return $this->render('pages/team/reactivate_team.html.twig', [
+            'form' => $form,
+            'team' => $teamEntity,
         ]);
     }
 

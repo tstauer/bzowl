@@ -488,5 +488,9 @@
     "team.message.roster_deactivated": "No members. Deactivating a team removes everyone from it, the captain too; they can join or found other teams.",
     "team.label.deactivated_on": "on {date}",
     "team.label.deactivated_by": "{captain, select, yes {, by {player}, its captain then} other {, by {player}}}",
-    "team.label.removed_by_deactivating": "{count, plural, =0 {} one {: deactivating removed its one member} other {: deactivating removed all #}}"
+    "team.label.removed_by_deactivating": "{count, plural, =0 {} one {: deactivating removed its one member} other {: deactivating removed all #}}",
+    "team.title.reactivate": "Reactivate {team}",
+    "team.message.reactivate_lede": "A team needs a captain. Choose a player without a team; they become its first member, the others join or are invited as usual.",
+    "team.section.new_captain": "New captain",
+    "team.help.teamless_captain": "{count, plural, =0 {Only players without a team: none right now.} other {Only players without a team: # right now.}}"
 }

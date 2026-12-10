@@ -209,7 +209,7 @@ final class TeamDeactivatedPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $links = $crawler->filter('.page-actions a');
         self::assertSame(['Reactivate'], $links->each(static fn(Crawler $a): string => trim($a->text())));
-        self::assertSame('/teams/reactivate', $links->attr('href'));
+        self::assertSame(sprintf('/teams/%d/reactivate', $team->id), $links->attr('href'));
     }
 
     public function testAPlayerGetsNoActions(): void

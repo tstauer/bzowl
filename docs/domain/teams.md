@@ -93,7 +93,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   which then asks for another name.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
-- Only admins can reactivate deactivated teams.
+- Only admins can reactivate deactivated teams, one team at a time from its page
+  (`/teams/{id}/reactivate`): the new captain is chosen in a single-choice player picker
+  that finds only active players without a team (`TeamlessPlayerAutocompleteType`).
 - A deactivated team's page stays readable for everyone (match lists and tables link to it):
   "Deactivated", not ranked, its members (normally none), its matches and record. Only an
   admin's actions frame offers anything: "Reactivate" (`_actions_deactivated.html.twig`).
@@ -284,6 +286,7 @@ Known gaps:
 | app_team_member_remove          | GET/POST | /teams/{id}/members/{memberId}/remove | TEAM_CAPTAIN_REMOVE_MEMBER (subject) |
 | app_team_member_removed_notice  | GET      | /teams/{id}/member-removed-notice  | IS_AUTHENTICATED, TEAM_VIEW (subject) |
 | app_team_reactivate             | GET/POST | /teams/reactivate                  | TEAM_REACTIVATE                |
+| app_team_reactivate_team        | GET/POST | /teams/{id}/reactivate             | TEAM_REACTIVATE                |
 | app_team_invitation_list        | GET      | /teams/invitations                 | IS_AUTHENTICATED               |
 | app_team_invitation_accept      | POST     | /teams/invitations/{id}/accept     | TEAM_INVITATION_ACCEPT (subject)|
 | app_team_invitation_decline     | POST     | /teams/invitations/{id}/decline    | TEAM_INVITATION_DECLINE (subject)|

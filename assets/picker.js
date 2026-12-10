@@ -61,7 +61,8 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
     // The server has already filtered and ranked; an empty field shows no list
     // (not the leftovers of the last search).
     options.score = (query) => () => (query.trim() === '' ? 0 : 1);
-    options.closeAfterSelect = false;
+    // Several players: the list stays open for the next one; one player: done.
+    options.closeAfterSelect = !select.multiple;
     // Our chips bring their own remove button with a proper label.
     options.plugins = { ...options.plugins };
     delete options.plugins.remove_button;
