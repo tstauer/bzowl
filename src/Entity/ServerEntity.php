@@ -62,6 +62,16 @@ class ServerEntity
         }
     }
 
+    /**
+     * Who played at the last answer, by callsign, for "Online now". Matched to
+     * accounts by name: the tracker watches the league's own servers only
+     * (the user, 2026-12-11).
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON)]
+    public array $currentCallsigns = [];
+
     #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     public ?DateTimeImmutable $lastPlayerUpdate = null;
 

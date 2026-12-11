@@ -59,6 +59,11 @@ final readonly class ServerListService
             }
 
             $server->currentPlayers = $numPlayers;
+            // The callsign field has a fixed size; unpack keeps its padding.
+            $server->currentCallsigns = array_values(array_map(
+                static fn (array $player): string => rtrim((string) $player['sign'], "\0"),
+                $data['player'] ?? [],
+            ));
         } catch (Throwable $e) {
             $this->logger->error('Failed to update players for server', [
                 'server' => $server->name,
