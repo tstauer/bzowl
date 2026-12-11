@@ -506,5 +506,6 @@
     "team.label.deactivated_row_meta": "{recorded, select, yes {deactivated {deactivated} · } other {}}{played, select, yes {last match {match}} other {no match yet}}",
     "team.label.deactivated_not_recorded": "not recorded",
     "team.message.deactivated_teams_none": "No team is deactivated right now.",
-    "team.label.members_then_last_match": "{members} · {played, select, yes {last match {date}} other {no match yet}}"
+    "team.label.members_then_last_match": "{members} · {played, select, yes {last match {date}} other {no match yet}}",
+    "team.message.activity_explained": "Activity counts the match minutes of the last {days} days, divided by {minutes}: one 30-minute match makes {example, number, ::.00}."
 }

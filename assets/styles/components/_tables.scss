@@ -390,6 +390,16 @@
     }
 }
 
+// Text about a .col-wide column shows only where that column does. It sits
+// outside the table, so it measures `main`, which the wrapper spans.
+.wide-only {
+    display: none;
+
+    @container (width >= 37.5rem) {
+        display: inline;
+    }
+}
+
 // The invitation list: the team is the row header, but reads like data.
 .invitations-table tbody th {
     font-weight: var(--font-normal);

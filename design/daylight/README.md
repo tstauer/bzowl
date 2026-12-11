@@ -633,6 +633,7 @@ Agreed with the user on its own, after four of five players in the review could 
 | What | The Active tab's lede ends with "Activity counts the match minutes of the last 45 days, divided by 15: one 30-minute match makes 2.00." It shows only on wide screens, where the Activity column is; phones show the last match instead. |
 | Why not a tooltip | The proposal puts the explanation in a tooltip on the column heading, which keyboard and touch users cannot reach; essential help belongs in visible text. |
 | How | `.wide-only` hides text below the same 48em breakpoint as `.col-wide`. |
+| For the app | Since 2026-12-11 the Active tab's lede ends with the sentence, its numbers from `ActivityScore` (45 days, 15 minutes). `.wide-only` (components/_tables.scss) uses the app's own switch for `.col-wide`, a container query of 37.5rem on `main`, which the table wrapper spans, so sentence and column always show together. Without active teams there is no table, and no sentence. Checks: `TeamListTabsPageTest`, `tests/e2e/team_list_activity.spec.ts`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` (the sentence), `design/_tools/test_teams.mjs` (shown on a wide screen, hidden on a phone, like the column). |
 

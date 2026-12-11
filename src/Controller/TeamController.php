@@ -94,6 +94,7 @@ final class TeamController extends AbstractController
             'tab' => $tab,
             'teams' => $this->teamService->getListViewData(),
             'activityDays' => ActivityScore::recentDays(),
+            'activityMinutes' => ActivityScore::BASELINE_MINUTES,
             'canCreateTeam' => $this->isGranted(PermissionEnum::TEAM_CREATE->value),
             // Linked under the Inactive tab only.
             'deactivatedCount' => $tab === 'inactive' ? $this->teamService->countDeactivatedTeams() : 0,

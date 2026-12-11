@@ -67,6 +67,8 @@ final class TeamListTabsPageTest extends WebTestCase
         self::assertMatchesRegularExpression('/^Active \d+$/', $this->squash($tabs->eq(0)->text()));
         self::assertSame(sprintf('Active %d', count($names)), $this->squash($tabs->eq(0)->text()));
         self::assertStringStartsWith(sprintf('Teams that played in the last 45 days, or were founded in them: %d ranked by rating. Teams that stopped playing are under Inactive', count($names)), $this->squash($crawler->filter('p.tab-lede')->text()));
+        // Only where the Activity column shows (tests/e2e/team_list_activity.spec.ts).
+        self::assertSame('Activity counts the match minutes of the last 45 days, divided by 15: one 30-minute match makes 2.00.', $this->squash($crawler->filter('p.tab-lede .wide-only')->text()));
     }
 
     /** "Last match" between Activity and Members; on phones it stands under the name (README "Teams: the last match on the Active tab"). */
@@ -132,6 +134,19 @@ final class TeamListTabsPageTest extends WebTestCase
         self::assertSame('Inactive 0', $this->squash($crawler->filter('nav.folder-tabs a.folder-tab')->eq(1)->text()));
         self::assertSame('No inactive teams: every team played a match in the last 45 days. A team that goes 45 days without one shows up here.', $this->squash($crawler->filter('p.tab-lede')->text()));
         self::assertCount(0, $crawler->filter('table'));
+    }
+
+    public function testWithoutActiveTeamsTheActivityIsNotExplained(): void
+    {
+        $this->entityManager->createQuery('UPDATE App\Entity\TeamEntity t SET t.created = :old')
+            ->setParameter('old', new DateTimeImmutable('-10 years', new DateTimeZone('UTC')))
+            ->execute();
+        $this->entityManager->createQuery('DELETE FROM App\Entity\MatchResultEntity r')->execute();
+
+        $crawler = $this->client->request('GET', '/teams');
+
+        self::assertCount(0, $crawler->filter('table'));
+        self::assertCount(0, $crawler->filter('p.tab-lede .wide-only'), 'no Activity column to explain');
     }
 
     /** Its page says "not ranked" instead of a place nobody else counts it in. */
