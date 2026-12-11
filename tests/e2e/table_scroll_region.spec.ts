@@ -7,8 +7,8 @@ import { loginAs } from './helpers/auth';
 // Runs in WebKit too: Safari does not focus scroll boxes on its own.
 //
 // Active Team1 (fixture viewer1's team): on a 375 px phone its opponents
-// table and its match list are wider than their boxes. Its roster fits,
-// because long callsigns wrap.
+// table is wider than its box. Its roster fits, because long callsigns wrap,
+// and its match list, because the rating stands under the match there.
 
 const OPPONENTS = /^Record of Active Team1 against each opponent/;
 const MATCHES = /^Newest entry first/;
@@ -73,6 +73,9 @@ test.describe('on a phone', () => {
 
     test('sorting the match list keeps it a region', async ({ page }) => {
         await openActiveTeam1(page);
+        // The list fits a phone; made wide here, to see the new list become a region too.
+        // Through the CSSOM: the CSP refuses an added style element.
+        await page.evaluate(() => document.styleSheets[0].insertRule('.team-matches__table { min-width: 60rem !important; }'));
         await expect(page.getByRole('region', { name: MATCHES })).toBeVisible();
 
         // "No.": the other way round. The caption names the order shown.

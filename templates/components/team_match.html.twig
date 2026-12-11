@@ -44,11 +44,14 @@
     {%- if row.fun %} <span class="badge badge--info">{{ 'match.type.fun'|trans }}</span>{% endif -%}
 {%- endmacro %}
 
-{# The rating change of a row as a coloured cell, or "Not rated". #}
+{# The rating change of a row as a coloured cell, or "Not rated"; on the
+   player page with the rating it led to: "+12 to 1192". #}
 {% macro change(row) -%}
     {%- import _self as self -%}
     {%- if row.rated -%}
         <span class="rating-cell rating-cell--{{ self.direction(row.change) }}"><span class="rating-change">{{ row.change is null ? '' : self.signed(row.change) }}</span></span>
+        {#- A string: ICU would print 1200 as "1,200". -#}
+        {%- if row.side %} <span class="rating-after">{{ 'player.match.rating_after'|trans({rating: row.ratingAfter ~ ''}) }}</span>{% endif -%}
     {%- else -%}
         <span class="ledger__none">{{ 'match.label.not_rated'|trans }}</span>
     {%- endif -%}

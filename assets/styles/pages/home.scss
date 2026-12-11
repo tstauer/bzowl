@@ -292,6 +292,10 @@
     .ledger th,
     .ledger td {
         padding-inline: var(--space-2);
+    }
+
+    .ledger tbody th,
+    .ledger tbody td {
         border-top: 0;
     }
 

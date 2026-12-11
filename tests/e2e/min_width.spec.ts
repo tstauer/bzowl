@@ -257,3 +257,50 @@ test('the facts keep room for their values at 320 px', async ({ page }) => {
   // One line: the number, not the rank image, stands on the label's baseline.
   expect(Math.abs(widths.num - widths.label)).toBeLessThanOrEqual(1.5);
 });
+
+// "Recent matches" on a phone: the rating change and the entry stand under the
+// match instead of in columns of their own, so the list does not scroll
+// sideways (design/daylight README "Team page: recent matches", "Phones").
+test('the match lists fit at 320 px, with the change under the match', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const [list, link] of [['/users', 'table tbody .col-player a'], ['/teams', 'table tbody th a']]) {
+    await page.goto(list);
+    const hrefs = await page.locator(link).evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+    for (const href of hrefs) {
+      await page.goto(href);
+      if (await page.locator('.team-matches__table').count() > 0) {
+        break;
+      }
+    }
+    const table = page.locator('.team-matches__table');
+    await expect(table).toBeVisible();
+
+    const wide = await page.locator('.team-matches').evaluate((box) => box.scrollWidth - box.clientWidth);
+    expect(wide, list).toBeLessThanOrEqual(0);
+    await expect(table.locator('td.team-matches__change').first()).toBeHidden();
+    const line = table.locator('tbody tr').first().locator('.team-matches__meta');
+    await expect(line).toBeVisible();
+    await expect(line).toContainText(/(([+−]\d+|±0)|Not rated).* · entered .+ by /);
+
+    // Wide: the columns instead, and one unbroken line above every row.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(line).toBeHidden();
+    await expect(table.locator('td.team-matches__change').first()).toBeVisible();
+    const lines = await table.locator('tbody tr').first().evaluate((row) => [...row.children].map((cell) => getComputedStyle(cell).borderTopWidth));
+    expect(new Set(lines), list).toEqual(new Set(['1px']));
+    await page.setViewportSize({ width: 320, height: 800 });
+  }
+});
+
+// The rating list under the line: on phones each match takes two lines, so
+// the row draws the line between matches, not its cells as well.
+test('the rating list draws one line between matches at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/teams');
+  await page.getByRole('link', { name: 'Active Team1', exact: true }).first().click();
+  const row = page.locator('.team-rating .ledger tbody tr').nth(1);
+  await row.waitFor({ state: 'attached' });
+  const widths = await row.evaluate((tr) => [tr, ...tr.children].map((element) => getComputedStyle(element).borderTopWidth));
+  expect(widths[0]).toBe('1px');
+  expect(new Set(widths.slice(1))).toEqual(new Set(['0px']));
+});

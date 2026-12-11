@@ -15,6 +15,13 @@
     white-space: nowrap;
 }
 
+// The rating a change led to ("+12 to 1192"): the change is the news.
+.rating-after {
+    color: var(--color-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 // A theme may colour the direction with --rating-up-color and
 // --rating-down-color: both or neither (docs/patterns/add-scss-theme.md).
 // Without them the change stays muted here; the match list falls back to the

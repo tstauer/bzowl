@@ -318,9 +318,11 @@ th.team-matches__change {
     font-weight: var(--font-bold);
 }
 
-// Narrow boxes: the Played and Entered columns go; the played date shows
-// under the match instead. Wider boxes show the columns and hide the copy.
-.team-matches__when {
+// Narrow boxes: only No. and Match stay; the played date, the rating change,
+// and the entry stand under the match instead. Wider boxes show the columns
+// and hide the copies.
+.team-matches__when,
+.team-matches__meta {
     display: block;
     font-size: var(--text-sm);
     color: var(--color-on-surface-variant);
@@ -328,13 +330,15 @@ th.team-matches__change {
 
 @container (width < 40rem) {
     .team-matches__played,
+    .team-matches__change,
     .team-matches__entered {
         display: none;
     }
 }
 
 @container (width >= 40rem) {
-    .team-matches__when {
+    .team-matches__when,
+    .team-matches__meta {
         display: none;
     }
 }

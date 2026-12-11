@@ -202,6 +202,26 @@ final class UserShowPageTest extends WebTestCase
         );
     }
 
+    /** "+12 to 1192": the rating each match led to (README "Player page: the rating after each match"). */
+    public function testEachRatedMatchSaysTheRatingItLedTo(): void
+    {
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'ts']);
+        $after = [];
+        foreach (static::getContainer()->get(MatchParticipationRepository::class)->findPlayerHistory($player->id) as $participation) {
+            $rated = $participation->matchResult->match->type->isRated() && $participation->newRating !== null;
+            $after['#' . $participation->matchResult->match->id] = $rated ? 'to ' . $participation->newRating : null;
+        }
+
+        $rows = $this->client->request('GET', '/users/' . $player->id . '/show')
+            ->filter('section[aria-labelledby="player-matches-title"] table tbody tr');
+
+        self::assertCount(10, $rows);
+        $rows->each(static function ($row) use ($after): void {
+            $to = $row->filter('td.team-matches__change .rating-after');
+            self::assertSame($after[trim($row->filter('td')->first()->text())], $to->count() === 0 ? null : trim($to->text()));
+        });
+    }
+
     public function testAPlayerWithoutARatedMatchStandsAtTheStart(): void
     {
         $player = $this->persistUser();

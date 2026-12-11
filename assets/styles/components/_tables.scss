@@ -147,6 +147,12 @@
         border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
     }
 
+    // A row's heading carries the same line, or it would break off there.
+    tbody th,
+    tfoot th {
+        border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
+    }
+
     tbody tr {
         transition: background-color var(--transition-fast);
     }
