@@ -11,7 +11,9 @@
         phones, where the line under the name says them (design/daylight
         README "Players: the country with its flag"). -#}
     <div class="table-wrapper" data-controller="scroll-region">
-        <table class="table table--striped">
+        {#- The browser marks the viewer's own row (own_row_controller.js), so
+            the table stays the same for everybody. -#}
+        <table class="table table--striped" data-controller="own-row" data-own-row-label-value="{{ 'team.label.you'|trans }}">
             <caption>{{ 'player.title.active'|trans }}</caption>
             <thead>
             <tr>
@@ -31,7 +33,7 @@
                 </tr>
             {% endif %}
             {% for user in activeUsers %}
-                <tr>
+                <tr data-user-id="{{ user.id }}">
                     <th scope="row" class="col-player">
                         <span class="player-cell">
                             {{ include('components/avatar.html.twig', {user: user}) }}

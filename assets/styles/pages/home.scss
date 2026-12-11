@@ -332,3 +332,8 @@
 .match-table tr.is-your-team > td:first-child {
     box-shadow: inset 4px 0 0 currentColor;
 }
+
+// The viewer's own row in the player list, marked by own_row_controller.js.
+.table tr.is-you > :first-child {
+    box-shadow: inset 4px 0 0 currentColor;
+}

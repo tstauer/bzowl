@@ -882,7 +882,7 @@ Agreed with the user on its own: the viewer's own row in the table of all player
 | Point | Decision |
 |---|---|
 | What | The tag "You" after the name and the tangerine bar on the left of the row, as in the team roster. The reference is seen by "player". |
-| For the app | The browser adds the mark, so the page stays the same for every viewer (the caching goal). The website marks nothing. |
+| For the app | In the app since 2026-12-11: each row carries `data-user-id`, the header's account `data-viewer-id`, and `own_row_controller.js` adds the bar and "You" (the roster's `.your-team-label`); the table is the same HTML for every viewer. Once the header comes from the browser ("Header account: before the check"), its check names the viewer the same way. Checks: `UserListPageTest::testTheTableIsTheSameForEveryViewerAndTheAccountNamesTheViewer`, `tests/e2e/user_list.spec.ts`. Before: the browser adds the mark, so the page stays the same for every viewer (the caching goal). The website marks nothing. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 

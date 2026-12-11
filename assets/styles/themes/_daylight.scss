@@ -465,7 +465,8 @@
         border-radius: 6px;
     }
 
-    .match-table tr.is-your-team > td:first-child {
+    .match-table tr.is-your-team > td:first-child,
+    .table tr.is-you > :first-child {
         box-shadow: inset 4px 0 0 #ff8c24;
     }
 

@@ -158,6 +158,35 @@ final class UserListPageTest extends WebTestCase
         });
     }
 
+    /**
+     * The own row (design/daylight README "Players: the own row"): the server
+     * writes the same table for every viewer, each row with its player's id;
+     * the browser marks the row of the viewer named by the account menu
+     * (own_row_controller.js, tests/e2e/user_list.spec.ts).
+     */
+    public function testTheTableIsTheSameForEveryViewerAndTheAccountNamesTheViewer(): void
+    {
+        $client = static::createClient();
+        $users = static::getContainer()->get(UserRepository::class);
+        $tables = [];
+        foreach (['referee1', 'player1'] as $name) {
+            $viewer = $users->findOneBy(['username' => $name]);
+            $client->loginUser($viewer);
+            $crawler = $client->request('GET', '/users');
+
+            self::assertSame((string) $viewer->id, $crawler->filter('.account[data-viewer-id]')->attr('data-viewer-id'));
+            $table = $crawler->filter('table.table--striped');
+            self::assertSame('own-row', $table->attr('data-controller'));
+            self::assertCount(0, $table->filter('tr.is-you, .your-team-label'));
+            $row = $table->filter(sprintf('tbody tr[data-user-id="%d"]', $viewer->id));
+            self::assertCount(1, $row);
+            self::assertSame((string) $viewer->id, $row->attr('data-user-id'));
+            // The browser's "Last seen" aside, the rows carry nothing of the viewer.
+            $tables[] = preg_replace('/<td class="col-seen">.*?<\/td>/s', '', $table->html());
+        }
+        self::assertSame($tables[0], $tables[1]);
+    }
+
     public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void
     {
         $client = static::createClient();
