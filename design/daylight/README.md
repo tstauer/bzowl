@@ -988,6 +988,7 @@ drew themselves.
 | Address | Stays plain text, without a "Copy" button, though three players asked to copy it with one tap (the user, 2026-10-26). |
 | Later | Ideas from single players: the players' pictures instead of initials, "match running" on a league server, "9 online" next to the heading, two short cards per row on phones. |
 | Data | Who plays on which server (`SERVERS_ONLINE` in the demo data). The website today gets only a count per server; the names are new data from the game servers. |
+| For the app | In the app since 2026-12-11: the tracker keeps each server's callsigns, and the fragment of "Online now" shows the servers, their players ("also on this website", "not on this website", "no league account"), "Only on this website", and "Updated … · Server Tracker". Only for viewers who may open the server tracker (`SERVER_VIEW`); visitors see the players on this website only (the user, 2026-12-11). Not yet: "You" and "Your team", a silent server, the closed groups of a busy evening; the website players still say how long ago they were active. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs` |
 
@@ -1655,7 +1656,7 @@ account (`players-guest`).
 | Players | The card 4.0, a grey line "Also playing: roadkill, …" under the cards 4.1, counted without the name 2.6, left out (the server counts league players only) 1.3; five picked the card, four the line. The screen reader user gave the card 5: the heading's count and the list's items agree. All nine wanted the name (a newcomer to recruit, an old friend under a new name, someone avoiding a ban) and found leaving it out a wrong count. |
 | Not taken | The line under the cards, which keeps a full public server short (the user took the card). A plain initial instead of the "?" (the colour-blind player); three found the "?" looks like a help icon or an error. |
 | Later | Many callsigns without an account (four): show a few, then "and 7 more". A rude callsign would stand on the league's page (two). None decided. |
-| For the app | The query gives each player's callsign (`Bzfutils::query()`); a callsign that matches no account gets this card. The referee warned of the reverse: someone using a league player's callsign would show as that player with their team. Decided on 2026-12-11: matched by name, on the league's own servers only; see `docs/domain/servers.md`, "Business rules". |
+| For the app | In the app since 2026-12-11, for viewers who see the servers. The query gives each player's callsign (`Bzfutils::query()`); a callsign that matches no account gets this card. The referee warned of the reverse: someone using a league player's callsign would show as that player with their team. Decided on 2026-12-11: matched by name, on the league's own servers only; see `docs/domain/servers.md`, "Business rules". |
 | Agreed | By the user on 2026-10-30. |
 
 ## Rating line: a rated match without stored ratings (2026-10-30)
@@ -1773,6 +1774,7 @@ on an ordinary evening (`players-long-callsign`).
 | Changes | Every callsign in a card gets its seams; on the existing pages nothing moves (2 to 4 pixels of smoothing where a seam splits the text). |
 | Found while checking | A hyphenated team name in a card breaks at its hyphen at 320 px ("Treutel- / Olson", "Halvorson- / Gulgowski"), on the player list as it was: the cards do not keep the hyphen together as the rest of the site does (`team_name()`). A point of its own. |
 | Checks | `design/_tools/test_pages.py` (the long callsign's seams, every callsign of the player list read whole with its seams, a callsign without an account too), `design/_tools/test_players.mjs` (at 320, 375 and 1280 px no card reaches past the box and new lines start at seams; a callsign without seams breaks rather than run over). |
+| For the app | In the app since 2026-12-11: every card of "Online now" writes its callsign with `callsign` (`src/Twig/Extension/CallsignExtension.php`). |
 | Agreed | By the user on 2026-11-04. |
 
 ## Team page: 64 rated matches (2026-11-05)

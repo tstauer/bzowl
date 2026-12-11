@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application;
+
+use App\Entity\ServerEntity;
+use App\Entity\UserPresenceEntity;
+use App\Repository\UserPresenceRepository;
+use App\Repository\UserRepository;
+use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * "Online now" lists each player once: the league's game servers first, with
+ * who plays there, then "Only on this website" (design/daylight README
+ * "Players: 'Online now', each player once"). Only viewers who may open the
+ * server tracker see the servers (the user, 2026-12-11); a callsign is
+ * matched to the account of that name (docs/domain/servers.md).
+ *
+ * The servers answered just now, so the page asks none of them again.
+ */
+final class OnlineNowServersTest extends WebTestCase
+{
+    /** @var list<int> */
+    private array $serverIds = [];
+
+    /** @var list<int> players this test put online */
+    private array $onlineIds = [];
+
+    public function testAMemberSeesWhoPlaysOnEachServerThenTheRest(): void
+    {
+        $client = static::createClient();
+        $users = static::getContainer()->get(UserRepository::class);
+        $this->online('astroman');
+        $this->online('bkub');
+        $this->server('Owl CTF', 5154, ['ASTROMAN', 'admin1', 'roadkill']);
+        $this->server('Owl CTF 2', 5155, []);
+        $client->loginUser($users->findOneBy(['username' => 'admin1']));
+
+        $frame = $this->fragment($client);
+
+        $group = $this->group($frame, 'Owl CTF');
+        self::assertSame('Owl CTF 3 playing', $this->squash($group->filter('h3')->text()));
+        self::assertSame('league.bzflag.example:5154', trim($group->filter('.online-group__host')->text()));
+        // League players first, by the name the server gave, matched whatever its case.
+        self::assertSame(
+            [
+                ['astroman', 'also on this website'],
+                ['admin1', 'not on this website'],
+                ['roadkill', 'no league account'],
+            ],
+            $group->filter('.online-player')->each(fn (Crawler $card): array => [
+                trim($card->filter('.online-player__name')->text()),
+                trim($card->filter('.online-player__where')->text()),
+            ]),
+        );
+        $referee = $users->findOneBy(['username' => 'astroman']);
+        self::assertSame('/users/' . $referee->id . '/show', $group->filter('a.online-player__name')->first()->attr('href'));
+        $guest = $group->filter('.online-player--guest');
+        self::assertCount(1, $guest);
+        self::assertCount(0, $guest->filter('a'), 'a callsign without an account has no page');
+        self::assertSame('?', trim($guest->filter('.online-player__avatar')->text()));
+
+        self::assertSame(
+            'Owl CTF 2 league.bzflag.example:5155 nobody playing',
+            $this->squash($frame->filter('p.online-group--empty')->text()),
+        );
+
+        $rest = $this->group($frame, 'Only on this website');
+        $names = $rest->filter('.online-player__name')->each(static fn (Crawler $name): string => $name->text());
+        self::assertContains('bkub', $names);
+        self::assertNotContains('astroman', $names, 'each player once: astroman stands under the server');
+
+        $note = $frame->filter('.online-players__note');
+        self::assertSame('Updated just now · Server Tracker', $this->squash($note->text()));
+        self::assertSame('/servers', $note->filter('a')->attr('href'));
+    }
+
+    public function testACountWithoutNamesIsNotNobodyPlaying(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
+        // Stored before the tracker kept names, or from an answer that broke off.
+        $this->server('Practice', 5156, [], 2);
+
+        $frame = $this->fragment($client);
+
+        self::assertSame('Practice 2 playing', $this->squash($this->group($frame, 'Practice')->filter('h3')->text()));
+        self::assertStringNotContainsString('nobody playing', $frame->text());
+    }
+
+    public function testAVisitorSeesOnlyThePlayersOnThisWebsite(): void
+    {
+        $client = static::createClient();
+        $users = static::getContainer()->get(UserRepository::class);
+        $this->online('astroman');
+        $this->server('Owl CTF', 5154, ['astroman']);
+
+        $frame = $this->fragment($client);
+
+        self::assertCount(0, $frame->filter('.online-group'));
+        self::assertCount(0, $frame->filter('.online-players__note'));
+        self::assertStringNotContainsString('league.bzflag.example', $frame->html());
+        self::assertContains('astroman', $frame->filter('.online-player__name')->each(static fn (Crawler $n): string => $n->text()));
+    }
+
+    protected function tearDown(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ($this->serverIds as $id) {
+            $server = $entityManager->find(ServerEntity::class, $id);
+            if ($server !== null) {
+                $entityManager->remove($server);
+            }
+        }
+        $entityManager->flush();
+        // Other tests count who is online: leave nobody behind.
+        $entityManager->createQuery('DELETE FROM ' . UserPresenceEntity::class . ' p WHERE p.user IN (:ids)')
+            ->setParameter('ids', $this->onlineIds)
+            ->execute();
+        parent::tearDown();
+    }
+
+    private function online(string $username): void
+    {
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => $username]);
+        static::getContainer()->get(UserPresenceRepository::class)->touch($user, new DateTimeImmutable());
+        $this->onlineIds[] = $user->id;
+    }
+
+    /** @param list<string> $callsigns */
+    private function server(string $name, int $port, array $callsigns, ?int $count = null): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $server = new ServerEntity();
+        $server->name = $name;
+        $server->owner = 'league';
+        $server->host = 'league.bzflag.example';
+        $server->port = $port;
+        $server->currentPlayers = $count ?? count($callsigns);
+        $server->currentCallsigns = $callsigns;
+        $server->lastPlayerUpdate = new DateTimeImmutable();
+        $entityManager->persist($server);
+        $entityManager->flush();
+        $this->serverIds[] = $server->id;
+    }
+
+    private function fragment(KernelBrowser $client): Crawler
+    {
+        $crawler = $client->request('GET', '/users/online');
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('turbo-frame#online-now');
+    }
+
+    private function group(Crawler $frame, string $title): Crawler
+    {
+        $group = $frame->filter('section.online-group')->reduce(
+            fn (Crawler $section): bool => str_starts_with($this->squash($section->filter('h3')->text()), $title . ' '),
+        );
+        self::assertCount(1, $group, $title);
+
+        return $group;
+    }
+
+    private function squash(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+}

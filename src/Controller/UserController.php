@@ -17,6 +17,7 @@ use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
 use App\Repository\TeamRepository;
 use App\Service\AvatarManager;
+use App\Service\OnlineNowService;
 use App\Service\TeamInvitationGuard;
 use App\Service\UserService;
 use DateTimeImmutable;
@@ -68,16 +69,20 @@ final class UserController extends AbstractController
     }
 
     /**
-     * "Online now" for the player list's frame: the same for every viewer, so
-     * the browser adds what is the viewer's (design/daylight README "Online
-     * now: while it loads").
+     * "Online now" for the player list's frame: nothing in it names the viewer,
+     * so the browser adds what is theirs (design/daylight README "Online now:
+     * while it loads"). It differs only by whether the viewer may see the
+     * game servers, which members only do (the user, 2026-12-11).
      */
     #[Route('/users/online', name: 'app_user_online', methods: ['GET'])]
     #[IsGranted(PermissionEnum::USER_VIEW->value)]
-    public function online(): Response
+    public function online(OnlineNowService $onlineNowService): Response
     {
         return $this->render('pages/user/_online.html.twig', [
-            'onlineUsers' => $this->userService->getOnlineViewData(new DateTimeImmutable()),
+            'onlineNow' => $onlineNowService->getViewData(
+                new DateTimeImmutable(),
+                $this->isGranted(PermissionEnum::SERVER_VIEW->value),
+            ),
         ]);
     }
 

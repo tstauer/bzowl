@@ -105,12 +105,18 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   browser's new session.
 - Rendering: the player list carries the heading and the loading line; the list loads
   after the page from `/users/online` (`UserController::online()`,
-  `templates/pages/user/_online.html.twig`, the same for every viewer) with
+  `templates/pages/user/_online.html.twig`; nothing in it names the viewer) with
   `assets/controllers/live_frame_controller.js`, which shows the failed line and, without
-  a connection, its reason. The list itself is `templates/components/online_players.html.twig`. The legacy CMS add-on `onlineUserSystem` redirects to the
-  player list.
-- Players on game servers: matched to accounts by callsign, on the league's own servers
-  only ([servers.md](servers.md), "Business rules"). Not yet shown in "Online now".
+  a connection, its reason. The list itself is `templates/components/online_players.html.twig`.
+  The legacy CMS add-on `onlineUserSystem` redirects to the player list.
+- Players on game servers (`src/Service/OnlineNowService.php`): each player once, the
+  tracked servers first with who plays there, then "Only on this website". A callsign is
+  matched to the active account of that name, whatever its case ([servers.md](servers.md),
+  "Business rules"); one without an account reads "no league account". Only viewers with
+  `SERVER_VIEW` see the servers (the project owner, 2026-12-11), so the fragment differs
+  by that permission; visitors see the players on this website only. The servers are
+  asked again when their last answer is older than five minutes
+  (`ServerListService::getServers()`).
 - Not yet: an "appear offline" setting.
 
 The invite route dispatches an `InviteUserToTeamMessage` via Symfony Messenger for async processing,

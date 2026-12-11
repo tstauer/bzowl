@@ -520,8 +520,28 @@
         }
     }
 
-    .online-player__meta {
+    .online-player__meta,
+    .online-player__where,
+    .online-group__what,
+    .online-group__host,
+    .online-players__note {
         color: #4e5470;
+    }
+
+    .online-group,
+    .online-players__note {
+        border-color: #dde1ee;
+    }
+
+    // A tally of other people, like the heading count: neutral blue.
+    .online-group__count {
+        color: #2d3ec9;
+        background-color: #e6eaff;
+    }
+
+    .online-player--guest .online-player__avatar {
+        color: #4e5470;
+        background-color: #dde1ee;
     }
 
     // ---- Header band -----------------------------------------------------

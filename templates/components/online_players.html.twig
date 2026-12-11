@@ -1,25 +1,99 @@
 {#
-    "Online now"'s list: logged-in players whose browser reported a visible
-    tab within the online window (presence heartbeat). The heading stands on
-    the page (pages/user/list.html.twig). Expects:
-      onlineUsers  list<App\Dto\OnlineUserViewData>
+    "Online now", each player once (design/daylight README "Players: 'Online
+    now', each player once"): the game servers with who plays there, then the
+    rest on this website. Without servers (the viewer may not see the tracker,
+    or it has none) it lists everyone online on this website. The heading
+    stands on the page (pages/user/list.html.twig). Expects:
+      onlineNow  App\Dto\OnlineNowViewData
 #}
-{% if onlineUsers is empty %}
+{% macro website_player(online) %}
+    {% set user = online.user %}
+    <li class="online-player">
+        <span class="online-player__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+        <span class="online-player__text">
+            <a class="online-player__name" href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username|callsign }}</a>
+            <span class="online-player__meta">
+                {{ user.teamName ?? 'player.label.no_team'|trans }} ·
+                <time datetime="{{ online.lastSeenAt|date('c', 'UTC') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
+            </span>
+        </span>
+    </li>
+{% endmacro %}
+
+{% set servers = onlineNow.servers %}
+{% set websiteOnly = onlineNow.websiteOnly %}
+{% set nobody = websiteOnly is empty and servers|filter(s => s.count > 0) is empty %}
+{% if nobody %}
     <p class="online-players__empty">{{ 'player.message.nobody_online'|trans }}</p>
+{% endif %}
+{% if servers is empty %}
+    {% if not nobody %}
+        <ul class="online-players__list">
+            {% for online in websiteOnly %}{{ _self.website_player(online) }}{% endfor %}
+        </ul>
+    {% endif %}
 {% else %}
-    <ul class="online-players__list">
-        {% for online in onlineUsers %}
-            {% set user = online.user %}
-            <li class="online-player">
-                <span class="online-player__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
-                <span class="online-player__text">
-                    <a class="online-player__name" href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
-                    <span class="online-player__meta">
-                        {{ user.teamName ?? 'player.label.no_team'|trans }} ·
-                        <time datetime="{{ online.lastSeenAt|date('c', 'UTC') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
-                    </span>
-                </span>
-            </li>
-        {% endfor %}
-    </ul>
+    {% for server in servers %}
+        {#- The count is the server's own: it may name fewer players, or none. -#}
+        {% if server.count == 0 %}
+            <p class="online-group online-group--empty">
+                <span class="online-group__name">{{ server.name }}</span>
+                <span class="online-group__host">{{ server.address }}</span>
+                <span>{{ 'player.label.nobody_playing'|trans }}</span>
+            </p>
+        {% else %}
+            <section class="online-group" aria-labelledby="online-server-{{ loop.index }}">
+                <h3 class="online-group__title" id="online-server-{{ loop.index }}">
+                    {{ server.name }}
+                    <span class="online-group__count">{{ server.count }}</span>
+                    <span class="online-group__what">{{ 'player.label.playing'|trans }}</span>
+                </h3>
+                <p class="online-group__host">{{ server.address }}</p>
+                {% if server.players is not empty %}
+                <ul class="online-players__list">
+                    {% for player in server.players %}
+                        {% if player.user %}
+                            <li class="online-player">
+                                <span class="online-player__avatar" aria-hidden="true">{{ player.callsign|first|upper }}</span>
+                                <span class="online-player__text">
+                                    <a class="online-player__name" href="{{ path('app_user_show', {id: player.user.id}) }}">{{ player.callsign|callsign }}</a>
+                                    <span class="online-player__meta">{{ player.user.teamName ?? 'player.label.no_team'|trans }}</span>
+                                    <span class="online-player__where">{{ (player.onWebsite ? 'player.label.also_on_website' : 'player.label.not_on_website')|trans }}</span>
+                                </span>
+                            </li>
+                        {% else %}
+                            <li class="online-player online-player--guest">
+                                <span class="online-player__avatar" aria-hidden="true">?</span>
+                                <span class="online-player__text">
+                                    <span class="online-player__name">{{ player.callsign|callsign }}</span>
+                                    <span class="online-player__where">{{ 'player.label.no_league_account'|trans }}</span>
+                                </span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </section>
+        {% endif %}
+    {% endfor %}
+    {% if websiteOnly is empty %}
+        <p class="online-group online-group--empty">
+            <span class="online-group__name">{{ 'player.label.on_website'|trans }}</span>
+            <span>{{ 'player.label.nobody_signed_in'|trans }}</span>
+        </p>
+    {% else %}
+        <section class="online-group" aria-labelledby="online-website-only">
+            <h3 class="online-group__title" id="online-website-only">
+                {{ 'player.title.only_on_website'|trans }}
+                <span class="online-group__count">{{ websiteOnly|length }}</span>
+            </h3>
+            <ul class="online-players__list">
+                {% for online in websiteOnly %}{{ _self.website_player(online) }}{% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    <p class="online-players__note">
+        {{- 'player.label.updated_ago'|trans({minutes: onlineNow.updatedMinutesAgo}) }} ·
+        <a href="{{ path('app_server_list') }}">{{ 'server.title.tracker'|trans }}</a>
+    </p>
 {% endif %}

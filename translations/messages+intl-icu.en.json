@@ -579,5 +579,14 @@
     "player.state.online_failed": "Could not load who is online.",
     "player.state.online_offline": "Could not load who is online: no connection.",
     "player.action.retry_online_what": ": who is online",
-    "server.message.league_only": "Add only the league's own game servers. “Online now” shows each player on them as the league account with the same callsign, taking the name as the server reports it."
+    "server.message.league_only": "Add only the league's own game servers. “Online now” shows each player on them as the league account with the same callsign, taking the name as the server reports it.",
+    "player.label.playing": "playing",
+    "player.label.nobody_playing": "nobody playing",
+    "player.label.also_on_website": "also on this website",
+    "player.label.not_on_website": "not on this website",
+    "player.label.no_league_account": "no league account",
+    "player.title.only_on_website": "Only on this website",
+    "player.label.on_website": "On this website",
+    "player.label.nobody_signed_in": "nobody signed in",
+    "player.label.updated_ago": "{minutes, plural, =0 {Updated just now} one {Updated # min ago} other {Updated # min ago}}"
 }

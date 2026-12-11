@@ -43,6 +43,34 @@ class UserRepository extends ServiceEntityRepository
             ->setParameter('activeStatus', UserStatusEnum::ACTIVE);
     }
 
+    /**
+     * Active players by callsign, whatever its case (a game server reports the
+     * callsign as typed), keyed by the lower-case name.
+     *
+     * @param list<string> $callsigns
+     *
+     * @return array<string, UserEntity>
+     */
+    public function findActiveByCallsigns(array $callsigns): array
+    {
+        if ($callsigns === []) {
+            return [];
+        }
+        $users = $this->createActiveQueryBuilder()
+            ->leftJoin('u.team', 't')
+            ->addSelect('t')
+            ->andWhere('LOWER(u.username) IN (:callsigns)')
+            ->setParameter('callsigns', array_map(mb_strtolower(...), $callsigns))
+            ->getQuery()
+            ->getResult();
+        $byName = [];
+        foreach ($users as $user) {
+            $byName[mb_strtolower($user->username)] = $user;
+        }
+
+        return $byName;
+    }
+
     /** How many active players are on no team: the new captain of a reactivated team is one. */
     public function countActiveTeamless(): int
     {

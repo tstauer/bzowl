@@ -89,3 +89,73 @@
     font-size: var(--text-sm);
     color: var(--color-on-surface);
 }
+
+// ---- Each player once: a group per game server, then "Only on this website"
+// (design/daylight README "Players: 'Online now', each player once").
+
+.online-group {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--color-border);
+}
+
+.online-group__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-base);
+    color: var(--card-heading-color, var(--color-on-surface));
+}
+
+.online-group__count {
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+    background-color: var(--color-surface-variant);
+    border-radius: 999px;
+}
+
+.online-group__what,
+.online-group__host {
+    font-size: var(--text-sm);
+    font-weight: var(--font-normal);
+    color: var(--color-on-surface);
+}
+
+.online-group__host {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+// A server nobody plays on, or the website without anyone: one quiet line.
+.online-group--empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+}
+
+.online-group__name {
+    font-weight: var(--font-bold);
+}
+
+.online-player__where {
+    font-size: var(--text-xs);
+    color: var(--color-on-surface);
+}
+
+// A callsign without a league account: no page to lead to.
+.online-player--guest .online-player__avatar {
+    color: var(--color-on-surface);
+    background-color: var(--color-border);
+}
+
+.online-players__note {
+    margin: 0;
+    padding-block-start: var(--space-3);
+    font-size: var(--text-sm);
+    border-block-start: 1px solid var(--color-border);
+}

@@ -29,20 +29,28 @@ final readonly class ServerListService
 
     public function getStats(): array
     {
-        $now = new DateTimeImmutable();
-        $outdatedAfter = $now->sub($this->threshold);
-        $stats = [];
+        return array_map(static fn (ServerEntity $server): array => $server->toArray(), $this->getServers());
+    }
+
+    /**
+     * Every tracked server, each asked again when its last answer is older
+     * than the check interval.
+     *
+     * @return list<ServerEntity>
+     */
+    public function getServers(): array
+    {
+        $outdatedAfter = new DateTimeImmutable()->sub($this->threshold);
 
         $servers = $this->serverRepository->findAll();
         foreach ($servers as $server) {
             if (!$server->lastPlayerUpdate || $server->lastPlayerUpdate < $outdatedAfter) {
                 $this->updatePlayers($server);
             }
-            $stats[] = $server->toArray();
         }
         $this->entityManager->flush();
 
-        return $stats;
+        return array_values($servers);
     }
 
     private function updatePlayers(ServerEntity $server): void
