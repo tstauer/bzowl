@@ -88,9 +88,11 @@ class MatchShowPageTest extends WebTestCase
             createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
-        // Title and h1 list the teams in rank order (winner first).
-        $this->assertSame('Fay PLC vs Howe-Ernser', trim($crawler->filter('title')->text()));
-        $this->assertSame('Fay PLC vs Howe-Ernser', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
+        // The result as a sentence (design/daylight README "Match page: result,
+        // players, entry"; MatchHeadlineTest has every case), the score on one line.
+        $this->assertSame('Fay PLC beat Howe-Ernser 1–−6', trim($crawler->filter('title')->text()));
+        $this->assertSame('Fay PLC beat Howe-Ernser 1–−6', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
+        $this->assertSame('1–−6', $crawler->filter('h1 .nobr')->last()->text());
         // Type · date and time (UTC) · duration; the number lives in the breadcrumb.
         $this->assertSame('Official match · Wed, 15 Jul 2026, 15:01 UTC · 21 minutes', trim($crawler->filter('.match-head__eyebrow')->text()));
 
@@ -124,7 +126,7 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame('Players', trim($crawler->filter('thead th.match-results__players')->text()));
     }
 
-    public function testFourTeamsWithSharedFirstPlaceFallBackToMatchNumberTitle(): void
+    public function testFourTeamsWithSharedFirstPlaceNameBothWinners(): void
     {
         $bravo = $this->teamResult(2, 'Bravo', 1, 'red', rank: 1, isWinner: true);
         $delta = $this->teamResult(4, 'Delta', 1, 'purple', rank: 1, isWinner: true);
@@ -143,9 +145,9 @@ class MatchShowPageTest extends WebTestCase
             createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
-        $this->assertSame('Match #99', trim($crawler->filter('title')->text()));
-        $this->assertSame('Match #99', trim($crawler->filter('h1')->text()));
-        $this->assertSame('4 teams · Official match · Wed, 15 Jul 2026, 17:01 UTC · 1h 5m', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertSame('Bravo and Delta shared the win 1–1 ahead of 2 other teams', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
+        // Type, then the teams counted from three on, time, length (page match-3).
+        $this->assertSame('Official match · 4 teams · Wed, 15 Jul 2026, 17:01 UTC · 1h 5m', trim($crawler->filter('.match-head__eyebrow')->text()));
 
         $this->assertSame('Winners (shared)', trim($crawler->filter('.match-summary__label')->text()));
         $this->assertSame('Bravo & Delta', preg_replace('/\s+/', ' ', trim($crawler->filter('.match-summary__name')->text())));
@@ -180,7 +182,7 @@ class MatchShowPageTest extends WebTestCase
             createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
-        $this->assertSame('Alpha vs Bravo vs Charlie', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
+        $this->assertSame('Alpha, Bravo and Charlie drew 2–2–2', preg_replace('/\s+/', ' ', trim($crawler->filter('h1')->text())));
         $this->assertCount(1, $crawler->filter('.match-summary__winner--draw'));
         $this->assertSame('Draw', trim($crawler->filter('.match-summary__label')->text()));
         $this->assertSame('Scores level', trim($crawler->filter('.match-summary__name')->text()));

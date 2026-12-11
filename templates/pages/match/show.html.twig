@@ -1,19 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{# Team names carry the title while they still fit on one line (n <= 3);
-   for larger matches the match number takes over and the teams live in the table. #}
+{#- The result as a sentence for two teams and more (App\Service\MatchHeadline);
+    the match number for a lone result. The number is in the breadcrumb too. -#}
 {% set matchNumber = 'match.title.number'|trans({id: match.id}) %}
-{% set rankedResults = match.matchResults|sort((a, b) => a.rank <=> b.rank) %}
 {% set teamCount = match.matchResults|length %}
-{% set titleByTeams = teamCount >= 1 and teamCount <= 3 %}
+{% set headline = match_headline(match.matchResults) %}
 
-{% block title %}
-    {%- if titleByTeams -%}
-        {{ rankedResults|map(r => r.teamName)|join(' ' ~ ('match.label.vs'|trans) ~ ' ') }}
-    {%- else -%}
-        {{ matchNumber }}
-    {%- endif -%}
-{% endblock %}
+{% block title %}{{ headline ? headline|striptags|raw : matchNumber }}{% endblock %}
 
 {% block content %}
     {% include 'components/breadcrumb.html.twig' with {
@@ -24,13 +17,13 @@
     {% set hasActions = canEdit or canDelete %}
     <header class="match-head{{ hasActions ? ' has-page-actions' }}">
         <div class="match-head__title">
-            {# What kind of match and when – the match number lives in the breadcrumb.
-               Larger matches lead with the team count, their title is the number. #}
+            {#- What kind of match, how many teams from three on, when, how long
+                (design/daylight pages match and match-3). -#}
             <p class="match-head__eyebrow">
-                {%- if not titleByTeams -%}
+                {{- ('match.type.' ~ match.type.value)|trans }}<span aria-hidden="true"> · </span>
+                {%- if teamCount >= 3 -%}
                     {{ 'match.label.team_count'|trans({count: teamCount}) }}<span aria-hidden="true"> · </span>
                 {%- endif -%}
-                {{- ('match.type.' ~ match.type.value)|trans }}<span aria-hidden="true"> · </span>
                 {{- time_tag(match.timestamp, 'full') }}<span aria-hidden="true"> · </span>
                 {%- if match.duration.h > 0 -%}
                     {{ 'match.label.duration_hours_minutes'|trans({hours: match.duration.h, minutes: match.duration.i}) }}
@@ -38,16 +31,8 @@
                     {{ 'match.label.duration_minutes'|trans({count: match.duration.i}) }}
                 {%- endif -%}
             </p>
-            {% if titleByTeams %}
-                <h1>
-                    {%- for result in rankedResults -%}
-                        {{ result.teamName }}
-                        {%- if not loop.last %} <span class="match-head__vs">{{ 'match.label.vs'|trans }}</span> {% endif -%}
-                    {%- endfor -%}
-                </h1>
-            {% else %}
-                <h1>{{ matchNumber }}</h1>
-            {% endif %}
+            {#- headline is safe HTML: the service escapes every name. -#}
+            <h1 class="match-head__headline">{{ headline ? headline|raw : matchNumber }}</h1>
         </div>
         {% if hasActions %}
             <div class="page-actions">

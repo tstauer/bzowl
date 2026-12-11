@@ -295,13 +295,20 @@
     color: var(--color-on-background, var(--color-on-surface-variant));
 }
 
-// "vs" between team names: subordinate to the names themselves.
-.match-head__vs {
-    margin-inline: var(--space-1);
-    font-size: 0.6em;
-    font-weight: var(--font-normal);
-    vertical-align: 0.15em;
-    color: var(--color-on-background, var(--color-on-surface-variant));
+// The result as a sentence: balanced lines. A long team name stays whole
+// while it fits its line, else breaks after its own hyphen, and anywhere as a
+// last resort; no sign is added (design/daylight README "Match page: long
+// team names"). The score never breaks.
+.match-head__headline {
+    max-width: 22ch;
+    text-wrap: balance;
+
+    .nobr {
+        display: inline-block;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
 }
 
 // Team colour as a dot next to the team name. Colours follow the BZFlag

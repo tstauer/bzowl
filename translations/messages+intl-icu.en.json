@@ -563,5 +563,15 @@
     "player.message.invite_effect.expires": "The invitation expires after {days} days, on {date}.",
     "player.message.invite_effect.pending": "Until {name} answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.",
     "player.label.invite_note": "Note to {name}",
-    "player.help.invite_note": "Sent with the invitation, for example when your team plays. Up to {max} characters."
+    "player.help.invite_note": "Sent with the invitation, for example when your team plays. Up to {max} characters.",
+    "match.headline.beat": "{winner} beat {loser} {score}",
+    "match.headline.drew": "{teams} drew {score}",
+    "match.headline.shared": "{teams} shared the win {score}",
+    "match.headline.won_ahead": "{winner} won ahead of {others} {score}",
+    "match.headline.all_drew": "All {count} teams drew, {score} each",
+    "match.headline.two_shared_ahead": "{first} and {second} shared the win {score} ahead of {rest}",
+    "match.headline.many_shared_ahead": "{count} teams shared the win {score} ahead of {rest}",
+    "match.headline.won_ahead_named": "{winner} won {score} ahead of {second} and {others}",
+    "match.headline.won_ahead_counted": "{winner} won {score} ahead of {others}",
+    "match.headline.other_teams": "{count, plural, one {# other team} other {# other teams}}"
 }
