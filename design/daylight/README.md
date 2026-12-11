@@ -606,6 +606,7 @@ Agreed with the user on its own, an idea of the admin in the player review.
 | What | Where players read that only an admin can reactivate a team, "an admin" links to Contact: in the lede of `teams-deactivated` and in the notice on `team-deactivated`. |
 | Why | Players learn whom to ask, so the question reaches the league without a detour. |
 | Not on | `team-deactivate`: only the captain or an admin sees that confirmation, and it keeps its one red action without extra links. |
+| For the app | Waits for a Contact page: the app has none yet. Decided by the user on 2026-12-11: Contact comes later as CMS content, and not straight into the navigation; "an admin" links to it once it exists. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
