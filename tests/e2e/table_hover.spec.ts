@@ -11,9 +11,16 @@ const backgroundColor = (row: Locator): Promise<string> =>
 const settleTransition = (row: Locator): Promise<unknown> =>
   row.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
 
-// The player list is a striped responsive table (the match list is a table of
-// match groups, the team list a ranking: neither stacks).
-const listRows = (page: Page): Locator => page.locator('.table--responsive.table--striped tbody tr');
+// The player list is a striped table; a match's results table stacks into
+// cards on a phone (the match list is a table of match groups, the team list a
+// ranking: neither stacks).
+const listRows = (page: Page): Locator => page.locator('.table--striped tbody tr');
+const cardRows = (page: Page): Locator => page.locator('.table--responsive tbody tr');
+const openAMatch = async (page: Page): Promise<void> => {
+  await page.goto('/matches');
+  await page.locator('a[href^="/matches/"][href$="/show"]').first().click();
+  await expect(cardRows(page).nth(1)).toBeVisible();
+};
 
 test('Desktop tints odd and even rows alike on hover', async ({ page }) => {
   await page.goto('/users');
@@ -40,14 +47,14 @@ test.describe('Stacked mobile layout (390px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('cards keep a uniform background without zebra striping', async ({ page }) => {
-    await page.goto('/users');
-    const rows = listRows(page);
+    await openAMatch(page);
+    const rows = cardRows(page);
     expect(await backgroundColor(rows.nth(0))).toBe(await backgroundColor(rows.nth(1)));
   });
 
   test('mouse hover does not tint stacked cards', async ({ page }) => {
-    await page.goto('/users');
-    const row = listRows(page).nth(0);
+    await openAMatch(page);
+    const row = cardRows(page).nth(0);
     const baseline = await backgroundColor(row);
 
     await row.hover();
@@ -59,10 +66,10 @@ test.describe('Stacked mobile layout (390px)', () => {
     test.use({ hasTouch: true });
 
     test('tapping a row does not leave a stuck hover tint', async ({ page }) => {
-      await page.goto('/users');
+      await openAMatch(page);
       expect(await page.evaluate(() => window.matchMedia('(hover: hover)').matches)).toBe(false);
 
-      const row = listRows(page).nth(0);
+      const row = cardRows(page).nth(0);
       const baseline = await backgroundColor(row);
 
       // Tap the row's label area (no link), then verify no hover tint stuck.

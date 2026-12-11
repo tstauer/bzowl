@@ -856,7 +856,7 @@ player list follows point by point.
 | What | The Country column shows the flag and the country's name, as the team roster does. On phones, where the column is hidden, the line under the player names the country after the team. |
 | Why | The profile form promises it ("Shown with its flag … in the player list"), and the player page shows the flag too. |
 | Not as before | Daylight showed the two-letter code, or the flag with the code; that tag is gone from the generator and the CSS. |
-| For the app | The website shows the flag right after the name, without the country's name and without a column. |
+| For the app | The website shows the flag right after the name, without the country's name and without a column. Done on 2026-12-11: a Country column with the 20 × 15 flag (empty alt text) and the name; on phones the line under the player says "team · country". The list became a table like the team list (`col-wide`, `row-meta`) instead of stacked cards; the old stacked-card hover tests moved to a match's results table. Checks: `UserListPageTest`, `UserCountryPageTest`, `tests/e2e/user_list.spec.ts`, `country_flag.spec.ts`, `table_wrapper.spec.ts`, `table_hover.spec.ts`. Not yet: at 320 px the table still scrolls sideways by the Last Login column, which "last seen" replaces. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -933,7 +933,7 @@ Activity column in the table of all players, after Rating, as the team list has 
 | Room and font | Six of six sighted players read "6.00 Mar 2019" as one value, so Activity keeps room before Joined. Six found the Activity header in another font (the numbers' mono); it is now set like the other headers. |
 | The sentence | Five took a bare "6.00" next to the rating for a second score and skip the intro; the screen reader user wanted the sentence right before the table. It stays in the intro, as in the team list (the user, 2026-10-26). |
 | Later | Six want to sort by Activity. Also named: two decimals look falsely exact; a paused team's "0.00" reads as "gone"; tablets lose a mark for new players; the rank images need explaining. |
-| For the app | The website shows Activity as its last column, and Joined and Last Login on every width. |
+| For the app | The website shows Activity as its last column, and Joined and Last Login on every width. Done in part on 2026-12-11 with the country: Activity and Joined are `col-wide` (desktops only), Joined on one line. The order of the columns and Last seen follow their own points. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs` |
 

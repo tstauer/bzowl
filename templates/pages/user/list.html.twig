@@ -7,47 +7,60 @@
         {{ include('components/online_players.html.twig', {onlineUsers: onlineUsers}) }}
     {% endif %}
 
+    {#- The name with its picture as the row's header; Team and Country hide on
+        phones, where the line under the name says them (design/daylight
+        README "Players: the country with its flag"). -#}
     <div class="table-wrapper" data-controller="scroll-region">
-        <table class="table table--responsive table--striped">
+        <table class="table table--striped">
             <caption>{{ 'player.title.active'|trans }}</caption>
             <thead>
             <tr>
-                <th>{{ 'common.label.name'|trans }}</th>
-                <th>{{ 'team.label.team'|trans }}</th>
-                <th>{{ 'common.label.joined'|trans }}</th>
-                <th>{{ 'auth.label.last_login'|trans }}</th>
-                <th>{{ 'common.label.activity'|trans }}</th>
+                <th scope="col" class="col-player">{{ 'common.label.name'|trans }}</th>
+                <th scope="col" class="col-wide">{{ 'team.label.team'|trans }}</th>
+                <th scope="col" class="col-wide">{{ 'player.label.country'|trans }}</th>
+                <th scope="col" class="col-wide col-joined">{{ 'common.label.joined'|trans }}</th>
+                <th scope="col">{{ 'auth.label.last_login'|trans }}</th>
+                <th scope="col" class="col-wide col-num col-activity">{{ 'common.label.activity'|trans }}</th>
             </tr>
             </thead>
             <tbody>
             {% if not activeUsers %}
                 <tr>
-                    <td colspan="5">{{ 'player.message.not_found'|trans }}</td>
+                    <td colspan="6">{{ 'player.message.not_found'|trans }}</td>
                 </tr>
             {% endif %}
             {% for user in activeUsers %}
+                {% set teamName = user.teamName|default('(teamless)') %}
                 <tr>
-                    <td data-label="Name">
-                        <div class="inline-flex items-center gap-2">
+                    <th scope="row" class="col-player">
+                        <span class="player-cell">
                             {{ include('components/avatar.html.twig', {user: user}) }}
-                            <a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
-                            {% set flagUrl = country_flag_url(user.country) %}
-                            {% if flagUrl %}
-                                {#- No country name beside it here, so the alt text names it. -#}
-                                <img src="{{ flagUrl }}" alt="{{ user.country|country_name }}" title="{{ user.country|country_name }}" class="country-flag" width="28" height="21">
-                            {% endif %}
-                        </div>
-                    </td>
-                    <td data-label="Team">
+                            <span>
+                                <a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
+                                <span class="row-meta">{{ teamName }}{{ user.country ? ' · ' ~ user.country|country_name }}</span>
+                            </span>
+                        </span>
+                    </th>
+                    <td class="col-wide">
                         {% if user.teamId %}
                             <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
                         {% else %}
-                            {{ user.teamName|default('(teamless)') }}
+                            {{ teamName }}
                         {% endif %}
                     </td>
-                    <td data-label="Joined">{{ time_tag(user.createdAt, 'month') }}</td>
-                    <td data-label="Last Login">{{ user.lastLoginAt ? time_tag(user.lastLoginAt, 'short') : 'common.label.never'|trans }}</td>
-                    <td data-label="Activity">{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</td>
+                    <td class="col-wide col-country">
+                        {% if user.country %}
+                            <span class="inline-flex items-center gap-2">
+                                {% set flagUrl = country_flag_url(user.country) %}
+                                {#- The name stands beside it, so the flag needs no alt text. -#}
+                                {% if flagUrl %}<img src="{{ flagUrl }}" alt="" class="country-flag country-flag--small" width="20" height="15">{% endif %}
+                                {{ user.country|country_name }}
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="col-wide col-joined">{{ time_tag(user.createdAt, 'month') }}</td>
+                    <td>{{ user.lastLoginAt ? time_tag(user.lastLoginAt, 'short') : 'common.label.never'|trans }}</td>
+                    <td class="col-wide col-num col-activity">{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</td>
                 </tr>
             {% endfor %}
             </tbody>

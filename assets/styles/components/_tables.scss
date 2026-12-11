@@ -417,3 +417,8 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
+
+// A month and year stays on one line ("May 2008").
+.table .col-joined {
+    white-space: nowrap;
+}

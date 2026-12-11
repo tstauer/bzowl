@@ -2,6 +2,8 @@
 // it moves, and the browser shows its own sign there (docs/design/daylight.md
 // "Flags"). 28 x 21 beside a callsign, 20 x 15 beside the country name.
 .country-flag {
+    // A fixed box, also inside a flex row and while the picture is missing.
+    flex: none;
     width: 28px;
     height: 21px;
     border-radius: 2px;

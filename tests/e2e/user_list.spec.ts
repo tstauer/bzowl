@@ -1,32 +1,23 @@
 import { test, expect } from '@playwright/test';
 import { describePaginatedList } from './helpers/pagination';
 
-test('Country flag is displayed to the right of the player name on the user list', async ({ page }) => {
+// The Country column: the flag with the country's name beside it, as in the
+// roster (design/daylight README "Players: the country with its flag").
+test('the Country column shows the flag beside the country name', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/users');
 
-  // Find the first user row that has a flag image
-  const firstUserRow = page.locator('table caption:has-text("Active players")').locator('..').locator('tbody tr').filter({ has: page.locator('img') }).first();
-
-  // Wait for the row to be visible
-  await expect(firstUserRow).toBeVisible();
-
-  const nameLink = firstUserRow.locator('td[data-label="Name"] a');
-  const flagImg = firstUserRow.locator('td[data-label="Name"] img');
-
-  const linkBox = await nameLink.boundingBox();
-  const imgBox = await flagImg.boundingBox();
-
-  expect(linkBox).not.toBeNull();
-  expect(imgBox).not.toBeNull();
-
-  if (linkBox && imgBox) {
-    // The image should be strictly to the right of the link (allowing a small overlap in subpixels if any, but logically to the right)
-    expect(imgBox.x).toBeGreaterThan(linkBox.x + linkBox.width - 2);
-
-    // The image should be on the same horizontal line, so its Y coordinate should be close to the link's Y
-    // specifically, the image should not be fully below the link.
-    expect(imgBox.y).toBeLessThan(linkBox.y + linkBox.height);
-  }
+  const cell = page.locator('table tbody tr td.col-country').filter({ has: page.locator('img.country-flag') }).first();
+  await expect(cell).toBeVisible();
+  const flag = (await cell.locator('img').boundingBox())!;
+  const name = (await cell.evaluate((td) => {
+    const range = document.createRange();
+    range.selectNodeContents(td.querySelector('span')!.lastChild!);
+    const box = range.getBoundingClientRect();
+    return { x: box.x, text: range.toString().trim() };
+  }));
+  expect(name.text).not.toBe('');
+  expect(name.x).toBeGreaterThan(flag.x + flag.width - 1);
 });
 
 // The player list shows one page at a time (50 players) with a page
@@ -37,5 +28,5 @@ describePaginatedList({
   path: '/users',
   pagerLabel: 'Player pages',
   perPage: 50,
-  itemLinks: 'table tbody tr td[data-label="Name"] a',
+  itemLinks: 'table tbody tr th.col-player a',
 });

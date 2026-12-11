@@ -115,7 +115,7 @@ final class UserCountryPageTest extends WebTestCase
         self::assertStringContainsString('country-flag--small', (string) $flag->attr('class'));
     }
 
-    public function testThePlayerListNamesTheCountryInTheFlagsAltText(): void
+    public function testThePlayerListNamesTheCountryBesideItsFlag(): void
     {
         $referee = $this->fixturePersona('referee1');
         $referee->country = 'DK';
@@ -129,9 +129,11 @@ final class UserCountryPageTest extends WebTestCase
         self::assertCount(1, $row);
         $flag = $row->filter('img.country-flag');
         self::assertCount(1, $flag);
-        // No country name stands beside it in the list, so the alt text says it.
-        self::assertSame('Denmark', $flag->attr('alt'));
-        self::assertSame(['28', '21'], [$flag->attr('width'), $flag->attr('height')]);
+        // The name stands beside it, as in the roster (design/daylight README
+        // "Players: the country with its flag"), so the flag's alt text is empty.
+        self::assertSame('', $flag->attr('alt'));
+        self::assertSame('Denmark', trim($row->filter('td.col-country')->text()));
+        self::assertSame(['20', '15'], [$flag->attr('width'), $flag->attr('height')]);
     }
 
     private function saveCountry(UserEntity $user, string $country): void

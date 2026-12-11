@@ -125,12 +125,12 @@ test('a flag that does not load keeps its size and place', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/users');
     const row = page.locator('tbody tr', { has: page.locator('img.country-flag') }).first();
-    const player = (await row.locator('td').first().locator('a').getAttribute('href'))!;
+    const player = (await row.locator('th').first().locator('a').getAttribute('href'))!;
     const team = await page.locator('tbody tr', { has: page.locator('img.country-flag') })
         .locator('a[href^="/teams/"]').first().getAttribute('href');
     expect(team).not.toBeNull();
 
-    for (const [path, size] of [['/users', '28x21'], [player, '28x21'], [team!, '20x15']] as const) {
+    for (const [path, size] of [['/users', '20x15'], [player, '28x21'], [team!, '20x15']] as const) {
         await page.unrouteAll({ behavior: 'ignoreErrors' });
         const first = (await page.goto(path))!;
         await page.evaluate(() => document.fonts.ready);

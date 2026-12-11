@@ -63,7 +63,7 @@ test('no table wrapper on the team page can scroll up and down', async ({ page }
     expectNoVerticalScroll(found);
 });
 
-test('the player list, a responsive table with its frame, scrolls sideways only', async ({ page }) => {
+test('the player list, a table with its frame, scrolls sideways only', async ({ page }) => {
     await page.goto('/users');
 
     const wrapper = await onlyWrapper(page, 'the player list');
@@ -84,13 +84,14 @@ test.describe('on a phone', () => {
         }
     });
 
-    test('the stacked player list is no scroll container at all', async ({ page }) => {
+    test('the player list scrolls sideways only, its wide columns under the name', async ({ page }) => {
         await page.goto('/users');
 
-        // Its rows are cards; one visible axis next to a hidden one would turn
-        // into auto and make the card list scroll.
+        // A table like the team list: what does not fit moves under the name,
+        // so it scrolls sideways only, never up and down.
         const wrapper = await onlyWrapper(page, 'the player list');
-        expect([wrapper.x, wrapper.y], wrapper.name).toEqual(['visible', 'visible']);
+        expect(wrapper.x, `${wrapper.name}: overflow-x`).toBe('auto');
+        expectNoVerticalScroll([wrapper]);
     });
 });
 

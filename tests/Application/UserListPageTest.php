@@ -35,7 +35,7 @@ final class UserListPageTest extends WebTestCase
 
     protected static function itemSelector(): string
     {
-        return 'table tbody tr td[data-label="Name"]';
+        return 'table tbody tr th.col-player';
     }
 
     protected function expectedTotal(): int
@@ -51,9 +51,31 @@ final class UserListPageTest extends WebTestCase
 
         self::assertSelectorTextContains('table thead', 'Activity');
         $this->assertCount(
-            $crawler->filter('table tbody tr td[data-label="Name"]')->count(),
-            $crawler->filter('table tbody tr td[data-label="Activity"]'),
+            $crawler->filter('table tbody tr th.col-player')->count(),
+            $crawler->filter('table tbody tr td.col-activity'),
         );
+    }
+
+    /**
+     * The Country column: the flag and the country's name, as in the roster;
+     * on phones the line under the player names it after the team (design/daylight
+     * README "Players: the country with its flag").
+     */
+    public function testTheCountryShowsWithItsFlagAndName(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/users');
+
+        self::assertContains('Country', $crawler->filter('table thead th')->each(static fn ($th): string => trim($th->text())));
+        $withCountry = $crawler->filter('table tbody tr')->reduce(static fn ($tr): bool => $tr->filter('td.col-country img.country-flag')->count() === 1);
+        self::assertGreaterThan(0, $withCountry->count(), 'Fixture: some listed player has a country.');
+        $row = $withCountry->first();
+        $name = trim($row->filter('td.col-country')->text());
+        self::assertNotSame('', $name, 'the country in words beside the flag');
+        self::assertSame('', $row->filter('td.col-country img')->attr('alt'), 'the name stands beside the flag');
+        self::assertStringEndsWith(' · ' . $name, trim($row->filter('th.col-player .row-meta')->text()));
+        self::assertCount(0, $crawler->filter('th.col-player img.country-flag'), 'no flag after the name any more');
     }
 
     public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void
