@@ -13,9 +13,10 @@ use InvalidArgumentException;
  * order, against the start rating as the base line. Pure arithmetic, so the
  * template only draws coordinates and the rules are unit-tested.
  *
- * The plot leaves room on the right for the labels ("↑ +60", "1260 now",
- * "1200 start") and at the bottom for the low label; the dates of the first
- * and last match go below the SVG as HTML (time_tag). The
+ * "1200 / start" stands left of where the line begins, so it never touches
+ * it; the right strip holds the change and "now", the bottom the low label
+ * (design/daylight README "Rating line: start on the left"). The note above
+ * names the span of the matches, so no dates go under the line. The
  * vertical span is at least MIN_SPAN points, so a change of ±3 stays a small
  * step instead of filling the whole height.
  */
@@ -38,13 +39,13 @@ final readonly class RatingLineBuilder
         ['width' => 640, 'height' => 230],
     ];
 
-    private const float LEFT = 8.0;
-    private const float LABEL_ROOM = 92.0;
+    /** The room left of the line for "1200 / start", and the strip right of it. */
+    private const float LEFT = 44.0;
+    private const float LABEL_ROOM = 80.0;
+    /** Half the width of the lowest number (four bold digits at 14 units). */
+    private const float LOW_LABEL_HALF = 18.0;
     private const float TOP = 30.0;
     private const float BOTTOM_ROOM = 28.0;
-    /** Text baseline offsets and the minimum gap between two label lines. */
-    private const float LABEL_GAP = 18.0;
-
     /**
      * The same line in every size of SIZES, smallest first.
      *
@@ -104,29 +105,31 @@ final readonly class RatingLineBuilder
         $now = ['x' => $x($count), 'y' => $y($last), 'rating' => $last];
 
         // The low gets its own label only when it dips below the start and is
-        // not the last point (that one is labelled "now" already).
+        // not the last point (that one is labelled "now" already). Centred
+        // under its point, it would reach into the start's room near the left
+        // end, so there it starts at the line; near the right end it ends there.
         $low = null;
         $lowIndex = array_search(min($ratings), $ratings, true);
         if ($ratings[$lowIndex] < $start && $lowIndex !== $count - 1) {
+            $lowX = $x($lowIndex + 1);
+            [$labelX, $anchor] = match (true) {
+                $lowX - self::LOW_LABEL_HALF < $left => [$left, 'start'],
+                $lowX > $right - 24 => [$lowX, 'end'],
+                default => [$lowX, 'middle'],
+            };
             $low = [
-                'x' => $x($lowIndex + 1),
+                'x' => $lowX,
                 'y' => $y($ratings[$lowIndex]),
                 'rating' => $ratings[$lowIndex],
                 'date' => $steps[$lowIndex]['date'],
+                'labelX' => $labelX,
+                'anchor' => $anchor,
             ];
         }
 
-        // The labels on the right: the difference above the end point, "now"
-        // beside it, "start" beside the base line, unless that would overlap
-        // the other two; then it moves just past them.
+        // The labels on the right: the difference above the end point, "now" beside it.
         $diffLabelY = round($now['y'] - 12, 1);
         $nowLabelY = round($now['y'] + 6, 1);
-        $startLabelY = round($baseY + 5, 1);
-        if (abs($startLabelY - $nowLabelY) < self::LABEL_GAP || abs($startLabelY - $diffLabelY) < self::LABEL_GAP) {
-            $startLabelY = $baseY >= $now['y'] || $diffLabelY - self::LABEL_GAP < 12
-                ? round($nowLabelY + self::LABEL_GAP, 1)
-                : round($diffLabelY - self::LABEL_GAP, 1);
-        }
 
         $line = implode(' ', array_map(static fn (array $point): string => sprintf('%.1F,%.1F', $point['x'], $point['y']), $points));
         $areaPath = sprintf('M%.1F,%.1F L%s L%.1F,%.1F Z', $points[0]['x'], $baseY, $line, $now['x'], $baseY);
@@ -149,7 +152,7 @@ final readonly class RatingLineBuilder
             labelX: $right + 10,
             diffLabelY: $diffLabelY,
             nowLabelY: $nowLabelY,
-            startLabelY: $startLabelY,
+            startLabelX: $left - 6,
             areaPath: $areaPath,
         );
     }

@@ -71,9 +71,14 @@ final class HomeYourTeamFragmentTest extends WebTestCase
         self::assertSame(['true', 'true', 'true', 'true'], $svg->each(static fn ($s): string => (string) $s->attr('aria-hidden')));
         self::assertCount(0, $frame->filter('svg.rline__svg[role], svg.rline__svg[aria-labelledby]'));
         self::assertStringContainsString('over 4 rated matches', $frame->filter('.rline__summary')->text());
-        // A screen reader reads the dates under the line; they say what they are.
-        $dates = $frame->filter('.rline__plot--s640 .rline__dates .rline__sr');
-        self::assertSame(['First rated match:', 'Last rated match:'], $dates->each(static fn ($d): string => trim($d->text())));
+        // No dates under the line: the note names the span, in the viewer's zone (time_tag).
+        self::assertCount(0, $frame->filter('.rline__dates'));
+        self::assertMatchesRegularExpression('/^one step per match, in played order, \d+ \w+ \d{4} to \d+ \w+ \d{4}$/', trim((string) preg_replace('/\s+/', ' ', $frame->filter('.rline__note')->text())));
+        self::assertCount(2, $frame->filter('.rline__note time'));
+        // "1200 / start" left of the line, right-aligned to it.
+        $start = $frame->filter('.rline__plot--s640 .rline__label--start');
+        self::assertSame(['1200', 'start'], $start->each(static fn ($t): string => trim($t->text())));
+        self::assertSame(['end', 'end'], $start->each(static fn ($t): string => (string) $t->attr('text-anchor')));
         // A narrow no-break space keeps the arrow with its number ("↑ +37").
         self::assertMatchesRegularExpression('/^([↑↓]\x{202F}[+−]\d+|±0)$/u', trim($frame->filter('.rline__plot--s640 .rline__label--diff')->text()));
         self::assertCount(1, $frame->filter('.rline__note'), 'With a line, the note says how to read it.');

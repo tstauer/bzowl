@@ -125,11 +125,12 @@ final class RatingLineBuilderTest extends TestCase
             self::assertGreaterThanOrEqual(0, $point['y']);
             self::assertLessThanOrEqual($height, $point['y']);
         }
-        foreach ([$line->diffLabelY, $line->nowLabelY, $line->startLabelY] as $labelY) {
+        foreach ([$line->diffLabelY, $line->nowLabelY] as $labelY) {
             self::assertGreaterThan(0, $labelY);
             self::assertLessThanOrEqual($height, $labelY);
         }
         self::assertLessThan($width, $line->labelX);
+        self::assertGreaterThan(0, $line->startLabelX);
         self::assertSame(count($ratings) + 1, count($line->points));
         self::assertStringStartsWith(sprintf('M%.1F,%.1F L', $line->left, $line->baseY), $line->areaPath);
         self::assertStringEndsWith(' Z', $line->areaPath);
@@ -147,25 +148,49 @@ final class RatingLineBuilderTest extends TestCase
         }
     }
 
-    public function testDotsOnlyWhileAStepIsAtLeastTenUnitsWide(): void
+    public function testDotsOnlyWhileAStepIsAtLeastEightUnitsWide(): void
     {
         $builder = new RatingLineBuilder();
         $forty = self::steps(...array_fill(0, 40, 1210));
 
-        // 140 units of plot in the smallest size: 8 steps of 17.5, 40 of 3.5.
-        self::assertTrue($builder->build(1200, self::steps(...array_fill(0, 8, 1210)), 240, 170)->dots());
-        self::assertFalse($builder->build(1200, $forty, 240, 170)->dots());
-        // 540 units in the widest: 40 steps of 13.5.
+        // 116 units of plot in the smallest size: 14 steps of 8.3, 15 of 7.7.
+        self::assertTrue($builder->build(1200, self::steps(...array_fill(0, 14, 1210)), 240, 170)->dots());
+        self::assertFalse($builder->build(1200, self::steps(...array_fill(0, 15, 1210)), 240, 170)->dots());
+        // 516 units in the widest: 40 steps of 12.9.
         self::assertTrue($builder->build(1200, $forty, 640, 230)->dots());
     }
 
-    public function testStartLabelMovesAwayFromTheNowLabel(): void
+    /**
+     * "1200 / start" stands left of where the line begins, in a room of 44
+     * units; the right strip of 80 holds the change and "now"
+     * (design/daylight README "Rating line: start on the left").
+     */
+    public function testTheStartLabelStandsLeftOfTheLine(): void
     {
-        // Ends at the start: "1200 now" and "1200 start" would share a line.
-        $line = $this->build(1150, 1200);
+        $line = new RatingLineBuilder()->build(1200, self::steps(1210, 1250), 320, 190);
 
-        self::assertGreaterThanOrEqual(18, abs($line->startLabelY - $line->nowLabelY));
-        self::assertGreaterThanOrEqual(18, abs($line->startLabelY - $line->diffLabelY));
+        self::assertSame(44.0, $line->left);
+        self::assertSame(240.0, $line->right);
+        self::assertSame(250.0, $line->labelX);
+        self::assertSame(38.0, $line->startLabelX);
+    }
+
+    /** The lowest number never reaches into the start's room: near the left end it starts at the line. */
+    public function testTheLowestNumberNeverCoversStart(): void
+    {
+        $builder = new RatingLineBuilder();
+
+        // The low is the first of twenty steps, 5.8 units from the line's start.
+        $near = $builder->build(1200, self::steps(1100, ...array_fill(0, 19, 1250)), 240, 170);
+        self::assertSame(['x' => 44.0, 'anchor' => 'start'], [
+            'x' => $near->low['labelX'], 'anchor' => $near->low['anchor'],
+        ]);
+
+        // In the middle it is centred under its point.
+        $middle = $builder->build(1200, self::steps(1250, 1100, 1250, 1260), 640, 230);
+        self::assertSame('middle', $middle->low['anchor']);
+        self::assertSame($middle->low['x'], $middle->low['labelX']);
+        self::assertGreaterThanOrEqual($middle->left, $middle->low['labelX'] - 18);
     }
 
     public function testDatesAreThoseOfTheFirstAndLastStep(): void

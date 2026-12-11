@@ -70,6 +70,38 @@ for (const [name, open] of [['home page', openHome], ['team page', openTeam]] as
                 }
                 expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
             });
+
+            // "1200 / start" stands left of the line (README "Rating line: start
+            // on the left"): every label stays inside its graphic, and the lowest
+            // number never covers "start".
+            test('keeps every label inside the line and clear of "start"', async ({ page }) => {
+                await loginAs(page, 'viewer1');
+                await open(page);
+
+                const boxes = await page.locator('figure.rline').evaluate((figure) => {
+                    const svg = [...figure.querySelectorAll<SVGSVGElement>('svg.rline__svg')].find((s) => s.getBoundingClientRect().width > 0)!;
+                    const frame = svg.getBoundingClientRect();
+                    const box = (el: Element | null) => (el ? el.getBoundingClientRect() : null);
+                    return {
+                        frame: { left: frame.left, right: frame.right, top: frame.top, bottom: frame.bottom },
+                        labels: [...svg.querySelectorAll('.rline__label')].map((t) => {
+                            const r = t.getBoundingClientRect();
+                            return { text: t.textContent, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+                        }),
+                        start: [...svg.querySelectorAll('.rline__label--start')].map((t) => t.getBoundingClientRect().right),
+                        low: box(svg.querySelector('.rline__label--down'))?.left ?? null,
+                    };
+                });
+                for (const label of boxes.labels) {
+                    expect(label.left, `${label.text} left`).toBeGreaterThanOrEqual(boxes.frame.left - 0.5);
+                    expect(label.right, `${label.text} right`).toBeLessThanOrEqual(boxes.frame.right + 0.5);
+                    expect(label.top, `${label.text} top`).toBeGreaterThanOrEqual(boxes.frame.top - 0.5);
+                    expect(label.bottom, `${label.text} bottom`).toBeLessThanOrEqual(boxes.frame.bottom + 0.5);
+                }
+                if (boxes.low !== null) {
+                    expect(boxes.low, 'the lowest number starts right of "start"').toBeGreaterThanOrEqual(Math.max(...boxes.start));
+                }
+            });
         });
     }
 }

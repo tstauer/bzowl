@@ -33,25 +33,19 @@
         {# Dots only while they stay apart; a long history is a line. #}
         {% if line.dots %}
             {% for point in line.points|slice(1, line.steps - 1) %}
-                <circle class="rline__dot" cx="{{ point.x }}" cy="{{ point.y }}" r="3.5"/>
+                <circle class="rline__dot" cx="{{ point.x }}" cy="{{ point.y }}" r="3"/>
             {% endfor %}
         {% endif %}
         <circle class="rline__now" cx="{{ line.now.x }}" cy="{{ line.now.y }}" r="6"/>
         <text class="rline__label rline__label--diff rline__label--{{ line.direction }}" x="{{ line.labelX }}" y="{{ line.diffLabelY }}">{{ arrow }}{{ ui.signed(line.diff) }}</text>
         <text class="rline__label" x="{{ line.labelX }}" y="{{ line.nowLabelY }}"><tspan class="rline__num">{{ line.now.rating }}</tspan> {{ 'rating_line.now'|trans }}</text>
-        <text class="rline__label rline__label--start" x="{{ line.labelX }}" y="{{ line.startLabelY }}"><tspan class="rline__num">{{ line.start }}</tspan> {{ 'rating_line.start'|trans }}</text>
+        {#- "1200 / start" left of where the line begins, so it never reads as an end point. -#}
+        <text class="rline__label rline__label--start rline__num" x="{{ line.startLabelX }}" y="{{ line.baseY + 5 }}" text-anchor="end">{{ line.start }}</text>
+        <text class="rline__label rline__label--start" x="{{ line.startLabelX }}" y="{{ line.baseY + 18 }}" text-anchor="end">{{ 'rating_line.start'|trans }}</text>
         {% if line.low %}
-            {% set anchor = line.low.x < 24 ? 'start' : (line.low.x > line.right - 24 ? 'end' : 'middle') %}
-            <text class="rline__label rline__label--down rline__num" x="{{ line.low.x }}" y="{{ line.low.y + 20 }}" text-anchor="{{ anchor }}">{{ line.low.rating }}</text>
+            <text class="rline__label rline__label--down rline__num" x="{{ line.low.labelX }}" y="{{ line.low.y + 20 }}" text-anchor="{{ line.low.anchor }}">{{ line.low.rating }}</text>
         {% endif %}
     </svg>
-    {# The dates of the first and the last rated match, under the line's ends:
-       HTML, so they show in the viewer's zone like every date (time_tag). A
-       screen reader gets what they are; the line itself is hidden from it. #}
-    <p class="rline__dates">
-        <span><span class="rline__sr">{{ 'rating_line.first'|trans }}</span> {{ time_tag(line.firstDate, 'short') }}</span>
-        <span><span class="rline__sr">{{ 'rating_line.last'|trans }}</span> {{ time_tag(line.lastDate, 'short') }}</span>
-    </p>
     </div>
 {% endmacro %}
 {% import _self as ui %}
@@ -60,7 +54,11 @@
 <figure class="rline">
     <figcaption class="rline__head">
         <span class="rline__title">{{ 'rating_line.title'|trans }}</span>
-        {% if yourTeam.ratingLines is not empty %}<span class="rline__note">{{ 'rating_line.note'|trans }}</span>{% endif %}
+        {#- The span of the matches instead of dates under the line: time_tag shows them in the viewer's zone. -#}
+        {% if yourTeam.ratingLines is not empty %}
+            {% set line = yourTeam.ratingLines[0] %}
+            <span class="rline__note">{{ 'rating_line.note'|trans({first: time_tag(line.firstDate, 'short'), last: time_tag(line.lastDate, 'short')})|raw }}</span>
+        {% endif %}
     </figcaption>
     <p class="rline__summary">
         {%- if yourTeam.ratingLines is not empty -%}

@@ -29,6 +29,11 @@
     color: var(--color-on-surface-variant);
 }
 
+// The dates of the span keep together ("2 Aug", not "2" and "Aug").
+.rline__note time {
+    white-space: nowrap;
+}
+
 .rline__summary {
     max-width: 65ch;
     margin: 0;
@@ -37,7 +42,7 @@
 // Each size and the box width from which it is shown. The thresholds are px
 // on purpose: the labels are measured in px, and a size shrinks to at most
 // about 92 % before the next smaller one takes over. The labels do not follow
-// the user's font size (the label room is a fixed 92 units); the sentence
+// the user's font size (the label rooms are fixed units, 44 left and 80 right); the sentence
 // above the line is the text that does.
 $rline-sizes: (
     240: null,
@@ -63,31 +68,6 @@ $rline-sizes: (
     width: 100%;
     height: auto;
     overflow: visible;
-}
-
-// The dates of the first and the last match, under the line's two ends: the
-// plot keeps its right-hand part for the labels (RatingLineBuilder::LABEL_ROOM,
-// 92 units at every size).
-.rline__dates {
-    // Keeps the screen-reader text inside the box (it is placed absolutely).
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-on-surface-variant);
-}
-
-// For screen readers only (the pattern of components/_time.scss).
-.rline__sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
 }
 
 @each $width, $from in $rline-sizes {
@@ -124,9 +104,11 @@ $rline-sizes: (
     fill: var(--rating-down-color, currentColor);
 }
 
+// The start rating: dashed and muted, so it reads as a reference, not as data.
 .rline__base {
-    stroke: currentColor;
+    stroke: var(--color-on-surface-variant);
     stroke-width: 1.5;
+    stroke-dasharray: 4 3;
 }
 
 .rline__line {
