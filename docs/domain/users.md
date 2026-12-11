@@ -103,10 +103,15 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   strips the session `Set-Cookie` from every `/presence` response. Without that, Symfony's
   SessionListener would delete the cookie for the empty session, which also wipes the
   browser's new session.
-- Rendering: `templates/components/online_players.html.twig` (reusable, e.g. for a
-  home page block later). The legacy CMS add-on `onlineUserSystem` redirects to the
+- Rendering: the player list carries the heading and the loading line; the list loads
+  after the page from `/users/online` (`UserController::online()`,
+  `templates/pages/user/_online.html.twig`, the same for every viewer) with
+  `assets/controllers/live_frame_controller.js`, which shows the failed line and, without
+  a connection, its reason. The list itself is `templates/components/online_players.html.twig`. The legacy CMS add-on `onlineUserSystem` redirects to the
   player list.
-- Not yet: an "appear offline" setting; players on game servers.
+- Players on game servers: matched to accounts by callsign, on the league's own servers
+  only ([servers.md](servers.md), "Business rules"). Not yet shown in "Online now".
+- Not yet: an "appear offline" setting.
 
 The invite route dispatches an `InviteUserToTeamMessage` via Symfony Messenger for async processing,
 and leads back to the player page with a signed hint `?_hash=…&at=…&by=…&invited=…` (team,

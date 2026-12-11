@@ -58,6 +58,17 @@ example after a disagreement or when an operator leaves the league.
 - Port defaults to the BZFlag standard port 5154.
 - Player counts and port numbers cannot be negative.
 - Only admins can add, edit, or delete servers.
+- The tracker watches only the league's own game servers, so every server in it is trusted;
+  there is no per-server switch (the project owner, 2026-12-11). Each answer stores the
+  players' callsigns (`ServerEntity::$currentCallsigns`), and "Online now" matches a callsign
+  to the account of the same name, as the server reports it: the website does not ask
+  whether the server verified the player (global login), so on a server that lets
+  unregistered callsigns play, anyone using a league player's callsign shows as that player.
+  The add and edit forms say which servers belong here
+  (`server.message.league_only`). The match API is different: it links players by BZID
+  ([match-api.md](../infrastructure/match-api.md)). Unsafe if a tracked server is not the
+  league's own, or if these names ever change data
+  (activity, ratings, matches).
 - A token is shown once, when it is issued. Today that is the console command
   `app:server:token <id or name>` (`src/Command/ServerTokenCommand.php`); `--revoke` takes
   the token away. A page for league admins is planned.

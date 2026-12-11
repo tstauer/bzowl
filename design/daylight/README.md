@@ -1655,8 +1655,7 @@ account (`players-guest`).
 | Players | The card 4.0, a grey line "Also playing: roadkill, …" under the cards 4.1, counted without the name 2.6, left out (the server counts league players only) 1.3; five picked the card, four the line. The screen reader user gave the card 5: the heading's count and the list's items agree. All nine wanted the name (a newcomer to recruit, an old friend under a new name, someone avoiding a ban) and found leaving it out a wrong count. |
 | Not taken | The line under the cards, which keeps a full public server short (the user took the card). A plain initial instead of the "?" (the colour-blind player); three found the "?" looks like a help icon or an error. |
 | Later | Many callsigns without an account (four): show a few, then "and 7 more". A rude callsign would stand on the league's page (two). None decided. |
-| For the app | The query gives each player's callsign (`Bzfutils::query()`); a callsign that matches no account gets this card. The referee warned of the reverse: someone using a league player's callsign would show as that player with their team. Matching a callsign to an account only when the game server has verified it is not decided. |
-| Matching | Decided by the user on 2026-12-11: a callsign is matched to the account of that name; there is no check by the game server. The server tracker watches only the league's own servers, so every server in it is trusted; no per-server switch. |
+| For the app | The query gives each player's callsign (`Bzfutils::query()`); a callsign that matches no account gets this card. The referee warned of the reverse: someone using a league player's callsign would show as that player with their team. Decided on 2026-12-11: matched by name, on the league's own servers only; see `docs/domain/servers.md`, "Business rules". |
 | Agreed | By the user on 2026-10-30. |
 
 ## Rating line: a rated match without stored ratings (2026-10-30)

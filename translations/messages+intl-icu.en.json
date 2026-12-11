@@ -578,5 +578,6 @@
     "player.state.online_loading": "Loading who is online…",
     "player.state.online_failed": "Could not load who is online.",
     "player.state.online_offline": "Could not load who is online: no connection.",
-    "player.action.retry_online_what": ": who is online"
+    "player.action.retry_online_what": ": who is online",
+    "server.message.league_only": "Add only the league's own game servers. “Online now” shows each player on them as the league account with the same callsign, taking the name as the server reports it."
 }

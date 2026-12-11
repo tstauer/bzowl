@@ -9,6 +9,9 @@
         </div>
         <div class="card__body">
             {{ form_start(form) }}
+                {#- Players on a tracked server show under the league account of the
+                    callsign the server reports (the user, 2026-12-11; docs/domain/servers.md). -#}
+                <p class="section-lede">{{ 'server.message.league_only'|trans }}</p>
                 {{ form_widget(form) }}
                 <div class="form-actions">
                     {{ include('components/submit_button.html.twig', {label: 'common.action.save_changes'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
