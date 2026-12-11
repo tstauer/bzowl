@@ -12,6 +12,11 @@
     white-space: nowrap;
 }
 
+// The number, not the rank image before it, stands on the line of the words beside it.
+.rating__num {
+    align-self: baseline;
+}
+
 .rank {
     display: inline-block;
     flex: none;

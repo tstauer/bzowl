@@ -97,12 +97,12 @@ final class UserController extends AbstractController
         #[MapQueryParameter] int $page = 1,
     ): Response {
         // The match list sorts and pages through query parameters, as the team page's.
-        $matches = $teamFormService->getPlayerMatchesViewData(
+        $playerPage = $teamFormService->getPlayerPageViewData(
             (int) $userEntity->id,
             TeamMatchSortEnum::tryFrom($sort) ?? TeamMatchSortEnum::NUMBER_DESC,
             $page,
         );
-        if ($matches === null) {
+        if ($playerPage === null) {
             throw $this->createNotFoundException(sprintf('Match list page %d does not exist.', $page));
         }
 
@@ -123,7 +123,7 @@ final class UserController extends AbstractController
 
         return $this->render('pages/user/show.html.twig', [
             'user' => $user,
-            'matches' => $matches,
+            'playerPage' => $playerPage,
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,
             'canInvite' => $canInvite,

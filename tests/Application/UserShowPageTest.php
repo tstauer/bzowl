@@ -6,6 +6,7 @@ namespace App\Tests\Application;
 
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use App\Enum\MatchTypeEnum;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use App\Repository\MatchParticipationRepository;
@@ -138,6 +139,85 @@ final class UserShowPageTest extends WebTestCase
 
         $this->client->request('GET', '/users/' . $player->id . '/show?page=' . (intdiv($total - 1, 10) + 2));
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * The player's rating in the card after the team, their record, and the
+     * rating line (design/daylight README "Player page: statistics", "Player
+     * page: rating", "Player page: the rating in the card"): the team page's
+     * parts, counted from the matches the player was in the line-up of.
+     */
+    public function testRatingStatisticsAndTheLineComeFromThePlayersOwnMatches(): void
+    {
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'ts']);
+        $counts = ['Won' => 0, 'Drawn' => 0, 'Lost' => 0];
+        $steps = [];
+        $start = null;
+        foreach (static::getContainer()->get(MatchParticipationRepository::class)->findPlayerHistory($player->id) as $participation) {
+            $own = $participation->matchResult;
+            $match = $own->match;
+            if ($match->type === MatchTypeEnum::OFFICIAL && $match->results->count() === 2) {
+                $other = $match->results->filter(static fn ($result): bool => $result !== $own)->first();
+                $counts[['Lost', 'Drawn', 'Won'][($own->score <=> $other->score) + 1]]++;
+            }
+            if ($match->type->isRated() && $participation->newRating !== null) {
+                $start ??= $participation->oldRating;
+                $steps[] = $participation->newRating;
+            }
+        }
+        self::assertGreaterThan(1, count($steps), 'Fixture: ts has rated matches.');
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        $labels = $crawler->filter('.dl-grid dt')->each(static fn ($dt): string => trim($dt->text()));
+        self::assertSame(['Team', 'Rating'], array_slice($labels, 0, 2));
+        $now = (string) end($steps);
+        self::assertSame($now, trim($crawler->filter('.dl-grid dd')->eq(1)->filter('.rating .rating__num')->text()));
+
+        $stats = $crawler->filter('section[aria-labelledby="player-stats-title"]');
+        self::assertSame('Statistics', trim($stats->filter('h2')->text()));
+        $shown = [];
+        $stats->filter('.stats__item[data-outcome]')->each(static function ($item) use (&$shown): void {
+            $shown[trim($item->filter('dt')->text())] = (int) $item->filter('.stats__count')->text();
+        });
+        self::assertSame($counts, $shown);
+        self::assertSame((string) array_sum($counts), trim($stats->filter('.stats__item--total dd')->text()));
+
+        $rating = $crawler->filter('section[aria-labelledby="player-rating-title"]');
+        self::assertSame(
+            'A player’s rating moves only in rated matches with them in the line-up, against the other side’s average player rating. It starts at 1200, like a team’s.',
+            trim($rating->filter('.section-lede')->text()),
+        );
+        self::assertStringContainsString(sprintf('From 1200 at the start to %s now', $now), $rating->filter('.rline__summary')->text());
+        self::assertCount(4, $rating->filter('svg.rline__svg'));
+        $tips = json_decode((string) $rating->filter('figure.rline')->attr('data-tips'), true);
+        self::assertCount(count($steps), $tips);
+        self::assertStringContainsString(' for ', $tips[0], 'each tip names the team the player played for');
+        self::assertStringEndsWith('now ' . $now, end($tips));
+
+        // The order of the page: the card, the record, the matches, the rating.
+        self::assertSame(
+            ['player-stats-title', 'player-matches-title', 'player-rating-title'],
+            $crawler->filter('main section.card')->each(static fn ($section): string => (string) $section->attr('aria-labelledby')),
+        );
+    }
+
+    public function testAPlayerWithoutARatedMatchStandsAtTheStart(): void
+    {
+        $player = $this->persistUser();
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        self::assertSame('1200', trim($crawler->filter('.dl-grid dd')->eq(1)->filter('.rating__num')->text()));
+        $stats = $crawler->filter('section[aria-labelledby="player-stats-title"]');
+        self::assertSame('No official two-team match yet.', trim($stats->filter('.team-empty')->text()));
+        self::assertCount(0, $stats->filter('.stats, .stats__note'), 'without a match there is nothing to explain');
+        $rating = $crawler->filter('section[aria-labelledby="player-rating-title"]');
+        self::assertSame(
+            sprintf('No rated match yet: %s stands at the start rating of 1200.', $player->username),
+            trim($rating->filter('.team-empty')->text()),
+        );
+        self::assertCount(0, $rating->filter('figure'));
     }
 
     public function testAPlayerWithoutMatchesSaysSo(): void

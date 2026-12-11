@@ -7,7 +7,8 @@ namespace App\Service;
 use App\Dto\MatchViewData;
 use App\Dto\PaginationViewData;
 use App\Dto\ParticipantViewData;
-use App\Dto\PlayerMatchesViewData;
+use App\Dto\PlayerFormViewData;
+use App\Dto\PlayerPageViewData;
 use App\Dto\TeamMatchRowViewData;
 use App\Dto\TeamOpponentRecordViewData;
 use App\Dto\TeamPageViewData;
@@ -28,7 +29,8 @@ use DateTimeImmutable;
  * and its matches. The home page's "Your team" shows the last three; the
  * team page adds the match list, the ledger, and the record against each
  * opponent. One query for the team's history, one for the league's current
- * ratings.
+ * ratings. The player page shows the same parts for one player, from the
+ * matches they were in the line-up of.
  *
  * The record counts only official matches between exactly two teams, the
  * ones that move the rating (MatchRatingService); the outcome follows
@@ -106,29 +108,10 @@ final readonly class TeamFormService
         $teamId = (int) $team->id;
         $startRating = $this->eloCalculator->getDefaultRating();
 
-        $won = $drawn = $lost = 0;
-        $notCounted = [];
         $steps = [];
         $stepResults = [];
         foreach ($history as $result) {
             $match = $result->match;
-            $teamCount = $match->results->count();
-
-            if (self::isCounted($result)) {
-                match ($this->outcome($result)) {
-                    TeamMatchRowViewData::OUTCOME_WON => $won++,
-                    TeamMatchRowViewData::OUTCOME_DRAWN => $drawn++,
-                    default => $lost++,
-                };
-            } else {
-                $notCounted[] = [
-                    'matchId' => (int) $match->id,
-                    'date' => $match->timestamp,
-                    'teamCount' => $teamCount,
-                    'fun' => !$match->type->isRated(),
-                ];
-            }
-
             if ($match->type->isRated() && $result->newRating !== null) {
                 $steps[] = ['date' => $match->timestamp, 'rating' => $result->newRating];
                 $stepResults[] = $result;
@@ -137,15 +120,6 @@ final readonly class TeamFormService
 
         $rating = $steps === [] ? $startRating : $steps[array_key_last($steps)]['rating'];
         [$rank, $rankedTeams] = $this->rank($teamId, $rating, $startRating);
-
-        $notCounted = array_reverse($notCounted);
-        $record = new TeamRecordViewData(
-            $won,
-            $drawn,
-            $lost,
-            array_slice($notCounted, 0, TeamRecordViewData::NOT_COUNTED_SHOWN),
-            count($notCounted),
-        );
 
         // A line needs two steps at least: one rated match is a sentence.
         $hasLine = count($steps) >= 2;
@@ -157,7 +131,7 @@ final readonly class TeamFormService
             startRating: $startRating,
             rank: $rank,
             rankedTeams: $rankedTeams,
-            record: $record,
+            record: $this->record($history),
             ratedMatches: count($steps),
             ratingLines: $hasLine ? $this->ratingLineBuilder->buildSizes($startRating, $steps) : [],
             lastMatches: $lastMatches === 0 ? [] : array_map(
@@ -167,6 +141,42 @@ final readonly class TeamFormService
             totalMatches: count($history),
             // The line's tooltips: one per step, so the same rated matches in the same order.
             lineMatches: $hasLine ? array_map(fn (MatchResultEntity $result): TeamMatchRowViewData => $this->toRow($result), $stepResults) : [],
+        );
+    }
+
+    /**
+     * Won, drawn, and lost over the matches that count, and the others named.
+     *
+     * @param list<MatchResultEntity> $history one side's results in played order
+     */
+    private function record(array $history): TeamRecordViewData
+    {
+        $won = $drawn = $lost = 0;
+        $notCounted = [];
+        foreach ($history as $result) {
+            if (self::isCounted($result)) {
+                match ($this->outcome($result)) {
+                    TeamMatchRowViewData::OUTCOME_WON => $won++,
+                    TeamMatchRowViewData::OUTCOME_DRAWN => $drawn++,
+                    default => $lost++,
+                };
+            } else {
+                $notCounted[] = [
+                    'matchId' => (int) $result->match->id,
+                    'date' => $result->match->timestamp,
+                    'teamCount' => $result->match->results->count(),
+                    'fun' => !$result->match->type->isRated(),
+                ];
+            }
+        }
+        $notCounted = array_reverse($notCounted);
+
+        return new TeamRecordViewData(
+            $won,
+            $drawn,
+            $lost,
+            array_slice($notCounted, 0, TeamRecordViewData::NOT_COUNTED_SHOWN),
+            count($notCounted),
         );
     }
 
@@ -283,11 +293,11 @@ final readonly class TeamFormService
     }
 
     /**
-     * The player page's match list: the matches the player was in the line-up
-     * of, paged and sorted as the team page's. Null when $page is past the
-     * last page (an empty list has page 1).
+     * The player page: the player's record, rating, and rating line, and the
+     * matches they were in the line-up of, paged and sorted as the team
+     * page's. Null when $page is past the last page (an empty list has page 1).
      */
-    public function getPlayerMatchesViewData(int $userId, TeamMatchSortEnum $sort, int $page): ?PlayerMatchesViewData
+    public function getPlayerPageViewData(int $userId, TeamMatchSortEnum $sort, int $page): ?PlayerPageViewData
     {
         $history = $this->participationRepository->findPlayerHistory($userId);
         $pagination = new PaginationViewData($page, self::MATCHES_PER_PAGE, count($history));
@@ -300,10 +310,33 @@ final readonly class TeamFormService
             $history,
         );
 
-        return new PlayerMatchesViewData(
+        return new PlayerPageViewData(
+            $this->playerForm($history, $rows),
             array_slice(self::sorted($rows, $sort), $pagination->offset(), $pagination->perPage),
             $pagination,
             $sort,
+        );
+    }
+
+    /**
+     * @param list<MatchParticipationEntity> $history in played order
+     * @param list<TeamMatchRowViewData> $rows the same matches, with the player's own ratings
+     */
+    private function playerForm(array $history, array $rows): PlayerFormViewData
+    {
+        $startRating = $this->eloCalculator->getDefaultRating();
+        $rated = array_values(array_filter($rows, static fn (TeamMatchRowViewData $row): bool => $row->ratingAfter !== null));
+        $steps = array_map(static fn (TeamMatchRowViewData $row): array => ['date' => $row->timestamp, 'rating' => (int) $row->ratingAfter], $rated);
+        // A line needs two steps at least: one rated match is a sentence.
+        $hasLine = count($steps) >= 2;
+
+        return new PlayerFormViewData(
+            rating: $steps === [] ? $startRating : $steps[array_key_last($steps)]['rating'],
+            startRating: $startRating,
+            record: $this->record(array_map(static fn (MatchParticipationEntity $participation): MatchResultEntity => $participation->matchResult, $history)),
+            ratedMatches: count($steps),
+            ratingLines: $hasLine ? $this->ratingLineBuilder->buildSizes($startRating, $steps) : [],
+            lineMatches: $hasLine ? $rated : [],
         );
     }
 

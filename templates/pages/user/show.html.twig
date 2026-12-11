@@ -65,6 +65,9 @@
                     {% endif %}
                 </dd>
 
+                <dt>{{ 'common.label.rating'|trans }}</dt>
+                <dd>{{ include('components/rating.html.twig', {score: playerPage.form.rating}, with_context = false) }}</dd>
+
                 <dt>{{ 'player.label.activity_recent'|trans }}</dt>
                 <dd>{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</dd>
 
@@ -105,19 +108,28 @@
         </div>
     </div>
 
+    {#- The team page's record, over the matches the player was in the line-up
+        of (design/daylight README "Player page: statistics"). -#}
+    <section class="card mt-6" aria-labelledby="player-stats-title">
+        <div class="card__header"><h2 class="card__title" id="player-stats-title">{{ 'team.title.statistics'|trans }}</h2></div>
+        <div class="card__body">
+            {{ include('components/team_record.html.twig', {record: playerPage.form.record}, with_context = false) }}
+        </div>
+    </section>
+
     {#- The player's matches, sorted and paged as the team page's (design/daylight
         README "Player page: many matches, pages of 10"). -#}
     {% import 'components/match_sort.html.twig' as match_sort %}
     <section class="card mt-6" aria-labelledby="player-matches-title">
-        <div class="card__header"><h2 class="card__title" id="player-matches-title">{{ 'team.title.recent_matches'|trans({count: matches.pagination.total}) }}</h2></div>
+        <div class="card__header"><h2 class="card__title" id="player-matches-title">{{ 'team.title.recent_matches'|trans({count: playerPage.pagination.total}) }}</h2></div>
         <div class="card__body" data-controller="sortable-list"
              data-sortable-list-orders-value="{{ match_sort.orders('app_user_show', {id: user.id}) }}"
              data-sortable-list-spinner-class="spinner">
             <p class="section-lede">{{ 'player.message.matches_lede'|trans({name: user.username}) }}</p>
             {{ include('components/match_list.html.twig', {
-                rows: matches.matches,
-                pagination: matches.pagination,
-                sort: matches.sort,
+                rows: playerPage.matches,
+                pagination: playerPage.pagination,
+                sort: playerPage.sort,
                 route: 'app_user_show',
                 routeParams: {id: user.id},
                 frame: 'player-matches',
@@ -128,5 +140,19 @@
             {{ match_sort.status() }}
         </div>
     </section>
-{% endblock %}
 
+    {#- No folded list as on the team page: "Recent matches" pages through every
+        match with its change (design/daylight README "Player page: rating"). -#}
+    <section class="card mt-6" aria-labelledby="player-rating-title">
+        <div class="card__header"><h2 class="card__title" id="player-rating-title">{{ 'team.title.rating'|trans }}</h2></div>
+        <div class="card__body team-rating">
+            {#- Ratings go into the messages as strings: ICU would print 1200 as "1,200". -#}
+            <p class="section-lede">{{ 'player.message.rating_lede'|trans({start: playerPage.form.startRating ~ ''}) }}</p>
+            {% if playerPage.form.ratedMatches == 0 %}
+                <p class="team-empty">{{ 'player.message.no_rated_match'|trans({name: user.username, start: playerPage.form.startRating ~ ''}) }}</p>
+            {% else %}
+                {{ include('pages/home/_rating_line.html.twig', {yourTeam: playerPage.form, lineId: 'player'}, with_context = false) }}
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

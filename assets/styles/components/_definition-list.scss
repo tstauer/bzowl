@@ -1,9 +1,17 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 .dl-grid {
     display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: var(--space-6);
+    // On phones the labels wrap in a narrow column, so the values keep the room.
+    grid-template-columns: fit-content(6.5rem) minmax(0, 1fr);
+    column-gap: var(--space-3);
     row-gap: var(--space-4);
     align-items: baseline;
+
+    @include bp.md {
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: var(--space-6);
+    }
 
     dt {
         font-weight: var(--font-semibold);

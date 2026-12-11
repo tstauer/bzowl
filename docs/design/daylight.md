@@ -335,15 +335,16 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 ## Record pie
 
 - A team's record as a pie: won, drawn, and lost of its official matches between exactly
-  two teams, the matches that move the rating. It stands in the team page's Statistics
-  card only (`templates/components/team_record.html.twig`); "Your team" on the home page
-  shows the same numbers without it.
+  two teams, the matches that move the rating. It stands in the Statistics card of the team
+  page and of the player page, there over the matches with the player in the line-up
+  (`templates/components/team_record.html.twig`); "Your team" on the home page shows the
+  same numbers without it.
 - The numbers stay the words. Each label gets a swatch as its legend, and each count gets
   its share on a line of its own under it ("54%"), so every item in a row has the same
   height. The SVG is `aria-hidden`. An empty outcome keeps its swatch and says "0%".
 - Slices run won, drawn, lost, clockwise from 12 o'clock, with a thin line in the card
   colour between them. A single outcome is a whole circle without lines. No counted match:
-  no pie, the numbers alone.
+  no pie and no zeros, one sentence ("No official two-team match yet.").
 - Colours: won and lost are the rating gain and fall colours, drawn is a cool grey. No red,
   because red means delete, deactivate, or error only. Each theme sets
   `--outcome-won`, `--outcome-drawn`, and `--outcome-lost`. Each slice must reach 3:1

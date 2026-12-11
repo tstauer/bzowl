@@ -3,7 +3,10 @@
     to, with a note on what counts and which matches did not. The home
     page's "Your team" and the team page's statistics show the same numbers.
 
-    On the team page, with a counted match, a pie shows the same record
+    Without a counted match one sentence stands in place of four zeros
+    (design/daylight README "Team: a new team before its first match").
+
+    On the team and player pages a pie shows the same record
     (docs/design/daylight.md, "Record pie"). The numbers stay the words: each
     label gets a swatch as its legend, each count its share on a line under
     it, and the SVG is hidden from screen readers. The geometry comes from
@@ -19,7 +22,9 @@
 {# Not |default(true): the default filter would turn an explicit false back into true. #}
 {% set pie = pie ?? true %}
 {% set outcomes = {won: record.won, drawn: record.drawn, lost: record.lost} %}
-{% if pie and record.counted > 0 %}
+{% if record.counted == 0 %}
+    <p class="team-empty">{{ 'team.message.no_counted_match'|trans }}</p>
+{% elseif pie %}
     {% set slices = record.slices %}
     <div class="record" data-controller="record-pie">
         <div class="record__layout">
@@ -57,6 +62,7 @@
         <div class="stats__item stats__item--total"><dt>{{ 'team.label.official_matches'|trans }}</dt><dd class="stats__num">{{ record.counted }}</dd></div>
     </dl>
 {% endif %}
+{% if record.counted > 0 or record.notCountedTotal > 0 %}
 <p class="stats__note">
     {{ 'team.help.counted'|trans }}
     {% if record.notCountedTotal > 0 %}
@@ -74,3 +80,4 @@
         {{ 'team.label.not_counted'|trans({list: items|join('; ')})|raw }}
     {% endif %}
 </p>
+{% endif %}

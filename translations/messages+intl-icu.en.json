@@ -593,5 +593,8 @@
     "player.label.group_you_and_mates": "you and '{count}' of your team",
     "player.label.group_you": "you",
     "player.state.online_retry_failed": "Still could not load who is online.",
-    "player.state.online_stale": "Not updated for {age}: no connection."
+    "player.state.online_stale": "Not updated for {age}: no connection.",
+    "team.message.no_counted_match": "No official two-team match yet.",
+    "player.message.rating_lede": "A player’s rating moves only in rated matches with them in the line-up, against the other side’s average player rating. It starts at {start}, like a team’s.",
+    "player.message.no_rated_match": "No rated match yet: {name} stands at the start rating of {start}."
 }

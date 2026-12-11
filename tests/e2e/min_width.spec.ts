@@ -220,3 +220,40 @@ test.describe('the invitation notice at 320 px', () => {
         await expect(notice.getByRole('link', { name: /invitation from/ })).toHaveCount(0);
     });
 });
+
+// The facts of a player or a team on a phone: the labels take a narrow column
+// and wrap, so a value keeps the rest of the row (the reference's 6.5rem). An
+// "auto" column left 220 px of card about 40 px for the values.
+test('the facts keep room for their values at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/users');
+  await page.locator('table tbody .col-player a').first().click();
+  const list = page.locator('.dl-grid');
+  await expect(list).toBeVisible();
+
+  const widths = await list.evaluate((dl) => {
+    // An empty inline block stands on the baseline of its line.
+    const baseline = (element: Element): number => {
+      const probe = document.createElement('span');
+      probe.style.display = 'inline-block';
+      element.append(probe);
+      const { bottom } = probe.getBoundingClientRect();
+      probe.remove();
+      return bottom;
+    };
+    const num = dl.querySelector('.rating .rating__num')!;
+    const label = [...dl.querySelectorAll('dt')].find((dt) => dt.textContent!.trim() === 'Rating')!;
+    return {
+      list: dl.getBoundingClientRect().width,
+      value: dl.querySelector('dd')!.getBoundingClientRect().width,
+      right: num.getBoundingClientRect().right,
+      edge: dl.getBoundingClientRect().right,
+      label: baseline(label),
+      num: baseline(num),
+    };
+  });
+  expect(widths.value).toBeGreaterThanOrEqual(widths.list * 0.45);
+  expect(widths.right).toBeLessThanOrEqual(widths.edge + 0.5);
+  // One line: the number, not the rank image, stands on the label's baseline.
+  expect(Math.abs(widths.num - widths.label)).toBeLessThanOrEqual(1.5);
+});

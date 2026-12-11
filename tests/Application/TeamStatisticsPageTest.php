@@ -68,7 +68,10 @@ final class TeamStatisticsPageTest extends WebTestCase
         self::assertCount(0, $card->filter('svg.record-pie'));
         self::assertCount(0, $card->filter('.stats__swatch'));
         self::assertCount(0, $card->filter('.stats__share'));
-        self::assertCount(4, $card->filter('.stats__item'), 'The numbers stay: all zero.');
+        // One sentence instead of four zeros, and the matches that do not count.
+        self::assertCount(0, $card->filter('.stats__item'));
+        self::assertSame('No official two-team match yet.', trim($card->filter('.team-empty')->text()));
+        self::assertStringContainsString('Not counted: ', $card->filter('.stats__note')->text());
     }
 
     public function testNoStyleAttributeInTheRecord(): void
