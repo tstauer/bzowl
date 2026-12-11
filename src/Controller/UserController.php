@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\UserEntity;
+use App\Service\TeamFormService;
+use App\Enum\TeamMatchSortEnum;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use App\Form\Type\UserDeleteType;
@@ -68,8 +70,21 @@ final class UserController extends AbstractController
     public function show(
         UserEntity $userEntity,
         TeamInvitationRepository $invitationRepository,
+        TeamFormService $teamFormService,
         Request $request,
+        #[MapQueryParameter] string $sort = TeamMatchSortEnum::NUMBER_DESC->value,
+        #[MapQueryParameter] int $page = 1,
     ): Response {
+        // The match list sorts and pages through query parameters, as the team page's.
+        $matches = $teamFormService->getPlayerMatchesViewData(
+            (int) $userEntity->id,
+            TeamMatchSortEnum::tryFrom($sort) ?? TeamMatchSortEnum::NUMBER_DESC,
+            $page,
+        );
+        if ($matches === null) {
+            throw $this->createNotFoundException(sprintf('Match list page %d does not exist.', $page));
+        }
+
         $canEdit = $this->isGranted(PermissionEnum::USER_EDIT->value, $userEntity);
         $canDelete = $this->isGranted(PermissionEnum::USER_DELETE->value, $userEntity);
         $canViewAdminComments = $this->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value);
@@ -100,6 +115,7 @@ final class UserController extends AbstractController
 
         return $this->render('pages/user/show.html.twig', [
             'user' => $user,
+            'matches' => $matches,
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,
             'canInvite' => $canInvite,

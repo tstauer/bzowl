@@ -22,12 +22,20 @@
     {%- endfor -%}
 {%- endmacro %}
 
-{# "Won 5:3 against X", "1st of 3 with X and Y", or the note for a lone result, with the fun badge. #}
+{# "Won 5:3 against X", "1st of 3 with X and Y", or the note for a lone result, with the fun badge;
+   on the player page "Won 5:3 for T against X" (row.side). #}
 {% macro outcome(row) -%}
     {%- import _self as self -%}
     {%- set score = row.otherScore is null ? '' : row.ownScore ~ ':' ~ row.otherScore -%}
     {%- if row.outcome == 'single' -%}
         {{ 'match.label.only_one_result'|trans }}
+    {%- elseif row.side -%}
+        {#- On the player page: the team they played for, as text (the page names it in its head too). -#}
+        {%- if row.outcome == 'place' -%}
+            {{ 'player.match.place'|trans({place: row.place, count: row.teamCount, team: row.side.name|e, opponents: self.names(row.opponents)})|raw }}
+        {%- else -%}
+            {{ ('player.match.' ~ row.outcome)|trans({score: score, team: row.side.name|e, opponent: self.names(row.opponents)})|raw }}
+        {%- endif -%}
     {%- elseif row.outcome == 'place' -%}
         {{ 'home.your_team.place'|trans({place: row.place, count: row.teamCount, opponents: self.names(row.opponents)})|raw }}
     {%- else -%}

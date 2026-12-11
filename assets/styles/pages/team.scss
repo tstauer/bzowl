@@ -294,6 +294,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+// Its heading may wrap ("Their rating" on the player page); the numbers not.
+th.team-matches__change {
+    white-space: normal;
+}
+
 .team-matches__by {
     display: block;
     font-size: var(--text-sm);

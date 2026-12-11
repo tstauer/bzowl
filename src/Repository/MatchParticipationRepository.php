@@ -22,6 +22,31 @@ class MatchParticipationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Every match a player was in the line-up of, in played order (oldest
+     * first, ties by match id), with the match, all its results and teams,
+     * and who entered it: the player page's match list in one query.
+     *
+     * @return list<MatchParticipationEntity>
+     */
+    public function findPlayerHistory(int $userId): array
+    {
+        return $this->createQueryBuilder('p')
+            ->addSelect('r', 'm', 'mr', 'mt', 'cb')
+            ->join('p.matchResult', 'r')
+            ->join('r.match', 'm')
+            ->join('m.results', 'mr')
+            ->join('mr.team', 'mt')
+            ->join('m.createdBy', 'cb')
+            ->where('p.user = :user')
+            ->setParameter('user', $userId)
+            ->orderBy('m.timestamp', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->addOrderBy('mr.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * The latest rating of each player, by the rules of findLatestRatingForUser(),
      * in one query for a page of players. Rows come oldest first, so the last
      * one per player wins.

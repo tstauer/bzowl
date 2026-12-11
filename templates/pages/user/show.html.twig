@@ -98,5 +98,29 @@
             </dl>
         </div>
     </div>
+
+    {#- The player's matches, sorted and paged as the team page's (design/daylight
+        README "Player page: many matches, pages of 10"). -#}
+    {% import 'components/match_sort.html.twig' as match_sort %}
+    <section class="card mt-6" aria-labelledby="player-matches-title">
+        <div class="card__header"><h2 class="card__title" id="player-matches-title">{{ 'team.title.recent_matches'|trans({count: matches.pagination.total}) }}</h2></div>
+        <div class="card__body" data-controller="sortable-list"
+             data-sortable-list-orders-value="{{ match_sort.orders('app_user_show', {id: user.id}) }}"
+             data-sortable-list-spinner-class="spinner">
+            <p class="section-lede">{{ 'player.message.matches_lede'|trans({name: user.username}) }}</p>
+            {{ include('components/match_list.html.twig', {
+                rows: matches.matches,
+                pagination: matches.pagination,
+                sort: matches.sort,
+                route: 'app_user_show',
+                routeParams: {id: user.id},
+                frame: 'player-matches',
+                changeLabel: 'player.label.their_rating'|trans,
+                pagerLabel: 'team.label.match_pages'|trans,
+                emptyText: 'player.message.no_matches'|trans,
+            }, with_context = false) }}
+            {{ match_sort.status() }}
+        </div>
+    </section>
 {% endblock %}
 

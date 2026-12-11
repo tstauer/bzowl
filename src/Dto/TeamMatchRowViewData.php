@@ -28,6 +28,7 @@ final readonly class TeamMatchRowViewData
      * @param ParticipantViewData|null $enteredBy who entered the match; null where a list does not show it
      * @param DateTimeImmutable|null $enteredAt when the match was entered; null like $enteredBy
      * @param int|null $daysEnteredLate days from the end of the match to its entry, when it was entered late (MatchViewData::lateDays)
+     * @param array{id: int, name: string}|null $side the team a player played for, on the player page ("Won 5:3 for X against Y"); null on a team's own lists
      */
     public function __construct(
         public int $matchId,
@@ -44,6 +45,7 @@ final readonly class TeamMatchRowViewData
         public ?ParticipantViewData $enteredBy = null,
         public ?DateTimeImmutable $enteredAt = null,
         public ?int $daysEnteredLate = null,
+        public ?array $side = null,
     ) {
     }
 

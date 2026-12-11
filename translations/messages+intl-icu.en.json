@@ -547,5 +547,12 @@
     "player.label.last_seen": "Last seen",
     "player.label.no_team_start": "No team",
     "player.label.time_zone": "Time zone",
-    "player.label.not_set": "not set"
+    "player.label.not_set": "not set",
+    "player.match.won": "Won {score} for {team} against {opponent}",
+    "player.match.drawn": "Drawn {score} for {team} with {opponent}",
+    "player.match.lost": "Lost {score} for {team} against {opponent}",
+    "player.match.place": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {count} for {team}, with {opponents}",
+    "player.message.matches_lede": "Matches with {name} in the line-up.",
+    "player.message.no_matches": "No matches yet. A match shows up here as soon as its result is recorded.",
+    "player.label.their_rating": "Their rating"
 }

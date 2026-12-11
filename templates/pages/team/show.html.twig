@@ -287,55 +287,16 @@
             <div class="card__body" data-controller="sortable-list"
                  data-sortable-list-orders-value="{{ match_sort.orders('app_team_show', {id: team.id}) }}"
                  data-sortable-list-spinner-class="spinner">
-                <turbo-frame id="team-matches" target="_top" data-turbo-action="advance"
-                             data-action="turbo:before-fetch-request->sortable-list#requested turbo:before-frame-render->sortable-list#rendering turbo:frame-load->sortable-list#loaded turbo:fetch-request-error->sortable-list#failed turbo:frame-missing->sortable-list#missing">
-                    {% if teamPage.matches is empty %}
-                        <p class="team-empty">{{ 'team.message.no_matches'|trans }}</p>
-                    {% else %}
-                        <div class="table-wrapper team-matches" data-controller="scroll-region">
-                            <table class="table team-matches__table" data-sortable-list-target="list" data-order="{{ teamPage.sort.value }}">
-                                {# It names the order; the script changes it at a tap. #}
-                                <caption class="team-matches__caption" data-sortable-list-target="line">{{ teamPage.sort.line|trans }}</caption>
-                                <thead>
-                                    <tr>
-                                        {{ match_sort.headings(teamPage.sort, 'app_team_show', {id: team.id}, 'team-matches') }}
-                                        <th scope="col">{{ 'home.label.match'|trans }}</th>
-                                        <th scope="col" class="team-matches__change">{{ 'match.label.change'|trans }}</th>
-                                        <th scope="col" class="team-matches__entered">{{ 'team.label.entered'|trans }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for row in teamPage.matches %}
-                                        <tr{% if row.daysEnteredLate %} class="is-late"{% endif %}>
-                                            <td class="team-matches__no"><a href="{{ path('app_match_show', {id: row.matchId}) }}">#{{ row.matchId }}</a></td>
-                                            <td class="team-matches__played">{{ time_tag(row.timestamp, 'datetime') }}</td>
-                                            <th scope="row" class="team-matches__match">
-                                                {{- team_match.outcome(row) -}}
-                                                {#- Narrow boxes drop the Played column; the date moves here. -#}
-                                                <span class="team-matches__when">{{ time_tag(row.timestamp, 'datetime') }}</span>
-                                                {%- if row.daysEnteredLate %}<span class="team-matches__late">{{ 'match.label.entered_late'|trans({days: row.daysEnteredLate}) }}</span>{% endif -%}
-                                            </th>
-                                            <td class="team-matches__change">{{ team_match.change(row) }}</td>
-                                            <td class="team-matches__entered">
-                                                {{ time_tag(row.enteredAt, 'datetime') }}
-                                                {# |raw for the link; the captured name is escaped. #}
-                                                {% set enterer %}<a href="{{ path('app_user_show', {id: row.enteredBy.id}) }}">{{ row.enteredBy.name }}</a>{% endset %}
-                                                <span class="team-matches__by">{{ 'team.label.entered_by'|trans({name: enterer})|raw }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                        {{ include('components/pagination.html.twig', {
-                            pagination: teamPage.pagination,
-                            route: 'app_team_show',
-                            routeParams: {id: team.id},
-                            label: 'team.label.match_pages'|trans,
-                            frame: 'team-matches',
-                        }) }}
-                    {% endif %}
-                </turbo-frame>
+                {{ include('components/match_list.html.twig', {
+                    rows: teamPage.matches,
+                    pagination: teamPage.pagination,
+                    sort: teamPage.sort,
+                    route: 'app_team_show',
+                    routeParams: {id: team.id},
+                    frame: 'team-matches',
+                    changeLabel: 'match.label.change'|trans,
+                    pagerLabel: 'team.label.match_pages'|trans,
+                }, with_context = false) }}
                 {{ match_sort.status() }}
             </div>
         </section>

@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
+use App\Repository\MatchParticipationRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -83,6 +84,67 @@ final class UserShowPageTest extends WebTestCase
 
         $dt = $crawler->filter('.dl-grid dt')->reduce(static fn ($dt): bool => trim($dt->text()) === 'Time zone');
         self::assertSame('Europe/Paris', trim($dt->nextAll()->first()->text()));
+    }
+
+    /**
+     * The player's matches, by 10 as on the team page (design/daylight README
+     * "Player page: many matches, pages of 10"): newest entry first, each for
+     * the team the player played for, with the player's own rating change.
+     */
+    public function testThePlayersMatchesPageByTen(): void
+    {
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'ts']);
+        $participations = static::getContainer()->get(MatchParticipationRepository::class)->findPlayerHistory($player->id);
+        $total = count($participations);
+        self::assertGreaterThan(10, $total, 'Fixture: ts played more than ten matches.');
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        self::assertResponseIsSuccessful();
+        $section = $crawler->filter('section[aria-labelledby="player-matches-title"]');
+        self::assertSame(sprintf('Recent matches (%d)', $total), trim($section->filter('#player-matches-title')->text()));
+        self::assertSame('Matches with ts in the line-up.', trim($section->filter('.section-lede')->text()));
+        $rows = $section->filter('table tbody tr');
+        self::assertCount(10, $rows);
+        self::assertSame(sprintf('1–10 of %d', $total), trim($section->filter('.pagination__status')->text()));
+
+        // Newest entry first: the highest match numbers.
+        $byMatch = [];
+        foreach ($participations as $participation) {
+            $byMatch[(int) $participation->matchResult->match->id] = $participation;
+        }
+        krsort($byMatch);
+        $expected = array_slice($byMatch, 0, 10, true);
+        self::assertSame(
+            array_map(static fn (int $id): string => '#' . $id, array_keys($expected)),
+            $rows->each(static fn ($row): string => trim($row->filter('td')->first()->text())),
+        );
+
+        $first = reset($expected);
+        $row = $rows->first();
+        self::assertStringContainsString('for ' . $first->matchResult->team->name, $row->filter('th')->text());
+        if ($first->newRating !== null && $first->oldRating !== null && $first->matchResult->match->type->isRated()) {
+            $change = $first->newRating - $first->oldRating;
+            $signed = $change > 0 ? '+' . $change : ($change < 0 ? '−' . abs($change) : '±0');
+            self::assertSame($signed, trim($row->filter('.rating-change')->text()));
+        }
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show?page=2');
+        self::assertCount(min(10, $total - 10), $crawler->filter('section[aria-labelledby="player-matches-title"] table tbody tr'));
+
+        $this->client->request('GET', '/users/' . $player->id . '/show?page=' . (intdiv($total - 1, 10) + 2));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAPlayerWithoutMatchesSaysSo(): void
+    {
+        $player = $this->persistUser();
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        $section = $crawler->filter('section[aria-labelledby="player-matches-title"]');
+        self::assertSame('No matches yet. A match shows up here as soon as its result is recorded.', trim($section->filter('.team-empty')->text()));
+        self::assertCount(0, $section->filter('table'));
     }
 
     public function testACaptainSeesInviteOnThePageOfAPlayerOnAnotherTeam(): void

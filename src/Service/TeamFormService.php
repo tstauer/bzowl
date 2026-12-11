@@ -7,11 +7,13 @@ namespace App\Service;
 use App\Dto\MatchViewData;
 use App\Dto\PaginationViewData;
 use App\Dto\ParticipantViewData;
+use App\Dto\PlayerMatchesViewData;
 use App\Dto\TeamMatchRowViewData;
 use App\Dto\TeamOpponentRecordViewData;
 use App\Dto\TeamPageViewData;
 use App\Dto\TeamRecordViewData;
 use App\Dto\YourTeamViewData;
+use App\Entity\MatchParticipationEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Enum\MatchTypeEnum;
@@ -76,15 +78,7 @@ final readonly class TeamFormService
         $rows = array_map(fn (MatchResultEntity $result): TeamMatchRowViewData => $this->toRow($result, true), $history);
         $ledger = array_reverse($rows);
 
-        $listed = $rows;
-        usort($listed, static fn (TeamMatchRowViewData $a, TeamMatchRowViewData $b): int => match ($sort->column()) {
-            // Entry order is the match id; played order breaks ties by id, like the history.
-            'no' => $a->matchId <=> $b->matchId,
-            default => [$a->timestamp, $a->matchId] <=> [$b->timestamp, $b->matchId],
-        });
-        if ($sort->isDescending()) {
-            $listed = array_reverse($listed);
-        }
+        $listed = self::sorted($rows, $sort);
 
         [$opponents, $totals] = $this->opponents($history, $ledger);
 
@@ -289,9 +283,50 @@ final readonly class TeamFormService
     }
 
     /**
-     * @param bool $withEntry also who entered the match and when, for the team page
+     * The player page's match list: the matches the player was in the line-up
+     * of, paged and sorted as the team page's. Null when $page is past the
+     * last page (an empty list has page 1).
      */
-    private function toRow(MatchResultEntity $result, bool $withEntry = false): TeamMatchRowViewData
+    public function getPlayerMatchesViewData(int $userId, TeamMatchSortEnum $sort, int $page): ?PlayerMatchesViewData
+    {
+        $history = $this->participationRepository->findPlayerHistory($userId);
+        $pagination = new PaginationViewData($page, self::MATCHES_PER_PAGE, count($history));
+        if ($pagination->isOutOfRange()) {
+            return null;
+        }
+
+        $rows = array_map(
+            fn (MatchParticipationEntity $participation): TeamMatchRowViewData => $this->toRow($participation->matchResult, true, $participation),
+            $history,
+        );
+
+        return new PlayerMatchesViewData(
+            array_slice(self::sorted($rows, $sort), $pagination->offset(), $pagination->perPage),
+            $pagination,
+            $sort,
+        );
+    }
+
+    /**
+     * @param list<TeamMatchRowViewData> $rows in played order
+     * @return list<TeamMatchRowViewData>
+     */
+    private static function sorted(array $rows, TeamMatchSortEnum $sort): array
+    {
+        usort($rows, static fn (TeamMatchRowViewData $a, TeamMatchRowViewData $b): int => match ($sort->column()) {
+            // Entry order is the match id; played order breaks ties by id, like the history.
+            'no' => $a->matchId <=> $b->matchId,
+            default => [$a->timestamp, $a->matchId] <=> [$b->timestamp, $b->matchId],
+        });
+
+        return $sort->isDescending() ? array_reverse($rows) : $rows;
+    }
+
+    /**
+     * @param bool $withEntry also who entered the match and when, for the team page
+     * @param MatchParticipationEntity|null $player on the player page: the change and rating are the player's, and the row names their side
+     */
+    private function toRow(MatchResultEntity $result, bool $withEntry = false, ?MatchParticipationEntity $player = null): TeamMatchRowViewData
     {
         $match = $result->match;
         $results = array_values($match->results->toArray());
@@ -306,7 +341,8 @@ final readonly class TeamFormService
             }
         }
 
-        $rated = $match->type->isRated() && $result->newRating !== null;
+        [$old, $new] = $player === null ? [$result->oldRating, $result->newRating] : [$player->oldRating, $player->newRating];
+        $rated = $match->type->isRated() && $new !== null;
 
         return new TeamMatchRowViewData(
             matchId: (int) $match->id,
@@ -318,11 +354,12 @@ final readonly class TeamFormService
             otherScore: $teamCount === 2 ? $results[1 - $ownIndex]->score : null,
             opponents: $opponents,
             fun: !$match->type->isRated(),
-            change: $rated && $result->oldRating !== null ? $result->newRating - $result->oldRating : null,
-            ratingAfter: $rated ? $result->newRating : null,
+            change: $rated && $old !== null ? $new - $old : null,
+            ratingAfter: $rated ? $new : null,
             enteredBy: $withEntry ? new ParticipantViewData((int) $match->createdBy->id, $match->createdBy->username) : null,
             enteredAt: $withEntry ? $match->createdAt : null,
             daysEnteredLate: $withEntry ? MatchViewData::lateDays($match->timestamp, $match->duration, $match->createdAt) : null,
+            side: $player === null ? null : ['id' => (int) $result->team?->id, 'name' => (string) $result->team?->name],
         );
     }
 
