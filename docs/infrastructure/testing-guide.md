@@ -33,6 +33,10 @@ MySQL (dev/prod) and cannot bootstrap the SQLite test database:
 docker compose exec php bash -c 'rm -f var/data_test.db && ./bin/console doctrine:schema:create --env=test -n && ./bin/console doctrine:fixtures:load -n --env=test'
 ```
 
+Tests ask no game server: in the `test` environment `tests/Double/SilentBzfutils.php`
+answers every server query with no answer (`config/services.yaml`, `when@test`). A test
+stores the answer it needs on the `ServerEntity` itself.
+
 ### Test Directory Structure
 
 The test directory mirrors `src/`:

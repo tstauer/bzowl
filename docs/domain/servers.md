@@ -57,6 +57,8 @@ example after a disagreement or when an operator leaves the league.
 - Each host+port combination must be unique (no duplicate server entries).
 - Port defaults to the BZFlag standard port 5154.
 - Player counts and port numbers cannot be negative.
+- `lastPlayerUpdate` is the time of the server's last answer: a query that fails or gets
+  no answer leaves it as it was, so its age tells a silent server.
 - Only admins can add, edit, or delete servers.
 - The tracker watches only the league's own game servers, so every server in it is trusted;
   there is no per-server switch (the project owner, 2026-12-11). Each answer stores the

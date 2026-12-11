@@ -588,5 +588,6 @@
     "player.title.only_on_website": "Only on this website",
     "player.label.on_website": "On this website",
     "player.label.nobody_signed_in": "nobody signed in",
-    "player.label.updated_ago": "{minutes, plural, =0 {Updated just now} one {Updated # min ago} other {Updated # min ago}}"
+    "player.label.updated_ago": "{minutes, plural, =0 {Updated just now} one {Updated # min ago} other {Updated # min ago}}",
+    "player.label.no_answer_for": "no answer for {minutes} min"
 }

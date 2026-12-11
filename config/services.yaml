@@ -186,3 +186,9 @@ services:
         arguments:
             $environment: '%kernel.environment%'
             $testLoginEnabled: '%env(bool:APP_TEST_LOGIN)%'
+
+when@test:
+    services:
+        # Tests ask no game server (tests/Double/SilentBzfutils.php).
+        App\Integration\BZFlag\Bzfutils:
+            class: App\Tests\Double\SilentBzfutils

@@ -116,7 +116,9 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   `SERVER_VIEW` see the servers (the project owner, 2026-12-11), so the fragment differs
   by that permission; visitors see the players on this website only. The servers are
   asked again when their last answer is older than five minutes
-  (`ServerListService::getServers()`).
+  (`ServerListService::getServers()`); one that has not answered for ten minutes
+  (`OnlineNowService::SILENT_AFTER_MINUTES`, the project owner, 2026-12-11) is one line,
+  "no answer for 18 min", without its last players.
 - Not yet: an "appear offline" setting.
 
 The invite route dispatches an `InviteUserToTeamMessage` via Symfony Messenger for async processing,

@@ -93,6 +93,22 @@ final class OnlineNowServersTest extends WebTestCase
         self::assertStringNotContainsString('nobody playing', $frame->text());
     }
 
+    public function testAServerSilentForTenMinutesIsOneQuietLine(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
+        // 9 minutes: one missed check still shows the last players (the user, 2026-12-11).
+        $this->server('Owl CTF', 5154, ['roadkill'], null, new DateTimeImmutable('-9 minutes'));
+        $this->server('Owl CTF 2', 5155, ['ghost'], null, new DateTimeImmutable('-18 minutes'));
+
+        $frame = $this->fragment($client);
+
+        self::assertSame('Owl CTF 1 playing', $this->squash($this->group($frame, 'Owl CTF')->filter('h3')->text()));
+        $silent = $frame->filter('p.online-group--empty');
+        self::assertSame('Owl CTF 2 league.bzflag.example:5155 no answer for 18 min', $this->squash($silent->text()));
+        self::assertStringNotContainsString('ghost', $frame->text(), 'no names from a silent server');
+    }
+
     public function testAVisitorSeesOnlyThePlayersOnThisWebsite(): void
     {
         $client = static::createClient();
@@ -133,7 +149,7 @@ final class OnlineNowServersTest extends WebTestCase
     }
 
     /** @param list<string> $callsigns */
-    private function server(string $name, int $port, array $callsigns, ?int $count = null): void
+    private function server(string $name, int $port, array $callsigns, ?int $count = null, ?DateTimeImmutable $lastAnswer = null): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $server = new ServerEntity();
@@ -143,7 +159,7 @@ final class OnlineNowServersTest extends WebTestCase
         $server->port = $port;
         $server->currentPlayers = $count ?? count($callsigns);
         $server->currentCallsigns = $callsigns;
-        $server->lastPlayerUpdate = new DateTimeImmutable();
+        $server->lastPlayerUpdate = $lastAnswer ?? new DateTimeImmutable();
         $entityManager->persist($server);
         $entityManager->flush();
         $this->serverIds[] = $server->id;

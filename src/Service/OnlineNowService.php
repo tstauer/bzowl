@@ -20,6 +20,12 @@ use DateTimeImmutable;
  */
 final readonly class OnlineNowService
 {
+    /**
+     * A server that has not answered for this long shows as silent: two check
+     * intervals, so one missed check does not flicker (the user, 2026-12-11).
+     */
+    public const int SILENT_AFTER_MINUTES = 10;
+
     public function __construct(
         private UserService $userService,
         private ServerListService $serverListService,
@@ -46,6 +52,11 @@ final readonly class OnlineNowService
         $onServer = [];
         $groups = [];
         foreach ($servers as $server) {
+            $silentMinutes = intdiv($now->getTimestamp() - ($server->lastPlayerUpdate?->getTimestamp() ?? 0), 60);
+            if ($silentMinutes >= self::SILENT_AFTER_MINUTES) {
+                $groups[] = new OnlineServerViewData($server->name, $server->host . ':' . $server->port, 0, [], $silentMinutes);
+                continue;
+            }
             $players = [];
             foreach ($server->currentCallsigns as $callsign) {
                 $account = $accounts[mb_strtolower($callsign)] ?? null;

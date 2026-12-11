@@ -66,20 +66,21 @@ final readonly class ServerListService
                 return;
             }
 
-            $server->currentPlayers = $numPlayers;
             // The callsign field has a fixed size; unpack keeps its padding.
-            $server->currentCallsigns = array_values(array_map(
+            $callsigns = array_values(array_map(
                 static fn (array $player): string => rtrim((string) $player['sign'], "\0"),
                 $data['player'] ?? [],
             ));
+            $server->currentPlayers = $numPlayers;
+            $server->currentCallsigns = $callsigns;
+            // The time of the last answer: "Online now" tells a silent server by its age.
+            $server->lastPlayerUpdate = $now;
         } catch (Throwable $e) {
             $this->logger->error('Failed to update players for server', [
                 'server' => $server->name,
                 'exception' => $e,
             ]);
         }
-
-        $server->lastPlayerUpdate = $now;
 
         $this->entityManager->persist($server);
     }

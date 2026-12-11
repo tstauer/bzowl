@@ -34,8 +34,14 @@
     {% endif %}
 {% else %}
     {% for server in servers %}
+        {% if server.silentMinutes is not null %}
+            <p class="online-group online-group--empty">
+                <span class="online-group__name">{{ server.name }}</span>
+                <span class="online-group__host">{{ server.address }}</span>
+                <span>{{ 'player.label.no_answer_for'|trans({minutes: server.silentMinutes}) }}</span>
+            </p>
         {#- The count is the server's own: it may name fewer players, or none. -#}
-        {% if server.count == 0 %}
+        {% elseif server.count == 0 %}
             <p class="online-group online-group--empty">
                 <span class="online-group__name">{{ server.name }}</span>
                 <span class="online-group__host">{{ server.address }}</span>

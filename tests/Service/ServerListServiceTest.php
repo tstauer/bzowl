@@ -59,6 +59,21 @@ final class ServerListServiceTest extends TestCase
         self::assertSame(['Alice'], $server->currentCallsigns);
     }
 
+    public function testAQueryThatFailsLeavesTheLastAnswerAsItWas(): void
+    {
+        $server = $this->server();
+        $lastAnswer = $server->lastPlayerUpdate;
+        $repository = $this->createStub(ServerRepository::class);
+        $repository->method('findAll')->willReturn([$server]);
+        $bzfutils = $this->createStub(Bzfutils::class);
+        $bzfutils->method('query')->willThrowException(new \RuntimeException('broken packet'));
+
+        new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils)->getServers();
+
+        // "Online now" tells a silent server by the age of its last answer.
+        self::assertSame($lastAnswer, $server->lastPlayerUpdate);
+    }
+
     private function server(): ServerEntity
     {
         $server = new ServerEntity();
