@@ -187,7 +187,36 @@ final class UserListPageTest extends WebTestCase
         self::assertSame($tables[0], $tables[1]);
     }
 
-    public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void
+    /**
+     * "Online now" loads after the page (design/daylight README "Online now:
+     * while it loads"): the page carries the heading and the loading line,
+     * the same for everybody; the list comes from its own fragment.
+     */
+    public function testOnlineNowLoadsAfterThePageOnTheFirstPageOnly(): void
+    {
+        $client = static::createClient();
+        $users = static::getContainer()->get(UserRepository::class);
+
+        $crawler = $client->request('GET', '/users');
+
+        self::assertResponseIsSuccessful();
+        $block = $crawler->filter('section.online-players');
+        self::assertCount(1, $block);
+        self::assertSame('Online now', trim($block->filter('h2')->text()));
+        $frame = $block->filter('turbo-frame#online-now');
+        self::assertSame('/users/online', $frame->attr('src'));
+        self::assertSame('Loading who is online…', trim($frame->filter('.loading-line')->text()));
+        self::assertCount(0, $block->filter('.online-player'));
+        self::assertStringContainsString('Could not load who is online. <button', $crawler->filter('template[data-live-frame-target="error"]')->html());
+        self::assertStringContainsString('Could not load who is online: no connection.', $crawler->filter('template[data-live-frame-target="offline"]')->html());
+
+        if ($users->countActive() > UserService::LIST_PAGE_SIZE) {
+            $crawler = $client->request('GET', '/users?page=2');
+            self::assertCount(0, $crawler->filter('section.online-players'));
+        }
+    }
+
+    public function testTheOnlineFragmentListsRecentPlayers(): void
     {
         $client = static::createClient();
         $container = static::getContainer();
@@ -197,18 +226,15 @@ final class UserListPageTest extends WebTestCase
         $presence->touch($users->findOneBy(['username' => 'referee1']), new DateTimeImmutable());
         $presence->touch($users->findOneBy(['username' => 'teamleader1']), new DateTimeImmutable('-1 hour'));
 
-        $crawler = $client->request('GET', '/users');
+        $crawler = $client->request('GET', '/users/online');
 
         self::assertResponseIsSuccessful();
-        $block = $crawler->filter('section.online-players');
-        self::assertCount(1, $block);
-        $names = $block->filter('.online-player__name')->each(static fn($node): string => $node->text());
+        $frame = $crawler->filter('turbo-frame#online-now');
+        self::assertCount(1, $frame);
+        $names = $frame->filter('.online-player__name')->each(static fn ($node): string => $node->text());
         self::assertContains('referee1', $names);
         self::assertNotContains('teamleader1', $names);
-
-        if ($users->countActive() > UserService::LIST_PAGE_SIZE) {
-            $crawler = $client->request('GET', '/users?page=2');
-            self::assertCount(0, $crawler->filter('section.online-players'));
-        }
+        // The same for every viewer: nothing in it says who asks.
+        self::assertStringNotContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
     }
 }

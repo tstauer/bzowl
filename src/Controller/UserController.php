@@ -61,8 +61,23 @@ final class UserController extends AbstractController
         return $this->render('pages/user/list.html.twig', [
             'activeUsers' => $list->items,
             'pagination' => $list->pagination,
-            // "Online now" heads the list, so only its first page shows it.
-            'onlineUsers' => $page === 1 ? $this->userService->getOnlineViewData(new DateTimeImmutable()) : null,
+            // "Online now" heads the list, so only its first page shows it; its
+            // list loads after the page (online()).
+            'showOnline' => $page === 1,
+        ]);
+    }
+
+    /**
+     * "Online now" for the player list's frame: the same for every viewer, so
+     * the browser adds what is the viewer's (design/daylight README "Online
+     * now: while it loads").
+     */
+    #[Route('/users/online', name: 'app_user_online', methods: ['GET'])]
+    #[IsGranted(PermissionEnum::USER_VIEW->value)]
+    public function online(): Response
+    {
+        return $this->render('pages/user/_online.html.twig', [
+            'onlineUsers' => $this->userService->getOnlineViewData(new DateTimeImmutable()),
         ]);
     }
 

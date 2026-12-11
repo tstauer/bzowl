@@ -16,12 +16,17 @@ import { Controller } from '@hotwired/stimulus';
  *   (turbo:fetch-request-error: offline, or a server out of reach; the page
  *   cannot tell which), and a request that ended with nothing to show (an
  *   empty or non-HTML answer: Turbo fires no event, only busy ends).
+ * - A part may name the reason when the browser reports no connection (an
+ *   "offline" template): a failed load while navigator.onLine is false shows
+ *   that line instead. Nothing loads by itself when the connection returns;
+ *   only "Try again" does (design/daylight README "Online now: without a
+ *   connection").
  * - "Try again" loads the frame again, eagerly: it is in view already. The
  *   focus goes to the part's heading, where "Loading…" follows. A failed
  *   retry is said once in the status line; a success says nothing.
  */
 export default class extends Controller {
-    static targets = ['frame', 'error', 'loading', 'status'];
+    static targets = ['frame', 'error', 'offline', 'loading', 'status'];
     static values = { focus: String, retryFailed: String };
 
     connect() {
@@ -94,7 +99,8 @@ export default class extends Controller {
 
     fail() {
         this.settled = true;
-        this.frameTarget.replaceChildren(this.errorTarget.content.cloneNode(true));
+        const line = this.hasOfflineTarget && !navigator.onLine ? this.offlineTarget : this.errorTarget;
+        this.frameTarget.replaceChildren(line.content.cloneNode(true));
         this.frameTarget.removeAttribute('busy');
         this.frameTarget.removeAttribute('aria-busy');
         if (this.retried) {

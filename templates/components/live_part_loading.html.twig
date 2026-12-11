@@ -3,7 +3,8 @@
     (assets/controllers/live_frame_controller.js). CSS shows it only while
     Turbo marks the frame busy, so it never stays when nothing loads.
 
-    box  optional class of the box the loaded part draws, "your-team"
+    box   optional class of the box the loaded part draws, "your-team"
+    text  optional words instead of "Loading…", "Loading who is online…"
 #}
-{% set line %}<p class="loading-line"><span class="spinner" aria-hidden="true"></span>{{ 'common.state.loading'|trans }}</p>{% endset %}
+{% set line %}<p class="loading-line"><span class="spinner" aria-hidden="true"></span>{{ text ?? 'common.state.loading'|trans }}</p>{% endset %}
 {% if box ?? null %}<div class="live-loading {{ box }}">{{ line }}</div>{% else %}<div class="live-loading">{{ line }}</div>{% endif %}

@@ -3,8 +3,30 @@
 {% block title %}{{ 'player.label.players'|trans }}{% endblock %}
 
 {% block content %}
-    {% if onlineUsers is not null %}
-        {{ include('components/online_players.html.twig', {onlineUsers: onlineUsers}) }}
+    {% if showOnline %}
+        {#- The heading and the loading line come with the page, the same for
+            everybody; the list loads after it (live_frame_controller.js), with
+            the failed line, and its reason when the browser has no connection
+            (design/daylight README "Online now: when it could not load",
+            "Online now: without a connection"). -#}
+        <section class="online-players live-frame" aria-labelledby="online-players-title"
+                 data-controller="live-frame"
+                 data-live-frame-focus-value="#online-players-title"
+                 data-live-frame-retry-failed-value="{{ 'home.state.retry_failed'|trans }}">
+            <h2 class="online-players__title" id="online-players-title" tabindex="-1">
+                <span class="online-players__dot" aria-hidden="true"></span>
+                {{ 'player.title.online'|trans }}
+            </h2>
+            <turbo-frame id="online-now" src="{{ path('app_user_online') }}" target="_top" data-live-frame-target="frame">
+                {{ include('components/live_part_loading.html.twig', {text: 'player.state.online_loading'|trans}) }}
+            </turbo-frame>
+            {{ include('components/live_part_states.html.twig', {
+                failed: 'player.state.online_failed'|trans,
+                offline: 'player.state.online_offline'|trans,
+                loadingText: 'player.state.online_loading'|trans,
+                retryWhat: 'player.action.retry_online_what'|trans,
+            }) }}
+        </section>
     {% endif %}
 
     {#- The name with its picture as the row's header; Team and Country hide on

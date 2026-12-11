@@ -10,6 +10,9 @@
     none in its HTML (the team head shows nothing on its first load).
 
     failed     the line, "Could not load …"
+    offline    optional line for a failed load while the browser reports no
+               connection, "Could not load who is online: no connection."
+    loadingText  optional words of the loading line (live_part_loading)
     retryWhat  the end of the button's name for screen readers, ": your team",
                so two "Try again" on one page differ
     box        optional class of the box the loaded part draws, "your-team"
@@ -17,11 +20,18 @@
 {# The name starts with the visible "Try again" (WCAG 2.5.3); a hidden span
    would get a space before it in Chrome's name ("Try again : your team"). #}
 {% set retry = 'home.action.retry'|trans %}
-{% set line %}<p class="failed-line">{{ failed }} <button class="btn btn--secondary btn--small" type="button" aria-label="{{ retry ~ retryWhat }}" data-action="live-frame#retry">{{ retry }}</button></p>{% endset %}
+{% set button %}<button class="btn btn--secondary btn--small" type="button" aria-label="{{ retry ~ retryWhat }}" data-action="live-frame#retry">{{ retry }}</button>{% endset %}
+{% set line %}<p class="failed-line">{{ failed }} {{ button }}</p>{% endset %}
 <template data-live-frame-target="error">
     {%- if box ?? null %}<div class="{{ box }}">{{ line }}</div>{% else %}{{ line }}{% endif -%}
 </template>
+{% if offline ?? null %}
+    <template data-live-frame-target="offline">
+        {%- set offlineLine %}<p class="failed-line">{{ offline }} {{ button }}</p>{% endset -%}
+        {%- if box ?? null %}<div class="{{ box }}">{{ offlineLine }}</div>{% else %}{{ offlineLine }}{% endif -%}
+    </template>
+{% endif %}
 <template data-live-frame-target="loading">
-    {{- include('components/live_part_loading.html.twig', {box: box ?? null}) -}}
+    {{- include('components/live_part_loading.html.twig', {box: box ?? null, text: loadingText ?? null}) -}}
 </template>
 <p class="visually-hidden" role="status" data-live-frame-target="status"></p>

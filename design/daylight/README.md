@@ -1491,7 +1491,7 @@ now" when its list could not load (server error or timeout; `players-failed`).
 | Players | Red box (the proposal) 2.2, amber box 3.3, quiet line 4.1; seven picked the line, two (the captain, the colour-blind player) the amber box. Red read as "the site is broken" over a side box; red stands for errors and delete, amber for real warnings such as a late entry. All nine found "Results, tables and messages on this page still work" wrong on the players page; the user kept the first sentence alone. Four asked for the Server tracker link. |
 | Not taken | A grey icon in the spinner's place, for the two who find a plain line easy to take for an empty list or to scroll past (the user kept the line plain). Retrying quietly by itself, which all nine asked for: it races with "Try again". |
 | Later | The screen reader user asked to name the button "Try again to load who is online" for the list of buttons; not decided. |
-| For the app | "Online now" is rendered with the page today, so it has no failed state yet; once it loads in the browser (caching), it needs this line, "Try again" back to the loading line, and focus on the heading. |
+| For the app | In the app since 2026-12-11: the player list carries the heading and "Loading who is online…"; the list loads from `/users/online` (`UserController::online`, the same for every viewer) into the frame `online-now` with `live_frame_controller.js`, which shows this line, "Try again" back to the loading line and focus on the heading. The dot is grey until a list of people online stands beside it. Not yet: "Server tracker" under the line (it comes with the servers' players). Checks: `UserListPageTest::testOnlineNowLoadsAfterThePageOnTheFirstPageOnly`, `tests/e2e/lazy_parts.spec.ts` "Online now on the player list". Before: "Online now" is rendered with the page today, so it has no failed state yet. |
 | Agreed | By the user on 2026-10-29. |
 
 ## Your team: when it could not load (2026-10-29)
@@ -1589,7 +1589,7 @@ browser reports no connection (`players-offline`).
 | Players | As a failed load 2.0, "No connection" and a load by itself when back 4.8, the same with "Try again" 3.0; all nine picked the load by itself. All nine found that "Try again" and "Server tracker" lead nowhere offline. |
 | Not taken | The load by itself when the browser reports the connection back, as rated. One note at the top of the page with the time the page is from, the boxes saying only "Loads when you are back online.", which all nine proposed unasked; two admins wanted the line of a failed load if that load fails, the screen reader user one polite "Back online." for the page. The user chose loading by hand only. |
 | Later | Whether the page says that it comes from the cache, and from when: all nine worried that cached results and ratings may be old; not decided. The screen reader user's button name, as after a failed load. |
-| For the app | "Online now" is rendered with the page today; once it loads in the browser (caching), it checks `navigator.onLine` before loading and after a failed load and shows this line when offline. No listener on the `online` event. |
+| For the app | In the app since 2026-12-11: a failed load while `navigator.onLine` is false shows this line (the `offline` template of `components/live_part_states.html.twig`); a page opened offline fails its first load at once and so shows it too. No listener on the `online` event. Before: "Online now" is rendered with the page today. |
 | Agreed | By the user on 2026-10-30. |
 
 ## Online now: when the connection is lost (2026-10-30)

@@ -574,5 +574,9 @@
     "match.label.last_edited_on_by": "last edited {when} by {name}",
     "match.title.other_matches_between": "Other matches between {first} and {second}",
     "match.title.other_matches_between_two": "Other matches between two of these teams",
-    "match.label.by_date_played": "{between}, by date played"
+    "match.label.by_date_played": "{between}, by date played",
+    "player.state.online_loading": "Loading who is online…",
+    "player.state.online_failed": "Could not load who is online.",
+    "player.state.online_offline": "Could not load who is online: no connection.",
+    "player.action.retry_online_what": ": who is online"
 }

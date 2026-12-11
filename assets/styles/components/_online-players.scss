@@ -25,12 +25,19 @@
 }
 
 // Decorative: the heading says "Online now" in words.
+// Grey while the list loads, after a failed load, and when nobody is online;
+// green only beside a list of people online (design/daylight README "Online
+// now: while it loads", "Players: nobody online").
 .online-players__dot {
     flex: none;
     width: 0.65rem;
     height: 0.65rem;
-    background-color: #1f9d55;
+    background-color: var(--color-on-surface-variant);
     border-radius: 50%;
+}
+
+.online-players:has(.online-players__list) .online-players__dot {
+    background-color: #1f9d55;
 }
 
 .online-players__empty {

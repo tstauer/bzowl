@@ -194,3 +194,52 @@ test.describe('Without JavaScript', () => {
     await expect(head.locator('.nojs-line')).toHaveText('Without JavaScript, this page cannot show what you can do here.');
   });
 });
+
+// "Online now" on the player list loads after the page (design/daylight
+// README "Online now: while it loads", "… when it could not load", "…
+// without a connection").
+test.describe('Online now on the player list', () => {
+  const section = (page: Page) => page.locator('section.online-players');
+  const dot = (page: Page) => section(page).locator('.online-players__dot').evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  test('loads its list after the page, the dot green beside it', async ({ page }) => {
+    const release = await answer(page, '**/users/online', ['held-pass']);
+    await loginAs(page, 'player2');
+    await page.goto('/users');
+
+    await expect(section(page).locator('.loading-line')).toHaveText('Loading who is online…');
+    const grey = await dot(page);
+    release();
+    // player2's own heartbeat makes at least one player online.
+    await expect(section(page).locator('.online-player__name').first()).toBeVisible();
+    await expect(section(page).locator('.loading-line')).toHaveCount(0);
+    expect(await dot(page)).not.toBe(grey);
+  });
+
+  test('a failed load says so; Try again puts focus on the heading and loads again', async ({ page }) => {
+    await answer(page, '**/users/online', ['server']);
+    await page.goto('/users');
+
+    const line = section(page).locator('.failed-line');
+    await expect(line).toHaveText(/^Could not load who is online\. Try again$/);
+    await expect(section(page).locator('.spinner')).toHaveCount(0);
+    await line.getByRole('button', { name: 'Try again: who is online' }).click();
+    await expect(page.locator('#online-players-title')).toBeFocused();
+    await expect(section(page).locator('.online-players__list, .online-players__empty')).toBeVisible();
+  });
+
+  test('without a connection the line says why, and nothing loads by itself', async ({ page, context }) => {
+    await answer(page, '**/users/online', ['network', 'network']);
+    await page.goto('/users');
+    const line = section(page).locator('.failed-line');
+    await expect(line).toHaveText(/^Could not load who is online\. Try again$/);
+
+    await context.setOffline(true);
+    await line.getByRole('button', { name: 'Try again: who is online' }).click();
+    await expect(line).toHaveText(/^Could not load who is online: no connection\. Try again$/);
+
+    await context.setOffline(false);
+    await page.waitForTimeout(300);
+    await expect(line).toHaveText(/no connection/);
+  });
+});

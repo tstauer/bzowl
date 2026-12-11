@@ -1,32 +1,25 @@
 {#
-    "Online now": logged-in players whose browser reported a visible tab
-    within the online window (presence heartbeat). Expects:
+    "Online now"'s list: logged-in players whose browser reported a visible
+    tab within the online window (presence heartbeat). The heading stands on
+    the page (pages/user/list.html.twig). Expects:
       onlineUsers  list<App\Dto\OnlineUserViewData>
 #}
-<section class="online-players" aria-labelledby="online-players-title">
-    <h2 class="online-players__title" id="online-players-title">
-        <span class="online-players__dot" aria-hidden="true"></span>
-        {{ 'player.title.online'|trans }}
-        {# No "0" badge: the empty message below already says it. #}
-        {% if onlineUsers is not empty %}<span class="badge badge--primary online-players__count">{{ onlineUsers|length }}</span>{% endif %}
-    </h2>
-    {% if onlineUsers is empty %}
-        <p class="online-players__empty">{{ 'player.message.nobody_online'|trans }}</p>
-    {% else %}
-        <ul class="online-players__list">
-            {% for online in onlineUsers %}
-                {% set user = online.user %}
-                <li class="online-player">
-                    <span class="online-player__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
-                    <span class="online-player__text">
-                        <a class="online-player__name" href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
-                        <span class="online-player__meta">
-                            {{ user.teamName ?? 'player.label.no_team'|trans }} ·
-                            <time datetime="{{ online.lastSeenAt|date('c', 'UTC') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
-                        </span>
+{% if onlineUsers is empty %}
+    <p class="online-players__empty">{{ 'player.message.nobody_online'|trans }}</p>
+{% else %}
+    <ul class="online-players__list">
+        {% for online in onlineUsers %}
+            {% set user = online.user %}
+            <li class="online-player">
+                <span class="online-player__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+                <span class="online-player__text">
+                    <a class="online-player__name" href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
+                    <span class="online-player__meta">
+                        {{ user.teamName ?? 'player.label.no_team'|trans }} ·
+                        <time datetime="{{ online.lastSeenAt|date('c', 'UTC') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
                     </span>
-                </li>
-            {% endfor %}
-        </ul>
-    {% endif %}
-</section>
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
