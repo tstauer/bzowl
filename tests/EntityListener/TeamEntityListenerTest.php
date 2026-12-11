@@ -7,6 +7,7 @@ namespace App\Tests\EntityListener;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\EntityListener\TeamEntityListener;
+use App\Service\TeamDescriptionRenderer;
 use Parsedown;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
@@ -25,7 +26,7 @@ class TeamEntityListenerTest extends TestCase
         // Create a mock sanitizer
         $this->sanitizer = $this->createMock(HtmlSanitizerInterface::class);
 
-        $this->listener = new TeamEntityListener($this->parsedown, $this->sanitizer);
+        $this->listener = new TeamEntityListener(new TeamDescriptionRenderer($this->parsedown, $this->sanitizer));
     }
 
     public function testPrePersistSanitizesDescription(): void

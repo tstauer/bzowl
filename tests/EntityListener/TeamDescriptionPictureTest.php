@@ -7,6 +7,7 @@ namespace App\Tests\EntityListener;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\EntityListener\TeamEntityListener;
+use App\Service\TeamDescriptionRenderer;
 use Parsedown;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -50,9 +51,9 @@ final class TeamDescriptionPictureTest extends KernelTestCase
     {
         $container = static::getContainer();
 
-        return new TeamEntityListener(
+        return new TeamEntityListener(new TeamDescriptionRenderer(
             $container->get(Parsedown::class),
             $container->get('html_sanitizer.sanitizer.app.team_description'),
-        );
+        ));
     }
 }

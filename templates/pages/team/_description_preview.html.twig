@@ -1,0 +1,9 @@
+{#- The description as the team page will show it (TeamController::descriptionPreview).
+    html: sanitized by TeamDescriptionRenderer, '' when there is none. -#}
+<div class="preview__body user-content team-about__description">
+    {%- if html -%}
+        {{ html|raw }}
+    {%- else -%}
+        <p class="empty">{{ 'team.message.preview_empty'|trans }}</p>
+    {%- endif -%}
+</div>

@@ -1,0 +1,42 @@
+// The Edit page's description preview (description_preview_controller.js):
+// a quiet box with the text as the team page will show it inside.
+.preview {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-5);
+    padding: var(--space-4);
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    &[hidden] {
+        display: none;
+    }
+
+    > * {
+        margin: 0;
+    }
+
+    .preview__body {
+        margin: 0;
+        padding: var(--space-4);
+        background: var(--card-bg, var(--color-surface));
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+    }
+
+    .empty {
+        margin: 0;
+        color: var(--color-on-surface-variant);
+    }
+}
+
+.preview__title {
+    font-size: var(--text-lg);
+    font-weight: var(--font-bold, 700);
+}
+
+.preview__note {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}

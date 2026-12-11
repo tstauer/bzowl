@@ -70,6 +70,7 @@ Final readonly service classes containing all business logic.
 - `MessageService.php` -- private message sending and retrieval
 - `ServerListService.php` -- BZFlag server list fetching
 - `StaticPagesService.php` -- CMS page management
+- `TeamDescriptionRenderer.php` -- a team description as its page shows it (Markdown, sanitized), for saving and the Edit preview
 - `TeamService.php` -- team creation, membership, invitations
 - `UserService.php` -- user profile and settings management
 

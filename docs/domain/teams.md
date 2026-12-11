@@ -288,6 +288,7 @@ Known gaps:
 | app_team_show                   | GET      | /teams/{id}/show                   | TEAM_VIEW (subject)            |
 | app_team_create                 | GET/POST | /teams/create                      | TEAM_CREATE (subject)          |
 | app_team_edit                   | GET/POST | /teams/{id}/edit                   | TEAM_CAPTAIN_EDIT (subject)    |
+| app_team_description_preview   | POST     | /teams/{id}/description-preview    | TEAM_CAPTAIN_EDIT (subject)    |
 | app_team_deactivate             | GET/POST | /teams/{id}/deactivate             | TEAM_CAPTAIN_DEACTIVATE (subject) |
 | app_team_delete                 | GET/POST | /teams/{id}/delete                 | TEAM_CAPTAIN_DELETE (subject)  |
 | app_team_join                   | GET/POST | /teams/{id}/join                   | TEAM_JOIN (subject)            |

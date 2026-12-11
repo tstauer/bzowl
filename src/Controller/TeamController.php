@@ -26,6 +26,7 @@ use App\Repository\UserRepository;
 use App\Service\ActivityScore;
 use App\Service\TeamFormService;
 use App\Service\TeamDeactivationService;
+use App\Service\TeamDescriptionRenderer;
 use App\Service\TeamService;
 use App\Service\AvatarManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -56,6 +57,9 @@ final class TeamController extends AbstractController
 
     /** How long the team page still says why an invitation ended. */
     private const int ENDED_INVITATION_DAYS = 30;
+
+    /** As the description field's maxlength (TeamEditType). */
+    private const int DESCRIPTION_MAX_LENGTH = 5000;
 
     /** How long a reload still says who was removed (the user, 2026-11-14). */
     private const int MEMBER_REMOVED_MINUTES = 15;
@@ -390,6 +394,26 @@ final class TeamController extends AbstractController
             // With the members: each says whether this viewer may remove them.
             'team' => $this->teamService->getViewData($teamEntity, true),
         ]);
+    }
+
+    /**
+     * The Edit page's preview of the description: the text rendered as saving
+     * renders it (TeamDescriptionRenderer), asked by description_preview_controller.js
+     * after a pause in typing. Nothing is saved.
+     */
+    #[Route('/teams/{id}/description-preview', name: 'app_team_description_preview', methods: ['POST'])]
+    #[IsGranted(PermissionEnum::TEAM_CAPTAIN_EDIT->value, subject: 'teamEntity')]
+    public function descriptionPreview(Request $request, TeamEntity $teamEntity, TeamDescriptionRenderer $renderer): Response
+    {
+        // No more than the field takes (TeamEditType), so nobody renders a book.
+        $text = mb_substr($request->request->getString('text'), 0, self::DESCRIPTION_MAX_LENGTH);
+
+        $response = $this->render('pages/team/_description_preview.html.twig', [
+            'html' => $renderer->render($text),
+        ]);
+        $response->setPrivate();
+
+        return $response;
     }
 
     #[Route('/teams/{id}/deactivate', name: 'app_team_deactivate')]

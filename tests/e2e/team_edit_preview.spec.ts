@@ -1,0 +1,67 @@
+import { test, expect, type Page } from '@playwright/test';
+import { loginAs } from './helpers/auth';
+
+// The Edit page's preview follows the typing (design/daylight README "Team
+// edit: the preview follows the typing"). Nothing here is saved: the tests
+// type and look, they never press Save.
+
+const openEdit = async (page: Page): Promise<void> => {
+    await loginAs(page, 'admin1');
+    await page.goto('/teams');
+    await page.getByRole('link', { name: 'Captain Team', exact: true }).first().click();
+    await page.waitForURL(/\/teams\/\d+\/show/);
+    await page.goto(page.url().replace(/\/show$/, '/edit'));
+};
+
+const preview = (page: Page) => page.locator('section.preview');
+const description = (page: Page) => page.getByRole('textbox', { name: /About the team/ });
+
+test('the preview shows the text as the team page will, and follows the typing', async ({ page }) => {
+    await openEdit(page);
+    await expect(preview(page)).toBeVisible();
+
+    await description(page).fill('**Summer cup** winners\n\n### Practice');
+    await expect(preview(page).locator('.preview__body strong')).toHaveText('Summer cup');
+    await expect(preview(page).locator('.preview__body h3')).toHaveText('Practice');
+
+    await description(page).fill('');
+    await expect(preview(page).locator('.preview__body')).toHaveText('Empty, so the team page shows no description.');
+});
+
+test('a failed preview says so and loads again on "Try again"', async ({ page }) => {
+    await openEdit(page);
+    await expect(preview(page).locator('.preview__body')).toBeVisible();
+
+    await page.route('**/description-preview', (route) => route.abort());
+    await description(page).fill('Wednesdays on Practice');
+    const failed = preview(page).locator('.failed-line');
+    await expect(failed).toBeVisible();
+    await expect(failed).toContainText('Could not load the preview.');
+    await expect(preview(page).locator('.preview__body')).toHaveCount(0);
+
+    await page.unroute('**/description-preview');
+    await failed.getByRole('button', { name: 'Try again: the preview' }).click();
+    await expect(failed).toBeHidden();
+    await expect(preview(page).locator('.preview__body')).toHaveText('Wednesdays on Practice');
+});
+
+test('a preview answered by a redirect (the session ran out) shows the failed line, not that page', async ({ page }) => {
+    await openEdit(page);
+    await expect(preview(page).locator('.preview__body')).toBeVisible();
+
+    await page.route('**/description-preview', (route) => route.fulfill({ status: 302, headers: { location: '/teams' } }));
+    await description(page).fill('After the session');
+    await expect(preview(page).locator('.failed-line')).toBeVisible();
+    await expect(preview(page).locator('.preview__body')).toHaveCount(0);
+});
+
+test('without JavaScript there is no preview box', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    try {
+        await openEdit(page);
+        await expect(preview(page)).toBeHidden();
+    } finally {
+        await context.close();
+    }
+});

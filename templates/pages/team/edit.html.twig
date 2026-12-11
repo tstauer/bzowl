@@ -66,9 +66,21 @@
             {{ form_row(form.avatar, {optional: true}) }}
             {{ form_row(form.removeAvatar) }}
         </fieldset>
-        <fieldset class="form-section">
+        {#- The preview follows the typing; without JavaScript it stays hidden
+            (description_preview_controller.js, TeamController::descriptionPreview). -#}
+        <fieldset class="form-section" data-controller="description-preview"
+                  data-description-preview-url-value="{{ path('app_team_description_preview', {id: team.id}) }}">
             <legend class="form-section__legend">{{ 'team.section.description'|trans }}</legend>
-            {{ form_row(form.rawDescription, {optional: true}) }}
+            {{ form_row(form.rawDescription, {optional: true, attr: form.rawDescription.vars.attr|merge({'data-description-preview-target': 'input', 'data-action': 'description-preview#schedule'})}) }}
+            {#- No live region: read aloud at every pause, it would cut into the typing. -#}
+            <section class="preview" aria-labelledby="preview-title" data-description-preview-target="box" hidden>
+                <h2 class="preview__title" id="preview-title">{{ 'team.title.preview'|trans }}</h2>
+                <p class="preview__note">{{ 'team.message.preview_note'|trans }}</p>
+                <div data-description-preview-target="body"></div>
+                <p class="failed-line" data-description-preview-target="failed" hidden>
+                    {{- 'team.state.preview_failed'|trans }} <button class="btn btn--secondary btn--small" type="button" aria-label="{{ 'home.action.retry'|trans ~ 'team.action.retry_preview'|trans }}" data-action="description-preview#refresh">{{ 'home.action.retry'|trans }}</button>
+                </p>
+            </section>
         </fieldset>
         {{ form_rest(form) }}
         <div class="form-actions">

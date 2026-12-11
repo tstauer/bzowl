@@ -514,5 +514,10 @@
     "common.legend.rank_bottom": "Rating below {next}",
     "team.title.members": "Members ({count})",
     "team.message.remove_member_note": "Removing a member asks you to confirm on the next page.",
-    "team.label.last_login_on": "{seen, select, yes {last login {date}} other {never logged in}}"
+    "team.label.last_login_on": "{seen, select, yes {last login {date}} other {never logged in}}",
+    "team.title.preview": "Preview",
+    "team.message.preview_note": "As the team page will show it, updated as you write. Nothing is saved until you press Save.",
+    "team.message.preview_empty": "Empty, so the team page shows no description.",
+    "team.state.preview_failed": "Could not load the preview.",
+    "team.action.retry_preview": ": the preview"
 }
