@@ -343,7 +343,7 @@
     "team.title.statistics": "Statistics",
     "team.title.pending_invitations": "Pending invitations",
     "team.title.roster": "Roster ({count})",
-    "team.title.recent_matches": "Recent matches ({count})",
+    "team.title.recent_matches": "{count, plural, =0 {Recent matches} other {Recent matches (#)}}",
     "team.title.rating": "Rating",
     "team.title.opponents": "Record against each opponent",
     "team.label.founded": "Founded",
@@ -362,7 +362,6 @@
     "team.label.entered": "Entered",
     "team.label.entered_by": "by {name}",
     "team.label.match_pages": "Pages of matches",
-    "team.message.no_matches": "No matches yet.",
     "team.action.show_ledger": "Every match with its rating change ({count})",
     "team.label.ledger_caption": "Every match of {team}, most recently played first",
     "team.help.opponents": "Official two-team matches, the same as in the statistics.",
@@ -536,7 +535,6 @@
     "player.match.lost": "Lost {score} for {team} against {opponent}",
     "player.match.place": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {count} for {team}, with {opponents}",
     "player.message.matches_lede": "Matches with {name} in the line-up.",
-    "player.message.no_matches": "No matches yet. A match shows up here as soon as its result is recorded.",
     "player.label.their_rating": "Their rating",
     "team.label.last_seen_ago": "{seen, select, yes {last seen {ago}} other {never seen}}",
     "player.title.invite": "Invite {name} to {team}?",
@@ -598,5 +596,6 @@
     "player.message.rating_lede": "A player’s rating moves only in rated matches with them in the line-up, against the other side’s average player rating. It starts at {start}, like a team’s.",
     "player.message.no_rated_match": "No rated match yet: {name} stands at the start rating of {start}.",
     "player.match.rating_after": "to {rating}",
-    "team.label.entered_line": "entered {date} by {name}"
+    "team.label.entered_line": "entered {date} by {name}",
+    "match.message.none_yet": "No matches yet. A match shows up here as soon as its result is recorded."
 }

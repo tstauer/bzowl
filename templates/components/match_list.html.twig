@@ -5,14 +5,14 @@
     data-controller="sortable-list" (components/match_sort.html.twig).
     Expects: rows (list of TeamMatchRowViewData), pagination, sort, route,
     routeParams, frame (the Turbo frame's id), changeLabel, pagerLabel,
-    optional emptyText.
+    emptyText.
 -#}
 {% import 'components/match_sort.html.twig' as match_sort %}
 {% import 'components/team_match.html.twig' as team_match %}
 <turbo-frame id="{{ frame }}" target="_top" data-turbo-action="advance"
              data-action="turbo:before-fetch-request->sortable-list#requested turbo:before-frame-render->sortable-list#rendering turbo:frame-load->sortable-list#loaded turbo:fetch-request-error->sortable-list#failed turbo:frame-missing->sortable-list#missing">
     {% if rows is empty %}
-        <p class="team-empty">{{ emptyText|default('team.message.no_matches'|trans) }}</p>
+        <p class="team-empty">{{ emptyText }}</p>
     {% else %}
         <div class="table-wrapper team-matches" data-controller="scroll-region">
             <table class="table team-matches__table" data-sortable-list-target="list" data-order="{{ sort.value }}">

@@ -139,6 +139,21 @@ final class TeamRatingPageTest extends WebTestCase
         return $team;
     }
 
+    /** design/daylight README "Team: recent matches before the first match". */
+    public function testBeforeTheFirstMatchTheListSaysWhenOneShowsUp(): void
+    {
+        $team = $this->persistTeam();
+        $this->logInAs('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+
+        self::assertSame('Recent matches', trim($crawler->filter('#team-matches-title')->text()), 'no count without a match');
+        self::assertSame(
+            'No matches yet. A match shows up here as soon as its result is recorded.',
+            trim($crawler->filter('#team-matches .team-empty')->text()),
+        );
+    }
+
     /**
      * An official match result with a stored rating, as the rating replay
      * leaves it: the team's latest rating is then this value.

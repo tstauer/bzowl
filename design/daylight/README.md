@@ -1229,6 +1229,7 @@ Owlbears, founded three days ago, seen by its captain.
 | Head | The new team's head and facts say "1200 · not ranked", as Daylight writes it for inactive teams, and "Last match: none yet". |
 | Still as built | The pending invitations and the record against each opponent stay empty as built until their states are decided. |
 | Fixed | In the facts, "1200 not ranked" (and "1260 rank 1 of 16" on every team page) sat 5 px apart: the rank picture, the rating's first item, gave the line its baseline. The number gives it now; the picture stays centred (the user, 2026-10-28). |
+| For the app | Statistics since 2026-12-11 (`components/team_record.html.twig`, the home page too). Not yet: the head's "not ranked" and the Rating sentence. They contradict "Teams: Active and Inactive tabs", where a new team stays in the ranking at the start rating until "Not ranked yet" is decided; the app follows that one (`docs/domain/teams.md`, "Active and inactive"). Check: `TeamStatisticsPageTest`. |
 | Agreed | By the user on 2026-10-28. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_teams.mjs` |
 
@@ -1244,6 +1245,7 @@ fourth state of the [`daylight-data-2`](../proposals/daylight-data-2/README.md) 
 | Round 1 | As built 1.8, the proposal's sentence 4.9; all nine picked the sentence. The line on numbering and late entries above a table with only (sortable) column heads looked like a page that failed to load. Three asked who enters a match; "a referee enters it" would be wrong, as matches also come from game server reports, so "its result is recorded" covers both. |
 | Round 2 | The user asked whether to leave the section out until the first match: the sentence 4.4, left out 3.0; all nine kept it. Every team page keeps the same parts; the screen reader user finds pages by their headings, and a missing one sounds like a skip or a broken page (the user, 2026-10-28). |
 | Noticed | Eight of nine saw, unasked, that on phones the captain's roster cuts "Remove from team" off at the right edge (`team-captain` too). |
+| For the app | In the app since 2026-12-11, on the team and the player page: no count, and the sentence. A deactivated team without a match says "No matches yet." alone, as none can show up there. Checks: `TeamRatingPageTest`, `TeamDeactivatedPageTest`, `UserShowPageTest`. |
 | Agreed | By the user on 2026-10-28. |
 | Checks | `design/_tools/test_pages.py` |
 

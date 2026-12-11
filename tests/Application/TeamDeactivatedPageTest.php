@@ -131,6 +131,10 @@ final class TeamDeactivatedPageTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $this->deactivatedTeam(matches: 0)->id));
 
+        // A match can no longer show up here, so nothing is promised.
+        self::assertSame('Recent matches', trim($crawler->filter('#team-matches-title')->text()));
+        self::assertSame('No matches yet.', trim($crawler->filter('#team-matches .team-empty')->text()));
+
         self::assertSame('It is not ranked and has no members. An admin can reactivate it with a new captain.', $this->squash($crawler->filter('.team-page > .alert--info .alert__body > p:not(.alert__title)')->text()));
     }
 
