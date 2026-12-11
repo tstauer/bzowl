@@ -270,6 +270,12 @@ fieldset.form-group {
     list-style: disc;
 }
 
+// The form after the list keeps the room the list's own lines have between them
+// and its heading, so a field's label does not read as the last line.
+.confirm__list + form {
+    margin-block-start: var(--space-6);
+}
+
 // Why the page does what it does, below the list (team-deactivate).
 .confirm__why {
     max-width: 65ch;

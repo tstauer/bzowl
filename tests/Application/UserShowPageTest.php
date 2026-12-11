@@ -225,6 +225,12 @@ final class UserShowPageTest extends WebTestCase
         self::assertSame(sprintf('Until %s answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.', $name), $lines[3]);
 
         $form = $crawler->filter(sprintf('main form[method="post"][action="/users/%d/invite"]', $player->id));
+        // An optional note, sent in the same private message.
+        $note = $form->filter('textarea[name="note"]');
+        self::assertSame('500', $note->attr('maxlength'));
+        self::assertSame('', $note->text());
+        self::assertSame(sprintf('Note to %s optional', $name), preg_replace('/\s+/', ' ', trim($form->filter(sprintf('label[for="%s"]', $note->attr('id')))->text())));
+        self::assertSame('Sent with the invitation, for example when your team plays. Up to 500 characters.', trim($form->filter('#' . $note->attr('aria-describedby'))->text()));
         self::assertSame('Send invitation', trim($form->filter('button[type="submit"] .btn__label')->text()));
         self::assertSame(sprintf('/users/%d/show', $player->id), $crawler->filter('main .form-actions a.btn--quiet')->attr('href'));
     }

@@ -250,6 +250,9 @@ final class UserController extends AbstractController
      * accept only after leaving it (docs/domain/teams.md). Not one's own
      * teammates, not oneself, and not twice while an invitation is open.
      */
+    /** The longest note an invitation carries (design/daylight page player-invite). */
+    public const int INVITATION_NOTE_MAX = 500;
+
     private function canInvite(UserEntity $invitedUser, TeamInvitationRepository $invitationRepository): bool
     {
         $currentUser = $this->getUser();
@@ -285,6 +288,7 @@ final class UserController extends AbstractController
             'team' => $currentUser->team,
             'expiresAt' => $clock->now()->modify(sprintf('+%d days', TeamInvitationEntity::VALID_DAYS)),
             'validDays' => TeamInvitationEntity::VALID_DAYS,
+            'noteMax' => self::INVITATION_NOTE_MAX,
         ]);
     }
 
@@ -294,6 +298,7 @@ final class UserController extends AbstractController
     #[IsCsrfTokenValid('submit')]
     public function invite(
         UserEntity $invitedUser,
+        Request $request,
         MessageBusInterface $messageBus,
         #[CurrentUser] UserEntity $currentUser,
         UriSigner $uriSigner,
@@ -310,6 +315,8 @@ final class UserController extends AbstractController
             teamId: $currentUser->team->id,
             invitedUserId: $invitedUser->id,
             inviterId: $currentUser->id,
+            // As the field allows (inviteAsk()); a longer post is cut, not refused.
+            note: mb_substr(trim($request->request->getString('note')), 0, self::INVITATION_NOTE_MAX),
         ));
 
         // The player's page follows it in a frame (invitationNotice()). The

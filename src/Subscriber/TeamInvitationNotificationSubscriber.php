@@ -32,7 +32,7 @@ final readonly class TeamInvitationNotificationSubscriber
     #[AsEventListener]
     public function onInvitationCreated(TeamInvitationCreatedEvent $event): void
     {
-        $this->sendInvitationMessage($event->invitation);
+        $this->sendInvitationMessage($event->invitation, $event->note);
         $this->sendInvitationEmail($event->invitation);
     }
 
@@ -96,15 +96,17 @@ final readonly class TeamInvitationNotificationSubscriber
      * The player answers on the team page, so the message leads there. The
      * inviter sends it, so the player can ask them about the team.
      */
-    private function sendInvitationMessage(TeamInvitationEntity $invitation): void
+    private function sendInvitationMessage(TeamInvitationEntity $invitation, string $note): void
     {
         $what = sprintf('%s invited you to %s', $invitation->inviter->username, $invitation->team->name);
         $message = new MessageEntity();
         $message->subject = $what;
+        // The note as typed, between the facts and the way to answer: messages are plain text.
         $message->content = sprintf(
-            "%s. The invitation expires on %s.\n\nTo accept or decline, open the team page:\n%s",
+            "%s. The invitation expires on %s.\n\n%sTo accept or decline, open the team page:\n%s",
             $what,
             $this->expiry($invitation),
+            $note === '' ? '' : $note . "\n\n",
             $this->invitationUrl($invitation),
         );
         $message->addressedUsers->add($invitation->invitedUser);

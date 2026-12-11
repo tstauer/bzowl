@@ -94,7 +94,7 @@ final readonly class InviteUserToTeamMessageHandler
         }
 
         if ($outcome !== null) {
-            $this->eventDispatcher->dispatch(new TeamInvitationCreatedEvent($outcome));
+            $this->eventDispatcher->dispatch(new TeamInvitationCreatedEvent($outcome, $message->note));
         }
     }
 

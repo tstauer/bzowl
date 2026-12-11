@@ -79,11 +79,11 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects($this->once())
             ->method('dispatch')
-            ->with($this->isInstanceOf(TeamInvitationCreatedEvent::class));
+            ->with($this->callback(static fn (object $event): bool => $event instanceof TeamInvitationCreatedEvent && $event->note === 'Thursdays, 20:00'));
 
         $handler = $this->createHandler($entityManager, $invitationRepository, $eventDispatcher);
         $handler(
-            new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id)
+            new InviteUserToTeamMessage(teamId: $team->id, invitedUserId: $invitedUser->id, inviterId: $owner->id, note: 'Thursdays, 20:00')
         );
     }
 

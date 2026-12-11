@@ -561,5 +561,7 @@
     "player.message.invite_effect.join": "If {name} accepts, they join {team} right away.",
     "player.message.invite_effect.join_after_leaving": "{name} is on {other} and can accept only after leaving it; once they accept, they join {team} right away.",
     "player.message.invite_effect.expires": "The invitation expires after {days} days, on {date}.",
-    "player.message.invite_effect.pending": "Until {name} answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it."
+    "player.message.invite_effect.pending": "Until {name} answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.",
+    "player.label.invite_note": "Note to {name}",
+    "player.help.invite_note": "Sent with the invitation, for example when your team plays. Up to {max} characters."
 }

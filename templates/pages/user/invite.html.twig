@@ -41,6 +41,12 @@
 
             <form method="post" action="{{ path('app_user_invite', {id: player.id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                {#- Plain text, as every message: what you type is what they get, so no preview. -#}
+                <div class="form-group">
+                    <label class="form-label" for="invite-note">{{ 'player.label.invite_note'|trans({name: player.username}) }} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span></label>
+                    <textarea class="form-textarea" id="invite-note" name="note" rows="3" maxlength="{{ noteMax }}" aria-describedby="invite-note-help"></textarea>
+                    <span class="form-help" id="invite-note-help">{{ 'player.help.invite_note'|trans({max: noteMax}) }}</span>
+                </div>
                 <div class="form-actions">
                     {{ include('components/submit_button.html.twig', {label: 'player.action.send_invitation'|trans, busy: 'common.busy.inviting'|trans}, with_context = false) }}
                     <a href="{{ path('app_user_show', {id: player.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>

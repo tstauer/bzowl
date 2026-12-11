@@ -107,6 +107,26 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
      * The player answers on the team page, so the message leads there. The
      * captain sends it, so the player can ask them about the team.
      */
+    /**
+     * The inviter's note goes in the same message, as typed (design/daylight
+     * README "Invitations: a note, ended invitations, a notice after sending").
+     */
+    public function testTheNoteGoesInTheSameMessage(): void
+    {
+        $invitation = $this->makeInvitation('Europe/Berlin');
+        [$messageService, $persisted] = $this->recordingMessageService();
+
+        $subscriber = new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls());
+        $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($invitation, "We play Thursdays at 20:00.\nJoin us!"));
+
+        $this->assertSame(
+            "captain invited you to Test Team. The invitation expires on Sun, 27 Sep 2026, 01:30 UTC+2.\n\n"
+            . "We play Thursdays at 20:00.\nJoin us!\n\n"
+            . "To accept or decline, open the team page:\nhttps://league.test/teams/7/show#invitation",
+            $persisted()->content,
+        );
+    }
+
     public function testAnInvitationSendsAPrivateMessageLinkingToTheInvitation(): void
     {
         $invitation = $this->makeInvitation('Europe/Berlin');
