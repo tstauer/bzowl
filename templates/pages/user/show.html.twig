@@ -61,7 +61,8 @@
                     {% if user.teamId %}
                         <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
                     {% else %}
-                        {{ user.teamName|default('(teamless)') }}
+                        {#- As in the player list: no team may carry this name. -#}
+                        <span class="no-value">{{ 'player.label.no_team'|trans }}</span>
                     {% endif %}
                 </dd>
 
@@ -76,10 +77,9 @@
                     <dd>{{ user.country|country_name }}</dd>
                 {% endif %}
 
-                {% if user.timezone %}
-                    <dt>{{ 'common.label.timezone'|trans }}</dt>
-                    <dd>{{ user.timezone }}</dd>
-                {% endif %}
+                {#- Always shown: "not set" tells whoever plans a match to ask. -#}
+                <dt>{{ 'player.label.time_zone'|trans }}</dt>
+                <dd>{% if user.timezone %}{{ user.timezone }}{% else %}<span class="no-value">{{ 'player.label.not_set'|trans }}</span>{% endif %}</dd>
 
                 {% if user.description %}
                     <dt>{{ 'common.label.description'|trans }}</dt>

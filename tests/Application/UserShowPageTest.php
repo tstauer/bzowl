@@ -46,6 +46,45 @@ final class UserShowPageTest extends WebTestCase
         self::assertSelectorTextContains('.dl-grid', 'Matches played');
     }
 
+    /**
+     * A player who filled in nothing yet (design/daylight README "Player:
+     * nothing filled in yet", page player-new): "no team" in grey as in the
+     * list, and the time zone row says "not set", so whoever plans a match
+     * knows to ask.
+     */
+    public function testAPlayerWithNothingFilledInShowsNoTeamAndNoTimeZone(): void
+    {
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player1']);
+        self::assertNull($player->team, 'Fixture: player1 has no team.');
+        $player->timezone = null;
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        self::assertResponseIsSuccessful();
+        $rows = [];
+        $crawler->filter('.dl-grid dt')->each(function ($dt) use (&$rows): void {
+            $rows[trim($dt->text())] = $dt->nextAll()->first();
+        });
+        self::assertSame('no team', trim($rows['Team']->filter('span.no-value')->text()));
+        self::assertCount(0, $rows['Team']->filter('a'));
+        self::assertArrayHasKey('Time zone', $rows);
+        self::assertSame('not set', trim($rows['Time zone']->filter('span.no-value')->text()));
+        self::assertStringNotContainsString('(teamless)', $crawler->filter('main')->text());
+    }
+
+    public function testATimeZoneShowsByItsName(): void
+    {
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player1']);
+        $player->timezone = 'Europe/Paris';
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        $dt = $crawler->filter('.dl-grid dt')->reduce(static fn ($dt): bool => trim($dt->text()) === 'Time zone');
+        self::assertSame('Europe/Paris', trim($dt->nextAll()->first()->text()));
+    }
+
     public function testACaptainSeesInviteOnThePageOfAPlayerOnAnotherTeam(): void
     {
         // Anyone may be invited; accepting needs no team (docs/domain/teams.md).

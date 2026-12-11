@@ -1343,7 +1343,7 @@ by another player).
 | Players | The website's way ("(teamless)", rows without a value left out) 3.2, the proposal's way 3.8. Team: all nine for "no team" (same as the player list; "(teamless)" read like a placeholder). Time zone: eight for showing it, five of them with "not set" alone, as it tells whoever plans a match to ask; one for leaving it out. Rating box: all nine against the proposal's "the line begins with the second rated match" (which line, before any chart?). |
 | Generator | `page_player` builds any player now (`player=`); before it needed a team. The rating line's own empty sentence says "the team stands at …", so a player without a rated match has the sentence above instead. |
 | Later, each on its own | Seven want "Last seen" instead of "Last login" (it shows the last visit), five "Time zone" instead of "Timezone", two the "Joined" month on the page, one admin "1200 (start rating)". The captain looks for "Invite to team" here; Daylight's player page has no such button yet. |
-| For the app | The website writes "(teamless)" and leaves the time zone row out when it is not set. |
+| For the app | The website writes "(teamless)" and leaves the time zone row out when it is not set. Done in part on 2026-12-11: Team "no team" in grey (not a link), the row "Time zone" always, "not set" in grey (`templates/pages/user/show.html.twig`). Not yet, as the app's player page has none of them: the Rating row, Statistics, Recent matches, and the Rating box with its empty sentence; they come with "Player page: many matches, pages of 10" and the player's rating. Check: `UserShowPageTest`. |
 | Agreed | By the user on 2026-10-28. |
 
 ## Messages: nothing unread (2026-10-29)
