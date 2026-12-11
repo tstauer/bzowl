@@ -105,3 +105,53 @@ for (const [name, open] of [['home page', openHome], ['team page', openTeam]] as
         });
     }
 }
+
+// A tooltip per rated match (README "Rating line: a tooltip per match"): the
+// mouse shows the nearest step, a tap shows it, Escape or a touch outside
+// closes it, and it stays inside its figure on a phone.
+const visibleSvg = (page: Page) => page.locator('figure.rline svg.rline__svg:visible');
+const tip = (page: Page) => page.locator('figure.rline .rline-tip');
+
+test.describe('the tooltip per match', () => {
+    test('follows the mouse and closes on Escape', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await loginAs(page, 'viewer1');
+        await openTeam(page);
+        const svg = visibleSvg(page);
+        await svg.scrollIntoViewIfNeeded();
+        const box = (await svg.boundingBox())!;
+
+        await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+        await expect(tip(page)).toBeVisible();
+        await expect(tip(page)).toHaveText(/^#\d+ · .+ · [+−±]\d+, now \d+$/);
+        await expect(svg.locator('.rline__focus')).toHaveCount(1);
+
+        await page.keyboard.press('Escape');
+        await expect(tip(page)).toBeHidden();
+        await expect(svg.locator('.rline__focus')).toHaveCount(0);
+    });
+
+    test.describe('on a phone', () => {
+        test.use({ viewport: { width: 320, height: 800 }, hasTouch: true });
+
+        test('opens on a tap, stays inside its figure, and closes on a touch outside', async ({ page }) => {
+            await loginAs(page, 'viewer1');
+            await openTeam(page);
+            const svg = visibleSvg(page);
+            await svg.scrollIntoViewIfNeeded();
+            const box = (await svg.boundingBox())!;
+
+            for (const at of [0.2, 0.75]) {
+                await page.touchscreen.tap(box.x + box.width * at, box.y + box.height / 2);
+                await expect(tip(page)).toBeVisible();
+                const figure = (await page.locator('figure.rline').boundingBox())!;
+                const shown = (await tip(page).boundingBox())!;
+                expect(shown.x).toBeGreaterThanOrEqual(figure.x - 0.5);
+                expect(shown.x + shown.width).toBeLessThanOrEqual(figure.x + figure.width + 0.5);
+            }
+
+            await page.touchscreen.tap(5, 5);
+            await expect(tip(page)).toBeHidden();
+        });
+    });
+});

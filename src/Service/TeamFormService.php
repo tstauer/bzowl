@@ -115,6 +115,7 @@ final readonly class TeamFormService
         $won = $drawn = $lost = 0;
         $notCounted = [];
         $steps = [];
+        $stepResults = [];
         foreach ($history as $result) {
             $match = $result->match;
             $teamCount = $match->results->count();
@@ -136,6 +137,7 @@ final readonly class TeamFormService
 
             if ($match->type->isRated() && $result->newRating !== null) {
                 $steps[] = ['date' => $match->timestamp, 'rating' => $result->newRating];
+                $stepResults[] = $result;
             }
         }
 
@@ -169,6 +171,8 @@ final readonly class TeamFormService
                 array_reverse(array_slice($history, -$lastMatches)),
             ),
             totalMatches: count($history),
+            // The line's tooltips: one per step, so the same rated matches in the same order.
+            lineMatches: $hasLine ? array_map(fn (MatchResultEntity $result): TeamMatchRowViewData => $this->toRow($result), $stepResults) : [],
         );
     }
 

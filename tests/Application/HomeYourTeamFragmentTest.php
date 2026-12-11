@@ -85,6 +85,21 @@ final class HomeYourTeamFragmentTest extends WebTestCase
         self::assertMatchesRegularExpression('/^\d+ now$/', trim($frame->filter('.rline__plot--s640 .rline__label:not(.rline__label--start):not(.rline__label--down)')->text()));
         self::assertCount(1, $frame->filter('.rline__note'), 'With a line, the note says how to read it.');
 
+        // A tooltip per rated match, in played order: one plain text each, the
+        // same for every viewer (README "Rating line: a tooltip per match").
+        $figure = $frame->filter('figure.rline');
+        self::assertSame('rating-line-tips', $figure->attr('data-controller'));
+        $tips = json_decode((string) $figure->attr('data-tips'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(4, $tips, 'one per rated match');
+        foreach ($tips as $tip) {
+            self::assertMatchesRegularExpression('/^#\d+ · (Won|Lost|Drawn) \d+:\d+ (against|with) [^<>]+ · [+−±]\d+, now \d+$/u', $tip);
+        }
+        self::assertCount(1, array_filter($tips, static fn (string $tip): bool => str_contains($tip, 'Won 4:2 against Late Team')));
+        // Played order: the last step ends at the rating the sentence calls "now".
+        self::assertMatchesRegularExpression('/ to (\d+) now /', $frame->filter('.rline__summary')->text());
+        preg_match('/ to (\d+) now /', $frame->filter('.rline__summary')->text(), $now);
+        self::assertStringEndsWith('now ' . $now[1], $tips[3]);
+
         self::assertCount(3, $frame->filter('.ledger tbody tr'));
         self::assertSame('/teams/' . $team->id . '/show', $frame->filter('.your-team__more a')->attr('href'));
     }

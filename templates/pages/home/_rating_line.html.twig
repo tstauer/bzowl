@@ -49,7 +49,22 @@
 {% import _self as ui %}
 {# Ratings go into the messages as strings: ICU would print 1200 as "1,200". #}
 {% set diff = ui.signed(yourTeam.rating - yourTeam.startRating) %}
-<figure class="rline">
+{#- One plain text per rated match, in played order, for the tooltips
+    (rating_line_tips_controller.js): "#20 · Won 5:3 against X · +14, now 1260".
+    No dates: written here they would show in UTC. -#}
+{% set tips = [] %}
+{% for row in yourTeam.lineMatches %}
+    {% set others = row.opponents|map(o => o.name)|join(', ', ' ' ~ 'home.your_team.and'|trans ~ ' ') %}
+    {#- The words of components/team_match.html.twig's outcome macro, as plain text. -#}
+    {% set result = row.outcome == 'single' ? 'match.label.only_one_result'|trans
+        : (row.outcome == 'place'
+            ? 'home.your_team.place'|trans({place: row.place, count: row.teamCount, opponents: others})
+            : ('home.your_team.' ~ row.outcome)|trans({score: row.ownScore ~ ':' ~ row.otherScore, opponent: others})) %}
+    {#- The step of the line itself: from the step before (the start for the first) to this one. -#}
+    {% set before = loop.first ? yourTeam.startRating : yourTeam.lineMatches[loop.index0 - 1].ratingAfter %}
+    {% set tips = tips|merge(['rating_line.tip'|trans({id: row.matchId ~ '', result: result, change: ui.signed(row.ratingAfter - before)|trim, after: row.ratingAfter ~ ''})]) %}
+{% endfor %}
+<figure class="rline"{% if tips %} data-controller="rating-line-tips" data-tips="{{ tips|json_encode }}"{% endif %}>
     <figcaption class="rline__head">
         <span class="rline__title">{{ 'rating_line.title'|trans }}</span>
         {#- The span of the matches instead of dates under the line: time_tag shows them in the viewer's zone. -#}

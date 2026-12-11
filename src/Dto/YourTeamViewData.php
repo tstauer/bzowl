@@ -14,6 +14,7 @@ final readonly class YourTeamViewData
     /**
      * @param list<RatingLineViewData> $ratingLines the line in every size, smallest first (RatingLineBuilder::SIZES); empty with fewer than two rated matches
      * @param list<TeamMatchRowViewData> $lastMatches newest played first, at most TeamFormService::LAST_MATCHES
+     * @param list<TeamMatchRowViewData> $lineMatches the rated matches in played order, one per step of the line (its tooltips); empty without a line
      */
     public function __construct(
         public int $teamId,
@@ -28,6 +29,7 @@ final readonly class YourTeamViewData
         public array $ratingLines,
         public array $lastMatches,
         public int $totalMatches,
+        public array $lineMatches = [],
     ) {
     }
 }

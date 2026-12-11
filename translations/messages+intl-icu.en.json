@@ -517,5 +517,6 @@
     "team.message.preview_note": "As the team page will show it, updated as you write. Nothing is saved until you press Save.",
     "team.message.preview_empty": "Empty, so the team page shows no description.",
     "team.state.preview_failed": "Could not load the preview.",
-    "team.action.retry_preview": ": the preview"
+    "team.action.retry_preview": ": the preview",
+    "rating_line.tip": "#{id} · {result} · {change}, now {after}"
 }
