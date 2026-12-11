@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use Dom\HTMLDocument;
 use Parsedown;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
@@ -32,5 +33,27 @@ final readonly class TeamDescriptionRenderer
         }
 
         return $this->appTeamDescriptionSanitizer->sanitize($this->parsedown->text($markdown));
+    }
+
+    /**
+     * The pictures render() drops, for the preview to name: the alt text, and
+     * the website it is from ('' for this one).
+     *
+     * @return list<array{name: string, host: string}>
+     */
+    public function droppedPictures(?string $markdown): array
+    {
+        if ($markdown === null || trim($markdown) === '') {
+            return [];
+        }
+
+        $pictures = [];
+        $document = HTMLDocument::createFromString('<!doctype html>' . $this->parsedown->text($markdown), LIBXML_NOERROR, 'UTF-8');
+        foreach ($document->querySelectorAll('img') as $picture) {
+            $host = parse_url((string) $picture->getAttribute('src'), PHP_URL_HOST);
+            $pictures[] = ['name' => trim((string) $picture->getAttribute('alt')), 'host' => is_string($host) ? $host : ''];
+        }
+
+        return $pictures;
     }
 }

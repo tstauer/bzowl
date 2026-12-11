@@ -414,6 +414,7 @@ final class TeamController extends AbstractController
 
         $response = $this->render('pages/team/_description_preview.html.twig', [
             'html' => $renderer->render($text),
+            'droppedPictures' => $renderer->droppedPictures($text),
         ]);
         $response->setPrivate();
 

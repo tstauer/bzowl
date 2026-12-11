@@ -607,5 +607,11 @@
     "team.action.ledger_show": "Show",
     "team.action.retry_ledger_what": ": the matches",
     "team.state.ledger_failed": "Could not load the matches.",
-    "team.state.ledger_shown": "Matches {from} to {to} of {total}"
+    "team.state.ledger_shown": "Matches {from} to {to} of {total}",
+    "team.label.pictures_not_shown": "{count, plural, one {Picture not shown:} other {Pictures not shown:}}",
+    "team.label.dropped_picture.name_host": "“{name}” from {host}",
+    "team.label.dropped_picture.name": "“{name}”",
+    "team.label.dropped_picture.host": "one from {host}",
+    "team.label.dropped_picture.unnamed": "one without a name",
+    "team.help.pictures_removed": "Pictures are removed when you save; upload the team picture above instead."
 }

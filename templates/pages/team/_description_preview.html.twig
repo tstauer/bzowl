@@ -1,9 +1,21 @@
 {#- The description as the team page will show it (TeamController::descriptionPreview).
-    html: sanitized by TeamDescriptionRenderer, '' when there is none. -#}
+    html: sanitized by TeamDescriptionRenderer, '' when there is none.
+    droppedPictures: the pictures it dropped, named instead of shown. -#}
 <div class="preview__body user-content team-about__description">
     {%- if html -%}
         {{ html|raw }}
     {%- else -%}
         <p class="empty">{{ 'team.message.preview_empty'|trans }}</p>
+    {%- endif -%}
+    {%- if droppedPictures -%}
+        {%- set names = [] -%}
+        {%- for picture in droppedPictures -%}
+            {%- set key = picture.name ? (picture.host ? 'name_host' : 'name') : (picture.host ? 'host' : 'unnamed') -%}
+            {%- set names = names|merge([('team.label.dropped_picture.' ~ key)|trans({name: picture.name, host: picture.host})]) -%}
+        {%- endfor -%}
+        <p class="preview-blocked">
+            {{- ux_icon('lucide:triangle-alert', {class: 'preview-blocked__icon', 'aria-hidden': 'true'}) -}}
+            <span><strong>{{ 'team.label.pictures_not_shown'|trans({count: names|length}) }}</strong> {{ names|join(', ') }}. {{ 'team.help.pictures_removed'|trans }}</span>
+        </p>
     {%- endif -%}
 </div>

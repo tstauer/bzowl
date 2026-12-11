@@ -28,6 +28,20 @@ test('the preview shows the text as the team page will, and follows the typing',
     await expect(preview(page).locator('.preview__body')).toHaveText('Empty, so the team page shows no description.');
 });
 
+test('a picture is named instead of shown, and the note fits at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openEdit(page);
+    await description(page).fill('Hello ![Our crest](https://i.imgur.example/a-long-name-without-a-break-in-it.png)');
+
+    const note = preview(page).locator('.preview-blocked');
+    await expect(note).toHaveText(/^Picture not shown: “Our crest” from i\.imgur\.example\. Pictures are removed when you save;/);
+    await expect(preview(page).locator('img')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+    await description(page).fill('Hello');
+    await expect(note).toHaveCount(0);
+});
+
 test('a failed preview says so and loads again on "Try again"', async ({ page }) => {
     await openEdit(page);
     await expect(preview(page).locator('.preview__body')).toBeVisible();

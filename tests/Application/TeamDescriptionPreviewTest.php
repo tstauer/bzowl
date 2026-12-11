@@ -78,6 +78,38 @@ final class TeamDescriptionPreviewTest extends WebTestCase
         self::assertSame('Empty, so the team page shows no description.', trim($crawler->filter('div.preview__body p.empty')->text()));
     }
 
+    /** design/daylight README "A picture from another website in a description". */
+    public function testAPictureIsNamedInsteadOfShown(): void
+    {
+        $team = $this->teamOf('teamleader1');
+        $this->client->request('GET', '/login/test/teamleader1');
+        $note = function (string $text) use ($team): string {
+            $crawler = $this->client->request('POST', sprintf('/teams/%d/description-preview', $team->id), ['text' => $text]);
+            self::assertCount(0, $crawler->filter('img'));
+
+            return trim($crawler->filter('.preview__body .preview-blocked')->text());
+        };
+
+        self::assertSame(
+            'Picture not shown: “Our <b>crest” from i.imgur.example. Pictures are removed when you save; upload the team picture above instead.',
+            $note('Hello ![Our <b>crest](https://i.imgur.example/crest.png)'),
+        );
+        self::assertSame(
+            'Pictures not shown: “Ours”, one from other.example. Pictures are removed when you save; upload the team picture above instead.',
+            $note("![Ours](/c.png)\n\n![](https://other.example/b.png)"),
+        );
+    }
+
+    public function testWithoutAPictureThereIsNoNote(): void
+    {
+        $team = $this->teamOf('teamleader1');
+        $this->client->request('GET', '/login/test/teamleader1');
+
+        $crawler = $this->client->request('POST', sprintf('/teams/%d/description-preview', $team->id), ['text' => 'Hello']);
+
+        self::assertCount(0, $crawler->filter('.preview-blocked'));
+    }
+
     public function testOnlyWhoMayEditGetsAPreview(): void
     {
         $team = $this->teamOf('teamleader1');
