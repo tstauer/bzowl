@@ -15,6 +15,8 @@
     loadingText  optional words of the loading line (live_part_loading)
     retryWhat  the end of the button's name for screen readers, ": your team",
                so two "Try again" on one page differ
+    underFailed  optional markup under the line of a failed load, where there is a
+               connection: a link that still leads somewhere
     box        optional class of the box the loaded part draws, "your-team"
 #}
 {# The name starts with the visible "Try again" (WCAG 2.5.3); a hidden span
@@ -23,7 +25,7 @@
 {% set button %}<button class="btn btn--secondary btn--small" type="button" aria-label="{{ retry ~ retryWhat }}" data-action="live-frame#retry">{{ retry }}</button>{% endset %}
 {% set line %}<p class="failed-line">{{ failed }} {{ button }}</p>{% endset %}
 <template data-live-frame-target="error">
-    {%- if box ?? null %}<div class="{{ box }}">{{ line }}</div>{% else %}{{ line }}{% endif -%}
+    {%- if box ?? null %}<div class="{{ box }}">{{ line }}</div>{% else %}{{ line }}{% endif %}{{ underFailed ?? '' -}}
 </template>
 {% if offline ?? null %}
     <template data-live-frame-target="offline">

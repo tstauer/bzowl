@@ -39,7 +39,14 @@
             <turbo-frame id="online-now" src="{{ path('app_user_online') }}" target="_top" data-live-frame-target="frame">
                 {{ include('components/live_part_loading.html.twig', {text: 'player.state.online_loading'|trans}) }}
             </turbo-frame>
+            {#- For who sees the servers in the loaded list, as in the menu. -#}
+            {% set tracker %}
+                {%- if is_granted(enum('App\\Enum\\PermissionEnum').SERVER_VIEW.value) -%}
+                    <p class="online-players__note"><a href="{{ path('app_server_list') }}">{{ 'server.title.tracker'|trans }}</a></p>
+                {%- endif -%}
+            {% endset %}
             {{ include('components/live_part_states.html.twig', {
+                underFailed: tracker,
                 failed: 'player.state.online_failed'|trans,
                 offline: 'player.state.online_offline'|trans,
                 loadingText: 'player.state.online_loading'|trans,

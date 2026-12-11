@@ -228,6 +228,16 @@ test.describe('Online now on the player list', () => {
     await expect(section(page).locator('.online-players__list, .online-players__empty')).toBeVisible();
   });
 
+  test('a member finds the server tracker under the failed line', async ({ page }) => {
+    await answer(page, '**/users/online', ['server']);
+    await loginAs(page, 'player2');
+    await page.goto('/users');
+
+    await expect(section(page).locator('turbo-frame .failed-line')).toBeVisible();
+    await section(page).getByRole('link', { name: 'Server Tracker' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Server/);
+  });
+
   test('a failed retry says which part still failed', async ({ page }) => {
     await answer(page, '**/users/online', ['server', 'server']);
     await page.goto('/users');

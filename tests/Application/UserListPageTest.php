@@ -217,6 +217,20 @@ final class UserListPageTest extends WebTestCase
         }
     }
 
+    /** design/daylight README "Online now: when it could not load": the link of the loaded box, for who sees the servers there. */
+    public function testTheFailedLineLeadsToTheServerTracker(): void
+    {
+        $client = static::createClient();
+
+        $visitor = $client->request('GET', '/users');
+        self::assertStringNotContainsString('Server Tracker', $visitor->filter('template[data-live-frame-target="error"]')->html());
+
+        $client->request('GET', '/login/test/player2');
+        $member = $client->request('GET', '/users');
+        self::assertStringContainsString('<a href="/servers">Server Tracker</a>', $member->filter('template[data-live-frame-target="error"]')->html());
+        self::assertStringNotContainsString('Server Tracker', $member->filter('template[data-live-frame-target="offline"]')->html(), 'it leads nowhere without a connection');
+    }
+
     public function testTheOnlineFragmentListsRecentPlayers(): void
     {
         $client = static::createClient();

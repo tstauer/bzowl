@@ -171,6 +171,11 @@
     border-block-start: 1px solid var(--color-border);
 }
 
+// Under a failed load the line keeps off the "Try again" button.
+.failed-line + .online-players__note {
+    margin-block-start: var(--space-3);
+}
+
 // A busy evening (design/daylight README "Online now: a busy evening"): a
 // closed group's whole first line is its button; the arrow turns down while
 // the group is open, so the state shows in shape, not colour. The address
