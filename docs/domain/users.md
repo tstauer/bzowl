@@ -107,7 +107,9 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   after the page from `/users/online` (`UserController::online()`,
   `templates/pages/user/_online.html.twig`; nothing in it names the viewer) with
   `assets/controllers/live_frame_controller.js`, which shows the failed line and, without
-  a connection, its reason. The list itself is `templates/components/online_players.html.twig`.
+  a connection, its reason. When the connection is lost after the list loaded, the list
+  stays and a line on top counts how old it is. The list does not refresh by itself yet.
+  The list itself is `templates/components/online_players.html.twig`.
   The legacy CMS add-on `onlineUserSystem` redirects to the player list.
 - Players on game servers (`src/Service/OnlineNowService.php`): each player once, the
   tracked servers first with who plays there, then "Only on this website". A callsign is

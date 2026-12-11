@@ -23,6 +23,15 @@
                 <span class="online-players__dot" aria-hidden="true"></span>
                 {{ 'player.title.online'|trans }}
             </h2>
+            {#- The connection was lost after the list loaded: the list stays, and
+                this line says how old it is (design/daylight README "Online now:
+                when the connection is lost"). -#}
+            {% set retry = 'home.action.retry'|trans %}
+            <p class="failed-line online-players__stale" data-live-frame-target="stale" hidden>
+                <span>{{ 'player.state.online_stale'|trans({age: '<span data-live-frame-target="staleAge"></span>'})|raw }}</span>
+                <button class="btn btn--secondary btn--small" type="button" data-action="live-frame#retry"
+                        aria-label="{{ retry ~ 'player.action.retry_online_what'|trans }}">{{ retry }}</button>
+            </p>
             <turbo-frame id="online-now" src="{{ path('app_user_online') }}" target="_top" data-live-frame-target="frame">
                 {{ include('components/live_part_loading.html.twig', {text: 'player.state.online_loading'|trans}) }}
             </turbo-frame>

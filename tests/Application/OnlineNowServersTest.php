@@ -78,6 +78,7 @@ final class OnlineNowServersTest extends WebTestCase
         $note = $frame->filter('.online-players__note');
         self::assertSame('Updated just now · Server Tracker', $this->squash($note->text()));
         self::assertSame('/servers', $note->filter('a')->attr('href'));
+        self::assertSame('0', $note->attr('data-updated-minutes'), 'the browser counts on from it when the connection is lost');
     }
 
     public function testACountWithoutNamesIsNotNobodyPlaying(): void

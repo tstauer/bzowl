@@ -163,3 +163,20 @@ function ago(date, zone, now) {
 
     return days <= 7 ? `${days} days ago` : null;
 }
+
+/**
+ * How long since a moment, for "Not updated for 8 min": "8 min", "2 h", "1 day",
+ * "3 days"; rounded, and never under a minute.
+ */
+export function howLong(since, now = new Date()) {
+    const minutes = Math.round((now.getTime() - since.getTime()) / 60_000);
+    if (minutes < 60) {
+        return `${Math.max(minutes, 1)} min`;
+    }
+    if (minutes < 60 * 24) {
+        return `${Math.round(minutes / 60)} h`;
+    }
+    const days = Math.round(minutes / (60 * 24));
+
+    return days === 1 ? '1 day' : `${days} days`;
+}

@@ -493,7 +493,7 @@
         background-color: #e6eaff;
     }
 
-    .online-players:has(.online-players__list) .online-players__dot {
+    .online-players:has(.online-players__list):not(:has(.online-players__stale:not([hidden]))) .online-players__dot {
         background-color: #1f9d55;
         box-shadow: 0 0 0 3px #d9f2e3;
     }

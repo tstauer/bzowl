@@ -220,7 +220,7 @@ test.describe('Online now on the player list', () => {
     await answer(page, '**/users/online', ['server']);
     await page.goto('/users');
 
-    const line = section(page).locator('.failed-line');
+    const line = section(page).locator('turbo-frame .failed-line');
     await expect(line).toHaveText(/^Could not load who is online\. Try again$/);
     await expect(section(page).locator('.spinner')).toHaveCount(0);
     await line.getByRole('button', { name: 'Try again: who is online' }).click();
@@ -238,7 +238,7 @@ test.describe('Online now on the player list', () => {
   test('without a connection the line says why, and nothing loads by itself', async ({ page, context }) => {
     await answer(page, '**/users/online', ['network', 'network']);
     await page.goto('/users');
-    const line = section(page).locator('.failed-line');
+    const line = section(page).locator('turbo-frame .failed-line');
     await expect(line).toHaveText(/^Could not load who is online\. Try again$/);
 
     await context.setOffline(true);
@@ -248,5 +248,87 @@ test.describe('Online now on the player list', () => {
     await context.setOffline(false);
     await page.waitForTimeout(300);
     await expect(line).toHaveText(/no connection/);
+  });
+
+  // The connection is lost after the list loaded (design/daylight README
+  // "Online now: when the connection is lost"): the list stays, one quiet
+  // line on top counts how old it is, and only "Try again" loads.
+  test('a lost connection keeps the list and says how old it is', async ({ page, context }) => {
+    let requests = 0;
+    page.on('request', (request) => {
+      requests += request.url().endsWith('/users/online') ? 1 : 0;
+    });
+    await page.clock.install();
+    await loginAs(page, 'player2');
+    await page.goto('/users');
+    const list = section(page).locator('.online-player__name').first();
+    await expect(list).toBeVisible();
+    const green = await dot(page);
+    const line = section(page).locator('.online-players__stale');
+    await expect(line).toBeHidden();
+
+    await context.setOffline(true);
+    await expect(line).toHaveText(/^\s*Not updated for 1 min: no connection\.\s*Try again\s*$/);
+    await expect(line.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$/);
+    await expect(list).toBeVisible();
+    // The button keeps its distance from the cards below.
+    const below = (await section(page).locator('turbo-frame').boundingBox())!;
+    const pressed = (await line.getByRole('button').boundingBox())!;
+    expect(below.y - (pressed.y + pressed.height)).toBeGreaterThanOrEqual(8);
+    await expect(section(page).locator('.online-players__note')).toBeHidden();
+    expect(await dot(page)).not.toBe(green);
+    for (const [forward, age] of [['07:30', '8 min|7 min'], ['02:00:00', '2 h'], ['23:00:00', '1 day']]) {
+      await page.clock.fastForward(forward);
+      await expect(line).toHaveText(new RegExp(`Not updated for (${age}): no connection\\.`));
+    }
+
+    // Still offline: the line and the list stay, the status says it once.
+    const button = line.getByRole('button', { name: 'Try again: who is online' });
+    await button.click();
+    await expect(page.locator('#online-players-title')).toBeFocused();
+    await page.clock.runFor(200);
+    await expect(section(page).getByRole('status')).toHaveText('Still could not load who is online.');
+    await expect(line).toBeVisible();
+    await expect(list).toBeVisible();
+
+    // Back online: nothing loads by itself.
+    const before = requests;
+    await context.setOffline(false);
+    await page.clock.runFor(5_000);
+    await expect(line).toBeVisible();
+    expect(requests).toBe(before);
+
+    await button.click();
+    await expect(line).toBeHidden();
+    await expect(list).toBeVisible();
+    expect(await dot(page)).toBe(green);
+    expect(requests).toBe(before + 1);
+  });
+
+  test('the age counts from when the servers answered; a server error is not called a lost connection', async ({ page, context }) => {
+    let failing = false;
+    await page.route('**/users/online', (route) => (failing ? route.fulfill({ status: 500, body: 'error' }) : route.fulfill({
+      contentType: 'text/html',
+      body: '<turbo-frame id="online-now"><p>The list</p><p class="online-players__note" data-updated-minutes="4">Updated 4 min ago</p></turbo-frame>',
+    })));
+    await page.goto('/users');
+    await expect(section(page).getByText('The list')).toBeVisible();
+    await context.setOffline(true);
+    const line = section(page).locator('.online-players__stale');
+    await expect(line).toHaveText(/Not updated for 4 min: no connection\./);
+
+    await context.setOffline(false);
+    failing = true;
+    await line.getByRole('button').click();
+    await expect(section(page).locator('turbo-frame .failed-line')).toHaveText(/^Could not load who is online\. Try again$/);
+    await expect(line).toBeHidden();
+  });
+
+  test('a lost connection before the list loaded shows no age', async ({ page, context }) => {
+    await answer(page, '**/users/online', ['server']);
+    await page.goto('/users');
+    await expect(section(page).locator('turbo-frame .failed-line')).toBeVisible();
+    await context.setOffline(true);
+    await expect(section(page).locator('.online-players__stale')).toBeHidden();
   });
 });

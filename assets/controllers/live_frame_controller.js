@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { howLong } from '../lib/local_time.js';
 
 /*
  * A part that loads after the page in a lazy Turbo frame, saying only what
@@ -21,12 +22,18 @@ import { Controller } from '@hotwired/stimulus';
  *   that line instead. Nothing loads by itself when the connection returns;
  *   only "Try again" does (design/daylight README "Online now: without a
  *   connection").
+ * - A part may keep what it loaded when the connection is lost later (a
+ *   "stale" line outside the frame, with a place for the age, "staleAge"): the line
+ *   counts how old the content is, by the clock alone, and stays until "Try
+ *   again" loads. The content says how old it was on arrival in
+ *   data-updated-minutes, so the browser's clock need not match the server's
+ *   (design/daylight README "Online now: when the connection is lost").
  * - "Try again" loads the frame again, eagerly: it is in view already. The
  *   focus goes to the part's heading, where "Loading…" follows. A failed
  *   retry is said once in the status line; a success says nothing.
  */
 export default class extends Controller {
-    static targets = ['frame', 'error', 'offline', 'loading', 'status'];
+    static targets = ['frame', 'error', 'offline', 'loading', 'status', 'stale', 'staleAge'];
     static values = { focus: String, retryFailed: String };
 
     connect() {
@@ -58,6 +65,15 @@ export default class extends Controller {
             }
         });
         this.observer.observe(frame, { attributes: true, attributeFilter: ['busy'] });
+
+        if (this.hasStaleTarget) {
+            this.onOffline = () => this.showStale();
+            window.addEventListener('offline', this.onOffline);
+            // A page from Turbo's cache comes back with its list, and maybe its line.
+            if (this.isStale() || !navigator.onLine) {
+                this.showStale();
+            }
+        }
     }
 
     disconnect() {
@@ -66,10 +82,22 @@ export default class extends Controller {
         this.frameTarget.removeEventListener('turbo:frame-missing', this.onMissing);
         this.frameTarget.removeEventListener('turbo:fetch-request-error', this.onRequestError);
         clearTimeout(this.saying);
+        clearInterval(this.counting);
+        window.removeEventListener('offline', this.onOffline);
     }
 
     retry() {
         const frame = this.frameTarget;
+        if (this.isStale()) {
+            // The list and its line stay until the new list is there.
+            if (!frame.hasAttribute('busy')) {
+                this.retried = true;
+                this.say('');
+                document.querySelector(this.focusValue)?.focus();
+                frame.reload();
+            }
+            return;
+        }
         this.retried = true;
         this.say('');
 
@@ -95,10 +123,58 @@ export default class extends Controller {
     settle() {
         this.settled = true;
         this.say('');
+        if (this.hasStaleTarget) {
+            const minutes = Number(this.frameTarget.querySelector('[data-updated-minutes]')?.dataset.updatedMinutes ?? 0);
+            // On the element, so a page from Turbo's cache still knows it.
+            this.element.dataset.updatedAt = String(Date.now() - minutes * 60_000);
+            this.hideStale();
+            // Lost while the answer was being put in place: no event follows.
+            if (!navigator.onLine) {
+                this.showStale();
+            }
+        }
+    }
+
+    isStale() {
+        return this.hasStaleTarget && !this.staleTarget.hidden;
+    }
+
+    showStale() {
+        if (!this.element.dataset.updatedAt) {
+            return;
+        }
+        this.countStale();
+        this.staleTarget.hidden = false;
+        clearInterval(this.counting);
+        this.counting = setInterval(() => this.countStale(), 60_000);
+    }
+
+    countStale() {
+        const updated = new Date(Number(this.element.dataset.updatedAt));
+        const time = document.createElement('time');
+        // The server's way to write an instant, "2026-09-26T19:30:00+00:00".
+        time.dateTime = `${updated.toISOString().slice(0, 19)}+00:00`;
+        time.textContent = howLong(updated);
+        this.staleAgeTarget.replaceChildren(time);
+    }
+
+    hideStale() {
+        clearInterval(this.counting);
+        this.staleTarget.hidden = true;
     }
 
     fail() {
         this.settled = true;
+        if (this.isStale() && !navigator.onLine) {
+            this.frameTarget.removeAttribute('busy');
+            this.frameTarget.removeAttribute('aria-busy');
+            this.say(this.retryFailedValue);
+            return;
+        }
+        if (this.hasStaleTarget) {
+            this.hideStale();
+            delete this.element.dataset.updatedAt;
+        }
         const line = this.hasOfflineTarget && !navigator.onLine ? this.offlineTarget : this.errorTarget;
         this.frameTarget.replaceChildren(line.content.cloneNode(true));
         this.frameTarget.removeAttribute('busy');

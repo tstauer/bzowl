@@ -27,7 +27,7 @@
 // Decorative: the heading says "Online now" in words.
 // Grey while the list loads, after a failed load, and when nobody is online;
 // green only beside a list of people online (design/daylight README "Online
-// now: while it loads", "Players: nobody online").
+// now: while it loads", "Players: nobody online"), not beside an old one.
 .online-players__dot {
     flex: none;
     width: 0.65rem;
@@ -36,8 +36,19 @@
     border-radius: 50%;
 }
 
-.online-players:has(.online-players__list) .online-players__dot {
+.online-players:has(.online-players__list):not(:has(.online-players__stale:not([hidden]))) .online-players__dot {
     background-color: #1f9d55;
+}
+
+// The connection was lost after the list loaded: the line on top says the
+// list's age, so "Updated …" goes, and the tracker leads nowhere offline.
+// Two classes: .failed-line (_live-parts.scss) comes later and has no margin.
+.failed-line.online-players__stale {
+    margin-block-end: var(--space-3);
+}
+
+.online-players:has(.online-players__stale:not([hidden])) .online-players__note {
+    display: none;
 }
 
 .online-players__empty {
@@ -234,4 +245,9 @@
 
 .online-group__people > .online-players__list {
     margin-block-start: var(--space-2);
+}
+
+// "You" stands in place of the team, so it starts at the card's text edge.
+.online-player.is-you .your-team-label {
+    margin-inline-start: 0;
 }
