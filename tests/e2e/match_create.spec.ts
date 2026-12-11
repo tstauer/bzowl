@@ -33,9 +33,9 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await page.getByRole('button', { name: 'Create Match' }).click();
 
   // Creating redirects to the match page: the higher score wins, the
-  // scoreline shows both results.
-  await expect(page.locator('.match-summary__name')).toContainText(teamA);
-  await expect(page.locator('.match-summary__score-value')).toContainText('7:2');
+  // headline says so with both results.
+  await expect(page.locator('h1')).toHaveText(new RegExp(`beat .+ 7–2$`));
+  await expect(page.locator('.standing__row.is-winner .standing__name')).toHaveText(teamA);
   const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
   expect(matchId, 'match show URL must contain the match id').toBeTruthy();
 
@@ -53,7 +53,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await page.goto(`/matches/${matchId}/edit`);
   await page.fill('#match_edit_results_1_score', '3');
   await page.getByRole('button', { name: 'Save Changes' }).click();
-  await expect(page.locator('.match-summary__score-value')).toContainText('7:3');
+  await expect(page.locator('h1')).toHaveText(/ 7–3$/);
   await expect(notes).toHaveCount(2);
   await expect(notes.first()).toHaveText(/^Entered by\s+referee1\s+· /);
   await expect(notes.first().locator('time')).toHaveAttribute('datetime', enteredAt ?? '');

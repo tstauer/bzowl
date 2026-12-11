@@ -11,15 +11,19 @@ const backgroundColor = (row: Locator): Promise<string> =>
 const settleTransition = (row: Locator): Promise<unknown> =>
   row.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
 
-// The player list is a striped table; a match's results table stacks into
-// cards on a phone (the match list is a table of match groups, the team list a
-// ranking: neither stacks).
+// The player list is a striped table. The one table that stacks into cards on
+// a phone, the server list, is empty in the demo data, so the stacked tests
+// give the striped player list the same class: whether the stripes and the
+// hover leak into the cards is a matter of components/_tables.scss alone.
 const listRows = (page: Page): Locator => page.locator('.table--striped tbody tr');
 const cardRows = (page: Page): Locator => page.locator('.table--responsive tbody tr');
-const openAMatch = async (page: Page): Promise<void> => {
-  await page.goto('/matches');
-  await page.locator('a[href^="/matches/"][href$="/show"]').first().click();
+const openStackedList = async (page: Page): Promise<void> => {
+  await page.goto('/users');
+  await page.locator('table.table--striped').evaluate((table) => table.classList.add('table--responsive'));
   await expect(cardRows(page).nth(1)).toBeVisible();
+  await expect(cardRows(page).first()).toHaveCSS('display', 'block');
+  // The switch itself starts the rows' background transition.
+  await cardRows(page).evaluateAll((rows) => Promise.all(rows.flatMap((row) => row.getAnimations().map((a) => a.finished))));
 };
 
 test('Desktop tints odd and even rows alike on hover', async ({ page }) => {
@@ -47,13 +51,13 @@ test.describe('Stacked mobile layout (390px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('cards keep a uniform background without zebra striping', async ({ page }) => {
-    await openAMatch(page);
+    await openStackedList(page);
     const rows = cardRows(page);
     expect(await backgroundColor(rows.nth(0))).toBe(await backgroundColor(rows.nth(1)));
   });
 
   test('mouse hover does not tint stacked cards', async ({ page }) => {
-    await openAMatch(page);
+    await openStackedList(page);
     const row = cardRows(page).nth(0);
     const baseline = await backgroundColor(row);
 
@@ -66,7 +70,7 @@ test.describe('Stacked mobile layout (390px)', () => {
     test.use({ hasTouch: true });
 
     test('tapping a row does not leave a stuck hover tint', async ({ page }) => {
-      await openAMatch(page);
+      await openStackedList(page);
       expect(await page.evaluate(() => window.matchMedia('(hover: hover)').matches)).toBe(false);
 
       const row = cardRows(page).nth(0);

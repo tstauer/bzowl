@@ -330,218 +330,6 @@
     &[data-color="rogue"] { background-color: #e0b400; }
 }
 
-// Summary card: winner block (2/3) next to the when/duration facts (1/3).
-.match-summary {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-
-    // Two-column summary: needs ~53rem of its own space. The summary spans
-    // the page content, so this measures the `main` container.
-    @container (width >= 53rem) {
-        grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr);
-
-        &--facts-only {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-}
-
-.match-summary__winner {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-3) var(--space-6);
-    padding: var(--space-5) var(--space-6);
-    background-color: var(--color-surface-variant);
-
-    // Accent bar: the one place on the page that says "this is the result".
-    &::before {
-        content: "";
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: 5px;
-        background-color: var(--color-primary);
-    }
-
-    @container (width >= 37.5rem) {
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    // Draw: no team to celebrate, so the accent steps back to neutral.
-    &--draw {
-        background-color: var(--card-bg, var(--color-surface));
-
-        &::before {
-            background-color: var(--color-border);
-        }
-
-        .match-summary__label,
-        .match-summary__score-value .is-lead {
-            color: inherit;
-        }
-    }
-
-    // Same reason as --match-chip-ink on the label: the tinted chip must not
-    // eat the team/player links in themes with vivid link colors.
-    a {
-        color: var(--match-chip-ink, var(--link-color));
-    }
-}
-
-.match-summary__label {
-    @extend %match-eyebrow;
-    grid-column: 1 / -1;
-    // Accent ink on the tinted winner chip. Vivid theme primaries that pass on
-    // plain surfaces can fall below AA on their own surface tint — those
-    // themes override --match-chip-ink (see the theme files).
-    color: var(--match-chip-ink, var(--color-primary));
-
-    // Fun-match badge: inline with the outcome label — part of the match
-    // identity, on the label's baseline rather than as block text below it.
-    .badge {
-        margin-left: var(--space-2);
-        vertical-align: baseline;
-    }
-}
-
-.match-summary__team {
-    min-width: 0;
-}
-
-.match-summary__name {
-    margin: 0;
-    font-size: var(--text-2xl);
-    font-weight: var(--font-bold);
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-
-    a {
-        color: inherit;
-        text-decoration: none;
-
-        &:hover,
-        &:focus-visible {
-            text-decoration: underline;
-        }
-    }
-}
-
-.match-summary__amp {
-    font-weight: var(--font-normal);
-    color: var(--color-on-surface-variant);
-}
-
-.match-summary__players {
-    margin: var(--space-1) 0 0;
-    color: var(--color-on-surface-variant);
-
-    a {
-        color: inherit;
-    }
-}
-
-.match-summary__score {
-    text-align: start;
-
-    @container (width >= 37.5rem) {
-        text-align: end;
-    }
-}
-
-// Final score chain "1 : −6" (one entry per team, ranked).
-.match-summary__score-value {
-    display: block;
-    font-size: var(--text-4xl);
-    font-weight: var(--font-bold);
-    line-height: 1;
-    letter-spacing: 0.02em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-
-    .is-lead {
-        color: var(--color-primary);
-    }
-}
-
-.match-summary__sep {
-    margin-inline: 0.15em;
-    font-weight: var(--font-normal);
-    color: var(--color-on-surface-variant);
-}
-
-.match-summary__score-label {
-    display: block;
-    margin-block-start: var(--space-1);
-    font-size: var(--text-sm);
-    color: var(--color-on-surface-variant);
-}
-
-// When / duration: side by side below the winner on small screens,
-// stacked in the right-hand column on wide ones.
-.match-summary__facts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    margin: 0;
-    border-top: 1px solid var(--color-border);
-
-    .match-summary__fact + .match-summary__fact {
-        border-inline-start: 1px solid var(--color-border);
-    }
-
-    @container (width >= 53rem) {
-        grid-template-columns: 1fr;
-        border-top: none;
-        border-inline-start: 1px solid var(--color-border);
-
-        .match-summary__fact + .match-summary__fact {
-            border-top: 1px solid var(--color-border);
-            border-inline-start: none;
-        }
-    }
-
-    .match-summary--facts-only & {
-        border-inline-start: none;
-
-        @container (width >= 53rem) {
-            grid-template-columns: 1fr 1fr;
-
-            .match-summary__fact + .match-summary__fact {
-                border-top: none;
-                border-inline-start: 1px solid var(--color-border);
-            }
-        }
-    }
-}
-
-.match-summary__fact {
-    padding: var(--space-4) var(--space-5);
-
-    dt {
-        @extend %match-eyebrow;
-    }
-
-    dd {
-        margin: 0;
-        font-size: var(--text-lg);
-        font-weight: var(--font-semibold);
-        line-height: 1.3;
-
-        small {
-            display: block;
-            margin-block-start: 2px;
-            font-size: var(--text-sm);
-            font-weight: var(--font-normal);
-            color: var(--color-on-surface-variant);
-        }
-    }
-}
-
-// "Entered by" and "Last modified by" footnote: it only
-// matters in the rare dispute case, so it sits below the record as small, muted
-// text instead of competing with the when/duration facts. Like the match head it
-// renders on the page band, so both the text and its user links need band-safe ink.
 // A match entered late: the lists' warning tint, with a clock (page match-late).
 .late-tag {
     display: flex;
@@ -568,6 +356,224 @@
     margin-block-start: var(--space-5);
 }
 
+// "Result": one row per team by place, for any number of teams (design/daylight
+// page match). Narrow: place | team + colour | score, the rating change on a
+// second line; from 48em one line per team under a header row. Every row keeps
+// room for the winner's bar, so the places stay in line.
+.standing {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.standing__row,
+.standing__header {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    grid-template-areas: "place team score" "place delta delta";
+    gap: 0.2rem 0.75rem;
+    align-items: center;
+    padding-block: 0.65rem;
+    padding-inline-start: 0.75rem;
+    border-block-end: 1px solid var(--color-border);
+}
+
+.standing__row:last-child {
+    border-block-end: 0;
+}
+
+.standing__row.is-winner {
+    box-shadow: inset 4px 0 0 var(--winner-bar, var(--color-primary));
+}
+
+.standing__header {
+    display: none;
+    font-size: var(--text-sm);
+    font-weight: var(--font-bold);
+    color: var(--color-on-surface-variant);
+    border-block-end-width: 2px;
+}
+
+.standing__place {
+    grid-area: place;
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+    align-self: start;
+}
+
+.standing__rank {
+    font-weight: var(--font-bold);
+}
+
+.standing__shared,
+.standing__colour {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+.standing__team {
+    grid-area: team;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.6rem;
+}
+
+// A long team name stays whole while it fits its line, else breaks after its
+// own hyphen, and anywhere as a last resort (as in the headline).
+.standing__name {
+    // A flex item: without this it never shrinks below its longest word.
+    min-width: 0;
+    font-weight: var(--font-bold);
+    overflow-wrap: anywhere;
+
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .nobr {
+        display: inline-block;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+}
+
+.standing__colour .team-dot {
+    margin-inline-end: 0.4rem;
+}
+
+.standing__score {
+    grid-area: score;
+    text-align: end;
+}
+
+.standing__num {
+    font-size: 1.35rem;
+    font-weight: var(--font-bold);
+    font-variant-numeric: tabular-nums;
+}
+
+.standing__delta {
+    grid-area: delta;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    font-size: 0.95rem;
+}
+
+.standing__rating {
+    white-space: nowrap;
+    font-size: 0.85rem;
+    color: var(--color-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+}
+
+// Unrated (fun, three teams or more, no numbers): one line per team.
+.standing--unrated .standing__row {
+    grid-template-areas: "place team score";
+}
+
+@media (min-width: 48em) {
+    .standing__row,
+    .standing__header {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem minmax(9rem, max-content);
+        grid-template-areas: "place team score delta";
+    }
+
+    .standing__header {
+        display: grid;
+        padding-block: 0 0.4rem;
+        align-items: end;
+
+        > :nth-child(n+3) {
+            text-align: end;
+        }
+    }
+
+    .standing__place {
+        align-self: center;
+    }
+
+    .standing--unrated .standing__row,
+    .standing--unrated .standing__header {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem;
+        grid-template-areas: "place team score";
+    }
+}
+
+.standing-note,
+.lineups-note {
+    max-width: 65ch;
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+}
+
+.lineups-note {
+    margin: 0;
+
+    .lineups + & {
+        margin-block-start: var(--space-3);
+    }
+}
+
+// "Players": one box per team that has them.
+.lineups {
+    display: grid;
+    gap: var(--space-4);
+
+    @media (min-width: 48em) {
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    }
+}
+
+.lineup {
+    padding: 0.75rem 1rem;
+    background: var(--color-surface-variant);
+    border-radius: var(--radius-md);
+}
+
+.lineup__title {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--color-on-surface-variant);
+}
+
+.lineup__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lineup__player {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.4rem;
+    overflow-wrap: anywhere;
+    border-block-end: 1px solid var(--color-border);
+
+    &:last-child {
+        border-block-end: 0;
+    }
+}
+
+// "Entered by" and "Last modified by" footnote: it only
+// matters in the rare dispute case, so it sits below the record as small, muted
+// text instead of competing with the when/duration facts. Like the match head it
+// renders on the page band, so both the text and its user links need band-safe ink.
 .match-note {
     margin: var(--space-2) var(--space-1) 0;
     font-size: var(--text-sm);
@@ -575,224 +581,6 @@
 
     a {
         color: var(--link-on-background-color, var(--link-color));
-    }
-}
-
-// Results table: rank · team · score · rating · colour · players.
-.match-results {
-    .match-results__rank {
-        color: var(--color-on-surface-variant);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .match-results__score {
-        font-weight: var(--font-semibold);
-        font-variant-numeric: tabular-nums;
-    }
-
-    td.match-results__score {
-        font-size: var(--text-lg);
-    }
-
-    .match-results__color {
-        text-transform: capitalize;
-    }
-
-    // Rating column: the bold rating after the match over a small line, the
-    // change and the rating it came from ("+25 · from 1200"). The shared parts
-    // are in components/_rating-cell.scss. In stacked mode the label centers
-    // against the two-line cell.
-    td.match-results__rating {
-        align-items: center;
-    }
-
-    .rating-cell {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 2px;
-        line-height: 1.25;
-    }
-
-    .rating-line {
-        font-size: var(--text-xs);
-        white-space: nowrap;
-    }
-
-    .rating-from {
-        color: var(--color-on-surface-variant);
-    }
-
-    // The line of a zero change steps back further.
-    .rating-cell--zero .rating-line {
-        opacity: .7;
-    }
-
-    .rating-none {
-        color: var(--color-on-surface-variant);
-    }
-
-    // Base (mobile): each row is a card — the winner card gets the accent border
-    // (the classic layout has no row border, so this is invisible there).
-    tr.is-winner {
-        border-color: var(--color-primary);
-
-        // The desktop layout below tints this row with --color-surface-variant,
-        // so the accent spans and the team/player links need the chip-safe ink
-        // in themes whose vivid accents fail on their own tint.
-        .match-results__rank > span,
-        .match-results__score > span {
-            color: var(--match-chip-ink, var(--color-primary));
-        }
-
-        a {
-            color: var(--match-chip-ink, var(--link-color));
-        }
-    }
-
-    // From a table width of 37.5rem the results have columns, in two layouts:
-    // five columns on tablets, with the players on a line under the team name,
-    // and six columns from 56rem on. Six columns were the only layout before.
-    // On a tablet they left 41px for the players, less than the cell's own
-    // padding, so the names ran under the card's edge.
-    @container (width >= 37.5rem) {
-        // `.table.table--responsive td` resets text-align to start in the classic
-        // layout – outrank it explicitly so the scores and ratings line up on the right.
-        // Score and rating are right-aligned neighbours: the end padding of the
-        // one already separates them, so their start padding goes to the content.
-        // With it the rating's line fits its cell: up to 123px in the widest
-        // theme ("−100 · from 1999"), where it ran over the score before.
-        &.table th.match-results__score,
-        &.table td.match-results__score,
-        &.table th.match-results__rating,
-        &.table td.match-results__rating {
-            padding-inline-start: 0;
-            text-align: end;
-        }
-
-        // Room for a place with two digits: with the card's 2rem on both
-        // sides only 8px were left, less than one digit is wide.
-        &.table th.match-results__rank,
-        &.table td.match-results__rank {
-            padding-inline-end: var(--space-4);
-        }
-
-        // A long name wraps inside its cell. A callsign can have 31 characters
-        // and no space, and these columns do not grow with their content.
-        td.match-results__team,
-        td.match-results__players {
-            overflow-wrap: anywhere;
-        }
-
-        // Classic layout: the winner row is tinted. Unconditional on touch —
-        // a tap-matched `:hover` would flicker the tint away — and yielding
-        // to the row hover tint only where a pointer can truly hover.
-        tbody tr.is-winner {
-            background-color: var(--color-surface-variant);
-        }
-
-        @include bp.hover-capable {
-            tbody tr.is-winner:hover {
-                background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
-            }
-        }
-    }
-
-    // Tablets: place · team · score · rating · colour, and the players on a
-    // second line that starts under the team name and runs to the card's edge.
-    // A row holds two lines, which a table row cannot do, so every row is a
-    // grid with the same tracks. That keeps the columns in line. The markup
-    // stays a table, and screen readers still get six columns with headers.
-    @container (37.5rem <= width < 56rem) {
-        // A grid inside a real table would be wrapped into one table cell, so
-        // the table and its row groups become plain blocks.
-        &.table,
-        &.table.table--responsive thead,
-        &.table.table--responsive tbody {
-            display: block;
-        }
-
-        colgroup {
-            display: none;
-        }
-
-        // Score, rating, and colour keep the room for text they have in the
-        // wide table (56px, 128px, and 80px).
-        &.table.table--responsive tr {
-            display: grid;
-            grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem 9rem 8rem;
-            align-items: center;
-        }
-
-        // Fun matches have no rating.
-        &.table.table--responsive tr:not(:has(.match-results__rating)) {
-            grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem 8rem;
-        }
-
-        // The line between two teams belongs to the row: a cell in a grid is
-        // only as tall as its content, so the borders of cells would not meet.
-        &.table.table--responsive tbody tr {
-            border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
-
-            &:first-child {
-                border-top: none;
-            }
-        }
-
-        // 1rem between columns, where the wide table has 2rem. The first and the
-        // last column keep 2rem towards the card's edge, in line with its title.
-        &.table.table--responsive th,
-        &.table.table--responsive td {
-            display: block;
-            padding-inline-end: var(--space-4);
-            border-top: none;
-        }
-
-        &.table.table--responsive .match-results__team,
-        &.table.table--responsive .match-results__color,
-        &.table.table--responsive .match-results__players {
-            padding-inline-start: var(--space-4);
-        }
-
-        &.table.table--responsive .match-results__color,
-        &.table.table--responsive .match-results__players {
-            padding-inline-end: var(--space-6);
-        }
-
-        // No column, so no visible header. It stays for screen readers (the
-        // pattern of components/_time.scss).
-        &.table.table--responsive th.match-results__players {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            overflow: hidden;
-            clip-path: inset(50%);
-        }
-
-        &.table.table--responsive td.match-results__players {
-            grid-column: 2 / -1;
-            margin-block-start: calc(-1 * var(--space-2));
-            padding-block: 0 var(--space-3);
-            font-size: var(--text-sm);
-        }
-
-        // Nobody recorded: no second line. The dash of the wide table needs
-        // its column header to mean something.
-        &.table.table--responsive td.match-results__players--none {
-            display: none;
-        }
-    }
-
-    // Wide: six columns, the players in the last one.
-    @container (width >= 56rem) {
-        table-layout: fixed;
-
-        .match-results__col-rank { width: 4.5rem; }
-        .match-results__col-team { width: 28%; }
-        .match-results__col-score { width: 5.5rem; }
-        .match-results__col-rating { width: 10rem; }
-        .match-results__col-color { width: 9rem; }
     }
 }
 
