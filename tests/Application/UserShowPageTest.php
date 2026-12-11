@@ -222,6 +222,22 @@ final class UserShowPageTest extends WebTestCase
         });
     }
 
+    /** design/daylight README "Own player page"; "You" comes from the browser (tests/e2e/user_show.spec.ts). */
+    public function testTheOwnPageSaysEditProfileAndAnAdminEdit(): void
+    {
+        $users = static::getContainer()->get(UserRepository::class);
+        $player = $users->findOneBy(['username' => 'player1']);
+        $buttons = function (string $viewer) use ($users, $player): array {
+            $this->client->loginUser($users->findOneBy(['username' => $viewer]));
+
+            return $this->client->request('GET', '/users/' . $player->id . '/show')
+                ->filter('.page-actions .btn--primary')->each(static fn ($button): string => trim($button->text()));
+        };
+
+        self::assertSame(['Edit profile'], $buttons('player1'));
+        self::assertSame(['Edit'], $buttons('admin1'));
+    }
+
     public function testAPlayerWithoutARatedMatchStandsAtTheStart(): void
     {
         $player = $this->persistUser();

@@ -667,6 +667,7 @@ with two facts from the [`daylight-data-2`](../proposals/daylight-data-2/README.
 | Not taken over | The proposal's head (rating, team, online now under a large name) and its "Joined". |
 | Layout | The card uses Daylight's frame and the facts list of "About the team"; from tablets on, the labels get a wider column for the website's longer names. |
 | Next | The sections below the card (statistics, recent matches, rating) come one at a time. |
+| For the app | In the app since 2026-12-11, the last part being the time beside the time zone: the browser writes it and keeps it going (`zone_clock_controller.js`), as a time in the page would soon be wrong; without JavaScript the zone stands alone. Check: `tests/e2e/user_show.spec.ts`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -798,6 +799,7 @@ the [`daylight-data-2`](../proposals/daylight-data-2/README.md) proposal's two d
 | What | The same card, statistics, recent matches, and rating as another player's page; the title adds "You" (the roster's tag) after the flag, and "Edit profile" is the one main action instead of "Send message". The facts stay those of another player's page, the local time "for them now" included, as the proposal draws it. |
 | Not as on the website | The website shows "Edit" and no "You". |
 | Edit profile | Leads to `player-edit` since 2026-10-26. |
+| For the app | In the app since 2026-12-11: the browser shows "You" after the flag (`you_label_controller.js`, as in the player list), the button says "Edit profile"; an admin's says "Edit". Checks: `UserShowPageTest`, `tests/e2e/user_show.spec.ts`. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 

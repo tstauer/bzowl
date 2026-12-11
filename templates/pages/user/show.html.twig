@@ -33,11 +33,13 @@
                 {% if flagUrl %}
                     <img src="{{ flagUrl }}" alt="{{ user.country|country_name }}" title="{{ user.country|country_name }}" class="country-flag" width="28" height="21">
                 {% endif %}
+                {#- Shown by the browser on the viewer's own page. -#}
+                <span class="your-team-label" hidden data-controller="you-label" data-you-label-user-id-value="{{ user.id }}">{{ 'team.label.you'|trans }}</span>
             </h1>
             {% if hasActions %}
                 <div class="page-actions">
                     {% if canEdit %}
-                        <a class="btn btn--primary" href="{{ path('app_user_edit', {id: user.id}) }}">{{ 'common.action.edit'|trans }}</a>
+                        <a class="btn btn--primary" href="{{ path('app_user_edit', {id: user.id}) }}">{{ (app.user and app.user.id == user.id ? 'profile.action.edit' : 'common.action.edit')|trans }}</a>
                     {% endif %}
                     {% if canMessage %}
                         <a class="btn {{ canEdit ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_message_create', {user: user.id}) }}">{{ 'message.action.send_message'|trans }}</a>
@@ -81,7 +83,7 @@
 
                 {#- Always shown: "not set" tells whoever plans a match to ask. -#}
                 <dt>{{ 'player.label.time_zone'|trans }}</dt>
-                <dd>{% if user.timezone %}{{ user.timezone }}{% else %}<span class="no-value">{{ 'player.label.not_set'|trans }}</span>{% endif %}</dd>
+                <dd>{% if user.timezone %}{{ user.timezone }} <span class="no-value" hidden data-controller="zone-clock" data-zone-clock-zone-value="{{ user.timezone }}" data-zone-clock-text-value="{{ 'player.label.time_now'|trans({time: '{time}'}) }}"></span>{% else %}<span class="no-value">{{ 'player.label.not_set'|trans }}</span>{% endif %}</dd>
 
                 {#- The player list's value: the last visit, counted from now in the browser. -#}
                 <dt>{{ 'player.label.last_seen'|trans }}</dt>

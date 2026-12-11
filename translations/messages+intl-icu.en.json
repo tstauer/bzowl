@@ -597,5 +597,6 @@
     "player.message.no_rated_match": "No rated match yet: {name} stands at the start rating of {start}.",
     "player.match.rating_after": "to {rating}",
     "team.label.entered_line": "entered {date} by {name}",
-    "match.message.none_yet": "No matches yet. A match shows up here as soon as its result is recorded."
+    "match.message.none_yet": "No matches yet. A match shows up here as soon as its result is recorded.",
+    "player.label.time_now": "· {time} for them now"
 }

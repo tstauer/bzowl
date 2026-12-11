@@ -101,6 +101,13 @@ export function zoneLabel(zone, date = new Date()) {
     return `UTC${offset.replace('-', '\u2212')}`;
 }
 
+/** The time of day in a zone: "22:00 UTC+2". */
+export function localClock(date, zone) {
+    const p = partsOf(date, zone);
+
+    return `${p.hour}:${p.minute} ${zoneLabel(zone, date)}`;
+}
+
 /**
  * @param {Date} date the moment to show
  * @param {string} style full, datetime, short, month, or ago
@@ -112,7 +119,7 @@ export function zoneLabel(zone, date = new Date()) {
 export function formatLocal(date, style, zone, now = new Date()) {
     const p = partsOf(date, zone);
     const year = p.year !== partsOf(now, zone).year ? ` ${p.year}` : '';
-    const time = `${p.hour}:${p.minute} ${zoneLabel(zone, date)}`;
+    const time = localClock(date, zone);
 
     switch (style) {
         case 'full':
