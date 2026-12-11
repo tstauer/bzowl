@@ -53,7 +53,7 @@ class MatchShowPageTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('.match-summary, table.match-results'));
 
         $entry = $crawler->filter('.match-note')->first();
-        $this->assertStringStartsWith('Entered by', trim($entry->text()));
+        $this->assertStringStartsWith('Entered ', trim($entry->text()));
         $this->assertSame(sprintf('/users/%d/show', $match->createdBy->id), $entry->filter('a')->attr('href'));
 
         $this->assertCount(0, $crawler->filter('.page-actions, .has-page-actions'));
@@ -162,7 +162,11 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame(['1st shared', '1st shared', '1st shared'], $crawler->filter('.standing__place')->each(fn (Crawler $c): string => $this->squish($c->text())));
     }
 
-    public function testFootnoteSaysWhoEnteredTheMatchAndWhoModifiedItLater(): void
+    /**
+     * One line under the match: "Entered … by … · last edited … by …"
+     * (design/daylight README "Match page: result, players, entry").
+     */
+    public function testTheEntryLineSaysWhoEnteredTheMatchAndWhoEditedItLater(): void
     {
         $crawler = $this->renderShow($this->footnoteMatch(
             createdBy: new ParticipantViewData(3, 'referee1'),
@@ -171,40 +175,28 @@ class MatchShowPageTest extends WebTestCase
             lastModifiedAt: new DateTimeImmutable('2026-07-16 10:30:00', new DateTimeZone('Europe/Berlin')),
         ));
 
-        $notes = $crawler->filter('.match-note');
-        $this->assertCount(2, $notes);
-
-        $entry = $notes->eq(0);
-        $this->assertStringStartsWith('Entered by referee1', $this->squish($entry->text()));
-        $this->assertSame('/users/3/show', $entry->filter('a')->attr('href'));
-        $this->assertSame('2026-07-15T18:05:00+00:00', $entry->filter('time')->attr('datetime'));
-
-        $edit = $notes->eq(1);
-        $this->assertStringStartsWith('Last modified by referee', $this->squish($edit->text()));
-        $link = $edit->filter('a');
-        $this->assertSame('referee', trim($link->text()));
-        $this->assertSame('/users/7/show', $link->attr('href'));
-
-        // Local time zone of the value is irrelevant – output is normalised to UTC,
-        // day first, and says so; the browser converts it for the viewer.
-        $time = $edit->filter('time');
-        $this->assertSame('2026-07-16T08:30:00+00:00', $time->attr('datetime'));
-        $this->assertSame('Thu, 16 Jul 2026, 08:30 UTC', trim($time->text()));
+        $line = $crawler->filter('.match-note');
+        $this->assertCount(1, $line);
+        $this->assertSame(
+            'Entered Wed, 15 Jul 2026, 18:05 UTC by referee1 · last edited Thu, 16 Jul 2026, 08:30 UTC by referee',
+            $this->squish($line->text()),
+        );
+        $this->assertSame(['/users/3/show', '/users/7/show'], $line->filter('a')->each(static fn (Crawler $a): string => (string) $a->attr('href')));
+        // Normalised to UTC; the browser converts it for the viewer.
+        $this->assertSame(['2026-07-15T18:05:00+00:00', '2026-07-16T08:30:00+00:00'], $line->filter('time')->each(static fn (Crawler $t): string => (string) $t->attr('datetime')));
     }
 
-    public function testFootnoteShowsOnlyTheEntryForAMatchNeverModified(): void
+    public function testTheEntryLineOfAMatchNeverEditedNamesTheEntryOnly(): void
     {
         $crawler = $this->renderShow($this->footnoteMatch(
-            createdBy: new ParticipantViewData(3, 'referee1'),
+            createdBy: new ParticipantViewData(3, '<i>ref</i>'),
             createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
             lastModifiedBy: null,
             lastModifiedAt: null,
         ));
 
-        $notes = $crawler->filter('.match-note');
-        $this->assertCount(1, $notes);
-        $this->assertSame('Entered by referee1 · Wed, 15 Jul 2026, 18:05 UTC', $this->squish($notes->text()));
-        $this->assertStringNotContainsString('Last modified', $crawler->text());
+        $this->assertSame('Entered Wed, 15 Jul 2026, 18:05 UTC by <i>ref</i>', $this->squish($crawler->filter('.match-note')->text()));
+        $this->assertCount(0, $crawler->filter('.match-note i'));
     }
 
     public function testMatchWithoutResultsSaysSo(): void

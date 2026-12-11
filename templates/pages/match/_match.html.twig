@@ -119,14 +119,13 @@
     </div>
 {% endif %}
 
-{# This is only important for seldom disputes. #}
-<p class="match-note">{{ 'match.label.entered_by'|trans }}
-    <a href="{{ path('app_user_show', {id: match.createdBy.id}) }}">{{ match.createdBy.name }}</a>
-    &middot; {{ time_tag(match.createdAt, 'full') }}
+{# Who entered the match and who edited it later: one line, only important
+   for seldom disputes. |raw for the links and times; names are escaped. #}
+{% set entererLink = '<a href="' ~ path('app_user_show', {id: match.createdBy.id}) ~ '">' ~ match.createdBy.name|e ~ '</a>' %}
+<p class="match-note">
+    {{- 'match.label.entered_on_by'|trans({when: time_tag(match.createdAt, 'full'), name: entererLink})|raw -}}
+    {%- if match.lastModifiedBy is not null and match.lastModifiedAt is not null -%}
+        {%- set editorLink = '<a href="' ~ path('app_user_show', {id: match.lastModifiedBy.id}) ~ '">' ~ match.lastModifiedBy.name|e ~ '</a>' -%}
+        {{- ' · ' -}}{{- 'match.label.last_edited_on_by'|trans({when: time_tag(match.lastModifiedAt, 'full'), name: editorLink})|raw -}}
+    {%- endif -%}
 </p>
-{% if match.lastModifiedBy is not null %}
-    <p class="match-note">{{ 'match.label.last_modified_by'|trans }}
-        <a href="{{ path('app_user_show', {id: match.lastModifiedBy.id}) }}">{{ match.lastModifiedBy.name }}</a>
-        {% if match.lastModifiedAt is not null %} &middot; {{ time_tag(match.lastModifiedAt, 'full') }}{% endif %}
-    </p>
-{% endif %}

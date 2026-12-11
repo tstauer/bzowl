@@ -39,25 +39,22 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
   expect(matchId, 'match show URL must contain the match id').toBeTruthy();
 
-  // The footnote names who entered the match, and nothing else yet.
-  const notes = page.locator('.match-note');
-  await expect(notes).toHaveCount(1);
-  // \s+, not a space: toHaveText does not collapse whitespace for a regex.
-  await expect(notes).toHaveText(/^Entered by\s+referee1\s+· /);
+  // The entry line names who entered the match, and nothing else yet.
+  const note = page.locator('.match-note');
+  await expect(note).toHaveCount(1);
+  await expect(note).toHaveText(/^Entered .+ by referee1$/);
   // The browser shows the time in each viewer's zone; the instant is the attribute.
-  const enteredAt = await notes.locator('time').getAttribute('datetime');
+  const enteredAt = await note.locator('time').getAttribute('datetime');
   expect(enteredAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
 
-  // A later correction by an admin keeps the entry and adds "Last modified".
+  // A later correction by an admin keeps the entry and adds "last edited".
   await loginAs(page, 'admin1');
   await page.goto(`/matches/${matchId}/edit`);
   await page.fill('#match_edit_results_1_score', '3');
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(page.locator('h1')).toHaveText(/ 7–3$/);
-  await expect(notes).toHaveCount(2);
-  await expect(notes.first()).toHaveText(/^Entered by\s+referee1\s+· /);
-  await expect(notes.first().locator('time')).toHaveAttribute('datetime', enteredAt ?? '');
-  await expect(notes.nth(1)).toHaveText(/^Last modified by\s+admin1\s+· /);
+  await expect(note).toHaveText(/^Entered .+ by referee1 · last edited .+ by admin1$/);
+  await expect(note.locator('time').first()).toHaveAttribute('datetime', enteredAt ?? '');
 
   // Cleanup through the GUI. Referees record and edit matches but may not
   // delete them (no MATCH_DELETE in their group), so an admin removes it. The

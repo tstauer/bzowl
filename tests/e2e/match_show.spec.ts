@@ -95,13 +95,10 @@ const expectResult = async (page: Page, fixture: Fixture) => {
   await expect(page.locator('.standing-note')).toHaveText(/^Rating moved \d+ points? for a full 30-minute match: what one team wins, the other loses\.$/);
 
   // The entry line: who entered the match, and who changed it later, if anyone.
-  const notes = page.locator('.match-note');
-  await expect(notes).toHaveCount(fixture.editedBy === null ? 1 : 2);
-  await expect(notes.first()).toHaveText(new RegExp(`^Entered by\\s+${fixture.enteredBy}\\s+· `));
-  if (fixture.editedBy !== null) {
-    await expect(notes.nth(1)).toHaveText(new RegExp(`^Last modified by\\s+${fixture.editedBy}\\s+· `));
-  }
-  const [noteBox, playersBox] = await Promise.all([box(notes.first()), box(page.locator('.match-players'))]);
+  const note = page.locator('.match-note');
+  const edited = fixture.editedBy === null ? '' : ` · last edited .+ by ${fixture.editedBy}`;
+  await expect(note).toHaveText(new RegExp(`^Entered .+ by ${fixture.enteredBy}${edited}$`));
+  const [noteBox, playersBox] = await Promise.all([box(note), box(page.locator('.match-players'))]);
   expect(noteBox.y).toBeGreaterThanOrEqual(playersBox.y + playersBox.height - 1);
   return rows;
 };

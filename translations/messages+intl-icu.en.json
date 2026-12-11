@@ -67,8 +67,6 @@
     "match.label.draw": "Draw",
     "match.label.duration_minutes": "{count, plural, one {# minute} other {# minutes}}",
     "match.label.duration_hours_minutes": "{hours}h {minutes}m",
-    "match.label.entered_by": "Entered by",
-    "match.label.last_modified_by": "Last modified by",
     "match.label.type": "Type",
     "match.type.official": "Official match",
     "match.type.fun": "Fun match",
@@ -571,5 +569,7 @@
     "match.label.rating_moved": "Rating moved {points, plural, one {# point} other {# points}} for a full {minutes}-minute match: what one team wins, the other loses.",
     "match.label.not_rated_teams": "Not rated: the league rates matches between two teams only. It decides later how matches with {count} teams count.",
     "match.label.players_not_recorded": "{recorded, plural, =0 {Players were not recorded for this match.} other {{missing, plural, one {Players were not recorded for the other team.} other {Players were not recorded for the other # teams.}}}}",
-    "match.label.players_optional": "Recording them is optional; without them, player ratings stay as they were."
+    "match.label.players_optional": "Recording them is optional; without them, player ratings stay as they were.",
+    "match.label.entered_on_by": "Entered {when} by {name}",
+    "match.label.last_edited_on_by": "last edited {when} by {name}"
 }
