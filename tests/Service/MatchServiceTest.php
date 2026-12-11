@@ -214,6 +214,29 @@ class MatchServiceTest extends TestCase
         $this->assertNull($viewData->matchResults[1]->ratingChange());
     }
 
+    /** Each player's rating before and after, for the Players boxes of the match page. */
+    public function testGetViewDataCarriesEachPlayersRatingThrough(): void
+    {
+        $match = $this->buildMatch([3, 1]);
+        $results = $match->results->toArray();
+        $rated = new UserEntity();
+        $rated->id = 10;
+        $rated->username = 'alpha';
+        $unrated = new UserEntity();
+        $unrated->id = 11;
+        $unrated->username = 'bravo';
+        $results[0]->addParticipant($rated);
+        $results[0]->addParticipant($unrated);
+        $participations = $results[0]->participations->toArray();
+        $participations[0]->oldRating = 1190;
+        $participations[0]->newRating = 1205;
+
+        $players = $this->buildService()->getViewData($match)->matchResults[0]->participants;
+
+        $this->assertSame([1190, 1205, 15], [$players[0]->oldRating, $players[0]->newRating, $players[0]->ratingChange()]);
+        $this->assertSame([null, null, null], [$players[1]->oldRating, $players[1]->newRating, $players[1]->ratingChange()]);
+    }
+
     public function testTheSameFormSentAgainLeadsToTheStoredMatchAndRatesNothing(): void
     {
         $stored = $this->buildMatch([3, 1]);

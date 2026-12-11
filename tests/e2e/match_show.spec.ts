@@ -136,6 +136,10 @@ test('win fixture: the winner first with the bar, one box of players per team', 
     expect((await boxes.nth(i).locator('.lineup__player a').allTextContents()).sort()).toEqual(names);
   }
   await expect(page.locator('.lineups-note')).toHaveCount(0);
+  // Rated: each player shows the rating after the match and the change, by
+  // their own rating, so only the direction is pinned.
+  await expect(boxes.first().locator('.lineup__rating .rating-change')).toHaveText([/^\+\d+$/, /^\+\d+$/]);
+  await expect(boxes.last().locator('.lineup__rating .rating-change')).toHaveText([/^−\d+$/, /^−\d+$/]);
 });
 
 test('fun fixture: no ratings and no rating note', async ({ page }) => {
@@ -195,6 +199,9 @@ for (const theme of ['daylight', 'dark']) {
         await page.locator('.lineup__player a').first().evaluate((el, name) => { el.textContent = name; }, LONGEST_CALLSIGN);
 
         expect(await overhang(rows)).toEqual([]);
+        // A player's rating stays in view beside the longest callsign.
+        await expect(page.locator('.lineup__rating').first()).toBeVisible();
+        expect(await overhang(page.locator('.lineup__player'))).toEqual([]);
         const rights = await rows.locator('.standing__num').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().right)));
         expect(new Set(rights).size).toBe(1);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -557,6 +557,14 @@
     list-style: none;
 }
 
+.lineup__rating {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
 .lineup__player {
     display: flex;
     justify-content: space-between;

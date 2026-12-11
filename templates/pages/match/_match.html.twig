@@ -73,7 +73,13 @@
                             <h3 class="lineup__title"><span class="nobr">{{ result.teamName }}</span></h3>
                             <ul class="lineup__list">
                                 {% for participant in result.participants %}
-                                    <li class="lineup__player"><a href="{{ path('app_user_show', {id: participant.id}) }}">{{ participant.name }}</a></li>
+                                    <li class="lineup__player">
+                                        <a href="{{ path('app_user_show', {id: participant.id}) }}">{{ participant.name }}</a>
+                                        {#- The rating after the match and the change, where the match rated the player. -#}
+                                        {%- if ratedResult and participant.ratingChange is not null %}
+                                            <span class="lineup__rating"><span class="lineup__value">{{ participant.newRating }}</span> <span class="rating-cell rating-cell--{{ team_match.direction(participant.ratingChange) }}"><span class="rating-change">{{ team_match.signed(participant.ratingChange) }}</span></span></span>
+                                        {%- endif %}
+                                    </li>
                                 {% endfor %}
                             </ul>
                         </div>

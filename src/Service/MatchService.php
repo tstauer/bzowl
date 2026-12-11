@@ -85,8 +85,16 @@ final readonly class MatchService
         $winners = [];
         foreach ($resultEntities as $index => $matchResultEntity) {
             $participants = [];
-            foreach ($matchResultEntity->getParticipants() as $participant) {
-                $participants[] = new ParticipantViewData($participant->id, (string)$participant->username);
+            foreach ($matchResultEntity->participations as $participation) {
+                if ($participation->user === null) {
+                    continue;
+                }
+                $participants[] = new ParticipantViewData(
+                    $participation->user->id,
+                    (string) $participation->user->username,
+                    $participation->oldRating,
+                    $participation->newRating,
+                );
             }
 
             $isWinner = in_array($index, $winnerIndexes, true);

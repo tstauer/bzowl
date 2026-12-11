@@ -370,6 +370,33 @@ class MatchShowPageTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('.lineups-note'));
     }
 
+    /** In a rated match each player shows the rating after it and the change. */
+    public function testPlayersOfARatedMatchShowTheirRating(): void
+    {
+        $alpha = new MatchResultViewData(1, 'Alpha', 5, null, [new ParticipantViewData(7, 'candido', 1250, 1240), new ParticipantViewData(8, 'newbie')], 1, true, 1200, 1214);
+        $bravo = new MatchResultViewData(2, 'Bravo', 3, null, [new ParticipantViewData(9, 'vhackett', 1180, 1180)], 2, false, 1258, 1244);
+        $crawler = $this->renderShow(new MatchViewData(51, new DateTimeImmutable('2026-07-15 17:01:38 UTC'), new DateInterval('PT30M'), [$alpha, $bravo],
+            createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC')));
+
+        $this->assertSame(
+            ['candido 1240 −10', 'newbie', 'vhackett 1180 ±0'],
+            $crawler->filter('.lineup__player')->each(fn (Crawler $li): string => $this->squish($li->text())),
+        );
+        $this->assertSame(['down', 'zero'], $crawler->filter('.lineup__rating .rating-cell')->each(
+            static fn (Crawler $c): string => str_replace('rating-cell rating-cell--', '', (string) $c->attr('class')),
+        ));
+    }
+
+    public function testPlayersOfAFunMatchShowNoRating(): void
+    {
+        $alpha = new MatchResultViewData(1, 'Alpha', 5, null, [new ParticipantViewData(7, 'candido', 1250, 1250)], 1, true);
+        $bravo = new MatchResultViewData(2, 'Bravo', 3, null, [], 2, false);
+        $crawler = $this->renderShow(new MatchViewData(52, new DateTimeImmutable('2026-07-15 17:01:38 UTC'), new DateInterval('PT30M'), [$alpha, $bravo],
+            createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'), type: MatchTypeEnum::FUN));
+
+        $this->assertCount(0, $crawler->filter('.lineup__rating'));
+    }
+
     public function testNoPlayersRecordedIsOneSentence(): void
     {
         $crawler = $this->renderShow($this->playersMatch([[], []], rated: true));
