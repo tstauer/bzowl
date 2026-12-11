@@ -1,0 +1,7 @@
+{#- A team list's Last match cell: the date, or "none · founded …" for a team
+    that never played. entry: App\Dto\TeamListEntryViewData -#}
+{%- if entry.lastMatchAt -%}
+    {{ time_tag(entry.lastMatchAt, 'short') }}
+{%- else -%}
+    {{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}
+{%- endif -%}

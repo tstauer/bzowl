@@ -63,10 +63,32 @@ final class TeamListTabsPageTest extends WebTestCase
         self::assertNotContains($paused->name, $names);
         self::assertNotContains($never->name, $names);
         $newRow = $crawler->filter('tbody tr')->eq((int) array_search($new->name, $names, true));
-        self::assertSame('0 members', $this->squash($newRow->filter('th .row-meta')->text()));
+        self::assertSame('0 members · no match yet', $this->squash($newRow->filter('th .row-meta')->text()));
         self::assertMatchesRegularExpression('/^Active \d+$/', $this->squash($tabs->eq(0)->text()));
         self::assertSame(sprintf('Active %d', count($names)), $this->squash($tabs->eq(0)->text()));
         self::assertStringStartsWith(sprintf('Teams that played in the last 45 days, or were founded in them: %d ranked by rating. Teams that stopped playing are under Inactive', count($names)), $this->squash($crawler->filter('p.tab-lede')->text()));
+    }
+
+    /** "Last match" between Activity and Members; on phones it stands under the name (README "Teams: the last match on the Active tab"). */
+    public function testTheActiveTabShowsEachTeamsLastMatch(): void
+    {
+        $recent = $this->team('Recent', founded: '-10 years', lastMatch: '-3 days');
+        $new = $this->team('New', founded: '-2 days');
+
+        $crawler = $this->client->request('GET', '/teams');
+
+        self::assertSame(['#', 'Team', 'Rating', 'Activity', 'Last match', 'Members'], $crawler->filter('table thead th')->each(fn(Crawler $th): string => $this->squash($th->text())));
+        $names = $this->names($crawler);
+        $recentRow = $crawler->filter('tbody tr')->eq((int) array_search($recent->name, $names, true));
+        $date = $this->squash($recentRow->filter('td.col-wide time')->text());
+        self::assertMatchesRegularExpression('/^\d+ \w+ \d{4}$/', $date);
+        self::assertSame(sprintf('0 members · last match %s', $date), $this->squash($recentRow->filter('th .row-meta')->text()));
+        $page = $this->client->request('GET', sprintf('/teams/%d/show', $recent->id));
+        $about = $page->filter('section[aria-labelledby="team-about-title"] dt')->each(fn(Crawler $dt): array => [$this->squash($dt->text()), $this->squash($dt->nextAll()->first()->text())]);
+        self::assertContains(['Last match', $date], $about, 'the team page names the same last match');
+        $newRow = $crawler->filter('tbody tr')->eq((int) array_search($new->name, $names, true));
+        self::assertSame('0 members · no match yet', $this->squash($newRow->filter('th .row-meta')->text()));
+        self::assertMatchesRegularExpression('/^none · founded \d+ \w+ \d{4}$/', $this->squash($newRow->filter('td.col-wide')->eq(1)->text()));
     }
 
     public function testTheInactiveTabListsTheOthersMostRecentFirstNeverPlayedLast(): void

@@ -45,13 +45,7 @@
                             })|raw }}</span>
                         </th>
                         <td class="col-num">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
-                        <td class="col-wide">
-                            {%- if entry.lastMatchAt -%}
-                                {{ time_tag(entry.lastMatchAt, 'short') }}
-                            {%- else -%}
-                                {{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}
-                            {%- endif -%}
-                        </td>
+                        <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                         <td class="col-wide">
                             {%- if record -%}
                                 {{ time_tag(record.at, 'short') }}

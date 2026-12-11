@@ -49,6 +49,7 @@
                             <th scope="col">{{ 'team.label.team'|trans }}</th>
                             <th scope="col" class="col-num">{{ 'common.label.rating'|trans }}</th>
                             <th scope="col" class="col-num col-wide">{{ 'common.label.activity'|trans }}</th>
+                            <th scope="col" class="col-wide">{{ 'team.label.last_match'|trans }}</th>
                             <th scope="col" class="col-num col-wide">{{ 'team.label.members'|trans }}</th>
                             {% if showActions %}
                                 <th scope="col"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
@@ -62,10 +63,16 @@
                             <td class="col-rank">{{ entry.rank }}</td>
                             <th scope="row" class="col-name">
                                 <a href="{{ path('app_team_show', {'id': team.id}) }}">{{ team.name }}</a>
-                                <span class="row-meta">{{ 'team.label.member_count'|trans({count: team.memberCount}) }}</span>
+                                {#- time_tag is safe HTML; the sentence around it is ours. -#}
+                                <span class="row-meta">{{ 'team.label.members_then_last_match'|trans({
+                                    members: 'team.label.member_count'|trans({count: team.memberCount}),
+                                    played: entry.lastMatchAt ? 'yes' : 'no',
+                                    date: entry.lastMatchAt ? time_tag(entry.lastMatchAt, 'short') : '',
+                                })|raw }}</span>
                             </th>
                             <td class="col-num">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
                             <td class="col-num col-wide">{{ team.activity|format_number({decimal_always_shown:true, max_fraction_digit:2, min_fraction_digit: 2}) }}</td>
+                            <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                             <td class="col-num col-wide">{{ team.memberCount }}</td>
                             {% if showActions %}
                                 <td>
@@ -112,13 +119,7 @@
                             </span>
                         </th>
                         <td class="col-num">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
-                        <td class="col-wide">
-                            {%- if entry.lastMatchAt -%}
-                                {{ time_tag(entry.lastMatchAt, 'short') }}
-                            {%- else -%}
-                                {{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}
-                            {%- endif -%}
-                        </td>
+                        <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                         <td class="col-num col-wide">{{ entry.team.memberCount }}</td>
                     </tr>
                 {% endfor %}

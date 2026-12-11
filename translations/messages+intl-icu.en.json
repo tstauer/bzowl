@@ -505,5 +505,6 @@
     "team.message.deactivated_teams_lede": "They have no members and are not ranked. Their pages, matches and ratings stay. Only an admin can reactivate a team, from its page, with a new captain.",
     "team.label.deactivated_row_meta": "{recorded, select, yes {deactivated {deactivated} · } other {}}{played, select, yes {last match {match}} other {no match yet}}",
     "team.label.deactivated_not_recorded": "not recorded",
-    "team.message.deactivated_teams_none": "No team is deactivated right now."
+    "team.message.deactivated_teams_none": "No team is deactivated right now.",
+    "team.label.members_then_last_match": "{members} · {played, select, yes {last match {date}} other {no match yet}}"
 }
