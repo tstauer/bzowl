@@ -592,5 +592,6 @@
     "player.label.no_answer_for": "no answer for {minutes} min",
     "player.label.group_mates": "'{count}' of your team",
     "player.label.group_you_and_mates": "you and '{count}' of your team",
-    "player.label.group_you": "you"
+    "player.label.group_you": "you",
+    "player.state.online_retry_failed": "Still could not load who is online."
 }

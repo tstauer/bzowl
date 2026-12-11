@@ -8,7 +8,9 @@
     padding: 0;
 }
 
-[hidden] {
+// Not hidden="until-found": the browser hides that itself, and only text with
+// a box is found by a search in the page ("Online now" on a busy evening).
+[hidden]:not([hidden="until-found"]) {
     display: none !important;
 }
 

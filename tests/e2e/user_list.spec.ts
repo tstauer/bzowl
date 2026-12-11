@@ -130,6 +130,13 @@ test('closed groups open by their button and say how many of your team are in th
   await first.click();
   await expect(first).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#server-1-people')).toHaveAttribute('hidden', 'until-found');
+  // A search in the page reaches only what has a box: display none would hide
+  // the names from it ([hidden] in base/_reset.scss).
+  const closed = await page.locator('#server-1-people').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return [style.display, style.contentVisibility];
+  });
+  expect(closed).toEqual(['block', 'hidden']);
 
   // Going to a card inside a closed group opens it, and its button follows.
   await page.evaluate(() => { location.hash = 'card-mate2'; });

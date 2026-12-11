@@ -228,6 +228,13 @@ test.describe('Online now on the player list', () => {
     await expect(section(page).locator('.online-players__list, .online-players__empty')).toBeVisible();
   });
 
+  test('a failed retry says which part still failed', async ({ page }) => {
+    await answer(page, '**/users/online', ['server', 'server']);
+    await page.goto('/users');
+    await section(page).getByRole('button', { name: 'Try again: who is online' }).click();
+    await expect(section(page).getByRole('status')).toHaveText('Still could not load who is online.');
+  });
+
   test('without a connection the line says why, and nothing loads by itself', async ({ page, context }) => {
     await answer(page, '**/users/online', ['network', 'network']);
     await page.goto('/users');
