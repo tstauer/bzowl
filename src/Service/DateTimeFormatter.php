@@ -31,10 +31,43 @@ final readonly class DateTimeFormatter
      */
     public function format(DateTimeInterface $value, DateStyleEnum $style, ?string $timezone = null): string
     {
+        if ($style === DateStyleEnum::AGO) {
+            return $this->ago($value, new DateTimeImmutable());
+        }
+
         $local = DateTimeImmutable::createFromInterface($value)->setTimezone($this->zone($timezone));
         $text = $local->format($style->pattern());
 
         return $style->hasTime() ? $text . ' ' . $this->zoneLabel($local) : $text;
+    }
+
+    /**
+     * How long ago, for "Last seen": "just now", "12 min ago", "3 h ago" the
+     * same day, "yesterday", "3 days ago" up to a week, then the day. Days
+     * are calendar days in UTC here; the browser counts them in the viewer's
+     * zone (assets/lib/local_time.js, the same rules).
+     */
+    public function ago(DateTimeInterface $value, DateTimeImmutable $now): string
+    {
+        $utc = new DateTimeZone('UTC');
+        $then = DateTimeImmutable::createFromInterface($value)->setTimezone($utc);
+        $now = $now->setTimezone($utc);
+        $minutes = intdiv($now->getTimestamp() - $then->getTimestamp(), 60);
+        if ($minutes < 1) {
+            return 'just now';
+        }
+        if ($minutes < 60) {
+            return sprintf('%d min ago', $minutes);
+        }
+
+        $days = (int) $then->setTime(0, 0)->diff($now->setTime(0, 0))->days;
+
+        return match (true) {
+            $days === 0 => sprintf('%d h ago', intdiv($minutes, 60)),
+            $days === 1 => 'yesterday',
+            $days <= 7 => sprintf('%d days ago', $days),
+            default => $then->format(DateStyleEnum::SHORT->pattern()),
+        };
     }
 
     /** Machine-readable UTC instant for the datetime attribute, e.g. "2026-09-26T19:30:00+00:00". */

@@ -42,6 +42,7 @@ final readonly class UserService
         bool $includeAdminComments,
         ?float $activity = null,
         ?int $matchesPlayed = null,
+        ?DateTimeImmutable $lastSeenAt = null,
     ): UserViewData {
         $bzbbProfileUrl = $userEntity->bzbbId !== null
             ? $this->bzbbApiService->getProfileUrl($userEntity->bzbbId)
@@ -63,6 +64,7 @@ final readonly class UserService
             $bzbbProfileUrl,
             $activity,
             $matchesPlayed,
+            $lastSeenAt,
         );
     }
 
@@ -120,7 +122,14 @@ final readonly class UserService
             new DateTimeImmutable(),
         );
 
-        return $listPage->map(fn(UserEntity $user) => $this->getViewData($user, false, $activity[$user->id] ?? 0.0));
+        $seen = $this->presenceRepository->lastSeenByUser(array_map(static fn(UserEntity $user): int => $user->id, $listPage->items));
+
+        return $listPage->map(function (UserEntity $user) use ($activity, $seen): UserViewData {
+            // A login is a visit too; the heartbeat only runs while a tab is open.
+            $times = array_filter([$seen[$user->id] ?? null, $user->lastLoginAt]);
+
+            return $this->getViewData($user, false, $activity[$user->id] ?? 0.0, null, $times === [] ? null : max($times));
+        });
     }
 
     /**

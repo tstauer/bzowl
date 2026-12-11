@@ -543,5 +543,6 @@
     "profile.status.disabled": "Login disabled",
     "profile.status.deleted": "Deleted",
     "profile.label.admin_comments": "Admin comments",
-    "profile.help.admin_comments": "Notes for other admins, such as earlier names."
+    "profile.help.admin_comments": "Notes for other admins, such as earlier names.",
+    "player.label.last_seen": "Last seen"
 }

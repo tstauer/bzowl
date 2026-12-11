@@ -147,6 +147,33 @@ final class DateTimeFormatterTest extends TestCase
         }
     }
 
+    /**
+     * "Last seen" on the player list (design/daylight README "Players: last
+     * seen, a time for everyone"): how long ago, by the UTC calendar on the
+     * server; assets/lib/local_time.js writes the same by the viewer's.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function agoCases(): iterable
+    {
+        yield 'under a minute' => ['2026-09-29T11:59:40Z', 'just now'];
+        yield 'a moment from a clock ahead' => ['2026-09-29T12:00:30Z', 'just now'];
+        yield 'one minute' => ['2026-09-29T11:59:00Z', '1 min ago'];
+        yield 'minutes' => ['2026-09-29T11:48:00Z', '12 min ago'];
+        yield 'just under an hour' => ['2026-09-29T11:00:01Z', '59 min ago'];
+        yield 'hours the same day' => ['2026-09-29T09:00:00Z', '3 h ago'];
+        yield 'the day before' => ['2026-09-28T22:30:00Z', 'yesterday'];
+        yield 'calendar days' => ['2026-09-26T20:00:00Z', '3 days ago'];
+        yield 'a week' => ['2026-09-22T10:00:00Z', '7 days ago'];
+        yield 'older: the day' => ['2026-09-21T10:00:00Z', '21 Sep 2026'];
+    }
+
+    #[DataProvider('agoCases')]
+    public function testLastSeenSaysHowLongAgo(string $seen, string $expected): void
+    {
+        self::assertSame($expected, $this->formatter->ago(new DateTimeImmutable($seen), new DateTimeImmutable('2026-09-29T12:00:00Z')));
+    }
+
     private function lateSaturdayUtc(): DateTimeImmutable
     {
         return new DateTimeImmutable('2026-09-26T23:30:00Z');

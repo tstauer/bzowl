@@ -20,6 +20,9 @@ enum DateStyleEnum: string
     case SHORT = 'short';
     // "Mar 2019" – coarse, e.g. when a player joined.
     case MONTH = 'month';
+    // "12 min ago", "yesterday", after a week "21 Sep" – when a player was last seen.
+    // Counted from now, so the browser writes it again on every page view.
+    case AGO = 'ago';
 
     /** PHP date() pattern, without the time zone label. */
     public function pattern(): string
@@ -27,7 +30,7 @@ enum DateStyleEnum: string
         return match ($this) {
             self::FULL => 'D, j M Y, H:i',
             self::DATETIME => 'D j M Y, H:i',
-            self::SHORT => 'j M Y',
+            self::SHORT, self::AGO => 'j M Y',
             self::MONTH => 'M Y',
         };
     }
@@ -37,7 +40,7 @@ enum DateStyleEnum: string
     {
         return match ($this) {
             self::FULL, self::DATETIME => true,
-            self::SHORT, self::MONTH => false,
+            self::SHORT, self::MONTH, self::AGO => false,
         };
     }
 }

@@ -78,6 +78,37 @@ final class UserListPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('th.col-player img.country-flag'), 'no flag after the name any more');
     }
 
+    /**
+     * The last column, "Last seen": when the player last had the site open
+     * (the presence heartbeat), else their last login, as a time the browser
+     * counts from now (design/daylight README "Players: last seen, a time
+     * for everyone").
+     */
+    public function testLastSeenIsTheLastColumnAndCountsFromTheHeartbeat(): void
+    {
+        $client = static::createClient();
+        $container = static::getContainer();
+        $users = $container->get(UserRepository::class);
+        $referee = $users->findOneBy(['username' => 'referee1']);
+        $seen = new DateTimeImmutable('-3 hours');
+        $container->get(UserPresenceRepository::class)->touch($referee, $seen);
+
+        $crawler = $client->request('GET', '/users');
+
+        self::assertSame('Last seen', trim($crawler->filter('table thead th')->last()->text()));
+        $row = $crawler->filter(sprintf('table tbody tr:has(a[href="/users/%d/show"])', $referee->id));
+        $time = $row->filter('td.col-seen time');
+        self::assertCount(1, $time);
+        self::assertSame('ago', $time->attr('data-when-style-value'));
+        // The test database keeps earlier heartbeats and logins: the latest of them counts.
+        $presence = $container->get(UserPresenceRepository::class)->lastSeenByUser([$referee->id])[$referee->id];
+        $latest = max($presence, $referee->lastLoginAt ?? $presence);
+        self::assertGreaterThanOrEqual($seen, $latest);
+        self::assertSame($latest->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s+00:00'), $time->attr('datetime'));
+        self::assertMatchesRegularExpression('/^(just now|\d+ min ago|\d+ h ago|yesterday)$/', trim($time->text()), 'the server writes it too');
+        self::assertCount(0, $crawler->filter('table thead th:contains("Last Login")'));
+    }
+
     public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void
     {
         $client = static::createClient();

@@ -25,6 +25,8 @@ final readonly class UserViewData
         // Only where a page shows them (player list, profile); null elsewhere.
         public ?float $activity = null,
         public ?int $matchesPlayed = null,
+        // The player list's "Last seen": the latest heartbeat or login; null when never.
+        public ?DateTimeImmutable $lastSeenAt = null,
     ) {
     }
 }

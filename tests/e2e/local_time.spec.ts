@@ -80,6 +80,17 @@ const CASES: Record<string, Case[]> = {
     // is not the viewer's current year.
     { iso: '2026-12-31T23:30:00+00:00', style: 'short', shown: '1 Jan 2027' },
     { iso: '2025-12-31T23:30:00+00:00', style: 'short', shown: '1 Jan' },
+    // "Last seen", counted from NOW (14:00 here) by the viewer's calendar; the
+    // same rules as DateTimeFormatter::ago() (tests/Service/DateTimeFormatterTest.php).
+    { iso: '2026-09-29T11:59:40+00:00', style: 'ago', shown: 'just now' },
+    { iso: '2026-09-29T11:48:00+00:00', style: 'ago', shown: '12 min ago' },
+    { iso: '2026-09-29T09:00:00+00:00', style: 'ago', shown: '3 h ago' },
+    // Monday in UTC, but already Tuesday 00:30 here: today, not yesterday.
+    { iso: '2026-09-28T22:30:00+00:00', style: 'ago', shown: '13 h ago' },
+    { iso: '2026-09-28T21:30:00+00:00', style: 'ago', shown: 'yesterday' },
+    { iso: '2026-09-26T20:00:00+00:00', style: 'ago', shown: '3 days ago' },
+    { iso: '2026-09-22T10:00:00+00:00', style: 'ago', shown: '7 days ago' },
+    { iso: '2026-09-21T10:00:00+00:00', style: 'ago', shown: '21 Sep' },
   ],
   'America/New_York': [
     { iso: LATE_SATURDAY, style: 'full', shown: `Sat, 26 Sep 2026, 19:30 UTC${MINUS}4` },

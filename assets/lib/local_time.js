@@ -9,6 +9,8 @@
  *   datetime  "Sun 27 Sep, 01:30 UTC+2"   (year only when it is not this year)
  *   short     "27 Sep"                    (year only when it is not this year)
  *   month     "Sep 2026"
+ *   ago       "just now", "12 min ago", "3 h ago" (same day), "yesterday",
+ *             "3 days ago" up to a week, then as short; days by the viewer's calendar
  *
  * Every clock time carries its zone as UTC±n ("UTC", "UTC+2", "UTC−4", "UTC+5:30"),
  * never an abbreviation: "CST" can mean China, Cuba, or Central Standard Time. The
@@ -101,7 +103,7 @@ export function zoneLabel(zone, date = new Date()) {
 
 /**
  * @param {Date} date the moment to show
- * @param {string} style full, datetime, short, or month
+ * @param {string} style full, datetime, short, month, or ago
  * @param {string} zone an IANA zone such as "Europe/Berlin"
  * @param {Date} now decides whether the year is needed – in the viewer's zone,
  *                   so a date on 1 January is "this year" by the viewer's calendar
@@ -121,7 +123,43 @@ export function formatLocal(date, style, zone, now = new Date()) {
             return `${p.day} ${p.month}${year}`;
         case 'month':
             return `${p.month} ${p.year}`;
+        case 'ago':
+            return ago(date, zone, now) ?? `${p.day} ${p.month}${year}`;
         default:
             return null;
     }
+}
+
+// Calendar days between two moments in one zone (summer time does not matter:
+// the days are counted from their dates).
+function calendarDays(from, to, zone) {
+    const day = (date) => {
+        const p = partsOf(date, zone);
+        return Date.UTC(Number(p.year), MONTHS.indexOf(p.month), Number(p.day));
+    };
+
+    return Math.round((day(to) - day(from)) / 86_400_000);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// How long ago, as DateTimeFormatter::ago(); null after a week (then the day).
+function ago(date, zone, now) {
+    const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+    if (minutes < 1) {
+        return 'just now';
+    }
+    if (minutes < 60) {
+        return `${minutes} min ago`;
+    }
+
+    const days = calendarDays(date, now, zone);
+    if (days <= 0) {
+        return `${Math.floor(minutes / 60)} h ago`;
+    }
+    if (days === 1) {
+        return 'yesterday';
+    }
+
+    return days <= 7 ? `${days} days ago` : null;
 }

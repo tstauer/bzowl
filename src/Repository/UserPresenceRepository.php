@@ -72,6 +72,29 @@ class UserPresenceRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @param list<int> $userIds
+     * @return array<int, DateTimeImmutable> user id => last heartbeat; players never seen are absent
+     */
+    public function lastSeenByUser(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $seen = [];
+        foreach ($this->createQueryBuilder('p')
+            ->select('IDENTITY(p.user) AS userId', 'p.lastSeenAt')
+            ->where('p.user IN (:ids)')
+            ->setParameter('ids', $userIds)
+            ->getQuery()
+            ->getArrayResult() as $row) {
+            $seen[(int) $row['userId']] = $row['lastSeenAt'];
+        }
+
+        return $seen;
+    }
+
     public function countOnline(DateTimeImmutable $since): int
     {
         return (int) $this->createQueryBuilder('p')

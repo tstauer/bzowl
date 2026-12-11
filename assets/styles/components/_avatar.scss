@@ -34,3 +34,13 @@
     height: 1.75rem;
     font-size: 0.85rem;
 }
+
+// In a table on a phone a long callsign ("altenwerth.cheyenne") breaks rather
+// than push the row out of its box; the browser breaks only where it must.
+.table .col-player {
+    white-space: normal;
+
+    .player-cell a {
+        overflow-wrap: anywhere;
+    }
+}
