@@ -13,7 +13,7 @@ final readonly class OnlineNowViewData
 {
     /**
      * @param list<OnlineServerViewData> $servers
-     * @param list<OnlineUserViewData>   $websiteOnly
+     * @param list<UserViewData>         $websiteOnly
      * @param bool                       $closed      every group closed behind its button (a busy evening)
      */
     public function __construct(

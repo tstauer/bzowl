@@ -6,16 +6,12 @@
     stands on the page (pages/user/list.html.twig). Expects:
       onlineNow  App\Dto\OnlineNowViewData
 #}
-{% macro website_player(online) %}
-    {% set user = online.user %}
+{% macro website_player(user) %}
     <li class="online-player" data-user-id="{{ user.id }}" data-team-id="{{ user.teamId }}">
         <span class="online-player__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
         <span class="online-player__text">
             <a class="online-player__name" href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username|callsign }}</a>
-            <span class="online-player__meta">
-                <span class="online-player__team">{{ user.teamName ?? 'player.label.no_team'|trans }}</span> ·
-                <time datetime="{{ online.lastSeenAt|date('c', 'UTC') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
-            </span>
+            <span class="online-player__meta"><span class="online-player__team">{{ user.teamName ?? 'player.label.no_team'|trans }}</span></span>
         </span>
     </li>
 {% endmacro %}
@@ -56,7 +52,7 @@
 {% if servers is empty %}
     {% if not nobody %}
         <ul class="online-players__list">
-            {% for online in websiteOnly %}{{ _self.website_player(online) }}{% endfor %}
+            {% for user in websiteOnly %}{{ _self.website_player(user) }}{% endfor %}
         </ul>
     {% endif %}
 {% else %}
@@ -121,7 +117,7 @@
             {{ _self.group_head('online-website-only', label, onlineNow.closed) }}
             {% set cards %}
             <ul class="online-players__list">
-                {% for online in websiteOnly %}{{ _self.website_player(online) }}{% endfor %}
+                {% for user in websiteOnly %}{{ _self.website_player(user) }}{% endfor %}
             </ul>
             {% endset %}
             {{ _self.group_people('online-website-only', cards, onlineNow.closed) }}

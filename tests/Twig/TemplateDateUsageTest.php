@@ -15,7 +15,7 @@ use RecursiveIteratorIterator;
  * and as UTC by others.
  *
  * The one exception is a machine-readable datetime attribute in UTC, e.g. for a
- * relative "active 1 min ago", which is the same in every zone.
+ * relative "1 min ago", which is the same in every zone.
  */
 final class TemplateDateUsageTest extends TestCase
 {

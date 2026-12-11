@@ -24,7 +24,6 @@
     "player.label.no_team": "no team",
     "player.label.no_country": "Here be dragons",
     "player.label.country": "Country",
-    "player.label.seen_ago": "{minutes, plural, =0 {active just now} one {active # min ago} other {active # min ago}}",
     "home.intro.title": "Welcome to BZOWL",
     "home.intro.text": "A league website for BZFlag teams: find a team, arrange your matches, and keep score.",
     "match.action.edit": "Edit Match",

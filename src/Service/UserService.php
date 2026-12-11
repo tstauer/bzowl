@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\ListPageViewData;
-use App\Dto\OnlineUserViewData;
 use App\Dto\UserViewData;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
@@ -92,18 +91,14 @@ final readonly class UserService
      * Players whose browser reported a visible tab within the online window,
      * most recent first ("Online now" on the player list).
      *
-     * @return list<OnlineUserViewData>
+     * @return list<UserViewData>
      */
     public function getOnlineViewData(DateTimeImmutable $now): array
     {
         $since = $now->sub(new DateInterval($this->onlineWindow));
 
         return array_map(
-            fn(UserPresenceEntity $presence) => new OnlineUserViewData(
-                $this->getViewData($presence->user, false),
-                $presence->lastSeenAt,
-                max(0, intdiv($now->getTimestamp() - $presence->lastSeenAt->getTimestamp(), 60)),
-            ),
+            fn(UserPresenceEntity $presence): UserViewData => $this->getViewData($presence->user, false),
             $this->presenceRepository->findOnline($since),
         );
     }

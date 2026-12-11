@@ -74,6 +74,8 @@ final class OnlineNowServersTest extends WebTestCase
         $names = $rest->filter('.online-player__name')->each(static fn (Crawler $name): string => $name->text());
         self::assertContains('bkub', $names);
         self::assertNotContains('astroman', $names, 'each player once: astroman stands under the server');
+        // The team alone: the list says when it was updated, not each card.
+        self::assertCount(0, $rest->filter('time'));
 
         $note = $frame->filter('.online-players__note');
         self::assertSame('Updated just now · Server Tracker', $this->squash($note->text()));

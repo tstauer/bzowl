@@ -7,7 +7,7 @@ namespace App\Service;
 use App\Dto\OnlineNowViewData;
 use App\Dto\OnlineServerPlayerViewData;
 use App\Dto\OnlineServerViewData;
-use App\Dto\OnlineUserViewData;
+use App\Dto\UserViewData;
 use App\Entity\ServerEntity;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
@@ -48,8 +48,8 @@ final readonly class OnlineNowService
         }
 
         $onWebsite = [];
-        foreach ($online as $entry) {
-            $onWebsite[$entry->user->id] = true;
+        foreach ($online as $user) {
+            $onWebsite[$user->id] = true;
         }
         $accounts = $this->userRepository->findActiveByCallsigns(array_merge(
             ...array_map(static fn (ServerEntity $server): array => $server->currentCallsigns, $servers),
@@ -84,7 +84,7 @@ final readonly class OnlineNowService
 
         $latest = max(array_map(static fn (ServerEntity $server): int => $server->lastPlayerUpdate?->getTimestamp() ?? 0, $servers));
 
-        $websiteOnly = array_values(array_filter($online, static fn (OnlineUserViewData $entry): bool => !isset($onServer[$entry->user->id])));
+        $websiteOnly = array_values(array_filter($online, static fn (UserViewData $user): bool => !isset($onServer[$user->id])));
         $people = count($websiteOnly) + array_sum(array_map(static fn (OnlineServerViewData $group): int => $group->count, $groups));
 
         return new OnlineNowViewData(
