@@ -17,8 +17,13 @@ const settleTransition = (row: Locator): Promise<unknown> =>
 // hover leak into the cards is a matter of components/_tables.scss alone.
 const listRows = (page: Page): Locator => page.locator('.table--striped tbody tr');
 const cardRows = (page: Page): Locator => page.locator('.table--responsive tbody tr');
+// "Online now" loads after the page and may move the table: a row that moves
+// away from under the pointer loses its tint.
+const onlineNowLoaded = (page: Page): Promise<void> => expect(page.locator('turbo-frame#online-now')).toHaveAttribute('complete', '');
+
 const openStackedList = async (page: Page): Promise<void> => {
   await page.goto('/users');
+  await onlineNowLoaded(page);
   await page.locator('table.table--striped').evaluate((table) => table.classList.add('table--responsive'));
   await expect(cardRows(page).nth(1)).toBeVisible();
   await expect(cardRows(page).first()).toHaveCSS('display', 'block');
@@ -28,6 +33,7 @@ const openStackedList = async (page: Page): Promise<void> => {
 
 test('Desktop tints odd and even rows alike on hover', async ({ page }) => {
   await page.goto('/users');
+  await onlineNowLoaded(page);
   const odd = listRows(page).nth(0);
   const even = listRows(page).nth(1);
 
