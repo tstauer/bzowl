@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'team.title.deactivated_teams'|trans }}{% endblock %}
+
+{#-
+    Deactivated teams, linked under the Inactive tab (design/daylight page
+    teams-deactivated): the same for every viewer, most recent match first.
+    teams: list of App\Dto\TeamListEntryViewData
+-#}
+{% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [{label: 'team.title.list'|trans, url: path('app_team_list')}],
+        current: 'team.title.deactivated_teams'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ 'team.title.deactivated_teams'|trans }}</h1>
+        <p>{{ (teams ? 'team.message.deactivated_teams_lede' : 'team.message.deactivated_teams_none')|trans }}</p>
+    </header>
+
+    {% if teams %}
+        <div class="table-wrapper" data-controller="scroll-region">
+            <table class="table table--ranking table--striped">
+                <caption class="visually-hidden">{{ 'team.title.deactivated_recent_first'|trans }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'team.label.team'|trans }}</th>
+                        <th scope="col" class="col-num">{{ 'team.label.last_rating'|trans }}</th>
+                        <th scope="col" class="col-wide">{{ 'team.label.last_match'|trans }}</th>
+                        <th scope="col" class="col-wide">{{ 'team.label.deactivated'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for entry in teams %}
+                    {% set record = entry.team.deactivation %}
+                    <tr>
+                        <th scope="row" class="col-name">
+                            <a href="{{ path('app_team_show', {'id': entry.team.id}) }}">{{ entry.team.name }}</a>
+                            {#- time_tag is safe HTML; the sentence around it is ours. -#}
+                            <span class="row-meta">{{ 'team.label.deactivated_row_meta'|trans({
+                                recorded: record ? 'yes' : 'no',
+                                deactivated: record ? time_tag(record.at, 'short') : '',
+                                played: entry.lastMatchAt ? 'yes' : 'no',
+                                match: entry.lastMatchAt ? time_tag(entry.lastMatchAt, 'short') : '',
+                            })|raw }}</span>
+                        </th>
+                        <td class="col-num">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
+                        <td class="col-wide">
+                            {%- if entry.lastMatchAt -%}
+                                {{ time_tag(entry.lastMatchAt, 'short') }}
+                            {%- else -%}
+                                {{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}
+                            {%- endif -%}
+                        </td>
+                        <td class="col-wide">
+                            {%- if record -%}
+                                {{ time_tag(record.at, 'short') }}
+                            {%- else -%}
+                                {{ 'team.label.deactivated_not_recorded'|trans }}
+                            {%- endif -%}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

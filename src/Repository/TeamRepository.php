@@ -55,20 +55,19 @@ class TeamRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /** @return list<TeamEntity> */
     public function findAllDeactivated(): array
     {
         return $this->findBy(['isDeactivated' => true], ['name' => 'ASC']);
     }
 
-    public function hasDeactivatedTeams(): bool
+    public function countDeactivated(): int
     {
-        $count = $this->createQueryBuilder('t')
+        return (int) $this->createQueryBuilder('t')
             ->select('COUNT(t.id)')
             ->where('t.isDeactivated = :isDeactivated')
             ->setParameter('isDeactivated', true)
             ->getQuery()
             ->getSingleScalarResult();
-
-        return (int) $count > 0;
     }
 }

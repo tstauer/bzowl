@@ -172,9 +172,6 @@
     "team.message.delete_confirm": "Are you sure you want to delete this team? This action cannot be undone.",
     "team.action.delete": "Delete team",
     "team.action.deactivate": "Deactivate team",
-    "team.action.reactivate_a_team": "Reactivate a team",
-    "team.message.reactivate_instruction": "Select a deactivated team and a new owner to reactivate it.",
-    "team.action.reactivate": "Reactivate team",
     "team.action.join": "Join team",
     "common.action.deactivate": "Deactivate",
     "team.label.captain": "Captain",
@@ -188,7 +185,6 @@
     "common.label.expires": "Expires",
     "common.action.revoke": "Revoke",
     "team.action.create": "Create team",
-    "team.action.reactivate_deactivated": "Reactivate Deactivated Team",
     "team.title.list": "Teams",
     "team.title.edit": "Edit {team}",
     "team.section.team": "Team",
@@ -502,5 +498,12 @@
     "team.message.inactive_none": "No inactive teams: every team played a match in the last {days} days. A team that goes {days} days without one shows up here.",
     "team.label.never_played_founded": "none · founded {date}",
     "team.label.last_match_on": "last match {date} · {members}",
-    "team.label.no_match_yet_members": "no match yet · {members}"
+    "team.label.no_match_yet_members": "no match yet · {members}",
+    "team.action.deactivated_teams": "Deactivated teams ({count})",
+    "team.title.deactivated_teams": "Deactivated teams",
+    "team.title.deactivated_recent_first": "Deactivated teams, most recent match first",
+    "team.message.deactivated_teams_lede": "They have no members and are not ranked. Their pages, matches and ratings stay. Only an admin can reactivate a team, from its page, with a new captain.",
+    "team.label.deactivated_row_meta": "{recorded, select, yes {deactivated {deactivated} · } other {}}{played, select, yes {last match {match}} other {no match yet}}",
+    "team.label.deactivated_not_recorded": "not recorded",
+    "team.message.deactivated_teams_none": "No team is deactivated right now."
 }

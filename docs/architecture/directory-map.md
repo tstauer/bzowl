@@ -92,7 +92,7 @@ Symfony form types with validation constraints at the infrastructure layer.
 - **Match:** `MatchEditType.php`, `MatchDeleteType.php`, `MatchResultType.php`
 - **Message:** `MessageEditType.php`
 - **Server:** `ServerEditType.php`, `ServerDeleteType.php`
-- **Team:** `TeamCreateType.php`, `TeamEditType.php`, `TeamDeleteType.php`, `TeamJoinType.php`, `TeamLeaveType.php`, `TeamReactivateType.php`
+- **Team:** `TeamCreateType.php`, `TeamEditType.php`, `TeamDeleteType.php`, `TeamJoinType.php`, `TeamLeaveType.php`, `TeamReactivateCaptainType.php`, `TeamlessPlayerAutocompleteType.php`
 - **User:** `UserEditType.php`, `UserDeleteType.php`
 
 ### `src/Message/` -- Async Message DTOs

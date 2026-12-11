@@ -54,7 +54,7 @@
                 <ul id="main-navigation-menu" data-nav-target="menu">
                     {{ nav.menu_item('news.title.list'|trans, 'app_news_list', null, ['app_news_show', 'app_news_add', 'app_news_edit', 'app_news_delete'], 'newspaper', true) }}
                     {{ nav.menu_item('message.title.list'|trans, 'app_message_list', enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value, ['app_message_folder', 'app_message_show', 'app_message_create', 'app_message_reply', 'app_message_delete'], 'mail') }}
-                    {{ nav.menu_item('team.title.list'|trans, 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value, ['app_team_show', 'app_team_create', 'app_team_edit', 'app_team_deactivate', 'app_team_delete', 'app_team_join', 'app_team_leave', 'app_team_reactivate'], 'users', true) }}
+                    {{ nav.menu_item('team.title.list'|trans, 'app_team_list', enum('App\\Enum\\PermissionEnum').TEAM_VIEW.value, ['app_team_show', 'app_team_create', 'app_team_edit', 'app_team_deactivate', 'app_team_delete', 'app_team_join', 'app_team_leave', 'app_team_list_inactive', 'app_team_list_deactivated', 'app_team_reactivate_team'], 'users', true) }}
                     {{ nav.menu_item('match.title.list'|trans, 'app_match_list', enum('App\\Enum\\PermissionEnum').MATCH_VIEW.value, ['app_match_show', 'app_match_create', 'app_match_edit', 'app_match_delete'], 'swords', true) }}
                     {# Not primary: the phone tab bar keeps its four entries, Seasons sits in the menu sheet. #}
                     {{ nav.menu_item('season.title.list'|trans, 'app_season_current', enum('App\\Enum\\PermissionEnum').SEASON_VIEW.value, ['app_season_show'], 'calendar') }}

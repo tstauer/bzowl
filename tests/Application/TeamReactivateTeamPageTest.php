@@ -58,6 +58,9 @@ final class TeamReactivateTeamPageTest extends WebTestCase
         self::assertSame('player', $select->attr('data-picker'));
         self::assertCount(0, $select->filter('option[selected]:not([value=""])'), 'nobody is chosen at first');
         self::assertSame('Reactivate', trim($crawler->filter('.form-actions button.btn--primary .btn__label')->text()));
+        // The button says what happens while the form is on its way (components/submit_button.html.twig).
+        self::assertSame('Reactivating…', trim($crawler->filter('.form-actions button.btn--primary .btn__busy')->text()));
+        self::assertSame('Everything you entered is still here.', $crawler->filter('.form-actions .send-lines')->attr('data-kept'));
         $cancel = $crawler->filter('.form-actions a.btn--quiet');
         self::assertSame(sprintf('/teams/%d/show', $team->id), $cancel->attr('href'));
     }

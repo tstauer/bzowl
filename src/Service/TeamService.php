@@ -396,17 +396,45 @@ final readonly class TeamService
             $rank = $i > 0 && $active[$i - 1]->team->score === $entry->team->score ? $active[$i - 1]->rank : $i + 1;
             $active[$i] = new TeamListEntryViewData($entry->team, $entry->lastMatchAt, $entry->foundedAt, $rank);
         }
-        usort($inactive, static fn(TeamListEntryViewData $a, TeamListEntryViewData $b): int => match (true) {
-            $a->lastMatchAt === null || $b->lastMatchAt === null => ($a->lastMatchAt === null) <=> ($b->lastMatchAt === null),
-            default => $b->lastMatchAt <=> $a->lastMatchAt,
-        });
+        usort($inactive, self::mostRecentMatchFirst(...));
 
         return new TeamListViewData($active, $inactive);
     }
 
-    public function hasDeactivatedTeams(): bool
+    /**
+     * Deactivated teams for their own list, most recent match first, never
+     * played last, as the Inactive tab.
+     *
+     * @return list<TeamListEntryViewData>
+     */
+    public function getDeactivatedListViewData(): array
     {
-        return $this->repository->hasDeactivatedTeams();
+        $ratings = $this->matchResultRepository->findLatestRatingsPerTeam();
+        $lastMatches = $this->matchResultRepository->findLastMatchTimesPerTeam();
+        $entries = array_map(
+            fn(TeamEntity $team): TeamListEntryViewData => new TeamListEntryViewData(
+                $this->buildViewData($team, null, $ratings[$team->id] ?? null),
+                $lastMatches[$team->id] ?? null,
+                $team->created,
+            ),
+            $this->repository->findAllDeactivated(),
+        );
+        usort($entries, self::mostRecentMatchFirst(...));
+
+        return $entries;
+    }
+
+    public function countDeactivatedTeams(): int
+    {
+        return $this->repository->countDeactivated();
+    }
+
+    private static function mostRecentMatchFirst(TeamListEntryViewData $a, TeamListEntryViewData $b): int
+    {
+        return match (true) {
+            $a->lastMatchAt === null || $b->lastMatchAt === null => ($a->lastMatchAt === null) <=> ($b->lastMatchAt === null),
+            default => $b->lastMatchAt <=> $a->lastMatchAt,
+        };
     }
 
     /**

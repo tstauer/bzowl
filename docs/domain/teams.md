@@ -97,6 +97,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   days is active and ranked (`ActivityScore::isCurrent`); the others are listed on the team
   list's Inactive tab, not ranked, and their page says "not ranked". A match makes a team
   active again.
+- Deactivated teams have a list of their own (`/teams/deactivated`), the same for every
+  viewer, linked as "Deactivated teams (n)" under the Inactive tab when there are any.
 - Only admins can reactivate deactivated teams, one team at a time from its page
   (`/teams/{id}/reactivate`): the new captain is chosen in a single-choice player picker
   that finds only active players without a team (`TeamlessPlayerAutocompleteType`).
@@ -178,7 +180,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   member; throws `LogicException` for the captain or a non-member, then dispatches
   `TeamMemberRemovedEvent`
 - `reactivateTeam(UserEntity $admin, TeamEntity, UserEntity $newOwner)` -- admin-only reactivation
-- `hasDeactivatedTeams()` -- checks if any deactivated teams exist
+- `getDeactivatedListViewData()` -- the deactivated teams for their own list, latest match first, never played last
+- `countDeactivatedTeams()` -- how many teams are deactivated, for the link under the Inactive tab
 
 ### Async Messenger messages
 
@@ -281,6 +284,7 @@ Known gaps:
 |---------------------------------|----------|------------------------------------|---------------------------------|
 | app_team_list                   | GET      | /teams                             | TEAM_VIEW                      |
 | app_team_list_inactive          | GET      | /teams/inactive                    | TEAM_VIEW                      |
+| app_team_list_deactivated       | GET      | /teams/deactivated                 | TEAM_VIEW                      |
 | app_team_show                   | GET      | /teams/{id}/show                   | TEAM_VIEW (subject)            |
 | app_team_create                 | GET/POST | /teams/create                      | TEAM_CREATE (subject)          |
 | app_team_edit                   | GET/POST | /teams/{id}/edit                   | TEAM_CAPTAIN_EDIT (subject)    |
@@ -290,7 +294,6 @@ Known gaps:
 | app_team_leave                  | GET/POST | /teams/{id}/leave                  | TEAM_LEAVE (subject)           |
 | app_team_member_remove          | GET/POST | /teams/{id}/members/{memberId}/remove | TEAM_CAPTAIN_REMOVE_MEMBER (subject) |
 | app_team_member_removed_notice  | GET      | /teams/{id}/member-removed-notice  | IS_AUTHENTICATED, TEAM_VIEW (subject) |
-| app_team_reactivate             | GET/POST | /teams/reactivate                  | TEAM_REACTIVATE                |
 | app_team_reactivate_team        | GET/POST | /teams/{id}/reactivate             | TEAM_REACTIVATE                |
 | app_team_invitation_list        | GET      | /teams/invitations                 | IS_AUTHENTICATED               |
 | app_team_invitation_accept      | POST     | /teams/invitations/{id}/accept     | TEAM_INVITATION_ACCEPT (subject)|
@@ -352,7 +355,8 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Form/Type/TeamJoinType.php`
 - `src/Form/Type/TeamLeaveType.php`
 - `src/Form/Type/TeamMemberRemoveType.php`
-- `src/Form/Type/TeamReactivateType.php`
+- `src/Form/Type/TeamReactivateCaptainType.php`
+- `src/Form/Type/TeamlessPlayerAutocompleteType.php`
 - `src/Message/InviteUserToTeamMessage.php`
 - `src/Message/AcceptTeamInvitationMessage.php`
 - `src/Message/DeclineTeamInvitationMessage.php`

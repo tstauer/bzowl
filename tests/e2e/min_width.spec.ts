@@ -30,6 +30,7 @@ const PAGES: Entry[] = [
     { path: '/seasons/{season}' },
     { path: '/teams' },
     { path: '/teams/inactive' },
+    { path: '/teams/deactivated' },
     { path: '/teams/{team}/show' },
     { path: '/users' },
     { path: '/users/{user}/show' },
@@ -71,7 +72,6 @@ const PAGES: Entry[] = [
     { path: '/teams/{team}/deactivate', persona: 'admin1' },
     { path: '/teams/{team}/join', persona: 'admin1' },
     { path: '/teams/invitations', persona: 'admin1' },
-    { path: '/teams/reactivate', persona: 'admin1' },
     { path: '/users/{user}/edit', persona: 'admin1' },
     { path: '/users/{user}/delete', persona: 'admin1' },
 ];

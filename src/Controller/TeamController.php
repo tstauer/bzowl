@@ -16,7 +16,6 @@ use App\Form\Type\TeamJoinType;
 use App\Form\Type\TeamLeaveType;
 use App\Form\Type\TeamMemberRemoveType;
 use App\Form\Type\TeamReactivateCaptainType;
-use App\Form\Type\TeamReactivateType;
 use App\Message\AcceptTeamInvitationMessage;
 use App\Message\DeclineTeamInvitationMessage;
 use App\Message\RevokeTeamInvitationMessage;
@@ -89,7 +88,6 @@ final class TeamController extends AbstractController
     /** @param 'active'|'inactive' $tab */
     private function renderTeamList(string $tab): Response
     {
-        $canReactivateTeams = $this->isGranted(PermissionEnum::TEAM_REACTIVATE->value);
         $currentUser = $this->getUser();
 
         return $this->render('pages/team/list.html.twig', [
@@ -97,9 +95,22 @@ final class TeamController extends AbstractController
             'teams' => $this->teamService->getListViewData(),
             'activityDays' => ActivityScore::recentDays(),
             'canCreateTeam' => $this->isGranted(PermissionEnum::TEAM_CREATE->value),
-            'canReactivateTeams' => $canReactivateTeams,
-            'hasDeactivatedTeams' => $canReactivateTeams && $this->teamService->hasDeactivatedTeams(),
+            // Linked under the Inactive tab only.
+            'deactivatedCount' => $tab === 'inactive' ? $this->teamService->countDeactivatedTeams() : 0,
             'isTeamless' => $currentUser instanceof UserEntity && !$currentUser->team,
+        ]);
+    }
+
+    /**
+     * Deactivated teams, one public page for every viewer; an admin
+     * reactivates each from its page (reactivateTeam()).
+     */
+    #[Route('/teams/deactivated', name: 'app_team_list_deactivated')]
+    #[IsGranted(PermissionEnum::TEAM_VIEW->value)]
+    public function listDeactivated(): Response
+    {
+        return $this->render('pages/team/list_deactivated.html.twig', [
+            'teams' => $this->teamService->getDeactivatedListViewData(),
         ]);
     }
 
@@ -548,31 +559,6 @@ final class TeamController extends AbstractController
         return $this->render('pages/team/reactivate_team.html.twig', [
             'form' => $form,
             'team' => $teamEntity,
-        ]);
-    }
-
-    #[Route('/teams/reactivate', name: 'app_team_reactivate', methods: ['GET', 'POST'])]
-    #[IsGranted(PermissionEnum::TEAM_REACTIVATE->value)]
-    public function reactivate(
-        Request $request,
-        #[CurrentUser] UserEntity $user,
-    ): Response {
-        $form = $this->createForm(TeamReactivateType::class);
-        $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
-            $team = $form->get('team')->getData();
-            $owner = $form->get('owner')->getData();
-            if (!$team instanceof TeamEntity || !$owner instanceof UserEntity) {
-                throw $this->createNotFoundException('Invalid team or owner selection.');
-            }
-
-            $this->teamService->reactivateTeam($user, $team, $owner);
-
-            return $this->redirectToRoute('app_team_show', ['id' => $team->id]);
-        }
-
-        return $this->render('pages/team/reactivate.html.twig', [
-            'form' => $form,
         ]);
     }
 

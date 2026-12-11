@@ -6,20 +6,18 @@
     The team list in two folder tabs (design/daylight pages teams, teams-inactive):
     tab: 'active' or 'inactive'
     teams: App\Dto\TeamListViewData, both tabs (their counts show on the tabs)
+    deactivatedCount: deactivated teams, linked under the Inactive tab (teams-deactivated)
 -#}
 {% block content %}
     <header class="page-header">
         <h1>{{ 'team.label.teams'|trans }}</h1>
     </header>
 
-    <div class="flex gap-3 mb-6">
-        {% if canCreateTeam %}
+    {% if canCreateTeam %}
+        <div class="flex gap-3 mb-6">
             <a href="{{ path('app_team_create') }}" class="btn btn--primary">{{ 'team.action.create'|trans }}</a>
-        {% endif %}
-        {% if canReactivateTeams and hasDeactivatedTeams %}
-            <a href="{{ path('app_team_reactivate') }}" class="btn btn--secondary">{{ 'team.action.reactivate_deactivated'|trans }}</a>
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
 
     <nav class="folder-tabs" aria-label="{{ 'team.tab.label'|trans }}">
         {% for name, entries in {active: teams.active, inactive: teams.inactive} %}
@@ -127,5 +125,9 @@
                 </tbody>
             </table>
         </div>
+    {% endif %}
+
+    {% if tab == 'inactive' and deactivatedCount > 0 %}
+        <p class="page-foot mt-6"><a href="{{ path('app_team_list_deactivated') }}">{{ 'team.action.deactivated_teams'|trans({count: deactivatedCount}) }}</a></p>
     {% endif %}
 {% endblock %}
