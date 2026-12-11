@@ -19,6 +19,9 @@ final readonly class MatchService
     /** Matches per page on the match list — a league holds thousands of matches. */
     public const int LIST_PAGE_SIZE = 50;
 
+    /** How many other matches of its teams a match page lists below it. */
+    public const int OTHER_MATCHES = 10;
+
     public function __construct(
         private MatchRanking $matchRanking,
         private MatchRepository $repository,
@@ -143,6 +146,20 @@ final readonly class MatchService
         return $this->listPaginator
             ->paginate($this->repository->createListQueryBuilder(), $page, self::LIST_PAGE_SIZE, fetchJoinCollection: true)
             ?->map(fn(MatchEntity $match) => $this->getViewData($match));
+    }
+
+    /**
+     * Below a match: the newest other matches in which at least two of its
+     * teams played (MatchRepository::findOtherMatchesBetween()).
+     *
+     * @return list<MatchViewData>
+     */
+    public function getOtherMatchesBetween(MatchEntity $match): array
+    {
+        return array_map(
+            fn (MatchEntity $other): MatchViewData => $this->getViewData($other),
+            $this->repository->findOtherMatchesBetween($match, self::OTHER_MATCHES),
+        );
     }
 
     // Rating application and chain replay live in MatchRatingService: this

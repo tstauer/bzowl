@@ -578,6 +578,19 @@
     }
 }
 
+// Below the match: the other matches of its teams. A team name in the
+// heading stays whole while it fits its line, as in the headline.
+.more-results {
+    margin-block-start: var(--space-8);
+
+    .section-head__title .nobr {
+        display: inline-block;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+}
+
 // "Entered by" and "Last modified by" footnote: it only
 // matters in the rare dispute case, so it sits below the record as small, muted
 // text instead of competing with the when/duration facts. Like the match head it

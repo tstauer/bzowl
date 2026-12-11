@@ -50,4 +50,33 @@
     </header>
 
     {% include 'pages/match/_match.html.twig' with {match: match} %}
+
+    {# The other matches of these teams, in the match list's table (design/daylight
+       README "Match page: result, players, entry", "Below the match"). Two teams
+       are named; with more, the matches are between any two of them. #}
+    {% if otherMatches is not empty %}
+        {% set ranked = match.matchResults|sort((a, b) => a.rank <=> b.rank) %}
+        {% set between = teamCount == 2
+            ? 'match.title.other_matches_between'|trans({first: ranked[0].teamName, second: ranked[1].teamName})
+            : 'match.title.other_matches_between_two'|trans %}
+        <section class="more-results" aria-labelledby="more-results-title">
+            <header class="section-head">
+                {#- The names stay whole on their line; one span, so the heading's text is one piece. -#}
+                <h2 class="section-head__title" id="more-results-title"><span>
+                    {%- if teamCount == 2 -%}
+                        {{ 'match.title.other_matches_between'|trans({
+                            first: '<span class="nobr">' ~ ranked[0].teamName|e ~ '</span>',
+                            second: '<span class="nobr">' ~ ranked[1].teamName|e ~ '</span>',
+                        })|raw }}
+                    {%- else -%}
+                        {{ between }}
+                    {%- endif -%}
+                </span></h2>
+            </header>
+            {{ include('pages/match/_table.html.twig', {
+                matches: otherMatches,
+                caption: 'match.label.by_date_played'|trans({between: between}),
+            }) }}
+        </section>
+    {% endif %}
 {% endblock %}

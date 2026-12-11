@@ -571,5 +571,8 @@
     "match.label.players_not_recorded": "{recorded, plural, =0 {Players were not recorded for this match.} other {{missing, plural, one {Players were not recorded for the other team.} other {Players were not recorded for the other # teams.}}}}",
     "match.label.players_optional": "Recording them is optional; without them, player ratings stay as they were.",
     "match.label.entered_on_by": "Entered {when} by {name}",
-    "match.label.last_edited_on_by": "last edited {when} by {name}"
+    "match.label.last_edited_on_by": "last edited {when} by {name}",
+    "match.title.other_matches_between": "Other matches between {first} and {second}",
+    "match.title.other_matches_between_two": "Other matches between two of these teams",
+    "match.label.by_date_played": "{between}, by date played"
 }

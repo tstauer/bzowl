@@ -41,6 +41,50 @@ class MatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * Below a match: the other matches in which at least two of its teams
+     * played, any further teams included, newest first. With two teams these
+     * are the matches between them; with more, those between any two of them
+     * (design/daylight README "Match page: three teams"). Loaded with the
+     * list's fetch-joins, every result of each match.
+     *
+     * @return list<MatchEntity>
+     */
+    public function findOtherMatchesBetween(MatchEntity $match, int $limit): array
+    {
+        $teams = [];
+        foreach ($match->results as $result) {
+            $teams[] = $result->team;
+        }
+        if (count($teams) < 2) {
+            return [];
+        }
+
+        $ids = $this->createQueryBuilder('o')
+            ->select('o.id')
+            ->join('o.results', 'x')
+            ->where('o != :match')
+            ->andWhere('x.team IN (:teams)')
+            ->groupBy('o.id, o.timestamp')
+            ->having('COUNT(DISTINCT x.team) >= 2')
+            ->orderBy('o.timestamp', 'DESC')
+            ->addOrderBy('o.id', 'DESC')
+            ->setParameter('match', $match)
+            ->setParameter('teams', $teams)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getSingleColumnResult();
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->createListQueryBuilder()
+            ->where('m.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * The matches in the order they were entered, newest entry first (the
      * home page's "Latest results"): a match entered late shows up on top,
      * not buried at its kickoff time. Same fetch-joins as the list, so it is

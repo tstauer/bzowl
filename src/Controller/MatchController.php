@@ -126,6 +126,7 @@ final class MatchController extends AbstractController
         MatchEntity $matchEntity,
     ): Response {
         $match = $this->matchService->getViewData($matchEntity);
+        $otherMatches = $this->matchService->getOtherMatchesBetween($matchEntity);
 
         $canEdit = $this->isGranted(PermissionEnum::MATCH_EDIT->value, $matchEntity);
         $canDelete = $this->isGranted(PermissionEnum::MATCH_DELETE->value, $matchEntity);
@@ -134,6 +135,7 @@ final class MatchController extends AbstractController
             'match' => $match,
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,
+            'otherMatches' => $otherMatches,
         ]);
     }
 

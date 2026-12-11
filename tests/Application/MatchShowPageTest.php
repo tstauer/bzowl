@@ -513,7 +513,58 @@ class MatchShowPageTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('.late-tag, .match-late'));
     }
 
-    private function renderShow(MatchViewData $match, bool $canManage = false): Crawler
+    /**
+     * Below the match: the other matches of its teams in the match list's
+     * table (design/daylight README "Match page: result, players, entry",
+     * "Below the match"; "Match page: three teams").
+     */
+    public function testOtherMatchesBetweenTheTwoTeamsFollowTheMatch(): void
+    {
+        $other = new MatchViewData(11, new DateTimeImmutable('2026-09-12 19:30:00 UTC'), new DateInterval('PT30M'), [
+            $this->teamResult(2, 'Leffler-Stark', 4, null, rank: 1, isWinner: true),
+            $this->teamResult(1, 'Treutel-Olson', 2, null, rank: 2, isWinner: false),
+        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-09-12 20:30:00 UTC'));
+
+        $crawler = $this->renderShow($this->twoTeams('Treutel-Olson', 'Leffler-Stark'), otherMatches: [$other]);
+
+        $section = $crawler->filter('section.more-results');
+        $this->assertSame('Other matches between Treutel-Olson and Leffler-Stark', $this->squish($section->filter('h2')->text()));
+        $this->assertSame('Other matches between Treutel-Olson and Leffler-Stark, by date played', trim($section->filter('table caption')->text()));
+        $this->assertSame('/matches/11/show', $section->filter('.match-table__date-row a')->attr('href'));
+        $this->assertSame(['Leffler-Stark', 'Treutel-Olson'], $section->filter('.match-table__team a')->each(static fn (Crawler $a): string => $a->text()));
+    }
+
+    public function testThreeTeamsHeadTheOtherMatchesAsBetweenTwoOfThem(): void
+    {
+        $match = new MatchViewData(21, new DateTimeImmutable('2026-09-27 18:00:00 UTC'), new DateInterval('PT30M'), [
+            $this->teamResult(1, 'Treutel-Olson', 6, null, rank: 1, isWinner: true),
+            $this->teamResult(3, 'Corwin Ltd', 4, null, rank: 2, isWinner: false),
+            $this->teamResult(2, 'Leffler-Stark', 1, null, rank: 3, isWinner: false),
+        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-09-27 18:52:00 UTC'));
+
+        $crawler = $this->renderShow($match, otherMatches: [$this->twoTeams('Treutel-Olson', 'Corwin Ltd')]);
+
+        $this->assertSame('Other matches between two of these teams', trim($crawler->filter('section.more-results h2')->text()));
+        $this->assertSame('Other matches between two of these teams, by date played', trim($crawler->filter('section.more-results caption')->text()));
+    }
+
+    public function testWithoutOtherMatchesThereIsNoSection(): void
+    {
+        $crawler = $this->renderShow($this->twoTeams('Alpha', 'Bravo'));
+
+        $this->assertCount(0, $crawler->filter('section.more-results'));
+    }
+
+    private function twoTeams(string $winner, string $loser): MatchViewData
+    {
+        return new MatchViewData(20, new DateTimeImmutable('2026-09-26 19:30:00 UTC'), new DateInterval('PT30M'), [
+            $this->teamResult(1, $winner, 5, null, rank: 1, isWinner: true),
+            $this->teamResult(2, $loser, 3, null, rank: 2, isWinner: false),
+        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-09-26 20:31:00 UTC'));
+    }
+
+    /** @param list<MatchViewData> $otherMatches */
+    private function renderShow(MatchViewData $match, bool $canManage = false, array $otherMatches = []): Crawler
     {
         static::bootKernel();
         $container = static::getContainer();
@@ -528,6 +579,7 @@ class MatchShowPageTest extends WebTestCase
             'match' => $match,
             'canEdit' => $canManage,
             'canDelete' => $canManage,
+            'otherMatches' => $otherMatches,
         ]);
 
         return new Crawler($html);

@@ -189,6 +189,80 @@ class MatchRepositoryTest extends KernelTestCase
      *
      * @return ListPageViewData<MatchEntity>
      */
+    /**
+     * Below a match: the other matches in which at least two of its teams
+     * played, newest first (design/daylight README "Match page: result,
+     * players, entry", "Below the match"; page match-3).
+     */
+    public function testFindOtherMatchesBetweenListsMatchesWithTwoOfTheTeamsNewestFirst(): void
+    {
+        [$a, $b, $c, $d] = [$this->createTeam(), $this->createTeam(), $this->createTeam(), $this->createTeam()];
+        $match = $this->createMatchOf('2026-03-10 20:00:00', [$a, $b]);
+        $older = $this->createMatchOf('2026-03-01 20:00:00', [$b, $a]);
+        $withAThird = $this->createMatchOf('2026-03-05 20:00:00', [$a, $c, $b]);
+        $later = $this->createMatchOf('2026-03-20 20:00:00', [$a, $b]);
+        $this->createMatchOf('2026-03-06 20:00:00', [$a, $c]);
+        $this->createMatchOf('2026-03-07 20:00:00', [$b, $d]);
+
+        $ids = array_map(static fn (MatchEntity $m): ?int => $m->id, $this->repository->findOtherMatchesBetween($match, 10));
+
+        $this->assertSame([$later->id, $withAThird->id, $older->id], $ids);
+    }
+
+    public function testFindOtherMatchesBetweenThreeTeamsTakesAnyTwoOfThem(): void
+    {
+        [$a, $b, $c, $d] = [$this->createTeam(), $this->createTeam(), $this->createTeam(), $this->createTeam()];
+        $match = $this->createMatchOf('2026-03-10 20:00:00', [$a, $b, $c]);
+        $ac = $this->createMatchOf('2026-03-06 20:00:00', [$a, $c]);
+        $bc = $this->createMatchOf('2026-03-07 20:00:00', [$d, $b, $c]);
+        $this->createMatchOf('2026-03-08 20:00:00', [$a, $d]);
+
+        $ids = array_map(static fn (MatchEntity $m): ?int => $m->id, $this->repository->findOtherMatchesBetween($match, 10));
+
+        $this->assertSame([$bc->id, $ac->id], $ids);
+    }
+
+    public function testFindOtherMatchesBetweenStopsAtTheLimitAndLoadsTheResults(): void
+    {
+        [$a, $b] = [$this->createTeam(), $this->createTeam()];
+        $match = $this->createMatchOf('2026-03-10 20:00:00', [$a, $b]);
+        $this->createMatchOf('2026-03-01 20:00:00', [$a, $b]);
+        $newest = $this->createMatchOf('2026-03-03 20:00:00', [$a, $b]);
+        $this->createMatchOf('2026-03-02 20:00:00', [$a, $b]);
+        $this->entityManager->clear();
+
+        $found = $this->repository->findOtherMatchesBetween($this->repository->find($match->id), 2);
+
+        $this->assertCount(2, $found);
+        $this->assertSame($newest->id, $found[0]->id);
+        $this->assertCount(2, $found[0]->results, 'every result of a listed match, not only the matching ones');
+    }
+
+    private function createTeam(): TeamEntity
+    {
+        $team = new TeamEntity(null);
+        $team->name = 'match-repo-test-' . bin2hex(random_bytes(6));
+        $this->entityManager->persist($team);
+
+        return $team;
+    }
+
+    /** @param list<TeamEntity> $teams */
+    private function createMatchOf(string $playedAt, array $teams): MatchEntity
+    {
+        $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
+        $match->timestamp = new DateTimeImmutable($playedAt);
+        foreach ($teams as $team) {
+            $result = new MatchResultEntity();
+            $result->team = $team;
+            $match->addResult($result);
+        }
+        $this->entityManager->persist($match);
+        $this->entityManager->flush();
+
+        return $match;
+    }
+
     private function listPage(int $page, int $perPage): ListPageViewData
     {
         $queryBuilder = $this->repository->createListQueryBuilder()
