@@ -7,8 +7,9 @@
 {% set user = app.user %}
 {# A deactivated own team counts as no team. #}
 {% set own_team = user.team and not user.team.isDeactivated ? user.team : null %}
-{# data-viewer-id: who is signed in, for the browser's own-row marks (own_row_controller.js). #}
-<div class="account" data-viewer-id="{{ user.id }}" data-action="focusout->nav#accountFocusOut">
+{# data-viewer-id, data-viewer-team-id: who is signed in and their team, for the
+   browser's "You" and "Your team" marks (own_row_controller.js, online_marks_controller.js). #}
+<div class="account" data-viewer-id="{{ user.id }}" data-viewer-team-id="{{ own_team ? own_team.id }}" data-action="focusout->nav#accountFocusOut">
     {# A label, not hidden text: the button's flex items would read "name , your account". #}
     <button type="button" class="account__user" data-nav-target="accountButton" data-action="click->nav#toggleAccount"
             aria-expanded="false" aria-controls="account-menu"

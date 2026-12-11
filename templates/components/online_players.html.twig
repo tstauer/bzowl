@@ -8,12 +8,12 @@
 #}
 {% macro website_player(online) %}
     {% set user = online.user %}
-    <li class="online-player">
+    <li class="online-player" data-user-id="{{ user.id }}" data-team-id="{{ user.teamId }}">
         <span class="online-player__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
         <span class="online-player__text">
             <a class="online-player__name" href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username|callsign }}</a>
             <span class="online-player__meta">
-                {{ user.teamName ?? 'player.label.no_team'|trans }} ·
+                <span class="online-player__team">{{ user.teamName ?? 'player.label.no_team'|trans }}</span> ·
                 <time datetime="{{ online.lastSeenAt|date('c', 'UTC') }}">{{ 'player.label.seen_ago'|trans({minutes: online.minutesAgo}) }}</time>
             </span>
         </span>
@@ -59,11 +59,11 @@
                 <ul class="online-players__list">
                     {% for player in server.players %}
                         {% if player.user %}
-                            <li class="online-player">
+                            <li class="online-player" data-user-id="{{ player.user.id }}" data-team-id="{{ player.user.teamId }}">
                                 <span class="online-player__avatar" aria-hidden="true">{{ player.callsign|first|upper }}</span>
                                 <span class="online-player__text">
                                     <a class="online-player__name" href="{{ path('app_user_show', {id: player.user.id}) }}">{{ player.callsign|callsign }}</a>
-                                    <span class="online-player__meta">{{ player.user.teamName ?? 'player.label.no_team'|trans }}</span>
+                                    <span class="online-player__meta"><span class="online-player__team">{{ player.user.teamName ?? 'player.label.no_team'|trans }}</span></span>
                                     <span class="online-player__where">{{ (player.onWebsite ? 'player.label.also_on_website' : 'player.label.not_on_website')|trans }}</span>
                                 </span>
                             </li>

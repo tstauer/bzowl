@@ -10,7 +10,10 @@
             (design/daylight README "Online now: when it could not load",
             "Online now: without a connection"). -#}
         <section class="online-players live-frame" aria-labelledby="online-players-title"
-                 data-controller="live-frame"
+                 data-controller="live-frame online-marks"
+                 data-action="turbo:frame-load->online-marks#mark"
+                 data-online-marks-you-value="{{ 'team.label.you'|trans }}"
+                 data-online-marks-your-team-value="{{ 'team.label.your_team'|trans }}"
                  data-live-frame-focus-value="#online-players-title"
                  data-live-frame-retry-failed-value="{{ 'home.state.retry_failed'|trans }}">
             <h2 class="online-players__title" id="online-players-title" tabindex="-1">

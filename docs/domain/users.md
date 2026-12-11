@@ -114,7 +114,9 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   matched to the active account of that name, whatever its case ([servers.md](servers.md),
   "Business rules"); one without an account reads "no league account". Only viewers with
   `SERVER_VIEW` see the servers (the project owner, 2026-12-11), so the fragment differs
-  by that permission; visitors see the players on this website only. The servers are
+  by that permission; visitors see the players on this website only. The browser marks the
+  viewer's card "You" and teammates' cards "Your team"
+  (`assets/controllers/online_marks_controller.js`, from the account in the header). The servers are
   asked again when their last answer is older than five minutes
   (`ServerListService::getServers()`); one that has not answered for ten minutes
   (`OnlineNowService::SILENT_AFTER_MINUTES`, the project owner, 2026-12-11) is one line,
