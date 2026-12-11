@@ -1453,7 +1453,7 @@ account in the header before the browser knows who you are; the cached page cann
 | Not taken | "Login" for everybody until the check (the proposal): logged-in players read it as logged out and tap it. An empty place: never wrong, but empty on every page. A remembered unread count: a stale orange "2" sends you looking for read messages (the user, after two of the nine). |
 | Players | "Login" until known 2.0, an empty place 3.4, remembered 4.0; seven picked remembering, two the empty place. |
 | Later | On phones the account link shows only the picture letter, so it has no name for screen readers (the screen reader user; the known axe "link-name" finding). |
-| For the app | The header is rendered per viewer today; for caching it must come from the browser: remember the name (not the count) on this device, check, and clear it on logout. |
+| For the app | Waits for the HTTP caching (the user, 2026-12-11): the app caches no page yet, so until then it would only cost a request per page and show the account later. The header is rendered per viewer today; for caching it must come from the browser: remember the name (not the count) on this device, check, and clear it on logout. The account alone does not make a page the same for everyone: also the menu entries by permission (Messages, Server Tracker), the inbox or "Login", the time zone link in the footer, and the presence heartbeat on `body` (`templates/base.html.twig`), and the content of some pages. |
 | Agreed | By the user on 2026-10-29. |
 
 ## Match list: while it sorts (2026-10-29)
