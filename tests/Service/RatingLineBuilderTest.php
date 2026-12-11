@@ -147,13 +147,19 @@ final class RatingLineBuilderTest extends TestCase
     public function testDotsOnlyWhileAStepIsAtLeastEightUnitsWide(): void
     {
         $builder = new RatingLineBuilder();
-        $forty = self::steps(...array_fill(0, 40, 1210));
 
         // 116 units of plot in the smallest size: 14 steps of 8.3, 15 of 7.7.
         self::assertTrue($builder->build(1200, self::steps(...array_fill(0, 14, 1210)), 240, 170)->dots());
         self::assertFalse($builder->build(1200, self::steps(...array_fill(0, 15, 1210)), 240, 170)->dots());
-        // 516 units in the widest: 40 steps of 12.9.
-        self::assertTrue($builder->build(1200, $forty, 640, 230)->dots());
+    }
+
+    /** A longer history is a plain line, like a price chart (design/daylight README "Team page: 64 rated matches"). */
+    public function testDotsUpToTwentyFiveMatches(): void
+    {
+        $builder = new RatingLineBuilder();
+
+        self::assertTrue($builder->build(1200, self::steps(...array_fill(0, 25, 1210)), 640, 230)->dots());
+        self::assertFalse($builder->build(1200, self::steps(...array_fill(0, 26, 1210)), 640, 230)->dots());
     }
 
     /**

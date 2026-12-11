@@ -601,5 +601,11 @@
     "player.label.time_now": "· {time} for them now",
     "player.message.admin_comments_lede": "Visible to admins only.",
     "player.state.online_stale_failed": "Not updated for {age}.",
-    "player.label.updated_minutes_ago": "Updated {minutes} min ago"
+    "player.label.updated_minutes_ago": "Updated {minutes} min ago",
+    "team.label.ledger_rows": "Rows per page",
+    "team.label.ledger_pages": "Pages of the rating changes",
+    "team.action.ledger_show": "Show",
+    "team.action.retry_ledger_what": ": the matches",
+    "team.state.ledger_failed": "Could not load the matches.",
+    "team.state.ledger_shown": "Matches {from} to {to} of {total}"
 }

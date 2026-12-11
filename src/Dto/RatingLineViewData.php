@@ -21,6 +21,9 @@ final readonly class RatingLineViewData
      */
     public const float MIN_DOT_STEP = 8.0;
 
+    /** Above this many matches the line is plain at any width, like a price chart. */
+    public const int MAX_DOTS = 25;
+
     /**
      * @param list<array{x: float, y: float}> $points the start, then one point per rated match
      * @param array{x: float, y: float, rating: int} $now the last point
@@ -63,6 +66,7 @@ final readonly class RatingLineViewData
 
     public function dots(): bool
     {
-        return ($this->right - $this->left) / $this->steps() >= self::MIN_DOT_STEP;
+        return $this->steps() <= self::MAX_DOTS
+            && ($this->right - $this->left) / $this->steps() >= self::MIN_DOT_STEP;
     }
 }

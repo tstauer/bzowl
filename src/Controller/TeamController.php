@@ -19,6 +19,7 @@ use App\Form\Type\TeamReactivateCaptainType;
 use App\Message\AcceptTeamInvitationMessage;
 use App\Message\DeclineTeamInvitationMessage;
 use App\Message\RevokeTeamInvitationMessage;
+use App\Enum\LedgerRowsEnum;
 use App\Enum\TeamMatchSortEnum;
 use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
@@ -132,6 +133,8 @@ final class TeamController extends AbstractController
         TeamFormService $teamFormService,
         #[MapQueryParameter] string $sort = TeamMatchSortEnum::NUMBER_DESC->value,
         #[MapQueryParameter] int $page = 1,
+        #[MapQueryParameter('ledger_rows')] ?string $ledgerRows = null,
+        #[MapQueryParameter('ledger_page')] int $ledgerPage = 1,
         #[MapQueryParameter(options: ['min_range' => 1])] ?int $removed = null,
     ): Response {
         // A deactivated team's page stays readable: match lists and tables link to it.
@@ -139,9 +142,11 @@ final class TeamController extends AbstractController
             $teamEntity,
             TeamMatchSortEnum::tryFrom($sort) ?? TeamMatchSortEnum::NUMBER_DESC,
             $page,
+            LedgerRowsEnum::fromQuery($ledgerRows),
+            $ledgerPage,
         );
         if ($teamPage === null) {
-            throw $this->createNotFoundException(sprintf('Match list page %d does not exist.', $page));
+            throw $this->createNotFoundException(sprintf('Match list page %d or rating list page %d does not exist.', $page, $ledgerPage));
         }
 
         return $this->render('pages/team/show.html.twig', [

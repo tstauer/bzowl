@@ -292,6 +292,8 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   checked against the steps; the HTML is the same for every viewer. The steps are not
   focusable: keyboard and screen reader users have the sentence and the match list, so every
   fact in a tooltip is also in the page's list or one link away.
+- A dot per match up to 25 matches, and only while a step is at least 8 units wide; a
+  longer line is plain, like a price chart. The tooltip works the same without dots.
 - The span is at least 100 points, so ±3 stays a small step.
 - A sentence above the line says the same in words; it is the text alternative, so the
   SVGs are `aria-hidden`. With fewer than two rated matches there is only the sentence,

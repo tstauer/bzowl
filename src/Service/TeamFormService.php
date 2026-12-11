@@ -18,6 +18,7 @@ use App\Entity\MatchParticipationEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\LedgerRowsEnum;
 use App\Enum\TeamMatchSortEnum;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchResultRepository;
@@ -64,14 +65,22 @@ final readonly class TeamFormService
 
     /**
      * Everything the team page shows beyond the team itself. Null when $page
-     * is past the last page of the match list (an empty list has page 1).
+     * is past the last page of the match list, or $ledgerPage past that of the
+     * ledger (an empty list has page 1).
      */
-    public function getTeamPageViewData(TeamEntity $team, TeamMatchSortEnum $sort, int $page): ?TeamPageViewData
+    public function getTeamPageViewData(
+        TeamEntity $team,
+        TeamMatchSortEnum $sort,
+        int $page,
+        LedgerRowsEnum $ledgerRows = LedgerRowsEnum::DEFAULT,
+        int $ledgerPage = 1,
+    ): ?TeamPageViewData
     {
         $history = $this->matchResultRepository->findTeamHistory((int) $team->id);
 
         $pagination = new PaginationViewData($page, self::MATCHES_PER_PAGE, count($history));
-        if ($pagination->isOutOfRange()) {
+        $ledgerPagination = new PaginationViewData($ledgerPage, $ledgerRows->value, count($history));
+        if ($pagination->isOutOfRange() || $ledgerPagination->isOutOfRange()) {
             return null;
         }
 
@@ -92,7 +101,9 @@ final readonly class TeamFormService
             matches: array_slice($listed, $pagination->offset(), $pagination->perPage),
             pagination: $pagination,
             sort: $sort,
-            ledger: $ledger,
+            ledger: array_slice($ledger, $ledgerPagination->offset(), $ledgerPagination->perPage),
+            ledgerPagination: $ledgerPagination,
+            ledgerRows: $ledgerRows,
             opponents: $opponents,
             opponentTotals: $totals,
             activityDays: ActivityScore::recentDays(),

@@ -308,8 +308,8 @@
                 {{ include('pages/home/_rating_line.html.twig', {yourTeam: form}) }}
                 {#- Without a rated match every change would read "Not rated". -#}
                 {% if form.ratedMatches > 0 %}
-                    <details class="team-rating__details">
-                        <summary>{{ 'team.action.show_ledger'|trans({count: teamPage.ledger|length}) }}</summary>
+                    {% set ledgerPages = teamPage.ledgerPagination %}
+                    {% set ledger %}
                         <div class="table-wrapper" data-controller="scroll-region">
                             {{ include('components/team_ledger.html.twig', {
                                 rows: teamPage.ledger,
@@ -317,6 +317,61 @@
                                 showLate: true,
                             }, with_context = false) }}
                         </div>
+                    {% endset %}
+                    {% set query = app.request.query %}
+                    {#- A choice in the address opens the fold, without JavaScript too. -#}
+                    <details class="team-rating__details"{{ query.has('ledger_rows') or query.has('ledger_page') ? ' open' }}>
+                        <summary>{{ 'team.action.show_ledger'|trans({count: ledgerPages.total}) }}</summary>
+                        {% set choices = enum_cases('App\\Enum\\LedgerRowsEnum') %}
+                        {% if ledgerPages.total <= choices|first.value %}
+                            {{ ledger }}
+                        {% else %}
+                            {% set failed = 'team.state.ledger_failed'|trans %}
+                            <div data-controller="ledger-pages" data-ledger-pages-failed-value="{{ failed }}">
+                                {#- Outside the frame, so it keeps the focus while the list loads. Firefox would bring back an old choice. -#}
+                                <form class="ledger-rows" method="get" action="{{ path('app_team_show', {id: team.id, _fragment: 'team-ledger'}) }}">
+                                    {% for name in ['sort', 'page']|filter(name => query.has(name)) %}
+                                        <input type="hidden" name="{{ name }}" value="{{ query.get(name) }}">
+                                    {% endfor %}
+                                    <label class="ledger-rows__label" for="ledger-rows">{{ 'team.label.ledger_rows'|trans }}</label>
+                                    <span class="ledger-rows__field">
+                                        <select class="form-select ledger-rows__select" id="ledger-rows" name="ledger_rows" autocomplete="off"
+                                                data-ledger-pages-target="choice" data-action="ledger-pages#choose">
+                                            {% for choice in choices %}
+                                                <option{{ choice == teamPage.ledgerRows ? ' selected' }}>{{ choice.value }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <span class="spinner ledger-rows__spinner" aria-hidden="true"></span>
+                                    </span>
+                                    <noscript><button class="btn btn--secondary" type="submit">{{ 'team.action.ledger_show'|trans }}</button></noscript>
+                                </form>
+                                <div class="alert alert--warning ledger-rows__failed" data-ledger-pages-target="notice" hidden>
+                                    {{ ux_icon('lucide:triangle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
+                                    <div class="alert__body">
+                                        <p class="alert__title">{{ failed }}</p>
+                                        {% set retry = 'home.action.retry'|trans %}
+                                        <p><button class="btn btn--secondary btn--small" type="button" aria-label="{{ retry ~ 'team.action.retry_ledger_what'|trans }}" data-action="ledger-pages#retry">{{ retry }}</button></p>
+                                    </div>
+                                </div>
+                                <p class="visually-hidden" role="status" data-ledger-pages-target="status"></p>
+                                <turbo-frame id="team-ledger" target="_top" data-turbo-action="advance" data-ledger-pages-target="frame"
+                                             data-action="turbo:before-fetch-request->ledger-pages#requested turbo:frame-load->ledger-pages#loaded turbo:frame-missing->ledger-pages#failed turbo:fetch-request-error->ledger-pages#failed">
+                                    <div data-ledger-pages-target="list" data-rows="{{ teamPage.ledgerRows.value }}"
+                                         data-ledger-pages-status="{{ 'team.state.ledger_shown'|trans({from: ledgerPages.from, to: ledgerPages.to, total: ledgerPages.total}) }}">
+                                        {{ ledger }}
+                                        {{ include('components/pagination.html.twig', {
+                                            pagination: ledgerPages,
+                                            route: 'app_team_show',
+                                            routeParams: {id: team.id},
+                                            label: 'team.label.ledger_pages'|trans,
+                                            frame: 'team-ledger',
+                                            pageParam: 'ledger_page',
+                                            fragment: 'team-ledger',
+                                        }, with_context = false) }}
+                                    </div>
+                                </turbo-frame>
+                            </div>
+                        {% endif %}
                     </details>
                 {% endif %}
             </div>

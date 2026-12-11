@@ -355,6 +355,48 @@ th.team-matches__change {
     }
 }
 
+// "Rows per page" above a long list, and the spinner beside it while the list
+// loads (docs/design/daylight.md "Rating ledger pages").
+.ledger-rows {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    margin-block: var(--space-3);
+}
+
+.ledger-rows__label {
+    font-weight: var(--font-bold);
+}
+
+.ledger-rows__field {
+    position: relative;
+}
+
+// Narrow enough to stand beside its label on a 320 px phone.
+.ledger-rows .ledger-rows__select {
+    width: auto;
+    min-height: 44px;
+    padding-inline: var(--space-3) 2.25rem;
+    background-position: right var(--space-2) center;
+}
+
+// Out of the flow: nothing moves when it comes and goes.
+.ledger-rows__spinner {
+    position: absolute;
+    inset-inline-start: calc(100% + var(--space-2));
+    top: calc(50% - 0.525em);
+    visibility: hidden;
+
+    .ledger-rows:has(~ turbo-frame[busy]) & {
+        visibility: visible;
+    }
+}
+
+.ledger__caption:focus {
+    outline-offset: -2px;
+}
+
 // ---- Record against each opponent ------------------------------------------
 
 .team-opponents__lede {

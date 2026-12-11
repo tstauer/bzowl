@@ -14,7 +14,8 @@
 {% import 'components/team_match.html.twig' as team_match %}
 {% set showLate = showLate ?? false %}
 <table class="table ledger">
-    <caption class="ledger__caption">{{ caption }}</caption>
+    {#- Takes the focus after a page link (ledger_pages_controller.js). -#}
+    <caption class="ledger__caption" tabindex="-1">{{ caption }}</caption>
     <thead>
         <tr>
             <th scope="col" class="ledger__date">{{ 'home.label.played'|trans }}</th>

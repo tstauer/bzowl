@@ -102,7 +102,8 @@ final class SubmitButtonTemplateTest extends KernelTestCase
                 || str_ends_with($file->getPathname(), self::TEMPLATE)) {
                 continue;
             }
-            $source = (string) file_get_contents($file->getPathname());
+            // A button only there without JavaScript has no script to say its busy word.
+            $source = (string) preg_replace('~<noscript>.*?</noscript>~s', '', (string) file_get_contents($file->getPathname()));
             // A submit button by attribute, a button without a type (it submits),
             // or a whole form rendered with a button from its type.
             if (preg_match('/type=["\']submit|<button(?![^>]*\btype=)|SubmitType|form\(form\)/', $source) === 1) {
