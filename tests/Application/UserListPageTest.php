@@ -92,7 +92,8 @@ final class UserListPageTest extends WebTestCase
         $container = static::getContainer();
         $users = $container->get(UserRepository::class);
         $referee = $users->findOneBy(['username' => 'referee1']);
-        $seen = new DateTimeImmutable('-3 hours');
+        // Whole seconds, as the database keeps them.
+        $seen = new DateTimeImmutable('@' . (time() - 3 * 3600));
         $container->get(UserPresenceRepository::class)->touch($referee, $seen);
 
         $crawler = $client->request('GET', '/users');

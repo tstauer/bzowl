@@ -539,6 +539,20 @@
         background-color: #e6eaff;
     }
 
+    .online-group__chevron {
+        color: #2d3ec9;
+    }
+
+    @media (hover: hover) {
+        .online-group__toggle:hover {
+            background-color: #f4f6fc;
+        }
+    }
+
+    .online-group__yours {
+        color: #171a2b;
+    }
+
     .online-player--guest .online-player__avatar {
         color: #4e5470;
         background-color: #dde1ee;

@@ -589,5 +589,8 @@
     "player.label.on_website": "On this website",
     "player.label.nobody_signed_in": "nobody signed in",
     "player.label.updated_ago": "{minutes, plural, =0 {Updated just now} one {Updated # min ago} other {Updated # min ago}}",
-    "player.label.no_answer_for": "no answer for {minutes} min"
+    "player.label.no_answer_for": "no answer for {minutes} min",
+    "player.label.group_mates": "'{count}' of your team",
+    "player.label.group_you_and_mates": "you and '{count}' of your team",
+    "player.label.group_you": "you"
 }

@@ -20,6 +20,33 @@
     </li>
 {% endmacro %}
 
+{#- A group's heading. Closed (a busy evening): a button inside the heading
+    opens the list, with the count; the browser adds the viewer's part ("3 of
+    your team", online_marks_controller.js). The address stays outside. -#}
+{% macro group_head(id, label, closed) %}
+    <h3 class="online-group__title" id="{{ id }}">
+        {%- if closed -%}
+            <button class="online-group__toggle" type="button" aria-expanded="false" aria-controls="{{ id }}-people"
+                    data-action="online-marks#toggle">
+                {{- ux_icon('lucide:chevron-right', {class: 'online-group__chevron', 'aria-hidden': 'true'}) -}}
+                <span class="online-group__text"><span class="online-group__label">{{ label }}</span></span>
+            </button>
+        {%- else -%}
+            {{ label }}
+        {%- endif -%}
+    </h3>
+{% endmacro %}
+
+{#- The cards; closed, hidden until opened or found by a search in the page,
+    on a wrapper without a display of its own. -#}
+{% macro group_people(id, cards, closed) %}
+    {%- if closed -%}
+        <div class="online-group__people" id="{{ id }}-people" hidden="until-found">{{ cards }}</div>
+    {%- else -%}
+        {{ cards }}
+    {%- endif -%}
+{% endmacro %}
+
 {% set servers = onlineNow.servers %}
 {% set websiteOnly = onlineNow.websiteOnly %}
 {% set nobody = websiteOnly is empty and servers|filter(s => s.count > 0) is empty %}
@@ -48,14 +75,13 @@
                 <span>{{ 'player.label.nobody_playing'|trans }}</span>
             </p>
         {% else %}
-            <section class="online-group" aria-labelledby="online-server-{{ loop.index }}">
-                <h3 class="online-group__title" id="online-server-{{ loop.index }}">
-                    {{ server.name }}
-                    <span class="online-group__count">{{ server.count }}</span>
-                    <span class="online-group__what">{{ 'player.label.playing'|trans }}</span>
-                </h3>
+            {% set id = 'online-server-' ~ loop.index %}
+            <section class="online-group" aria-labelledby="{{ id }}">
+                {% set label %}{{ server.name }} <span class="online-group__count">{{ server.count }}</span> <span class="online-group__what">{{ 'player.label.playing'|trans }}</span>{% endset %}
+                {{ _self.group_head(id, label, onlineNow.closed) }}
                 <p class="online-group__host">{{ server.address }}</p>
                 {% if server.players is not empty %}
+                {% set cards %}
                 <ul class="online-players__list">
                     {% for player in server.players %}
                         {% if player.user %}
@@ -78,6 +104,8 @@
                         {% endif %}
                     {% endfor %}
                 </ul>
+                {% endset %}
+                {{ _self.group_people(id, cards, onlineNow.closed) }}
                 {% endif %}
             </section>
         {% endif %}
@@ -89,13 +117,14 @@
         </p>
     {% else %}
         <section class="online-group" aria-labelledby="online-website-only">
-            <h3 class="online-group__title" id="online-website-only">
-                {{ 'player.title.only_on_website'|trans }}
-                <span class="online-group__count">{{ websiteOnly|length }}</span>
-            </h3>
+            {% set label %}{{ 'player.title.only_on_website'|trans }} <span class="online-group__count">{{ websiteOnly|length }}</span>{% endset %}
+            {{ _self.group_head('online-website-only', label, onlineNow.closed) }}
+            {% set cards %}
             <ul class="online-players__list">
                 {% for online in websiteOnly %}{{ _self.website_player(online) }}{% endfor %}
             </ul>
+            {% endset %}
+            {{ _self.group_people('online-website-only', cards, onlineNow.closed) }}
         </section>
     {% endif %}
     <p class="online-players__note">

@@ -90,3 +90,49 @@ test('a visitor sees no "You" in Online now', async ({ page }) => {
   await expect(page.locator('#online-now .online-players__list, #online-now .online-players__empty').first()).toBeVisible();
   await expect(page.locator('section.online-players .is-you, section.online-players .your-team-label')).toHaveCount(0);
 });
+
+// A busy evening (design/daylight README "Online now: a busy evening"): above
+// 12 people every group is closed behind a button in its heading. The server
+// sends the closed groups (tests/Application/OnlineNowServersTest.php); here
+// the fragment is answered with that markup, to test what the browser does:
+// the button opens and closes the list, a search in the page opens it, and
+// the heading says how many of the viewer's team are in it.
+test('closed groups open by their button and say how many of your team are in them', async ({ page }) => {
+  await loginAs(page, 'ts');
+  const account = page.locator('[data-viewer-id]');
+  const viewerId = await account.getAttribute('data-viewer-id');
+  const teamId = await account.getAttribute('data-viewer-team-id');
+  const card = (userId: string, team: string, name: string) => `<li class="online-player" data-user-id="${userId}" data-team-id="${team}">`
+    + `<span class="online-player__text"><a class="online-player__name" id="card-${name}" href="#">${name}</a>`
+    + `<span class="online-player__meta"><span class="online-player__team">Team</span></span></span></li>`;
+  const group = (id: string, label: string, cards: string) => `<section class="online-group" aria-labelledby="${id}">`
+    + `<h3 class="online-group__title" id="${id}"><button class="online-group__toggle" type="button" aria-expanded="false" aria-controls="${id}-people" data-action="online-marks#toggle">`
+    + `<span class="online-group__text"><span class="online-group__label">${label}</span></span></button></h3>`
+    + `<div class="online-group__people" id="${id}-people" hidden="until-found"><ul class="online-players__list">${cards}</ul></div></section>`;
+  await page.route('**/users/online', (route) => route.fulfill({
+    contentType: 'text/html',
+    body: `<turbo-frame id="online-now">`
+      + group('server-1', 'Owl CTF', card(viewerId!, teamId!, 'ts') + card('900001', teamId!, 'mate') + card('900002', '1', 'other'))
+      + group('website', 'Only on this website', card('900003', teamId!, 'mate2') + card('900004', teamId!, 'mate3'))
+      + `</turbo-frame>`,
+  }));
+
+  await page.goto('/users');
+
+  const first = page.locator('#server-1 button');
+  await expect(first).toHaveAccessibleName(/^Owl CTF ?, you and 1 of your team$/);
+  await expect(page.locator('#website button')).toHaveAccessibleName(/^Only on this website ?, 2 of your team$/);
+  await expect(page.locator('#server-1-people')).toBeHidden();
+
+  await first.click();
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#server-1-people')).toBeVisible();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#server-1-people')).toHaveAttribute('hidden', 'until-found');
+
+  // Going to a card inside a closed group opens it, and its button follows.
+  await page.evaluate(() => { location.hash = 'card-mate2'; });
+  await expect(page.locator('#website-people')).toBeVisible();
+  await expect(page.locator('#website button')).toHaveAttribute('aria-expanded', 'true');
+});

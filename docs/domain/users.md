@@ -116,7 +116,10 @@ and every 60 s while the tab is visible, and stops while it is hidden.
   `SERVER_VIEW` see the servers (the project owner, 2026-12-11), so the fragment differs
   by that permission; visitors see the players on this website only. The browser marks the
   viewer's card "You" and teammates' cards "Your team"
-  (`assets/controllers/online_marks_controller.js`, from the account in the header). The servers are
+  (`assets/controllers/online_marks_controller.js`, from the account in the header).
+  Above 12 people online (`OnlineNowService::OPEN_UP_TO`) every group is closed behind a
+  button in its heading; the same controller opens it and says how many of the viewer's
+  team are in it. The servers are
   asked again when their last answer is older than five minutes
   (`ServerListService::getServers()`); one that has not answered for ten minutes
   (`OnlineNowService::SILENT_AFTER_MINUTES`, the project owner, 2026-12-11) is one line,

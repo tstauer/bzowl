@@ -109,6 +109,43 @@ final class OnlineNowServersTest extends WebTestCase
         self::assertStringNotContainsString('ghost', $frame->text(), 'no names from a silent server');
     }
 
+    public function testAboveTwelvePeopleEveryGroupIsClosedBehindAButton(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
+        $this->online('astroman');
+        // 12 on the server and astroman on this website: 13 people online.
+        $this->server('Owl CTF', 5154, array_map(static fn (int $i): string => 'guest' . $i, range(1, 12)));
+
+        $frame = $this->fragment($client);
+
+        $buttons = $frame->filter('.online-group h3 > button.online-group__toggle');
+        self::assertCount(2, $buttons, 'the server and "Only on this website"');
+        foreach ($buttons as $button) {
+            self::assertSame('false', $button->getAttribute('aria-expanded'));
+            $people = $frame->filter('#' . $button->getAttribute('aria-controls'));
+            self::assertCount(1, $people);
+            self::assertSame('until-found', $people->attr('hidden'));
+            self::assertGreaterThan(0, $people->filter('.online-player')->count());
+        }
+        self::assertSame('Owl CTF 12 playing', $this->squash($buttons->first()->text()));
+        // The address stays outside the button, to be copied.
+        self::assertCount(0, $buttons->filter('.online-group__host'));
+        self::assertSame('league.bzflag.example:5154', trim($this->group($frame, 'Owl CTF')->filter('.online-group__host')->text()));
+    }
+
+    public function testUpToTwelvePeopleEveryGroupIsOpen(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
+        $this->online('astroman');
+        $this->server('Owl CTF', 5154, array_map(static fn (int $i): string => 'guest' . $i, range(1, 11)));
+
+        $frame = $this->fragment($client);
+
+        self::assertCount(0, $frame->filter('button.online-group__toggle, [hidden]'));
+    }
+
     public function testAVisitorSeesOnlyThePlayersOnThisWebsite(): void
     {
         $client = static::createClient();
@@ -122,6 +159,17 @@ final class OnlineNowServersTest extends WebTestCase
         self::assertCount(0, $frame->filter('.online-players__note'));
         self::assertStringNotContainsString('league.bzflag.example', $frame->html());
         self::assertContains('astroman', $frame->filter('.online-player__name')->each(static fn (Crawler $n): string => $n->text()));
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Each test counts who is online: it starts with nobody.
+        static::bootKernel();
+        static::getContainer()->get(EntityManagerInterface::class)
+            ->createQuery('DELETE FROM ' . UserPresenceEntity::class . ' p')
+            ->execute();
+        static::ensureKernelShutdown();
     }
 
     protected function tearDown(): void

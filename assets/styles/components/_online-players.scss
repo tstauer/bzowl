@@ -159,3 +159,79 @@
     font-size: var(--text-sm);
     border-block-start: 1px solid var(--color-border);
 }
+
+// A busy evening (design/daylight README "Online now: a busy evening"): a
+// closed group's whole first line is its button; the arrow turns down while
+// the group is open, so the state shows in shape, not colour. The address
+// below stays text.
+.online-group__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    min-block-size: 44px;
+    margin: 0;
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) {
+    .online-group__toggle:hover {
+        background-color: var(--color-surface-variant);
+    }
+}
+
+.online-group__text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem var(--space-2);
+}
+
+.online-group__label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.online-group__chevron {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--color-primary);
+    transition: rotate 150ms ease;
+}
+
+.online-group__toggle[aria-expanded="true"] .online-group__chevron {
+    rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .online-group__chevron {
+        transition: none;
+    }
+}
+
+.online-group__yours {
+    font-size: var(--text-sm);
+    font-weight: var(--font-normal);
+}
+
+.online-group:has(.online-group__toggle) {
+    gap: 0;
+}
+
+.online-group:has(.online-group__toggle) .online-group__host {
+    padding-inline-start: 1.75rem;
+}
+
+.online-group__people > .online-players__list {
+    margin-block-start: var(--space-2);
+}

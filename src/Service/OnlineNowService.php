@@ -26,6 +26,12 @@ final readonly class OnlineNowService
      */
     public const int SILENT_AFTER_MINUTES = 10;
 
+    /**
+     * Up to this many people online every group is open; above it every
+     * group is closed (design/daylight README "Online now: a busy evening").
+     */
+    public const int OPEN_UP_TO = 12;
+
     public function __construct(
         private UserService $userService,
         private ServerListService $serverListService,
@@ -78,10 +84,14 @@ final readonly class OnlineNowService
 
         $latest = max(array_map(static fn (ServerEntity $server): int => $server->lastPlayerUpdate?->getTimestamp() ?? 0, $servers));
 
+        $websiteOnly = array_values(array_filter($online, static fn (OnlineUserViewData $entry): bool => !isset($onServer[$entry->user->id])));
+        $people = count($websiteOnly) + array_sum(array_map(static fn (OnlineServerViewData $group): int => $group->count, $groups));
+
         return new OnlineNowViewData(
             $groups,
-            array_values(array_filter($online, static fn (OnlineUserViewData $entry): bool => !isset($onServer[$entry->user->id]))),
+            $websiteOnly,
             max(0, intdiv($now->getTimestamp() - $latest, 60)),
+            $people > self::OPEN_UP_TO,
         );
     }
 }
