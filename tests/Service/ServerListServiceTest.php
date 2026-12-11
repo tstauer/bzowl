@@ -12,6 +12,8 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * The server tracker keeps who plays on each league server, by callsign, for
@@ -68,10 +70,45 @@ final class ServerListServiceTest extends TestCase
         $bzfutils = $this->createStub(Bzfutils::class);
         $bzfutils->method('query')->willThrowException(new \RuntimeException('broken packet'));
 
-        new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils)->getServers();
+        new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter())->getServers();
 
         // "Online now" tells a silent server by the age of its last answer.
         self::assertSame($lastAnswer, $server->lastPlayerUpdate);
+    }
+
+    /**
+     * A server that is down holds each request up to the connection timeout,
+     * so it is asked at the check interval like the others, not on every load.
+     */
+    public function testAServerThatGivesNoAnswerIsAskedOncePerCheckInterval(): void
+    {
+        $server = $this->server();
+        $repository = $this->createStub(ServerRepository::class);
+        $repository->method('findAll')->willReturn([$server]);
+        $asked = [];
+        $bzfutils = $this->createStub(Bzfutils::class);
+        $bzfutils->method('query')->willReturnCallback(static function (string $host) use (&$asked): array {
+            $asked[] = $host;
+
+            // Broken first, then silent: both count as no answer.
+            return count($asked) === 1 ? throw new \RuntimeException('broken packet') : ['error' => 'no answer'];
+        });
+        $clock = new MockClock();
+        $service = new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter(clock: $clock));
+
+        $service->getServers();
+        $clock->sleep(290);
+        $service->getServers();
+        self::assertCount(1, $asked);
+
+        // An admin corrected the address: it is asked at once.
+        $server->host = 'new.bzflag.example';
+        $service->getServers();
+        self::assertSame(['league.bzflag.example', 'new.bzflag.example'], $asked);
+
+        $clock->sleep(20);
+        $service->getServers();
+        self::assertCount(3, $asked, 'asked again after the interval');
     }
 
     private function server(): ServerEntity
@@ -92,6 +129,6 @@ final class ServerListServiceTest extends TestCase
         $bzfutils = $this->createStub(Bzfutils::class);
         $bzfutils->method('query')->willReturn($answer);
 
-        return new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils);
+        return new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter());
     }
 }

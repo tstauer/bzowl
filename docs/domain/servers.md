@@ -59,6 +59,9 @@ example after a disagreement or when an operator leaves the league.
 - Player counts and port numbers cannot be negative.
 - `lastPlayerUpdate` is the time of the server's last answer: a query that fails or gets
   no answer leaves it as it was, so its age tells a silent server.
+- A server is asked at most every 5 minutes, when a page needs it (`ServerListService`). One
+  that gave no answer waits that long too (remembered in the app cache): while it is down,
+  each question can hold the page for up to 5 seconds. A changed address is asked at once.
 - Only admins can add, edit, or delete servers.
 - The tracker watches only the league's own game servers, so every server in it is trusted;
   there is no per-server switch (the project owner, 2026-12-11). Each answer stores the

@@ -10,6 +10,7 @@ use App\Repository\ServerRepository;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -22,6 +23,7 @@ final readonly class ServerListService
         private LoggerInterface $logger,
         private ServerRepository $serverRepository,
         private Bzfutils $bzfutils,
+        private CacheItemPoolInterface $cache,
     ) {
         // 5 minutes
         $this->threshold = new DateInterval('PT5M');
@@ -34,7 +36,9 @@ final readonly class ServerListService
 
     /**
      * Every tracked server, each asked again when its last answer is older
-     * than the check interval.
+     * than the check interval. One that gave no answer waits for the interval
+     * too: while it is down, each question holds the request until the
+     * connection times out.
      *
      * @return list<ServerEntity>
      */
@@ -45,7 +49,10 @@ final readonly class ServerListService
         $servers = $this->serverRepository->findAll();
         foreach ($servers as $server) {
             if (!$server->lastPlayerUpdate || $server->lastPlayerUpdate < $outdatedAfter) {
-                $this->updatePlayers($server);
+                $unanswered = $this->cache->getItem('server.unanswered.' . hash('xxh128', $server->host . ':' . $server->port));
+                if (!$unanswered->isHit() && !$this->updatePlayers($server)) {
+                    $this->cache->save($unanswered->set(true)->expiresAfter($this->threshold));
+                }
             }
         }
         $this->entityManager->flush();
@@ -53,7 +60,8 @@ final readonly class ServerListService
         return array_values($servers);
     }
 
-    private function updatePlayers(ServerEntity $server): void
+    /** @return bool whether the server answered */
+    private function updatePlayers(ServerEntity $server): bool
     {
         $now = new DateTimeImmutable();
         try {
@@ -63,7 +71,7 @@ final readonly class ServerListService
 
             // the server is not responding correctly
             if (is_null($numPlayers)) {
-                return;
+                return false;
             }
 
             // The callsign field has a fixed size; unpack keeps its padding.
@@ -80,8 +88,12 @@ final readonly class ServerListService
                 'server' => $server->name,
                 'exception' => $e,
             ]);
+
+            return false;
         }
 
         $this->entityManager->persist($server);
+
+        return true;
     }
 }
