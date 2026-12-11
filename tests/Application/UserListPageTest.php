@@ -109,6 +109,28 @@ final class UserListPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('table thead th:contains("Last Login")'));
     }
 
+    /**
+     * A player without a team: "no team" in the grey of an empty value, not a
+     * link; "No team · country" under the name on phones (design/daylight
+     * README "Players: a player without a team").
+     */
+    public function testAPlayerWithoutATeamReadsNoTeamInGrey(): void
+    {
+        $client = static::createClient();
+        $users = static::getContainer()->get(UserRepository::class);
+        $referee = $users->findOneBy(['username' => 'referee1']);
+        self::assertNull($referee->team, 'Fixture: referee1 has no team.');
+
+        $crawler = $client->request('GET', '/users');
+
+        $row = $crawler->filter(sprintf('table tbody tr:has(a[href="/users/%d/show"])', $referee->id));
+        $team = $row->filter('td.col-wide')->first();
+        self::assertSame('no team', trim($team->filter('span.no-value')->text()));
+        self::assertCount(0, $team->filter('a'));
+        self::assertStringStartsWith('No team', trim($row->filter('.row-meta')->text()));
+        self::assertStringNotContainsString('(teamless)', $crawler->filter('table')->text());
+    }
+
     public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void
     {
         $client = static::createClient();

@@ -422,3 +422,8 @@
 .table .col-joined {
     white-space: nowrap;
 }
+
+// An empty value in words ("no team"): the muted grey, never a link.
+.no-value {
+    color: var(--color-on-surface-variant, #475569);
+}

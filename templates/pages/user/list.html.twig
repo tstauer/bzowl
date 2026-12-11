@@ -30,14 +30,13 @@
                 </tr>
             {% endif %}
             {% for user in activeUsers %}
-                {% set teamName = user.teamName|default('(teamless)') %}
                 <tr>
                     <th scope="row" class="col-player">
                         <span class="player-cell">
                             {{ include('components/avatar.html.twig', {user: user}) }}
                             <span>
                                 <a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username }}</a>
-                                <span class="row-meta">{{ teamName }}{{ user.country ? ' · ' ~ user.country|country_name }}</span>
+                                <span class="row-meta">{{ user.teamName ?? 'player.label.no_team_start'|trans }}{{ user.country ? ' · ' ~ user.country|country_name }}</span>
                             </span>
                         </span>
                     </th>
@@ -45,7 +44,8 @@
                         {% if user.teamId %}
                             <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
                         {% else %}
-                            {{ teamName }}
+                            {#- No team may be named "no team" (TeamNameType), so these words are never a team's. -#}
+                            <span class="no-value">{{ 'player.label.no_team'|trans }}</span>
                         {% endif %}
                     </td>
                     <td class="col-wide col-country">
