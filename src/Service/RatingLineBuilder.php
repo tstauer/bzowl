@@ -14,7 +14,7 @@ use InvalidArgumentException;
  * template only draws coordinates and the rules are unit-tested.
  *
  * "1200 / start" stands left of where the line begins, so it never touches
- * it; the right strip holds the change and "now", the bottom the low label
+ * it; the right strip holds only "now", the bottom the low label
  * (design/daylight README "Rating line: start on the left"). The note above
  * names the span of the matches, so no dates go under the line. The
  * vertical span is at least MIN_SPAN points, so a change of ±3 stays a small
@@ -127,8 +127,7 @@ final readonly class RatingLineBuilder
             ];
         }
 
-        // The labels on the right: the difference above the end point, "now" beside it.
-        $diffLabelY = round($now['y'] - 12, 1);
+        // "now" beside the end point; the change is in the sentence above only.
         $nowLabelY = round($now['y'] + 6, 1);
 
         $line = implode(' ', array_map(static fn (array $point): string => sprintf('%.1F,%.1F', $point['x'], $point['y']), $points));
@@ -150,7 +149,6 @@ final readonly class RatingLineBuilder
             firstDate: $steps[0]['date'],
             lastDate: $steps[$count - 1]['date'],
             labelX: $right + 10,
-            diffLabelY: $diffLabelY,
             nowLabelY: $nowLabelY,
             startLabelX: $left - 6,
             areaPath: $areaPath,

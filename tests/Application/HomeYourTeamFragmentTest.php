@@ -79,8 +79,10 @@ final class HomeYourTeamFragmentTest extends WebTestCase
         $start = $frame->filter('.rline__plot--s640 .rline__label--start');
         self::assertSame(['1200', 'start'], $start->each(static fn ($t): string => trim($t->text())));
         self::assertSame(['end', 'end'], $start->each(static fn ($t): string => (string) $t->attr('text-anchor')));
-        // A narrow no-break space keeps the arrow with its number ("↑ +37").
-        self::assertMatchesRegularExpression('/^([↑↓]\x{202F}[+−]\d+|±0)$/u', trim($frame->filter('.rline__plot--s640 .rline__label--diff')->text()));
+        // The change is in the sentence only: beside the last point it read as
+        // the last match's (README "Rating line: the change in the sentence only").
+        self::assertCount(0, $frame->filter('.rline__label--diff'));
+        self::assertMatchesRegularExpression('/^\d+ now$/', trim($frame->filter('.rline__plot--s640 .rline__label:not(.rline__label--start):not(.rline__label--down)')->text()));
         self::assertCount(1, $frame->filter('.rline__note'), 'With a line, the note says how to read it.');
 
         self::assertCount(3, $frame->filter('.ledger tbody tr'));

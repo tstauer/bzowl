@@ -46,7 +46,6 @@ final class RatingLineBuilderTest extends TestCase
 
         self::assertSame(1260, $line->now['rating']);
         self::assertSame(60, $line->diff);
-        self::assertSame('up', $line->direction());
         self::assertSame($line->right, $line->now['x']);
         // Higher ratings sit higher: smaller y.
         self::assertLessThan($line->baseY, $line->now['y']);
@@ -72,7 +71,6 @@ final class RatingLineBuilderTest extends TestCase
         $falling = $this->build(1190, 1180, 1150);
         self::assertNull($falling->low);
         self::assertSame(-50, $falling->diff);
-        self::assertSame('down', $falling->direction());
     }
 
     public function testSpanIsAtLeastOneHundredPointsForSmallChanges(): void
@@ -125,10 +123,8 @@ final class RatingLineBuilderTest extends TestCase
             self::assertGreaterThanOrEqual(0, $point['y']);
             self::assertLessThanOrEqual($height, $point['y']);
         }
-        foreach ([$line->diffLabelY, $line->nowLabelY] as $labelY) {
-            self::assertGreaterThan(0, $labelY);
-            self::assertLessThanOrEqual($height, $labelY);
-        }
+        self::assertGreaterThan(0, $line->nowLabelY);
+        self::assertLessThanOrEqual($height, $line->nowLabelY);
         self::assertLessThan($width, $line->labelX);
         self::assertGreaterThan(0, $line->startLabelX);
         self::assertSame(count($ratings) + 1, count($line->points));

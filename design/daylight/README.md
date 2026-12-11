@@ -761,7 +761,7 @@ Agreed with the user on its own, the open point of the blind test.
 | What | The graphic no longer shows the change ("↑ +31"); the right strip holds only "1231 now". The sentence above keeps it: "From 1200 at the start to 1231 now (+31)". The tint above or below the base line still shows the direction. |
 | Why | Five of six blind testers first read the number beside the last point as the last match's change, with the website's line and with V3. A clearer label ("+31 since start") does not fit the right strip at the smallest size. |
 | Cost | Who looks only at the graphic compares "1200 start" and "1231 now" themselves. |
-| For the app | Drop the change label and its position (`diffY`) from `RatingLineBuilder`, `RatingLineViewData`, and the template; the arrow's no-break space goes with it. |
+| For the app | Drop the change label and its position (`diffY`) from `RatingLineBuilder`, `RatingLineViewData`, and the template; the arrow's no-break space goes with it. Done on 2026-12-11: `diffLabelY`, `direction()`, the label and its arrow, and the `.rline__label--up` colour are gone; the right strip shows only "1221 now". Checks: `HomeYourTeamFragmentTest`, `RatingLineBuilderTest`, `tests/e2e/rating_line.spec.ts`. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 

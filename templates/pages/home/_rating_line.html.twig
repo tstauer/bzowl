@@ -17,9 +17,6 @@
     {{ change > 0 ? '+' ~ change : (change < 0 ? '−' ~ change|abs : '±0') }}
 {%- endmacro %}
 {% macro svg(line, id) %}
-    {% import _self as ui %}
-    {# A narrow no-break space keeps the arrow with its number. #}
-    {% set arrow = line.diff > 0 ? '↑ ' : (line.diff < 0 ? '↓ ' : '') %}
     <div class="rline__plot rline__plot--s{{ line.width }}">
     <svg class="rline__svg" viewBox="{{ line.viewBox }}" width="{{ line.width }}" height="{{ line.height }}" aria-hidden="true" focusable="false">
         <defs>
@@ -37,7 +34,8 @@
             {% endfor %}
         {% endif %}
         <circle class="rline__now" cx="{{ line.now.x }}" cy="{{ line.now.y }}" r="6"/>
-        <text class="rline__label rline__label--diff rline__label--{{ line.direction }}" x="{{ line.labelX }}" y="{{ line.diffLabelY }}">{{ arrow }}{{ ui.signed(line.diff) }}</text>
+        {#- Only "now" on the right: the change beside the last point read as the
+            last match's; the sentence above says it (the tint shows the direction). -#}
         <text class="rline__label" x="{{ line.labelX }}" y="{{ line.nowLabelY }}"><tspan class="rline__num">{{ line.now.rating }}</tspan> {{ 'rating_line.now'|trans }}</text>
         {#- "1200 / start" left of where the line begins, so it never reads as an end point. -#}
         <text class="rline__label rline__label--start rline__num" x="{{ line.startLabelX }}" y="{{ line.baseY + 5 }}" text-anchor="end">{{ line.start }}</text>

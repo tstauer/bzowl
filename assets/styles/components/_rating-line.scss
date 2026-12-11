@@ -140,14 +140,9 @@ $rline-sizes: (
     fill: var(--color-on-surface-variant);
 }
 
-.rline__num,
-.rline__label--diff {
+.rline__num {
     font-variant-numeric: tabular-nums;
     font-weight: var(--font-bold);
-}
-
-.rline__label--up {
-    fill: var(--rating-up-color, currentColor);
 }
 
 .rline__label--down {
@@ -164,7 +159,6 @@ $rline-sizes: (
 
     .rline__label,
     .rline__label--start,
-    .rline__label--up,
     .rline__label--down {
         fill: CanvasText;
     }

@@ -43,7 +43,6 @@ final readonly class RatingLineViewData
         public DateTimeImmutable $firstDate,
         public DateTimeImmutable $lastDate,
         public float $labelX,
-        public float $diffLabelY,
         public float $nowLabelY,
         /** Where "1200" and "start" end, left of the line. */
         public float $startLabelX,
@@ -65,11 +64,5 @@ final readonly class RatingLineViewData
     public function dots(): bool
     {
         return ($this->right - $this->left) / $this->steps() >= self::MIN_DOT_STEP;
-    }
-
-    /** "up", "down", or "zero": the colour and arrow of the difference. */
-    public function direction(): string
-    {
-        return $this->diff > 0 ? 'up' : ($this->diff < 0 ? 'down' : 'zero');
     }
 }
