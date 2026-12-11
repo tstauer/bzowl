@@ -81,6 +81,13 @@
                 <dt>{{ 'player.label.time_zone'|trans }}</dt>
                 <dd>{% if user.timezone %}{{ user.timezone }}{% else %}<span class="no-value">{{ 'player.label.not_set'|trans }}</span>{% endif %}</dd>
 
+                {#- The player list's value: the last visit, counted from now in the browser. -#}
+                <dt>{{ 'player.label.last_seen'|trans }}</dt>
+                <dd>{{ user.lastSeenAt ? time_tag(user.lastSeenAt, 'ago') : 'common.label.never'|trans }}</dd>
+
+                <dt>{{ 'common.label.joined'|trans }}</dt>
+                <dd>{{ time_tag(user.createdAt, 'month') }}</dd>
+
                 {% if user.description %}
                     <dt>{{ 'common.label.description'|trans }}</dt>
                     <dd class="pre-wrap">{{ user.description }}</dd>

@@ -11,6 +11,7 @@ use App\Enum\InvitationAcceptHintEnum;
 use App\Enum\PermissionEnum;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
+use App\Repository\UserPresenceRepository;
 use App\Service\EloCalculator;
 use App\Service\EloParameters;
 use App\Service\TeamService;
@@ -119,6 +120,7 @@ final class TeamServiceInvitationAcceptHintTest extends TestCase
             $this->createStub(TeamRepository::class),
             $security,
             $this->createStub(EventDispatcherInterface::class),
+            $this->createStub(UserPresenceRepository::class),
         );
     }
 

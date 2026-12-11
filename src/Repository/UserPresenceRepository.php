@@ -95,6 +95,35 @@ class UserPresenceRepository extends ServiceEntityRepository
         return $seen;
     }
 
+    /**
+     * "Last seen" for players: the later of the last heartbeat and the last
+     * login (a login is a visit too; the heartbeat only runs while a tab is
+     * open). One query for all of them.
+     *
+     * @param iterable<UserEntity> $users
+     * @return array<int, DateTimeImmutable> user id => last seen; players never seen are absent
+     */
+    public function lastSeen(iterable $users): array
+    {
+        $byId = [];
+        foreach ($users as $user) {
+            if ($user->id !== null) {
+                $byId[$user->id] = $user;
+            }
+        }
+        $heartbeats = $this->lastSeenByUser(array_keys($byId));
+
+        $seen = [];
+        foreach ($byId as $id => $user) {
+            $times = array_filter([$heartbeats[$id] ?? null, $user->lastLoginAt]);
+            if ($times !== []) {
+                $seen[$id] = max($times);
+            }
+        }
+
+        return $seen;
+    }
+
     public function countOnline(DateTimeImmutable $since): int
     {
         return (int) $this->createQueryBuilder('p')

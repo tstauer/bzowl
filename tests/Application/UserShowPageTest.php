@@ -9,6 +9,7 @@ use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use App\Repository\MatchParticipationRepository;
+use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -72,6 +73,9 @@ final class UserShowPageTest extends WebTestCase
         self::assertArrayHasKey('Time zone', $rows);
         self::assertSame('not set', trim($rows['Time zone']->filter('span.no-value')->text()));
         self::assertStringNotContainsString('(teamless)', $crawler->filter('main')->text());
+        foreach (array_keys($rows) as $label) {
+            self::assertStringEndsNotWith(':', $label, 'labels without a colon, as the reference');
+        }
     }
 
     public function testATimeZoneShowsByItsName(): void
@@ -145,6 +149,39 @@ final class UserShowPageTest extends WebTestCase
         $section = $crawler->filter('section[aria-labelledby="player-matches-title"]');
         self::assertSame('No matches yet. A match shows up here as soon as its result is recorded.', trim($section->filter('.team-empty')->text()));
         self::assertCount(0, $section->filter('table'));
+    }
+
+    /**
+     * "Last seen" with the player list's value (the last visit), then "Joined"
+     * as a month (design/daylight README "Player page: last seen, time zone,
+     * joined, invite").
+     */
+    public function testLastSeenAndJoinedFollowTheTimeZone(): void
+    {
+        $player = $this->persistUser();
+        $seen = new \DateTimeImmutable('-2 hours');
+        static::getContainer()->get(UserPresenceRepository::class)->touch($player, $seen);
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        $labels = $crawler->filter('.dl-grid dt')->each(static fn ($dt): string => trim($dt->text()));
+        $zone = array_search('Time zone', $labels, true);
+        self::assertSame(['Last seen', 'Joined'], array_slice($labels, $zone + 1, 2));
+        $value = static fn (string $label) => $crawler->filter('.dl-grid dt')->eq(array_search($label, $labels, true))->nextAll()->first();
+        $time = $value('Last seen')->filter('time');
+        self::assertSame('ago', $time->attr('data-when-style-value'));
+        self::assertSame($seen->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s+00:00'), $time->attr('datetime'));
+        self::assertSame('month', $value('Joined')->filter('time')->attr('data-when-style-value'));
+    }
+
+    public function testAPlayerNeverSeenReadsNever(): void
+    {
+        $player = $this->persistUser();
+
+        $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        $dt = $crawler->filter('.dl-grid dt')->reduce(static fn ($dt): bool => trim($dt->text()) === 'Last seen');
+        self::assertSame('Never', trim($dt->nextAll()->first()->text()));
     }
 
     public function testACaptainSeesInviteOnThePageOfAPlayerOnAnotherTeam(): void

@@ -108,7 +108,7 @@
                         <span class="person__also">
                             {{- member.country ? member.country|country_name ~ ' · ' : '' -}}
                             {#- time_tag is safe HTML; the sentence around it is ours. -#}
-                            {{- 'team.label.last_login_on'|trans({seen: member.lastLoginAt ? 'yes' : 'no', date: member.lastLoginAt ? time_tag(member.lastLoginAt, 'short') : ''})|raw -}}
+                            {{- 'team.label.last_seen_ago'|trans({seen: member.lastSeenAt ? 'yes' : 'no', ago: member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : ''})|raw -}}
                         </span>
                     </span>
                     {% if member.isOwner %}

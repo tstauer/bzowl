@@ -22,6 +22,7 @@ use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamInvitationRepository;
 use App\Repository\TeamRepository;
+use App\Repository\UserPresenceRepository;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
@@ -44,6 +45,7 @@ final readonly class TeamService
         private TeamRepository $repository,
         private Security $security,
         private EventDispatcherInterface $eventDispatcher,
+        private UserPresenceRepository $presenceRepository,
         private ActivityScore $activityScore = new ActivityScore(),
     ) {
     }
@@ -297,6 +299,7 @@ final readonly class TeamService
         if ($includeRoster) {
             $members = [];
             $canRemoveMembers = $this->security->isGranted(PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value, $teamEntity);
+            $seen = $this->presenceRepository->lastSeen($teamEntity->members);
             foreach ($teamEntity->members as $member) {
                 $isOwner = $member === $teamEntity->owner;
                 $members[] = new TeamMemberViewData(
@@ -304,7 +307,7 @@ final readonly class TeamService
                     $member->username,
                     $isOwner,
                     $member->country,
-                    $member->lastLoginAt,
+                    $seen[$member->id] ?? null,
                     $canRemoveMembers && !$isOwner,
                     $member->avatarFilename,
                 );

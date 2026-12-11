@@ -15,6 +15,7 @@ use App\Event\TeamMemberRemovedEvent;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamInvitationRepository;
 use App\Repository\TeamRepository;
+use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use App\Service\EloCalculator;
 use App\Service\EloParameters;
@@ -58,7 +59,7 @@ class TeamServiceTest extends TestCase
             ->method('flush');
 
         // 4. Execute
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class));
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserPresenceRepository::class));
         $service->deactivateTeam($owner, $team);
 
         // 5. Assert: The member should no longer be in the team
@@ -93,7 +94,7 @@ class TeamServiceTest extends TestCase
             ->method('flush');
 
         // 3. Service
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $teamRepository, $security, $this->createStub(EventDispatcherInterface::class));
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $teamRepository, $security, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserPresenceRepository::class));
 
         // 4. Act
         $service->deactivateTeam($owner, $team);
@@ -256,7 +257,7 @@ class TeamServiceTest extends TestCase
             ->method('flush');
 
         // 4. Execute
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class));
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserPresenceRepository::class));
         $service->deleteTeam($owner, $team);
 
         // 5. Assert: The member should no longer be in the team
@@ -289,7 +290,7 @@ class TeamServiceTest extends TestCase
             ->willThrowException(new \Exception('Should not be called'));
 
         // 3. Execute
-        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class));
+        $service = new TeamService($entityManager, $logger, new EloCalculator(new EloParameters()), $matchResultRepository, $repository, $security, $this->createStub(EventDispatcherInterface::class), $this->createStub(UserPresenceRepository::class));
 
         $this->expectException(\LogicException::class);
         $service->deleteTeam($owner, $team);
@@ -426,6 +427,7 @@ class TeamServiceTest extends TestCase
             $this->createStub(TeamRepository::class),
             $this->createStub(Security::class),
             $this->createStub(EventDispatcherInterface::class),
+            $this->createStub(UserPresenceRepository::class),
         );
 
         $viewData = $service->getViewData($team, false);
@@ -433,21 +435,24 @@ class TeamServiceTest extends TestCase
         $this->assertTrue($viewData->isDeactivated);
     }
 
-    public function testGetViewDataRosterCarriesCountryAndLastLogin(): void
+    /** "Last seen" in the roster is the player list's value (UserPresenceRepository::lastSeen). */
+    public function testGetViewDataRosterCarriesCountryAndLastSeen(): void
     {
         $team = $this->buildTeam(1, 'Alpha');
         $member = new UserEntity();
         $member->id = 7;
         $member->username = 'roster-member';
         $member->country = 'DE';
-        $member->lastLoginAt = new \DateTimeImmutable('2026-09-01 12:00:00');
         $team->members->add($member);
+        $seen = new \DateTimeImmutable('2026-09-01 12:00:00');
+        $presence = $this->createStub(UserPresenceRepository::class);
+        $presence->method('lastSeen')->willReturn([7 => $seen]);
 
-        $viewData = $this->buildService()->getViewData($team, true);
+        $viewData = $this->buildService(presenceRepository: $presence)->getViewData($team, true);
 
         $this->assertCount(1, $viewData->members);
         $this->assertSame('DE', $viewData->members[0]->country);
-        $this->assertSame($member->lastLoginAt, $viewData->members[0]->lastLoginAt);
+        $this->assertSame($seen, $viewData->members[0]->lastSeenAt);
         $this->assertFalse($viewData->members[0]->isOwner);
     }
 
@@ -644,6 +649,7 @@ class TeamServiceTest extends TestCase
         ?EntityManagerInterface $entityManager = null,
         ?EventDispatcherInterface $eventDispatcher = null,
         ?Security $security = null,
+        ?UserPresenceRepository $presenceRepository = null,
     ): TeamService {
         return new TeamService(
             $entityManager ?? $this->createStub(EntityManagerInterface::class),
@@ -653,6 +659,7 @@ class TeamServiceTest extends TestCase
             $teamRepository ?? $this->createStub(TeamRepository::class),
             $security ?? $this->createStub(Security::class),
             $eventDispatcher ?? $this->createStub(EventDispatcherInterface::class),
+            $presenceRepository ?? $this->createStub(UserPresenceRepository::class),
         );
     }
 }

@@ -58,7 +58,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $roster = $crawler->filter('table.roster');
         self::assertSame(
-            ['Callsign', 'Country', 'Rating', 'Last Login'],
+            ['Callsign', 'Country', 'Rating', 'Last seen'],
             $roster->filter('thead th')->each(static fn($th): string => trim($th->text())),
         );
         foreach ($roster->filter('tbody tr') as $row) {
@@ -67,6 +67,34 @@ final class TeamMemberRemovePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter(sprintf('a[href="%s"]', $this->removePath($team, $member))));
         $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
         self::assertCount(0, $actions->filter('[data-team-can-remove]'));
+    }
+
+    /**
+     * Roster and members list say "Last seen" with the player list's value,
+     * the last visit (design/daylight README "Player page: last seen, time
+     * zone, joined, invite").
+     */
+    public function testRosterAndMembersSayLastSeenFromTheLastVisit(): void
+    {
+        $captain = $this->fixturePersona('teamleader1');
+        $member = $this->fixturePersona('player2');
+        $team = $this->persistTeam($captain, $member);
+        $seen = new \DateTimeImmutable('+1 minute');
+        static::getContainer()->get(\App\Repository\UserPresenceRepository::class)->touch($member, $seen);
+        $iso = $seen->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s+00:00');
+
+        $this->logInAsFixturePersona('teamleader1');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+        $row = $crawler->filter(sprintf('table.roster tbody tr:has(a[href="/users/%d/show"])', $member->id));
+        $time = $row->filter('td time');
+        self::assertSame($iso, $time->last()->attr('datetime'));
+        self::assertSame('ago', $time->last()->attr('data-when-style-value'));
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
+        $person = $crawler->filter(sprintf('.members li.person:has(a[href="/users/%d/show"])', $member->id));
+        self::assertMatchesRegularExpression('/(^| · )last seen /', trim($person->filter('.person__also')->text()));
+        self::assertSame($iso, $person->filter('.person__also time')->attr('datetime'));
     }
 
     /**

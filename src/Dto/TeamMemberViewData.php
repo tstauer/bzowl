@@ -13,7 +13,8 @@ final readonly class TeamMemberViewData
         public string $username,
         public bool $isOwner,
         public ?string $country = null,
-        public ?DateTimeImmutable $lastLoginAt = null,
+        /** The last visit, as on the player list (UserPresenceRepository::lastSeen). */
+        public ?DateTimeImmutable $lastSeenAt = null,
         public bool $canBeRemoved = false,
         public ?string $avatarFilename = null,
     ) {

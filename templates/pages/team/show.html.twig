@@ -239,7 +239,7 @@
                                     <th scope="col">{{ 'team.label.callsign'|trans }}</th>
                                     <th scope="col" class="roster__wide">{{ 'team.label.country'|trans }}</th>
                                     <th scope="col" class="roster__rating">{{ 'common.label.rating'|trans }}</th>
-                                    <th scope="col" class="roster__wide">{{ 'auth.label.last_login'|trans }}</th>
+                                    <th scope="col" class="roster__wide">{{ 'player.label.last_seen'|trans }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -268,7 +268,7 @@
                                             {% endif %}
                                         </td>
                                         <td class="roster__rating">{{ include('components/rating.html.twig', {score: teamPage.memberRatings[member.id] ?? form.startRating}) }}</td>
-                                        <td class="roster__wide">{{ member.lastLoginAt ? time_tag(member.lastLoginAt, 'short') : 'common.label.never'|trans }}</td>
+                                        <td class="roster__wide">{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

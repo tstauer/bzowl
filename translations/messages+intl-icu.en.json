@@ -152,10 +152,9 @@
     "player.action.delete": "Delete player",
     "player.message.delete_confirm": "Are you sure you want to delete this player? This action cannot be undone.",
     "team.action.invite": "Invite to Team",
-    "common.label.country": "Country:",
-    "common.label.timezone": "Timezone:",
-    "common.label.description": "Description:",
-    "common.label.admin_comments": "Admin Comments:",
+    "common.label.country": "Country",
+    "common.label.description": "Description",
+    "common.label.admin_comments": "Admin comments",
     "user.action.show": "Show user",
     "user.label.bzbb_profile": "BZBB profile:",
     "player.title.active": "Active players",
@@ -512,7 +511,6 @@
     "common.legend.rank_bottom": "Rating below {next}",
     "team.title.members": "Members ({count})",
     "team.message.remove_member_note": "Removing a member asks you to confirm on the next page.",
-    "team.label.last_login_on": "{seen, select, yes {last login {date}} other {never logged in}}",
     "team.title.preview": "Preview",
     "team.message.preview_note": "As the team page will show it, updated as you write. Nothing is saved until you press Save.",
     "team.message.preview_empty": "Empty, so the team page shows no description.",
@@ -554,5 +552,6 @@
     "player.match.place": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {count} for {team}, with {opponents}",
     "player.message.matches_lede": "Matches with {name} in the line-up.",
     "player.message.no_matches": "No matches yet. A match shows up here as soon as its result is recorded.",
-    "player.label.their_rating": "Their rating"
+    "player.label.their_rating": "Their rating",
+    "team.label.last_seen_ago": "{seen, select, yes {last seen {ago}} other {never seen}}"
 }

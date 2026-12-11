@@ -79,7 +79,13 @@ final readonly class UserService
     {
         $activity = $this->recentActivityByUser([$userEntity->id], $now)[$userEntity->id] ?? 0.0;
 
-        return $this->getViewData($userEntity, $includeAdminComments, $activity, $this->participationRepository->countParticipations($userEntity->id));
+        return $this->getViewData(
+            $userEntity,
+            $includeAdminComments,
+            $activity,
+            $this->participationRepository->countParticipations($userEntity->id),
+            $this->presenceRepository->lastSeen([$userEntity])[$userEntity->id] ?? null,
+        );
     }
 
     /**
@@ -126,18 +132,15 @@ final readonly class UserService
         );
 
         $ids = array_map(static fn(UserEntity $user): int => $user->id, $listPage->items);
-        $seen = $this->presenceRepository->lastSeenByUser($ids);
+        $seen = $this->presenceRepository->lastSeen($listPage->items);
         $ratings = $this->participationRepository->findLatestRatingsForUsers($ids);
 
         return $listPage->map(function (UserEntity $user) use ($activity, $seen, $ratings): UserViewData {
-            // A login is a visit too; the heartbeat only runs while a tab is open.
-            $times = array_filter([$seen[$user->id] ?? null, $user->lastLoginAt]);
-
             return $this->getViewData(
                 $user,
                 false,
                 $activity[$user->id] ?? 0.0,
-                lastSeenAt: $times === [] ? null : max($times),
+                lastSeenAt: $seen[$user->id] ?? null,
                 rating: $ratings[$user->id] ?? $this->eloCalculator->getDefaultRating(),
             );
         });

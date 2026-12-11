@@ -67,7 +67,7 @@ final class UserCountryPageTest extends WebTestCase
         // keeps a fixed box (docs/design/daylight.md "Flags").
         self::assertSame('Denmark', $flag->attr('alt'));
         self::assertSame(['28', '21'], [$flag->attr('width'), $flag->attr('height')]);
-        self::assertSame('Denmark', $crawler->filter('dt:contains("Country:") + dd')->text());
+        self::assertSame('Denmark', $crawler->filter('dt:contains("Country") + dd')->text());
     }
 
     public function testHereBeDragonsStoresNoCountry(): void
@@ -83,7 +83,7 @@ final class UserCountryPageTest extends WebTestCase
         self::assertNull($this->fixturePersona('referee1')->country);
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $referee->id));
         self::assertCount(0, $crawler->filter('img.country-flag'));
-        self::assertCount(0, $crawler->filter('dt:contains("Country:")'));
+        self::assertCount(0, $crawler->filter('dt:contains("Country")'));
     }
 
     public function testTheRosterShowsTheMembersFlagAndCountryName(): void
