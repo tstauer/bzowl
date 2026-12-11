@@ -1,7 +1,7 @@
-{#- A team list's Last match cell: the date, or "none · founded …" for a team
+{#- A team list's Last match cell: the date with its age, or "none · founded …" for a team
     that never played. entry: App\Dto\TeamListEntryViewData -#}
 {%- if entry.lastMatchAt -%}
-    {{ time_tag(entry.lastMatchAt, 'short') }}
+    {{ include('components/date_with_age.html.twig', {date: entry.lastMatchAt}, with_context = false) }}
 {%- else -%}
     {{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}
 {%- endif -%}

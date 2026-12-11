@@ -91,6 +91,15 @@ const CASES: Record<string, Case[]> = {
     { iso: '2026-09-26T20:00:00+00:00', style: 'ago', shown: '3 days ago' },
     { iso: '2026-09-22T10:00:00+00:00', style: 'ago', shown: '7 days ago' },
     { iso: '2026-09-21T10:00:00+00:00', style: 'ago', shown: '21 Sep' },
+    // The age beside a date, the same rules as DateTimeFormatter::age().
+    { iso: '2026-09-28T22:30:00+00:00', style: 'age', shown: '13 h ago' },
+    { iso: '2026-09-28T21:30:00+00:00', style: 'age', shown: 'yesterday' },
+    { iso: '2026-09-21T10:00:00+00:00', style: 'age', shown: '8 days ago' },
+    { iso: '2026-08-01T10:00:00+00:00', style: 'age', shown: '59 days ago' },
+    { iso: '2026-07-31T10:00:00+00:00', style: 'age', shown: '2 months ago' },
+    { iso: '2025-09-30T10:00:00+00:00', style: 'age', shown: '12 months ago' },
+    { iso: '2025-09-29T10:00:00+00:00', style: 'age', shown: '1 year ago' },
+    { iso: '2022-08-01T10:00:00+00:00', style: 'age', shown: '4 years ago' },
   ],
   'America/New_York': [
     { iso: LATE_SATURDAY, style: 'full', shown: `Sat, 26 Sep 2026, 19:30 UTC${MINUS}4` },
@@ -129,6 +138,11 @@ for (const [zone, cases] of Object.entries(CASES)) {
         // report an older alias ("Asia/Calcutta" for "Asia/Kolkata").
         expect(await shownText(time), label).toBe(shown);
         await expect(time, label).toHaveAttribute('datetime', iso);
+        // An age stands beside its date, which holds the UTC time already.
+        if (style === 'age') {
+          await expect(time.locator('button, .when__tip'), label).toHaveCount(0);
+          continue;
+        }
         // The tooltip always holds the full UTC moment – even for a bare day,
         // because it explains why the day may differ from UTC.
         await expect(time.locator('.when__tip'), label).toHaveText(formatUtcFull(iso));

@@ -367,6 +367,17 @@
     padding: var(--space-2) var(--space-3);
 }
 
+// The age of a date (components/date_with_age.html.twig).
+.date-age {
+    white-space: nowrap;
+    color: var(--color-on-surface-variant, #475569);
+
+    td & {
+        display: block;
+        font-size: var(--text-sm);
+    }
+}
+
 // Columns that do not fit on a phone: .col-wide cells hide, and the row's name
 // cell shows them as a second line (.row-meta) instead. The row stays one row,
 // so it still reads across (rankings, the invitation list).

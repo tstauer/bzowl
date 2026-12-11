@@ -81,11 +81,13 @@ final class TeamDeactivatedListPageTest extends WebTestCase
         self::assertSame(sprintf('/teams/%d/show', $recent->id), $crawler->filter('tbody th[scope="row"] a')->first()->attr('href'));
 
         $rows = $crawler->filter('tbody tr');
+        // How long ago it was depends on the day the test runs.
+        $withoutAge = fn(Crawler $td): string => (string) preg_replace('/ (\d+ \w+ ago|yesterday)$/', ' (age)', $this->squash($td->text()));
         self::assertSame('deactivated 3 Aug 2026 · last match 12 Jul 2026', $this->squash($rows->eq(0)->filter('th .row-meta')->text()));
-        self::assertSame(['12 Jul 2026', '3 Aug 2026'], $rows->eq(0)->filter('td.col-wide')->each(fn(Crawler $td): string => $this->squash($td->text())));
+        self::assertSame(['12 Jul 2026 (age)', '3 Aug 2026'], $rows->eq(0)->filter('td.col-wide')->each($withoutAge));
         // Teams deactivated before the app recorded it have no date.
         self::assertSame('last match 1 May 2026', $this->squash($rows->eq(1)->filter('th .row-meta')->text()));
-        self::assertSame(['1 May 2026', 'not recorded'], $rows->eq(1)->filter('td.col-wide')->each(fn(Crawler $td): string => $this->squash($td->text())));
+        self::assertSame(['1 May 2026 (age)', 'not recorded'], $rows->eq(1)->filter('td.col-wide')->each($withoutAge));
         self::assertSame('no match yet', $this->squash($rows->eq(2)->filter('th .row-meta')->text()));
     }
 

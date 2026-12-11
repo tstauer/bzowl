@@ -58,6 +58,11 @@ export default class extends Controller {
             this.element.textContent = local;
             return;
         }
+        if (this.styleValue === 'age') {
+            // The date beside it has the UTC time at hand.
+            this.element.textContent = local;
+            return;
+        }
 
         const utc = formatLocal(date, 'full', 'UTC');
         if (!supportsPopover || this.element.closest('a, button')) {

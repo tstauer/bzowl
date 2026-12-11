@@ -11,6 +11,7 @@
  *   month     "Sep 2026"
  *   ago       "just now", "12 min ago", "3 h ago" (same day), "yesterday",
  *             "3 days ago" up to a week, then as short; days by the viewer's calendar
+ *   age       as ago, but after a week "8 days ago", "2 months ago", "1 year ago"
  *
  * Every clock time carries its zone as UTC±n ("UTC", "UTC+2", "UTC−4", "UTC+5:30"),
  * never an abbreviation: "CST" can mean China, Cuba, or Central Standard Time. The
@@ -110,7 +111,7 @@ export function localClock(date, zone) {
 
 /**
  * @param {Date} date the moment to show
- * @param {string} style full, datetime, short, month, or ago
+ * @param {string} style full, datetime, short, month, ago, or age
  * @param {string} zone an IANA zone such as "Europe/Berlin"
  * @param {Date} now decides whether the year is needed – in the viewer's zone,
  *                   so a date on 1 January is "this year" by the viewer's calendar
@@ -131,7 +132,9 @@ export function formatLocal(date, style, zone, now = new Date()) {
         case 'month':
             return `${p.month} ${p.year}`;
         case 'ago':
-            return ago(date, zone, now) ?? `${p.day} ${p.month}${year}`;
+            return calendarDays(date, now, zone) <= 7 ? age(date, zone, now) : `${p.day} ${p.month}${year}`;
+        case 'age':
+            return age(date, zone, now);
         default:
             return null;
     }
@@ -150,8 +153,8 @@ function calendarDays(from, to, zone) {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// How long ago, as DateTimeFormatter::ago(); null after a week (then the day).
-function ago(date, zone, now) {
+// How long ago, as DateTimeFormatter::age().
+function age(date, zone, now) {
     const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
     if (minutes < 1) {
         return 'just now';
@@ -168,7 +171,15 @@ function ago(date, zone, now) {
         return 'yesterday';
     }
 
-    return days <= 7 ? `${days} days ago` : null;
+    if (days < 60) {
+        return `${days} days ago`;
+    }
+    if (days < 365) {
+        return `${Math.round(days / 30.4)} months ago`;
+    }
+    const years = Math.round(days / 365);
+
+    return years === 1 ? '1 year ago' : `${years} years ago`;
 }
 
 /**

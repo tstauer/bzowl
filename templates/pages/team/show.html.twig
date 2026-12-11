@@ -141,7 +141,7 @@
                             </dd>
 
                             <dt>{{ 'team.label.last_match'|trans }}</dt>
-                            <dd>{{ teamPage.lastPlayedAt ? time_tag(teamPage.lastPlayedAt, 'short') : 'team.label.no_match_yet'|trans }}</dd>
+                            <dd>{{ teamPage.lastPlayedAt ? include('components/date_with_age.html.twig', {date: teamPage.lastPlayedAt}, with_context = false) : 'team.label.no_match_yet'|trans }}</dd>
                         {% else %}
                             <dt>{{ 'team.label.captain'|trans }}</dt>
                             <dd>
@@ -180,7 +180,7 @@
                             </dd>
 
                             <dt>{{ 'team.label.last_match'|trans }}</dt>
-                            <dd>{{ teamPage.lastPlayedAt ? time_tag(teamPage.lastPlayedAt, 'short') : 'team.label.no_match_yet'|trans }}</dd>
+                            <dd>{{ teamPage.lastPlayedAt ? include('components/date_with_age.html.twig', {date: teamPage.lastPlayedAt}, with_context = false) : 'team.label.no_match_yet'|trans }}</dd>
                         {% endif %}
                     </dl>
                     {% if team.description %}

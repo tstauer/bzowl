@@ -174,6 +174,31 @@ final class DateTimeFormatterTest extends TestCase
         self::assertSame($expected, $this->formatter->ago(new DateTimeImmutable($seen), new DateTimeImmutable('2026-09-29T12:00:00Z')));
     }
 
+    /**
+     * The age beside a date (design/daylight README "Teams: the last match on
+     * the Active tab"): as "last seen", but it stays an age after a week.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function ageCases(): iterable
+    {
+        yield 'hours the same day' => ['2026-09-29T09:00:00Z', '3 h ago'];
+        yield 'the day before' => ['2026-09-28T22:30:00Z', 'yesterday'];
+        yield 'a week' => ['2026-09-22T10:00:00Z', '7 days ago'];
+        yield 'more than a week' => ['2026-09-21T10:00:00Z', '8 days ago'];
+        yield 'the last days count' => ['2026-08-01T10:00:00Z', '59 days ago'];
+        yield 'months' => ['2026-07-31T10:00:00Z', '2 months ago'];
+        yield 'just under a year' => ['2025-09-30T10:00:00Z', '12 months ago'];
+        yield 'a year' => ['2025-09-29T10:00:00Z', '1 year ago'];
+        yield 'years' => ['2022-08-01T10:00:00Z', '4 years ago'];
+    }
+
+    #[DataProvider('ageCases')]
+    public function testAnAgeStaysAnAgeAfterAWeek(string $date, string $expected): void
+    {
+        self::assertSame($expected, $this->formatter->age(new DateTimeImmutable($date), new DateTimeImmutable('2026-09-29T12:00:00Z')));
+    }
+
     private function lateSaturdayUtc(): DateTimeImmutable
     {
         return new DateTimeImmutable('2026-09-26T23:30:00Z');

@@ -90,6 +90,8 @@ fails on them):
 | `datetime` | Sat 26 Sep 2026, 23:30 UTC | Sun 27 Sep, 01:30 UTC+2 | lists, above all of matches |
 | `short` | 26 Sep 2026 | 27 Sep | the day is enough: inbox, last login |
 | `month` | Sep 2026 | Sep 2026 | coarse: joined |
+| `ago` | 3 h ago, yesterday, 3 days ago, after a week 26 Sep 2026 | the same, 26 Sep | last seen |
+| `age` | 3 h ago, 12 days ago, 2 months ago, 4 years ago | the same, no tooltip | beside its date only: `components/date_with_age.html.twig` |
 
 - **Where the zone is shown:** every clock time carries its zone as UTC±n ("UTC",
   "UTC+2", "UTC−4", "UTC+5:30", with a real minus sign), never an abbreviation

@@ -1,0 +1,3 @@
+{#- A day and how long ago it was, "27 Sep 2 h ago"; in a table the age stands
+    below the date (components/_tables.scss). date: DateTimeInterface -#}
+{{ time_tag(date, 'short') }} <span class="date-age">{{ time_tag(date, 'age') }}</span>

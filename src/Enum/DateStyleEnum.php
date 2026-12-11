@@ -23,6 +23,9 @@ enum DateStyleEnum: string
     // "12 min ago", "yesterday", after a week "21 Sep" – when a player was last seen.
     // Counted from now, so the browser writes it again on every page view.
     case AGO = 'ago';
+    // "12 min ago", "yesterday", after a week "8 days ago", "2 months ago" – beside
+    // the date itself, which it would otherwise repeat.
+    case AGE = 'age';
 
     /** PHP date() pattern, without the time zone label. */
     public function pattern(): string
@@ -30,7 +33,7 @@ enum DateStyleEnum: string
         return match ($this) {
             self::FULL => 'D, j M Y, H:i',
             self::DATETIME => 'D j M Y, H:i',
-            self::SHORT, self::AGO => 'j M Y',
+            self::SHORT, self::AGO, self::AGE => 'j M Y',
             self::MONTH => 'M Y',
         };
     }
@@ -40,7 +43,7 @@ enum DateStyleEnum: string
     {
         return match ($this) {
             self::FULL, self::DATETIME => true,
-            self::SHORT, self::MONTH, self::AGO => false,
+            self::SHORT, self::MONTH, self::AGO, self::AGE => false,
         };
     }
 }

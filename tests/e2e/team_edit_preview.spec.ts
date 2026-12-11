@@ -8,9 +8,10 @@ import { loginAs } from './helpers/auth';
 const openEdit = async (page: Page): Promise<void> => {
     await loginAs(page, 'admin1');
     await page.goto('/teams');
-    await page.getByRole('link', { name: 'Captain Team', exact: true }).first().click();
-    await page.waitForURL(/\/teams\/\d+\/show/);
-    await page.goto(page.url().replace(/\/show$/, '/edit'));
+    // Not a click: the debug toolbar of the dev environment can lie over the row.
+    const show = await page.getByRole('link', { name: 'Captain Team', exact: true }).first().getAttribute('href');
+    expect(show).toMatch(/\/teams\/\d+\/show$/);
+    await page.goto(show!.replace(/\/show$/, '/edit'));
 };
 
 const preview = (page: Page) => page.locator('section.preview');

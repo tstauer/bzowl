@@ -84,10 +84,13 @@ final class TeamListTabsPageTest extends WebTestCase
         $recentRow = $crawler->filter('tbody tr')->eq((int) array_search($recent->name, $names, true));
         $date = $this->squash($recentRow->filter('td.col-wide time')->text());
         self::assertMatchesRegularExpression('/^\d+ \w+ \d{4}$/', $date);
+        $cell = $recentRow->filter('td.col-wide')->eq(1);
+        self::assertSame($date . ' 3 days ago', $this->squash($cell->text()));
+        self::assertSame('3 days ago', $cell->filter('.date-age')->text());
         self::assertSame(sprintf('0 members · last match %s', $date), $this->squash($recentRow->filter('th .row-meta')->text()));
         $page = $this->client->request('GET', sprintf('/teams/%d/show', $recent->id));
         $about = $page->filter('section[aria-labelledby="team-about-title"] dt')->each(fn(Crawler $dt): array => [$this->squash($dt->text()), $this->squash($dt->nextAll()->first()->text())]);
-        self::assertContains(['Last match', $date], $about, 'the team page names the same last match');
+        self::assertContains(['Last match', $date . ' 3 days ago'], $about, 'the team page names the same last match');
         $newRow = $crawler->filter('tbody tr')->eq((int) array_search($new->name, $names, true));
         self::assertSame('0 members · no match yet', $this->squash($newRow->filter('th .row-meta')->text()));
         self::assertMatchesRegularExpression('/^none · founded \d+ \w+ \d{4}$/', $this->squash($newRow->filter('td.col-wide')->eq(1)->text()));
@@ -115,6 +118,7 @@ final class TeamListTabsPageTest extends WebTestCase
         self::assertSame($positions, array_values(array_filter($positions, 'is_int')), 'all three are listed');
         self::assertTrue($positions[0] < $positions[1] && $positions[1] < $positions[2], 'most recent first, never played after');
 
+        self::assertStringEndsWith(' 2 months ago', $this->squash($crawler->filter('tbody tr')->eq($positions[0])->filter('td')->eq(1)->text()));
         $neverRow = $crawler->filter('tbody tr')->eq($positions[2]);
         self::assertSame('none · founded 20 Nov 2004', $this->squash($neverRow->filter('td')->eq(1)->text()));
         // On phones the facts stand under the name (.row-meta).

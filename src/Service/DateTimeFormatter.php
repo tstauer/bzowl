@@ -34,6 +34,9 @@ final readonly class DateTimeFormatter
         if ($style === DateStyleEnum::AGO) {
             return $this->ago($value, new DateTimeImmutable());
         }
+        if ($style === DateStyleEnum::AGE) {
+            return $this->age($value, new DateTimeImmutable());
+        }
 
         $local = DateTimeImmutable::createFromInterface($value)->setTimezone($this->zone($timezone));
         $text = $local->format($style->pattern());
@@ -49,10 +52,18 @@ final readonly class DateTimeFormatter
      */
     public function ago(DateTimeInterface $value, DateTimeImmutable $now): string
     {
-        $utc = new DateTimeZone('UTC');
-        $then = DateTimeImmutable::createFromInterface($value)->setTimezone($utc);
-        $now = $now->setTimezone($utc);
-        $minutes = intdiv($now->getTimestamp() - $then->getTimestamp(), 60);
+        return $this->daysSince($value, $now) <= 7
+            ? $this->age($value, $now)
+            : $this->format($value, DateStyleEnum::SHORT);
+    }
+
+    /**
+     * ago() that stays an age after a week, for beside the date itself: days
+     * below 60, then months, from 365 days on years.
+     */
+    public function age(DateTimeInterface $value, DateTimeImmutable $now): string
+    {
+        $minutes = intdiv($now->getTimestamp() - $value->getTimestamp(), 60);
         if ($minutes < 1) {
             return 'just now';
         }
@@ -60,14 +71,25 @@ final readonly class DateTimeFormatter
             return sprintf('%d min ago', $minutes);
         }
 
-        $days = (int) $then->setTime(0, 0)->diff($now->setTime(0, 0))->days;
+        $days = $this->daysSince($value, $now);
+        $years = (int) round($days / 365);
 
         return match (true) {
             $days === 0 => sprintf('%d h ago', intdiv($minutes, 60)),
             $days === 1 => 'yesterday',
-            $days <= 7 => sprintf('%d days ago', $days),
-            default => $then->format(DateStyleEnum::SHORT->pattern()),
+            $days < 60 => sprintf('%d days ago', $days),
+            $days < 365 => sprintf('%d months ago', (int) round($days / 30.4)),
+            default => sprintf($years === 1 ? '%d year ago' : '%d years ago', $years),
         };
+    }
+
+    private function daysSince(DateTimeInterface $value, DateTimeImmutable $now): int
+    {
+        $utc = new DateTimeZone('UTC');
+        $then = DateTimeImmutable::createFromInterface($value)->setTimezone($utc);
+        $now = $now->setTimezone($utc);
+
+        return (int) $then->setTime(0, 0)->diff($now->setTime(0, 0))->days;
     }
 
     /** Machine-readable UTC instant for the datetime attribute, e.g. "2026-09-26T19:30:00+00:00". */
