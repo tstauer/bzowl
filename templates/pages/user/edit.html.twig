@@ -1,20 +1,57 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'profile.action.edit'|trans }}{% endblock %}
+{#- The own profile, or an admin's view of it (design/daylight pages
+    player-edit and player-edit-admin): the admin's fields come first. -#}
+{% set own = app.user and app.user.id == user.id %}
+{% set title = own ? 'profile.title.edit_own'|trans : 'profile.title.edit_player'|trans %}
+
+{% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'profile.action.edit'|trans }}</h1>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'player.title.list'|trans, url: path('app_user_list')},
+            {label: user.username|callsign, url: path('app_user_show', {id: user.id})},
+        ],
+        current: 'common.action.edit'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ title }}</h1>
+    </header>
+
+    {{ form_start(form, {attr: {class: 'profile-form'}}) }}
+        {{ form_errors(form) }}
+        {% if form.username is defined or form.status is defined or form.adminComments is defined %}
+            <fieldset class="form-section">
+                <legend class="form-section__legend">{{ 'profile.section.admin'|trans }}</legend>
+                {% if form.username is defined %}{{ form_row(form.username) }}{% endif %}
+                {% if form.status is defined %}{{ form_row(form.status) }}{% endif %}
+                {% if form.adminComments is defined %}{{ form_row(form.adminComments, {optional: true}) }}{% endif %}
+            </fieldset>
+        {% endif %}
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'profile.section.where'|trans }}</legend>
+            {{ form_row(form.country, {optional: true}) }}
+            {{ form_row(form.timezone, {optional: true}) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'profile.section.picture'|trans }}</legend>
+            <div class="picture-field">
+                {{ include('components/avatar.html.twig', {user: user, size: 64}, with_context = false) }}
+                <p class="form-help">{{ 'profile.help.current_picture'|trans }}</p>
+            </div>
+            {{ form_row(form.avatar, {optional: true}) }}
+            {{ form_row(form.removeAvatar) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'profile.section.about'|trans }}</legend>
+            {{ form_row(form.description, {optional: true}) }}
+        </fieldset>
+        {{ form_rest(form) }}
+        <div class="form-actions">
+            {{ include('components/submit_button.html.twig', {label: 'common.action.save'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
+            <a href="{{ path('app_user_show', {id: user.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
         </div>
-        <div class="card__body">
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'common.action.save_changes'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
-                    <a href="{{ path('app_user_show', {id: user.id}) }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
-    </div>
+    {{ form_end(form) }}
 {% endblock %}

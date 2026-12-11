@@ -196,7 +196,7 @@ const setPlayerPicture = async (browser: import('@playwright/test').Browser, use
   } else {
     await admin.locator('input[name="user_edit[removeAvatar]"]').check();
   }
-  await admin.getByRole('button', { name: 'Save Changes' }).click();
+  await admin.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(admin).toHaveURL(new RegExp(`/users/${userId}/show`));
   await admin.close();
 };

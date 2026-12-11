@@ -518,5 +518,20 @@
     "team.message.preview_empty": "Empty, so the team page shows no description.",
     "team.state.preview_failed": "Could not load the preview.",
     "team.action.retry_preview": ": the preview",
-    "rating_line.tip": "#{id} · {result} · {change}, now {after}"
+    "rating_line.tip": "#{id} · {result} · {change}, now {after}",
+    "profile.title.edit_own": "Edit your profile",
+    "profile.section.where": "Where you are",
+    "profile.section.picture": "Picture",
+    "profile.section.about": "About you",
+    "profile.section.admin": "Admin",
+    "profile.label.timezone": "Time zone",
+    "profile.label.description": "Profile text",
+    "profile.label.avatar": "Replace the picture",
+    "profile.label.remove_avatar": "Remove the current picture",
+    "profile.help.country": "Shown with its flag on your profile, in your team’s roster, and in the player list.",
+    "profile.help.timezone": "Others see your local time on your profile, so they know when to write to you.",
+    "profile.help.avatar": "JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best.",
+    "profile.help.description": "Plain text, shown as you type it. What you play, when you are around, what you are looking for.",
+    "profile.help.current_picture": "The current picture. Without one, your initial stands in.",
+    "profile.title.edit_player": "Edit player"
 }

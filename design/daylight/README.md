@@ -825,7 +825,7 @@ picture can be removed.
 | Data | "player" now has a picture drawn for the demo (`design/_tools/demo/player.png`); it also shows in Treutel-Olson's roster. The country's empty choice is the app's "Here be dragons"; the time zones are listed by their names, as the profile shows them. |
 | Username | Not here: the player cannot change their own name, as in the proposal. An admin can, so an inappropriate name can be changed (the user, 2026-10-26). The website does the same since 2026-10-26 (`PermissionEnum::USER_RENAME`). |
 | Admin | An admin edits through the same form, with a section of their own on top (`player-edit-admin`, below). |
-| For the app | Today the website has one card without a breadcrumb, the fields' own names ("Bio / Description", "Avatar Image", "Remove current avatar"), no "optional" and no hints, no current picture, "Save Changes", and a Cancel button. |
+| For the app | Today the website has one card without a breadcrumb, the fields' own names ("Bio / Description", "Avatar Image", "Remove current avatar"), no "optional" and no hints, no current picture, "Save Changes", and a Cancel button. Done on 2026-12-11: breadcrumb, "Edit your profile", the three sections with "optional" and the hints, the current picture or the initial at the app's avatar size (as on the player page), "Save" and a quiet Cancel link (`templates/pages/user/edit.html.twig`, `UserEditType`, `profile.*` keys). An admin's fields stand in an "Admin" section on top already; their texts follow "Edit a player as an admin". Checks: `UserProfileEditPageTest`, `UserFormPageTest`. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 

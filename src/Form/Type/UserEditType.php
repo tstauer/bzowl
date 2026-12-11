@@ -62,22 +62,26 @@ final class UserEditType extends AbstractType
         $builder->add('country', CountryType::class, [
             'required' => false,
             'label' => 'player.label.country',
+            'help' => 'profile.help.country',
             // The empty choice stores NULL. Its text ("Here be dragons", as on
             // the legacy site) lives in the translations, so it can be changed.
             'placeholder' => 'player.label.no_country',
         ]);
         $builder->add('timezone', TimezoneType::class, [
             'required' => false,
-            'label' => 'Timezone',
+            'label' => 'profile.label.timezone',
+            'help' => 'profile.help.timezone',
         ]);
         $builder->add('description', TextareaType::class, [
             'required' => false,
-            'label' => 'Bio / Description',
-            'attr' => ['rows' => 5],
+            'label' => 'profile.label.description',
+            'help' => 'profile.help.description',
+            'attr' => ['rows' => 6],
         ]);
 
         $builder->add('avatar', FileType::class, [
-            'label' => 'Avatar Image',
+            'label' => 'profile.label.avatar',
+            'help' => 'profile.help.avatar',
             'mapped' => false,
             'required' => false,
             'constraints' => [
@@ -94,7 +98,7 @@ final class UserEditType extends AbstractType
         ]);
 
         $builder->add('removeAvatar', CheckboxType::class, [
-            'label' => 'Remove current avatar',
+            'label' => 'profile.label.remove_avatar',
             'mapped' => false,
             'required' => false,
         ]);
