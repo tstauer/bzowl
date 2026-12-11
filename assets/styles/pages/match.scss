@@ -538,9 +538,13 @@
     }
 }
 
+// On the card's own surface, framed, so links keep the contrast every theme
+// checks there (a muted surface fell below 4.5:1 in cream, the page colour is
+// a coloured band in others). A theme may tint it (--lineup-bg).
 .lineup {
     padding: 0.75rem 1rem;
-    background: var(--color-surface-variant);
+    background: var(--lineup-bg, transparent);
+    border: 1px solid var(--lineup-border, var(--color-border));
     border-radius: var(--radius-md);
 }
 
