@@ -297,8 +297,13 @@ test('Removing a member fills the status line under the team head', async ({ pag
       await route.continue();
     });
 
-    await page.goto(`/teams/${teamId}/show`);
+    // Removing lives on the Edit page. The join goes through the worker, so
+    // the page may need a reload before player2 is listed.
     const removeLink = page.getByRole('link', { name: 'Remove player2 from team' });
+    await expect(async () => {
+      await page.goto(`/teams/${teamId}/edit`);
+      await expect(removeLink).toBeVisible({ timeout: 1000 });
+    }).toPass();
     const player2Id = (await removeLink.getAttribute('href'))!.match(/\/members\/(\d+)\/remove/)![1];
     await removeLink.click();
     await page.waitForLoadState('networkidle');

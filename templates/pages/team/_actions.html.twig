@@ -5,18 +5,18 @@
     messaging the team. A team with matches can only be deactivated (its
     results stay), one without can be deleted.
 
-    The root also says who the viewer is, whether they may remove members, and
-    whether they may see the pending invitations (data-team-viewer-id,
-    data-team-can-remove, data-team-can-view-invitations), so
-    team_viewer_controller.js can mark "You" in the roster, show the Remove
-    buttons there, and show the invitations box when its own load failed.
+    The root also says who the viewer is and whether they may see the pending
+    invitations (data-team-viewer-id, data-team-can-view-invitations), so
+    team_viewer_controller.js can mark "You" in the roster and show the
+    invitations box when its own load failed. Members are removed on the Edit
+    page.
 
     team: App\Dto\TeamViewData (without roster), viewerId, canJoin, canLeave,
-    canMessage, canRemoveMembers, canViewInvitations
+    canMessage, canViewInvitations
 #}
 {# target="_top": every link opens a full page, not the frame. #}
 <turbo-frame id="{{ frameId }}" target="_top">
-    <div class="page-actions" data-team-viewer-id="{{ viewerId }}" data-team-can-remove="{{ canRemoveMembers ? '1' : '0' }}" data-team-can-view-invitations="{{ canViewInvitations ? '1' : '0' }}">
+    <div class="page-actions" data-team-viewer-id="{{ viewerId }}" data-team-can-view-invitations="{{ canViewInvitations ? '1' : '0' }}">
         {% if canJoin %}
             <a class="btn btn--primary" href="{{ path('app_team_join', {id: team.id}) }}">{{ 'team.action.join'|trans }}</a>
         {% endif %}

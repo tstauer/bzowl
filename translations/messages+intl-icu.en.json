@@ -511,5 +511,8 @@
     "common.legend.rank_title": "What do the rank images mean?",
     "common.legend.rank_top": "Rating {from}+",
     "common.legend.rank_step": "Rating {from}–{to}",
-    "common.legend.rank_bottom": "Rating below {next}"
+    "common.legend.rank_bottom": "Rating below {next}",
+    "team.title.members": "Members ({count})",
+    "team.message.remove_member_note": "Removing a member asks you to confirm on the next page.",
+    "team.label.last_login_on": "{seen, select, yes {last login {date}} other {never logged in}}"
 }

@@ -147,7 +147,8 @@ fieldset.form-group {
     max-width: 48rem;
 }
 
-fieldset.form-section {
+// A fieldset in a form, or a section beside it (the members under team-edit).
+.form-section {
     min-inline-size: 0;
     margin: 0;
     padding: var(--space-5);

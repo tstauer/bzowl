@@ -309,6 +309,8 @@ final readonly class TeamService
                     $member->avatarFilename,
                 );
             }
+            // The captain first, the others in the team's order (usort is stable).
+            usort($members, static fn(TeamMemberViewData $a, TeamMemberViewData $b): int => $b->isOwner <=> $a->isOwner);
         }
 
         // A deactivated team has no captain by design (deactivateTeam).

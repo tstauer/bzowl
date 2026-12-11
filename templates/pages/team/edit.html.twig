@@ -77,4 +77,37 @@
             <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
         </div>
     {{ form_end(form) }}
+
+    {#- Removing a member takes intent: here, then the confirmation page
+        (design/daylight README "Team: members are removed under Edit only"). -#}
+    {#- The captain first (TeamService::getViewData). -#}
+    {% set members = team.members %}
+    <section class="form-section members" aria-labelledby="members-title">
+        <h2 class="form-section__legend" id="members-title">{{ 'team.title.members'|trans({count: members|length}) }}</h2>
+        {% if members|filter(m => m.canBeRemoved) is not empty %}
+            <p class="members__note">{{ 'team.message.remove_member_note'|trans }}</p>
+        {% endif %}
+        <ul class="people">
+            {% for member in members %}
+                <li class="person">
+                    {{ include('components/avatar.html.twig', {user: member}) }}
+                    <span class="person__text">
+                        <a class="person__name" href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username|callsign }}</a>
+                        <span class="person__also">
+                            {{- member.country ? member.country|country_name ~ ' · ' : '' -}}
+                            {#- time_tag is safe HTML; the sentence around it is ours. -#}
+                            {{- 'team.label.last_login_on'|trans({seen: member.lastLoginAt ? 'yes' : 'no', date: member.lastLoginAt ? time_tag(member.lastLoginAt, 'short') : ''})|raw -}}
+                        </span>
+                    </span>
+                    {% if member.isOwner %}
+                        <span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>
+                    {% elseif member.canBeRemoved %}
+                        <a class="btn btn--secondary btn--small"
+                           href="{{ path('app_team_member_remove', {id: team.id, memberId: member.id}) }}"
+                           aria-label="{{ 'team.action.remove_named_member'|trans({username: member.username}) }}">{{ 'team.action.remove_member'|trans }}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
 {% endblock %}

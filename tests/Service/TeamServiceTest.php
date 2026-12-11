@@ -490,6 +490,22 @@ class TeamServiceTest extends TestCase
         $this->assertSame([false, false], array_map(static fn($m): bool => $m->canBeRemoved, $members));
     }
 
+    /** The captain comes first in every list of members, whatever order the team holds them in. */
+    public function testGetViewDataRosterListsTheCaptainFirst(): void
+    {
+        $team = $this->buildTeam(1, 'Alpha');
+        $member = new UserEntity();
+        $member->id = 2;
+        $member->username = 'roster-member';
+        $team->members->add($member);
+        $team->owner->id = 1;
+        $team->members->add($team->owner);
+
+        $members = $this->buildService()->getViewData($team, true)->members;
+
+        $this->assertSame(['owner-Alpha', 'roster-member'], array_map(static fn($m): string => $m->username, $members));
+    }
+
     public function testGetViewDataDerivesScoreFromLatestMatchResult(): void
     {
         $matchResultRepository = $this->createStub(MatchResultRepository::class);

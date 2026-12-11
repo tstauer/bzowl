@@ -7,7 +7,7 @@
     loads in two lazy frames: the actions in the head (TeamController::actions)
     and the pending invitations (TeamController::invitations).
     team_viewer_controller.js reads the actions frame to mark "You" in the
-    roster and to show the Remove buttons, and shows the invitations section
+    roster, and shows the invitations section
     for the viewers who may see it.
 
     team      App\Dto\TeamViewData (with roster)
@@ -240,12 +240,11 @@
                                     <th scope="col" class="roster__wide">{{ 'team.label.country'|trans }}</th>
                                     <th scope="col" class="roster__rating">{{ 'common.label.rating'|trans }}</th>
                                     <th scope="col" class="roster__wide">{{ 'auth.label.last_login'|trans }}</th>
-                                    <th scope="col" class="roster__action" data-team-viewer-target="removeCell" hidden><span class="team-page__sr">{{ 'common.label.actions'|trans }}</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {# The captain row comes first. #}
-                                {% for member in team.members|sort((a, b) => b.isOwner <=> a.isOwner) %}
+                                {#- The captain first (TeamService::getViewData). -#}
+                                {% for member in team.members %}
                                     <tr data-member-id="{{ member.id }}">
                                         <th scope="row" class="roster__player">
                                             <span class="player-cell">
@@ -270,15 +269,6 @@
                                         </td>
                                         <td class="roster__rating">{{ include('components/rating.html.twig', {score: teamPage.memberRatings[member.id] ?? form.startRating}) }}</td>
                                         <td class="roster__wide">{{ member.lastLoginAt ? time_tag(member.lastLoginAt, 'short') : 'common.label.never'|trans }}</td>
-                                        {# Every non-captain row has the link; the column shows for those who may
-                                           remove members, and the remove page checks it again. #}
-                                        <td class="roster__action" data-team-viewer-target="removeCell" hidden>
-                                            {%- if not member.isOwner -%}
-                                                <a class="btn btn--secondary btn--small"
-                                                   href="{{ path('app_team_member_remove', {id: team.id, memberId: member.id}) }}"
-                                                   aria-label="{{ 'team.action.remove_named_member'|trans({username: member.username}) }}">{{ 'team.action.remove_member'|trans }}</a>
-                                            {%- endif -%}
-                                        </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

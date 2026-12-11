@@ -1,16 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 
-// A captain sees the roster's extra column with the remove links. Its header
-// holds text for screen readers only, which once sat outside the roster's
-// scroll box and made the whole page scroll sideways on phones.
+// The team page fits a phone for its captain too: the roster shows members
+// only (removing lives on the Edit page), with the viewer's "You" label.
 
 const openTeam = async (page: Page, name: string): Promise<void> => {
     await page.goto('/teams');
     await page.getByRole('link', { name, exact: true }).first().click();
     await page.waitForURL(/\/teams\/\d+\/show/);
-    // The column shows once the page's script knows who is looking.
-    await expect(page.locator('th.roster__action')).toBeVisible();
+    // The actions frame has said who is looking.
+    await expect(page.locator('[data-team-viewer-id]')).toBeAttached();
 };
 
 const fitsViewport = (page: Page): Promise<boolean> =>
@@ -33,10 +32,7 @@ for (const width of [320, 375]) {
 // callsign of 30 characters, which breaks at its own seams first
 // (design/daylight/README.md "Roster: 17 members and a long callsign"). The
 // long callsign is written into a row as the callsign filter writes it
-// (tests/Twig/Extension/CallsignExtensionTest.php). Seen by a player who may
-// not remove members: the captain's Remove column still scrolls, until
-// removing moves to the Edit page (README "Team: members are removed under
-// Edit only").
+// (tests/Twig/Extension/CallsignExtensionTest.php).
 const LONG = 'xX_Thunder<wbr>Pyramid<wbr>Teleporter_Xx';
 
 const openTeamAsPlayer = async (page: Page): Promise<void> => {
@@ -44,8 +40,8 @@ const openTeamAsPlayer = async (page: Page): Promise<void> => {
     await page.goto('/teams');
     await page.getByRole('link', { name: 'Captain Team', exact: true }).first().click();
     await page.waitForURL(/\/teams\/\d+\/show/);
-    // The actions frame has said who is looking, so the Remove column stays hidden.
-    await expect(page.locator('[data-team-viewer-id]')).toHaveAttribute('data-team-can-remove', '0');
+    // The actions frame has said who is looking.
+    await expect(page.locator('[data-team-viewer-id]')).toBeAttached();
 };
 
 const rosterFit = (page: Page) => page.evaluate(() => {

@@ -4,10 +4,8 @@ import { Controller } from '@hotwired/stimulus';
  * The per-viewer touches on the team page. The page is the same HTML for
  * everybody; two lazy frames say what is the viewer's (TeamController):
  *
- * - The actions frame carries data-team-viewer-id and data-team-can-remove
- *   on its root. The viewer's roster row gets a "You" label, and the Remove
- *   column shows for those who may remove members (the remove page checks
- *   that again).
+ * - The actions frame carries data-team-viewer-id on its root. The viewer's
+ *   roster row gets a "You" label.
  * - The invitations frame carries data-team-invitations="shown" or
  *   "hidden"; its section starts hidden and shows only when the viewer may
  *   see the invitations.
@@ -19,7 +17,7 @@ import { Controller } from '@hotwired/stimulus';
  * live-frame:failed of the invitations section.
  */
 export default class extends Controller {
-    static targets = ['removeCell', 'invitations'];
+    static targets = ['invitations'];
     static values = { you: String };
 
     apply(event) {
@@ -28,10 +26,6 @@ export default class extends Controller {
         const viewer = frame.querySelector('[data-team-viewer-id]');
         if (viewer) {
             this.markYou(viewer.dataset.teamViewerId);
-            const canRemove = viewer.dataset.teamCanRemove === '1';
-            this.removeCellTargets.forEach((cell) => {
-                cell.hidden = !canRemove;
-            });
             this.canViewInvitations = viewer.dataset.teamCanViewInvitations === '1';
             this.showFailedInvitations();
         }

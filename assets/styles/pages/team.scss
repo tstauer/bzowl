@@ -226,11 +226,7 @@
         white-space: nowrap;
     }
 
-    .roster__action {
-        text-align: end;
-    }
-
-    // Phones keep name, rating, and the action; country and last login go.
+    // Phones keep name and rating; country and last login go.
     @container (width < 36rem) {
         .roster__wide {
             display: none;
@@ -406,4 +402,17 @@
     > * {
         margin-block: 0;
     }
+}
+
+// Members under Edit, below the form: removing lives here only (design/daylight
+// README "Team: members are removed under Edit only").
+.members {
+    max-width: 48rem;
+    margin-block-start: var(--space-6);
+}
+
+.members__note {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
 }

@@ -41,29 +41,11 @@ final class TeamMemberRemovePageTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testCaptainSeesRemoveActionOnMemberRowsOnly(): void
-    {
-        $captain = $this->fixturePersona('teamleader1');
-        $member = $this->fixturePersona('player2');
-        $team = $this->persistTeam($captain, $member);
-
-        $this->logInAsFixturePersona('teamleader1');
-
-        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter(sprintf('a[href="%s"]', $this->removePath($team, $member))));
-        self::assertCount(0, $crawler->filter(sprintf('a[href="%s"]', $this->removePath($team, $captain))));
-    }
-
     /**
-     * The roster is a table of callsign, country, rating, and last login,
-     * the same for every viewer. The Remove column is there but hidden; the
-     * actions frame says whether this viewer may use it
-     * (team_viewer_controller.js). Each remove button names its member for
-     * screen readers.
+     * The team page's roster shows members only: removing takes intent, on the
+     * Edit page (design/daylight README "Team: members are removed under Edit only").
      */
-    public function testRosterIsATableWithNamedRemoveActions(): void
+    public function testRosterShowsMembersOnly(): void
     {
         $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
@@ -75,51 +57,59 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $roster = $crawler->filter('table.roster');
-        self::assertCount(1, $roster);
         self::assertSame(
-            ['Callsign', 'Country', 'Rating', 'Last Login', 'Actions'],
+            ['Callsign', 'Country', 'Rating', 'Last Login'],
             $roster->filter('thead th')->each(static fn($th): string => trim($th->text())),
         );
-        self::assertNotNull($roster->filter('thead th.roster__action')->attr('hidden'), 'hidden until the actions frame allows it');
         foreach ($roster->filter('tbody tr') as $row) {
-            self::assertSame(4, $row->getElementsByTagName('td')->length, 'every row has one cell per column besides the name');
+            self::assertSame(3, $row->getElementsByTagName('td')->length, 'every row has one cell per column besides the name');
         }
-        $captainRow = $roster->filter('tbody tr')->reduce(static fn($row): bool => str_contains($row->text(), 'teamleader1'));
-        self::assertStringContainsString('Captain', $captainRow->text());
-        self::assertSame('', $captainRow->filter('td')->last()->html(), 'the captain has no action, the cell stays empty');
-        $removeLink = $roster->filter(sprintf('a[href="%s"]', $this->removePath($team, $member)));
-        self::assertSame('Remove player2 from team', $removeLink->attr('aria-label'));
-        self::assertSame('Remove from team', trim($removeLink->text()));
-
+        self::assertCount(0, $crawler->filter(sprintf('a[href="%s"]', $this->removePath($team, $member))));
         $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
-        self::assertResponseIsSuccessful();
-        self::assertSame('1', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
+        self::assertCount(0, $actions->filter('[data-team-can-remove]'));
     }
 
-    public function testRosterHasNoActionsColumnForPlainMembers(): void
+    /**
+     * The Edit page lists the members, captain first; everyone but the captain
+     * has "Remove from team", named for screen readers, leading to the
+     * confirmation page.
+     */
+    public function testEditPageListsMembersWithNamedRemoveActions(): void
     {
         $captain = $this->fixturePersona('teamleader1');
         $member = $this->fixturePersona('player2');
         $team = $this->persistTeam($captain, $member);
 
-        $this->logInAsFixturePersona('player2');
+        $this->logInAsFixturePersona('teamleader1');
 
-        $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
 
         self::assertResponseIsSuccessful();
-        self::assertSame('0', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
+        $section = $crawler->filter('section[aria-labelledby="members-title"]');
+        self::assertSame('Members (2)', trim($section->filter('h2#members-title')->text()));
+        self::assertSame('Removing a member asks you to confirm on the next page.', trim($section->filter('p.members__note')->text()));
+        $people = $section->filter('ul.people > li');
+        self::assertCount(2, $people);
+        self::assertStringContainsString('teamleader1', $people->eq(0)->text());
+        self::assertStringContainsString('Captain', $people->eq(0)->text());
+        self::assertCount(0, $people->eq(0)->filter('a.btn'), 'the captain cannot be removed');
+        $remove = $people->eq(1)->filter('a.btn');
+        self::assertSame($this->removePath($team, $member), $remove->attr('href'));
+        self::assertSame('Remove from team', trim($remove->text()));
+        self::assertSame('Remove player2 from team', $remove->attr('aria-label'));
     }
 
-    public function testRosterHasNoActionsColumnWithoutRemovableMembers(): void
+    public function testEditPageWithOnlyTheCaptainHasNothingToRemove(): void
     {
         $team = $this->persistTeam($this->fixturePersona('teamleader1'));
 
         $this->logInAsFixturePersona('teamleader1');
 
-        $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/edit', $team->id));
 
-        self::assertResponseIsSuccessful();
-        self::assertSame('0', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
+        self::assertSame('Members (1)', trim($crawler->filter('h2#members-title')->text()));
+        self::assertCount(0, $crawler->filter('section[aria-labelledby="members-title"] a.btn'));
+        self::assertCount(0, $crawler->filter('p.members__note'), 'nobody to remove, nothing to confirm');
     }
 
     public function testCaptainRemovesMemberAndMemberIsNotified(): void
@@ -155,10 +145,6 @@ final class TeamMemberRemovePageTest extends WebTestCase
         $team = $this->persistTeam($captain, $member, $otherMember);
 
         $this->logInAsFixturePersona('player1');
-
-        $actions = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
-        self::assertResponseIsSuccessful();
-        self::assertSame('0', $actions->filter('[data-team-can-remove]')->attr('data-team-can-remove'));
 
         $this->client->request('GET', $this->removePath($team, $member));
         self::assertResponseStatusCodeSame(403);

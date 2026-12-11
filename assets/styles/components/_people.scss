@@ -1,0 +1,48 @@
+// A list of players, one per line: picture, name, a line about them, and
+// what belongs at the end (design/daylight base.css .people, .person).
+.people {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.person {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding-block: var(--space-2);
+
+    + .person {
+        border-block-start: 1px solid var(--color-border);
+    }
+
+    // On phones the button goes under the name, so the names keep their room.
+    @container (width < 30rem) {
+        grid-template-columns: auto minmax(0, 1fr);
+
+        > .btn,
+        > .badge {
+            grid-column: 2;
+            justify-self: start;
+        }
+    }
+}
+
+.person__text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.person__name {
+    font-weight: var(--font-bold, 700);
+    overflow-wrap: anywhere;
+}
+
+.person__also {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
+}

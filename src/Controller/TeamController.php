@@ -189,9 +189,6 @@ final class TeamController extends AbstractController
             'canJoin' => $this->isGranted(PermissionEnum::TEAM_JOIN->value, $teamEntity),
             'canLeave' => $this->isGranted(PermissionEnum::TEAM_LEAVE->value, $teamEntity),
             'canMessage' => $canMessage,
-            // Only the captain is never removable: a team of one has no Remove column.
-            'canRemoveMembers' => $teamEntity->members->count() > 1
-                && $this->isGranted(PermissionEnum::TEAM_CAPTAIN_REMOVE_MEMBER->value, $teamEntity),
             // The invitations' own frame cannot say it when it fails to load.
             'canViewInvitations' => $this->isGranted(PermissionEnum::TEAM_INVITATION_VIEW->value, $teamEntity),
         ]);
@@ -390,7 +387,8 @@ final class TeamController extends AbstractController
 
         return $this->render('pages/team/edit.html.twig', [
             'form' => $form,
-            'team' => $this->teamService->getViewData($teamEntity, false),
+            // With the members: each says whether this viewer may remove them.
+            'team' => $this->teamService->getViewData($teamEntity, true),
         ]);
     }
 
