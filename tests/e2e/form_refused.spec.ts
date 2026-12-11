@@ -46,6 +46,16 @@ test('Sending the refused form again stores the match', async ({ page }) => {
     await page.getByRole('button', { name: 'Create Match' }).click();
 
     await expect(page).toHaveURL(/\/matches\/\d+\/show$/);
+
+    // The stored match goes again, so the demo data stays as it was: each run
+    // would otherwise add one, and the home page's "Latest results" would show
+    // only these. Referees may not delete matches, so an admin removes it.
+    const matchId = page.url().match(/\/matches\/(\d+)\/show$/)![1];
+    await loginAs(page, 'admin1');
+    await page.goto(`/matches/${matchId}/delete`);
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await expect(page).toHaveURL(/\/matches\?_hash=/);
+    expect((await page.request.get(`/matches/${matchId}/show`)).status()).toBe(404);
 });
 
 test('A confirmation page refused by the origin check says the same', async ({ page }) => {
