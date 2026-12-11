@@ -1633,7 +1633,7 @@ Agreed with the user on its own, in the app only: the reference's pages do not m
 | What stays | A refresh closes nothing: a group that was open stays open, also when the evening has become busy meanwhile; a closed one stays closed. The focus stays on its card or button, or goes to the heading when the player has gone. |
 | When it fails | The list stays, with the line of a lost connection. If the connection is there, the line gives no reason: "Not updated for 8 min." From then on only "Try again" loads, as in every failed part. |
 | Not configurable | The interval is one value in the code (`templates/pages/user/list.html.twig`), no setting. Four independent experts were asked (Symfony maintainer, league admin, frontend and accessibility, five players in roles): nobody needed a setting for the site or for admins. It also depends on two other values, the servers' check interval (`ServerListService`) and the silence after two missed checks (`OnlineNowService::SILENT_AFTER_MINUTES`). |
-| Open | A way to pause it at the list: WCAG 2.2.2 (level A) asks for one when content updates by itself. |
+| No pause button | Decided by the user on 2026-12-11. The accessibility expert and three of the five player roles wanted one, and WCAG 2.2.2 (level A) asks for a way to pause content that updates by itself, so the list does not meet that criterion. Against it: one quiet change every 5 minutes hardly disturbs, and the button would add clutter. |
 | Checks | `tests/e2e/lazy_parts.spec.ts` |
 
 ## Online now: a game server that does not answer (2026-10-30)
