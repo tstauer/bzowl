@@ -664,8 +664,7 @@ final class MessageCreatePageTest extends WebTestCase
     public function testSendMessageIsTheMainActionUnlessTheViewerCanEdit(): void
     {
         $player2 = $this->fixturePersona('player2');
-        // Someone who can invite player2 into their team gets "Invite to Team"
-        // as the main button instead; neither viewer here leads a team.
+        // "Invite to team" never takes the main place: it follows "Send message".
         foreach (['player1', 'admin1'] as $username) {
             self::assertNull($this->fixturePersona($username)->team, sprintf('The fixture persona "%s" must not be in a team.', $username));
         }

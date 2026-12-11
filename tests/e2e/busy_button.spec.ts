@@ -275,10 +275,11 @@ for (const width of [320, 1280]) {
     const { results } = await (await page.request.get('/autocomplete/recipient?query=player2')).json();
     const player2Id = results.options[0].value.replace('player:', '');
     await loginAs(page, 'captain1');
-    await page.goto(`/users/${player2Id}/show`);
-    await page.route('**/invite', (route) => route.abort('internetdisconnected'));
+    // "Invite to team" asks first; its "Send invitation" is the busy button.
+    await page.goto(`/users/${player2Id}/invite`);
+    await page.route('**/invite', (route) => route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.continue());
 
-    await page.getByRole('button', { name: 'Invite to Team' }).click();
+    await page.getByRole('button', { name: 'Send invitation' }).click();
 
     const line = alertLine(page);
     await expect(line).toContainText('No answer from the website.');

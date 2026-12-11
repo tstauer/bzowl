@@ -54,7 +54,7 @@ test('A teamless player can create a team and it appears in the team list', asyn
   }
 });
 
-// "Invite to Team" is a hand-written form, not a form type. Its token field
+// "Send invitation" is a hand-written form, not a form type. Its token field
 // must load the script that adds the double-submit cookie: once the session
 // sent that cookie (here with the team form), Symfony refuses every later post
 // without it, and the button answers 403. Page tests run no JavaScript, so
@@ -83,10 +83,12 @@ test('A new captain can invite a teamless player', async ({ page }) => {
 
   try {
     await page.goto(`/users/${player2Id}/show`);
+    await page.getByRole('link', { name: 'Invite to team' }).click();
+    await page.waitForURL(new RegExp(`/users/${player2Id}/invite$`));
     await page.waitForLoadState('networkidle');
     const [response] = await Promise.all([
       page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/invite')),
-      page.getByRole('button', { name: 'Invite to Team' }).click(),
+      page.getByRole('button', { name: 'Send invitation' }).click(),
     ]);
 
     // A refused token must not pass as a redirect to the login either.
@@ -95,10 +97,10 @@ test('A new captain can invite a teamless player', async ({ page }) => {
 
     // The worker may be done before the page asks, so "Sending…" is not
     // waited for (player_invitation_notice.spec.ts has every state). The
-    // notice checks again after 3 and 5 seconds; "Invite to Team" stays gone.
+    // notice checks again after 3 and 5 seconds; "Invite to team" stays gone.
     const status = page.locator('turbo-frame#invitation-sending[role="status"]');
     await expect(status.locator('.alert__title')).toHaveText(`player2 was invited to ${teamName}`, { timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Invite to Team' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Invite to team' })).toBeHidden();
   } finally {
     // Even after a failure: while teamleader1 owns a team, the next run cannot
     // create one. A tab of its own, because Turbo may still be rendering the

@@ -89,7 +89,7 @@ final class TeamInvitationsFragmentTest extends WebTestCase
         $empty = $this->emptyLineFor($captain, $team);
 
         self::assertSame(
-            'No pending invitations. To invite a player, open their page under Players and choose “Invite to Team”.',
+            'No pending invitations. To invite a player, open their page under Players and choose “Invite to team”.',
             $empty->text(),
         );
         self::assertSame('/users', $empty->filter('a')->attr('href'));

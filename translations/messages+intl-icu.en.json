@@ -151,7 +151,7 @@
     "profile.action.edit": "Edit profile",
     "player.action.delete": "Delete player",
     "player.message.delete_confirm": "Are you sure you want to delete this player? This action cannot be undone.",
-    "team.action.invite": "Invite to Team",
+    "team.action.invite": "Invite to team",
     "common.label.country": "Country",
     "common.label.description": "Description",
     "common.label.admin_comments": "Admin comments",
@@ -553,5 +553,13 @@
     "player.message.matches_lede": "Matches with {name} in the line-up.",
     "player.message.no_matches": "No matches yet. A match shows up here as soon as its result is recorded.",
     "player.label.their_rating": "Their rating",
-    "team.label.last_seen_ago": "{seen, select, yes {last seen {ago}} other {never seen}}"
+    "team.label.last_seen_ago": "{seen, select, yes {last seen {ago}} other {never seen}}",
+    "player.title.invite": "Invite {name} to {team}?",
+    "player.label.invite": "Invite",
+    "player.action.send_invitation": "Send invitation",
+    "player.message.invite_effect.message": "{player} gets a private message from you and can accept or decline.",
+    "player.message.invite_effect.join": "If {name} accepts, they join {team} right away.",
+    "player.message.invite_effect.join_after_leaving": "{name} is on {other} and can accept only after leaving it; once they accept, they join {team} right away.",
+    "player.message.invite_effect.expires": "The invitation expires after {days} days, on {date}.",
+    "player.message.invite_effect.pending": "Until {name} answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it."
 }

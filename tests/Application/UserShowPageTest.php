@@ -192,7 +192,63 @@ final class UserShowPageTest extends WebTestCase
 
         $this->viewAs($captain, $player);
 
-        self::assertSelectorTextContains('.page-actions', 'Invite to Team');
+        self::assertSelectorTextContains('.page-actions', 'Invite to team');
+        // A link to the page that asks first, not a button that sends at once.
+        $link = $this->client->getCrawler()->filter('.page-actions a.player-invite');
+        self::assertSame(sprintf('/users/%d/invite', $player->id), $link->attr('href'));
+        self::assertCount(0, $this->client->getCrawler()->filter('.page-actions form.player-invite'));
+    }
+
+    /**
+     * "Invite to team" asks first (design/daylight README "Player page: last
+     * seen, time zone, joined, invite", page player-invite): what happens,
+     * then "Send invitation" and Cancel back to the player.
+     */
+    public function testThePageAsksBeforeTheInvitationGoesOut(): void
+    {
+        $captain = $this->persistCaptain();
+        $player = $this->persistUser();
+        $this->viewAs($captain, $player);
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/invite', $player->id));
+
+        self::assertResponseIsSuccessful();
+        $team = $captain->team->name;
+        $name = $player->username;
+        self::assertSame(['Players', $name, 'Invite'], $crawler->filter('nav.breadcrumb li')->each(static fn ($li): string => trim($li->text())));
+        self::assertSame(sprintf('Invite %s to %s?', $name, $team), trim($crawler->filter('main h1')->text()));
+        self::assertSame('What happens', trim($crawler->filter('main h2')->text()));
+        $lines = $crawler->filter('main ul li')->each(static fn ($li): string => preg_replace('/\s+/', ' ', trim($li->text())));
+        self::assertSame(sprintf('%s gets a private message from you and can accept or decline.', $name), $lines[0]);
+        self::assertSame(sprintf('If %s accepts, they join %s right away.', $name, $team), $lines[1]);
+        self::assertMatchesRegularExpression('/^The invitation expires after 7 days, on \d{1,2} [A-Z][a-z]{2}( \d{4})?\.$/', $lines[2]);
+        self::assertSame(sprintf('Until %s answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.', $name), $lines[3]);
+
+        $form = $crawler->filter(sprintf('main form[method="post"][action="/users/%d/invite"]', $player->id));
+        self::assertSame('Send invitation', trim($form->filter('button[type="submit"] .btn__label')->text()));
+        self::assertSame(sprintf('/users/%d/show', $player->id), $crawler->filter('main .form-actions a.btn--quiet')->attr('href'));
+    }
+
+    public function testForAPlayerOnATeamItSaysTheyMustLeaveFirst(): void
+    {
+        $captain = $this->persistCaptain();
+        $player = $this->persistCaptain();
+        $this->viewAs($captain, $player);
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/invite', $player->id));
+
+        $line = preg_replace('/\s+/', ' ', trim($crawler->filter('main ul li')->eq(1)->text()));
+        self::assertSame(sprintf('%s is on %s and can accept only after leaving it; once they accept, they join %s right away.', $player->username, $player->team->name, $captain->team->name), $line);
+    }
+
+    public function testNoPageThatAsksForSomeoneWhoMayNotInvite(): void
+    {
+        $captain = $this->persistCaptain();
+        $this->viewAs($captain, $captain);
+
+        $this->client->request('GET', sprintf('/users/%d/invite', $captain->id));
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testNoInviteOnThePageOfAnInactivePlayer(): void
@@ -206,7 +262,7 @@ final class UserShowPageTest extends WebTestCase
 
             $this->viewAs($captain, $player);
 
-            self::assertSelectorTextNotContains('main', 'Invite to Team', $status->value);
+            self::assertSelectorTextNotContains('main', 'Invite to team', $status->value);
         }
     }
 
@@ -220,7 +276,7 @@ final class UserShowPageTest extends WebTestCase
 
         $this->viewAs($captain, $teammate);
 
-        self::assertSelectorTextNotContains('main', 'Invite to Team');
+        self::assertSelectorTextNotContains('main', 'Invite to team');
     }
 
     public function testNoInviteOnTheOwnPage(): void
@@ -229,7 +285,7 @@ final class UserShowPageTest extends WebTestCase
 
         $this->viewAs($captain, $captain);
 
-        self::assertSelectorTextNotContains('main', 'Invite to Team');
+        self::assertSelectorTextNotContains('main', 'Invite to team');
     }
 
     public function testNoInviteWithoutATeamOfOnesOwn(): void
@@ -239,7 +295,7 @@ final class UserShowPageTest extends WebTestCase
 
         $this->viewAs($viewer, $player);
 
-        self::assertSelectorTextNotContains('main', 'Invite to Team');
+        self::assertSelectorTextNotContains('main', 'Invite to team');
     }
 
     public function testNoInviteFromADeactivatedTeam(): void
@@ -252,7 +308,7 @@ final class UserShowPageTest extends WebTestCase
 
         $this->viewAs($captain, $player);
 
-        self::assertSelectorTextNotContains('main', 'Invite to Team');
+        self::assertSelectorTextNotContains('main', 'Invite to team');
     }
 
     private function viewAs(UserEntity $viewer, UserEntity $player): void

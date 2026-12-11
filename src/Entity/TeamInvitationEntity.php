@@ -46,10 +46,13 @@ class TeamInvitationEntity
     #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     public ?DateTimeImmutable $respondedAt = null;
 
+    /** How long an invitation waits for an answer; the page that asks names it. */
+    public const int VALID_DAYS = 7;
+
     public function __construct()
     {
         $this->createdAt = new DateTimeImmutable();
-        $this->expiresAt = new DateTimeImmutable('+7 days');
+        $this->expiresAt = new DateTimeImmutable(sprintf('+%d days', self::VALID_DAYS));
         $this->token = bin2hex(random_bytes(32));
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Service\TeamFormService;
 use App\Enum\TeamMatchSortEnum;
@@ -90,21 +91,8 @@ final class UserController extends AbstractController
         $canViewAdminComments = $this->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value);
         $user = $this->userService->getProfileViewData($userEntity, $canViewAdminComments, new DateTimeImmutable());
 
-        // Anyone active may be invited, also a player on another team: they
-        // accept only after leaving it (docs/domain/teams.md). Not one's own
-        // teammates, and not oneself.
         $currentUser = $this->getUser();
-        $canInvite = false;
-        if ($currentUser instanceof UserEntity
-            && $currentUser->team
-            && $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $currentUser->team)
-            && $userEntity->team?->id !== $currentUser->team->id
-            && $userEntity->status === UserStatusEnum::ACTIVE
-            && $currentUser->id !== $userEntity->id
-        ) {
-            // Check if no pending invitation exists
-            $canInvite = !$invitationRepository->hasPendingInvitation($currentUser->team, $userEntity);
-        }
+        $canInvite = $this->canInvite($userEntity, $invitationRepository);
 
         // "Send message" opens the form with this player already chosen; not
         // on one's own profile, and not for players who can no longer log in.
@@ -254,6 +242,49 @@ final class UserController extends AbstractController
         return $this->render('pages/user/delete.html.twig', [
             'form' => $form,
             'user' => $userEntity,
+        ]);
+    }
+
+    /**
+     * Anyone active may be invited, also a player on another team: they
+     * accept only after leaving it (docs/domain/teams.md). Not one's own
+     * teammates, not oneself, and not twice while an invitation is open.
+     */
+    private function canInvite(UserEntity $invitedUser, TeamInvitationRepository $invitationRepository): bool
+    {
+        $currentUser = $this->getUser();
+
+        return $currentUser instanceof UserEntity
+            && $currentUser->team !== null
+            && $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $currentUser->team)
+            && $invitedUser->team?->id !== $currentUser->team->id
+            && $invitedUser->status === UserStatusEnum::ACTIVE
+            && $currentUser->id !== $invitedUser->id
+            && !$invitationRepository->hasPendingInvitation($currentUser->team, $invitedUser);
+    }
+
+    /**
+     * "Invite to team" asks first, as removing a member does (design/daylight
+     * README "Player page: last seen, time zone, joined, invite"): what
+     * happens, then the form that sends it (invite()).
+     */
+    #[Route('/users/{id}/invite', name: 'app_user_invite_ask', methods: ['GET'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    public function inviteAsk(
+        UserEntity $invitedUser,
+        TeamInvitationRepository $invitationRepository,
+        #[CurrentUser] UserEntity $currentUser,
+        ClockInterface $clock,
+    ): Response {
+        if (!$this->canInvite($invitedUser, $invitationRepository)) {
+            throw $this->createAccessDeniedException('You cannot invite this player.');
+        }
+
+        return $this->render('pages/user/invite.html.twig', [
+            'player' => $invitedUser,
+            'team' => $currentUser->team,
+            'expiresAt' => $clock->now()->modify(sprintf('+%d days', TeamInvitationEntity::VALID_DAYS)),
+            'validDays' => TeamInvitationEntity::VALID_DAYS,
         ]);
     }
 

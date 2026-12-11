@@ -19,8 +19,9 @@
         </div>
     {% endif %}
 
-    {# One primary action: inviting for team leaders, otherwise editing,
-       otherwise sending a message. #}
+    {# One primary action: editing for whoever may (an admin, the player),
+       else sending a message; "Invite to team" follows the message
+       (design/daylight pages player-new and player-admin). #}
     {% set hasActions = canInvite or canEdit or canDelete or canMessage %}
     <div class="card">
         <div class="card__header{{ hasActions ? ' has-page-actions' }}">
@@ -35,18 +36,16 @@
             </h1>
             {% if hasActions %}
                 <div class="page-actions">
-                    {% if canInvite %}
-                        {# Hidden while the notice has something to say (_alerts.scss). #}
-                        <form class="player-invite" method="post" action="{{ path('app_user_invite', {id: user.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                            {{ include('components/submit_button.html.twig', {label: 'team.action.invite'|trans, busy: 'common.busy.inviting'|trans}, with_context = false) }}
-                        </form>
-                    {% endif %}
                     {% if canEdit %}
-                        <a class="btn {{ canInvite ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_user_edit', {id: user.id}) }}">{{ 'common.action.edit'|trans }}</a>
+                        <a class="btn btn--primary" href="{{ path('app_user_edit', {id: user.id}) }}">{{ 'common.action.edit'|trans }}</a>
                     {% endif %}
                     {% if canMessage %}
-                        <a class="btn {{ canInvite or canEdit ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_message_create', {user: user.id}) }}">{{ 'message.action.send_message'|trans }}</a>
+                        <a class="btn {{ canEdit ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_message_create', {user: user.id}) }}">{{ 'message.action.send_message'|trans }}</a>
+                    {% endif %}
+                    {% if canInvite %}
+                        {#- To the page that asks first (UserController::inviteAsk). Hidden
+                            while the notice has something to say (_alerts.scss). -#}
+                        <a class="btn btn--secondary player-invite" href="{{ path('app_user_invite_ask', {id: user.id}) }}">{{ 'team.action.invite'|trans }}</a>
                     {% endif %}
                     {% if canDelete %}
                         {{ include('components/delete_button.html.twig', {url: path('app_user_delete', {id: user.id})}) }}

@@ -334,9 +334,12 @@ final class PlayerInvitationNoticeTest extends WebTestCase
 
     private function postInvite(UserEntity $player): void
     {
+        // "Invite to team" on the player's page leads to the page that asks first.
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player->id));
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->selectButton('Invite to Team')->form());
+        $crawler = $this->client->click($crawler->selectLink('Invite to team')->link());
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('Send invitation')->form());
         self::assertResponseRedirects();
         $this->lastLocation = $this->client->getResponse()->headers->get('Location');
     }

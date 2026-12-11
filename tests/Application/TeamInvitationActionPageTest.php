@@ -107,7 +107,8 @@ final class TeamInvitationActionPageTest extends WebTestCase
         $this->logInAs($captain);
 
         $crawler = $this->client->request('GET', sprintf('/users/%d/show', $player->id));
-        $this->client->submit($this->formOf($crawler, 'Invite to Team'));
+        $crawler = $this->client->click($crawler->selectLink('Invite to team')->link());
+        $this->client->submit($this->formOf($crawler, 'Send invitation'));
 
         // Back on the player's page, with the hint its notice frame follows (PlayerInvitationNoticeTest).
         self::assertResponseRedirects();
