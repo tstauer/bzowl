@@ -18,8 +18,9 @@
                 <th scope="col" class="col-player">{{ 'common.label.name'|trans }}</th>
                 <th scope="col" class="col-wide">{{ 'team.label.team'|trans }}</th>
                 <th scope="col" class="col-wide">{{ 'player.label.country'|trans }}</th>
-                <th scope="col" class="col-wide col-joined">{{ 'common.label.joined'|trans }}</th>
+                <th scope="col" class="col-wide col-num col-rating">{{ 'common.label.rating'|trans }}</th>
                 <th scope="col" class="col-wide col-num col-activity">{{ 'common.label.activity'|trans }}</th>
+                <th scope="col" class="col-wide col-joined">{{ 'common.label.joined'|trans }}</th>
                 <th scope="col" class="col-seen">{{ 'player.label.last_seen'|trans }}</th>
             </tr>
             </thead>
@@ -58,8 +59,9 @@
                             </span>
                         {% endif %}
                     </td>
-                    <td class="col-wide col-joined">{{ time_tag(user.createdAt, 'month') }}</td>
+                    <td class="col-wide col-num col-rating">{{ include('components/rating.html.twig', {score: user.rating}, with_context = false) }}</td>
                     <td class="col-wide col-num col-activity">{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</td>
+                    <td class="col-wide col-joined">{{ time_tag(user.createdAt, 'month') }}</td>
                     {#- Counted from now in the browser, so a cached page stays right (time_tag 'ago'). -#}
                     <td class="col-seen">{{ user.lastSeenAt ? time_tag(user.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
                 </tr>

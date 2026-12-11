@@ -12,6 +12,8 @@ use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use App\Service\ActivityScore;
 use App\Service\ListPaginator;
+use App\Service\EloCalculator;
+use App\Service\EloParameters;
 use App\Service\UserService;
 use DateInterval;
 use DateTimeImmutable;
@@ -41,6 +43,7 @@ class UserServiceTest extends TestCase
             new ListPaginator(),
             $participationRepository ?? $this->createStub(MatchParticipationRepository::class),
             new ActivityScore(),
+            new EloCalculator(new EloParameters()),
         );
     }
 

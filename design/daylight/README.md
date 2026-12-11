@@ -916,7 +916,7 @@ wide screens only.
 | What | After Country: the rank image and the number, as the roster and the player page show a rating. The numbers are the proposal's, the same as in the roster and the matches. |
 | Wide screens only | On a phone a third column cuts "Last seen" off ("online" with its dot does not wrap); the proposal fits only because its relative times wrap. Phones keep the name, the line under it, and "Last seen". |
 | Joined | Stays, unlike in the proposal, which drops it for the rating (the user, 2026-10-26). |
-| For the app | The website shows no rating in the list. |
+| For the app | The website shows no rating in the list. Done on 2026-12-11: a `col-wide` Rating column after Country with `components/rating.html.twig`; the latest rated match per player in one query per page (`MatchParticipationRepository::findLatestRatingsForUsers`, the rules of `findLatestRatingForUser`), else the start rating. Checks: `MatchParticipationRepositoryTest`, `UserListPageTest::testTheRatingFollowsTheCountryOnWideScreens`. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -933,7 +933,7 @@ Activity column in the table of all players, after Rating, as the team list has 
 | Room and font | Six of six sighted players read "6.00 Mar 2019" as one value, so Activity keeps room before Joined. Six found the Activity header in another font (the numbers' mono); it is now set like the other headers. |
 | The sentence | Five took a bare "6.00" next to the rating for a second score and skip the intro; the screen reader user wanted the sentence right before the table. It stays in the intro, as in the team list (the user, 2026-10-26). |
 | Later | Six want to sort by Activity. Also named: two decimals look falsely exact; a paused team's "0.00" reads as "gone"; tablets lose a mark for new players; the rank images need explaining. |
-| For the app | The website shows Activity as its last column, and Joined and Last Login on every width. Done in part on 2026-12-11 with the country: Activity and Joined are `col-wide` (desktops only), Joined on one line. The order of the columns and Last seen follow their own points. |
+| For the app | The website shows Activity as its last column, and Joined and Last Login on every width. Done on 2026-12-11: Activity and Joined are `col-wide` (desktops only), Joined on one line; the columns stand as in the reference (Name, Team, Country, Rating, Activity, Joined, Last seen). |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs` |
 

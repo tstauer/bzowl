@@ -105,6 +105,24 @@ class MatchParticipationRepositoryTest extends KernelTestCase
         $this->assertSame(1150, $this->repository->findLatestRatingForUser($user->id));
     }
 
+    /** The player list's Rating column: one query for a page, the same rule as findLatestRatingForUser(). */
+    public function testFindLatestRatingsForUsersGivesEachTheirOwnLatest(): void
+    {
+        $first = $this->createUser();
+        $this->recordParticipation($first, '2026-01-10 12:00:00', 1150);
+        $this->recordParticipation($first, '2026-02-10 12:00:00', 1175);
+        $this->recordParticipation($first, '2026-03-10 12:00:00', null, MatchTypeEnum::FUN);
+        $this->recordParticipation($first, '2026-03-11 12:00:00', null);
+        $second = $this->createUser();
+        $this->recordParticipation($second, '2026-01-12 12:00:00', 1230);
+        $never = $this->createUser();
+
+        $ratings = $this->repository->findLatestRatingsForUsers([$first->id, $second->id, $never->id]);
+
+        $this->assertSame([$first->id => 1175, $second->id => 1230], $ratings);
+        $this->assertSame([], $this->repository->findLatestRatingsForUsers([]));
+    }
+
     public function testFindActivityRowsBetweenListsEachRecordedParticipationInTheWindow(): void
     {
         $user = $this->createUser();

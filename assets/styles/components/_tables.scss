@@ -418,8 +418,9 @@
     font-variant-numeric: tabular-nums;
 }
 
-// A month and year stays on one line ("May 2008").
-.table .col-joined {
+// A month and year ("May 2008") and a time ago ("12 min ago") stay on one line.
+.table .col-joined,
+.table .col-seen {
     white-space: nowrap;
 }
 

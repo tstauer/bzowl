@@ -33,6 +33,7 @@ final readonly class UserService
         private ListPaginator $listPaginator,
         private MatchParticipationRepository $participationRepository,
         private ActivityScore $activityScore,
+        private EloCalculator $eloCalculator,
     ) {
 
     }
@@ -43,6 +44,7 @@ final readonly class UserService
         ?float $activity = null,
         ?int $matchesPlayed = null,
         ?DateTimeImmutable $lastSeenAt = null,
+        ?int $rating = null,
     ): UserViewData {
         $bzbbProfileUrl = $userEntity->bzbbId !== null
             ? $this->bzbbApiService->getProfileUrl($userEntity->bzbbId)
@@ -65,6 +67,7 @@ final readonly class UserService
             $activity,
             $matchesPlayed,
             $lastSeenAt,
+            $rating,
         );
     }
 
@@ -122,13 +125,21 @@ final readonly class UserService
             new DateTimeImmutable(),
         );
 
-        $seen = $this->presenceRepository->lastSeenByUser(array_map(static fn(UserEntity $user): int => $user->id, $listPage->items));
+        $ids = array_map(static fn(UserEntity $user): int => $user->id, $listPage->items);
+        $seen = $this->presenceRepository->lastSeenByUser($ids);
+        $ratings = $this->participationRepository->findLatestRatingsForUsers($ids);
 
-        return $listPage->map(function (UserEntity $user) use ($activity, $seen): UserViewData {
+        return $listPage->map(function (UserEntity $user) use ($activity, $seen, $ratings): UserViewData {
             // A login is a visit too; the heartbeat only runs while a tab is open.
             $times = array_filter([$seen[$user->id] ?? null, $user->lastLoginAt]);
 
-            return $this->getViewData($user, false, $activity[$user->id] ?? 0.0, null, $times === [] ? null : max($times));
+            return $this->getViewData(
+                $user,
+                false,
+                $activity[$user->id] ?? 0.0,
+                lastSeenAt: $times === [] ? null : max($times),
+                rating: $ratings[$user->id] ?? $this->eloCalculator->getDefaultRating(),
+            );
         });
     }
 

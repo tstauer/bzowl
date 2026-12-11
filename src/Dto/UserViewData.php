@@ -27,6 +27,8 @@ final readonly class UserViewData
         public ?int $matchesPlayed = null,
         // The player list's "Last seen": the latest heartbeat or login; null when never.
         public ?DateTimeImmutable $lastSeenAt = null,
+        // The player list's Rating: the latest rated match, else the start rating.
+        public ?int $rating = null,
     ) {
     }
 }

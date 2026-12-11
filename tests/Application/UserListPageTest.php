@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Repository\MatchParticipationRepository;
 use App\Repository\UserPresenceRepository;
+use App\Service\EloCalculator;
 use App\Repository\UserRepository;
 use App\Service\UserService;
 use DateTimeImmutable;
@@ -129,6 +131,31 @@ final class UserListPageTest extends WebTestCase
         self::assertCount(0, $team->filter('a'));
         self::assertStringStartsWith('No team', trim($row->filter('.row-meta')->text()));
         self::assertStringNotContainsString('(teamless)', $crawler->filter('table')->text());
+    }
+
+    /**
+     * The Rating column after Country, wide screens only: the rank image and
+     * the number, as the roster shows it (design/daylight README "Players:
+     * the rating").
+     */
+    public function testTheRatingFollowsTheCountryOnWideScreens(): void
+    {
+        $client = static::createClient();
+        $container = static::getContainer();
+
+        $crawler = $client->request('GET', '/users');
+
+        $heads = $crawler->filter('table thead th')->each(static fn ($th): string => trim($th->text()));
+        self::assertSame('Rating', $heads[array_search('Country', $heads, true) + 1]);
+        self::assertStringContainsString('col-wide', (string) $crawler->filter('table thead th')->eq(array_search('Rating', $heads, true))->attr('class'));
+
+        $ratings = $container->get(MatchParticipationRepository::class);
+        $start = $container->get(EloCalculator::class)->getDefaultRating();
+        $crawler->filter('table tbody tr')->each(function ($row) use ($ratings, $start): void {
+            $id = (int) preg_replace('#^/users/(\d+)/show$#', '$1', (string) $row->filter('th.col-player a')->attr('href'));
+            $expected = $ratings->findLatestRatingForUser($id) ?? $start;
+            self::assertSame((string) $expected, trim($row->filter('td.col-rating .rating__num')->text()));
+        });
     }
 
     public function testOnlineNowListsRecentPlayersOnTheFirstPageOnly(): void

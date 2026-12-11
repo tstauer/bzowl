@@ -22,6 +22,40 @@ class MatchParticipationRepository extends ServiceEntityRepository
     }
 
     /**
+     * The latest rating of each player, by the rules of findLatestRatingForUser(),
+     * in one query for a page of players. Rows come oldest first, so the last
+     * one per player wins.
+     *
+     * @param list<int> $userIds
+     * @return array<int, int> user id => rating; players without a rated match are absent
+     */
+    public function findLatestRatingsForUsers(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $ratings = [];
+        foreach ($this->createQueryBuilder('p')
+            ->select('IDENTITY(p.user) AS userId', 'p.newRating')
+            ->join('p.matchResult', 'r')
+            ->join('r.match', 'm')
+            ->where('p.user IN (:users)')
+            ->andWhere('m.type = :ratedType')
+            ->andWhere('p.newRating IS NOT NULL')
+            ->setParameter('users', $userIds)
+            ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value)
+            ->orderBy('m.timestamp', 'ASC')
+            ->addOrderBy('p.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult() as $row) {
+            $ratings[(int) $row['userId']] = (int) $row['newRating'];
+        }
+
+        return $ratings;
+    }
+
+    /**
      * The player's rating after their most recent rated participation —
      * optionally only counting matches played before a given point in time.
      * Null when the player has no rated participations (callers fall back to
