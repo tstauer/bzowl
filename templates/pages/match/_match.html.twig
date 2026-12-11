@@ -171,6 +171,29 @@
     {% endif %}
 </div>
 
+{# A match entered more than a week late: what that changed, worded as facts,
+   and whom to ask (design/daylight page match-late). Only a rated result
+   moves ratings; any other late match keeps the question alone. #}
+{% if match.daysEnteredLate %}
+    {% set movedRatings = match.rated and match.matchResults|filter(r => r.ratingChange is not null) is not empty %}
+    {% set enterer = '<a href="' ~ path('app_message_create', {user: match.createdBy.id}) ~ '">' ~ 'match.late.write_to'|trans({name: match.createdBy.name|e}) ~ '</a>.' %}
+    <div class="alert alert--warning match-late" role="note">
+        <div class="alert__body">
+            <p class="alert__title">{{ 'match.label.entered_late'|trans({days: match.daysEnteredLate}) }}</p>
+            <p>
+                {%- if movedRatings -%}
+                    {# |raw for the links and dates; names are escaped first. #}
+                    {{ 'match.late.ratings_changed'|trans({
+                        entered: time_tag(match.createdAt, 'short'),
+                        teams: rankedResults|map(r => '<a href="' ~ path('app_team_show', {id: r.teamId}) ~ '"><span class="nobr">' ~ r.teamName|e ~ '</span></a>')|join(', ', ' ' ~ 'home.your_team.and'|trans ~ ' '),
+                        played: time_tag(match.timestamp, 'short'),
+                    })|raw }} {% endif -%}
+                {{ 'match.late.questions'|trans }} {{ enterer|raw }}
+            </p>
+        </div>
+    </div>
+{% endif %}
+
 {# This is only important for seldom disputes. #}
 <p class="match-note">{{ 'match.label.entered_by'|trans }}
     <a href="{{ path('app_user_show', {id: match.createdBy.id}) }}">{{ match.createdBy.name }}</a>

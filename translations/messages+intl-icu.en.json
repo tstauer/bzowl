@@ -573,5 +573,8 @@
     "match.headline.many_shared_ahead": "{count} teams shared the win {score} ahead of {rest}",
     "match.headline.won_ahead_named": "{winner} won {score} ahead of {second} and {others}",
     "match.headline.won_ahead_counted": "{winner} won {score} ahead of {others}",
-    "match.headline.other_teams": "{count, plural, one {# other team} other {# other teams}}"
+    "match.headline.other_teams": "{count, plural, one {# other team} other {# other teams}}",
+    "match.late.ratings_changed": "Ratings are counted in the order matches were played, so entering it on {entered} changed the ratings of {teams} in every match they played since {played}.",
+    "match.late.questions": "Questions?",
+    "match.late.write_to": "Write to {name}"
 }

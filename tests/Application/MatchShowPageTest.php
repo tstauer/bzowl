@@ -471,6 +471,85 @@ class MatchShowPageTest extends WebTestCase
         $this->fail('The test database must contain at least one match with two or more results.');
     }
 
+    /**
+     * A match entered more than a week late says so twice: the lists' tag under
+     * the headline, and a note above the entry line that says what it changed
+     * (design/daylight README "Match page: a match entered late", page match-late).
+     */
+    public function testALateEntrySaysWhatItChangedAndWhomToAsk(): void
+    {
+        $crawler = $this->renderShow(new MatchViewData(
+            6,
+            new DateTimeImmutable('2026-08-09 19:00:00 UTC'),
+            new DateInterval('PT30M'),
+            [
+                $this->teamResult(1, 'Treutel-Olson', 5, 'red', rank: 1, isWinner: true, oldRating: 1200, newRating: 1214),
+                $this->teamResult(2, 'Kub-Rempel', 2, 'green', rank: 2, isWinner: false, oldRating: 1210, newRating: 1196),
+            ],
+            createdBy: new ParticipantViewData(42, 'nth_degree'),
+            createdAt: new DateTimeImmutable('2026-08-21 20:00:00 UTC'),
+        ));
+
+        $this->assertSame('Entered 12 days after the match', trim($crawler->filter('.match-head .late-tag')->text()));
+        $note = $crawler->filter('.match-late');
+        $this->assertCount(1, $note);
+        $this->assertStringContainsString('alert--warning', (string) $note->attr('class'));
+        $this->assertSame('Entered 12 days after the match', trim($note->filter('.alert__title')->text()));
+        $this->assertSame(
+            'Ratings are counted in the order matches were played, so entering it on 21 Aug 2026 changed the ratings of Treutel-Olson and Kub-Rempel in every match they played since 9 Aug 2026. Questions? Write to nth_degree.',
+            preg_replace('/\s+/', ' ', trim($note->filter('p')->last()->text())),
+        );
+        $this->assertSame('/messages/create?user=42', $note->filter('a')->last()->attr('href'));
+        // Above the entry line.
+        $this->assertSame(1, $crawler->filter('.match-late + .match-note')->count());
+    }
+
+    public function testALateFunMatchOnlyAsks(): void
+    {
+        $crawler = $this->renderShow(new MatchViewData(
+            7,
+            new DateTimeImmutable('2026-08-09 19:00:00 UTC'),
+            new DateInterval('PT30M'),
+            [
+                $this->teamResult(1, 'Alpha', 5, null, rank: 1, isWinner: true),
+                $this->teamResult(2, 'Bravo', 2, null, rank: 2, isWinner: false),
+            ],
+            createdBy: new ParticipantViewData(42, 'nth_degree'),
+            createdAt: new DateTimeImmutable('2026-08-21 20:00:00 UTC'),
+            type: MatchTypeEnum::FUN,
+        ));
+        $this->assertSame('Questions? Write to nth_degree.', trim($crawler->filter('.match-late p')->last()->text()));
+        $this->assertSame('Write to nth_degree', $crawler->filter('.match-late a')->text());
+
+        // A callsign is text, never markup.
+        $crawler = $this->renderShow(new MatchViewData(
+            7,
+            new DateTimeImmutable('2026-08-09 19:00:00 UTC'),
+            new DateInterval('PT30M'),
+            [$this->teamResult(1, 'Alpha', 5, null, rank: 1, isWinner: true), $this->teamResult(2, 'Bravo', 2, null, rank: 2, isWinner: false)],
+            createdBy: new ParticipantViewData(42, '<i>x</i>'),
+            createdAt: new DateTimeImmutable('2026-08-21 20:00:00 UTC'),
+            type: MatchTypeEnum::FUN,
+        ));
+
+        $this->assertCount(0, $crawler->filter('.match-late i'));
+        $this->assertSame('Write to <i>x</i>', $crawler->filter('.match-late a')->text());
+    }
+
+    public function testAMatchEnteredInTimeHasNoLateNote(): void
+    {
+        $crawler = $this->renderShow(new MatchViewData(
+            8,
+            new DateTimeImmutable('2026-08-09 19:00:00 UTC'),
+            new DateInterval('PT30M'),
+            [$this->teamResult(1, 'Alpha', 5, null, rank: 1, isWinner: true), $this->teamResult(2, 'Bravo', 2, null, rank: 2, isWinner: false)],
+            createdBy: new ParticipantViewData(42, 'nth_degree'),
+            createdAt: new DateTimeImmutable('2026-08-15 20:00:00 UTC'),
+        ));
+
+        $this->assertCount(0, $crawler->filter('.late-tag, .match-late'));
+    }
+
     private function renderShow(MatchViewData $match, bool $canManage = false): Crawler
     {
         static::bootKernel();

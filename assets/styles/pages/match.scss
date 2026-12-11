@@ -542,6 +542,32 @@
 // matters in the rare dispute case, so it sits below the record as small, muted
 // text instead of competing with the when/duration facts. Like the match head it
 // renders on the page band, so both the text and its user links need band-safe ink.
+// A match entered late: the lists' warning tint, with a clock (page match-late).
+.late-tag {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.3rem;
+    margin-block-start: var(--space-2);
+    padding: 0.05rem 0.5rem 0.05rem 0.35rem;
+    background: var(--alert-warning-bg, var(--color-surface-variant, #eef1fb));
+    border: 1px solid var(--alert-warning-border, var(--color-border, #dde1ee));
+    border-radius: 6px;
+    font-size: var(--text-sm);
+    font-weight: var(--font-bold);
+    line-height: 1.5;
+}
+
+.late-tag__icon {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+}
+
+.match-late {
+    margin-block-start: var(--space-5);
+}
+
 .match-note {
     margin: var(--space-2) var(--space-1) 0;
     font-size: var(--text-sm);
