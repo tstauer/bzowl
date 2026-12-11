@@ -841,7 +841,7 @@ the website's (`src/Form/Type/UserEditType.php`).
 | Why on top | Renaming, locking out, and notes are why an admin opens the form. The user wants admins to be able to change an inappropriate name. |
 | Username hint | The website's, word for word, as the user asked: "Changing this will desync it from BZBB if locked." |
 | New name and login | Every login sets the name back to the forum's (`src/Integration/BZFlag/Bzbb/BzbbAuthenticator.php`). That stays: no lock on the name. To keep a new name, an admin disables the login (the user, 2026-10-26). |
-| For the app | On the website the three fields stand among the others, unmarked ("Hidden Admin Comments" at the end), and the status shows the enum's names ("ACTIVE"). |
+| For the app | On the website the three fields stand among the others, unmarked ("Hidden Admin Comments" at the end), and the status shows the enum's names ("ACTIVE"). Done on 2026-12-11: "Edit player", the "Admin" section first with its lede, Username with the website's hint, "Account status" (Active, Login disabled, Deleted) with its hint, "Admin comments" optional with its hint (`profile.*` keys, `UserEditType`). Check: `UserProfileEditPageTest::testAnAdminSeesTheirOwnSectionFirst`. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 

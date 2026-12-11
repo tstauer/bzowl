@@ -533,5 +533,15 @@
     "profile.help.avatar": "JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best.",
     "profile.help.description": "Plain text, shown as you type it. What you play, when you are around, what you are looking for.",
     "profile.help.current_picture": "The current picture. Without one, your initial stands in.",
-    "profile.title.edit_player": "Edit player"
+    "profile.title.edit_player": "Edit player",
+    "profile.message.admin_only": "Only admins see and change these fields.",
+    "profile.label.username": "Username",
+    "profile.help.username": "Changing this will desync it from BZBB if locked.",
+    "profile.label.status": "Account status",
+    "profile.help.status": "With login disabled, the player cannot log in; their page and results stay.",
+    "profile.status.active": "Active",
+    "profile.status.disabled": "Login disabled",
+    "profile.status.deleted": "Deleted",
+    "profile.label.admin_comments": "Admin comments",
+    "profile.help.admin_comments": "Notes for other admins, such as earlier names."
 }

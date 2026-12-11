@@ -45,8 +45,8 @@ final class UserEditType extends AbstractType
         // Without the field, a posted username makes the form invalid ("extra fields").
         if ($this->security->isGranted(PermissionEnum::USER_RENAME->value, $editedUser)) {
             $builder->add('username', TextType::class, [
-                'label' => 'Username',
-                'help' => 'Changing this will desync it from BZBB if locked.',
+                'label' => 'profile.label.username',
+                'help' => 'profile.help.username',
             ]);
         }
 
@@ -54,8 +54,11 @@ final class UserEditType extends AbstractType
         if ($allowedStatuses !== []) {
             $builder->add('status', EnumType::class, [
                 'class' => UserStatusEnum::class,
-                'label' => 'Account Status',
+                'label' => 'profile.label.status',
+                'help' => 'profile.help.status',
+                // Active, Login disabled, Deleted: in the order an admin reaches for them.
                 'choices' => $allowedStatuses,
+                'choice_label' => static fn (UserStatusEnum $status): string => 'profile.status.' . $status->value,
             ]);
         }
 
@@ -105,10 +108,10 @@ final class UserEditType extends AbstractType
 
         if ($this->security->isGranted(PermissionEnum::USER_ADMIN_COMMENTS->value, $editedUser)) {
             $builder->add('adminComments', TextareaType::class, [
-                'label' => 'Hidden Admin Comments',
-                'help' => 'Only visible to admins. Use for moderation notes.',
+                'label' => 'profile.label.admin_comments',
+                'help' => 'profile.help.admin_comments',
                 'required' => false,
-                'attr' => ['rows' => 5],
+                'attr' => ['rows' => 3],
                 'empty_data' => '',
             ]);
         }
@@ -117,7 +120,7 @@ final class UserEditType extends AbstractType
     private function getAllowedStatuses(UserEntity $editedUser): array
     {
         $allowedStatuses = [];
-        foreach (UserStatusEnum::cases() as $status) {
+        foreach ([UserStatusEnum::ACTIVE, UserStatusEnum::LOGIN_DISABLED, UserStatusEnum::DELETED] as $status) {
             $perm = $status->requiredPermission();
             if ($this->security->isGranted($perm->value, $editedUser)) {
                 $allowedStatuses[] = $status;

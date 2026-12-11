@@ -25,6 +25,7 @@
         {% if form.username is defined or form.status is defined or form.adminComments is defined %}
             <fieldset class="form-section">
                 <legend class="form-section__legend">{{ 'profile.section.admin'|trans }}</legend>
+                <p class="section-lede">{{ 'profile.message.admin_only'|trans }}</p>
                 {% if form.username is defined %}{{ form_row(form.username) }}{% endif %}
                 {% if form.status is defined %}{{ form_row(form.status) }}{% endif %}
                 {% if form.adminComments is defined %}{{ form_row(form.adminComments, {optional: true}) }}{% endif %}

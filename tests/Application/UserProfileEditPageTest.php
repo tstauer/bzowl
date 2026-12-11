@@ -56,6 +56,28 @@ final class UserProfileEditPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[name="user_edit[username]"], [name="user_edit[status]"], [name="user_edit[adminComments]"]'), 'no admin fields for a player');
     }
 
+    public function testAnAdminSeesTheirOwnSectionFirst(): void
+    {
+        $player = $this->persona('player1');
+        $this->client->request('GET', '/login/test/admin1');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/edit', $player->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Edit player', $this->squash($crawler->filter('main h1')->text()));
+        self::assertSame(['Admin', 'Where you are', 'Picture', 'About you'], $crawler->filter('form fieldset.form-section > legend')->each(fn (Crawler $l): string => $this->squash($l->text())));
+        $admin = $crawler->filter('form fieldset.form-section')->first();
+        self::assertSame('Only admins see and change these fields.', $this->squash($admin->filter('.section-lede')->text()));
+
+        self::assertSame('Username', $this->label($crawler, 'user_edit_username'));
+        self::assertSame('Changing this will desync it from BZBB if locked.', $this->help($crawler, 'user_edit_username'));
+        self::assertSame('Account status', $this->label($crawler, 'user_edit_status'));
+        self::assertSame('With login disabled, the player cannot log in; their page and results stay.', $this->help($crawler, 'user_edit_status'));
+        self::assertSame(['Active', 'Login disabled', 'Deleted'], $crawler->filter('#user_edit_status option')->each(fn (Crawler $o): string => $o->text()));
+        self::assertSame('Admin comments optional', $this->label($crawler, 'user_edit_adminComments'));
+        self::assertSame('Notes for other admins, such as earlier names.', $this->help($crawler, 'user_edit_adminComments'));
+    }
+
     private function label(Crawler $crawler, string $id): string
     {
         return $this->squash($crawler->filter(sprintf('label[for="%s"]', $id))->text());
