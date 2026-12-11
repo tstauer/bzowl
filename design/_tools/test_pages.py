@@ -4101,13 +4101,15 @@ class TeamNewPageTest(unittest.TestCase):
     def test_the_rating_says_where_the_team_starts(self):
         rating = self.section('team-new', 'team-rating-title')
         self.assertEqual(rating.find('p', 'empty').text(),
-                         'Owlbears starts at 1200 and gets a place in the standings after its first official two-team match.')
+                         'Owlbears stands at the start rating of 1200 until its first official two-team match.')
         self.assertIsNone(rating.find('details'))
         self.assertIsNone(rating.find('figure'))
 
-    def test_the_head_says_not_ranked(self):
+    def test_the_new_team_is_ranked_from_its_founding(self):
+        # The user, 2026-12-11; five active teams stand above 1200, the list's 16 and itself.
         self.assertEqual(self.page().find('h1').text(), 'Owlbears')
-        self.assertIn('not ranked', self.page().find('p', 'team-head__meta').text())
+        self.assertEqual(self.page().find('p', 'team-head__meta').text(), '1200 · rank 6 of 17 · 3 members')
+        self.assertNotIn('not ranked', self.page().find('main').text())
 
     def test_a_team_with_matches_is_unchanged(self):
         self.assertIsNotNone(self.section('team', 'team-stats-title').find('dl', 'stats'))

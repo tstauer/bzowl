@@ -9,7 +9,8 @@
     The sentence above the line says the same in words and is its text
     alternative, so the SVGs are hidden from screen readers (they would only
     repeat it). With fewer than two rated matches there is no line, only the
-    sentence, and no note on how to read a line.
+    sentence, and no note on how to read a line. A team without a rated match
+    has the one sentence alone.
 
     yourTeam: App\Dto\YourTeamViewData, or App\Dto\PlayerFormViewData on the
               player page, where each tip names the team they played for; a
@@ -67,6 +68,9 @@
     {% set before = loop.first ? yourTeam.startRating : yourTeam.lineMatches[loop.index0 - 1].ratingAfter %}
     {% set tips = tips|merge(['rating_line.tip'|trans({id: row.matchId ~ '', result: result, change: ui.signed(row.ratingAfter - before)|trim, after: row.ratingAfter ~ ''})]) %}
 {% endfor %}
+{% if yourTeam.ratedMatches == 0 %}
+<p class="team-empty">{{ 'rating_line.none'|trans({team: yourTeam.teamName, start: yourTeam.startRating ~ ''}) }}</p>
+{% else %}
 <figure class="rline"{% if tips %} data-controller="rating-line-tips" data-tips="{{ tips|json_encode }}"{% endif %}>
     <figcaption class="rline__head">
         <span class="rline__title">{{ 'rating_line.title'|trans }}</span>
@@ -79,13 +83,12 @@
     <p class="rline__summary">
         {%- if yourTeam.ratingLines is not empty -%}
             {{ 'rating_line.summary'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff, count: yourTeam.ratedMatches, lowest: yourTeam.ratingLines[0].lowest ~ ''}) }}
-        {%- elseif yourTeam.ratedMatches == 1 -%}
-            {{ 'rating_line.one'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff}) }}
         {%- else -%}
-            {{ 'rating_line.none'|trans({start: yourTeam.startRating ~ ''}) }}
+            {{ 'rating_line.one'|trans({start: yourTeam.startRating ~ '', now: yourTeam.rating ~ '', diff: diff}) }}
         {%- endif -%}
     </p>
     {% for line in yourTeam.ratingLines %}
         {{ ui.svg(line, 'rline-' ~ (lineId ?? yourTeam.teamId) ~ '-' ~ line.width) }}
     {% endfor %}
 </figure>
+{% endif %}

@@ -1363,7 +1363,7 @@ def team_rating_block(team: str | None = None, start: int | None = None,
         # user, 2026-10-28).
         return f'''<section class="team-section" aria-labelledby="team-rating-title">
   <header class="section-head"><h2 class="section-head__title" id="team-rating-title">Rating</h2></header>
-  <div class="team-panel team-rating"><p class="empty">{team_name(team)} starts at {start} and gets a place in the standings after its first official two-team match.</p></div>
+  <div class="team-panel team-rating"><p class="empty">{team_name(team)} stands at the start rating of {start} until its first official two-team match.</p></div>
 </section>'''
     chosen = rows_chosen if rows_chosen in LEDGER_ROWS else LEDGER_ROWS_DEFAULT
     rows = ''
@@ -1663,10 +1663,13 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
 
 def page_team_new(s):
     """A team founded three days ago, before its first match, seen by its
-    captain: the team page's sections as they are without matches. Not
-    ranked until its first official two-team match."""
+    captain: the team page's sections as they are without matches. Ranked
+    from its founding, at the start rating (the user, 2026-12-11): among the
+    list's active teams and itself, which the demo's list leaves out."""
     n, v = d.NEW_TEAM, TEAM_VIEWERS['captain']
     team = n['team']
+    active = [t[1] for _, t, _ in ranked_teams()]
+    rank = f'rank {1 + sum(1 for rating in active if rating > n["start"])} of {len(active) + 1}'
     actions = ('<div class="page-head__actions">'
                + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])
                + '</div>')
@@ -1676,7 +1679,7 @@ def page_team_new(s):
   <div class="team-head__id">
     <span class="team-avatar team-avatar--large" aria-hidden="true">{e(team_initials(team))}</span>
     <div><h1 class="page-head__title">{e(team)}</h1>
-      <p class="team-head__meta">{large_rating(n["start"])} <span>· not ranked</span> <span>· {members_label(len(d.NEW_TEAM_ROSTER))}</span></p></div>
+      <p class="team-head__meta">{large_rating(n["start"])} <span>· {rank}</span> <span>· {members_label(len(d.NEW_TEAM_ROSTER))}</span></p></div>
   </div>
   {actions}
 </header>
@@ -1689,7 +1692,7 @@ def page_team_new(s):
         <div class="datalist__item"><dt>Founded</dt><dd>{date_tag(n["founded"])}</dd></div>
         <div class="datalist__item"><dt>Members</dt><dd>{len(d.NEW_TEAM_ROSTER)}</dd></div>
         <div class="datalist__item"><dt>Joining</dt><dd>{e(n["joining"])}</dd></div>
-        <div class="datalist__item"><dt>Rating</dt><dd>{rating_with_rank(n["start"])} <span class="muted">not ranked</span></dd></div>
+        <div class="datalist__item"><dt>Rating</dt><dd>{rating_with_rank(n["start"])} <span class="muted">{rank}</span></dd></div>
         <div class="datalist__item"><dt>Activity</dt><dd><span class="num">0.00</span> <span class="muted">match minutes in the last 45 days, divided by 15</span></dd></div>
         <div class="datalist__item"><dt>Last match</dt><dd><span class="no-value">none yet</span></dd></div>
       </dl>

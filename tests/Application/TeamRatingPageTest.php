@@ -8,6 +8,7 @@ use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -137,6 +138,47 @@ final class TeamRatingPageTest extends WebTestCase
         $this->entityManager->flush();
 
         return $team;
+    }
+
+    /**
+     * A team is ranked from its founding, at the start rating (docs/domain/teams.md
+     * "Active and inactive"); the Rating card says so in one sentence, without
+     * an empty line or list (design/daylight README "Team: a new team before
+     * its first match").
+     */
+    public function testANewTeamIsRankedAndStandsAtTheStartRating(): void
+    {
+        $team = $this->persistTeam();
+        $this->logInAs('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+
+        self::assertMatchesRegularExpression('/1200\s+· rank \d+ of \d+/', $crawler->filter('.team-head__meta')->text());
+        $this->assertRatingIsOneSentence($crawler, $team->name);
+    }
+
+    /** Fun matches move no rating: "Recent matches" lists them, the Rating card has nothing to add. */
+    public function testATeamWithFunMatchesOnlyHasNoRatingList(): void
+    {
+        // DemoDataStory: Fun Team A has played fun matches only.
+        $team = static::getContainer()->get(TeamRepository::class)->findOneBy(['name' => 'Fun Team A']);
+        self::assertInstanceOf(TeamEntity::class, $team);
+        $this->logInAs('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
+
+        self::assertGreaterThan(0, $crawler->filter('#team-matches tbody tr')->count());
+        $this->assertRatingIsOneSentence($crawler, 'Fun Team A');
+    }
+
+    private function assertRatingIsOneSentence(Crawler $crawler, string $name): void
+    {
+        $card = $crawler->filter('section[aria-labelledby="team-rating-title"]');
+        self::assertSame(
+            sprintf('%s stands at the start rating of 1200 until its first official two-team match.', $name),
+            trim($card->filter('.card__body')->text()),
+        );
+        self::assertCount(0, $card->filter('figure, details'));
     }
 
     /** design/daylight README "Team: recent matches before the first match". */

@@ -96,7 +96,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 - Active and inactive: a team that played a match (any type) or was founded in the last 45
   days is active and ranked (`ActivityScore::isCurrent`); the others are listed on the team
   list's Inactive tab, not ranked, and their page says "not ranked". A match makes a team
-  active again.
+  active again. So a new team is ranked from its founding, at the start rating, before its
+  first match.
 - Deactivated teams have a list of their own (`/teams/deactivated`), the same for every
   viewer, linked as "Deactivated teams (n)" under the Inactive tab when there are any.
 - Only admins can reactivate deactivated teams, one team at a time from its page

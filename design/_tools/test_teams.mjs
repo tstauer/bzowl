@@ -55,7 +55,7 @@ test('on a wide screen the Activity column and its explanation show', async () =
     assert.equal(await page.locator('.tab-lede .wide-only').isVisible(), true);
 });
 
-// The rating in a team's facts ("1200 not ranked", "1260 rank 1 of 16"): the
+// The rating in a team's facts ("1200 rank 6 of 17", "1260 rank 1 of 16"): the
 // number sits on the same line as the words after it. The rank picture is
 // the rating's first item, so without care the line takes its bottom edge
 // as the baseline and lifts the number by about 5 px (the user, 2026-10-28).

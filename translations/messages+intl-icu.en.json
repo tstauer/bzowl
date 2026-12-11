@@ -338,7 +338,7 @@
     "rating_line.start": "start",
     "rating_line.summary": "From {start} at the start to {now} now ({diff}) over {count, plural, one {# rated match} other {# rated matches}}; the lowest was {lowest}.",
     "rating_line.one": "One rated match so far: from {start} at the start to {now} now ({diff}).",
-    "rating_line.none": "No rated match yet: the team stands at the start rating of {start}.",
+    "rating_line.none": "{team} stands at the start rating of {start} until its first official two-team match.",
     "team.title.about": "About the team",
     "team.title.statistics": "Statistics",
     "team.title.pending_invitations": "Pending invitations",

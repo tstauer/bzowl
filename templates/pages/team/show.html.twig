@@ -306,7 +306,8 @@
             <div class="card__header"><h2 class="card__title" id="team-rating-title">{{ 'team.title.rating'|trans }}</h2></div>
             <div class="card__body team-rating">
                 {{ include('pages/home/_rating_line.html.twig', {yourTeam: form}) }}
-                {% if teamPage.ledger is not empty %}
+                {#- Without a rated match every change would read "Not rated". -#}
+                {% if form.ratedMatches > 0 %}
                     <details class="team-rating__details">
                         <summary>{{ 'team.action.show_ledger'|trans({count: teamPage.ledger|length}) }}</summary>
                         <div class="table-wrapper" data-controller="scroll-region">
