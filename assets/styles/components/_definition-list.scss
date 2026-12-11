@@ -23,9 +23,5 @@
         // A long value ("America/Argentina/Buenos_Aires") breaks rather than leave its box.
         min-width: 0;
         overflow-wrap: anywhere;
-
-        &.pre-wrap {
-            white-space: pre-wrap;
-        }
     }
 }

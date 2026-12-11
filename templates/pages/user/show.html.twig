@@ -97,11 +97,6 @@
                     <dd class="pre-wrap">{{ user.description }}</dd>
                 {% endif %}
 
-                {% if user.adminComments %}
-                    <dt>{{ 'common.label.admin_comments'|trans }}</dt>
-                    <dd class="pre-wrap">{{ user.adminComments }}</dd>
-                {% endif %}
-
                 {% if user.bzbbId %}
                     <dt>{{ 'user.label.bzbb_profile'|trans }}</dt>
                     <dd><a href="{{ user.bzbbProfileUrl }}" target="_blank" rel="noopener">{{ user.bzbbId }}</a></dd>
@@ -109,6 +104,17 @@
             </dl>
         </div>
     </div>
+
+    {#- Private, so in a box that says so. UserController fills it for admins only. -#}
+    {% if user.adminComments %}
+        <section class="card mt-6" aria-labelledby="player-admin-title">
+            <div class="card__header"><h2 class="card__title" id="player-admin-title">{{ 'common.label.admin_comments'|trans }}</h2></div>
+            <div class="card__body">
+                <p class="section-lede">{{ 'player.message.admin_comments_lede'|trans }}</p>
+                <p class="pre-wrap">{{ user.adminComments }}</p>
+            </div>
+        </section>
+    {% endif %}
 
     {#- The team page's record, over the matches the player was in the line-up
         of (design/daylight README "Player page: statistics"). -#}

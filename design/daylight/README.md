@@ -816,6 +816,7 @@ proposal's box for the admin comments.
 | Why a box | An admin sees at once that the text is private. A section of its own can load apart from the page later, so the shared page carries nothing for single viewers (the caching goal). |
 | Data | The proposal's comment, with "Same forum account" for the forum's name. Another player's page and the own page show no comments. |
 | Edit | Leads to `player-edit-admin` since 2026-10-26. |
+| For the app | In the app since 2026-12-11: the box under the card, only when there are comments (the demo always has some); before, they were one more row of the facts. Check: `UserShowPageTest`. |
 | Agreed | By the user on 2026-10-26. |
 | Checks | `design/_tools/test_pages.py` |
 

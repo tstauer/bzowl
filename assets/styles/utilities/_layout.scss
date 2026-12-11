@@ -172,6 +172,12 @@ main {
 .font-semibold { font-weight: var(--font-semibold); }
 .font-bold { font-weight: var(--font-bold); }
 
+// Text somebody typed: its line breaks stay, and a long word breaks.
+.pre-wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 // Width utilities
 .w-full { width: 100%; }
 .max-w-full { max-width: 100%; }

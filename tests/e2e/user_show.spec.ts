@@ -56,3 +56,16 @@ test('only the own page says "You" after the name', async ({ page }) => {
   await expect(zoneRow(page)).toBeVisible();
   await expect(you).toBeHidden();
 });
+
+// What an admin typed in several lines stays in lines.
+test('admin comments keep their line breaks', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await openPlayer(page, 'player1');
+  const whiteSpace = await page.locator('main').evaluate((main) => {
+    const text = document.createElement('p');
+    text.className = 'pre-wrap';
+    main.append(text);
+    return getComputedStyle(text).whiteSpace;
+  });
+  expect(whiteSpace).toBe('pre-wrap');
+});

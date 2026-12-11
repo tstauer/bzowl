@@ -238,6 +238,31 @@ final class UserShowPageTest extends WebTestCase
         self::assertSame(['Edit'], $buttons('admin1'));
     }
 
+    /** design/daylight README "Player page for an admin": private, so in a box that says so. */
+    public function testAdminCommentsStandInABoxOfTheirOwnForAdminsOnly(): void
+    {
+        $player = $this->persistUser();
+        $player->adminComments = "Earlier name: dusty\nSame forum account";
+        $this->entityManager->flush();
+        $users = static::getContainer()->get(UserRepository::class);
+        $url = '/users/' . $player->id . '/show';
+
+        $this->client->loginUser($users->findOneBy(['username' => 'player1']));
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('dusty', $crawler->html());
+        self::assertCount(0, $crawler->filter('#player-admin-title'));
+
+        $this->client->loginUser($users->findOneBy(['username' => 'admin1']));
+        $crawler = $this->client->request('GET', $url);
+        $box = $crawler->filter('section[aria-labelledby="player-admin-title"]');
+        self::assertSame('Admin comments', trim($box->filter('h2')->text()));
+        self::assertSame('Visible to admins only.', trim($box->filter('.section-lede')->text()));
+        self::assertSame("Earlier name: dusty\nSame forum account", trim($box->filter('.pre-wrap')->text(null, false)));
+        self::assertStringNotContainsString('dusty', $crawler->filter('.dl-grid')->text());
+        self::assertSame('player-admin-title', $crawler->filter('main section.card')->first()->attr('aria-labelledby'), 'before the statistics');
+    }
+
     public function testAPlayerWithoutARatedMatchStandsAtTheStart(): void
     {
         $player = $this->persistUser();
