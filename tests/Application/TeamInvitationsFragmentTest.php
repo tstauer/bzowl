@@ -116,6 +116,37 @@ final class TeamInvitationsFragmentTest extends WebTestCase
         self::assertSame('No pending invitations.', $this->emptyLineFor($admin, $team)->text());
     }
 
+    /**
+     * Only the captain or an admin revokes (design/daylight README "Player
+     * page: last seen, time zone, joined, invite"): a member who may invite
+     * sees the invitation, with their name, but no Revoke.
+     */
+    public function testOnlyTheCaptainSeesRevoke(): void
+    {
+        $invitation = $this->persistInvitation();
+        $member = $this->persistUser();
+        $this->join($member, $invitation->team);
+        $invitation->inviter = $member;
+        $this->entityManager->flush();
+
+        foreach ([$member, $invitation->team->owner] as $viewer) {
+            // A real login gets them from the group mapping in config/services.yaml.
+            $viewer->setPermissions([PermissionEnum::TEAM_VIEW->value, PermissionEnum::TEAM_INVITE_CREATE->value, PermissionEnum::TEAM_INVITATION_REVOKE->value]);
+        }
+        $this->entityManager->flush();
+
+        $revokeFor = function (UserEntity $viewer) use ($invitation): int {
+            $this->client->request('GET', '/login/test/' . $viewer->username);
+            $crawler = $this->client->request('GET', sprintf('/teams/%d/invitations', $invitation->team->id));
+            self::assertCount(1, $crawler->filter('.team-invitations__item'));
+
+            return $crawler->filter(sprintf('form[action="/teams/invitations/%d/revoke"]', $invitation->id))->count();
+        };
+
+        self::assertSame(0, $revokeFor($member));
+        self::assertSame(1, $revokeFor($invitation->team->owner));
+    }
+
     private function emptyLineFor(UserEntity $viewer, TeamEntity $team): Crawler
     {
         // A real login gets it from the group mapping in config/services.yaml.

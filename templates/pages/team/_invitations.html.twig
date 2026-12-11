@@ -5,7 +5,7 @@
     says data-team-invitations="hidden" and team_viewer_controller.js keeps
     the section hidden.
 
-    teamName, canView, canRevoke, canInvite, pendingInvitations (list<TeamInvitationEntity>)
+    teamName, canView, canInvite, pendingInvitations (list<TeamInvitationEntity>)
 #}
 {# target="_top": revoking and the player links open a full page, not the frame. #}
 <turbo-frame id="{{ frameId }}" target="_top">
@@ -41,7 +41,8 @@
                             })|raw }}
                         </span>
                     </span>
-                    {% if canRevoke %}
+                    {#- Only the captain or an admin (TeamInvitationVoter), whoever invited. -#}
+                    {% if is_granted(enum('App\\Enum\\PermissionEnum').TEAM_INVITATION_REVOKE.value, invitation) %}
                         <form method="post" action="{{ path('app_team_invitation_revoke', {id: invitation.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                             {{ include('components/submit_button.html.twig', {

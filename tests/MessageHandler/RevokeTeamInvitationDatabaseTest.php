@@ -38,7 +38,7 @@ final class RevokeTeamInvitationDatabaseTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testAMemberWithTheRevokePermissionRevokes(): void
+    public function testTheCaptainRevokesAMembersInvitation(): void
     {
         $captain = $this->persistUser();
         $team = new TeamEntity($captain);
@@ -57,7 +57,7 @@ final class RevokeTeamInvitationDatabaseTest extends KernelTestCase
         $this->entityManager->flush();
 
         $handler = self::getContainer()->get(RevokeTeamInvitationMessageHandler::class);
-        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $member->id));
+        $handler(new RevokeTeamInvitationMessage(invitationId: $invitation->id, revokerId: $captain->id));
 
         $this->entityManager->clear();
         self::assertSame(InvitationStatusEnum::REVOKED, $this->entityManager->find(TeamInvitationEntity::class, $invitation->id)?->status);

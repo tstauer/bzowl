@@ -146,15 +146,6 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
         $this->assertRevokedBy($captain, self::makePendingInvitation($captain));
     }
 
-    public function testMemberWithRevokePermissionRevokes(): void
-    {
-        $invitation = self::makePendingInvitation(self::makeUser(1));
-        $member = self::join(self::makeUser(3), $invitation->team);
-        $member->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);
-
-        $this->assertRevokedBy($member, $invitation);
-    }
-
     public function testAdminRevokes(): void
     {
         $invitation = self::makePendingInvitation(self::makeUser(1));
@@ -309,6 +300,13 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
 
         $invitation = self::makePendingInvitation(self::makeUser(1));
         yield 'a member without the revoke permission' => [$invitation, self::join(self::makeUser(3), $invitation->team)];
+
+        // Only the captain or an admin (design/daylight README "Player page:
+        // last seen, time zone, joined, invite"), whatever a member's permissions.
+        $invitation = self::makePendingInvitation(self::makeUser(1));
+        $member = self::join(self::makeUser(3), $invitation->team);
+        $member->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);
+        yield 'a member with the revoke permission' => [$invitation, $member];
 
         $outsider = self::makeUser(5);
         $outsider->setPermissions([PermissionEnum::TEAM_INVITATION_REVOKE->value]);

@@ -224,7 +224,6 @@ final class TeamController extends AbstractController
             'frameId' => self::INVITATIONS_FRAME,
             'teamName' => $teamEntity->name,
             'canView' => $canView,
-            'canRevoke' => $this->isGranted(PermissionEnum::TEAM_INVITE_CREATE->value, $teamEntity),
             // "Invite to Team" on a player's page invites to the viewer's own
             // team, so the way to invite is shown on that team only.
             'canInvite' => $user instanceof UserEntity

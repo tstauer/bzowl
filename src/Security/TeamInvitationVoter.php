@@ -98,12 +98,10 @@ final class TeamInvitationVoter extends Voter
             return false;
         }
 
-        if ($user->isTeamOwner($invitation->team)) {
-            return true;
-        }
-
-        if (!$user->isMember($invitation->team) || !$user->hasPermission(PermissionEnum::TEAM_INVITATION_REVOKE->value)) {
-            $vote?->addReason('Only the team captain or a team member with the revoke permission can revoke this invitation.');
+        // Only the captain (admins pass before this): a member who invited sees
+        // the invitation with their name but cannot take it back.
+        if (!$user->isTeamOwner($invitation->team)) {
+            $vote?->addReason('Only the team captain or an admin can revoke this invitation.');
 
             return false;
         }

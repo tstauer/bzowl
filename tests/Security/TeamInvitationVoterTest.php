@@ -245,10 +245,12 @@ class TeamInvitationVoterTest extends TestCase
                 self::makePendingInvitation($invitedUser, $team),
                 VoterInterface::ACCESS_DENIED,
             ],
-            'team member with permission can revoke' => [
+            // Only the captain or an admin (design/daylight README "Player page:
+            // last seen, time zone, joined, invite"), whatever the member's permissions.
+            'team member with the permission denied too' => [
                 $memberWithPermission,
                 self::makePendingInvitation($invitedUser, $team),
-                VoterInterface::ACCESS_GRANTED,
+                VoterInterface::ACCESS_DENIED,
             ],
             'non-member denied' => [
                 $nonMember,
