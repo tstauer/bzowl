@@ -599,5 +599,7 @@
     "team.label.entered_line": "entered {date} by {name}",
     "match.message.none_yet": "No matches yet. A match shows up here as soon as its result is recorded.",
     "player.label.time_now": "· {time} for them now",
-    "player.message.admin_comments_lede": "Visible to admins only."
+    "player.message.admin_comments_lede": "Visible to admins only.",
+    "player.state.online_stale_failed": "Not updated for {age}.",
+    "player.label.updated_minutes_ago": "Updated {minutes} min ago"
 }

@@ -268,8 +268,8 @@ test.describe('Online now on the player list', () => {
     await expect(line).toBeHidden();
 
     await context.setOffline(true);
-    await expect(line).toHaveText(/^\s*Not updated for 1 min: no connection\.\s*Try again\s*$/);
-    await expect(line.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$/);
+    await expect(line).toHaveText(/^\s*Not updated for 1 min: no connection\.\s*Try again\s*$/, { useInnerText: true });
+    await expect(line.locator('time:visible')).toHaveAttribute('datetime', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$/);
     await expect(list).toBeVisible();
     // The button keeps its distance from the cards below.
     const below = (await section(page).locator('turbo-frame').boundingBox())!;
@@ -279,7 +279,7 @@ test.describe('Online now on the player list', () => {
     expect(await dot(page)).not.toBe(green);
     for (const [forward, age] of [['07:30', '8 min|7 min'], ['02:00:00', '2 h'], ['23:00:00', '1 day']]) {
       await page.clock.fastForward(forward);
-      await expect(line).toHaveText(new RegExp(`Not updated for (${age}): no connection\\.`));
+      await expect(line).toHaveText(new RegExp(`Not updated for (${age}): no connection\\.`), { useInnerText: true });
     }
 
     // Still offline: the line and the list stay, the status says it once.
@@ -315,13 +315,14 @@ test.describe('Online now on the player list', () => {
     await expect(section(page).getByText('The list')).toBeVisible();
     await context.setOffline(true);
     const line = section(page).locator('.online-players__stale');
-    await expect(line).toHaveText(/Not updated for 4 min: no connection\./);
+    await expect(line).toHaveText(/Not updated for 4 min: no connection\./, { useInnerText: true });
 
     await context.setOffline(false);
     failing = true;
     await line.getByRole('button').click();
-    await expect(section(page).locator('turbo-frame .failed-line')).toHaveText(/^Could not load who is online\. Try again$/);
-    await expect(line).toBeHidden();
+    await expect(line).toHaveText(/^\s*Not updated for 4 min\.\s*Try again\s*$/, { useInnerText: true });
+    await expect(section(page).getByText('The list')).toBeVisible();
+    await expect(section(page).getByRole('status')).toHaveText('Still could not load who is online.');
   });
 
   test('a lost connection before the list loaded shows no age', async ({ page, context }) => {
@@ -330,5 +331,121 @@ test.describe('Online now on the player list', () => {
     await expect(section(page).locator('turbo-frame .failed-line')).toBeVisible();
     await context.setOffline(true);
     await expect(section(page).locator('.online-players__stale')).toBeHidden();
+  });
+
+  // The list refreshes by itself every 5 minutes, only in a visible tab (the
+  // user, 2026-12-11).
+  const cards = (names: string[]): string => names.map((name) => `<li class="online-player"><a class="online-player__name" href="#${name}">${name}</a></li>`).join('');
+  const group = (id: string, names: string[], closed: boolean): string => `<section class="online-group" aria-labelledby="${id}"><h3 class="online-group__title" id="${id}">`
+    + (closed ? `<button class="online-group__toggle" type="button" aria-expanded="false" aria-controls="${id}-people" data-action="online-marks#toggle"><span class="online-group__text">${id}</span></button></h3>`
+      + `<div class="online-group__people" id="${id}-people" hidden="until-found"><ul class="online-players__list">${cards(names)}</ul></div>`
+      : `${id}</h3><ul class="online-players__list">${cards(names)}</ul>`) + '</section>';
+  const fragment = (groups: string, minutes = 0): { contentType: string; body: string } => ({
+    contentType: 'text/html',
+    body: `<turbo-frame id="online-now">${groups}<p class="online-players__note" data-updated-minutes="${minutes}">`
+      + `<span data-live-frame-updated="Updated {minutes} min ago">Updated ${minutes} min ago</span></p></turbo-frame>`,
+  });
+  const setHidden = (page: Page, hidden: boolean): Promise<void> => page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
+  test('refreshes every 5 minutes, only while the tab is visible', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/users/online', (route) => {
+      requests += 1;
+      return route.fulfill(fragment(group('website', [`player-${requests}`], false), 2));
+    });
+    await page.clock.install();
+    await page.goto('/users');
+    await expect(section(page).getByRole('link', { name: 'player-1' })).toBeVisible();
+
+    // Between two loads the age under the list goes on.
+    await page.clock.runFor('02:00');
+    await expect(section(page).locator('.online-players__note')).toHaveText('Updated 4 min ago');
+    expect(requests).toBe(1);
+    await page.clock.runFor('03:00');
+    await expect(section(page).getByRole('link', { name: 'player-2' })).toBeVisible();
+    await expect(section(page).locator('.online-players__note')).toHaveText('Updated 2 min ago');
+    await page.clock.runFor('05:00');
+    await expect(section(page).getByRole('link', { name: 'player-3' })).toBeVisible();
+
+    await setHidden(page, true);
+    await page.clock.runFor('20:00');
+    expect(requests).toBe(3);
+    await setHidden(page, false);
+    await expect(section(page).getByRole('link', { name: 'player-4' })).toBeVisible();
+    // Shown again after a moment: nothing to load yet.
+    await setHidden(page, true);
+    await setHidden(page, false);
+    await page.clock.runFor(1_000);
+    expect(requests).toBe(4);
+  });
+
+  test('a failed refresh keeps the list, says how old it is, and waits for "Try again"', async ({ page }) => {
+    let failing = false;
+    let requests = 0;
+    await page.route('**/users/online', (route) => {
+      requests += 1;
+      return route.fulfill(failing ? { status: 500, contentType: 'text/html', body: '<p>Server error</p>' } : fragment(group('website', ['owlet'], false)));
+    });
+    await page.clock.install();
+    await page.goto('/users');
+    await expect(section(page).getByRole('link', { name: 'owlet' })).toBeVisible();
+
+    failing = true;
+    await page.clock.runFor('05:00');
+    const line = section(page).locator('.online-players__stale');
+    await expect(line).toHaveText(/^\s*Not updated for 5 min\.\s*Try again\s*$/, { useInnerText: true });
+    await expect(section(page).getByRole('link', { name: 'owlet' })).toBeVisible();
+    // Nobody asked for this load, so nothing is announced.
+    await page.clock.runFor(1_000);
+    await expect(section(page).getByRole('status')).toHaveText('');
+    await page.clock.runFor('10:00');
+    await expect(line).toHaveText(/Not updated for 15 min\./, { useInnerText: true });
+    expect(requests).toBe(2);
+
+    failing = false;
+    await line.getByRole('button').click();
+    await expect(line).toBeHidden();
+    await page.clock.runFor('05:00');
+    await expect.poll(() => requests).toBe(4);
+  });
+
+  test('a refresh closes nothing the reader has open and keeps the focus', async ({ page }) => {
+    let closed = false;
+    let names = ['owlet', 'grimbold'];
+    // Names the answer, to wait until it stands on the page.
+    let requests = 0;
+    await page.route('**/users/online', (route) => {
+      requests += 1;
+      return route.fulfill(fragment(group('server', names, closed) + group('website', [`load-${requests}`], closed)));
+    });
+    await page.clock.install();
+    await page.goto('/users');
+    await section(page).getByRole('link', { name: 'grimbold' }).focus();
+
+    // The evening gets busy: the answer closes every group; what was open stays open.
+    closed = true;
+    await page.clock.runFor('05:00');
+    await expect(page.locator('#server button')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#server-people')).toBeVisible();
+    await expect(section(page).getByRole('link', { name: 'grimbold' })).toBeFocused();
+
+    // A group the reader closed stays closed, an opened one open.
+    await page.locator('#website button').click();
+    await expect(page.locator('#website-people')).toBeHidden();
+    await page.clock.runFor('05:00');
+    await expect(page.locator('#website-people a')).toHaveText('load-3');
+    await expect(page.locator('#server-people')).toBeVisible();
+    await expect(page.locator('#website-people')).toBeHidden();
+    await expect(page.locator('#website button')).toBeFocused();
+
+    // The player with the focus has gone: the focus goes to the heading, not to the top of the page.
+    await section(page).getByRole('link', { name: 'grimbold' }).focus();
+    names = ['owlet'];
+    await page.clock.runFor('05:00');
+    await expect(section(page).getByRole('link', { name: 'grimbold' })).toHaveCount(0);
+    await expect(page.locator('#online-players-title')).toBeFocused();
   });
 });

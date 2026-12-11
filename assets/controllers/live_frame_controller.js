@@ -1,6 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { howLong } from '../lib/local_time.js';
 
+const MINUTE = 60_000;
+
 /*
  * A part that loads after the page in a lazy Turbo frame, saying only what
  * the page knows (docs/design/daylight.md "Lazy parts"). Wraps the
@@ -22,19 +24,25 @@ import { howLong } from '../lib/local_time.js';
  *   that line instead. Nothing loads by itself when the connection returns;
  *   only "Try again" does (design/daylight README "Online now: without a
  *   connection").
- * - A part may keep what it loaded when the connection is lost later (a
- *   "stale" line outside the frame, with a place for the age, "staleAge"): the line
- *   counts how old the content is, by the clock alone, and stays until "Try
- *   again" loads. The content says how old it was on arrival in
- *   data-updated-minutes, so the browser's clock need not match the server's
+ * - A part may keep what it loaded when the connection is lost or a later load
+ *   fails (a "stale" line outside the frame, its words per reason in
+ *   "staleText", with a place for the age, "staleAge"): the line counts how
+ *   old the content is, by the clock alone, and stays until "Try again" loads.
+ *   The content says how old it was on arrival in data-updated-minutes, so the
+ *   browser's clock need not match the server's; an element in it with
+ *   data-live-frame-updated, "Updated {minutes} min ago", counts on
  *   (design/daylight README "Online now: when the connection is lost").
+ * - Such a part may refresh by itself ("refreshEvery", in milliseconds), only
+ *   while the tab is visible; a tab shown again loads at once when it is due.
+ *   Not while the stale line shows. Nothing is announced (design/daylight
+ *   README "Online now: it refreshes by itself").
  * - "Try again" loads the frame again, eagerly: it is in view already. The
  *   focus goes to the part's heading, where "Loading…" follows. A failed
  *   retry is said once in the status line; a success says nothing.
  */
 export default class extends Controller {
-    static targets = ['frame', 'error', 'offline', 'loading', 'status', 'stale', 'staleAge'];
-    static values = { focus: String, retryFailed: String };
+    static targets = ['frame', 'error', 'offline', 'loading', 'status', 'stale', 'staleText', 'staleAge'];
+    static values = { focus: String, retryFailed: String, refreshEvery: Number };
 
     connect() {
         this.settled = false;
@@ -67,11 +75,16 @@ export default class extends Controller {
         this.observer.observe(frame, { attributes: true, attributeFilter: ['busy'] });
 
         if (this.hasStaleTarget) {
-            this.onOffline = () => this.showStale();
+            this.onOffline = () => this.showStale('offline');
+            this.onVisibility = () => document.hidden || this.tick();
             window.addEventListener('offline', this.onOffline);
+            document.addEventListener('visibilitychange', this.onVisibility);
+            this.counting = setInterval(() => this.tick(), MINUTE);
             // A page from Turbo's cache comes back with its list, and maybe its line.
-            if (this.isStale() || !navigator.onLine) {
-                this.showStale();
+            if (!navigator.onLine) {
+                this.showStale('offline');
+            } else if (this.element.dataset.updatedAt) {
+                this.tick();
             }
         }
     }
@@ -84,6 +97,7 @@ export default class extends Controller {
         clearTimeout(this.saying);
         clearInterval(this.counting);
         window.removeEventListener('offline', this.onOffline);
+        document.removeEventListener('visibilitychange', this.onVisibility);
     }
 
     retry() {
@@ -122,15 +136,20 @@ export default class extends Controller {
 
     settle() {
         this.settled = true;
+        this.retried = false;
         this.say('');
         if (this.hasStaleTarget) {
             const minutes = Number(this.frameTarget.querySelector('[data-updated-minutes]')?.dataset.updatedMinutes ?? 0);
             // On the element, so a page from Turbo's cache still knows it.
-            this.element.dataset.updatedAt = String(Date.now() - minutes * 60_000);
-            this.hideStale();
+            this.element.dataset.updatedAt = String(Date.now() - minutes * MINUTE);
+            this.element.dataset.loadedAt = String(Date.now());
+            this.staleTarget.hidden = true;
+            // Minutes count from here, so a refresh comes when it is due.
+            clearInterval(this.counting);
+            this.counting = setInterval(() => this.tick(), MINUTE);
             // Lost while the answer was being put in place: no event follows.
             if (!navigator.onLine) {
-                this.showStale();
+                this.showStale('offline');
             }
         }
     }
@@ -139,14 +158,47 @@ export default class extends Controller {
         return this.hasStaleTarget && !this.staleTarget.hidden;
     }
 
-    showStale() {
+    // Each minute, and when the tab is shown again.
+    tick() {
         if (!this.element.dataset.updatedAt) {
             return;
         }
+        if (this.isStale()) {
+            this.countStale();
+            return;
+        }
+        // A second's grace: a timer and the clock may differ a little.
+        const due = Number(this.element.dataset.loadedAt) + this.refreshEveryValue - 1_000;
+        if (this.refreshEveryValue > 0 && !document.hidden && Date.now() >= due) {
+            this.refresh();
+            return;
+        }
+        this.countUpdated();
+    }
+
+    refresh() {
+        if (!this.frameTarget.hasAttribute('busy')) {
+            this.frameTarget.reload();
+        }
+    }
+
+    countUpdated() {
+        const updated = this.frameTarget.querySelector('[data-live-frame-updated]');
+        const minutes = Math.floor((Date.now() - Number(this.element.dataset.updatedAt)) / MINUTE);
+        if (updated && minutes > 0) {
+            updated.textContent = updated.dataset.liveFrameUpdated.replace('{minutes}', String(minutes));
+        }
+    }
+
+    showStale(reason) {
+        if (!this.element.dataset.updatedAt) {
+            return;
+        }
+        this.staleTextTargets.forEach((text) => {
+            text.hidden = text.dataset.reason !== reason;
+        });
         this.countStale();
         this.staleTarget.hidden = false;
-        clearInterval(this.counting);
-        this.counting = setInterval(() => this.countStale(), 60_000);
     }
 
     countStale() {
@@ -155,28 +207,18 @@ export default class extends Controller {
         // The server's way to write an instant, "2026-09-26T19:30:00+00:00".
         time.dateTime = `${updated.toISOString().slice(0, 19)}+00:00`;
         time.textContent = howLong(updated);
-        this.staleAgeTarget.replaceChildren(time);
-    }
-
-    hideStale() {
-        clearInterval(this.counting);
-        this.staleTarget.hidden = true;
+        this.staleAgeTargets.forEach((age) => age.replaceChildren(time.cloneNode(true)));
     }
 
     fail() {
         this.settled = true;
-        if (this.isStale() && !navigator.onLine) {
-            this.frameTarget.removeAttribute('busy');
-            this.frameTarget.removeAttribute('aria-busy');
-            this.say(this.retryFailedValue);
-            return;
+        if (this.hasStaleTarget && this.element.dataset.updatedAt) {
+            // What loaded before is still mostly right: it stays, with its age.
+            this.showStale(navigator.onLine ? 'failed' : 'offline');
+        } else {
+            const line = this.hasOfflineTarget && !navigator.onLine ? this.offlineTarget : this.errorTarget;
+            this.frameTarget.replaceChildren(line.content.cloneNode(true));
         }
-        if (this.hasStaleTarget) {
-            this.hideStale();
-            delete this.element.dataset.updatedAt;
-        }
-        const line = this.hasOfflineTarget && !navigator.onLine ? this.offlineTarget : this.errorTarget;
-        this.frameTarget.replaceChildren(line.content.cloneNode(true));
         this.frameTarget.removeAttribute('busy');
         this.frameTarget.removeAttribute('aria-busy');
         if (this.retried) {

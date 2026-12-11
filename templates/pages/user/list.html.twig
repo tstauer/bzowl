@@ -11,24 +11,28 @@
             "Online now: without a connection"). -#}
         <section class="online-players live-frame" aria-labelledby="online-players-title"
                  data-controller="live-frame online-marks"
-                 data-action="turbo:frame-load->online-marks#mark"
+                 data-action="turbo:before-frame-render->online-marks#prepare turbo:frame-render->online-marks#restoreFocus"
                  data-online-marks-you-value="{{ 'team.label.you'|trans }}"
                  data-online-marks-your-team-value="{{ 'team.label.your_team'|trans }}"
                  data-online-marks-group-mates-value="{{ 'player.label.group_mates'|trans }}"
                  data-online-marks-group-you-and-mates-value="{{ 'player.label.group_you_and_mates'|trans }}"
                  data-online-marks-group-you-value="{{ 'player.label.group_you'|trans }}"
+                 data-live-frame-refresh-every-value="{{ 5 * 60 * 1000 }}"
                  data-live-frame-focus-value="#online-players-title"
                  data-live-frame-retry-failed-value="{{ 'player.state.online_retry_failed'|trans }}">
             <h2 class="online-players__title" id="online-players-title" tabindex="-1">
                 <span class="online-players__dot" aria-hidden="true"></span>
                 {{ 'player.title.online'|trans }}
             </h2>
-            {#- The connection was lost after the list loaded: the list stays, and
-                this line says how old it is (design/daylight README "Online now:
-                when the connection is lost"). -#}
+            {#- The connection was lost after the list loaded, or a refresh
+                failed: the list stays, and this line says how old it is
+                (design/daylight README "Online now: when the connection is
+                lost", "Online now: it refreshes by itself"). -#}
+            {% set age = '<span data-live-frame-target="staleAge"></span>' %}
             {% set retry = 'home.action.retry'|trans %}
             <p class="failed-line online-players__stale" data-live-frame-target="stale" hidden>
-                <span>{{ 'player.state.online_stale'|trans({age: '<span data-live-frame-target="staleAge"></span>'})|raw }}</span>
+                <span data-live-frame-target="staleText" data-reason="offline">{{ 'player.state.online_stale'|trans({age: age})|raw }}</span>
+                <span data-live-frame-target="staleText" data-reason="failed" hidden>{{ 'player.state.online_stale_failed'|trans({age: age})|raw }}</span>
                 <button class="btn btn--secondary btn--small" type="button" data-action="live-frame#retry"
                         aria-label="{{ retry ~ 'player.action.retry_online_what'|trans }}">{{ retry }}</button>
             </p>

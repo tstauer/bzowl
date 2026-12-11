@@ -1619,8 +1619,22 @@ now" when the connection was lost after the list loaded (`players-stale`).
 | Players | The proposal's look with "Try again" 2.8, the line on top 4.6, the same line at the bottom 2.2, the list gone as when opened offline 2.6; eight picked the line on top, the colour-blind player the amber box (box, triangle and bold catch her eye without colour; the line is too quiet for her). Eight saw the green dot contradict the amber warning. All nine found the line at the bottom out of sight under a long list on phones, and dropping the list a waste of a list that is still mostly right. All nine stumbled over "Sun 27 Sep, 19:52 UTC". |
 | Not taken | The time of day instead of or beside the minutes ("since 19:52 UTC", three asked for both): it stays true without counting, but needs a look at the own clock, and both make three lines on a phone. |
 | Later | The screen reader user: the note in the heading too, as jumping with H to "Owl CTF" skips the line; a reply such as "Still no connection." when "Try again" finds none. The league admin: drop the list after about 30 minutes; fade the list a little on phones. What the line shows while "Try again" loads, and where focus goes. None decided. |
-| For the app | In the app since 2026-12-11: the `offline` event after the list loaded shows the line above the frame (`templates/pages/user/list.html.twig`, `live_frame_controller.js`, target `stale`); a timer counts the age each minute, from the moment the servers answered (`data-updated-minutes`). "Try again" keeps the list and the line until the new list is there; the focus goes to the heading, as in every lazy part, and a retry that finds no connection is said once in the status line. A retry that fails while online shows the words of a failed load in the list's place. Not yet: a refresh by itself; until one is decided, an open page keeps its list and its "Updated …" as they were on loading. Checks: `tests/e2e/lazy_parts.spec.ts`. |
+| For the app | In the app since 2026-12-11: the `offline` event after the list loaded shows the line above the frame (`templates/pages/user/list.html.twig`, `live_frame_controller.js`, target `stale`); a timer counts the age each minute, from the moment the servers answered (`data-updated-minutes`). "Try again" keeps the list and the line until the new list is there; the focus goes to the heading, as in every lazy part, and a retry that finds no connection is said once in the status line. The list refreshes by itself since the same day; a load that fails while online keeps the list too (see "Online now: it refreshes by itself"). Checks: `tests/e2e/lazy_parts.spec.ts`. |
 | Agreed | By the user on 2026-10-30. |
+
+## Online now: it refreshes by itself (2026-12-11)
+
+Agreed with the user on its own, in the app only: the reference's pages do not move.
+
+| Point | Decision |
+|---|---|
+| What | The list loads again 5 minutes after it last loaded, only while the tab is visible; a tab shown again after a longer time loads at once. Between two loads "Updated 2 min ago" counts on. Nothing is announced. |
+| Why 5 minutes | The game servers are asked at most every 5 minutes, and the inbox count has the same beat (the user, 2026-12-11). |
+| What stays | A refresh closes nothing: a group that was open stays open, also when the evening has become busy meanwhile; a closed one stays closed. The focus stays on its card or button, or goes to the heading when the player has gone. |
+| When it fails | The list stays, with the line of a lost connection. If the connection is there, the line gives no reason: "Not updated for 8 min." From then on only "Try again" loads, as in every failed part. |
+| Not configurable | The interval is one value in the code (`templates/pages/user/list.html.twig`), no setting. Four independent experts were asked (Symfony maintainer, league admin, frontend and accessibility, five players in roles): nobody needed a setting for the site or for admins. It also depends on two other values, the servers' check interval (`ServerListService`) and the silence after two missed checks (`OnlineNowService::SILENT_AFTER_MINUTES`). |
+| Open | A way to pause it at the list: WCAG 2.2.2 (level A) asks for one when content updates by itself. |
+| Checks | `tests/e2e/lazy_parts.spec.ts` |
 
 ## Online now: a game server that does not answer (2026-10-30)
 

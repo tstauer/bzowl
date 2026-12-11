@@ -123,9 +123,9 @@
             {{ _self.group_people('online-website-only', cards, onlineNow.closed) }}
         </section>
     {% endif %}
-    {#- The minutes: what live_frame_controller.js counts on from without a connection. -#}
+    {#- The minutes: what live_frame_controller.js counts on from. -#}
     <p class="online-players__note" data-updated-minutes="{{ onlineNow.updatedMinutesAgo }}">
-        {{- 'player.label.updated_ago'|trans({minutes: onlineNow.updatedMinutesAgo}) }} ·
+        <span data-live-frame-updated="{{ 'player.label.updated_minutes_ago'|trans({minutes: '{minutes}'}) }}">{{ 'player.label.updated_ago'|trans({minutes: onlineNow.updatedMinutesAgo}) }}</span> ·
         <a href="{{ path('app_server_list') }}">{{ 'server.title.tracker'|trans }}</a>
     </p>
 {% endif %}

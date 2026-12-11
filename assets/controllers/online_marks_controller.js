@@ -13,6 +13,11 @@ import { Controller } from '@hotwired/stimulus';
  * search in the page that finds a name opens it by itself
  * (hidden="until-found") and the button follows, and the heading says how
  * many of the viewer's team are in it ("you and 1 of your team").
+ *
+ * The list refreshes by itself (live_frame_controller.js). The new list is
+ * prepared before it is put in, so nothing flickers: marked, and with the
+ * groups open that were open, whatever the number of people now. The focus
+ * stays on its card or button, or goes to the heading when that is gone.
  */
 export default class extends Controller {
     static values = { you: String, yourTeam: String, groupMates: String, groupYouAndMates: String, groupYou: String };
@@ -41,7 +46,42 @@ export default class extends Controller {
         }
     }
 
-    mark() {
+    /** turbo:before-frame-render: the new list, not yet on the page. */
+    prepare(event) {
+        const old = event.target;
+        const list = event.detail.newFrame;
+        list.querySelectorAll('.online-group__toggle').forEach((button) => {
+            const heading = button.closest('.online-group__title');
+            const before = heading && old.querySelector(`#${CSS.escape(heading.id)}`);
+            if (!before || before.querySelector('[aria-expanded="false"]')) {
+                return;
+            }
+            button.setAttribute('aria-expanded', 'true');
+            this.people(list, button)?.removeAttribute('hidden');
+        });
+        this.mark(list);
+
+        const focused = old.contains(document.activeElement) ? document.activeElement : null;
+        this.focus = focused && (focused.hasAttribute('aria-controls')
+            ? `[aria-controls="${CSS.escape(focused.getAttribute('aria-controls'))}"]`
+            : `a[href="${CSS.escape(focused.getAttribute('href') ?? '')}"]`);
+    }
+
+    /** turbo:frame-render: the new list stands on the page. */
+    restoreFocus(event) {
+        if (!this.focus) {
+            return;
+        }
+        const target = event.target.querySelector(this.focus) ?? this.element.querySelector('h2');
+        this.focus = null;
+        target?.focus({ preventScroll: true });
+    }
+
+    people(root, button) {
+        return root.querySelector(`#${CSS.escape(button.getAttribute('aria-controls'))}`);
+    }
+
+    mark(list) {
         const account = document.querySelector('[data-viewer-id]');
         const viewerId = account?.dataset.viewerId;
         const teamId = account?.dataset.viewerTeamId;
@@ -49,7 +89,7 @@ export default class extends Controller {
             return;
         }
 
-        this.element.querySelectorAll('.online-player[data-user-id]').forEach((card) => {
+        list.querySelectorAll('.online-player[data-user-id]').forEach((card) => {
             const team = card.querySelector('.online-player__team');
             if (!team || card.classList.contains('is-you') || team.querySelector('.your-team-label')) {
                 return;
@@ -62,8 +102,8 @@ export default class extends Controller {
             }
         });
 
-        this.element.querySelectorAll('.online-group__toggle').forEach((button) => {
-            const people = document.getElementById(button.getAttribute('aria-controls'));
+        list.querySelectorAll('.online-group__toggle').forEach((button) => {
+            const people = this.people(list, button);
             const text = button.querySelector('.online-group__text');
             if (!people || !text || text.querySelector('.online-group__yours')) {
                 return;
