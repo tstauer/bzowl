@@ -23,6 +23,11 @@ use Twig\TwigFunction;
  */
 final class RankExtension extends AbstractExtension
 {
+    /** One image per 100 points: below 800 shares 700, 1900 and above share 1900. */
+    private const int LOWEST = 700;
+    private const int HIGHEST = 1900;
+    private const int STEP = 100;
+
     /** @var array<int, string> */
     private array $svgs = [];
 
@@ -36,6 +41,8 @@ final class RankExtension extends AbstractExtension
     {
         return [
             new TwigFunction('rank_svg', [$this, 'rankSvg'], ['is_safe' => ['html']]),
+            new TwigFunction('rank_steps', [$this, 'rankSteps']),
+            new TwigFunction('rank_step', [$this, 'rankStep']),
         ];
     }
 
@@ -45,11 +52,23 @@ final class RankExtension extends AbstractExtension
      */
     public function rankSvg(mixed $step): string
     {
-        if (!\is_int($step) || !\in_array($step, range(700, 1900, 100), true)) {
+        if (!\is_int($step) || $step < self::LOWEST || $step > self::HIGHEST || $step % self::STEP !== 0) {
             throw new InvalidArgumentException(sprintf('No rank image for step %s.', var_export($step, true)));
         }
 
         return $this->svgs[$step] ??= $this->read($step);
+    }
+
+    /** @return list<int> every step that has an image, lowest first */
+    public function rankSteps(): array
+    {
+        return range(self::LOWEST, self::HIGHEST, self::STEP);
+    }
+
+    /** The step whose image a rating shows: 1200 to 1299 shows 1200. */
+    public function rankStep(int $score): int
+    {
+        return max(self::LOWEST, min(self::HIGHEST, intdiv($score, self::STEP) * self::STEP));
     }
 
     private function read(int $step): string

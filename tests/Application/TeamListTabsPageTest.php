@@ -149,6 +149,31 @@ final class TeamListTabsPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('p.tab-lede .wide-only'), 'no Activity column to explain');
     }
 
+    /** Folded on both tabs (README "Teams: the rank legend folded"); the empty Inactive tab has no images to explain. */
+    public function testBothTabsFoldTheRankLegendUnderTheTable(): void
+    {
+        $this->team('Paused', founded: '-10 years', lastMatch: '-60 days');
+
+        foreach (['/teams', '/teams/inactive'] as $path) {
+            $crawler = $this->client->request('GET', $path);
+            $legend = $crawler->filter('main table + details.legend, main .table-wrapper + details.legend');
+            self::assertCount(1, $legend, $path);
+            self::assertNull($legend->attr('open'), 'folded');
+            self::assertSame('What do the rank images mean?', $this->squash($legend->filter('summary')->text()));
+            $items = $legend->filter('ul li');
+            self::assertCount(13, $items);
+            self::assertSame(['Rating 1900+', 'Rating 1800–1899'], [$this->squash($items->eq(0)->text()), $this->squash($items->eq(1)->text())]);
+            self::assertSame('Rating below 800', $this->squash($items->eq(12)->text()));
+            self::assertSame('1900', $items->eq(0)->filter('.rank')->attr('data-rank'));
+            self::assertSame('700', $items->eq(12)->filter('.rank')->attr('data-rank'));
+        }
+
+        $this->entityManager->createQuery('UPDATE App\Entity\TeamEntity t SET t.created = :now')
+            ->setParameter('now', new DateTimeImmutable('now', new DateTimeZone('UTC')))
+            ->execute();
+        self::assertCount(0, $this->client->request('GET', '/teams/inactive')->filter('details.legend'));
+    }
+
     /** Its page says "not ranked" instead of a place nobody else counts it in. */
     public function testAnInactiveTeamsPageSaysNotRanked(): void
     {

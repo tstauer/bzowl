@@ -648,6 +648,7 @@ than half the list on a phone; as the
 | What | "What do the rank images mean?" is folded on both tabs and opens with a tap or click. |
 | Why everywhere | Folding only on phones would need a script; one click costs nothing on a wide screen. |
 | Side effect | The link "Deactivated teams (1)" now sits right under the folded box, close to the list, which four of five players asked for. |
+| For the app | Until 2026-12-11 the app had no rank legend. Since then both tabs show "What do the rank images mean?" folded under the table (`components/rank_legend.html.twig`, a `details` on a `.card`), with the 13 steps from "Rating 1900+" to "Rating below 800"; the empty Inactive tab has none, as agreed. The steps come from one place, `RankExtension` (`rank_steps()` for the legend, `rank_step()` for a rating), and one partial writes a rank image (`components/rank.html.twig`). Not taken from the cleanup review: one shared disclosure class with the quoted message (`.quoted`), which differs in radius and height; that is its own point. Checks: `TeamListTabsPageTest`, `RankExtensionTest`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 

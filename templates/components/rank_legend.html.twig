@@ -1,0 +1,17 @@
+{#- What the rank images beside a rating mean (components/rating.html.twig),
+    folded: one tap or click opens it, on every screen (design/daylight README
+    "Teams: the rank legend folded"). -#}
+<details class="card legend">
+    <summary class="legend__summary">{{ 'common.legend.rank_title'|trans }}</summary>
+    <ul class="legend__list">
+        {% set steps = rank_steps()|reverse %}
+        {% for step in steps %}
+            {#- A step reaches up to the next one; the top has none, the bottom starts at nothing. -#}
+            {% set next = loop.first ? null : steps[loop.index0 - 1] %}
+            <li>
+                {{ include('components/rank.html.twig', {step: step}, with_context = false) }}
+                <span>{{ (loop.first ? 'common.legend.rank_top' : (loop.last ? 'common.legend.rank_bottom' : 'common.legend.rank_step'))|trans({from: step, to: next - 1, next: next}) }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+</details>

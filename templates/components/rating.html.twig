@@ -3,9 +3,8 @@
     The number carries the value; the rank image only helps scanning, so it is
     hidden from screen readers.
 
-    The rank images (assets/images/ranks/{step}.svg) come in steps of 100
-    points: 1200 to 1299 shows 1200.svg. Ratings below 800 share 700.svg,
-    and 1900 and above share 1900.svg. rank_svg() writes the file's SVG into
+    The rank images (assets/images/ranks/{step}.svg) come in steps; rank_step()
+    (RankExtension) picks a rating's step. rank_svg() writes the file's SVG into
     the page without its title, so nothing is loaded that could fail; each
     theme colours its path through --color-rank (components/_rank.scss).
 
@@ -14,7 +13,6 @@
               rating every team starts with, and shows its image like any other
 #}
 <span class="rating">
-    {%- set step = max(700, min(1900, score // 100 * 100)) %}
-    <span class="rank" data-rank="{{ step }}" aria-hidden="true">{{ rank_svg(step) }}</span>
+    {{- include('components/rank.html.twig', {step: rank_step(score)}, with_context = false) }}
     <span class="rating__num">{{ score }}</span>
 </span>

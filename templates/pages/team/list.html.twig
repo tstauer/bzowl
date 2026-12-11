@@ -88,6 +88,7 @@
                     </tbody>
                 </table>
             </div>
+            {{ include('components/rank_legend.html.twig', with_context = false) }}
         {% endif %}
     {% elseif teams.inactive is empty %}
         <p class="tab-lede">{{ 'team.message.inactive_none'|trans({days: activityDays}) }}</p>
@@ -128,6 +129,7 @@
                 </tbody>
             </table>
         </div>
+        {{ include('components/rank_legend.html.twig', with_context = false) }}
     {% endif %}
 
     {% if tab == 'inactive' and deactivatedCount > 0 %}

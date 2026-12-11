@@ -62,6 +62,18 @@ final class RankExtensionTest extends TestCase
         (new RankExtension(self::DIRECTORY))->rankSvg($step);
     }
 
+    /** The scale lives in one place: the legend lists it, a rating picks its step from it. */
+    public function testTheStepsAndTheStepOfARating(): void
+    {
+        $extension = new RankExtension(self::DIRECTORY);
+
+        self::assertSame(range(700, 1900, 100), $extension->rankSteps());
+        self::assertSame(
+            [700, 700, 800, 1200, 1200, 1900, 1900],
+            array_map($extension->rankStep(...), [0, 799, 800, 1200, 1299, 1900, 2400]),
+        );
+    }
+
     public function testAMissingFileFailsLoudly(): void
     {
         $this->expectException(RuntimeException::class);

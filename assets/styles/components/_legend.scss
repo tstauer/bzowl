@@ -1,0 +1,34 @@
+// A folded explanation under a table (components/rank_legend.html.twig), on
+// a .card surface: closed it is one line, so the list stays close to what follows.
+.legend {
+    max-width: 40rem;
+    margin-block-start: var(--space-4);
+    padding: 0 var(--space-4);
+
+    &[open] {
+        padding-block-end: var(--space-2);
+    }
+}
+
+.legend__summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--folder-link-hover-color, var(--color-primary));
+}
+
+.legend__list {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: var(--space-3) 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+}
