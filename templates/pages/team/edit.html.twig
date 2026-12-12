@@ -63,7 +63,7 @@
         </fieldset>
         <fieldset class="form-section">
             <legend class="form-section__legend">{{ 'team.section.picture'|trans }}</legend>
-            {{ form_row(form.avatar, {optional: true}) }}
+            {{ form_row(form.avatar) }}
             {{ form_row(form.removeAvatar) }}
         </fieldset>
         {#- The preview follows the typing; without JavaScript it stays hidden
@@ -71,7 +71,7 @@
         <fieldset class="form-section" data-controller="description-preview"
                   data-description-preview-url-value="{{ path('app_team_description_preview', {id: team.id}) }}">
             <legend class="form-section__legend">{{ 'team.section.description'|trans }}</legend>
-            {{ form_row(form.rawDescription, {optional: true, attr: form.rawDescription.vars.attr|merge({'data-description-preview-target': 'input', 'data-action': 'description-preview#schedule'})}) }}
+            {{ form_row(form.rawDescription, {attr: form.rawDescription.vars.attr|merge({'data-description-preview-target': 'input', 'data-action': 'description-preview#schedule'})}) }}
             {#- No live region: read aloud at every pause, it would cut into the typing. -#}
             <section class="preview" aria-labelledby="preview-title" data-description-preview-target="box" hidden>
                 <h2 class="preview__title" id="preview-title">{{ 'team.title.preview'|trans }}</h2>

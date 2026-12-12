@@ -102,7 +102,7 @@ final class TeamFormPageTest extends WebTestCase
         // stay delete-specific here.
         self::assertResponseIsSuccessful();
         self::assertSame('Delete team from the list', trim($crawler->filter('h1')->text()));
-        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertCount(1, $cancelLink);
         self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
     }

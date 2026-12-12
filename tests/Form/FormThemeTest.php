@@ -56,6 +56,22 @@ final class FormThemeTest extends KernelTestCase
         self::assertSame('demo_nick_error1 demo_nick_error2 nick_rules', $page->filter('#demo_nick')->attr('aria-describedby'));
     }
 
+    /** Required is the default and stays unmarked (Daylight "Optional in words"). */
+    public function testOnlyAnOptionalFieldSaysSo(): void
+    {
+        $form = self::getContainer()->get('form.factory')->createNamedBuilder('demo', FormType::class, null, ['csrf_protection' => false])
+            ->add('nick', TextType::class)
+            ->add('color', TextType::class, ['required' => false])
+            ->add('note', TextType::class, ['required' => false, 'label' => false])
+            ->add('remove', CheckboxType::class, ['required' => false])
+            ->getForm();
+
+        $page = $this->render($form);
+        self::assertSame(['Nick', 'Color optional', 'Remove'], $page->filter('label')->each(
+            static fn(Crawler $label): string => (string) preg_replace('/\s+/', ' ', trim($label->text())),
+        ), 'an unticked box is an answer, not a field left out');
+    }
+
     public function testANestedFormWithoutALabelIsNoGroup(): void
     {
         $page = $this->render($this->submittedForm());

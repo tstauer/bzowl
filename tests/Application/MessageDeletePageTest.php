@@ -82,7 +82,7 @@ final class MessageDeletePageTest extends WebTestCase
         self::assertSame('Delete Message', trim($crawler->filter('.form-actions button.btn--danger .btn__label')->text()));
         self::assertSame(
             sprintf('/messages/%d/show', $message->id),
-            $crawler->filter('.form-actions a.btn--secondary')->attr('href'),
+            $crawler->filter('.form-actions a.btn--quiet')->attr('href'),
         );
     }
 

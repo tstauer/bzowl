@@ -62,7 +62,7 @@ final class MessageCreatePageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/messages/create');
 
         self::assertResponseIsSuccessful();
-        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertCount(1, $cancelLink);
         self::assertSame('/messages', $cancelLink->attr('href'));
     }
@@ -85,7 +85,7 @@ final class MessageCreatePageTest extends WebTestCase
         // page the cancel link targets sits behind the same MESSAGE_VIEW grant
         // that admitted us here, so following the link can never hit a 403.
         self::assertResponseIsSuccessful();
-        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertCount(1, $cancelLink);
         self::assertSame(sprintf('/messages/%d/show', $message->id), $cancelLink->attr('href'));
     }

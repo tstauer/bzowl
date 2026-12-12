@@ -178,7 +178,8 @@ This means even admins must be recipients to view or delete a specific message.
 
 ## Planned: e-mail for private messages
 
-Not built. Players have no e-mail address and no setting for it on the website; the only e-mail
+Not built, and it comes only after the app matches the Daylight reference (the user,
+2026-12-12). Players have no e-mail address and no setting for it on the website; the only e-mail
 code is a placeholder (`src/Subscriber/TeamInvitationNotificationSubscriber.php`). Whoever builds
 it has to keep these rules, decided on 2026-10-11 (the second one changed on 2026-12-12):
 

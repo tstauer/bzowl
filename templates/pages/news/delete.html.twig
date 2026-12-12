@@ -28,7 +28,7 @@
                 {{ form_widget(form) }}
                 <div class="form-actions">
                     {{ include('components/submit_button.html.twig', {label: 'news.action.delete'|trans, busy: 'common.busy.deleting'|trans, variant: 'danger'}, with_context = false) }}
-                    <a href="{{ path('app_news_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                    <a href="{{ path('app_news_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>

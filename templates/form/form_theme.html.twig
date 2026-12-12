@@ -56,11 +56,11 @@
     {%- endif -%}
 {%- endblock form_label -%}
 
-{#- "optional" in words after the label, for a field that asks for it:
-    form_row(form.x, {optional: true}) (Daylight: "optional in words"). -#}
+{#- "optional" in words after the label of a field that may stay empty
+    (Daylight: "Optional in words"). Not on a tick box: unticked is an answer. -#}
 {%- block form_label_content -%}
     {{- parent() -}}
-    {%- if optional|default(false) %} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span>{% endif -%}
+    {%- if not required and not compound and 'checkbox' not in block_prefixes and 'radio' not in block_prefixes %} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span>{% endif -%}
 {%- endblock form_label_content -%}
 
 {%- block form_widget_simple -%}
@@ -140,7 +140,7 @@
                     <p><a href="#{{ entry.target }}">
                         {%- if entry.field.vars.label is not same as(false) -%}
                             {#- The field's own label rule (label_format, translation, "optional" left out). -#}
-                            {%- with entry.field.vars only -%}{{- block('form_label_content') -}}{%- endwith -%}
+                            {%- with entry.field.vars|merge({required: true}) only -%}{{- block('form_label_content') -}}{%- endwith -%}
                             {{- (entry.row is not null ? ' ' ~ entry.row) ~ ': ' -}}
                         {%- endif -%}
                         {{- entry.message -}}

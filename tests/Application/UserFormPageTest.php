@@ -64,7 +64,7 @@ final class UserFormPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/users/%d/delete', $referee->id));
 
         self::assertResponseIsSuccessful();
-        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertCount(1, $cancelLink);
         self::assertSame(sprintf('/users/%d/show', $referee->id), $cancelLink->attr('href'));
     }

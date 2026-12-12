@@ -152,7 +152,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->removePath($team, $member));
         self::assertResponseIsSuccessful();
-        $cancelLink = $crawler->filter('.form-actions a.btn--secondary');
+        $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertSame(sprintf('/teams/%d/show', $team->id), $cancelLink->attr('href'));
 
         $this->client->submit($crawler->selectButton('Remove from team')->form());

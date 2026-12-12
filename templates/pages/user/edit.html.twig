@@ -28,13 +28,13 @@
                 <p class="section-lede">{{ 'profile.message.admin_only'|trans }}</p>
                 {% if form.username is defined %}{{ form_row(form.username) }}{% endif %}
                 {% if form.status is defined %}{{ form_row(form.status) }}{% endif %}
-                {% if form.adminComments is defined %}{{ form_row(form.adminComments, {optional: true}) }}{% endif %}
+                {% if form.adminComments is defined %}{{ form_row(form.adminComments) }}{% endif %}
             </fieldset>
         {% endif %}
         <fieldset class="form-section">
             <legend class="form-section__legend">{{ 'profile.section.where'|trans }}</legend>
-            {{ form_row(form.country, {optional: true}) }}
-            {{ form_row(form.timezone, {optional: true}) }}
+            {{ form_row(form.country) }}
+            {{ form_row(form.timezone) }}
         </fieldset>
         <fieldset class="form-section">
             <legend class="form-section__legend">{{ 'profile.section.picture'|trans }}</legend>
@@ -42,12 +42,12 @@
                 {{ include('components/avatar.html.twig', {user: user, size: 64}, with_context = false) }}
                 <p class="form-help">{{ 'profile.help.current_picture'|trans }}</p>
             </div>
-            {{ form_row(form.avatar, {optional: true}) }}
+            {{ form_row(form.avatar) }}
             {{ form_row(form.removeAvatar) }}
         </fieldset>
         <fieldset class="form-section">
             <legend class="form-section__legend">{{ 'profile.section.about'|trans }}</legend>
-            {{ form_row(form.description, {optional: true}) }}
+            {{ form_row(form.description) }}
         </fieldset>
         {{ form_rest(form) }}
         <div class="form-actions">

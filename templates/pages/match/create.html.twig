@@ -37,7 +37,7 @@
 
                 <div class="form-actions">
                     {{ include('components/submit_button.html.twig', {label: 'match.action.create'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
-                    <a href="{{ path('app_match_list') }}" class="btn btn--secondary">{{ 'common.action.cancel'|trans }}</a>
+                    <a href="{{ path('app_match_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
                 </div>
             {{ form_end(form) }}
         </div>
