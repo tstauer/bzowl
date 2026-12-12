@@ -42,3 +42,17 @@
     // The link sits on the page background, not on a card.
     color: var(--link-on-background-color, var(--link-color));
 }
+
+// The head of a list page: what it belongs to, above the title, and what it
+// is for, under it.
+.page-kicker {
+    margin: 0;
+    font-weight: var(--font-bold);
+    color: var(--link-on-background-color, var(--link-color));
+}
+
+.page-lede {
+    max-width: 60ch;
+    margin: var(--space-2) 0 var(--space-5);
+    color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
+}

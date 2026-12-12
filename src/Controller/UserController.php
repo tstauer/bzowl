@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Service\ActivityScore;
 use App\Service\TeamFormService;
 use App\Enum\TeamMatchSortEnum;
 use App\Enum\PermissionEnum;
@@ -65,6 +66,8 @@ final class UserController extends AbstractController
             // "Online now" heads the list, so only its first page shows it; its
             // list loads after the page (online()).
             'showOnline' => $page === 1,
+            'activityDays' => ActivityScore::recentDays(),
+            'activityMinutes' => ActivityScore::BASELINE_MINUTES,
         ]);
     }
 

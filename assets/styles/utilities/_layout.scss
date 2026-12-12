@@ -144,12 +144,6 @@ main {
 // Muted/secondary text (theme-aware via the semantic color system)
 .text-muted { color: var(--color-on-surface-variant, #475569); }
 
-// A line that says how to use what follows, e.g. above a table.
-.section-intro {
-    margin: 0 0 var(--space-3);
-    color: var(--color-on-surface-variant, #475569);
-}
-
 // Keeps a short phrase such as "expires 4 Oct" on one line.
 .nobr { white-space: nowrap; }
 

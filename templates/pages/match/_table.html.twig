@@ -56,7 +56,7 @@
                         {% else %}
                             <a href="{{ path('app_match_show', {id: match.id}) }}">{{ time_tag(match.timestamp, 'datetime') }}</a>
                         {% endif %}
-                        {% if not match.rated %}<span class="badge badge--info">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
+                        {% if not match.rated %}<span class="badge badge--info badge--{{ match.type.value }}">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
                         {% if match.isDraw %}<span class="badge badge--info">{{ 'match.label.draw'|trans }}</span>{% endif %}
                         {# Official matches with more than two teams are not rated yet (MatchRatingService). #}
                         {% if match.rated and match.matchResults|length > 2 %}<span class="badge badge--info">{{ 'match.label.not_rated'|trans }}</span>{% endif %}

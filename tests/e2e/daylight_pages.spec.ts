@@ -161,3 +161,44 @@ test('the roster shows the flag on phones too', async ({ page }) => {
   await expect(line.locator('.country-flag')).toBeVisible();
   expect((await line.boundingBox())!.height, 'flag, country and visit share a line').toBeLessThan(32);
 });
+
+test('the welcome stays smaller than a page\'s title, the data is the page', async ({ page }) => {
+  for (const [width, size] of [[320, 25.6], [1280, 36]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    expect(await css(page.locator('.home-intro__title'), 'font-size'), `at ${width}`).toBeCloseTo(size, 0);
+  }
+});
+
+test('tags are filled: sky, a fun match amber', async ({ page }) => {
+  await page.goto('/matches');
+  await expect(page.locator('.badge', { hasText: /^Draw$/ }).first()).toHaveCSS('background-color', 'rgb(230, 234, 255)');
+  await expect(page.locator('.badge', { hasText: /^Fun match$/ }).first()).toHaveCSS('background-color', 'rgb(255, 241, 214)');
+});
+
+test('buttons are bold with an edge of 2 px and 44 px high, page links blue', async ({ page }) => {
+  await page.goto('/');
+  const button = page.locator('.home-intro .btn--secondary');
+  await expect(button).toHaveCSS('font-weight', '700');
+  await expect(button).toHaveCSS('border-top-width', '2px');
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.goto('/matches');
+  const next = page.locator('.pagination__link[rel="next"]').first();
+  await expect(next).toHaveCSS('color', 'rgb(45, 62, 201)');
+  await expect(next).toHaveCSS('font-weight', '700');
+});
+
+test('the last matches under "Your team" are part of its card, without a frame', async ({ page }) => {
+  await loginAs(page, 'captain1');
+  await page.goto('/');
+  const table = page.locator('.your-team .table-wrapper');
+  await page.locator('.home-your-team').scrollIntoViewIfNeeded();
+  await expect(table).toHaveCSS('border-top-width', '0px');
+});
+
+test('the sentence in the head of the player list keeps its distance', async ({ page }) => {
+  await page.goto('/users');
+  const lede = (await page.locator('.page-lede').boundingBox())!;
+  const online = (await page.locator('.online-players').boundingBox())!;
+  expect(online.y - (lede.y + lede.height)).toBeGreaterThanOrEqual(16);
+});

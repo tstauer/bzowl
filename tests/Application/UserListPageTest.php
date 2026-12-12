@@ -252,4 +252,21 @@ final class UserListPageTest extends WebTestCase
         // The same for every viewer: nothing in it says who asks.
         self::assertStringNotContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'));
     }
+
+    /** design/daylight page "players": what the list is for stands above it, its heading on the page. */
+    public function testTheHeadSaysWhatTheListIsFor(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/users');
+
+        self::assertSame('Community', trim($crawler->filter('.page-header .page-kicker')->text()));
+        $lede = $crawler->filter('.page-header .page-lede');
+        self::assertMatchesRegularExpression('/^\d+ registered players\. See who is around and send them a message to arrange a match\. Activity counts /', trim($lede->text()));
+        self::assertCount(1, $lede->filter('.wide-only'), 'phones have no Activity column');
+        $section = $crawler->filter('section.page-section[aria-labelledby="all-players-title"]');
+        self::assertSame('All players', trim($section->filter('.section-head > h2')->text()));
+        self::assertSame('Callsign', trim($section->filter('thead th')->first()->text()));
+        self::assertStringContainsString('visually-hidden', (string) $section->filter('caption')->attr('class'));
+        self::assertSame('League table', trim($client->request('GET', '/teams')->filter('.page-header .page-kicker')->text()));
+    }
 }

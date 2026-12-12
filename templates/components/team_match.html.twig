@@ -43,7 +43,7 @@
     {%- else -%}
         {{ ('home.your_team.' ~ row.outcome)|trans({score: score, opponent: self.names(row.opponents)}|merge(bold))|raw }}
     {%- endif -%}
-    {%- if row.fun %} <span class="badge badge--info">{{ 'match.type.fun'|trans }}</span>{% endif -%}
+    {%- if row.fun %} <span class="badge badge--info badge--fun">{{ 'match.type.fun'|trans }}</span>{% endif -%}
 {%- endmacro %}
 
 {# The rating change of a row as a coloured cell, or "Not rated"; on the

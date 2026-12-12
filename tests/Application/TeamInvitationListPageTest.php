@@ -52,7 +52,10 @@ final class TeamInvitationListPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/teams/invitations');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2.card__title', 'Received Invitations');
+        self::assertSame('Teams / Invitations', implode(' / ', $crawler->filter('nav.breadcrumb li')->each(static fn($item): string => trim($item->text()))));
+        self::assertSelectorTextSame('h1', 'Team invitations');
+        self::assertSelectorTextSame('section.page-section > .section-head > h2', 'Received invitations');
+        self::assertCount(0, $crawler->filter('.card .table-wrapper'), 'no frame within a frame');
         self::assertSame([$team->name], $crawler->filter('table tbody tr th[scope="row"] > a')->each(
             static fn($link): string => trim($link->text()),
         ));
@@ -68,9 +71,9 @@ final class TeamInvitationListPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/teams/invitations');
 
         self::assertCount(0, $crawler->filter('main form, main button'));
-        self::assertSelectorTextSame('main .section-intro', 'To accept or decline, open the team.');
+        self::assertSelectorTextSame('main .section-lede', 'To accept or decline, open the team.');
         self::assertSame(
-            ['Team', 'Invited By', 'Sent', 'Expires'],
+            ['Team', 'Invited by', 'Sent', 'Expires'],
             $crawler->filter('table thead th')->each(static fn($th): string => $th->text()),
         );
     }

@@ -208,6 +208,9 @@
 // The last matches: a plain table inside the card.
 .your-team__matches {
     margin-block: var(--space-3) 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .ledger {

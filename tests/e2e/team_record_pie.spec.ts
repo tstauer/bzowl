@@ -113,7 +113,8 @@ test.describe('with reduced motion', () => {
 });
 
 test.describe('without JavaScript', () => {
-    test.use({ javaScriptEnabled: false });
+    // Tall: the development toolbar stays over the foot of the window here.
+    test.use({ javaScriptEnabled: false, viewport: { width: 1280, height: 1100 } });
 
     test('CSS hides no slice', async ({ page }) => {
         // The team list links work without JavaScript too.

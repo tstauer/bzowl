@@ -375,17 +375,63 @@
         }
     }
 
-    // A role, not "you" or "new", so sky instead of tangerine.
+    // Tags are filled, sky for a fact or a role (tangerine is "you" and
+    // "new"), amber for a fun match.
+    .badge--info,
+    .badge--info:hover,
     .badge.badge--captain,
     .badge.badge--captain:hover {
+        padding: 0.3rem 0.55rem;
         color: #1f2c99;
         background-color: #e6eaff;
+        border: 0;
+        border-radius: 8px;
+        font-weight: var(--font-bold);
+    }
+
+    .badge.badge--fun,
+    .badge.badge--fun:hover {
+        color: #6b4600;
+        background-color: #fff1d6;
+    }
+
+    .btn {
+        min-height: 44px;
+        border-width: 2px;
+        font-weight: var(--font-bold);
+    }
+
+    .pagination__link {
+        color: var(--link-color);
+        font-weight: var(--font-bold);
+        text-decoration: none;
+
+        &[aria-current="page"] {
+            color: #ffffff;
+        }
+
+        &.is-disabled {
+            color: #4e5470;
+        }
+
+        @include bp.hover-capable {
+            &:not(.is-disabled, [aria-current]):hover {
+                background-color: #e6eaff;
+            }
+        }
+    }
+
+    .pagination__status,
+    .home-results__help,
+    .match-list-intro {
+        color: #4e5470;
     }
 
     .team-matches__caption span {
         color: #4e5470;
     }
 
+    .ledger .ledger__match,
     .team-matches__table .team-matches__match {
         color: var(--color-on-surface);
     }
@@ -505,7 +551,7 @@
     // ---- Home: a short welcome (no decorative hero: the data is the page),
     // then the news entries as white cards with the Daylight hairline. ------
 
-    .home-intro__title {
+    .home-intro .home-intro__title {
         font-size: clamp(1.6rem, 5vw, 2.25rem);
         font-weight: 800;
         line-height: 1.15;

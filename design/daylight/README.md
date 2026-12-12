@@ -578,7 +578,7 @@ ranking for an "Inactive" tab, and deactivated teams stand there too, as the
 | Why | A rank without matches says nothing: two teams that never played stood at 6th. The user's review of the first round asked for active teams by default and inactive ones on request. Ranking lists elsewhere do the same, for example chess rating lists, which leave out players without a rated game for a year. Nothing is lost: a match makes a team active again. 45 days is the window the website already uses for activity. |
 | Deactivated teams | In the Inactive tab with a tag and the date, not behind a separate "Show deactivated teams" link, which is gone. Revised the same day: see "Deactivated teams in their own list". |
 | Not taken over yet | The proposal's Active tab also has a "Last match" column, a "Your team" marker, and a "Not ranked yet" group for new teams; each is its own point ("Last match" since the same day). "Not ranked yet" is put off for later by the user the same day (four of five players asked for it); until then a new team stays in the ranking at the start rating, as on the website. Decided on 2026-12-11: it stays so for good, a team is ranked from its founding; there is no "Not ranked yet" group (the user). |
-| For the app | Until 2026-12-10 the website listed every team that is not deactivated in one table. Since then the team list has the folder tabs "Active n" and "Inactive n" (`/teams`, `/teams/inactive`, `.folder-tabs`), split by `ActivityScore::isCurrent` (a match of any type or the founding in the last 45 days). Active ranks with "#" (equal ratings share a place), Inactive lists the others most recent match first, never played last, with Last rating, Last match ("none · founded …"), and Members; both are ranking tables that stay tables on phones, the facts under the name. The team page and "Your team" on the home page rank among active teams only and say "not ranked" otherwise. The age of the last match ("2 h ago") and the Active tab's "Last match" column since 2026-12-11. Not yet: the kicker "League table"; deactivated teams have their own list since 2026-12-11. Not taken from the cleanup review: Messages' Inbox/Sent still use their own `.folder-link`, not the folder tabs (its own point); the list and the team page each filter the active teams themselves (one shared standings class would be the next step). Checks: `TeamListTabsPageTest`, `ActivityScoreTest`, `TeamServiceTest`, `tests/e2e/min_width.spec.ts`. |
+| For the app | Until 2026-12-10 the website listed every team that is not deactivated in one table. Since then the team list has the folder tabs "Active n" and "Inactive n" (`/teams`, `/teams/inactive`, `.folder-tabs`), split by `ActivityScore::isCurrent` (a match of any type or the founding in the last 45 days). Active ranks with "#" (equal ratings share a place), Inactive lists the others most recent match first, never played last, with Last rating, Last match ("none · founded …"), and Members; both are ranking tables that stay tables on phones, the facts under the name. The team page and "Your team" on the home page rank among active teams only and say "not ranked" otherwise. The age of the last match ("2 h ago") and the Active tab's "Last match" column since 2026-12-11. The kicker "League table" since 2026-12-12; deactivated teams have their own list since 2026-12-11. Not taken from the cleanup review: Messages' Inbox/Sent still use their own `.folder-link`, not the folder tabs (its own point); the list and the team page each filter the active teams themselves (one shared standings class would be the next step). Checks: `TeamListTabsPageTest`, `ActivityScoreTest`, `TeamServiceTest`, `tests/e2e/min_width.spec.ts`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -2420,7 +2420,7 @@ Only the Daylight theme, unless it says otherwise.
 | Tables | Cells have 8 px at their sides, 12 or 16 px at the table's edges, and a 15 px header; before, 12 or 16 px throughout. |
 | Match page (every theme) | Above the headline: the tag "Official" or "Fun match", then "4 teams" from three on, the time and the length, parted by space, so no line starts with a dot; before, one sentence with dots. Players' names are bold, their ratings a little smaller. |
 | Players (every theme) | The page has its heading "Players"; before, it had none. |
-| Open | The match's server ("Owl CTF") is not recorded. On phones a team's name breaks inside words in the team list for who can join teams ("Cumme-rata"). |
+| Open | The match's server ("Owl CTF") is not recorded. |
 | Checks | `daylight_pages.spec.ts`, `MatchShowPageTest`, `match_show.spec.ts`. |
 
 ## The content column is 1216 px (2026-12-12)
@@ -2467,3 +2467,15 @@ Only the Daylight theme, unless it says otherwise.
 | Only in the app | Who has no team sees "Join" in the team list. On phones it stands under the team's line, so the names keep their words whole (before, "Cummer-ata," at 320 px). |
 | Found on the way | The contrast test never opened these two pages. The line under a team's name was too faint in 42 and Sky Blue, the sort headings in Cream, Fabulous and Simple Orange; both fixed. The sorted heading now has only its arrow, the other one the line of a link, as here. |
 | Checks | `SectionSurfacesPageTest`, `UserShowPageTest`, `theme_contrast.spec.ts` (with both pages now), `daylight_pages.spec.ts`. |
+
+## Tags, buttons, and the heads of the lists in the app (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| Tags and buttons | In the app's Daylight as here: tags are filled (sky, a fun match amber), buttons bold with an edge of 2 px and at least 44 px high, page links blue without a line. Other themes keep their own look. |
+| Home page | The welcome has its smaller size again (the larger headings of the same day had caught it), and the last matches under "Your team" have no frame of their own. |
+| Players | "Community" and the sentence with the number of players above the list, "All players" as a heading on the page, "Callsign" instead of "Name". The team list has "League table". |
+| Team invitations | Breadcrumb, heading on the page, and the table as the one surface; in sentence case. |
+| Header | The envelope, the brand and the menu keep readable colours under the mouse in every theme (the user saw the envelope vanish in Daylight). |
+| Open | The footer's groups (Rules, FAQ, Bans, Links, Contact) wait for those pages. Which order the player list should have. |
+| Checks | `daylight_pages.spec.ts`, `theme_contrast.spec.ts`, `UserListPageTest`, `TeamInvitationListPageTest`. |
