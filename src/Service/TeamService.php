@@ -375,7 +375,7 @@ final readonly class TeamService
      */
     public function getListViewData(DateTimeImmutable $now = new DateTimeImmutable()): TeamListViewData
     {
-        $teams = $this->repository->findAllActive();
+        $teams = $this->repository->findAllNotDeactivated();
         $ratings = $this->matchResultRepository->findLatestRatingsPerTeam();
         $lastMatches = $this->matchResultRepository->findLastMatchTimesPerTeam();
 

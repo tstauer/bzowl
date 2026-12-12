@@ -176,7 +176,7 @@ final class TeamFormServiceTest extends TestCase
         $matchResults->method('findLatestRatingsPerTeam')->willReturn($latestRatings);
 
         $teams = $this->createStub(TeamRepository::class);
-        $teams->method('findAllActive')->willReturn([$this->team, ...array_values($this->others)]);
+        $teams->method('findAllNotDeactivated')->willReturn([$this->team, ...array_values($this->others)]);
 
         return new TeamFormService(
             $matchResults,

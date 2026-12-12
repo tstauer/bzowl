@@ -288,7 +288,7 @@ final readonly class TeamFormService
         $higher = 0;
         $ranked = 0;
         $isRanked = false;
-        foreach ($this->teamRepository->findAllActive() as $other) {
+        foreach ($this->teamRepository->findAllNotDeactivated() as $other) {
             if (!$this->activityScore->isCurrent($lastMatches[$other->id] ?? null, $other->created, $now)) {
                 continue;
             }

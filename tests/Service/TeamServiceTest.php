@@ -565,7 +565,7 @@ class TeamServiceTest extends TestCase
     public function testGetListViewDataSortsByDerivedScore(): void
     {
         $teamRepository = $this->createStub(TeamRepository::class);
-        $teamRepository->method('findAllActive')->willReturn([
+        $teamRepository->method('findAllNotDeactivated')->willReturn([
             $this->buildTeam(1, 'Alpha'),
             $this->buildTeam(2, 'Bravo'),
             $this->buildTeam(3, 'Charlie'),
@@ -600,7 +600,7 @@ class TeamServiceTest extends TestCase
             $team->created = new \DateTimeImmutable('2001-01-01');
         }
         $teamRepository = $this->createStub(TeamRepository::class);
-        $teamRepository->method('findAllActive')->willReturn($teams);
+        $teamRepository->method('findAllNotDeactivated')->willReturn($teams);
         $matchResultRepository = $this->createStub(MatchResultRepository::class);
         $matchResultRepository->method('findLatestRatingsPerTeam')->willReturn([]);
         $matchResultRepository->method('findLastMatchTimesPerTeam')->willReturn([

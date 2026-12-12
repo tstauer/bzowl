@@ -18,7 +18,7 @@ class TeamRepository extends ServiceEntityRepository
         parent::__construct($registry, TeamEntity::class);
     }
 
-    public function findAllActive(): array
+    public function findAllNotDeactivated(): array
     {
         // Alphabetical base order; TeamService re-sorts by the derived current
         // rating (the score column is no longer read from the team table).
