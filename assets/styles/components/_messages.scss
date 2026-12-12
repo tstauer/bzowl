@@ -250,6 +250,17 @@
     }
 }
 
+// The messages it answers, in the rows of the inbox.
+.message-thread {
+    max-width: 48rem;
+    margin-block-start: var(--space-6);
+
+    h2 {
+        margin-block: 0 var(--space-3);
+        font-size: var(--text-xl);
+    }
+}
+
 // A player or a team a message names: a chip that leads to its page.
 .recipient {
     display: inline-flex;

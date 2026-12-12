@@ -233,6 +233,41 @@ final class MessageShowPageTest extends WebTestCase
         return $crawler->filter('.message-view__footer a')->each(static fn(Crawler $a): string => trim($a->text()));
     }
 
+    /**
+     * The messages this one answers, newest first, each with its beginning;
+     * only those the viewer has a copy of (design/daylight page message).
+     */
+    public function testEarlierMessagesOfTheConversation(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $player2 = $this->fixtureUser('player2');
+        $first = $this->persistMessageWithFolderCopy($player2, $player, $player, MessageFolderEnum::INBOX, content: "The first\n\none.");
+        $foreign = $this->persistMessageWithFolderCopy($player2, $this->fixtureUser('admin1'), $this->fixtureUser('admin1'), MessageFolderEnum::INBOX, content: 'Not for player1.');
+        $foreign->parent = $first;
+        $deleted = $this->persistMessageWithFolderCopy($player2, $player, $player, MessageFolderEnum::INBOX, content: 'Deleted by player1.');
+        $deleted->parent = $foreign;
+        $deleted->recipients->first()->isDeleted = true;
+        $answer = $this->persistMessageWithFolderCopy($player, $player2, $player, MessageFolderEnum::OUTBOX, MessageStatusEnum::READ, 'The answer.');
+        $answer->parent = $deleted;
+        $last = $this->persistMessageWithFolderCopy($player2, $player, $player, MessageFolderEnum::INBOX, content: 'The last one.');
+        $last->parent = $answer;
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $last->id));
+
+        $thread = $crawler->filter('section.message-thread');
+        self::assertSame('Earlier in this conversation', trim($thread->filter('h2')->text()));
+        self::assertSame(
+            [sprintf('/messages/%d/show', $answer->id), sprintf('/messages/%d/show', $first->id)],
+            $thread->filter('a')->extract(['href']),
+        );
+        self::assertSame(['The answer.', 'The first one.'], $thread->filter('.message-list-item__snippet')->each(static fn(Crawler $s): string => trim($s->text())));
+        self::assertStringNotContainsString('Not for player1.', $crawler->text());
+
+        self::assertCount(0, $this->client->request('GET', sprintf('/messages/%d/show', $first->id))->filter('.message-thread'));
+    }
+
     public function testAMessageFromAPlayerKeepsItsReply(): void
     {
         $player = $this->fixtureUser('player1');

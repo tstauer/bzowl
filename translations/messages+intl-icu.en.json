@@ -632,5 +632,6 @@
     "message.title.one": "Message",
     "message.label.from": "From",
     "news.label.by": "by {author}",
-    "message.action.reply_all": "Reply to all"
+    "message.action.reply_all": "Reply to all",
+    "message.title.earlier": "Earlier in this conversation"
 }

@@ -77,6 +77,8 @@ READ, UNREAD.
   Notices the website sends itself have no key and are never taken for a repeat. A repeat after the
   sender deleted their own copy leads to "Message not found." (the message is not sent again).
 - Threading is achieved via the `parent` self-reference. Replies auto-prepend "Re: " to the subject (avoiding duplication).
+  A message lists the ones it answers under "Earlier in this conversation", only those the viewer
+  holds a copy of (`MessageService::earlierMessages()`).
 - "Reply" goes to the original sender only, "Reply to all" to everyone in the conversation (the sender, the
   players, and the teams), never to the person replying or anyone who can no longer receive it
   (`MessageService::addressReply()`; the user, 2026-12-12). "Reply to all" shows only when it reaches more

@@ -74,4 +74,15 @@
             {% endif %}
         </footer>
     </article>
+
+    {% if earlier %}
+        <section class="message-thread" aria-labelledby="message-thread-title">
+            <h2 id="message-thread-title">{{ 'message.title.earlier'|trans }}</h2>
+            <ul class="message-list">
+                {% for message in earlier %}
+                    {{ include('pages/message/_list_item.html.twig', {message}, with_context = false) }}
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
 {% endblock %}

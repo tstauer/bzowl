@@ -24,6 +24,8 @@ use LogicException;
 
 final readonly class MessageService
 {
+    private const int EARLIER_MAX = 20;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MessageRecipientRepository $recipientRepository,
@@ -332,6 +334,25 @@ final readonly class MessageService
     public function countUnreadInbox(UserEntity $user): int
     {
         return $this->recipientRepository->countUnreadInbox($user);
+    }
+
+    /**
+     * The messages this one answers, newest first, as far back as
+     * EARLIER_MAX answers. Only those the user has a copy of: someone may have
+     * been added to a conversation later, or have deleted a message.
+     *
+     * @return list<MessageViewData>
+     */
+    public function earlierMessages(UserEntity $user, MessageEntity $messageEntity): array
+    {
+        $earlier = [];
+        $parent = $messageEntity->parent;
+        for ($i = 0; $parent !== null && $i < self::EARLIER_MAX; ++$i) {
+            $earlier[] = $this->getViewDataByUser($user, $parent);
+            $parent = $parent->parent;
+        }
+
+        return array_values(array_filter($earlier));
     }
 
     private function findActiveCopy(UserEntity $user, MessageEntity $messageEntity): ?MessageRecipientEntity

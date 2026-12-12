@@ -86,6 +86,7 @@ final class MessageController extends AbstractController
 
         return $this->render('pages/message/show.html.twig', [
             'message' => $message,
+            'earlier' => $messageService->earlierMessages($user, $messageEntity),
             'canReplyToAll' => $messageService->canReplyToAll($messageEntity, $user),
             'canDelete' => $this->isGranted(PermissionEnum::MESSAGE_DELETE->value, $messageEntity),
         ]);
