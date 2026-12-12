@@ -159,6 +159,19 @@ for (const theme of themes) {
                 expect(box.y, 'in the row of the brand').toBeLessThan(brand.y + brand.height);
                 expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
+                // Under the mouse and with the keyboard's focus it stays readable on its tile.
+                for (const point of [() => envelope.hover(), () => envelope.focus()]) {
+                    await point();
+                    await expect.poll(() => envelope.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+                    const [icon, tile] = await envelope.evaluate((el) => {
+                        let node: Element | null = el;
+                        while (node && /rgba\(.*, 0(\.\d+)?\)/.test(window.getComputedStyle(node).backgroundColor)) node = node.parentElement;
+                        return [window.getComputedStyle(el.querySelector('svg')!).color, node ? window.getComputedStyle(node).backgroundColor : 'rgb(255, 255, 255)'];
+                    });
+                    expect(contrast(icon, tile), `pointed at: envelope ${icon} on ${tile}`).toBeGreaterThanOrEqual(3);
+                    await page.mouse.move(0, 400);
+                }
+
                 for (const state of ['', ' site-header__count--unknown']) {
                     const colours = await envelope.evaluate((el, modifier) => {
                         el.querySelector('.site-header__count')?.remove();
@@ -173,6 +186,23 @@ for (const theme of themes) {
                     expect(contrast(colours.icon, colours.header), `envelope ${colours.icon} on ${colours.header}`).toBeGreaterThanOrEqual(3);
                     expect(contrast(colours.text, colours.badge), `count${state} ${colours.text} on ${colours.badge}`).toBeGreaterThanOrEqual(4.5);
                 }
+            }
+        });
+
+        // A link's own hover colour is made for the page; the header needs its own.
+        test('the brand and the menu stay readable under the mouse', async ({ page }) => {
+            await useTheme(page, theme);
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await page.goto('/teams', { waitUntil: 'networkidle' });
+            for (const link of await page.locator('.site-brand, #main-navigation-menu a').all()) {
+                await link.hover();
+                await expect.poll(() => link.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+                const [ink, behind] = await link.evaluate((el) => {
+                    let node: Element | null = el;
+                    while (node && /rgba\(.*, 0(\.\d+)?\)/.test(window.getComputedStyle(node).backgroundColor)) node = node.parentElement;
+                    return [window.getComputedStyle(el).color, node ? window.getComputedStyle(node).backgroundColor : 'rgb(255, 255, 255)'];
+                });
+                expect(contrast(ink, behind), `${await link.textContent()}: ${ink} on ${behind}`).toBeGreaterThanOrEqual(4.5);
             }
         });
 

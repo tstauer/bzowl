@@ -33,6 +33,12 @@
         outline-offset: 2px;
     }
 
+    // The menu's colours: a link's own hover colour is made for the page, not
+    // for the header. Also on touch, where :hover stays after a tap.
+    &:hover {
+        color: var(--nav-link-hover-color, var(--nav-link-color, var(--text-color)));
+    }
+
     @include bp.hover-capable {
         &:hover {
             background-color: var(--nav-link-hover-bg, rgba(0, 0, 0, 0.05));
@@ -78,6 +84,11 @@
     font-size: var(--text-lg);
     font-weight: var(--font-bold);
     text-decoration: none;
+
+    // Keeps the header's ink: a link's own hover colour is made for the page.
+    &:hover {
+        color: var(--nav-link-color, var(--text-color));
+    }
 }
 
 // The brown owl sits on a white disc, so it reads on light and dark headers.
