@@ -2431,7 +2431,7 @@ Only the Daylight theme, unless it says otherwise.
 | Asked | Two specialists and nine players in different roles, all played by agents, compared both blind on pictures. Design and accessibility 3 for 1216 and 4 for 1088, the maintainer 4 and 3; the players 3.7 and 3.8: three for 1088, two for 1216, four saw no difference. |
 | For 1088 | Name and number stand a little closer in the lists (about 375 instead of 450 px on the team list), and a row fits a screen magnifier better. |
 | Against it | "Your team" on the home page loses its column "Played", the statistics of a team wrap into two rows, a long team name takes three lines instead of two. |
-| Not from the width | The gap comes from the name's column, which takes all the spare room. Capping it is a point of its own. |
+| Not from the width | The gap comes from the name's column, which takes all the spare room. Capping it was asked on its own, see below. |
 | Found by them | The text under the tabs of the team list touched them, and "Official matches" reached 9 px into the card's padding; both fixed. |
 | Agreed | By the user on 2026-12-12. |
 | Checks | `daylight_pages.spec.ts`, `design/_tools/test_pages.py`. |
@@ -2444,3 +2444,12 @@ Only the Daylight theme, unless it says otherwise.
 | Cause | Every row is a grid of its own with a last column as wide as its content (`minmax(9rem, max-content)`), so the header and the rows differed. |
 | Now | The last column is 11.5 rem wide in the header and in every row, in the reference and in the app. The widest values fit on one line in every theme. |
 | Checks | `match_show.spec.ts`, `design/_tools/test_pages.py`. |
+
+## The name column keeps the spare room (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| Question | Should the numbers of the team list, the match list and a match's result stand right after a name column of 22 rem at most, with the spare room at the end of the row or shared by the columns? |
+| Decision | No, by the user: the name column takes the spare room and the numbers stand at the right edge, as decided on 2026-10-09. |
+| Asked | Nine players in different roles and two specialists, all played by agents, who did not know each other's answers. The players gave 2.7 as it is, 4.3 with the room at the end, 3.1 shared. Design and accessibility found the room at the end the least finished; the maintainer preferred it for the matches. |
+| Known price | At 1280 px a name in the match list stands 607 to 742 px from its score, and a 2x screen magnifier does not show both at once. |
