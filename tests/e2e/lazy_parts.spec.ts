@@ -59,6 +59,25 @@ async function answer(page: Page, url: string, answers: Answer[]): Promise<() =>
   return release;
 }
 
+/**
+ * Notes every failed line a reader could have seen, however briefly, and
+ * every part that called itself failed; the returned function reads the notes.
+ * Turbo ends "busy" before it puts an answer in place: that moment is no
+ * failure.
+ */
+async function failuresSeen(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { failuresSeen: string[] }).failuresSeen = seen;
+    document.addEventListener('live-frame:failed', () => seen.push('a part called itself failed'));
+    new MutationObserver(() => {
+      document.querySelectorAll('.failed-line:not([hidden])').forEach((line) => seen.push((line.textContent ?? '').replace(/\s+/g, ' ').trim()));
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  });
+
+  return () => page.evaluate(() => (window as unknown as { failuresSeen: string[] }).failuresSeen);
+}
+
 const openCaptainTeam = async (page: Page): Promise<void> => {
   await page.goto('/teams');
   await page.getByRole('link', { name: 'Captain Team', exact: true }).first().click();
@@ -99,6 +118,16 @@ test.describe('Your team on the home page', () => {
     release();
     await expect(part.locator('.your-team__name')).toHaveText('Captain Team');
     await expect(part.locator('.loading-line')).toHaveCount(0);
+  });
+
+  test('a load that succeeds shows no failed line on the way', async ({ page }) => {
+    const failures = await failuresSeen(page);
+    await loginAs(page, 'captain1');
+
+    const part = page.locator('.home-your-team');
+    await part.scrollIntoViewIfNeeded();
+    await expect(part.locator('.your-team__name')).toHaveText('Captain Team');
+    expect(await failures()).toEqual([]);
   });
 
   test('Try again: focus on the heading, a second failure said once, then the team', async ({ page }) => {
@@ -298,7 +327,9 @@ test.describe('Online now on the player list', () => {
     await expect(page.locator('#online-players-title')).toBeFocused();
     await page.clock.runFor(200);
     await expect(section(page).getByRole('status')).toHaveText('Still could not load who is online.');
-    await expect(line).toBeVisible();
+    // The age counts on: a browser without a connection may answer from its
+    // own store (Firefox does), and that old list is not a new one.
+    await expect(line).toHaveText(/Not updated for 1 day: no connection\./, { useInnerText: true });
     await expect(list).toBeVisible();
 
     // Back online: nothing loads by itself.
@@ -390,6 +421,48 @@ test.describe('Online now on the player list', () => {
     await setHidden(page, false);
     await page.clock.runFor(1_000);
     expect(requests).toBe(4);
+  });
+
+  // Turbo ends "busy" when the answer arrives and puts it in place a few
+  // frames later; the paused clock keeps that moment open.
+  test('a tab shown again while the answer is being put in place loads nothing more', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/users/online', (route) => {
+      requests += 1;
+      return route.fulfill(fragment(group('website', [`player-${requests}`], false)));
+    });
+    await page.clock.install();
+    await page.goto('/users');
+    await expect(section(page).getByRole('link', { name: 'player-1' })).toBeVisible();
+    await setHidden(page, true);
+    await page.clock.runFor('20:00');
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+
+    await setHidden(page, false);
+    await expect.poll(() => requests).toBe(2);
+    await expect(section(page).locator('turbo-frame')).not.toHaveAttribute('busy');
+    await expect(section(page).getByRole('link', { name: 'player-1' })).toBeVisible();
+    await setHidden(page, true);
+    await setHidden(page, false);
+
+    await page.clock.runFor(1_000);
+    await expect(section(page).getByRole('link', { name: 'player-2' })).toBeVisible();
+    expect(requests).toBe(2);
+  });
+
+  test('a load and a refresh that succeed show neither the failed line nor the age line on the way', async ({ page }) => {
+    const failures = await failuresSeen(page);
+    let requests = 0;
+    await page.route('**/users/online', (route) => {
+      requests += 1;
+      return route.fulfill(fragment(group('website', [`player-${requests}`], false)));
+    });
+    await page.clock.install();
+    await page.goto('/users');
+    await expect(section(page).getByRole('link', { name: 'player-1' })).toBeVisible();
+    await page.clock.runFor('05:00');
+    await expect(section(page).getByRole('link', { name: 'player-2' })).toBeVisible();
+    expect(await failures()).toEqual([]);
   });
 
   test('a failed refresh keeps the list, says how old it is, and waits for "Try again"', async ({ page }) => {

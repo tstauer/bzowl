@@ -36,6 +36,10 @@ const MINUTE = 60_000;
  *   while the tab is visible; a tab shown again loads at once when it is due.
  *   Not while the stale line shows. Nothing is announced (design/daylight
  *   README "Online now: it refreshes by itself").
+ * - A load asks the server, never the browser's own store (fetch's
+ *   "no-store"): a browser without a connection may answer from there, as
+ *   Firefox does, and the old answer would count as a new one. Not the first
+ *   load of a frame that is not lazy: it starts before this controller does.
  * - "Try again" loads the frame again, eagerly: it is in view already. The
  *   focus goes to the part's heading, where "Loading…" follows. A failed
  *   retry is said once in the status line; a success says nothing.
@@ -45,7 +49,8 @@ export default class extends Controller {
     static values = { focus: String, retryFailed: String, refreshEvery: Number };
 
     connect() {
-        this.settled = false;
+        // False from the start of a load until its answer is in place or it failed.
+        this.settled = !this.frameTarget.hasAttribute('busy');
         this.retried = false;
 
         this.onLoad = (event) => this.ownFrame(event) && this.settle();
@@ -57,18 +62,31 @@ export default class extends Controller {
             this.fail();
         };
         this.onRequestError = (event) => this.ownFrame(event) && this.fail();
+        // Past the browser's own store: an old answer is not a new one.
+        this.onRequest = (event) => {
+            if (this.ownFrame(event)) {
+                event.detail.fetchOptions.cache = 'no-store';
+            }
+        };
 
         const frame = this.frameTarget;
+        frame.addEventListener('turbo:before-fetch-request', this.onRequest);
         frame.addEventListener('turbo:frame-load', this.onLoad);
         frame.addEventListener('turbo:frame-missing', this.onMissing);
         frame.addEventListener('turbo:fetch-request-error', this.onRequestError);
 
-        // Turbo sets busy for each request and removes it after the events
-        // that decide its end; busy gone without one of them: nothing came.
-        this.observer = new MutationObserver(() => {
+        // Turbo sets busy for each request and removes it when the answer
+        // arrives, before it puts the answer in place; the frame's "loaded"
+        // waits for that. Still nothing settled then, and no new request
+        // running: nothing came.
+        this.observing = true;
+        this.observer = new MutationObserver(async () => {
             if (frame.hasAttribute('busy')) {
                 this.settled = false;
-            } else if (!this.settled) {
+                return;
+            }
+            await frame.loaded;
+            if (this.observing && !this.settled && !frame.hasAttribute('busy')) {
                 this.fail();
             }
         });
@@ -90,7 +108,9 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.observing = false;
         this.observer.disconnect();
+        this.frameTarget.removeEventListener('turbo:before-fetch-request', this.onRequest);
         this.frameTarget.removeEventListener('turbo:frame-load', this.onLoad);
         this.frameTarget.removeEventListener('turbo:frame-missing', this.onMissing);
         this.frameTarget.removeEventListener('turbo:fetch-request-error', this.onRequestError);
@@ -104,7 +124,7 @@ export default class extends Controller {
         const frame = this.frameTarget;
         if (this.isStale()) {
             // The list and its line stay until the new list is there.
-            if (!frame.hasAttribute('busy')) {
+            if (!this.loading()) {
                 this.retried = true;
                 this.say('');
                 document.querySelector(this.focusValue)?.focus();
@@ -177,9 +197,14 @@ export default class extends Controller {
     }
 
     refresh() {
-        if (!this.frameTarget.hasAttribute('busy')) {
+        if (!this.loading()) {
             this.frameTarget.reload();
         }
+    }
+
+    // Busy alone ends too early: the answer is not in place yet.
+    loading() {
+        return this.frameTarget.hasAttribute('busy') || !this.settled;
     }
 
     countUpdated() {

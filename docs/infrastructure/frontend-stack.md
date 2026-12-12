@@ -245,7 +245,9 @@ frame, so the page itself stays the same for everybody:
 - `assets/controllers/live_frame_controller.js`: an answer without the frame (server error,
   login page) fires `turbo:frame-missing`; the controller cancels Turbo's full-page visit
   and shows the error template. A network failure (`turbo:fetch-request-error`) shows the
-  offline template. "Try again" loads the frame again, eagerly.
+  offline template. "Try again" loads the frame again, eagerly. The controller sends each
+  load with fetch's `cache: 'no-store'`: without a connection Firefox answers from its own
+  store, and the old part would count as a new one.
 - Example: `templates/pages/home.html.twig`, `src/Controller/HomeController.php`; tests in
   `tests/e2e/home.spec.ts` (`page.route` fulfils 500 or aborts the request).
 
