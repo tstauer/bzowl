@@ -338,7 +338,7 @@ test.describe('sorting with reduced motion', () => {
 
 test.describe('sorting without JavaScript', () => {
     // Tall: the development toolbar stays over the foot of the window here.
-    test.use({ javaScriptEnabled: false, viewport: { width: 1280, height: 1100 } });
+    test.use({ javaScriptEnabled: false, viewport: { width: 1280, height: 1600 } });
 
     test('the heading is a link that loads the sorted page', async ({ page }) => {
         await openCaptainTeam(page);
