@@ -16,6 +16,8 @@ const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange'
 const surfaces: Array<{ label: string; path: string; persona?: string; followFirstMatch?: boolean }> = [
     { label: 'home', path: '/' },
     { label: 'users', path: '/users' },
+    // Folder tabs with neutral counts.
+    { label: 'teams', path: '/teams' },
     { label: 'team-create', path: '/teams/create', persona: 'player1' },
     // Choice cards and the color choices, each with one checked.
     { label: 'match-create', path: '/matches/create', persona: 'referee1' },

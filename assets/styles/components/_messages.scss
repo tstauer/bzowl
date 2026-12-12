@@ -1,64 +1,5 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// Message Folders Navigation
-.message-folders {
-    margin-bottom: var(--space-6);
-}
-
-.folder-list {
-    display: flex;
-    gap: var(--space-2);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.folder-link {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    // The folder nav renders on the page band, not on a surface card: the band
-    // ink keeps dark-banded themes readable (6x7's --color-on-surface #333 was
-    // invisible on its dark background — and axe cannot catch that class of
-    // bug because the band is an image there).
-    color: var(--folder-link-color, var(--color-on-background, var(--color-on-surface)));
-    text-decoration: none;
-    border-bottom: 2px solid transparent;
-    transition: all 0.2s ease;
-
-    @include bp.hover-capable {
-        &:hover {
-            // The hover pill uses the light --color-surface-variant tint, so themes
-            // whose vivid primary fails on it (6x7: 2.52:1) override this ink.
-            color: var(--folder-link-hover-color, var(--color-primary));
-            background-color: var(--color-surface-variant);
-        }
-    }
-
-    &--active {
-        // Themes whose content band is colored (e.g. skyblue) override this:
-        // --color-primary passes AA on surfaces but can fall short on the band.
-        color: var(--folder-link-active-color, var(--color-primary));
-        border-bottom-color: var(--color-primary);
-        font-weight: var(--font-semibold);
-    }
-
-    .folder-icon {
-        flex-shrink: 0;
-    }
-
-    .badge {
-        margin-left: var(--space-1);
-    }
-}
-
-// Message List Frame
-.message-list-frame {
-    display: block;
-}
-
 // Empty State
 .empty-state {
     padding: var(--space-8) var(--space-4);
@@ -73,24 +14,30 @@
     }
 }
 
-// Message List Items
-.message-list-item {
+// The messages of a folder: one surface with rows (design/daylight page
+// messages); clipped, so an unread row's tint and bar follow its round corners.
+.message-list {
+    margin: 0;
+    padding: 0;
+    overflow: clip;
+    list-style: none;
+    color: var(--color-on-surface, var(--text-color));
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    margin-bottom: var(--space-3);
-    transition: all 0.2s ease;
+    border-radius: var(--radius-lg);
+}
 
-    @include bp.hover-capable {
-        &:hover {
-            box-shadow: var(--card-hover-shadow);
-            border-color: var(--color-primary);
-        }
+.message-list-item {
+    // Read rows keep the unread bar's room, so the pictures stand in one line.
+    border-inline-start: 4px solid transparent;
+
+    & + & {
+        border-block-start: 1px solid var(--color-border);
     }
 
     &--unread {
         background-color: var(--color-surface-variant);
-        border-left: 4px solid var(--color-primary);
+        border-inline-start-color: var(--color-primary);
     }
 
     &__link {
@@ -98,64 +45,76 @@
         display: flex;
         align-items: flex-start;
         gap: var(--space-3);
-        padding: var(--space-4);
-        color: var(--color-on-surface);
+        padding: var(--space-4) var(--space-5) var(--space-4) calc(var(--space-5) - 4px);
+        color: inherit;
         text-decoration: none;
 
-        &:hover {
-            color: var(--color-on-surface);
+        @include bp.hover-capable {
+            &:hover .message-list-item__subject {
+                color: var(--color-primary);
+                text-decoration: underline;
+            }
         }
     }
 
     &__main {
+        display: grid;
         flex: 1;
+        gap: 0.1rem;
         min-width: 0;
     }
 
-    &__header {
+    // "to team …" gets a line of its own, so the time stays on the sender's.
+    &__top {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
-        margin-bottom: var(--space-2);
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-2);
     }
 
-    &__subject {
-        margin: 0;
-        font-size: var(--text-lg);
-        color: var(--color-on-surface);
-    }
-
-    // Only an unread subject is bold, a sign that needs no colour (the user,
-    // 2026-11-12). Three classes, so the themes' bold headings
-    // (`:root[data-theme] h3`) do not win.
-    & &__link &__subject {
-        font-weight: var(--font-normal);
-    }
-
-    &--unread &__link &__subject {
+    &__sender {
+        min-width: 0;
         font-weight: var(--font-bold);
+        overflow-wrap: anywhere;
     }
 
-    &__meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
+    &__date,
+    &__to,
+    &__snippet {
         font-size: var(--text-sm);
         color: var(--color-on-surface-variant);
     }
 
-    &__sender {
-        margin: 0;
-
-        strong {
-            font-weight: var(--font-medium);
-        }
+    &__date {
+        margin-inline-start: auto;
+        white-space: nowrap;
     }
 
-    &__date {
-        color: var(--color-on-surface-variant);
+    &__to {
+        flex-basis: 100%;
+    }
+
+    &__line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+    }
+
+    &__subject {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    // Only an unread subject is bold, a sign that needs no colour (the user, 2026-11-12).
+    &--unread &__subject {
+        font-weight: var(--font-bold);
+    }
+
+    &__snippet {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
@@ -206,87 +165,66 @@
     }
 }
 
-// Message View (Individual Message Display)
+// One message, on a card as wide as its text (design/daylight page message).
 .message-view {
-    &__header {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 48rem;
+    padding: var(--space-5);
+    color: var(--color-on-surface, var(--text-color));
+    background-color: var(--card-bg, var(--color-surface, white));
+    border: 1px solid var(--card-border-color, var(--color-border, #e5e7eb));
+    border-radius: var(--radius-lg);
+
+    @include bp.md {
         padding: var(--space-6);
-        border-bottom: 1px solid var(--color-border);
     }
 
     &__subject {
-        margin: 0 0 var(--space-4) 0;
-        font-size: var(--text-2xl);
-        font-weight: var(--font-bold);
-        color: var(--color-on-surface);
+        margin: 0 0 var(--space-3);
+        font-size: clamp(1.75rem, 5.5vw, 2.5rem);
+        color: inherit;
+        overflow-wrap: anywhere;
     }
 
     &__meta {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3);
-        font-size: var(--text-sm);
-    }
-
-    &__sender,
-    &__recipients {
-        display: flex;
-        align-items: baseline;
+        display: grid;
         gap: var(--space-2);
-        flex-wrap: wrap;
-    }
+        margin: 0;
+        padding: 0.9rem var(--space-4);
+        background-color: var(--color-surface-variant);
+        border-radius: var(--radius-md);
 
-    // The league's owl has no baseline to line up with.
-    &__sender:has(.avatar) {
-        align-items: center;
-    }
+        > div {
+            display: grid;
+            grid-template-columns: 3rem 1fr;
+            gap: var(--space-3);
+            align-items: center;
+        }
 
-    &__label {
-        font-weight: var(--font-semibold);
-        color: var(--color-on-surface-variant);
-        min-width: 3rem;
-    }
+        dt {
+            font-size: var(--text-sm);
+            font-weight: var(--font-bold);
+            color: var(--color-on-surface-variant);
+        }
 
-    &__author {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
-        font-style: normal;
-        color: var(--color-on-surface);
-
-        strong {
-            font-weight: var(--font-semibold);
+        dd {
+            min-width: 0;
+            margin: 0;
         }
     }
 
     &__recipient-list {
-        display: inline;
-        color: var(--color-on-surface);
-    }
-
-    &__recipient {
-        color: var(--color-primary);
-        text-decoration: none;
-
-        &:hover {
-            text-decoration: underline;
-        }
-    }
-
-    &__date {
         display: flex;
-        align-items: center;
+        flex-wrap: wrap;
         gap: var(--space-2);
-        color: var(--color-on-surface-variant);
-        font-size: var(--text-sm);
-
-        time {
-            color: inherit;
-        }
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 
     &__body {
-        padding: var(--space-6);
-        color: var(--color-on-surface);
+        max-width: 65ch;
         line-height: 1.6;
         white-space: pre-wrap;
         word-wrap: break-word;
@@ -300,22 +238,63 @@
     // A message from the league, under its text.
     &__automatic {
         margin: 0;
-        padding: 0 var(--space-6) var(--space-6);
         font-size: var(--text-sm);
         color: var(--color-on-surface-variant);
     }
 
     &__footer {
-        padding: var(--space-4) var(--space-6);
-        border-top: 1px solid var(--color-border);
-        background-color: var(--color-surface-variant);
         display: flex;
-        gap: var(--space-3);
+        flex-wrap: wrap;
+        // Delete keeps its distance from the reply, as in a detail page's head.
+        gap: var(--space-3) var(--space-6);
     }
+}
+
+// A player or a team a message names: a chip that leads to its page.
+.recipient {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.1rem 0.6rem 0.1rem 0.2rem;
+    font-weight: var(--font-bold);
+    color: var(--color-on-surface, var(--text-color));
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    background-color: var(--card-bg, var(--color-surface, white));
+    border: 1px solid var(--card-border-color, var(--color-border, #e5e7eb));
+    border-radius: var(--radius-sm);
+
+    .avatar {
+        flex: none;
+        width: 1.7rem;
+        height: 1.7rem;
+        font-size: 0.85rem;
+    }
+
+    &--team {
+        padding-inline-start: 0.5rem;
+    }
+
+    &__icon {
+        flex: none;
+        color: var(--color-primary);
+    }
+
+    &__kind {
+        font-size: 0.85rem;
+        font-weight: var(--font-normal);
+        color: var(--color-on-surface-variant);
+    }
+}
+
+a.recipient:hover {
+    border-color: var(--color-primary);
 }
 
 // The message being answered, folded above the reply form.
 .quoted {
+    max-width: 48rem;
     margin-block-end: var(--space-5);
     color: var(--color-on-surface, var(--text-color));
     background-color: var(--color-surface, white);

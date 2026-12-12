@@ -28,7 +28,7 @@ test('A player can send a private message and the recipient can read it', async 
 
   // The sender's copy lives in the Sent folder: the breadcrumb says so and
   // actually returns there (an earlier back link dead-ended in the inbox).
-  const senderBackLink = page.locator('nav.breadcrumb a');
+  const senderBackLink = page.locator('nav.breadcrumb a').last();
   await expect(senderBackLink).toHaveText('Sent');
   await expect(senderBackLink).toHaveAttribute('href', '/messages/folder/outbox');
 
@@ -46,7 +46,7 @@ test('A player can send a private message and the recipient can read it', async 
   expect(await page.locator('.message-view__body').innerText()).toBe(content);
 
   // Opened from the inbox: the breadcrumb returns to the inbox folder view.
-  const recipientBackLink = page.locator('nav.breadcrumb a');
+  const recipientBackLink = page.locator('nav.breadcrumb a').last();
   await expect(recipientBackLink).toHaveText('Inbox');
   await expect(recipientBackLink).toHaveAttribute('href', '/messages/folder/inbox');
 });

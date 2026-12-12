@@ -55,6 +55,17 @@ final class MessageCreatePageTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testTheHeadOfANewMessage(): void
+    {
+        $this->logInAsFixturePersona('player1');
+        $crawler = $this->client->request('GET', '/messages/create');
+
+        self::assertSame(['Messages', 'New message'], $crawler->filter('nav.breadcrumb li')->each(static fn($li): string => trim($li->text())));
+        self::assertSame('New message', trim($crawler->filter('main .page-header h1')->text()));
+        self::assertCount(1, $crawler->filter('form[name="message_edit"] > .form-section #message_edit_subject'));
+        self::assertCount(1, $crawler->filter('form[name="message_edit"] > .form-actions'));
+    }
+
     public function testCancelOnComposeReturnsToTheInbox(): void
     {
         $this->logInAsFixturePersona('player1');

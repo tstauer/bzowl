@@ -80,14 +80,6 @@
     --nav-link-active-underline-color: #c84015;
     --nav-link-border-radius: 0;
 
-    // Message folder tabs sit on the dark band (unlike the gray nav bar): keep
-    // the white band ink for both states and mark the active tab by weight +
-    // the orange underline cue like the nav's active entry — the orange
-    // primary cannot carry text on the dark band (3.5:1). The hover pill is a
-    // light tint, so it takes the heritage hover orange instead.
-    --folder-link-active-color: #ffffff;
-    --folder-link-hover-color: #a33311;
-
     // Tables — in the classic layout the caption sits on the light table
     // surface, so it must use the dark on-surface text color, not the white
     // --heading-color above. Stacked in narrow space (phones) it stands on the

@@ -13,41 +13,41 @@
     {% set original = originalMessage ?? null %}
     {% set title = original ? 'message.title.reply'|trans : 'message.title.new'|trans %}
 
-    {% set crumbs = [{label: 'message.title.private'|trans, url: path('app_message_list')}] %}
+    {% set crumbs = [{label: 'message.title.messages'|trans, url: path('app_message_list')}] %}
     {% if original %}
         {% set crumbs = crumbs|merge([{label: original.subject, url: path('app_message_show', {id: original.id})}]) %}
     {% endif %}
     {% include 'components/breadcrumb.html.twig' with {items: crumbs, current: title} only %}
 
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ title }}</h1>
+    <header class="page-header">
+        <h1>{{ title }}</h1>
+    </header>
+
+    {% if original %}
+        <details class="quoted">
+            <summary class="quoted__summary">
+                <span class="quoted__label">{{ 'message.label.replying_to'|trans }}</span>
+                <span class="quoted__from">{{ original.sender.username ?? '' }}</span>
+                <span class="quoted__subject">{{ original.subject }}</span>
+                {{ ux_icon('lucide:chevron-down', {class: 'quoted__toggle', 'aria-hidden': 'true'}) }}
+            </summary>
+            <div class="quoted__body">
+                <p class="quoted__meta">{{ time_tag(original.sentAt, 'full') }}</p>
+                <div class="quoted__text">{{ original.content }}</div>
+            </div>
+        </details>
+    {% endif %}
+    {{ form_start(form, {attr: {class: 'sectioned-form compose'}}) }}
+        {{ form_errors(form) }}
+        <div class="form-section">
+            {{ form_row(form.recipients) }}
+            {{ form_row(form.subject) }}
+            {{ form_row(form.content) }}
         </div>
-        <div class="card__body">
-            {% if original %}
-                <details class="quoted">
-                    <summary class="quoted__summary">
-                        <span class="quoted__label">{{ 'message.label.replying_to'|trans }}</span>
-                        <span class="quoted__from">{{ original.sender.username ?? '' }}</span>
-                        <span class="quoted__subject">{{ original.subject }}</span>
-                        {{ ux_icon('lucide:chevron-down', {class: 'quoted__toggle', 'aria-hidden': 'true'}) }}
-                    </summary>
-                    <div class="quoted__body">
-                        <p class="quoted__meta">{{ time_tag(original.sentAt, 'full') }}</p>
-                        <div class="quoted__text">{{ original.content }}</div>
-                    </div>
-                </details>
-            {% endif %}
-            {{ form_start(form, {attr: {class: 'compose'}}) }}
-                {{ form_errors(form) }}
-                {{ form_row(form.recipients) }}
-                {{ form_row(form.subject) }}
-                {{ form_row(form.content) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'message.action.send'|trans, busy: 'common.busy.sending'|trans, fields: true}, with_context = false) }}
-                    <a href="{{ original ? path('app_message_show', {id: original.id}) : path('app_message_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
+        {{ form_rest(form) }}
+        <div class="form-actions">
+            {{ include('components/submit_button.html.twig', {label: 'message.action.send'|trans, busy: 'common.busy.sending'|trans, fields: true}, with_context = false) }}
+            <a href="{{ original ? path('app_message_show', {id: original.id}) : path('app_message_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
         </div>
-    </div>
+    {{ form_end(form) }}
 {% endblock %}

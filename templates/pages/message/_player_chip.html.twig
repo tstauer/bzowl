@@ -1,0 +1,5 @@
+{#- A player in a message's head: picture or initial, and the callsign, which
+    leads to their page and breaks at its seams. Expects: user (App\Dto\UserViewData). -#}
+<a class="recipient" href="{{ path('app_user_show', {id: user.id}) }}">
+    {{- include('components/avatar.html.twig', {user}, with_context = false) -}}
+    <span>{{ user.username|callsign }}</span></a>

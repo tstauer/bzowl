@@ -19,13 +19,13 @@
     min-height: 44px;
     padding: 0 1rem;
     border-radius: var(--radius-sm, 0.5rem);
-    color: var(--folder-link-color, var(--color-on-surface));
+    color: var(--color-on-surface);
     font-weight: 700;
     text-decoration: none;
 
     &[aria-current="page"] {
         background: var(--picker-active-bg, var(--color-surface-variant));
-        color: var(--folder-link-hover-color, var(--color-primary));
+        color: var(--folder-tab-current-color, var(--color-on-surface));
     }
 }
 
@@ -37,13 +37,17 @@
     padding: 0 0.4rem;
     border-radius: 0.7rem;
     background: var(--picker-active-bg, var(--color-surface-variant));
-    color: var(--folder-link-active-color, var(--color-primary));
+    color: var(--folder-tab-count-color, var(--color-on-surface));
     font-size: 0.85em;
     font-variant-numeric: tabular-nums;
 }
 
-// What the current tab holds, right under the tabs.
+// What the current tab holds, right under the tabs: on the page band, so with the band's ink.
 .tab-lede {
     max-width: 70ch;
-    color: var(--help-text-color, var(--color-on-surface-variant));
+    color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
+
+    a {
+        color: var(--link-on-background-color, var(--link-color));
+    }
 }

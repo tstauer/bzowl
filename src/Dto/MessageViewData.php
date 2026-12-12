@@ -10,6 +10,8 @@ use DateTimeImmutable;
 
 final readonly class MessageViewData
 {
+    private const int SNIPPET_LENGTH = 160;
+
     public function __construct(
         public int $id,
         /** Null for a message from the league. */
@@ -24,5 +26,13 @@ final readonly class MessageViewData
         /** MessageTeamRecipientViewData[] */
         public array $addressedTeams = [],
     ) {
+    }
+
+    /** How the text begins, on one line, for the list; its width cuts it earlier. */
+    public function snippet(): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $this->content));
+
+        return mb_strlen($text) <= self::SNIPPET_LENGTH ? $text : rtrim(mb_substr($text, 0, self::SNIPPET_LENGTH)) . '…';
     }
 }

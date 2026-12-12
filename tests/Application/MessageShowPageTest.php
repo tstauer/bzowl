@@ -9,6 +9,7 @@ use App\Entity\MessageRecipientEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
+use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -55,11 +56,11 @@ final class MessageShowPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
         self::assertResponseIsSuccessful();
-        $backLink = $crawler->filter('nav.breadcrumb a');
-        self::assertCount(1, $backLink);
-        self::assertSame('/messages/folder/inbox', $backLink->attr('href'));
-        self::assertSame('Inbox', $backLink->text());
-        self::assertSame('Back link page test', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
+        $links = $crawler->filter('nav.breadcrumb a');
+        self::assertSame(['/messages', '/messages/folder/inbox'], $links->extract(['href']));
+        self::assertSame(['Messages', 'Inbox'], $links->extract(['_text']));
+        // Not the subject: the heading right below says it (the user, 2026-11-06).
+        self::assertSame('Message', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
     }
 
     public function testBreadcrumbOnSentMessageLeadsToTheSentFolder(): void
@@ -73,11 +74,11 @@ final class MessageShowPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
         self::assertResponseIsSuccessful();
-        $backLink = $crawler->filter('nav.breadcrumb a');
-        self::assertCount(1, $backLink);
-        self::assertSame('/messages/folder/outbox', $backLink->attr('href'));
-        self::assertSame('Sent', $backLink->text());
-        self::assertSame('Back link page test', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
+        $links = $crawler->filter('nav.breadcrumb a');
+        self::assertSame(['/messages', '/messages/folder/outbox'], $links->extract(['href']));
+        self::assertSame(['Messages', 'Sent'], $links->extract(['_text']));
+        // Not the subject: the heading right below says it (the user, 2026-11-06).
+        self::assertSame('Message', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
     }
 
     public function testViewingAnUnreadMessageClearsItsNewBadgeInTheInbox(): void
@@ -112,7 +113,7 @@ final class MessageShowPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/messages/folder/inbox');
         self::assertResponseIsSuccessful();
 
-        $link = $crawler->filter(sprintf('article.message-list-item > a[href="/messages/%d/show"]', $message->id));
+        $link = $crawler->filter(sprintf('li.message-list-item > a[href="/messages/%d/show"]', $message->id));
         self::assertCount(1, $link, 'The message under test must be listed in the inbox.');
 
         return $link->ancestors()->first();
@@ -161,7 +162,7 @@ final class MessageShowPageTest extends WebTestCase
         $this->logInAsFixturePersona('player1');
 
         $item = $this->inboxListItem($message);
-        self::assertSame('From: BZOWL', trim($item->filter('.message-list-item__sender')->text()));
+        self::assertSame('BZOWL', trim($item->filter('.message-list-item__sender')->text()));
         self::assertStringContainsString('owl-favicon', (string) $item->filter('img.avatar')->attr('src'));
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
@@ -178,6 +179,30 @@ final class MessageShowPageTest extends WebTestCase
 
         $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /** Who, to whom, when: players and teams as chips (design/daylight page message). */
+    public function testTheHeadNamesSenderRecipientsAndTime(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $player2 = $this->fixtureUser('player2');
+        $message = $this->persistMessageWithFolderCopy($player2, $player, $player, MessageFolderEnum::INBOX);
+        $team = static::getContainer()->get(TeamRepository::class)->findOneBy([]);
+        self::assertNotNull($team);
+        $message->addressedTeams->add($team);
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('player1');
+
+        $head = $this->client->request('GET', sprintf('/messages/%d/show', $message->id))->filter('.message-view__meta');
+
+        self::assertSame(['From', 'To', 'Sent'], $head->filter('dt')->each(static fn(Crawler $t): string => trim($t->text())));
+        self::assertSame(
+            [sprintf('/users/%d/show', $player2->id), sprintf('/users/%d/show', $player->id), sprintf('/teams/%d/show', $team->id)],
+            $head->filter('a.recipient')->extract(['href']),
+        );
+        self::assertSame('player2', trim($head->filter('.message-view__author a.recipient')->text(null, true), " \u{200B}P"));
+        self::assertStringEndsWith($team->name . ' team', trim($head->filter('a.recipient--team')->text()));
+        self::assertSame('full', $head->filter('time')->attr('data-when-style-value'));
     }
 
     public function testAMessageFromAPlayerKeepsItsReply(): void

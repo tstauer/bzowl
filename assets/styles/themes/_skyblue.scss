@@ -105,10 +105,6 @@
     // links in the match's "Entered by" and "Last modified by" note, or the
     // home page's "All N news") need the same band ink.
     --link-on-background-color: #0c4a6e;
-
-    // The active message folder tab renders directly on the band, not on a
-    // surface card — same reasoning as the nav user links.
-    --folder-link-active-color: #0c4a6e;
 }
 
 // The record pie (components/_record-pie.scss): green, cool grey, and fuchsia, the

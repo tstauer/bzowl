@@ -9,6 +9,7 @@ use App\Entity\MessageRecipientEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
+use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -110,6 +111,65 @@ final class MessageListPageTest extends WebTestCase
         self::assertSame('span', $link->children()->first()->nodeName());
     }
 
+    public function testTheHeadAndTheFolderTabs(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $this->persistInboxCopy($this->fixtureUser('player2'), $player, MessageStatusEnum::UNREAD);
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', '/messages');
+        self::assertSame('Messages', trim($crawler->filter('main h1')->text()));
+        self::assertSame('/messages/create', $crawler->filter('main .page-header ~ * a.btn--primary, main .page-header a.btn--primary')->attr('href'));
+        self::assertSame('New message', trim($crawler->filter('main a.btn--primary')->text()));
+        $tabs = $crawler->filter('nav.folder-tabs a.folder-tab');
+        self::assertSame(['/messages/folder/inbox', '/messages/folder/outbox'], $tabs->extract(['href']));
+        self::assertMatchesRegularExpression('/^Inbox \d+ unread$/', trim($tabs->eq(0)->text()));
+        self::assertSame('Sent', trim($tabs->eq(1)->text()));
+        self::assertSame(['page', null], $tabs->each(static fn(Crawler $tab): ?string => $tab->attr('aria-current')));
+
+        $tabs = $this->client->request('GET', '/messages/folder/outbox')->filter('nav.folder-tabs a.folder-tab');
+        self::assertSame([null, 'page'], $tabs->each(static fn(Crawler $tab): ?string => $tab->attr('aria-current')));
+    }
+
+    /** Who, when, what, and how it begins (design/daylight page messages). */
+    public function testARowSaysWhoWhenWhatAndHowItBegins(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $team = static::getContainer()->get(TeamRepository::class)->findOneBy([]);
+        self::assertNotNull($team);
+        $message = $this->persistInboxCopy($this->fixtureUser('player2'), $player, MessageStatusEnum::UNREAD, 'Row test');
+        $message->content = "Hello,\n\n  see <b>https://example.org</b> " . str_repeat('and so on ', 60);
+        $message->addressedTeams->add($team);
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('player1');
+
+        $link = $this->listItemLink('/messages', $message);
+
+        self::assertSame('li', $link->ancestors()->first()->nodeName());
+        self::assertSame('player2', trim($link->filter('.message-list-item__sender')->text()));
+        self::assertSame('to team ' . $team->name, trim($link->filter('.message-list-item__to')->text()));
+        self::assertSame('ago', $link->filter('.message-list-item__date time')->attr('data-when-style-value'));
+        self::assertSame('Unread: Row test', trim($link->filter('.message-list-item__subject')->text()));
+        self::assertSame('true', $link->filter('.badge')->attr('aria-hidden'));
+        $snippet = trim($link->filter('.message-list-item__snippet')->text());
+        self::assertStringStartsWith('Hello, see <b>https://example.org</b> and so on', $snippet);
+        self::assertStringEndsWith('…', $snippet);
+        self::assertLessThanOrEqual(161, mb_strlen($snippet));
+    }
+
+    public function testAReadMessageToOnePersonHasNoTeamLineAndNoMark(): void
+    {
+        $message = $this->persistInboxCopy($this->fixtureUser('player2'), $this->fixtureUser('player1'), MessageStatusEnum::READ, 'Read row test');
+        $this->logInAsFixturePersona('player1');
+
+        $link = $this->listItemLink('/messages', $message);
+
+        self::assertCount(0, $link->filter('.message-list-item__to'));
+        self::assertCount(0, $link->filter('.badge'));
+        self::assertSame('Read row test', trim($link->filter('.message-list-item__subject')->text()));
+        self::assertSame('Body of the message under test.', trim($link->filter('.message-list-item__snippet')->text()));
+    }
+
     private function listItemLink(string $path, MessageEntity $message): Crawler
     {
         $crawler = $this->client->request('GET', $path);
@@ -128,7 +188,7 @@ final class MessageListPageTest extends WebTestCase
         $crawler = $this->client->request('GET', $path);
         self::assertResponseIsSuccessful();
 
-        $badge = $crawler->filter('nav.message-folders a[href="/messages/folder/inbox"] .badge');
+        $badge = $crawler->filter('nav.folder-tabs a[href="/messages/folder/inbox"] .badge');
 
         return $badge->count() === 0 ? 0 : (int) trim($badge->text());
     }

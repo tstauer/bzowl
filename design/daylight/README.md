@@ -2363,3 +2363,14 @@ The page `match-create` is the model; the website still had one card with a list
 | Duration | 15, 20, 30, and 45 minutes as on the reference, and the match's own length. Before, editing a match of 48 minutes saved 15, and the ratings with it. |
 | More teams | "Add" and "Remove" show only once the league allows more than two teams (`MatchEditType::MAX_TEAMS`). |
 | Checks | `MatchFormSectionsTest`, `PickerAutocompleteTest`, `match_create.spec.ts`, `match_players.spec.ts`, `form_errors.spec.ts`. |
+
+## Messages in the app (2026-12-12)
+
+The pages `messages`, `message`, `message-compose` and `message-reply` are the model.
+
+| Point | Decision |
+|---|---|
+| For the app | The inbox is called "Messages" and has the folder tabs of the team list (`.folder-tabs`; before: `.message-folders`), with the unread count on Inbox. The list is one surface with rows: sender and "2 h ago", "to team …", subject with "New", and how the text begins on one line (`MessageViewData::snippet()`). A message stands on a card as wide as its text, with From, To and Sent in a box, players and teams as chips that lead to their pages, and "Messages / Inbox / Message" above it. New message and Reply have their heading on the page and the form in one section. |
+| Themes | The tabs, their counts and the line under them have inks of their own now; on four themes (42, 6x7, cream, skyblue) the team list's were too faint. Tokens `--folder-tab-count-color`, `--folder-tab-current-color` and `--tab-lede-color` (before: `--folder-link-color`, `--folder-link-active-color`, `--folder-link-hover-color`). |
+| Open | "Reply to all" and "Earlier in this conversation": the app has neither yet. The menu still says "PM". The reply's trail links the subject without its folder. |
+| Checks | `MessageListPageTest`, `MessageShowPageTest`, `MessageCreatePageTest`, `messages.spec.ts`, `theme_contrast.spec.ts` (team list added). |

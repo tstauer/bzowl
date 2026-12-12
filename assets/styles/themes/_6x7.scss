@@ -70,14 +70,6 @@
     --nav-user-link-color: #7dd3fc;
     --nav-user-link-hover-color: #bae6fd;
 
-    // Message folder tabs (Inbox/Sent) sit on the dark band: band ink for the
-    // inactive tabs (the surface gray was invisible on the dark background
-    // image), the bright sky blue for the active one, and dark ink for the
-    // light hover pill.
-    --folder-link-color: #e2e8f0;
-    --folder-link-active-color: #7dd3fc;
-    --folder-link-hover-color: #0369a1;
-
     // Tables — in the classic layout the caption sits on the light table
     // surface, so it must use the dark on-surface text color, not the white
     // --heading-color above. Stacked in narrow space (phones) it stands on the

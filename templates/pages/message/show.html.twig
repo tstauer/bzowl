@@ -8,52 +8,50 @@
        crumb returns there (it used to dead-end in the inbox). #}
     {% set inInbox = message.folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX %}
     {% include 'components/breadcrumb.html.twig' with {
-        items: [{
-            label: inInbox ? 'message.title.inbox'|trans : 'common.label.sent'|trans,
-            url: path('app_message_folder', {folder: message.folder.value}),
-        }],
-        current: message.subject,
+        items: [
+            {label: 'message.title.messages'|trans, url: path('app_message_list')},
+            {
+                label: inInbox ? 'message.title.inbox'|trans : 'common.label.sent'|trans,
+                url: path('app_message_folder', {folder: message.folder.value}),
+            },
+        ],
+        current: 'message.title.one'|trans,
     } only %}
 
-    <article class="message-view card" aria-labelledby="message-subject">
+    <article class="message-view" aria-labelledby="message-subject">
         <header class="message-view__header">
             <h1 id="message-subject" class="message-view__subject">{{ message.subject }}</h1>
-
-            <div class="message-view__meta">
-                <div class="message-view__sender">
-                    <span class="message-view__label">{{ 'common.label.from'|trans }}</span>
-                    <address class="message-view__author">
-                        {% if not message.sender %}
-                            <img class="avatar avatar--img" src="{{ asset('images/owl-favicon.svg') }}" alt="" width="36" height="36">
-                        {% endif %}
-                        <strong>{{ message.sender.username ?? 'common.label.site_name'|trans }}</strong>
-                        {% if message.sender.teamName ?? null %}
-                            <a href="{{ path('app_team_show', {id: message.sender.teamId}) }}" class="badge badge--info">
-                                {{ message.sender.teamName }}
-                            </a>
-                        {% endif %}
-                    </address>
+            <dl class="message-view__meta">
+                <div>
+                    <dt>{{ 'message.label.from'|trans }}</dt>
+                    <dd class="message-view__author">
+                        {%- if message.sender -%}
+                            {{- include('pages/message/_player_chip.html.twig', {user: message.sender}, with_context = false) -}}
+                        {%- else -%}
+                            <span class="recipient"><img class="avatar avatar--img" src="{{ asset('images/owl-favicon.svg') }}" alt="" width="36" height="36">{{ 'common.label.site_name'|trans }}</span>
+                        {%- endif -%}
+                    </dd>
                 </div>
-
-                <div class="message-view__recipients">
-                    <span class="message-view__label">{{ 'common.label.to'|trans }}</span>
-                    <div class="message-view__recipient-list">
-                        {% for user in message.addressedUsers %}
-                            <a href="{{ path('app_user_show', {id: user.id}) }}" class="message-view__recipient">{{ user.username }}</a>{% if not loop.last %}, {% endif %}
-                        {% endfor %}
-                        {% if message.addressedTeams is not empty %}
-                            {% if message.addressedUsers is not empty %}, {% endif %}
-                            {% for team in message.addressedTeams %}
-                                <a href="{{ path('app_team_show', {id: team.id}) }}" class="badge badge--info">{{ team.name }}</a>{% if not loop.last %}, {% endif %}
+                <div>
+                    <dt>{{ 'message.label.to'|trans }}</dt>
+                    <dd>
+                        <ul class="message-view__recipient-list">
+                            {% for user in message.addressedUsers %}
+                                <li>{{ include('pages/message/_player_chip.html.twig', {user}, with_context = false) }}</li>
                             {% endfor %}
-                        {% endif %}
-                    </div>
+                            {% for team in message.addressedTeams %}
+                                <li><a class="recipient recipient--team" href="{{ path('app_team_show', {id: team.id}) }}">
+                                    {{- ux_icon('lucide:users', {class: 'recipient__icon', 'aria-hidden': 'true', height: '18', width: '18'}) -}}
+                                    <span>{{ team.name }} <span class="recipient__kind">{{ 'picker.team.kind'|trans }}</span></span></a></li>
+                            {% endfor %}
+                        </ul>
+                    </dd>
                 </div>
-
-                <div class="message-view__date">
-                    {{ time_tag(message.sentAt, 'full') }}
+                <div>
+                    <dt>{{ 'common.label.sent'|trans }}</dt>
+                    <dd>{{ time_tag(message.sentAt, 'full') }}</dd>
                 </div>
-            </div>
+            </dl>
         </header>
 
         <section class="message-view__body">
@@ -72,6 +70,5 @@
                 {{ include('components/delete_button.html.twig', {url: path('app_message_delete', {id: message.id})}) }}
             {% endif %}
         </footer>
-
     </article>
 {% endblock %}

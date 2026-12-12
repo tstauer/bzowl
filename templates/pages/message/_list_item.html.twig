@@ -1,33 +1,27 @@
-{% set isUnread = message.status is same as enum('App\\Enum\\MessageStatusEnum').UNREAD %}
-
-<article class="message-list-item {% if isUnread %}message-list-item--unread{% endif %}">
-    <a href="{{ path('app_message_show', {id: message.id}) }}"
-       class="message-list-item__link"
-       data-turbo-frame="_top"
-    >
+{#- A message in a folder: who, when, what, and how it begins (design/daylight
+    page messages). Expects: message (App\Dto\MessageViewData). -#}
+{%- set unread = message.status is same as enum('App\\Enum\\MessageStatusEnum').UNREAD -%}
+<li class="message-list-item{{ unread ? ' message-list-item--unread' }}">
+    <a href="{{ path('app_message_show', {id: message.id}) }}" class="message-list-item__link">
         {#- The sender's picture, else the initial (the user, 2026-10-26); the owl for the league. -#}
-        {% if message.sender -%}
-            {{ include('components/avatar.html.twig', {user: message.sender}, with_context: false) }}
+        {%- if message.sender -%}
+            {{- include('components/avatar.html.twig', {user: message.sender}, with_context = false) -}}
         {%- else -%}
             <img class="avatar avatar--img" src="{{ asset('images/owl-favicon.svg') }}" alt="" width="36" height="36">
-        {%- endif %}
-
-        <div class="message-list-item__main">
-        <div class="message-list-item__header">
-            <h3 class="message-list-item__subject">
-                {{ message.subject }}
-            </h3>
-            {% if isUnread %}
-                <span class="badge badge--primary">{{ 'common.label.new'|trans }}</span>
-            {% endif %}
-        </div>
-
-        <div class="message-list-item__meta">
-            <p class="message-list-item__sender">
-                <strong>{{ 'common.label.from'|trans }}</strong> {{ message.sender.username ?? 'common.label.site_name'|trans }}
-            </p>
-            <span class="message-list-item__date">{{ time_tag(message.sentAt, 'short') }}</span>
-        </div>
-        </div>
+        {%- endif -%}
+        <span class="message-list-item__main">
+            <span class="message-list-item__top">
+                <span class="message-list-item__sender">{{ message.sender.username ?? 'common.label.site_name'|trans }}</span>
+                <span class="message-list-item__date">{{ time_tag(message.sentAt, 'ago') }}</span>
+                {% if message.addressedTeams %}
+                    <span class="message-list-item__to">{{ 'message.label.to_teams'|trans({count: message.addressedTeams|length, teams: message.addressedTeams|map(team => team.name)|join(', ')}) }}</span>
+                {% endif %}
+            </span>
+            <span class="message-list-item__line">
+                <span class="message-list-item__subject">{% if unread %}<span class="visually-hidden">{{ 'message.label.unread_prefix'|trans }} </span>{% endif %}{{ message.subject }}</span>
+                {% if unread %}<span class="badge badge--primary" aria-hidden="true">{{ 'common.label.new'|trans }}</span>{% endif %}
+            </span>
+            <span class="message-list-item__snippet">{{ message.snippet }}</span>
+        </span>
     </a>
-</article>
+</li>
