@@ -87,7 +87,7 @@ defaults, and ask the user if a task truly requires private local values.
 | `APP_SECRET`              | Random hex string                          |
 | `DATABASE_URL`            | `mysql://...`                              |
 | `MESSENGER_TRANSPORT_DSN` | `doctrine://default?auto_setup=0`          |
-| `MAILER_DSN`              | `null://null` (dev) or Mailpit DSN (Docker)|
+| `MAILER_DSN`              | `null://null` (dev: no e-mail is made) or Mailpit DSN (Docker)|
 | `APP_SHARE_DIR`           | `var/share`                                |
 
 ## One-Off Tool Containers
