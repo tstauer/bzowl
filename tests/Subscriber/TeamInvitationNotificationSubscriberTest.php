@@ -9,8 +9,10 @@ use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
+use App\Enum\UserStatusEnum;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Event\TeamInvitationDeclinedEvent;
+use App\Event\TeamInvitationExpiredEvent;
 use App\Event\TeamInvitationWithdrawnEvent;
 use App\Repository\MessageRecipientRepository;
 use App\Service\DateTimeFormatter;
@@ -191,6 +193,60 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         $this->assertSame("newbie declined member's invitation to Test Team", $toCaptain->subject);
     }
 
+    /** The league tells the inviter; nobody acted, so it comes from no person (the user, 2026-12-12). */
+    public function testAnExpiredInvitationTellsTheInviter(): void
+    {
+        $invitation = $this->makeInvitation();
+        $invitation->inviter->team = $invitation->team;
+        $messages = $this->recordingMessages();
+
+        $this->subscriber($messages['service'])->onInvitationExpired(new TeamInvitationExpiredEvent($invitation));
+
+        $this->assertCount(1, $messages['all']());
+        $message = $messages['all']()[0];
+        $this->assertNull($message->sender);
+        $this->assertSame([$invitation->inviter], $message->addressedUsers->toArray());
+        $this->assertSame('Your invitation to newbie expired', $message->subject);
+        $this->assertSame(
+            "Your invitation to newbie for Test Team expired after 7 days without an answer.\n\nYou can invite them again from their page:\nhttps://league.test/users/2/show",
+            $message->content,
+        );
+    }
+
+    /** The captain hears of it too; who left the team cannot invite for it again. */
+    public function testAnExpiredInvitationAlsoTellsTheCaptainWhenSomeoneElseInvited(): void
+    {
+        $invitation = $this->makeInvitation();
+        $invitation->team->owner->team = $invitation->team;
+        $member = new UserEntity();
+        $member->id = 3;
+        $member->username = 'member';
+        $invitation->inviter = $member;
+        $messages = $this->recordingMessages();
+
+        $this->subscriber($messages['service'])->onInvitationExpired(new TeamInvitationExpiredEvent($invitation));
+
+        [$toInviter, $toCaptain] = $messages['all']();
+        $this->assertSame([$member], $toInviter->addressedUsers->toArray());
+        $this->assertSame('Your invitation to newbie for Test Team expired after 7 days without an answer.', $toInviter->content);
+        $this->assertSame([$invitation->team->owner], $toCaptain->addressedUsers->toArray());
+        $this->assertSame("member's invitation to newbie expired", $toCaptain->subject);
+        $this->assertStringStartsWith("member's invitation to newbie for Test Team expired after 7 days without an answer.\n\nYou can invite them again", $toCaptain->content);
+    }
+
+    /** A player whose account was disabled meanwhile cannot be invited (TeamInvitationGuard). */
+    public function testAnExpiredInvitationToADisabledPlayerOffersNoNewOne(): void
+    {
+        $invitation = $this->makeInvitation();
+        $invitation->inviter->team = $invitation->team;
+        $invitation->invitedUser->status = UserStatusEnum::LOGIN_DISABLED;
+        $messages = $this->recordingMessages();
+
+        $this->subscriber($messages['service'])->onInvitationExpired(new TeamInvitationExpiredEvent($invitation));
+
+        $this->assertStringNotContainsString('invite them again', $messages['all']()[0]->content);
+    }
+
     /**
      * The team was deactivated while the player was accepting. The inviter
      * sends the private message, so the player can ask them about it.
@@ -274,9 +330,12 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         $urls->method('getContext')->willReturn(new RequestContext());
         $urls->method('generate')->willReturnCallback(
             static function (string $name, array $parameters, int $type): string {
-                self::assertSame(['app_team_show', ['id' => 7, '_fragment' => 'invitation'], UrlGeneratorInterface::ABSOLUTE_URL], [$name, $parameters, $type]);
+                self::assertSame(UrlGeneratorInterface::ABSOLUTE_URL, $type);
 
-                return 'https://league.test/teams/7/show#invitation';
+                return match ([$name, $parameters]) {
+                    ['app_team_show', ['id' => 7, '_fragment' => 'invitation']] => 'https://league.test/teams/7/show#invitation',
+                    ['app_user_show', ['id' => 2]] => 'https://league.test/users/2/show',
+                };
             },
         );
 

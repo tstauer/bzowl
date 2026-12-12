@@ -150,6 +150,49 @@ final class MessageShowPageTest extends WebTestCase
     }
 
     /**
+     * The league writes without a person: its owl and name, no Reply, and a
+     * line that says so (design/daylight README "Invitations: a note, ended
+     * invitations, a notice after sending").
+     */
+    public function testAMessageFromTheLeagueCannotBeAnswered(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $message = $this->persistMessageWithFolderCopy(null, $player, $player, MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player1');
+
+        $item = $this->inboxListItem($message);
+        self::assertSame('From: BZOWL', trim($item->filter('.message-list-item__sender')->text()));
+        self::assertStringContainsString('owl-favicon', (string) $item->filter('img.avatar')->attr('src'));
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
+        self::assertResponseIsSuccessful();
+        $sender = $crawler->filter('.message-view__author');
+        self::assertSame('BZOWL', trim($sender->text()));
+        self::assertStringContainsString('owl-favicon', (string) $sender->filter('img.avatar')->attr('src'));
+        self::assertSame('An automatic message from the league; replies are not possible.', trim($crawler->filter('.message-view__automatic')->text()));
+        self::assertCount(0, $crawler->filter(sprintf('a[href="/messages/%d/reply"]', $message->id)));
+        self::assertCount(1, $crawler->filter(sprintf('a[href="/messages/%d/delete"]', $message->id)));
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/delete', $message->id));
+        self::assertStringContainsString('BZOWL', $crawler->filter('article.card')->text());
+
+        $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAMessageFromAPlayerKeepsItsReply(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $message = $this->persistMessageWithFolderCopy($this->fixtureUser('player2'), $player, $player, MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
+
+        self::assertCount(1, $crawler->filter(sprintf('a[href="/messages/%d/reply"]', $message->id)));
+        self::assertCount(0, $crawler->filter('.message-view__automatic'));
+    }
+
+    /**
      * Deterministic login through the test-only route (TestLoginAuthenticator):
      * unknown personas fail visibly instead of being created implicitly.
      */
@@ -174,7 +217,7 @@ final class MessageShowPageTest extends WebTestCase
      * check -- and the back link -- keys on.
      */
     private function persistMessageWithFolderCopy(
-        UserEntity $sender,
+        ?UserEntity $sender,
         UserEntity $addressedUser,
         UserEntity $copyOwner,
         MessageFolderEnum $folder,

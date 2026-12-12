@@ -86,11 +86,13 @@ final readonly class MessageService
     }
 
     /**
+     * @param UserEntity|null $user the sender; null for the league, which keeps no Sent copy
+     *
      * @return MessageEntity the message as stored: for the same form sent again
      *                       (the same sender and one-time key), the one sent the first time
      */
     public function createMessage(
-        UserEntity $user,
+        ?UserEntity $user,
         MessageEntity $messageEntity
     ): MessageEntity {
         $sent = $this->findSentBefore($user, $messageEntity);
@@ -105,13 +107,14 @@ final readonly class MessageService
         $recipients = new ArrayCollection();
 
         // 1. Start with the Author's copy (Outbox)
-        $authorRecipient = $this->createRecipient(
-            $messageEntity,
-            $user,
-            MessageFolderEnum::OUTBOX,
-            MessageStatusEnum::READ
-        );
-        $recipients->add($authorRecipient);
+        if ($user !== null) {
+            $recipients->add($this->createRecipient(
+                $messageEntity,
+                $user,
+                MessageFolderEnum::OUTBOX,
+                MessageStatusEnum::READ
+            ));
+        }
 
         // 2. Collect all unique target users for the Inbox copies
         $targetUsers = [];
@@ -163,7 +166,7 @@ final readonly class MessageService
      * The message the same form sent before. Notices the website sends itself
      * have no key and are never a repeat.
      */
-    private function findSentBefore(UserEntity $sender, MessageEntity $messageEntity): ?MessageEntity
+    private function findSentBefore(?UserEntity $sender, MessageEntity $messageEntity): ?MessageEntity
     {
         if ($messageEntity->submissionKey === null) {
             return null;
@@ -195,7 +198,7 @@ final readonly class MessageService
         MessageRecipientEntity $messageRecipientEntity
     ): MessageViewData {
         $sender = $messageEntity->sender;
-        $senderData = new UserViewData(
+        $senderData = $sender === null ? null : new UserViewData(
             $sender->id,
             $sender->username,
             $sender->team?->name,

@@ -14,7 +14,7 @@ cannot read other users' messages.
 | Field          | Type / Mapping                                | Notes                                       |
 |----------------|-----------------------------------------------|---------------------------------------------|
 | id             | int, auto-generated                           | Primary key                                 |
-| sender         | ManyToOne -> UserEntity, nullable             | Message author                              |
+| sender         | ManyToOne -> UserEntity, nullable             | Message author; null: the league wrote it   |
 | subject        | string(255)                                   | Message subject line                        |
 | content        | text(65535)                                   | Message body                                |
 | sentAt         | DateTimeImmutable                             | Set in constructor                          |
@@ -63,6 +63,10 @@ READ, UNREAD.
   out was considered and dropped, because it would lose exactly the messages a returning player needs
   (for one: "you were removed from the team").
 - **Admins CANNOT read other users' private messages.** Privacy is enforced in the voter -- there is no admin bypass.
+- A message without a sender comes from the league, for what no person caused (an expired team
+  invitation, see [teams.md](teams.md)). It shows the owl and the site's name, says that it is
+  automatic, and cannot be answered (`app_message_reply` gives 404). Nobody has a Sent copy of it.
+  A notice about what a person did comes from that person, so it can be answered.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
   A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
   deleted again by that user; every other participant keeps their copy. There is no trash folder.
@@ -86,7 +90,7 @@ READ, UNREAD.
 - `getViewDataByUser(UserEntity, MessageEntity)` -- single message detail, scoped to user; returns null if user is not a recipient
 - `markAsRead(UserEntity, MessageEntity)` -- flips the viewing user's own recipient copy from UNREAD to READ (no write if already read); `app_message_show` calls it, which clears the "New" badge in the inbox list
 - `countUnreadInbox(UserEntity)` -- unread, not-deleted INBOX copies of the user (via `MessageRecipientRepository::countUnreadInbox()`); feeds the counter badge on the Inbox folder tab of every message list page
-- `createMessage(UserEntity $sender, MessageEntity)` -- creates the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication; returns the stored message, which for a repeat of the same form is the one sent first
+- `createMessage(?UserEntity $sender, MessageEntity)` -- creates (null: from the league) the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication; returns the stored message, which for a repeat of the same form is the one sent first
 - `deleteForUser(UserEntity, MessageEntity)` -- soft-deletes the user's own copy (sets `isDeleted`); throws `LogicException` if the user holds no active copy
 
 List and detail lookups only consider copies with `isDeleted = false`.

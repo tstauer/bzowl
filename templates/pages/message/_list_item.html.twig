@@ -5,8 +5,12 @@
        class="message-list-item__link"
        data-turbo-frame="_top"
     >
-        {#- The sender's picture, else the initial (the user, 2026-10-26). -#}
-        {{ include('components/avatar.html.twig', {user: message.sender}, with_context: false) }}
+        {#- The sender's picture, else the initial (the user, 2026-10-26); the owl for the league. -#}
+        {% if message.sender -%}
+            {{ include('components/avatar.html.twig', {user: message.sender}, with_context: false) }}
+        {%- else -%}
+            <img class="avatar avatar--img" src="{{ asset('images/owl-favicon.svg') }}" alt="" width="36" height="36">
+        {%- endif %}
 
         <div class="message-list-item__main">
         <div class="message-list-item__header">
@@ -20,7 +24,7 @@
 
         <div class="message-list-item__meta">
             <p class="message-list-item__sender">
-                <strong>{{ 'common.label.from'|trans }}</strong> {{ message.sender.username }}
+                <strong>{{ 'common.label.from'|trans }}</strong> {{ message.sender.username ?? 'common.label.site_name'|trans }}
             </p>
             <span class="message-list-item__date">{{ time_tag(message.sentAt, 'short') }}</span>
         </div>

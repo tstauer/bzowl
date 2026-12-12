@@ -170,6 +170,10 @@ final class MessageController extends AbstractController
         MessageService $messageService,
         #[CurrentUser] UserEntity $user,
     ): Response {
+        if ($originalMessage->sender === null) {
+            throw $this->createNotFoundException('A message from the league cannot be answered.');
+        }
+
         $replyMessage = new MessageEntity();
         $replyMessage->parent = $originalMessage;
         $replyMessage->subject = str_starts_with($originalMessage->subject, 'Re: ')

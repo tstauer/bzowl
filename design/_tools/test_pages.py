@@ -1242,10 +1242,10 @@ class ForumLinkTest(unittest.TestCase):
 
 
 class MessageInvitationEndedTest(unittest.TestCase):
-    """The league's message when an invitation ends, here because blinkfast
-    declined it (message-invitation-ended), as Løkke gets it: no person as
-    sender, no reply (all nine, the user, 2026-10-29). Joining another team
-    ends no invitation since anyone may be invited (the user, 2026-10-31)."""
+    """The league's message when an invitation expired without an answer
+    (message-invitation-ended), as Løkke gets it: no person as sender, no
+    reply (all nine, the user, 2026-10-29). A declined one comes from the
+    player who declined (the user, 2026-12-12)."""
 
     def page(self) -> Node:
         return load('message-invitation-ended')
@@ -1255,7 +1255,7 @@ class MessageInvitationEndedTest(unittest.TestCase):
 
     def test_the_subject(self):
         # The subject says what happened, so the inbox row alone tells Løkke (the user, 2026-11-05).
-        self.assertEqual(self.article().find('h1').text(), 'blinkfast declined your invitation to Leffler-Stark')
+        self.assertEqual(self.article().find('h1').text(), 'Your invitation to blinkfast expired')
 
     def test_the_league_sends_it_with_the_owl_and_no_link(self):
         sender = self.article().find('dl', 'message__meta').find('dd')
@@ -1265,7 +1265,7 @@ class MessageInvitationEndedTest(unittest.TestCase):
 
     def test_the_text_links_the_player(self):
         body = self.article().find(cls='message__body')
-        self.assertEqual(body.text(), 'blinkfast declined your invitation to Leffler-Stark.')
+        self.assertEqual(body.text(), 'Your invitation to blinkfast for Leffler-Stark expired after 7 days without an answer. You can invite them again from their page.')
         self.assertEqual(links(body), [('blinkfast', 'player-new.html'), ('Leffler-Stark', '#team')])
 
     def test_no_reply_and_it_says_so(self):

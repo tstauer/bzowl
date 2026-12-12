@@ -2996,14 +2996,15 @@ def page_message_invitation(s):
 
 
 def page_message_invitation_ended(s):
-    """The league tells Løkke that blinkfast declined the invitation. Expired
-    invitations get the same kind of message ("Your invitation to blinkfast
-    expired"); the captain gets one too when someone else invited. The
-    subject says what happened (the user, 2026-11-05). Joining another team
-    ends no invitation since anyone may be invited (the user, 2026-10-31)."""
-    m = {'league': True, 'subject': 'blinkfast declined your invitation to Leffler-Stark', 'from': d.LEAGUE,
+    """The league tells Løkke that the invitation expired without an answer;
+    the captain gets the message too when someone else invited. The subject
+    says what happened (the user, 2026-11-05). A declined invitation comes
+    from the player who declined, so the inviter can answer them (the user,
+    2026-12-12)."""
+    m = {'league': True, 'subject': 'Your invitation to blinkfast expired', 'from': d.LEAGUE,
          'to_users': ['Løkke'], 'to_teams': [], 'sent': 'Sun, 27 Sep 2026, 20:00 UTC', 'thread': [],
-         'body': [f'{player_link("blinkfast")} declined your invitation to {team_link("Leffler-Stark")}.']}
+         'body': [f'Your invitation to {player_link("blinkfast")} for {team_link("Leffler-Stark")} expired after 7 days '
+                  'without an answer. You can invite them again from their page.']}
     return page_message(s, filename='message-invitation-ended.html', m=m, persona='Løkke')
 
 

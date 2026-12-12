@@ -235,6 +235,11 @@
         flex-wrap: wrap;
     }
 
+    // The league's owl has no baseline to line up with.
+    &__sender:has(.avatar) {
+        align-items: center;
+    }
+
     &__label {
         font-weight: var(--font-semibold);
         color: var(--color-on-surface-variant);
@@ -290,6 +295,14 @@
         a {
             overflow-wrap: anywhere;
         }
+    }
+
+    // A message from the league, under its text.
+    &__automatic {
+        margin: 0;
+        padding: 0 var(--space-6) var(--space-6);
+        font-size: var(--text-sm);
+        color: var(--color-on-surface-variant);
     }
 
     &__footer {

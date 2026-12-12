@@ -23,6 +23,7 @@ framework:
             App\Message\AcceptTeamInvitationMessage: sync
             App\Message\DeclineTeamInvitationMessage: sync
             App\Message\RevokeTeamInvitationMessage: async
+            App\Message\ExpireTeamInvitationMessage: async
 ```
 
 - **Transport DSN:** Typically `doctrine://default?auto_setup=0` (the
@@ -51,6 +52,11 @@ All messages live in `src/Message/` and follow a strict pattern:
 | `AcceptTeamInvitationMessage`    | `int $invitationId`, `int $userId`            |
 | `DeclineTeamInvitationMessage`   | `int $invitationId`, `int $userId`            |
 | `RevokeTeamInvitationMessage`    | `int $invitationId`, `int $revokerId`         |
+| `ExpireTeamInvitationMessage`    | `int $invitationId`                           |
+
+Something that is due at a known moment needs no search on a schedule: send the message at
+once with a `DelayStamp`, and let the handler look whether it still applies.
+`TeamInvitationExpirySubscriber` does this for the day an invitation expires.
 
 ### Why Scalar IDs Only
 
@@ -87,6 +93,7 @@ final readonly class AcceptTeamInvitationMessageHandler
 | `AcceptTeamInvitationMessageHandler`       | `AcceptTeamInvitationMessage`    |
 | `DeclineTeamInvitationMessageHandler`      | `DeclineTeamInvitationMessage`   |
 | `RevokeTeamInvitationMessageHandler`       | `RevokeTeamInvitationMessage`    |
+| `ExpireTeamInvitationMessageHandler`       | `ExpireTeamInvitationMessage`    |
 
 ### Handler Responsibilities
 
@@ -96,7 +103,7 @@ final readonly class AcceptTeamInvitationMessageHandler
 4. **Dispatch a domain event** via the event dispatcher for side effects
 
 A refusal that a retry cannot change throws Messenger's
-`UnrecoverableMessageHandlingException` (all four invitation handlers do): no retries, and
+`UnrecoverableMessageHandlingException` (the invitation handlers that can refuse do): no retries, and
 the message goes to the failed transport for the record. A plain `RuntimeException` is
 retried three times first.
 
@@ -144,6 +151,7 @@ Events live in `src/Event/` and represent completed domain actions:
 | `TeamInvitationAcceptedEvent`      | A user accepts a team invitation       |
 | `TeamInvitationDeclinedEvent`      | A user declines a team invitation      |
 | `TeamInvitationRevokedEvent`       | The captain, a member with the revoke permission, or an admin revokes an invitation |
+| `TeamInvitationExpiredEvent`       | An invitation expired without an answer |
 | `TeamInvitationWithdrawnEvent`     | An accept finds the open invitation of a team deactivated meanwhile |
 | `TeamDeactivatedEvent`             | A team was deactivated (from `TeamService`, not a handler) |
 

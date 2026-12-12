@@ -613,5 +613,6 @@
     "team.label.dropped_picture.name": "“{name}”",
     "team.label.dropped_picture.host": "one from {host}",
     "team.label.dropped_picture.unnamed": "one without a name",
-    "team.help.pictures_removed": "Pictures are removed when you save; upload the team picture above instead."
+    "team.help.pictures_removed": "Pictures are removed when you save; upload the team picture above instead.",
+    "message.help.automatic": "An automatic message from the league; replies are not possible."
 }

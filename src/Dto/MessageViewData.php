@@ -12,7 +12,8 @@ final readonly class MessageViewData
 {
     public function __construct(
         public int $id,
-        public UserViewData $sender,
+        /** Null for a message from the league. */
+        public ?UserViewData $sender,
         public string $subject,
         public string $content,
         public MessageStatusEnum $status,

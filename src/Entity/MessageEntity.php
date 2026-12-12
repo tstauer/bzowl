@@ -21,6 +21,7 @@ class MessageEntity
     #[ORM\Column]
     public ?int $id = null;
 
+    /** Null: the league wrote it, so nobody can answer. */
     #[ORM\ManyToOne(targetEntity: UserEntity::class)]
     #[ORM\JoinColumn(nullable: true)]
     public ?UserEntity $sender = null;

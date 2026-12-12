@@ -110,7 +110,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   members it removed (`deactivatedAt`, `deactivatedBy`, `deactivatedByCaptain`,
   `deactivatedMemberCount`); reactivating clears them. Teams deactivated before 2026-12-10
   have no record.
-- Invitations expire after 7 days.
+- Invitations expire after 7 days. When nobody answered by then, the league tells the inviter,
+  and the captain too when someone else invited ([messaging.md](messaging.md)); who is still on
+  the team also reads how to invite the player again, if the player's account is active.
 - A team has at most one open invitation per player. Once it expired, was declined, was
   revoked, or was accepted and the player left again, the team can invite the player again.
 - Any player may be invited, also one on another team. Accepting needs the player to be on
@@ -195,8 +197,12 @@ page as it is, and the notice then shows what is true now.
 - `AcceptTeamInvitationMessage` (`src/Message/AcceptTeamInvitationMessage.php`)
 - `DeclineTeamInvitationMessage` (`src/Message/DeclineTeamInvitationMessage.php`)
 - `RevokeTeamInvitationMessage` (`src/Message/RevokeTeamInvitationMessage.php`)
+- `ExpireTeamInvitationMessage` (`src/Message/ExpireTeamInvitationMessage.php`): made with the
+  invitation by `TeamInvitationExpirySubscriber` and held back by the transport until a minute
+  after it expired. It changes no row, since the date alone says that an invitation expired; its
+  handler sends `TeamInvitationExpiredEvent` when the invitation is still unanswered.
 
-Several workers may handle these at the same time, and the website changes the same rows.
+Several workers may handle the first four at the same time, and the website changes the same rows.
 So each handler decides under the team row lock, on what it reads again there; whoever
 comes second waits for the lock and sees the first one's change:
 
@@ -224,7 +230,7 @@ Doctrine closes the entity manager when the transaction throws.
 `isGrantedForUser()` (see Voter rules), so the worker lets through exactly the people who
 see the Revoke button: the captain, members with the revoke permission, and admins.
 
-Every refusal of the four invitation handlers (for example a missing player or revoker,
+Every refusal of these four handlers (for example a missing player or revoker,
 not for this player, no longer pending, or not allowed) throws
 `UnrecoverableMessageHandlingException`, so Messenger does not retry it.
 

@@ -8,9 +8,11 @@ use App\Entity\MessageEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
 use App\Enum\DateStyleEnum;
+use App\Enum\UserStatusEnum;
 use App\Event\TeamInvitationAcceptedEvent;
 use App\Event\TeamInvitationCreatedEvent;
 use App\Event\TeamInvitationDeclinedEvent;
+use App\Event\TeamInvitationExpiredEvent;
 use App\Event\TeamInvitationWithdrawnEvent;
 use App\Service\DateTimeFormatter;
 use App\Service\MessageService;
@@ -71,6 +73,44 @@ final readonly class TeamInvitationNotificationSubscriber
         $message->addressedUsers->add($recipient);
 
         $this->messageService->createMessage($invitation->invitedUser, $message);
+    }
+
+    /**
+     * The inviter learns that nobody answered, and the captain too when
+     * someone else invited. The league sends it, as nobody acted.
+     */
+    #[AsEventListener]
+    public function onInvitationExpired(TeamInvitationExpiredEvent $event): void
+    {
+        $invitation = $event->invitation;
+        $this->sendExpiryMessage($invitation, $invitation->inviter, 'Your');
+
+        $captain = $invitation->team->owner;
+        if ($captain !== null && $captain->id !== $invitation->inviter->id) {
+            $this->sendExpiryMessage($invitation, $captain, $invitation->inviter->username . "'s");
+        }
+    }
+
+    private function sendExpiryMessage(TeamInvitationEntity $invitation, UserEntity $recipient, string $whose): void
+    {
+        $player = $invitation->invitedUser;
+        $what = sprintf('%s invitation to %s', $whose, $player->username);
+        $message = new MessageEntity();
+        $message->subject = $what . ' expired';
+        $message->content = sprintf(
+            '%s for %s expired after %d days without an answer.',
+            $what,
+            $invitation->team->name,
+            TeamInvitationEntity::VALID_DAYS,
+        );
+        // Only to who still can: on the team, and the player's account is active.
+        if ($recipient->team === $invitation->team && $player->status === UserStatusEnum::ACTIVE) {
+            $message->content .= "\n\nYou can invite them again from their page:\n"
+                . $this->siteUrls->generate('app_user_show', ['id' => $player->id]);
+        }
+        $message->addressedUsers->add($recipient);
+
+        $this->messageService->createMessage(null, $message);
     }
 
     /**

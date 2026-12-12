@@ -29,3 +29,5 @@ framework:
             App\Message\AcceptTeamInvitationMessage: sync
             App\Message\DeclineTeamInvitationMessage: sync
             App\Message\RevokeTeamInvitationMessage: async
+            # Waits in the transport until the invitation has expired.
+            App\Message\ExpireTeamInvitationMessage: async

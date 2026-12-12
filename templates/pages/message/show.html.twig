@@ -23,8 +23,11 @@
                 <div class="message-view__sender">
                     <span class="message-view__label">{{ 'common.label.from'|trans }}</span>
                     <address class="message-view__author">
-                        <strong>{{ message.sender.username }}</strong>
-                        {% if message.sender.teamName %}
+                        {% if not message.sender %}
+                            <img class="avatar avatar--img" src="{{ asset('images/owl-favicon.svg') }}" alt="" width="36" height="36">
+                        {% endif %}
+                        <strong>{{ message.sender.username ?? 'common.label.site_name'|trans }}</strong>
+                        {% if message.sender.teamName ?? null %}
                             <a href="{{ path('app_team_show', {id: message.sender.teamId}) }}" class="badge badge--info">
                                 {{ message.sender.teamName }}
                             </a>
@@ -58,8 +61,13 @@
             {{- include('components/user_text.html.twig', {text: message.content}, with_context: false) -}}
         </section>
 
+        {% if not message.sender %}
+            <p class="message-view__automatic">{{ 'message.help.automatic'|trans }}</p>
+        {% endif %}
         <footer class="message-view__footer">
-            <a href="{{ path('app_message_reply', {id: message.id}) }}" class="btn btn--primary">{{ 'message.action.reply'|trans }}</a>
+            {% if message.sender %}
+                <a href="{{ path('app_message_reply', {id: message.id}) }}" class="btn btn--primary">{{ 'message.action.reply'|trans }}</a>
+            {% endif %}
             {% if canDelete %}
                 {{ include('components/delete_button.html.twig', {url: path('app_message_delete', {id: message.id})}) }}
             {% endif %}

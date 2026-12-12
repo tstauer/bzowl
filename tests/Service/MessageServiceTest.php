@@ -185,6 +185,24 @@ class MessageServiceTest extends TestCase
         $this->assertSame(['inbox:direct', 'inbox:teammate', 'outbox:sender'], $copies);
     }
 
+    /** A message from the league has no person as sender, so nobody keeps a Sent copy. */
+    public function testAMessageFromTheLeagueHasNoSenderAndNoSentCopy(): void
+    {
+        $recipient = $this->player(2, 'direct');
+        $message = new MessageEntity();
+        $message->id = 5;
+        $message->addressedUsers->add($recipient);
+
+        $service = new MessageService($this->createStub(EntityManagerInterface::class), $this->createStub(MessageRecipientRepository::class));
+        $service->createMessage(null, $message);
+
+        $this->assertNull($message->sender);
+        $this->assertCount(1, $message->recipients);
+        $copy = $message->recipients->first();
+        $this->assertSame([MessageFolderEnum::INBOX, $recipient], [$copy->folder, $copy->user]);
+        $this->assertNull($service->getViewData($message, $copy)->sender);
+    }
+
     /**
      * Notices the website sends itself (a member removed, a match reported)
      * carry no key. Looking for "the same sender without a key" would find any
