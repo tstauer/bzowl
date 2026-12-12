@@ -98,7 +98,7 @@
                         </span>
                     </span>
                     {% if member.isOwner %}
-                        <span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>
+                        <span class="badge badge--primary badge--captain">{{ 'team.label.captain'|trans }}</span>
                     {% elseif member.canBeRemoved %}
                         <a class="btn btn--secondary btn--small"
                            href="{{ path('app_team_member_remove', {id: team.id, memberId: member.id}) }}"

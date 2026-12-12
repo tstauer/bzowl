@@ -97,3 +97,23 @@ test('the sorted heading has its arrow, the other one the line of a link', async
   expect(await line('no')).toBe('none');
   expect(await line('played')).toBe('underline');
 });
+
+test('the roster keeps country and last visit on phones, under the callsign', async ({ page }) => {
+  await openFirst(page, '/teams', '.table--ranking .col-name a');
+  for (const [width, phone] of [[320, true], [375, true], [1280, false]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator('.roster .row-meta').first()).toBeVisible({ visible: phone });
+    await expect(page.locator('.roster td.col-wide').first()).toBeVisible({ visible: !phone });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test('tangerine stays for "you" and "new": the captain\'s tag is sky, the facts\' labels step back', async ({ page }) => {
+  await openFirst(page, '/teams', '.table--ranking .col-name a');
+  await expect(page.locator('.badge--captain').first()).toHaveCSS('background-color', 'rgb(230, 234, 255)');
+  const size = (selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size('.dl-grid dt')).toBeLessThan(await size('.dl-grid dd'));
+  await expect(page.locator('.dl-grid .rating__num')).toHaveCSS('font-weight', '700');
+  // The order in bold, the explanation beside it not.
+  await expect(page.locator('.team-matches__caption span')).toHaveCSS('font-weight', '400');
+});

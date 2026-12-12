@@ -235,9 +235,9 @@
                         <thead>
                             <tr>
                                 <th scope="col">{{ 'team.label.callsign'|trans }}</th>
-                                <th scope="col" class="roster__wide">{{ 'team.label.country'|trans }}</th>
+                                <th scope="col" class="col-wide">{{ 'team.label.country'|trans }}</th>
                                 <th scope="col" class="roster__rating">{{ 'common.label.rating'|trans }}</th>
-                                <th scope="col" class="roster__wide">{{ 'player.label.last_seen'|trans }}</th>
+                                <th scope="col" class="col-wide">{{ 'player.label.last_seen'|trans }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -250,11 +250,13 @@
                                             <span>
                                                 {# Breaks at the callsign's own seams first (CallsignExtension). #}
                                                 <a class="player-cell__name" href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username|callsign }}</a>
-                                                {% if member.isOwner %}<span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>{% endif %}
+                                                {% if member.isOwner %}<span class="badge badge--primary badge--captain">{{ 'team.label.captain'|trans }}</span>{% endif %}
+                                                {#- On phones instead of the two columns. -#}
+                                                <span class="row-meta">{% if member.country %}{{ member.country|country_name }} · {% endif %}{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</span>
                                             </span>
                                         </span>
                                     </th>
-                                    <td class="roster__wide">
+                                    <td class="col-wide">
                                         {% if member.country %}
                                             <span class="inline-flex items-center gap-2">
                                                 {% set flagUrl = country_flag_url(member.country) %}
@@ -266,7 +268,7 @@
                                         {% endif %}
                                     </td>
                                     <td class="roster__rating">{{ include('components/rating.html.twig', {score: teamPage.memberRatings[member.id] ?? form.startRating}) }}</td>
-                                    <td class="roster__wide">{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
+                                    <td class="col-wide">{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

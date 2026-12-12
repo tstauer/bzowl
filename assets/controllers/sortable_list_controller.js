@@ -30,14 +30,14 @@ import { Controller } from '@hotwired/stimulus';
  *   restored from Turbo's cache, which may have been saved right after a tap.
  *
  * The map (orders value) comes from the server, one entry per order: its
- * url, the column and aria-sort of its heading, the arrow, the line, the
- * announcement, and the order a tap on each column asks for next. So the
+ * url, the column and aria-sort of its heading, the arrow, the line
+ * (its start in bold is the lead), the announcement, and the order a tap on each column asks for next. So the
  * toggle rule and the words stay in PHP and the translations.
  */
 const DOUBLE_TAP_MS = 500;
 
 export default class extends Controller {
-    static targets = ['list', 'line', 'heading', 'arrow', 'status'];
+    static targets = ['list', 'lead', 'line', 'heading', 'arrow', 'status'];
     static values = { orders: Object };
     static classes = ['spinner'];
 
@@ -196,6 +196,9 @@ export default class extends Controller {
                 link.append(this.spinner());
             }
         });
+        if (this.hasLeadTarget) {
+            this.leadTarget.textContent = state.lead;
+        }
         if (this.hasLineTarget) {
             this.lineTarget.textContent = state.line;
         }

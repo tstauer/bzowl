@@ -46,7 +46,18 @@ enum TeamMatchSortEnum: string
         return self::from($column . '-desc');
     }
 
-    /** The line above the list, which names this order. */
+    /** The start of the line above the list: the order itself, in bold. */
+    public function lead(): TranslatableMessage
+    {
+        return new TranslatableMessage(match ($this) {
+            self::NUMBER_DESC => 'match.label.sorted_number_desc',
+            self::NUMBER_ASC => 'match.label.sorted_number_asc',
+            self::PLAYED_DESC => 'match.label.sorted_played_desc',
+            self::PLAYED_ASC => 'match.label.sorted_played_asc',
+        });
+    }
+
+    /** The rest of that line: what the numbers mean in this order. */
     public function line(): TranslatableMessage
     {
         return new TranslatableMessage(match ($this) {

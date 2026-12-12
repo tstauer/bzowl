@@ -68,7 +68,8 @@ final class TeamMatchSortPageTest extends WebTestCase
             'column' => 'played',
             'ariaSort' => 'descending',
             'arrow' => ' ↓',
-            'line' => 'Most recently played first. ' . self::PLAYED_LINE,
+            'lead' => 'Most recently played first.',
+            'line' => self::PLAYED_LINE,
             'status' => 'Sorted: most recently played first.',
             'next' => ['no' => 'no-desc', 'played' => 'played-asc'],
         ], $orders['played-desc']);
@@ -82,7 +83,7 @@ final class TeamMatchSortPageTest extends WebTestCase
         self::assertSame([' ↓', ' ↑', ' ↓', ' ↑'], array_column($orders, 'arrow'));
         foreach ($orders as $sort => $order) {
             self::assertSame($show . '?sort=' . $sort, $order['url']);
-            self::assertSame($this->text($this->teamPage($sort)->filter('turbo-frame#team-matches caption')), $order['line']);
+            self::assertSame($this->text($this->teamPage($sort)->filter('turbo-frame#team-matches caption')), $order['lead'] . ' ' . $order['line']);
         }
     }
 
@@ -117,7 +118,8 @@ final class TeamMatchSortPageTest extends WebTestCase
         ));
         self::assertCount(1, $frame->filter('[data-sortable-list-target="arrow"]'));
         self::assertCount(1, $frame->filter('th[data-column="played"] [data-sortable-list-target="arrow"]'));
-        self::assertCount(1, $frame->filter('caption[data-sortable-list-target="line"]'));
+        self::assertSame('Most recently played first.', $frame->filter('caption > strong[data-sortable-list-target="lead"]')->text());
+        self::assertSame(self::PLAYED_LINE, $frame->filter('caption > span[data-sortable-list-target="line"]')->text());
         $actions = (string) $frame->attr('data-action');
         foreach (['requested', 'rendering', 'loaded', 'failed', 'missing'] as $method) {
             self::assertStringContainsString('->sortable-list#' . $method, $actions);

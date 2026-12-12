@@ -6,7 +6,9 @@ namespace App\Tests\Application;
 
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -50,6 +52,47 @@ final class SectionSurfacesPageTest extends WebTestCase
             self::assertCount(0, $section->filter('.card .table-wrapper')->reduce(
                 static fn(Crawler $table): bool => $table->closest('details') === null,
             ), $title . ': no frame within a frame');
+        });
+    }
+
+    /** "Won 5:3 against …": the outcome is what people scan for. */
+    #[TestWith(['team'])]
+    #[TestWith(['player'])]
+    public function testEveryMatchSaysItsOutcomeInBold(string $page): void
+    {
+        $rows = $this->client->request('GET', $this->url($page))->filter('.team-matches__table tbody .team-matches__match');
+
+        self::assertGreaterThan(0, $rows->count());
+        $rows->each(static function (Crawler $row): void {
+            self::assertMatchesRegularExpression('/^(Won|Lost|Drawn|\d+(st|nd|rd|th) of \d+)$/', $row->filter('strong.match-outcome')->text());
+        });
+    }
+
+    /** The tips are plain text. */
+    #[TestWith(['team'])]
+    #[TestWith(['player'])]
+    public function testTheTipsOfTheRatingLineHoldNoMarkup(string $page): void
+    {
+        $tips = (string) $this->client->request('GET', $this->url($page))->filter('figure.rline')->attr('data-tips');
+
+        self::assertStringContainsString(' against ', $tips);
+        self::assertStringNotContainsString('strong', $tips);
+    }
+
+    /** On phones the columns go, so the line under the callsign says it. */
+    public function testTheRosterNamesCountryAndLastVisitUnderTheCallsign(): void
+    {
+        $player = static::getContainer()->get(TeamRepository::class)->findOneBy(['name' => 'League Team'])->members->first();
+        $player->lastLoginAt = new \DateTimeImmutable('-5 minutes');
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $rows = $this->client->request('GET', $this->url('team'))->filter('.roster tbody tr');
+
+        self::assertGreaterThan(0, $rows->filter('.row-meta time')->count(), 'a time, not its markup as text');
+        $rows->each(static function (Crawler $row): void {
+            $cells = $row->filter('td.col-wide');
+            $country = trim($cells->eq(0)->text());
+            $seen = trim($cells->eq(1)->text());
+            self::assertSame($country === '—' ? $seen : $country . ' · ' . $seen, trim($row->filter('th .row-meta')->text()));
         });
     }
 

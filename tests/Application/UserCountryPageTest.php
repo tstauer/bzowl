@@ -101,10 +101,10 @@ final class UserCountryPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $team->id));
 
         self::assertResponseIsSuccessful();
-        // Country is the first of the columns wide screens add (roster__wide).
-        $cell = $crawler->filter('table.roster tbody tr')->first()->filter('td.roster__wide')->first();
+        // Country is the first of the columns wide screens add (col-wide).
+        $cell = $crawler->filter('table.roster tbody tr')->first()->filter('td.col-wide')->first();
         self::assertCount(1, $cell);
-        self::assertSame('Country', trim($crawler->filter('table.roster thead th.roster__wide')->first()->text()));
+        self::assertSame('Country', trim($crawler->filter('table.roster thead th.col-wide')->first()->text()));
         self::assertSame('Denmark', $cell->text());
         $flag = $cell->filter('img.country-flag');
         self::assertMatchesRegularExpression('#/flags/dk-[\w-]+\.svg$#', (string) $flag->attr('src'));

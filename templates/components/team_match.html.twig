@@ -26,20 +26,22 @@
    on the player page "Won 5:3 for T against X" (row.side). #}
 {% macro outcome(row) -%}
     {%- import _self as self -%}
+    {#- The outcome is what people scan for. -#}
+    {%- set bold = {open: '<strong class="match-outcome">', close: '</strong>'} -%}
     {%- set score = row.otherScore is null ? '' : row.ownScore ~ ':' ~ row.otherScore -%}
     {%- if row.outcome == 'single' -%}
         {{ 'match.label.only_one_result'|trans }}
     {%- elseif row.side -%}
         {#- On the player page: the team they played for, as text (the page names it in its head too). -#}
         {%- if row.outcome == 'place' -%}
-            {{ 'player.match.place'|trans({place: row.place, count: row.teamCount, team: row.side.name|e, opponents: self.names(row.opponents)})|raw }}
+            {{ 'player.match.place'|trans({place: row.place, count: row.teamCount, team: row.side.name|e, opponents: self.names(row.opponents)}|merge(bold))|raw }}
         {%- else -%}
-            {{ ('player.match.' ~ row.outcome)|trans({score: score, team: row.side.name|e, opponent: self.names(row.opponents)})|raw }}
+            {{ ('player.match.' ~ row.outcome)|trans({score: score, team: row.side.name|e, opponent: self.names(row.opponents)}|merge(bold))|raw }}
         {%- endif -%}
     {%- elseif row.outcome == 'place' -%}
-        {{ 'home.your_team.place'|trans({place: row.place, count: row.teamCount, opponents: self.names(row.opponents)})|raw }}
+        {{ 'home.your_team.place'|trans({place: row.place, count: row.teamCount, opponents: self.names(row.opponents)}|merge(bold))|raw }}
     {%- else -%}
-        {{ ('home.your_team.' ~ row.outcome)|trans({score: score, opponent: self.names(row.opponents)})|raw }}
+        {{ ('home.your_team.' ~ row.outcome)|trans({score: score, opponent: self.names(row.opponents)}|merge(bold))|raw }}
     {%- endif -%}
     {%- if row.fun %} <span class="badge badge--info">{{ 'match.type.fun'|trans }}</span>{% endif -%}
 {%- endmacro %}

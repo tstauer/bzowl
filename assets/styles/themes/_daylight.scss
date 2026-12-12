@@ -359,6 +359,41 @@
         color: var(--color-on-surface);
     }
 
+    // Facts: small labels in slate, the values in ink, the rating in bold.
+    .dl-grid {
+        row-gap: 0.6rem;
+
+        dt {
+            font-size: var(--text-sm);
+            font-weight: var(--font-bold);
+            color: #4e5470;
+        }
+
+        .rating__num {
+            font-weight: var(--font-bold);
+        }
+    }
+
+    // A role, not "you" or "new", so sky instead of tangerine.
+    .badge--captain,
+    .badge--captain:hover {
+        color: #1f2c99;
+        background-color: #e6eaff;
+    }
+
+    .team-matches__caption span {
+        color: #4e5470;
+    }
+
+    .team-matches__table .team-matches__match {
+        color: var(--color-on-surface);
+    }
+
+    // A late entry: the row and its note in amber, as in "Latest results".
+    .team-matches__table tr.is-late > * {
+        background-color: #fff1d6;
+    }
+
     // Without a title inside, a card needs less air.
     .page-section > .card__body {
         padding: 1.1rem 1.25rem;

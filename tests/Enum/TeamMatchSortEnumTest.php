@@ -31,9 +31,11 @@ final class TeamMatchSortEnumTest extends TestCase
     public function testEachOrderHasItsOwnLineAndAnnouncement(): void
     {
         $lines = array_map(static fn (TeamMatchSortEnum $order): string => $order->line()->getMessage(), TeamMatchSortEnum::cases());
+        $leads = array_map(static fn (TeamMatchSortEnum $order): string => $order->lead()->getMessage(), TeamMatchSortEnum::cases());
         $announcements = array_map(static fn (TeamMatchSortEnum $order): string => $order->announcement()->getMessage(), TeamMatchSortEnum::cases());
 
         self::assertSame(['match.help.sort_number_desc', 'match.help.sort_number_asc', 'match.help.sort_played_desc', 'match.help.sort_played_asc'], $lines);
+        self::assertSame(['match.label.sorted_number_desc', 'match.label.sorted_number_asc', 'match.label.sorted_played_desc', 'match.label.sorted_played_asc'], $leads);
         self::assertSame(['match.message.sorted_number_desc', 'match.message.sorted_number_asc', 'match.message.sorted_played_desc', 'match.message.sorted_played_asc'], $announcements);
     }
 

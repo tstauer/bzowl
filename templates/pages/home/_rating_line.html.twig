@@ -62,8 +62,8 @@
     {#- The words of components/team_match.html.twig's outcome macro, as plain text. -#}
     {% set result = row.outcome == 'single' ? 'match.label.only_one_result'|trans
         : (row.outcome == 'place'
-            ? (row.side ? 'player.match.place' : 'home.your_team.place')|trans({place: row.place, count: row.teamCount, team: row.side.name ?? '', opponents: others})
-            : ((row.side ? 'player.match.' : 'home.your_team.') ~ row.outcome)|trans({score: row.ownScore ~ ':' ~ row.otherScore, team: row.side.name ?? '', opponent: others})) %}
+            ? (row.side ? 'player.match.place' : 'home.your_team.place')|trans({place: row.place, count: row.teamCount, team: row.side.name ?? '', opponents: others, open: '', close: ''})
+            : ((row.side ? 'player.match.' : 'home.your_team.') ~ row.outcome)|trans({score: row.ownScore ~ ':' ~ row.otherScore, team: row.side.name ?? '', opponent: others, open: '', close: ''})) %}
     {#- The step of the line itself: from the step before (the start for the first) to this one. -#}
     {% set before = loop.first ? yourTeam.startRating : yourTeam.lineMatches[loop.index0 - 1].ratingAfter %}
     {% set tips = tips|merge(['rating_line.tip'|trans({id: row.matchId ~ '', result: result, change: ui.signed(row.ratingAfter - before)|trim, after: row.ratingAfter ~ ''})]) %}

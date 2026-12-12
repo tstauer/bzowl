@@ -17,7 +17,7 @@
         <div class="table-wrapper team-matches" data-controller="scroll-region">
             <table class="table team-matches__table" data-sortable-list-target="list" data-order="{{ sort.value }}">
                 {# It names the order; the script changes it at a tap. #}
-                <caption class="team-matches__caption" data-sortable-list-target="line">{{ sort.line|trans }}</caption>
+                <caption class="team-matches__caption">{{ match_sort.line(sort) }}</caption>
                 <thead>
                     <tr>
                         {{ match_sort.headings(sort, route, routeParams, frame) }}

@@ -210,13 +210,6 @@
     .roster__rating {
         white-space: nowrap;
     }
-
-    // Phones keep name and rating; country and last login go.
-    @container (width < 36rem) {
-        .roster__wide {
-            display: none;
-        }
-    }
 }
 
 // ---- Recent matches: newest entry first, sortable, ten per page ----------
@@ -230,12 +223,17 @@
     }
 }
 
-.team-matches__caption {
-    padding-block: var(--space-2);
+// The order in bold, what it means beside it.
+.team-matches__table .team-matches__caption {
+    padding: var(--space-3) var(--space-3) var(--space-1);
     font-size: var(--text-sm);
-    color: var(--color-on-surface-variant);
-    text-align: start;
+    font-weight: var(--font-normal);
     caption-side: top;
+    border-bottom: 0;
+}
+
+.match-outcome {
+    font-weight: var(--font-bold);
 }
 
 // The headings are links: a click sorts by that column (the other way round

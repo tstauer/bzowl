@@ -9,8 +9,7 @@
     data-controller="sortable-list"; the map (orders()) and the status line
     (status()) sit outside the frame, the headings (headings()) inside it.
     The <table> says the order its rows are in (data-sortable-list-target="list"
-    data-order="…"), and its caption names it:
-    <caption data-sortable-list-target="line">{{ sort.line|trans }}</caption>.
+    data-order="…"), and its caption names it (line()).
 #}
 
 {# The arrow of the sorted column, for sight only. #}
@@ -41,6 +40,11 @@
     {%- endfor -%}
 {%- endmacro %}
 
+{# "Newest entry first. Numbers count up …": the order, and what the numbers mean in it. #}
+{% macro line(sort) -%}
+    <strong data-sortable-list-target="lead">{{ sort.lead|trans }}</strong> <span data-sortable-list-target="line">{{ sort.line|trans }}</span>
+{%- endmacro %}
+
 {#
     Every order with its link, heading state, line, and announcement, and
     the order a tap on each heading asks for next, so the toggle rule stays
@@ -56,6 +60,7 @@
             column: order.column,
             ariaSort: '' ~ _self.aria_sort(order),
             arrow: '' ~ _self.arrow(order),
+            lead: order.lead|trans,
             line: order.line|trans,
             status: order.announcement|trans,
             next: {no: order.toggle('no').value, played: order.toggle('played').value},

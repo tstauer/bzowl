@@ -2461,6 +2461,7 @@ Only the Daylight theme, unless it says otherwise.
 | Before | In the app every part was a card with its heading inside, and tables stood in it as a second frame. |
 | Now | As on the pages here, in every theme: the heading and its sentence stand on the page, the content on one surface under it (`components/_page-section.scss`). Tables have the full width, so on phones the match list gains the room of the card's padding. "About the team" and "Statistics" share the row 7 to 5; the player's statistics are 34 rem wide at most. |
 | Design system | The rule is now written down in `docs/design/daylight.md` ("Cards only for things"); the pages here already showed it. |
-| Open | The labels of the facts, the line above the match list, the result's bold words, the "Captain" tag, and country and last visit in the roster on phones still differ. |
+| Details | Since the same day: small labels in slate beside the facts and a bold rating, the order of the match list in bold with its explanation beside it, "Won", "Lost" or "1st of 3" in bold (on the home page's list too), a late entry in amber, "Captain" on sky, and country and last visit under the callsign on phones. |
+| Still different | The note "Entered 12 days after the match" has no frame and no clock, and the roster's line on phones has no flag. |
 | Found on the way | The contrast test never opened these two pages. The line under a team's name was too faint in 42 and Sky Blue, the sort headings in Cream, Fabulous and Simple Orange; both fixed. The sorted heading now has only its arrow, the other one the line of a link, as here. |
 | Checks | `SectionSurfacesPageTest`, `UserShowPageTest`, `theme_contrast.spec.ts` (with both pages now), `daylight_pages.spec.ts`. |
