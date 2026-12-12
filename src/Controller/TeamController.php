@@ -21,6 +21,7 @@ use App\Message\DeclineTeamInvitationMessage;
 use App\Message\RevokeTeamInvitationMessage;
 use App\Enum\LedgerRowsEnum;
 use App\Enum\TeamMatchSortEnum;
+use App\Enum\TeamStatusEnum;
 use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
 use App\Repository\UserRepository;
@@ -79,7 +80,7 @@ final class TeamController extends AbstractController
     #[IsGranted(PermissionEnum::TEAM_VIEW->value)]
     public function list(): Response
     {
-        return $this->renderTeamList('active');
+        return $this->renderTeamList(TeamStatusEnum::ACTIVE);
     }
 
     /** The Inactive tab: the other teams, not ranked, most recent match first. */
@@ -87,22 +88,22 @@ final class TeamController extends AbstractController
     #[IsGranted(PermissionEnum::TEAM_VIEW->value)]
     public function listInactive(): Response
     {
-        return $this->renderTeamList('inactive');
+        return $this->renderTeamList(TeamStatusEnum::INACTIVE);
     }
 
-    /** @param 'active'|'inactive' $tab */
-    private function renderTeamList(string $tab): Response
+    /** The Active or the Inactive tab; deactivated teams have their own list (listDeactivated()). */
+    private function renderTeamList(TeamStatusEnum $tab): Response
     {
         $currentUser = $this->getUser();
 
         return $this->render('pages/team/list.html.twig', [
-            'tab' => $tab,
+            'tab' => $tab->value,
             'teams' => $this->teamService->getListViewData(),
             'activityDays' => ActivityScore::recentDays(),
             'activityMinutes' => ActivityScore::BASELINE_MINUTES,
             'canCreateTeam' => $this->isGranted(PermissionEnum::TEAM_CREATE->value),
             // Linked under the Inactive tab only.
-            'deactivatedCount' => $tab === 'inactive' ? $this->teamService->countDeactivatedTeams() : 0,
+            'deactivatedCount' => $tab === TeamStatusEnum::INACTIVE ? $this->teamService->countDeactivatedTeams() : 0,
             'isTeamless' => $currentUser instanceof UserEntity && !$currentUser->team,
         ]);
     }

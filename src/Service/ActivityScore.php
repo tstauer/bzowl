@@ -37,6 +37,7 @@ final readonly class ActivityScore
     /**
      * Whether a team counts as active, and so is ranked: it played in the
      * recent window or was founded in it. A match makes it active again.
+     * Active and inactive are two of the three team states, see TeamStatusEnum.
      */
     public function isCurrent(?DateTimeImmutable $lastMatch, ?DateTimeImmutable $founded, DateTimeImmutable $now): bool
     {

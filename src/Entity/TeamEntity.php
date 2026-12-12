@@ -56,6 +56,7 @@ class TeamEntity
 
     #[ORM\Column()]
     // Teams with match history are deactivated (not hard-deleted).
+    // One of the three team states, see TeamStatusEnum.
     public bool $isDeactivated = false;
 
     /*

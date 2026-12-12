@@ -93,6 +93,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   which then asks for another name.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
 - Teams WITHOUT match history are permanently hard-deleted.
+- A team is in exactly one of three states: active, inactive, or deactivated.
+  `TeamStatusEnum` names them. It does not work them out: deactivated is the stored
+  `isDeactivated`, and active or inactive follows from the team's last match.
 - Active and inactive: a team that played a match (any type) or was founded in the last 45
   days is active and ranked (`ActivityScore::isCurrent`); the others are listed on the team
   list's Inactive tab, not ranked, and their page says "not ranked". A match makes a team
@@ -349,6 +352,7 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Entity/TeamInvitationEntity.php`
 - `src/Enum/InvitationStatusEnum.php`
 - `src/Enum/PermissionEnum.php` (TEAM_* permissions)
+- `src/Enum/TeamStatusEnum.php` (the three team states)
 - `src/Service/TeamService.php`
 - `src/Service/AvatarManager.php`
 - `src/Controller/TeamController.php`
