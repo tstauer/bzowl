@@ -73,7 +73,9 @@ test.describe('Stacked mobile layout (390px)', () => {
   });
 
   test.describe('touch devices', () => {
-    test.use({ hasTouch: true });
+    // Tall: the development toolbar loads late, over the foot of the window,
+    // and would take the tap.
+    test.use({ hasTouch: true, viewport: { width: 390, height: 1600 } });
 
     test('tapping a row does not leave a stuck hover tint', async ({ page }) => {
       await openStackedList(page);

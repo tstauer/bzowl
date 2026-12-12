@@ -26,7 +26,8 @@ const surfaces: Array<{ label: string; path: string; persona?: string; follow?: 
     // card, ranked results, rating column). Its id depends on fixture data, so
     // every theme follows the first match link (the linked timestamp) from the
     // match list — the /matches/ prefix keeps team-show links out of the selector.
-    { label: 'match-show', path: '/matches', follow: 'a[href*="/matches/"][href$="/show"]' },
+    // A match of the demo data: the newest may be another test's, gone a moment later.
+    { label: 'match-show', path: '/matches', follow: '.match-table tbody:has(a:text-is("Win Team A")) a[href*="/matches/"][href$="/show"]' },
     // Headings and sentences on the page band, facts, figures and tables on surfaces.
     { label: 'team-show', path: '/teams', follow: '.table--ranking .col-name a:text-is("Captain Team")' },
     { label: 'player-show', path: '/users', persona: 'captain1', follow: 'main th a[href^="/users/"]' },
