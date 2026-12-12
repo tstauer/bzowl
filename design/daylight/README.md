@@ -1203,7 +1203,7 @@ page is `players-nobody-online`, seen by a visitor (a signed-in viewer would be 
 | Wording | The proposal's "Players who were here recently are under All players, last seen first" would be wrong here: the list is not sorted by Last seen. Eight found "All players shows …" promising that order too; the sentence now only points at the list. Seven asked for the grey dot. |
 | Only you | A signed-in player alone online is online: "Nobody else is online right now. …", their own card with "You" under "Only on this website", the dot stays green (two players asked for "Nobody else"; `players-only-you`). In the app the browser adds it, as it adds "You". |
 | Nobody only on the website | When people play but nobody is only on the website, that part is one line too, "Only on this website nobody", not a 0 above an empty list. |
-| Caption | The list's hidden caption said "most recently seen first", which the order does not keep; it now says "All players". The app lists the oldest account first; which order the list should have stays open. |
+| Caption | The list's hidden caption said "most recently seen first", which the order does not keep; it now says "All players". The order is decided since 2026-12-12, see "Players: every column sorts". |
 | Agreed | By the user on 2026-10-27. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -1485,7 +1485,7 @@ on "Played", before the sorted list (`team-sorted`) arrives.
 | Players | The list as it is (the proposal) 2.2, dimmed with "Sorting by date played…" 3.2, a spinner in the heading 4.0; six picked the spinner, two the dimmed list, the screen reader user the proposal. Six asked for the arrow to move at once, which also gives a sign with reduced motion. Double tap: ignore taps while it sorts 3.7, every tap counts 1.3, half a second counts once 4.3; seven picked the half second, two ignoring. |
 | Not taken | The dimmed list with a line: clear, but a lot for under a second, and the line pushes the table down. Ignoring taps while it sorts: the screen reader user's pick, as her "did it work?" press comes after a second of silence; she gets the arrow at once and the announcement instead. Every tap counting: a habitual double click turns the order back. |
 | Later | If sorting takes more than about two seconds, say "Sorting…" once (the screen reader user). The example data hardly changes order when sorted; a late entry should visibly move (six noticed). "sort by number to see what was entered last" may read better as "Tap No. to see what was entered last." (two). Double clicks across the app, at least on deleting: a task of its own (the user). |
-| For the app | In the app, on the team and the player page: `sortable_list_controller.js` with `components/match_sort.html.twig`. Checks: `TeamMatchSortPageTest`, `tests/e2e/team_sort.spec.ts`. |
+| For the app | In the app, on the team and the player page: `sortable_list_controller.js` with `components/sort_headings.html.twig`. Checks: `TeamMatchSortPageTest`, `tests/e2e/team_sort.spec.ts`. |
 | Agreed | By the user on 2026-10-29. |
 
 ## Online now: when it could not load (2026-10-29)
@@ -2478,5 +2478,18 @@ Only the Daylight theme, unless it says otherwise.
 | Team invitations | Breadcrumb, heading on the page, and the table as the one surface; in sentence case. |
 | Header | The envelope, the brand and the menu keep readable colours under the mouse in every theme (the user saw the envelope vanish in Daylight). |
 | Footer | The time zone stands at its start, the theme at its end, named in words ("Simple orange") and 44 px high. |
-| Open | The footer's groups (Rules, FAQ, Bans, Links, Contact) wait for those pages. Which order the player list should have. |
+| Open | The footer's groups (Rules, FAQ, Bans, Links, Contact) wait for those pages. |
 | Checks | `daylight_pages.spec.ts`, `theme_contrast.spec.ts`, `UserListPageTest`, `TeamInvitationListPageTest`. |
+
+## Players: every column sorts (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| Order | Most recently seen first (the user): the page is for seeing who is around. Before, the app listed the oldest account first. |
+| Headings | Every column sorts the whole list, over all pages, and a second click turns it round ("I see no reason to keep the players from it", the user). Names start from A, numbers and dates from the highest. Phones show Callsign and Last seen, so they sort by those two. |
+| Without a value | Never seen and no country stand at the end in both directions. Players without a team come first from A to Z: a captain finds them together, as on the old website. Equal values go by callsign. |
+| Words | The line under "All players" names the order. "Most recently seen first", because "Last seen first" can be read as longest ago. The page's head says that Last seen is the last visit to this website, not the last game. |
+| Asked | Roles played by AI, shown the pictures without a recommendation: nine players gave the oldest account first 1.2 of 5, last seen first 3.6, by callsign 3.1, and sortable headings 4.4 (first choice of six). The designer and the maintainer would have sorted only Callsign and Last seen. |
+| For the app | Done with it: `PlayerSortEnum`, `UserService::getListPage()`. PHP sorts, because Rating, Activity, and Last seen are worked out there; with 273 players that takes about 25 ms. Sorting reloads only the list, as on the team page, so "Online now" stays. |
+| Open | A search by callsign, as the old website had: wanted (the user), drafts first. |
+| Checks | `design/_tools/test_pages.py` (`PlayersListOrderTest`); `PlayerListOrderTest`, `UserListPageTest`, `player_sort.spec.ts` |

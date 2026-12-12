@@ -1,0 +1,81 @@
+{#
+    Sort headings for a list, with what
+    assets/controllers/sortable_list_controller.js needs to show a new order
+    at the tap. Without JavaScript the headings are plain links that load the
+    sorted list. The orders are an enum: App\Enum\TeamMatchSortEnum (matches
+    of a team or player), App\Enum\PlayerSortEnum (the player list).
+    Import with {% import 'components/sort_headings.html.twig' as sort_headings %}.
+
+    The list goes in a Turbo frame inside the element with
+    data-controller="sortable-list"; the map (orders()) and the status line
+    (status()) sit outside the frame, the headings (heading()) inside it.
+    The <table> says the order its rows are in (data-sortable-list-target="list"
+    data-order="…"); a line above the rows names it (line()).
+#}
+
+{# The arrow of the sorted column, for sight only. #}
+{% macro arrow(sort) -%}
+    {{ sort.descending ? ' ↓' : ' ↑' }}
+{%- endmacro %}
+
+{% macro aria_sort(sort) -%}
+    {{ sort.descending ? 'descending' : 'ascending' }}
+{%- endmacro %}
+
+{#
+    One heading. It links to the order a click asks for (the enum's
+    toggle()); frame is the id of the Turbo frame the link loads in.
+#}
+{% macro heading(column, label, class, sort, route, routeParams, frame) -%}
+    {%- set active = sort.column == column -%}
+    <th scope="col" class="{{ class }}" data-column="{{ column }}" data-sortable-list-target="heading"
+        {%- if active %} aria-sort="{{ _self.aria_sort(sort) }}"{% endif %}>
+        <a class="sort-link" data-turbo-frame="{{ frame }}" data-action="sortable-list#sort"
+           href="{{ path(route, routeParams|merge({sort: sort.toggle(column).value})) }}">
+            {{- label -}}
+            {%- if active %}<span aria-hidden="true" data-sortable-list-target="arrow">{{ _self.arrow(sort) }}</span>{% endif -%}
+        </a>
+    </th>
+{%- endmacro %}
+
+{# "Newest entry first. Numbers count up …": the order, and what the numbers mean in it. #}
+{% macro line(sort) -%}
+    <strong data-sortable-list-target="lead">{{ sort.lead|trans }}</strong> <span data-sortable-list-target="line">{{ sort.line|trans }}</span>
+{%- endmacro %}
+
+{#
+    Every order with its link, heading state, line, and announcement, and
+    the order a tap on each heading asks for next, so the toggle rule stays
+    in PHP. The same for whatever order is shown: it sits outside the frame.
+    Prints JSON escaped for an HTML attribute:
+    data-sortable-list-orders-value="{{ sort_headings.orders(enum_cases(…), route, routeParams) }}".
+#}
+{% macro orders(cases, route, routeParams) -%}
+    {%- set orders = {} -%}
+    {%- for order in cases -%}
+        {%- set next = {} -%}
+        {%- for other in cases -%}
+            {%- set next = next|merge({(other.column): order.toggle(other.column).value}) -%}
+        {%- endfor -%}
+        {%- set orders = orders|merge({(order.value): {
+            url: path(route, routeParams|merge({sort: order.value})),
+            column: order.column,
+            ariaSort: '' ~ _self.aria_sort(order),
+            arrow: '' ~ _self.arrow(order),
+            lead: order.lead|trans,
+            line: order.line is defined ? order.line|trans : '',
+            status: order.announcement|trans,
+            next: next,
+        }}) -%}
+    {%- endfor -%}
+    {{- orders|json_encode -}}
+{%- endmacro %}
+
+{#
+    Empty until the script writes the order into it once the sorted list is
+    in, so screen readers hear it once. Outside the frame, which a sort
+    reloads.
+#}
+{% macro status() -%}
+    <p class="visually-hidden" role="status" data-sortable-list-target="status"></p>
+{%- endmacro %}

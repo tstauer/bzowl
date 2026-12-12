@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 /*
  * A list with sort headings that reloads in a Turbo frame (the team page's
- * match list, templates/components/match_sort.html.twig). Turbo follows the
+ * match list, templates/components/sort_headings.html.twig). Turbo follows the
  * heading links; this controller makes a tap show at once and keeps the order
  * the player meant (Daylight: "Match list: while it sorts").
  *

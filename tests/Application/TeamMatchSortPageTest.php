@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Sorting the match list on the team page (templates/components/match_sort.html.twig).
+ * Sorting the match list on the team page (templates/components/sort_headings.html.twig).
  * The line above the list names the order it shows. The page also carries
  * everything the script needs to show a new order at the tap
  * (assets/controllers/sortable_list_controller.js): for each order its link,

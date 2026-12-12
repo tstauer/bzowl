@@ -127,12 +127,12 @@
 
     {#- The player's matches, sorted and paged as the team page's (design/daylight
         README "Player page: many matches, pages of 10"). -#}
-    {% import 'components/match_sort.html.twig' as match_sort %}
+    {% import 'components/sort_headings.html.twig' as sort_headings %}
     <section class="page-section" aria-labelledby="player-matches-title">
         <header class="section-head"><h2 class="section-head__title" id="player-matches-title">{{ 'team.title.recent_matches'|trans({count: playerPage.pagination.total}) }}</h2></header>
         <p class="section-lede">{{ 'player.message.matches_lede'|trans({name: user.username}) }}</p>
         <div data-controller="sortable-list"
-             data-sortable-list-orders-value="{{ match_sort.orders('app_user_show', {id: user.id}) }}"
+             data-sortable-list-orders-value="{{ sort_headings.orders(enum_cases('App\\Enum\\TeamMatchSortEnum'), 'app_user_show', {id: user.id}) }}"
              data-sortable-list-spinner-class="spinner">
             {{ include('components/match_list.html.twig', {
                 rows: playerPage.matches,
@@ -145,7 +145,7 @@
                 pagerLabel: 'team.label.match_pages'|trans,
                 emptyText: 'match.message.none_yet'|trans,
             }, with_context = false) }}
-            {{ match_sort.status() }}
+            {{ sort_headings.status() }}
         </div>
     </section>
 

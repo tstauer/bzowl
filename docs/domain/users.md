@@ -55,7 +55,7 @@ Each status maps to a required permission via `requiredPermission()`.
 - `getListViewData()` -- returns active users for list display
 - `getViewData(UserEntity, bool, ?float, ?int)` -- builds player view data; the boolean controls admin comments visibility, activity and matches played stay null unless a page shows them
 - `getProfileViewData(UserEntity, bool, DateTimeImmutable)` -- the profile: adds the activity of the last 45 days and the number of matches the player was recorded in (`ActivityScore`, the rule team activity uses; see [seasons.md](seasons.md))
-- `getListPage(int)` -- one page of the player list, each player with the activity of the last 45 days (one query per page)
+- `getListPage(int, PlayerSortEnum)` -- one page of the player list in the given order, or null for a page that does not exist. PHP sorts all active players, because rating, activity, and last seen are worked out here
 - `updateUser(UserEntity $editor, UserEntity $data)` -- persists profile changes
 - `deleteUser(UserEntity $editor, UserEntity $target)` -- handles user deletion
 
@@ -70,7 +70,7 @@ Each status maps to a required permission via `requiredPermission()`.
 
 | Route name          | Method   | Path                  | Permission            |
 |---------------------|----------|-----------------------|-----------------------|
-| app_user_list       | GET      | /users?page=N         | USER_VIEW             |
+| app_user_list       | GET      | /users?sort=…&page=N  | USER_VIEW             |
 | app_user_show       | GET      | /users/{id}/show      | USER_VIEW (subject)   |
 | app_user_edit       | GET/POST | /users/{id}/edit      | USER_EDIT (subject)   |
 | app_user_delete     | GET/POST | /users/{id}/delete    | USER_DELETE (subject)  |
@@ -78,9 +78,11 @@ Each status maps to a required permission via `requiredPermission()`.
 | app_user_invitation_notice | GET | /users/{id}/invitation-notice | IS_AUTHENTICATED (signed hint) |
 
 The player list is paginated (`UserService::LIST_PAGE_SIZE` = 50 per page, over
-`UserRepository::createActiveListQueryBuilder()`); pages outside the list answer 404.
-It uses the shared `ListPaginator` — see
-[patterns/add-paginated-list.md](../patterns/add-paginated-list.md).
+`UserRepository::findActiveWithTeam()`); pages outside the list answer 404. Every column
+sorts the whole list (`App\Enum\PlayerSortEnum`, `?sort=rating-desc`): most recently seen
+first by default, an unknown order shows that one. PHP sorts and cuts out the page, so the
+list does not use the shared `ListPaginator`. The headings are those of the match lists,
+see [infrastructure/frontend-stack.md](../infrastructure/frontend-stack.md).
 
 ### Presence ("Online now")
 

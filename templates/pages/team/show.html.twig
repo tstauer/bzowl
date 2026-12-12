@@ -16,7 +16,7 @@
 
 {% block content %}
     {% import 'components/team_match.html.twig' as team_match %}
-    {% import 'components/match_sort.html.twig' as match_sort %}
+    {% import 'components/sort_headings.html.twig' as sort_headings %}
     {% set form = teamPage.form %}
     {% include 'components/breadcrumb.html.twig' with {
         items: [{label: 'team.title.list'|trans, url: path('app_team_list')}],
@@ -284,9 +284,9 @@
             {# Sorting and paging reload only this frame (and the address);
                without JavaScript the links load the whole page. At a tap on a
                heading, sortable_list_controller.js shows the new order at once
-               (components/match_sort.html.twig). #}
+               (components/sort_headings.html.twig). #}
             <div data-controller="sortable-list"
-                 data-sortable-list-orders-value="{{ match_sort.orders('app_team_show', {id: team.id}) }}"
+                 data-sortable-list-orders-value="{{ sort_headings.orders(enum_cases('App\\Enum\\TeamMatchSortEnum'), 'app_team_show', {id: team.id}) }}"
                  data-sortable-list-spinner-class="spinner">
                 {{ include('components/match_list.html.twig', {
                     rows: teamPage.matches,
@@ -299,7 +299,7 @@
                     pagerLabel: 'team.label.match_pages'|trans,
                     emptyText: (team.isDeactivated ? 'match.message.not_found' : 'match.message.none_yet')|trans,
                 }, with_context = false) }}
-                {{ match_sort.status() }}
+                {{ sort_headings.status() }}
             </div>
         </section>
 

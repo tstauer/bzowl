@@ -2,12 +2,12 @@
     A match list sorted and paged by query parameters, seen from one side: the
     team page's and the player page's (design/daylight README "Player page:
     many matches, pages of 10"). Goes inside the element with
-    data-controller="sortable-list" (components/match_sort.html.twig).
+    data-controller="sortable-list" (components/sort_headings.html.twig).
     Expects: rows (list of TeamMatchRowViewData), pagination, sort, route,
     routeParams, frame (the Turbo frame's id), changeLabel, pagerLabel,
     emptyText.
 -#}
-{% import 'components/match_sort.html.twig' as match_sort %}
+{% import 'components/sort_headings.html.twig' as sort_headings %}
 {% import 'components/team_match.html.twig' as team_match %}
 <turbo-frame id="{{ frame }}" target="_top" data-turbo-action="advance"
              data-action="turbo:before-fetch-request->sortable-list#requested turbo:before-frame-render->sortable-list#rendering turbo:frame-load->sortable-list#loaded turbo:fetch-request-error->sortable-list#failed turbo:frame-missing->sortable-list#missing">
@@ -17,10 +17,12 @@
         <div class="table-wrapper team-matches" data-controller="scroll-region">
             <table class="table team-matches__table" data-sortable-list-target="list" data-order="{{ sort.value }}">
                 {# It names the order; the script changes it at a tap. #}
-                <caption class="team-matches__caption">{{ match_sort.line(sort) }}</caption>
+                <caption class="team-matches__caption">{{ sort_headings.line(sort) }}</caption>
                 <thead>
                     <tr>
-                        {{ match_sort.headings(sort, route, routeParams, frame) }}
+                        {% for column in ['no', 'played'] %}
+                            {{ sort_headings.heading(column, ('team.label.sort_' ~ column)|trans, 'team-matches__' ~ column, sort, route, routeParams, frame) }}
+                        {% endfor %}
                         <th scope="col">{{ 'home.label.match'|trans }}</th>
                         <th scope="col" class="team-matches__change">{{ changeLabel }}</th>
                         <th scope="col" class="team-matches__entered">{{ 'team.label.entered'|trans }}</th>

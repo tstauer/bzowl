@@ -6,7 +6,9 @@ namespace App\Tests\Application;
 
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use App\Entity\UserPresenceEntity;
 use App\Repository\UserRepository;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -120,6 +122,8 @@ final class UserCountryPageTest extends WebTestCase
         $referee = $this->fixturePersona('referee1');
         $referee->country = 'DK';
         $this->entityManager->flush();
+        // Just seen, so on the first page.
+        $this->entityManager->getRepository(UserPresenceEntity::class)->touch($referee, new DateTimeImmutable());
         $this->logInAsFixturePersona('referee1');
 
         $crawler = $this->client->request('GET', '/users');

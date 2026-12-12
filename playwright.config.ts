@@ -36,7 +36,7 @@ export default defineConfig({
     // Safari does not make scroll boxes keyboard-focusable on its own (WebKit
     // bug 277290), which is why wide tables get a tab stop of their own; the
     // spec for it runs in WebKit too. So does sorting the team page's match
-    // list: Safari does not focus a link on click, and it put in an earlier
+    // list and the player list: Safari does not focus a link on click, and it put in an earlier
     // list while the last one loaded, which the other browsers rarely do.
     // The busy button runs in all three: whether a pressed button keeps the
     // focus while Turbo briefly disables it differs between engines. So do
@@ -45,7 +45,7 @@ export default defineConfig({
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts', 'busy_button.spec.ts', 'lazy_parts.spec.ts'],
+      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts', 'player_sort.spec.ts', 'busy_button.spec.ts', 'lazy_parts.spec.ts'],
     },
   ],
 });

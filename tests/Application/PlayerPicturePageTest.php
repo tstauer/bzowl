@@ -6,7 +6,9 @@ namespace App\Tests\Application;
 
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use App\Entity\UserPresenceEntity;
 use App\Repository\UserRepository;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -185,6 +187,11 @@ final class PlayerPicturePageTest extends WebTestCase
 
     private function playerListCell(UserEntity $user): Crawler
     {
+        // Just seen, so on the first page.
+        $this->entityManager->getRepository(UserPresenceEntity::class)->touch(
+            $this->entityManager->find(UserEntity::class, $user->id),
+            new DateTimeImmutable(),
+        );
         $crawler = $this->client->request('GET', '/users');
         self::assertResponseIsSuccessful();
         $row = $crawler->filter(sprintf('table tbody tr:has(a[href="/users/%d/show"])', $user->id));

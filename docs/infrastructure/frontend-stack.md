@@ -274,12 +274,13 @@ makes a tap show at once (Daylight: "Match list: while it sorts"):
 The server gives the controller a map with one entry per order: its URL, the column and
 `aria-sort` of its heading, the arrow, the line, the announcement, and the order a tap on
 each column asks for next. So the toggle rule stays in PHP and the words in the
-translations. For match lists, `templates/components/match_sort.html.twig` renders the
-headings, the map, and the status line from `App\Enum\TeamMatchSortEnum` (`toggle()`,
-`line()`, `announcement()`); the table's caption, which holds the line, stays in the page
-template. Example: the match list in
-`templates/pages/team/show.html.twig`; tests in `tests/Application/TeamMatchSortPageTest.php`
-and `tests/e2e/team_sort.spec.ts`.
+translations. `templates/components/sort_headings.html.twig` renders the headings, the map,
+and the status line from an enum of orders (`toggle()`, `lead()`, `announcement()`):
+`App\Enum\TeamMatchSortEnum` for match lists, `App\Enum\PlayerSortEnum` for the player
+list. The line that names the order stays in the page template. Examples: the match list in
+`templates/pages/team/show.html.twig` and the players in `templates/pages/user/list.html.twig`;
+tests in `tests/Application/TeamMatchSortPageTest.php`, `tests/e2e/team_sort.spec.ts`, and
+`tests/e2e/player_sort.spec.ts`.
 
 ## Icons
 

@@ -18,19 +18,18 @@ class UserRepository extends ServiceEntityRepository
     }
 
     /**
-     * The player list: active players, oldest account first; paginated by
-     * App\Service\ListPaginator. The team is fetched in the same query
-     * (ManyToOne, so no fetchJoinCollection needed) — the list shows it for
-     * every player.
+     * The player list, not sorted (UserService::getListPage() does that). The
+     * team is fetched in the same query: the list shows it for every player.
+     *
+     * @return list<UserEntity>
      */
-    public function createActiveListQueryBuilder(): QueryBuilder
+    public function findActiveWithTeam(): array
     {
-        return $this->createQueryBuilder('u')
+        return $this->createActiveQueryBuilder()
             ->leftJoin('u.team', 't')
             ->addSelect('t')
-            ->where('u.status = :status')
-            ->setParameter('status', UserStatusEnum::ACTIVE)
-            ->orderBy('u.id', 'ASC');
+            ->getQuery()
+            ->getResult();
     }
 
     /**

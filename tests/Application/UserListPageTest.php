@@ -98,7 +98,7 @@ final class UserListPageTest extends WebTestCase
 
         $crawler = $client->request('GET', '/users');
 
-        self::assertSame('Last seen', trim($crawler->filter('table thead th')->last()->text()));
+        self::assertStringStartsWith('Last seen', trim($crawler->filter('table thead th')->last()->text()));
         $row = $crawler->filter(sprintf('table tbody tr:has(a[href="/users/%d/show"])', $referee->id));
         $time = $row->filter('td.col-seen time');
         self::assertCount(1, $time);
@@ -268,5 +268,38 @@ final class UserListPageTest extends WebTestCase
         self::assertSame('Callsign', trim($section->filter('thead th')->first()->text()));
         self::assertStringContainsString('visually-hidden', (string) $section->filter('caption')->attr('class'));
         self::assertSame('League table', trim($client->request('GET', '/teams')->filter('.page-header .page-kicker')->text()));
+    }
+
+    /** design/daylight README "Players: every column sorts". */
+    public function testTheMostRecentlySeenComeFirstAndEveryHeadingSorts(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/users');
+
+        self::assertSelectorTextSame('#player-list .section-lede', 'Most recently seen first; players never seen are at the end.');
+        self::assertSelectorTextContains('.page-lede', 'Last seen is the last visit to this website.');
+        $heads = $crawler->filter('#player-list thead th');
+        self::assertSame(
+            ['callsign-asc', 'team-asc', 'country-asc', 'rating-desc', 'activity-desc', 'joined-desc', 'seen-asc'],
+            $heads->filter('a')->each(static fn($link): string => str_replace('/users?sort=', '', (string) $link->attr('href'))),
+        );
+        self::assertSame(
+            [null, null, null, null, null, null, 'descending'],
+            $heads->each(static fn($th): ?string => $th->attr('aria-sort')),
+        );
+
+        $crawler = $client->click($heads->filter('a')->first()->link());
+        self::assertSame('ascending', $crawler->filter('#player-list thead th')->first()->attr('aria-sort'));
+        self::assertSelectorTextSame('#player-list .section-lede', 'By callsign, A to Z.');
+        self::assertStringEndsWith('sort=callsign-desc', (string) $crawler->filter('#player-list thead th a')->first()->attr('href'));
+        self::assertStringContainsString('sort=callsign-asc', (string) $crawler->filter('.pagination a[rel="next"]')->attr('href'));
+    }
+
+    public function testAnUnknownOrderIsTheFirstOne(): void
+    {
+        static::createClient()->request('GET', '/users?sort=shoe-size');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#player-list .section-lede', 'Most recently seen first');
     }
 }

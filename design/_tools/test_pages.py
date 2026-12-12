@@ -2522,7 +2522,10 @@ class PlayersTableTest(unittest.TestCase):
     daylight-data-2 proposal draws it (the user, 2026-10-26)."""
 
     def rows(self) -> list[Node]:
-        return load('players').find('table', 'players-table').find('tbody').find_all('tr')
+        """In the order of the demo data, whatever the page sorts by."""
+        by_name = {r.find(cls='player-cell__name').text(): r
+                   for r in load('players').find('table', 'players-table').find('tbody').find_all('tr')}
+        return [by_name[name] for name, *_ in build.d.PLAYERS]
 
     def test_country_shows_flag_and_name(self):
         for row, (name, _, code, *_) in zip(self.rows(), build.d.PLAYERS):
@@ -4020,9 +4023,28 @@ class PlayersNobodyOnlineTest(unittest.TestCase):
         self.assertIn('href="pages/players-nobody-online.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
-class PlayersListCaptionTest(unittest.TestCase):
-    """The player list claims no order it does not keep (the app lists the
-    oldest account first; the order for the reference is still open)."""
+class PlayersListOrderTest(unittest.TestCase):
+    """Most recently seen first, and every column sorts the whole list (the
+    user, 2026-12-12). The hidden caption names the list, the line above it
+    the order."""
+
+    def test_the_most_recently_seen_come_first(self):
+        for name in ('players', 'players-nobody-online', 'players-only-you'):
+            table = load(name).find('table', 'players-table')
+            seen = [cell.find('time').attrs['datetime'] for cell in table.find('tbody').find_all('td', 'col-seen')]
+            self.assertEqual(seen, sorted(seen, reverse=True), name)
+
+    def test_every_heading_sorts(self):
+        heads = load('players').find('table', 'players-table').find('thead').find_all('th')
+        self.assertEqual([h.find('a', 'sort').attrs['href'] for h in heads],
+                         ['?sort=callsign-asc', '?sort=team-asc', '?sort=country-asc', '?sort=rating-desc',
+                          '?sort=activity-desc', '?sort=joined-desc', '?sort=seen-asc'])
+        self.assertEqual([h.attrs.get('aria-sort') for h in heads], [None] * 6 + ['descending'])
+
+    def test_the_page_says_the_order_and_what_seen_means(self):
+        page = load('players')
+        self.assertEqual(page.find('p', 'section-lede').text(), 'Most recently seen first; players never seen are at the end.')
+        self.assertIn('Last seen is the last visit to this website.', page.find('p', 'page-head__lede').text())
 
     def test_the_caption_names_the_list_only(self):
         for name in ('players', 'players-nobody-online', 'players-only-you'):

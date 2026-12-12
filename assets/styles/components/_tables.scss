@@ -454,3 +454,33 @@
 .no-value {
     color: var(--color-on-surface-variant, #475569);
 }
+
+// The headings are links: a click sorts by that column (the other way round
+// on a second click). Big enough to hit on a phone.
+.sort-link {
+    position: relative;
+    display: inline-block;
+    padding-block: var(--space-2);
+    white-space: nowrap;
+    // The link colour is made for cards; on a theme's header band it can be too faint.
+    color: var(--sort-link-color, inherit);
+}
+
+// The sorted column has its arrow instead of the line.
+[aria-sort] > .sort-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+// While the tapped order loads, beside the arrow (sortable_list_controller.js).
+// Out of the flow: the column may have no room for it, and nothing in the
+// heading row may move when it goes.
+.sort-link .spinner {
+    position: absolute;
+    inset-inline-start: 100%;
+    top: 50%;
+    width: 0.9em;
+    height: 0.9em;
+    margin-block-start: -0.45em;
+    margin-inline: 0.35em 0;
+}

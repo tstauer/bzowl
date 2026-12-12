@@ -79,7 +79,7 @@ test.describe('on a phone', () => {
         await expect(page.getByRole('region', { name: MATCHES })).toBeVisible();
 
         // "No.": the other way round. The caption names the order shown.
-        await page.locator('turbo-frame#team-matches a.team-matches__sort').first().click();
+        await page.locator('turbo-frame#team-matches a.sort-link').first().click();
         // The address and the caption change before the list arrives.
         await expect(page.locator('turbo-frame#team-matches table')).toHaveAttribute('data-order', 'no-asc');
 

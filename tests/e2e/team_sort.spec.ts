@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 // Sorting the team page's match list (assets/controllers/sortable_list_controller.js,
-// templates/components/match_sort.html.twig; Daylight: "Match list: while it
+// templates/components/sort_headings.html.twig; Daylight: "Match list: while it
 // sorts"). At the tap, the heading, aria-sort, and the line above the table
 // show the new order, with a spinner beside the arrow; the rows stay until the
 // sorted list replaces them. Then focus is back on the tapped heading and a

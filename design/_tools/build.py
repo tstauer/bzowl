@@ -1151,13 +1151,14 @@ def sorted_matches(sort: str, matches: list[dict] | None = None) -> list[dict]:
     return sorted(d.TEAM_HISTORY if matches is None else matches, key=key, reverse=direction == 'desc')
 
 
-def sort_head(column: str, label: str, cls: str, sort: str, busy: bool = False) -> str:
+def sort_head(column: str, label: str, cls: str, sort: str, busy: bool = False, first: str = 'desc') -> str:
     """A sortable heading is a link; the active one says its order with an
     arrow and aria-sort, and a second click turns it round. busy: the list
-    in that order is on its way; a small spinner sits beside the arrow."""
+    in that order is on its way; a small spinner sits beside the arrow.
+    first: the order of the first click, "asc" for names."""
     current, direction = sort.split('-')
     active = column == current
-    target = f'{column}-{"asc" if active and direction == "desc" else "desc"}'
+    target = f'{column}-{({"desc": "asc", "asc": "desc"}[direction]) if active else first}'
     arrow = icon('arrow-down' if direction == 'desc' else 'arrow-up', 'sort__icon') if active else ''
     spinner = '<span class="spinner" aria-hidden="true"></span>' if active and busy else ''
     aria = f' aria-sort="{"descending" if direction == "desc" else "ascending"}"' if active else ''
@@ -2299,7 +2300,7 @@ def you_tag(own: bool) -> str:
 # The team list's sentence: the column shows on wide screens only.
 PLAYERS_LEDE = ('112 registered players. See who is around and send them a message to arrange a match.'
                 '<span class="wide-only"> Activity counts the match minutes of the last 45 days, divided by 15: '
-                'one 30-minute match makes 2.00.</span>')
+                'one 30-minute match makes 2.00.</span> Last seen is the last visit to this website.')
 
 
 def online_teams() -> dict:
@@ -2491,26 +2492,33 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
     seen = {n: (parse_iso(t) - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%MZ') if earlier and n != viewer else t
             for n, t in d.PLAYER_SEEN.items()}
     rows = ''.join(f'''<tr{row_class(n == viewer)}>
-  <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(n)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{e(n)}</a>{you_tag(n == viewer)}</span><span class="row-meta">{e(t) if t else "No team"} · {e(d.COUNTRIES[c])}</span></span></span></th>
+  <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(n)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{callsign(n)}</a>{you_tag(n == viewer)}</span><span class="row-meta">{e(t) if t else "No team"} · {e(d.COUNTRIES[c])}</span></span></span></th>
   <td class="col-wide">{f'<a href="#team">{e(t)}</a>' if t else '<span class="no-value">no team</span>'}</td>
   <td class="col-wide">{nation(c)}</td>
   <td class="col-wide col-rating">{rating_with_rank(d.PLAYER_RATINGS[n])}</td>
   <td class="col-wide col-num col-activity">{d.PLAYER_ACTIVITY[n]:.2f}</td>
   <td class="col-wide col-joined">{j}</td>
   <td class="col-seen">{ago(seen[n])}</td>
-</tr>''' for n, t, c, j, *_ in d.PLAYERS)
+</tr>''' for n, t, c, j, *_ in sorted(sorted(d.PLAYERS, key=lambda p: p[0].lower()), key=lambda p: seen[p[0]], reverse=True))
+    heads = ''.join(sort_head(column, label, cls, 'seen-desc', first=first) for column, label, cls, first in (
+        ('callsign', 'Callsign', 'col-player', 'asc'), ('team', 'Team', 'col-wide', 'asc'),
+        ('country', 'Country', 'col-wide', 'asc'), ('rating', 'Rating', 'col-wide col-rating', 'desc'),
+        ('activity', 'Activity', 'col-wide col-activity', 'desc'), ('joined', 'Joined', 'col-wide col-joined', 'desc'),
+        ('seen', 'Last seen', 'col-seen', 'desc')))
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
 {online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, servers=servers, on_site=on_site, loading=loading, failed=failed, offline=offline, stale=stale, silent=silent, guests=guests)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>
+  <p class="section-lede">Most recently seen first; players never seen are at the end.</p>
   <div class="table-wrap">
   <table class="data-table players-table">
     <caption class="visually-hidden">All players</caption>
-    <thead><tr><th scope="col" class="col-player">Callsign</th><th scope="col" class="col-wide">Team</th><th scope="col" class="col-wide">Country</th><th scope="col" class="col-wide col-rating">Rating</th><th scope="col" class="col-wide col-activity">Activity</th><th scope="col" class="col-wide col-joined">Joined</th><th scope="col" class="col-seen">Last seen</th></tr></thead>
+    <thead><tr>{heads}</tr></thead>
     <tbody>{rows}</tbody>
   </table>
   </div>
+  {SORT_STATUS}
   <nav class="pagination" aria-label="Player pages">
     <p class="pagination__status">Players 1–16 of 112</p>
     <ul class="pagination__list">

@@ -644,5 +644,21 @@
     "player.label.community": "Community",
     "team.label.league_table": "League table",
     "team.label.invitations": "Invitations",
-    "player.message.list_lede": "{count, plural, one {# registered player} other {# registered players}}. See who is around and send them a message to arrange a match."
+    "player.message.list_lede": "{count, plural, one {# registered player} other {# registered players}}. See who is around and send them a message to arrange a match.",
+    "player.help.last_seen": "Last seen is the last visit to this website.",
+    "player.message.sorted": "Sorted. {order}",
+    "player.label.sorted_callsign_asc": "By callsign, A to Z.",
+    "player.label.sorted_callsign_desc": "By callsign, Z to A.",
+    "player.label.sorted_team_asc": "By team, A to Z; players without a team come first.",
+    "player.label.sorted_team_desc": "By team, Z to A; players without a team are at the end.",
+    "player.label.sorted_country_asc": "By country, A to Z; players without a country are at the end.",
+    "player.label.sorted_country_desc": "By country, Z to A; players without a country are at the end.",
+    "player.label.sorted_rating_desc": "Highest rating first.",
+    "player.label.sorted_rating_asc": "Lowest rating first.",
+    "player.label.sorted_activity_desc": "Most active first.",
+    "player.label.sorted_activity_asc": "Least active first.",
+    "player.label.sorted_joined_desc": "Newest account first.",
+    "player.label.sorted_joined_asc": "Oldest account first.",
+    "player.label.sorted_seen_desc": "Most recently seen first; players never seen are at the end.",
+    "player.label.sorted_seen_asc": "Longest not seen first; players never seen are at the end."
 }

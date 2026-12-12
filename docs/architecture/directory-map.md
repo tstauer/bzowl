@@ -63,7 +63,7 @@ Final readonly service classes containing all business logic.
 - `EloCalculator.php` -- Elo rating computation for teams
 - `EloParameters.php` -- league rule parameters for the ELO system (container-wired)
 - `MatchRanking.php` -- single source of truth for rank/draw/winner rules
-- `ListPaginator.php` -- the shared paginator behind every list page
+- `ListPaginator.php` -- the shared paginator behind the lists the database sorts (not the player list)
 - `MatchService.php` -- match creation, editing, result recording
 - `MatchApiRequestParser.php`, `MatchLineupService.php`, `MatchReportService.php`, `MatchApiRules.php` -- match API for game servers
 - `ServerApiTokenService.php` -- issues, checks, and revokes match API tokens

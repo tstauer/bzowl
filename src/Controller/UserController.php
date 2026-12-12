@@ -10,6 +10,7 @@ use App\Service\ActivityScore;
 use App\Service\TeamFormService;
 use App\Enum\TeamMatchSortEnum;
 use App\Enum\PermissionEnum;
+use App\Enum\PlayerSortEnum;
 use App\Enum\UserStatusEnum;
 use App\Form\Type\UserDeleteType;
 use App\Form\Type\UserEditType;
@@ -54,8 +55,11 @@ final class UserController extends AbstractController
     #[IsGranted(PermissionEnum::USER_VIEW->value)]
     public function list(
         #[MapQueryParameter] int $page = 1,
+        // An unknown order shows the first one instead of an error.
+        #[MapQueryParameter] string $sort = '',
     ): Response {
-        $list = $this->userService->getListPage($page);
+        $order = PlayerSortEnum::tryFrom($sort) ?? PlayerSortEnum::getDefault();
+        $list = $this->userService->getListPage($page, $order);
         if ($list === null) {
             throw $this->createNotFoundException(sprintf('Player list page %d does not exist.', $page));
         }
@@ -63,6 +67,7 @@ final class UserController extends AbstractController
         return $this->render('pages/user/list.html.twig', [
             'activeUsers' => $list->items,
             'pagination' => $list->pagination,
+            'sort' => $order,
             // "Online now" heads the list, so only its first page shows it; its
             // list loads after the page (online()).
             'showOnline' => $page === 1,

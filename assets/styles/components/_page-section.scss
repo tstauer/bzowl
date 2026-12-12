@@ -6,7 +6,8 @@
     margin-block-start: var(--space-6);
 
     // On the page itself, so with the page's ink.
-    > .section-lede {
+    > .section-lede,
+    turbo-frame > .section-lede {
         max-width: 65ch;
         margin: 0 0 var(--space-3);
         color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
