@@ -65,7 +65,7 @@ READ, UNREAD.
 - **Admins CANNOT read other users' private messages.** Privacy is enforced in the voter -- there is no admin bypass.
 - A message without a sender comes from the league, for what no person caused (an expired team
   invitation, see [teams.md](teams.md)). It shows the owl and the site's name, says that it is
-  automatic, and cannot be answered (`app_message_reply` gives 404). Nobody has a Sent copy of it.
+  automatic, and cannot be answered (`app_message_reply` and `app_message_reply_all` give 404). Nobody has a Sent copy of it.
   A notice about what a person did comes from that person, so it can be answered.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
   A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
@@ -77,8 +77,10 @@ READ, UNREAD.
   Notices the website sends itself have no key and are never taken for a repeat. A repeat after the
   sender deleted their own copy leads to "Message not found." (the message is not sent again).
 - Threading is achieved via the `parent` self-reference. Replies auto-prepend "Re: " to the subject (avoiding duplication).
-- Reply pre-populates the recipients from the original message (players, teams, and the original sender),
-  leaving out the person replying and anyone who can no longer receive it (`MessageService::addressReply()`).
+- "Reply" goes to the original sender only, "Reply to all" to everyone in the conversation (the sender, the
+  players, and the teams), never to the person replying or anyone who can no longer receive it
+  (`MessageService::addressReply()`; the user, 2026-12-12). "Reply to all" shows only when it reaches more
+  people (`canReplyToAll()`). A reply to one's own message goes to everyone it was sent to.
 - Messages are organized into folders (INBOX, OUTBOX) per recipient.
 - Folder-based browsing is supported via `/messages/folder/{folder}`.
 
@@ -108,9 +110,10 @@ Entire controller requires `IS_AUTHENTICATED`.
 | app_message_create   | GET/POST | /messages/create            | MESSAGE_CREATE              |
 | app_message_folder   | GET      | /messages/folder/{folder}   | MESSAGE_VIEW                |
 | app_message_reply    | GET/POST | /messages/{id}/reply        | MESSAGE_VIEW + MESSAGE_CREATE|
+| app_message_reply_all | GET/POST | /messages/{id}/reply-all   | MESSAGE_VIEW + MESSAGE_CREATE|
 | app_message_delete   | GET/POST | /messages/{id}/delete       | MESSAGE_DELETE (subject)    |
 
-`app_message_create` and `app_message_reply` share `MessageEditType` and
+`app_message_create` and the two replies share `MessageEditType` and
 `templates/pages/message/create.html.twig`. Recipients are one picker, "To", for
 players and teams (`RecipientAutocompleteType`; see
 [design/daylight.md](../design/daylight.md#pickers)). The page only carries the chosen

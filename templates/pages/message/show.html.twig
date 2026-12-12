@@ -65,6 +65,9 @@
         <footer class="message-view__footer">
             {% if message.sender %}
                 <a href="{{ path('app_message_reply', {id: message.id}) }}" class="btn btn--primary">{{ 'message.action.reply'|trans }}</a>
+                {% if canReplyToAll %}
+                    <a href="{{ path('app_message_reply_all', {id: message.id}) }}" class="btn btn--secondary">{{ 'message.action.reply_all'|trans }}</a>
+                {% endif %}
             {% endif %}
             {% if canDelete %}
                 {{ include('components/delete_button.html.twig', {url: path('app_message_delete', {id: message.id})}) }}

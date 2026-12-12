@@ -47,12 +47,19 @@ final readonly class MessageService
     }
 
     /**
-     * Addresses a reply to everyone in the conversation: the original sender,
-     * the players, and the teams of the original message, minus the person
-     * replying and anyone who cannot receive it any more.
+     * Addresses a reply to the original sender, or with $toAll to everyone in
+     * the conversation: the sender, the players, and the teams of the original
+     * message; never to the person replying or anyone who cannot receive it any
+     * more. A reply to one's own message always goes to everyone it was sent to.
      */
-    public function addressReply(MessageEntity $reply, MessageEntity $original, UserEntity $sender): void
+    public function addressReply(MessageEntity $reply, MessageEntity $original, UserEntity $sender, bool $toAll = false): void
     {
+        if (!$toAll && $original->sender !== null && $original->sender->id !== $sender->id) {
+            $this->addRecipients($reply, [(int) $original->sender->id], [], $sender);
+
+            return;
+        }
+
         $userIds = $original->addressedUsers->map(static fn(UserEntity $user): ?int => $user->id)->getValues();
         if ($original->sender !== null) {
             $userIds[] = $original->sender->id;
@@ -60,6 +67,19 @@ final readonly class MessageService
         $teamIds = $original->addressedTeams->map(static fn(TeamEntity $team): ?int => $team->id)->getValues();
 
         $this->addRecipients($reply, array_values(array_filter($userIds)), array_values(array_filter($teamIds)), $sender);
+    }
+
+    /** Whether "Reply to all" reaches anyone "Reply" does not. */
+    public function canReplyToAll(MessageEntity $original, UserEntity $user): bool
+    {
+        if ($original->sender === null || $original->sender->id === $user->id) {
+            return false;
+        }
+        $reply = new MessageEntity();
+        $this->addressReply($reply, $original, $user, true);
+
+        return !$reply->addressedTeams->isEmpty()
+            || $reply->addressedUsers->exists(static fn(int $key, UserEntity $player): bool => $player->id !== $original->sender->id);
     }
 
     /**

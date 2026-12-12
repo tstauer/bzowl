@@ -86,6 +86,7 @@ final class MessageController extends AbstractController
 
         return $this->render('pages/message/show.html.twig', [
             'message' => $message,
+            'canReplyToAll' => $messageService->canReplyToAll($messageEntity, $user),
             'canDelete' => $this->isGranted(PermissionEnum::MESSAGE_DELETE->value, $messageEntity),
         ]);
     }
@@ -162,6 +163,7 @@ final class MessageController extends AbstractController
     }
 
     #[Route('/messages/{id}/reply', name: 'app_message_reply')]
+    #[Route('/messages/{id}/reply-all', name: 'app_message_reply_all', defaults: ['toAll' => true])]
     #[IsGranted(PermissionEnum::MESSAGE_VIEW->value, subject: 'originalMessage')]
     #[IsGranted(PermissionEnum::MESSAGE_CREATE->value)]
     public function reply(
@@ -169,6 +171,7 @@ final class MessageController extends AbstractController
         MessageEntity $originalMessage,
         MessageService $messageService,
         #[CurrentUser] UserEntity $user,
+        bool $toAll = false,
     ): Response {
         if ($originalMessage->sender === null) {
             throw $this->createNotFoundException('A message from the league cannot be answered.');
@@ -180,7 +183,7 @@ final class MessageController extends AbstractController
             ? $originalMessage->subject
             : 'Re: ' . $originalMessage->subject;
 
-        $messageService->addressReply($replyMessage, $originalMessage, $user);
+        $messageService->addressReply($replyMessage, $originalMessage, $user, $toAll);
 
         $form = $this->createForm(MessageEditType::class, $replyMessage, ['with_submission_key' => true]);
         $form->handleRequest($request);

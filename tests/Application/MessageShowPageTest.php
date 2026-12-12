@@ -205,6 +205,34 @@ final class MessageShowPageTest extends WebTestCase
         self::assertSame('full', $head->filter('time')->attr('data-when-style-value'));
     }
 
+    /** "Reply to all" only where it reaches more people than "Reply" (the user, 2026-12-12). */
+    public function testReplyToAllStandsBesideReplyWhenOthersTookPart(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $player2 = $this->fixtureUser('player2');
+        $alone = $this->persistMessageWithFolderCopy($player2, $player, $player, MessageFolderEnum::INBOX);
+        $group = $this->persistMessageWithFolderCopy($player2, $player, $player, MessageFolderEnum::INBOX);
+        $group->addressedUsers->add($this->fixtureUser('admin1'));
+        $own = $this->persistMessageWithFolderCopy($player, $player2, $player, MessageFolderEnum::OUTBOX);
+        $own->addressedUsers->add($this->fixtureUser('admin1'));
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('player1');
+
+        self::assertSame(['Reply', 'Delete'], $this->actions($alone));
+        self::assertSame(['Reply', 'Reply to all', 'Delete'], $this->actions($group));
+        // One's own message: "Reply" already goes to everyone it was sent to.
+        self::assertSame(['Reply', 'Delete'], $this->actions($own));
+    }
+
+    /** @return list<string> */
+    private function actions(MessageEntity $message): array
+    {
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
+        self::assertCount(1, $crawler->filter('.message-view__footer .btn--primary'));
+
+        return $crawler->filter('.message-view__footer a')->each(static fn(Crawler $a): string => trim($a->text()));
+    }
+
     public function testAMessageFromAPlayerKeepsItsReply(): void
     {
         $player = $this->fixtureUser('player1');

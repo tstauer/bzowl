@@ -323,7 +323,21 @@ final class MessageCreatePageTest extends WebTestCase
         self::assertNull(static::getContainer()->get(MessageRepository::class)->findOneBy(['subject' => 'To myself']));
     }
 
-    public function testReplyToAnIncomingMessageLeavesOutTheViewer(): void
+    /** "Reply" is for the sender alone (the user, 2026-12-12). */
+    public function testReplyGoesToTheSenderOnly(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $player2 = $this->fixturePersona('player2');
+        $message = $this->persistMessage($player2, [$player, $this->fixturePersona('admin1')], [$this->persistTeam(false)], $player, MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([sprintf('player:%d', $player2->id)], $this->chosenRecipients($crawler));
+    }
+
+    public function testReplyToAllOpenedAndSentReachesEveryone(): void
     {
         $player = $this->fixturePersona('player1');
         $player2 = $this->fixturePersona('player2');
@@ -331,7 +345,52 @@ final class MessageCreatePageTest extends WebTestCase
         $message = $this->persistMessage($player2, [$player, $admin], [], $player, MessageFolderEnum::INBOX);
         $this->logInAsFixturePersona('player1');
 
-        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+        $form = $this->client->request('GET', sprintf('/messages/%d/reply-all', $message->id))->filter('form[name="message_edit"]')->form();
+        $form['message_edit[content]'] = 'To all of you.';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        $sent = static::getContainer()->get(MessageRepository::class)->findOneBy(['content' => 'To all of you.']);
+        self::assertNotNull($sent);
+        self::assertSame($message->id, $sent->parent?->id);
+        $names = $sent->addressedUsers->map(static fn(UserEntity $user): string => (string) $user->username)->getValues();
+        sort($names);
+        self::assertSame(['admin1', 'player2'], $names);
+    }
+
+    public function testReplyToAllOnAMessageFromTheLeagueIsNotFound(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $message = $this->persistMessage($player, [$player], [], $player, MessageFolderEnum::INBOX);
+        $message->sender = null;
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('player1');
+
+        $this->client->request('GET', sprintf('/messages/%d/reply-all', $message->id));
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testReplyToAllIsForTheMessagesOwnReadersOnly(): void
+    {
+        $player2 = $this->fixturePersona('player2');
+        $message = $this->persistMessage($player2, [$this->fixturePersona('admin1')], [], $this->fixturePersona('admin1'), MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player1');
+
+        $this->client->request('GET', sprintf('/messages/%d/reply-all', $message->id));
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testReplyToAllOnAnIncomingMessageLeavesOutTheViewer(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $player2 = $this->fixturePersona('player2');
+        $admin = $this->fixturePersona('admin1');
+        $message = $this->persistMessage($player2, [$player, $admin], [], $player, MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply-all', $message->id));
 
         self::assertResponseIsSuccessful();
         $expected = [sprintf('player:%d', $admin->id), sprintf('player:%d', $player2->id)];
@@ -357,7 +416,7 @@ final class MessageCreatePageTest extends WebTestCase
      * that was deactivated or has no members any more is left out, so the
      * form does not open with an error.
      */
-    public function testReplyLeavesOutTeamsThatCannotBeChosenAnyMore(): void
+    public function testReplyToAllLeavesOutTeamsThatCannotBeChosenAnyMore(): void
     {
         $player = $this->fixturePersona('player1');
         $player2 = $this->fixturePersona('player2');
@@ -367,7 +426,7 @@ final class MessageCreatePageTest extends WebTestCase
         $message = $this->persistMessage($player2, [$player], [$alive, $deactivated, $empty], $player, MessageFolderEnum::INBOX);
         $this->logInAsFixturePersona('player1');
 
-        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply-all', $message->id));
 
         self::assertResponseIsSuccessful();
         $expected = [sprintf('player:%d', $player2->id), sprintf('team:%d', $alive->id)];
