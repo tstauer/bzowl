@@ -1,42 +1,29 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'team.action.join'|trans }}{% endblock %}
+{% block title %}{{ 'team.title.join'|trans({team: team.name}) }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">Join {{ team.name }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="mb-6">{{ 'team.message.join_confirm'|trans }}</p>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'team.title.list'|trans, url: path('app_team_list')},
+            {label: team.name, url: path('app_team_show', {id: team.id})},
+        ],
+        current: 'common.action.join'|trans,
+    } only %}
 
-            <div class="table-wrapper mb-6" data-controller="scroll-region">
-                <table class="table">
-                    <caption class="visually-hidden">{{ 'team.label.join_caption'|trans }}</caption>
-                    <thead>
-                    <tr>
-                        <th>{{ 'common.label.name'|trans }}</th>
-                        <th>{{ 'common.label.rating'|trans }}</th>
-                        <th>{{ 'team.label.members'|trans }}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>{{ team.name }}</td>
-                            <td>{{ include('components/rating.html.twig', {score: team.score}) }}</td>
-                            <td>{{ team.memberCount }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+    <header class="page-header">
+        <h1>{{ 'team.title.join'|trans({team: team.name}) }}</h1>
+    </header>
 
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'team.action.confirm_join'|trans, busy: 'common.busy.joining'|trans, variant: 'success'}, with_context = false) }}
-                    <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
+    <div class="confirm">
+        {{ include('pages/team/_confirm_table.html.twig', {team, caption: 'team.label.join_caption'|trans}, with_context = false) }}
+
+        {{ include('components/confirm_form.html.twig', {
+            form,
+            message: 'team.message.join_confirm'|trans,
+            label: 'team.action.confirm_join'|trans,
+            busy: 'common.busy.joining'|trans,
+            cancel: path('app_team_show', {id: team.id}),
+        }, with_context = false) }}
     </div>
 {% endblock %}

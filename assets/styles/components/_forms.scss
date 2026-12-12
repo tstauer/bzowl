@@ -324,6 +324,23 @@ fieldset.form-group > legend {
     margin-block-start: var(--space-6);
 }
 
+// A page that asks first: what it is about, then the box with the question, in one column.
+.confirm {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 48rem;
+
+    // The column's gap spaces its items.
+    > * {
+        margin-block: 0;
+    }
+}
+
+.confirm__question {
+    max-width: 65ch;
+    margin: 0;
+}
+
 // A confirm page: "What happens" and its list of effects, above the buttons
 // (design/daylight: team-deactivate, team-invitation-accept).
 .confirm__title {

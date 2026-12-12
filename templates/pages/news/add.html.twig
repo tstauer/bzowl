@@ -3,18 +3,28 @@
 {% block title %}{{ 'news.action.add'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'news.action.add'|trans }}</h1>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'news.title.list'|trans, url: path('app_news_list')},
+        ],
+        current: 'news.action.add'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ 'news.action.add'|trans }}</h1>
+    </header>
+
+    {{ form_start(form, {attr: {class: 'sectioned-form'}}) }}
+        {{ form_errors(form) }}
+        <div class="form-section">
+            {{ form_row(form.title) }}
+            {{ form_row(form.rawContent) }}
+            {% if form.authorOverride is defined %}{{ form_row(form.authorOverride) }}{% endif %}
         </div>
-        <div class="card__body">
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'news.action.add'|trans, busy: 'common.busy.adding'|trans, fields: true}, with_context = false) }}
-                    <a href="{{ path('app_news_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
+        {{ form_rest(form) }}
+        <div class="form-actions">
+            {{ include('components/submit_button.html.twig', {label: 'news.action.add'|trans, busy: 'common.busy.adding'|trans, fields: true}, with_context = false) }}
+            <a href="{{ path('app_news_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
         </div>
-    </div>
+    {{ form_end(form) }}
 {% endblock %}

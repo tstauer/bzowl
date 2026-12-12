@@ -26,7 +26,7 @@ final class ServerFormPageTest extends WebTestCase
         $crawler = $client->request('GET', '/servers/add');
 
         self::assertResponseIsSuccessful();
-        $hint = $crawler->filter('form[name="server_edit"] > p.section-lede');
+        $hint = $crawler->filter('form[name="server_edit"] .form-section > p.section-lede');
         self::assertSame(self::HINT, trim($hint->text()));
         self::assertSame('server_edit_name', $crawler->filter('form[name="server_edit"] input')->first()->attr('id'), 'the hint stands before the fields');
     }
@@ -48,7 +48,7 @@ final class ServerFormPageTest extends WebTestCase
             $crawler = $client->request('GET', sprintf('/servers/%d/edit', $server->id));
 
             self::assertResponseIsSuccessful();
-            self::assertSame(self::HINT, trim($crawler->filter('form[name="server_edit"] > p.section-lede')->text()));
+            self::assertSame(self::HINT, trim($crawler->filter('form[name="server_edit"] .form-section > p.section-lede')->text()));
         } finally {
             $entityManager->remove($entityManager->find(ServerEntity::class, $server->id));
             $entityManager->flush();

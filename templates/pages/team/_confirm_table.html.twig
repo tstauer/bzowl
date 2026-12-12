@@ -1,0 +1,20 @@
+{# The team a confirmation page is about. Parameters: team, caption. #}
+<div class="table-wrapper" data-controller="scroll-region">
+    <table class="table">
+        <caption class="visually-hidden">{{ caption }}</caption>
+        <thead>
+        <tr>
+            <th scope="col">{{ 'common.label.name'|trans }}</th>
+            <th scope="col" class="col-num">{{ 'common.label.rating'|trans }}</th>
+            <th scope="col" class="col-num">{{ 'team.label.members'|trans }}</th>
+        </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">{{ team.name }}</th>
+                <td class="col-num">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
+                <td class="col-num">{{ team.memberCount }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>

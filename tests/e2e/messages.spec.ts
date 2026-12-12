@@ -125,7 +125,7 @@ test('A recipient can delete a message without touching the sender copy', async 
   await page.locator('.message-view__footer').getByRole('link', { name: 'Delete' }).click();
 
   await expect(page.locator('h1')).toHaveText('Delete Message');
-  await expect(page.locator('.card__body')).toContainText(subject);
+  await expect(page.locator('.message-list-item')).toContainText(subject);
   // The CSRF double-submit listener is a lazily loaded Stimulus controller:
   // submitting before it has loaded posts the form without its cookie.
   await page.waitForLoadState('networkidle');

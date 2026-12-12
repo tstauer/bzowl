@@ -32,7 +32,7 @@ final class CancelLinkTemplateTest extends TestCase
             }
         }
 
-        self::assertGreaterThan(15, $links, 'the pattern finds them');
+        self::assertGreaterThan(10, $links, 'the pattern finds them');
         self::assertSame([], $where);
     }
 }

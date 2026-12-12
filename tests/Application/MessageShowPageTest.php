@@ -175,7 +175,7 @@ final class MessageShowPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter(sprintf('a[href="/messages/%d/delete"]', $message->id)));
 
         $crawler = $this->client->request('GET', sprintf('/messages/%d/delete', $message->id));
-        self::assertStringContainsString('BZOWL', $crawler->filter('article.card')->text());
+        self::assertStringContainsString('BZOWL', $crawler->filter('.confirm .message-list-item__sender')->text());
 
         $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
         self::assertResponseStatusCodeSame(404);

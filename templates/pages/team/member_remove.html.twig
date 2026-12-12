@@ -3,20 +3,26 @@
 {% block title %}{{ 'team.action.remove_member'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'team.title.remove_member'|trans({username: member.username, team: team.name}) }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="mb-6">{{ 'team.message.remove_member_confirm'|trans({username: member.username, team: team.name}) }}</p>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'team.title.list'|trans, url: path('app_team_list')},
+            {label: team.name, url: path('app_team_show', {id: team.id})},
+        ],
+        current: 'team.action.remove_member'|trans,
+    } only %}
 
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'team.action.remove_member'|trans, busy: 'common.busy.removing'|trans, variant: 'danger'}, with_context = false) }}
-                    <a href="{{ path('app_team_show', {id: team.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
+    <header class="page-header">
+        <h1>{{ 'team.title.remove_member'|trans({username: member.username, team: team.name}) }}</h1>
+    </header>
+
+    <div class="confirm">
+        {{ include('components/confirm_form.html.twig', {
+            form,
+            message: 'team.message.remove_member_confirm'|trans({username: member.username, team: team.name}),
+            label: 'team.action.remove_member'|trans,
+            busy: 'common.busy.removing'|trans,
+            variant: 'danger',
+            cancel: path('app_team_show', {id: team.id}),
+        }, with_context = false) }}
     </div>
 {% endblock %}

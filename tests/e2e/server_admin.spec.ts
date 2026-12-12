@@ -8,7 +8,7 @@ test('An admin can add a server and delete it again', async ({ page }) => {
   await loginAs(page, 'admin1');
   await page.goto('/servers/add');
 
-  await expect(page.locator('.card__title')).toContainText('Add server');
+  await expect(page.locator('h1')).toHaveText('Add server');
 
   const serverName = `E2E Server ${Date.now()}`;
   await page.fill('#server_edit_name', serverName);

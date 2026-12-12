@@ -3,22 +3,26 @@
 {% block title %}{{ 'player.action.delete'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'player.action.delete'|trans }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="mb-6">{{ 'player.message.delete_confirm'|trans }}</p>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'player.title.list'|trans, url: path('app_user_list')},
+            {label: user.username|callsign, url: path('app_user_show', {id: user.id})},
+        ],
+        current: 'common.action.delete'|trans,
+    } only %}
 
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'player.action.delete'|trans, busy: 'common.busy.deleting'|trans, variant: 'danger'}, with_context = false) }}
-                    <a href="{{ path('app_user_show', {id: user.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
+    <header class="page-header">
+        <h1>{{ 'player.action.delete'|trans }}</h1>
+    </header>
+
+    <div class="confirm">
+        {{ include('components/confirm_form.html.twig', {
+            form,
+            message: 'player.message.delete_confirm'|trans,
+            label: 'player.action.delete'|trans,
+            busy: 'common.busy.deleting'|trans,
+            variant: 'danger',
+            cancel: path('app_user_show', {id: user.id}),
+        }, with_context = false) }}
     </div>
 {% endblock %}
-
-

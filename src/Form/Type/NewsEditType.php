@@ -34,10 +34,13 @@ final class NewsEditType extends AbstractType
 
         $builder
             ->add('title', TextType::class, [
+                // Blank: for the entity a text, so the message stands at the field.
+                'empty_data' => '',
                 'attr' => ['maxlength' => 256],
                 'constraints' => [new NotBlank()],
             ])
             ->add('rawContent', TextareaType::class, [
+                'empty_data' => '',
                 'attr' => ['rows' => 12],
                 // No images: the sanitizer removes them (app.news_content).
                 'help' => 'Markdown formatting is supported: **bold**, *italic*, lists, headings, and links.',

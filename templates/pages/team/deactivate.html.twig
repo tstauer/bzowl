@@ -25,26 +25,8 @@
         <h1>{{ 'team.title.deactivate'|trans({team: team.name}) }}</h1>
     </header>
 
-    <div class="deactivate">
-        <div class="table-wrapper" data-controller="scroll-region">
-            <table class="table">
-                <caption class="visually-hidden">{{ 'team.label.deactivate_caption'|trans }}</caption>
-                <thead>
-                <tr>
-                    <th scope="col">{{ 'common.label.name'|trans }}</th>
-                    <th scope="col" class="col-num">{{ 'common.label.rating'|trans }}</th>
-                    <th scope="col" class="col-num">{{ 'team.label.members'|trans }}</th>
-                </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <th scope="row">{{ team.name }}</th>
-                        <td class="col-num">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
-                        <td class="col-num">{{ team.memberCount }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+    <div class="confirm">
+        {{ include('pages/team/_confirm_table.html.twig', {team, caption: 'team.label.deactivate_caption'|trans}, with_context = false) }}
 
         <section class="card" aria-labelledby="what-happens">
             <div class="card__body">

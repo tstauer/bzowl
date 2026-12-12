@@ -3,44 +3,49 @@
 {% block title %}{{ 'server.action.delete'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'server.action.delete_from_list'|trans }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="mb-6">{{ 'server.message.delete_confirm'|trans }}</p>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'server.title.tracker'|trans, url: path('app_server_list')},
+        ],
+        current: 'server.action.delete'|trans,
+    } only %}
 
-            <div class="table-wrapper mb-6" data-controller="scroll-region">
-                <table class="table">
-                    <caption class="visually-hidden">{{ 'server.label.delete_caption'|trans }}</caption>
-                    <thead>
+    <header class="page-header">
+        <h1>{{ 'server.action.delete_from_list'|trans }}</h1>
+    </header>
+
+    <div class="confirm">
+        <div class="table-wrapper" data-controller="scroll-region">
+            <table class="table">
+                <caption class="visually-hidden">{{ 'server.label.delete_caption'|trans }}</caption>
+                <thead>
+                <tr>
+                    <th scope="col">{{ 'common.label.name'|trans }}</th>
+                    <th scope="col">{{ 'server.label.owner'|trans }}</th>
+                    <th scope="col">{{ 'server.label.server'|trans }}</th>
+                    <th scope="col">{{ 'player.label.players'|trans }}</th>
+                    <th scope="col">{{ 'common.label.last_update'|trans }}</th>
+                </tr>
+                </thead>
+                <tbody>
                     <tr>
-                        <th>{{ 'common.label.name'|trans }}</th>
-                        <th>{{ 'server.label.owner'|trans }}</th>
-                        <th>{{ 'server.label.server'|trans }}</th>
-                        <th>{{ 'player.label.players'|trans }}</th>
-                        <th>{{ 'common.label.last_update'|trans }}</th>
+                        <td>{{ server.name }}</td>
+                        <td>{{ server.owner }}</td>
+                        <td>{{ server.host }}:{{ server.port }}</td>
+                        <td>{{ server.currentPlayers }}</td>
+                        <td>{{ server.lastPlayerUpdate ? time_tag(server.lastPlayerUpdate, 'datetime') : 'common.label.never'|trans }}</td>
                     </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>{{ server.name }}</td>
-                            <td>{{ server.owner }}</td>
-                            <td>{{ server.host }}:{{ server.port }}</td>
-                            <td>{{ server.currentPlayers }}</td>
-                            <td>{{ server.lastPlayerUpdate ? time_tag(server.lastPlayerUpdate, 'datetime') : 'common.label.never'|trans }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'server.action.delete'|trans, busy: 'common.busy.deleting'|trans, variant: 'danger'}, with_context = false) }}
-                    <a href="{{ path('app_server_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
+                </tbody>
+            </table>
         </div>
+
+        {{ include('components/confirm_form.html.twig', {
+            form,
+            message: 'server.message.delete_confirm'|trans,
+            label: 'server.action.delete'|trans,
+            busy: 'common.busy.deleting'|trans,
+            variant: 'danger',
+            cancel: path('app_server_list'),
+        }, with_context = false) }}
     </div>
 {% endblock %}

@@ -1,0 +1,21 @@
+{#
+    The box of a page that asks before it does something (design/daylight page
+    team-deactivate): the question, the button that does it, a quiet Cancel.
+    Stands in a .confirm column, below what it is about.
+
+    Parameters:
+      form, message, label, busy, cancel (URL)
+      variant – of the button, e.g. 'danger'; default: the main action
+#}
+<section class="card">
+    <div class="card__body">
+        <p class="confirm__question">{{ message }}</p>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <div class="form-actions">
+                {{ include('components/submit_button.html.twig', {label, busy, variant: variant ?? 'primary'}, with_context = false) }}
+                <a href="{{ cancel }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+</section>

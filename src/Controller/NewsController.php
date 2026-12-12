@@ -133,6 +133,8 @@ final class NewsController extends AbstractController
             throw $this->createNotFoundException('News entry not found.');
         }
 
+        // As stored: the form writes what was typed into the entry, even when it is refused.
+        $title = $news->title;
         $form = $this->createForm(NewsEditType::class, $news, [
             'allow_author_override' => $this->isGranted(PermissionEnum::NEWS_SET_AUTHOR->value),
         ]);
@@ -145,6 +147,8 @@ final class NewsController extends AbstractController
 
         return $this->render('pages/news/edit.html.twig', [
             'form' => $form,
+            'entryId' => $news->id,
+            'entryTitle' => $title,
         ]);
     }
 

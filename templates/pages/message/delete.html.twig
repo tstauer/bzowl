@@ -3,32 +3,35 @@
 {% block title %}{{ 'message.action.delete'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'message.action.delete'|trans }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="mb-6">{{ 'message.message.delete_confirm'|trans }}</p>
+    {% set inInbox = message.folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'message.title.messages'|trans, url: path('app_message_list')},
+            {
+                label: inInbox ? 'message.title.inbox'|trans : 'common.label.sent'|trans,
+                url: path('app_message_folder', {folder: message.folder.value}),
+            },
+            {label: 'message.title.one'|trans, url: path('app_message_show', {id: message.id})},
+        ],
+        current: 'common.action.delete'|trans,
+    } only %}
 
-            <article class="card mb-6">
-                <div class="card__header">
-                    <h2 class="card__title">{{ message.subject }}</h2>
-                </div>
-                <div class="card__footer">
-                    <small class="text-muted">
-                        {{ 'common.label.from'|trans }} {{ message.sender.username ?? 'common.label.site_name'|trans }} ·
-                        {{ time_tag(message.sentAt, 'full') }}
-                    </small>
-                </div>
-            </article>
+    <header class="page-header">
+        <h1>{{ 'message.action.delete'|trans }}</h1>
+    </header>
 
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'message.action.delete'|trans, busy: 'common.busy.deleting'|trans, variant: 'danger'}, with_context = false) }}
-                    <a href="{{ path('app_message_show', {id: message.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
+    <div class="confirm">
+        <ul class="message-list">
+            {{ include('pages/message/_list_item.html.twig', {message}, with_context = false) }}
+        </ul>
+
+        {{ include('components/confirm_form.html.twig', {
+            form,
+            message: 'message.message.delete_confirm'|trans,
+            label: 'message.action.delete'|trans,
+            busy: 'common.busy.deleting'|trans,
+            variant: 'danger',
+            cancel: path('app_message_show', {id: message.id}),
+        }, with_context = false) }}
     </div>
 {% endblock %}

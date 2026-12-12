@@ -1,43 +1,29 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'team.action.leave'|trans }}{% endblock %}
+{% block title %}{{ 'team.title.leave'|trans({team: team.name}) }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">Leave {{ team.name }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="mb-6">{{ 'team.message.leave_confirm'|trans }}</p>
+    {# A deactivated team is left from the home page, and its own page answers
+       "not found" (design/daylight home-team-deactivated). #}
+    {% set crumbs = [{label: 'team.title.list'|trans, url: path('app_team_list')}] %}
+    {% if not team.isDeactivated %}
+        {% set crumbs = crumbs|merge([{label: team.name, url: path('app_team_show', {id: team.id})}]) %}
+    {% endif %}
+    {% include 'components/breadcrumb.html.twig' with {items: crumbs, current: 'team.label.leave'|trans} only %}
 
-            <div class="table-wrapper mb-6" data-controller="scroll-region">
-                <table class="table">
-                    <caption class="visually-hidden">{{ 'team.label.leave_caption'|trans }}</caption>
-                    <thead>
-                    <tr>
-                        <th>{{ 'common.label.name'|trans }}</th>
-                        <th>{{ 'common.label.rating'|trans }}</th>
-                        <th>{{ 'team.label.members'|trans }}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>{{ team.name }}</td>
-                            <td>{{ include('components/rating.html.twig', {score: team.score}) }}</td>
-                            <td>{{ team.memberCount }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+    <header class="page-header">
+        <h1>{{ 'team.title.leave'|trans({team: team.name}) }}</h1>
+    </header>
 
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'team.action.confirm_leave'|trans, busy: 'common.busy.leaving'|trans}, with_context = false) }}
-                    {# A deactivated team is left from the home page, so Cancel leads back there (design/daylight home-team-deactivated). #}
-                    <a href="{{ team.isDeactivated ? path('app_home') : path('app_team_show', {id: team.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
+    <div class="confirm">
+        {{ include('pages/team/_confirm_table.html.twig', {team, caption: 'team.label.leave_caption'|trans}, with_context = false) }}
+
+        {{ include('components/confirm_form.html.twig', {
+            form,
+            message: 'team.message.leave_confirm'|trans,
+            label: 'team.action.confirm_leave'|trans,
+            busy: 'common.busy.leaving'|trans,
+            cancel: team.isDeactivated ? path('app_home') : path('app_team_show', {id: team.id}),
+        }, with_context = false) }}
     </div>
 {% endblock %}

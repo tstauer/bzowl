@@ -2374,7 +2374,7 @@ The pages `messages`, `message`, `message-compose` and `message-reply` are the m
 | Themes | The tabs, their counts and the line under them have inks of their own now; on four themes (42, 6x7, cream, skyblue) the team list's were too faint. Tokens `--folder-tab-count-color`, `--folder-tab-current-color` and `--tab-lede-color` (before: `--folder-link-color`, `--folder-link-active-color`, `--folder-link-hover-color`). |
 | Reply | "Reply" writes to the sender only, "Reply to all" to everyone in the conversation (the user, 2026-12-12; before, Reply addressed everyone). "Reply to all" shows only when someone else took part; a reply to one's own message goes to everyone it was sent to. |
 | Conversation | "Earlier in this conversation" under a message lists the messages it answers, newest first (up to 20), in the rows of the inbox; only those the viewer has a copy of, so nobody sees a message that was not sent to them (`MessageService::earlierMessages()`). |
-| Open | The menu still says "PM". The reply's trail links the subject without its folder. |
+| Open | The menu still says "PM": with "Messages" seven entries need two rows at 1024 px. The reference has the envelope in the header on every width and no entry in the menu; for the user to decide, as it changes every page. The reply's trail links the subject without its folder. |
 | Checks | `MessageListPageTest`, `MessageShowPageTest`, `MessageCreatePageTest`, `messages.spec.ts`, `theme_contrast.spec.ts` (team list added). |
 
 ## News in the app (2026-12-12)
@@ -2384,3 +2384,16 @@ The pages `messages`, `message`, `message-compose` and `message-reply` are the m
 | For the app | The news list shows each entry as the page `news`: the title, "10 Dec · by League Council" under it (without an author the date alone), then the text at most 65 characters wide; before, a card with a head and a foot "Posted by … on …". A single entry looks the same with its full date. An author's own headings stand below the title (`headings_below`, as on the home page). |
 | Not taken | The line "Announcements from the league council.": the website does not know who writes a league's news. |
 | Checks | `NewsListPageTest`, `NewsPageTest`, `news_list.spec.ts`. |
+
+## Small forms and confirmation pages in the app (2026-12-12)
+
+The pages `team-edit` and `team-deactivate` are the model.
+
+| Point | Decision |
+|---|---|
+| For the app | Add and edit news, add and edit a server, and every page that asks first (delete a news entry, server, match, message, player or team; join, leave, remove a member) have the trail, the heading on the page, and the form on one surface; before, a card with a title bar, and partly a card in a card. What it is about (the team's table, the message, the entry) stands above the box with the question; a match, being long, below it. |
+| Shared | `components/confirm_form.html.twig` draws the box, `pages/team/_confirm_table.html.twig` the team's table, `.confirm` the column (before: `.deactivate`). |
+| Join | Its button is the main action in tangerine; before, green. |
+| Cancel | On edit and delete news it leads back to the entry; before, to the list. |
+| Found on the way | Only spaces in a news title or text, or in a server's name, owner or host, and a missing or negative port ended in a server error; now the message stands at the field. |
+| Checks | `FormPagesLayoutTest`. |
