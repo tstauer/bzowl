@@ -182,7 +182,7 @@
     --card-shadow: none;
     --card-hover-shadow: none;
     --card-header-bg: #ffffff;
-    --card-header-border-width: 1px;
+    --card-header-border-width: 0;
     --card-header-border-color: #dde1ee;
     --card-header-color: #171a2b;
     --card-heading-color: #171a2b;
@@ -207,6 +207,8 @@
     --table-caption-bg: #ffffff;
     --table-caption-color: #171a2b;
     --table-shadow: none;
+    --table-cell-padding: 0.75rem 0.5rem;
+    --table-header-size: var(--text-sm);
 
     // Rating changes (components/_rating-cell.scss): a gain is green; a fall
     // is plum, not red, because red means delete or error only, and plum stays
@@ -311,6 +313,67 @@
         letter-spacing: -0.01em;
     }
 
+    h1:not(.card__title) {
+        font-size: clamp(2.1rem, 7vw, 3.25rem);
+        line-height: 1.15;
+    }
+
+    .match-head .match-head__headline {
+        font-size: clamp(1.9rem, 6.5vw, 3rem);
+    }
+
+    // The title of a card stands on the card itself, without a band.
+    .card__header {
+        padding: 1.25rem 1.25rem 0;
+    }
+
+    .card__title {
+        font-size: 1.4rem;
+    }
+
+    .card__body:not(.card__body--flush) {
+        padding: 1.25rem;
+    }
+
+    .card__header + .card__body {
+        padding-block-start: 0.75rem;
+    }
+
+    @include bp.md {
+        .card__header {
+            padding: 1.75rem 1.75rem 0;
+        }
+
+        .card__body:not(.card__body--flush) {
+            padding: 1.75rem;
+        }
+
+        .card__header + .card__body:not(.card__body--flush) {
+            padding-block-start: 0.75rem;
+        }
+    }
+
+    // The cells stand close; only the table's own edges keep more room.
+    .table-wrapper > .table:not(.table--responsive) :is(th, td) {
+        &:first-child {
+            padding-inline-start: 0.75rem;
+        }
+
+        &:last-child {
+            padding-inline-end: 0.75rem;
+        }
+
+        @include bp.md {
+            &:first-child {
+                padding-inline-start: 1rem;
+            }
+
+            &:last-child {
+                padding-inline-end: 1rem;
+            }
+        }
+    }
+
     // Numbers people compare (ratings, scores) use the Mono sister:
     // unambiguous 0/O and 1/l, digits line up.
     .standing__num,
@@ -335,7 +398,6 @@
     }
 
     // Labels speak in sentence case: no tracked capitals ("Winner", "When").
-    .match-head__eyebrow,
     .card__body--flush > .table th {
         font-weight: var(--font-bold);
         letter-spacing: normal;
@@ -416,6 +478,7 @@
         font-weight: 800;
     }
 
+    .match-note,
     .news-entry__meta {
         color: #4e5470;
     }

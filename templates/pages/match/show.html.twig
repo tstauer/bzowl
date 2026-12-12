@@ -19,17 +19,17 @@
         <div class="match-head__title">
             {#- What kind of match, how many teams from three on, when, how long
                 (design/daylight pages match and match-3). -#}
-            <p class="match-head__eyebrow">
-                {{- ('match.type.' ~ match.type.value)|trans }}<span aria-hidden="true"> · </span>
-                {%- if teamCount >= 3 -%}
-                    {{ 'match.label.team_count'|trans({count: teamCount}) }}<span aria-hidden="true"> · </span>
-                {%- endif -%}
-                {{- time_tag(match.timestamp, 'full') }}<span aria-hidden="true"> · </span>
-                {%- if match.duration.h > 0 -%}
-                    {{ 'match.label.duration_hours_minutes'|trans({hours: match.duration.h, minutes: match.duration.i}) }}
-                {%- else -%}
-                    {{ 'match.label.duration_minutes'|trans({count: match.duration.i}) }}
-                {%- endif -%}
+            <p class="match-head__meta">
+                <span class="badge badge--info">{{ ('match.tag.' ~ match.type.value)|trans }}</span>
+                {% if teamCount >= 3 %}<span>{{ 'match.label.team_count'|trans({count: teamCount}) }}</span>{% endif %}
+                {{ time_tag(match.timestamp, 'full') }}
+                <span>
+                    {%- if match.duration.h > 0 -%}
+                        {{ 'match.label.duration_hours_minutes'|trans({hours: match.duration.h, minutes: match.duration.i}) }}
+                    {%- else -%}
+                        {{ 'match.label.duration_minutes'|trans({count: match.duration.i}) }}
+                    {%- endif -%}
+                </span>
             </p>
             {#- headline is safe HTML: the service escapes every name. -#}
             <h1 class="match-head__headline">{{ headline ? headline|raw : matchNumber }}</h1>

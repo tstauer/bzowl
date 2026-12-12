@@ -82,9 +82,9 @@ const squish = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const expectResult = async (page: Page, fixture: Fixture) => {
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('.breadcrumb [aria-current="page"]')).toHaveText(/Match #\d+/);
-  await expect(page.locator('.match-head__eyebrow')).toHaveText(/Official match · .+ UTC.* · 30 minutes/);
+  await expect(page.locator('.match-head__meta')).toHaveText(/^\s*Official\s+.+ UTC.*\s+30 minutes\s*$/);
   // Converted to the viewer's zone, which every clock time names (tests/e2e/local_time.spec.ts).
-  await expect(page.locator('.match-head__eyebrow time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
+  await expect(page.locator('.match-head__meta time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
 
   const rows = page.locator('.match-result .standing__row');
   await expect(rows).toHaveCount(2);
@@ -142,7 +142,7 @@ test('win fixture: the winner first with the bar, one box of players per team', 
 test('fun fixture: no ratings and no rating note', async ({ page }) => {
   await openMatch(page, FUN_FIXTURE);
 
-  await expect(page.locator('.match-head__eyebrow')).toHaveText(/^Fun match · /);
+  await expect(page.locator('.match-head__meta')).toHaveText(/^\s*Fun match\s/);
   await expect(page.locator('ol.standing--unrated .standing__row')).toHaveCount(2);
   await expect(page.locator('.standing__num')).toHaveText([...FUN_FIXTURE.scores]);
   await expect(page.locator('.standing__delta, .standing-note')).toHaveCount(0);

@@ -3,6 +3,10 @@
 {% block title %}{{ 'player.label.players'|trans }}{% endblock %}
 
 {% block content %}
+    <header class="page-header">
+        <h1>{{ 'player.label.players'|trans }}</h1>
+    </header>
+
     {% if showOnline %}
         {#- The heading and the loading line come with the page, the same for
             everybody; the list loads after it (live_frame_controller.js), with

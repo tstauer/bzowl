@@ -41,10 +41,10 @@ class MatchShowPageTest extends WebTestCase
         // Exactly one h1 – accessibility heading hierarchy starts at the top.
         $this->assertCount(1, $crawler->filter('h1'));
         $this->assertSame(sprintf('Match #%d', $match->id), trim($crawler->filter('nav.breadcrumb [aria-current="page"]')->text()));
-        $this->assertMatchesRegularExpression('/^(Official|Fun) match · .+ UTC · .+$/u', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertMatchesRegularExpression('/^(Official|Fun match) .+ UTC .+$/u', trim($crawler->filter('.match-head__meta')->text()));
 
         // The server writes UTC, labelled as such; the browser converts it for the viewer.
-        $time = $crawler->filter('.match-head__eyebrow time')->first();
+        $time = $crawler->filter('.match-head__meta time')->first();
         $this->assertSame($match->timestamp->setTimezone(new DateTimeZone('UTC'))->format('c'), $time->attr('datetime'));
         $this->assertStringEndsWith(' UTC', trim($time->text()));
 
@@ -82,7 +82,7 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame('Fay PLC beat Howe-Ernser 1–−6', $this->squish($crawler->filter('h1')->text()));
         $this->assertSame('1–−6', $crawler->filter('h1 .nobr')->last()->text());
         // Type · date and time (UTC) · duration; the number lives in the breadcrumb.
-        $this->assertSame('Official match · Wed, 15 Jul 2026, 15:01 UTC · 21 minutes', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertSame('Official Wed, 15 Jul 2026, 15:01 UTC 21 minutes', trim($crawler->filter('.match-head__meta')->text()));
 
         $this->assertSame('Result', trim($crawler->filter('#result-title')->text()));
         $this->assertSame(['Place', 'Team', 'Score'], $crawler->filter('.standing__header span')->each(static fn (Crawler $c): string => $c->text()));
@@ -121,7 +121,7 @@ class MatchShowPageTest extends WebTestCase
 
         $this->assertSame('Bravo and Delta shared the win 1–1 ahead of 2 other teams', $this->squish($crawler->filter('h1')->text()));
         // Type, then the teams counted from three on, time, length (page match-3).
-        $this->assertSame('Official match · 4 teams · Wed, 15 Jul 2026, 17:01 UTC · 1h 5m', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertSame('Official 4 teams Wed, 15 Jul 2026, 17:01 UTC 1h 5m', trim($crawler->filter('.match-head__meta')->text()));
 
         $rows = $crawler->filter('.standing__row');
         $this->assertSame(
@@ -230,7 +230,7 @@ class MatchShowPageTest extends WebTestCase
             createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
-        $this->assertStringStartsWith('Fun match · ', trim($crawler->filter('.match-head__eyebrow')->text()));
+        $this->assertStringStartsWith('Fun match ', trim($crawler->filter('.match-head__meta')->text()));
         $this->assertCount(1, $crawler->filter('ol.standing--unrated'));
         $this->assertCount(0, $crawler->filter('.standing__delta, .standing-note'));
     }
@@ -327,7 +327,8 @@ class MatchShowPageTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('.standing__delta, .standing-note'));
     }
 
-    public function testOfficialMatchHasNoTypeBadge(): void
+    /** One tag says the type, for both types (design/daylight page match, agreed 2026-10-27). */
+    public function testOfficialMatchHasTheTagOfficial(): void
     {
         $crawler = $this->renderShow(new MatchViewData(
             31,
@@ -341,7 +342,7 @@ class MatchShowPageTest extends WebTestCase
             createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
         ));
 
-        $this->assertCount(0, $crawler->filter('.badge'));
+        $this->assertSame(['Official'], $crawler->filter('.badge')->each(static fn(Crawler $badge): string => trim($badge->text())));
         $this->assertStringNotContainsString('Fun match', $crawler->text());
     }
 

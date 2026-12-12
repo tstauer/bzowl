@@ -500,7 +500,7 @@ and a mockup: `team-deactivate`, the website's table of the team with the conseq
 | Numbers | 15 matches, as the team page lists them (the proposal says 14). Rating and Members are right-aligned as in every Daylight table; the website aligns them left. |
 | Red | As on the website and in the proposal; the rule covers it since the same day: see "Red for deactivate". |
 | Open | On phones "Cancel" drops to its own line and keeps the link's padding, so it sits slightly indented. |
-| For the app | Before, the website had one card, "Deactivate team from the list", with a question, the table, a red "Deactivate team" and a Cancel button: no breadcrumb, no consequences. Since 2026-12-10 it is the reference: breadcrumb, "Deactivate {team}?", the table (the name as the row's heading, Rating and Members on the right, as every table's `col-num` now), and "What happens" with only the lines that hold in the app (`TeamDeactivationService`): the members by name, captain first, each a link; the captain loses the role; the team leaves the list; its matches stay, counted; the open invitations by name; only an admin reactivates it, with a new captain. Then the reason, a red "Deactivate {team}", and a quiet Cancel, in one column of 48rem. Lines for one member, several invitations, or none follow the reference's wording in ICU plurals; a line with nobody to name is left out. "Its page stays readable for everyone" since the same day, with "Deactivated team". Still different: the table's cells (16 px padding and a 17 px header, the reference 8 px and 15 px), so at 320 px the table scrolls in its frame; that is every table's style, a point of its own. Checks: `TeamDeactivatePageTest`, `tests/e2e/team_deactivate.spec.ts`. |
+| For the app | Before, the website had one card, "Deactivate team from the list", with a question, the table, a red "Deactivate team" and a Cancel button: no breadcrumb, no consequences. Since 2026-12-10 it is the reference: breadcrumb, "Deactivate {team}?", the table (the name as the row's heading, Rating and Members on the right, as every table's `col-num` now), and "What happens" with only the lines that hold in the app (`TeamDeactivationService`): the members by name, captain first, each a link; the captain loses the role; the team leaves the list; its matches stay, counted; the open invitations by name; only an admin reactivates it, with a new captain. Then the reason, a red "Deactivate {team}", and a quiet Cancel, in one column of 48rem. Lines for one member, several invitations, or none follow the reference's wording in ICU plurals; a line with nobody to name is left out. "Its page stays readable for everyone" since the same day, with "Deactivated team". The table's cells have the reference's padding since 2026-12-12 ("Headings, cards and tables in the app"). Checks: `TeamDeactivatePageTest`, `tests/e2e/team_deactivate.spec.ts`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -2408,3 +2408,17 @@ The pages `team-edit` and `team-deactivate` are the model.
 | The "?" | Outside Daylight it stands on the surface with a thin ring; on the border color it was too faint in blossom. |
 | Agreed | By the user on 2026-12-12, after seeing both versions. |
 | Checks | `HeaderInboxLinkTest`, `theme_contrast.spec.ts` ("the envelope in the header shows and is readable": every theme at 320, 768 and 1280 px), `season.spec.ts` (one row at 1024 px). |
+
+## Headings, cards and tables in the app (2026-12-12)
+
+Only the Daylight theme, unless it says otherwise.
+
+| Point | Decision |
+|---|---|
+| Headings | A page's heading grows from 2.1 to 3.25 rem with the window, a match's headline from 1.9 to 3 rem; before, 2.25 and 1.875 rem on every width. |
+| Cards | The title stands on the card without a band and line, 1.4 rem, with the reference's padding (1.25 rem, from 768 px 1.75 rem). |
+| Tables | Cells have 8 px at their sides, 12 or 16 px at the table's edges, and a 15 px header; before, 12 or 16 px throughout. |
+| Match page (every theme) | Above the headline: the tag "Official" or "Fun match", then "4 teams" from three on, the time and the length, parted by space, so no line starts with a dot; before, one sentence with dots. Players' names are bold, their ratings a little smaller. |
+| Players (every theme) | The page has its heading "Players"; before, it had none. |
+| Open | The player page and the season page still have their heading in a card. The reference's column is narrower on wide screens (1088 px, the app 1216). The match's server ("Owl CTF") is not recorded. On phones a team's name breaks inside words in the team list for who can join teams ("Cumme-rata"). |
+| Checks | `daylight_pages.spec.ts`, `MatchShowPageTest`, `match_show.spec.ts`. |

@@ -634,5 +634,7 @@
     "message.title.earlier": "Earlier in this conversation",
     "team.title.join": "Join {team}",
     "team.title.leave": "Leave {team}",
-    "team.label.leave": "Leave"
+    "team.label.leave": "Leave",
+    "match.tag.official": "Official",
+    "match.tag.fun": "Fun match"
 }
