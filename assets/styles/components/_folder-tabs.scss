@@ -45,6 +45,7 @@
 // What the current tab holds, right under the tabs: on the page band, so with the band's ink.
 .tab-lede {
     max-width: 70ch;
+    margin-block-start: var(--space-4);
     color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 
     a {

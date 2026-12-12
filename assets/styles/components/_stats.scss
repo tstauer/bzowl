@@ -10,7 +10,8 @@
     margin: var(--space-3) 0 0;
 
     @container (width >= 24rem) {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        // Never narrower than its longest word: "matches" ran out of the card.
+        grid-template-columns: repeat(4, minmax(min-content, 1fr));
 
         .stats__item--total {
             padding-inline-start: var(--space-3);

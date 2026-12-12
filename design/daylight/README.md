@@ -2420,5 +2420,18 @@ Only the Daylight theme, unless it says otherwise.
 | Tables | Cells have 8 px at their sides, 12 or 16 px at the table's edges, and a 15 px header; before, 12 or 16 px throughout. |
 | Match page (every theme) | Above the headline: the tag "Official" or "Fun match", then "4 teams" from three on, the time and the length, parted by space, so no line starts with a dot; before, one sentence with dots. Players' names are bold, their ratings a little smaller. |
 | Players (every theme) | The page has its heading "Players"; before, it had none. |
-| Open | The player page and the season page still have their heading in a card. The reference's column is narrower on wide screens (1088 px, the app 1216). The match's server ("Owl CTF") is not recorded. On phones a team's name breaks inside words in the team list for who can join teams ("Cumme-rata"). |
+| Open | The match's server ("Owl CTF") is not recorded. On phones a team's name breaks inside words in the team list for who can join teams ("Cumme-rata"). |
 | Checks | `daylight_pages.spec.ts`, `MatchShowPageTest`, `match_show.spec.ts`. |
+
+## The content column is 1216 px (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| What | On wide screens the content is 1216 px wide at most, as in the app and its other themes. The reference had 1088 px and follows the app (`--container` 80 rem, before 72). |
+| Asked | Two specialists and nine players in different roles, all played by agents, compared both blind on pictures. Design and accessibility 3 for 1216 and 4 for 1088, the maintainer 4 and 3; the players 3.7 and 3.8: three for 1088, two for 1216, four saw no difference. |
+| For 1088 | Name and number stand a little closer in the lists (about 375 instead of 450 px on the team list), and a row fits a screen magnifier better. |
+| Against it | "Your team" on the home page loses its column "Played", the statistics of a team wrap into two rows, a long team name takes three lines instead of two. |
+| Not from the width | The gap comes from the name's column, which takes all the spare room. Capping it is a point of its own. |
+| Found by them | The text under the tabs of the team list touched them, and "Official matches" reached 9 px into the card's padding; both fixed. |
+| Agreed | By the user on 2026-12-12. |
+| Checks | `daylight_pages.spec.ts`, `design/_tools/test_pages.py`. |

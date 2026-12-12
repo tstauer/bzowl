@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { loginAs } from './helpers/auth';
 
 // What every Daylight page shares (design/daylight/css/system.css): the size
 // of the headings, cards whose title stands on the card without a band, and
@@ -51,4 +52,41 @@ test('table cells stand 8 px apart from their edges, as on the reference', async
     expect(await css(cell, 'padding-left'), `at ${width}`).toBe(8);
     expect(await css(page.locator('main table thead th'), 'font-size')).toBeLessThanOrEqual(15.2);
   }
+});
+
+test('the content column is 1216 px wide at most, and the menu keeps its row beside a long callsign', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto('/teams');
+  expect(Math.round((await page.locator('main').boundingBox())!.width)).toBe(1216);
+
+  // The callsign shows from 1280 px on.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator('.account__name').evaluate((el) => { el.textContent = 'WWWWWWWWWWWWWWWW'; });
+  const tops = await page.locator('#main-navigation-menu .nav--item').evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+});
+
+test('the numbers of a team stay inside their card', async ({ page }) => {
+  for (const width of [320, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openFirst(page, '/teams', 'main table a[href$="/show"]');
+    const over = await page.locator('section[aria-labelledby="team-stats-title"] .card__body').evaluate((body) => {
+      const edge = body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
+      return Math.max(...[...body.querySelectorAll('dt, dd')].map((el) => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        return text.getBoundingClientRect().right - edge;
+      }));
+    });
+    expect(over, `at ${width}`).toBeLessThanOrEqual(0.5);
+  }
+});
+
+test('the text under the tabs of the team list keeps its distance', async ({ page }) => {
+  await page.goto('/teams');
+  const tabs = (await page.locator('.folder-tabs').boundingBox())!;
+  const text = (await page.locator('.tab-lede').boundingBox())!;
+  expect(text.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12);
 });

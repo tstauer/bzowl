@@ -76,7 +76,7 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - **Atkinson Hyperlegible Next** (variable, `wght` 200–800, normal and italic) for
   everything; **Atkinson Hyperlegible Mono** for compared numbers.
 - Self-hosted in `assets/fonts/` (SIL OFL 1.1), so the CSP needs no change.
-- The header navigation keeps a fixed 16 px so seven entries fit one row from `lg`.
+- The header navigation keeps a fixed 16 px so all its entries fit one row from `lg`.
 - Without the web font (blocked, or while it loads), Verdana stands in scaled to the
   room Atkinson Hyperlegible Next takes ("Atkinson Hyperlegible Next Fallback":
   `size-adjust` 86.8 % regular, 83.8 % bold, the web font's ascent and descent), so a
@@ -84,6 +84,11 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   for where `local()` is refused, then the system font. The mono fallback stays
   unscaled; it is narrower. Measure again with `design/_tools/fallback_metrics.mjs`
   when the font changes.
+
+## Width
+
+- The content column is 1216 px wide at most (80 rem with its gutters), the same as the app's
+  other themes (the user, 2026-12-12).
 
 ## Mobile
 
