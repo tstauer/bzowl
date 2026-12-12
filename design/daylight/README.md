@@ -2435,3 +2435,12 @@ Only the Daylight theme, unless it says otherwise.
 | Found by them | The text under the tabs of the team list touched them, and "Official matches" reached 9 px into the card's padding; both fixed. |
 | Agreed | By the user on 2026-12-12. |
 | Checks | `daylight_pages.spec.ts`, `design/_tools/test_pages.py`. |
+
+## The result's header stands over its numbers (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| Problem | On the match page "Score" ended 13 px right of its numbers, and the change stood 12 px from the score, so "8 ↑+45" read as one value. Found by the players and specialists who compared the name column. |
+| Cause | Every row is a grid of its own with a last column as wide as its content (`minmax(9rem, max-content)`), so the header and the rows differed. |
+| Now | The last column is 11.5 rem wide in the header and in every row, in the reference and in the app. The widest values fit on one line in every theme. |
+| Checks | `match_show.spec.ts`, `design/_tools/test_pages.py`. |

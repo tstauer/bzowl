@@ -639,7 +639,8 @@ th[aria-sort] .sort { text-decoration: none; }
 .standing__rating { white-space: nowrap; }
 @media (min-width: 48em) {
     .standing__row, .standing__header {
-        grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem minmax(9rem, max-content);
+        /* Every row is a grid of its own: a fixed last column keeps them and the header in line. */
+        grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem 11.5rem;
         grid-template-areas: "place team score delta";
     }
     .standing__header { display: grid; padding-block: 0 0.4rem; align-items: end; }

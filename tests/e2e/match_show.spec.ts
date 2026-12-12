@@ -201,6 +201,18 @@ for (const theme of ['daylight', 'dark']) {
         expect(await overhang(page.locator('.lineup__player'))).toEqual([]);
         const rights = await rows.locator('.standing__num').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().right)));
         expect(new Set(rights).size).toBe(1);
+        if (width >= 768) {
+          // The header ends where its numbers end, and the change stands clear of the score, on one line.
+          const header = await page.locator('.standing__header span').nth(2).evaluate((el) => Math.round(el.getBoundingClientRect().right));
+          expect(header).toBe(rights[0]);
+          const delta = await rows.first().evaluate((row) => {
+            const change = row.querySelector('.rating-change')!.getBoundingClientRect();
+            const rating = row.querySelector('.standing__rating')!.getBoundingClientRect();
+            return { gap: change.left - row.querySelector('.standing__num')!.getBoundingClientRect().right, oneLine: rating.left >= change.right };
+          });
+          expect(delta.gap).toBeGreaterThanOrEqual(16);
+          expect(delta.oneLine).toBe(true);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow).toBeLessThanOrEqual(0);
       });

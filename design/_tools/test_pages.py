@@ -3094,6 +3094,14 @@ class StandingWinnerTest(unittest.TestCase):
         sides = [{'team': n, 'score': s, 'color': 'red', 'color_label': 'Red'} for n, s in zip(names, scores)]
         return [('is-winner' in r.classes) for r in parse(build.standing(sides)).find_all('li', 'standing__row')]
 
+    def test_the_result_header_shares_the_columns_of_its_rows(self):
+        # Every row is a grid of its own: a column as wide as its content differs per row.
+        css = (build.TOOLS / 'base.css').read_text()
+        columns = re.findall(r'grid-template-columns: (5\.5rem [^;]+);', css)
+        self.assertTrue(columns)
+        for value in columns:
+            self.assertNotIn('content', value)
+
     def test_one_winner(self):
         self.assertEqual(self.winners(9, 7, 5, 3), [True, False, False, False])
 
