@@ -2453,3 +2453,14 @@ Only the Daylight theme, unless it says otherwise.
 | Decision | No, by the user: the name column takes the spare room and the numbers stand at the right edge, as decided on 2026-10-09. |
 | Asked | Nine players in different roles and two specialists, all played by agents, who did not know each other's answers. The players gave 2.7 as it is, 4.3 with the room at the end, 3.1 shared. Design and accessibility found the room at the end the least finished; the maintainer preferred it for the matches. |
 | Known price | At 1280 px a name in the match list stands 607 to 742 px from its score, and a 2x screen magnifier does not show both at once. |
+
+## Team and player page in the app: headings above one surface (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| Before | In the app every part was a card with its heading inside, and tables stood in it as a second frame. |
+| Now | As on the pages here, in every theme: the heading and its sentence stand on the page, the content on one surface under it (`components/_page-section.scss`). Tables have the full width, so on phones the match list gains the room of the card's padding. "About the team" and "Statistics" share the row 7 to 5; the player's statistics are 34 rem wide at most. |
+| Design system | The rule is now written down in `docs/design/daylight.md` ("Cards only for things"); the pages here already showed it. |
+| Open | The labels of the facts, the line above the match list, the result's bold words, the "Captain" tag, and country and last visit in the roster on phones still differ. |
+| Found on the way | The contrast test never opened these two pages. The line under a team's name was too faint in 42 and Sky Blue, the sort headings in Cream, Fabulous and Simple Orange; both fixed. The sorted heading now has only its arrow, the other one the line of a link, as here. |
+| Checks | `SectionSurfacesPageTest`, `UserShowPageTest`, `theme_contrast.spec.ts` (with both pages now), `daylight_pages.spec.ts`. |

@@ -198,7 +198,7 @@ final class UserShowPageTest extends WebTestCase
         // The order of the page: the card, the record, the matches, the rating.
         self::assertSame(
             ['player-stats-title', 'player-matches-title', 'player-rating-title'],
-            $crawler->filter('main section.card')->each(static fn ($section): string => (string) $section->attr('aria-labelledby')),
+            $crawler->filter('main section.page-section')->each(static fn ($section): string => (string) $section->attr('aria-labelledby')),
         );
     }
 
@@ -260,7 +260,7 @@ final class UserShowPageTest extends WebTestCase
         self::assertSame('Visible to admins only.', trim($box->filter('.section-lede')->text()));
         self::assertSame("Earlier name: dusty\nSame forum account", trim($box->filter('.pre-wrap')->text(null, false)));
         self::assertStringNotContainsString('dusty', $crawler->filter('.dl-grid')->text());
-        self::assertSame('player-admin-title', $crawler->filter('main section.card')->first()->attr('aria-labelledby'), 'before the statistics');
+        self::assertSame('player-admin-title', $crawler->filter('main section.page-section')->first()->attr('aria-labelledby'), 'before the statistics');
     }
 
     public function testAPlayerWithoutARatedMatchStandsAtTheStart(): void

@@ -96,9 +96,9 @@
         {% endif %}
 
         <div class="team-cols">
-            <section class="card team-cols__main" aria-labelledby="team-about-title">
-                <div class="card__header"><h2 class="card__title" id="team-about-title">{{ 'team.title.about'|trans }}</h2></div>
-                <div class="card__body">
+            <section class="page-section" aria-labelledby="team-about-title">
+                <header class="section-head"><h2 class="section-head__title" id="team-about-title">{{ 'team.title.about'|trans }}</h2></header>
+                <div class="card card__body">
                     <dl class="dl-grid">
                         {% if team.isDeactivated %}
                             {#- Only what the app recorded (none before 2026-12-10). |raw for the
@@ -191,9 +191,9 @@
             </section>
 
             <div class="team-cols__side">
-                <section class="card" aria-labelledby="team-stats-title">
-                    <div class="card__header"><h2 class="card__title" id="team-stats-title">{{ 'team.title.statistics'|trans }}</h2></div>
-                    <div class="card__body">
+                <section class="page-section" aria-labelledby="team-stats-title">
+                    <header class="section-head"><h2 class="section-head__title" id="team-stats-title">{{ 'team.title.statistics'|trans }}</h2></header>
+                    <div class="card card__body">
                         {{ include('components/team_record.html.twig', {record: form.record}, with_context = false) }}
                     </div>
                 </section>
@@ -201,12 +201,12 @@
                 {% if app.user and not team.isDeactivated %}
                     {# Hidden until the frame says the viewer may see the invitations;
                        eager, because a lazy frame in a hidden box would never load. #}
-                    <section class="card live-frame" id="team-invitations-section" aria-labelledby="team-invitations-title" hidden
+                    <section class="page-section live-frame" id="team-invitations-section" aria-labelledby="team-invitations-title" hidden
                              data-controller="live-frame" data-team-viewer-target="invitations"
                              data-live-frame-focus-value="#team-invitations-title"
                              data-live-frame-retry-failed-value="{{ 'team.state.invitations_retry_failed'|trans }}">
-                        <div class="card__header"><h2 class="card__title" id="team-invitations-title" tabindex="-1">{{ 'team.title.pending_invitations'|trans }}</h2></div>
-                        <div class="card__body">
+                        <header class="section-head"><h2 class="section-head__title" id="team-invitations-title" tabindex="-1">{{ 'team.title.pending_invitations'|trans }}</h2></header>
+                        <div class="card card__body">
                             <turbo-frame id="{{ invitationsFrameId }}" src="{{ path('app_team_invitations', {id: team.id}) }}" target="_top"
                                          data-live-frame-target="frame">
                                 {{ include('components/live_part_loading.html.twig') }}
@@ -222,69 +222,66 @@
         </div>
 
         {% if team.isDeactivated and team.members is empty %}
-            {#- Without team-roster: that class lets the table reach the card's edges. -#}
-            <section class="card mt-6" aria-labelledby="team-roster-title">
-                <div class="card__header"><h2 class="card__title" id="team-roster-title">{{ 'team.title.roster_plain'|trans }}</h2></div>
-                <div class="card__body"><p class="team-empty">{{ 'team.message.roster_deactivated'|trans }}</p></div>
+            <section class="page-section" aria-labelledby="team-roster-title">
+                <header class="section-head"><h2 class="section-head__title" id="team-roster-title">{{ 'team.title.roster_plain'|trans }}</h2></header>
+                <div class="card card__body"><p class="team-empty">{{ 'team.message.roster_deactivated'|trans }}</p></div>
             </section>
         {% elseif team.members is not empty %}
-            <section class="card mt-6 team-roster" aria-labelledby="team-roster-title">
-                <div class="card__header"><h2 class="card__title" id="team-roster-title">{{ 'team.title.roster'|trans({count: team.memberCount}) }}</h2></div>
-                <div class="card__body">
-                    <div class="table-wrapper" data-controller="scroll-region">
-                        <table class="table roster">
-                            <caption class="team-page__sr">{{ 'team.label.roster_caption'|trans({team: team.name}) }}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">{{ 'team.label.callsign'|trans }}</th>
-                                    <th scope="col" class="roster__wide">{{ 'team.label.country'|trans }}</th>
-                                    <th scope="col" class="roster__rating">{{ 'common.label.rating'|trans }}</th>
-                                    <th scope="col" class="roster__wide">{{ 'player.label.last_seen'|trans }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {#- The captain first (TeamService::getViewData). -#}
-                                {% for member in team.members %}
-                                    <tr data-member-id="{{ member.id }}">
-                                        <th scope="row" class="roster__player">
-                                            <span class="player-cell">
-                                                {{ include('components/avatar.html.twig', {user: member}) }}
-                                                <span>
-                                                    {# Breaks at the callsign's own seams first (CallsignExtension). #}
-                                                    <a class="player-cell__name" href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username|callsign }}</a>
-                                                    {% if member.isOwner %}<span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>{% endif %}
-                                                </span>
+            <section class="page-section" aria-labelledby="team-roster-title">
+                <header class="section-head"><h2 class="section-head__title" id="team-roster-title">{{ 'team.title.roster'|trans({count: team.memberCount}) }}</h2></header>
+                <div class="table-wrapper" data-controller="scroll-region">
+                    <table class="table roster">
+                        <caption class="team-page__sr">{{ 'team.label.roster_caption'|trans({team: team.name}) }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'team.label.callsign'|trans }}</th>
+                                <th scope="col" class="roster__wide">{{ 'team.label.country'|trans }}</th>
+                                <th scope="col" class="roster__rating">{{ 'common.label.rating'|trans }}</th>
+                                <th scope="col" class="roster__wide">{{ 'player.label.last_seen'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {#- The captain first (TeamService::getViewData). -#}
+                            {% for member in team.members %}
+                                <tr data-member-id="{{ member.id }}">
+                                    <th scope="row" class="roster__player">
+                                        <span class="player-cell">
+                                            {{ include('components/avatar.html.twig', {user: member}) }}
+                                            <span>
+                                                {# Breaks at the callsign's own seams first (CallsignExtension). #}
+                                                <a class="player-cell__name" href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username|callsign }}</a>
+                                                {% if member.isOwner %}<span class="badge badge--primary">{{ 'team.label.captain'|trans }}</span>{% endif %}
                                             </span>
-                                        </th>
-                                        <td class="roster__wide">
-                                            {% if member.country %}
-                                                <span class="inline-flex items-center gap-2">
-                                                    {% set flagUrl = country_flag_url(member.country) %}
-                                                    {% if flagUrl %}<img src="{{ flagUrl }}" alt="" class="country-flag country-flag--small" width="20" height="15">{% endif %}
-                                                    {{ member.country|country_name }}
-                                                </span>
-                                            {% else %}
-                                                —
-                                            {% endif %}
-                                        </td>
-                                        <td class="roster__rating">{{ include('components/rating.html.twig', {score: teamPage.memberRatings[member.id] ?? form.startRating}) }}</td>
-                                        <td class="roster__wide">{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                                        </span>
+                                    </th>
+                                    <td class="roster__wide">
+                                        {% if member.country %}
+                                            <span class="inline-flex items-center gap-2">
+                                                {% set flagUrl = country_flag_url(member.country) %}
+                                                {% if flagUrl %}<img src="{{ flagUrl }}" alt="" class="country-flag country-flag--small" width="20" height="15">{% endif %}
+                                                {{ member.country|country_name }}
+                                            </span>
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                    <td class="roster__rating">{{ include('components/rating.html.twig', {score: teamPage.memberRatings[member.id] ?? form.startRating}) }}</td>
+                                    <td class="roster__wide">{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </section>
         {% endif %}
 
-        <section class="card mt-6" aria-labelledby="team-matches-title">
-            <div class="card__header"><h2 class="card__title" id="team-matches-title">{{ 'team.title.recent_matches'|trans({count: teamPage.pagination.total}) }}</h2></div>
+        <section class="page-section" aria-labelledby="team-matches-title">
+            <header class="section-head"><h2 class="section-head__title" id="team-matches-title">{{ 'team.title.recent_matches'|trans({count: teamPage.pagination.total}) }}</h2></header>
             {# Sorting and paging reload only this frame (and the address);
                without JavaScript the links load the whole page. At a tap on a
                heading, sortable_list_controller.js shows the new order at once
                (components/match_sort.html.twig). #}
-            <div class="card__body" data-controller="sortable-list"
+            <div data-controller="sortable-list"
                  data-sortable-list-orders-value="{{ match_sort.orders('app_team_show', {id: team.id}) }}"
                  data-sortable-list-spinner-class="spinner">
                 {{ include('components/match_list.html.twig', {
@@ -302,9 +299,9 @@
             </div>
         </section>
 
-        <section class="card mt-6" aria-labelledby="team-rating-title">
-            <div class="card__header"><h2 class="card__title" id="team-rating-title">{{ 'team.title.rating'|trans }}</h2></div>
-            <div class="card__body team-rating">
+        <section class="page-section" aria-labelledby="team-rating-title">
+            <header class="section-head"><h2 class="section-head__title" id="team-rating-title">{{ 'team.title.rating'|trans }}</h2></header>
+            <div class="card card__body team-rating">
                 {{ include('pages/home/_rating_line.html.twig', {yourTeam: form}) }}
                 {#- Without a rated match every change would read "Not rated". -#}
                 {% if form.ratedMatches > 0 %}
@@ -377,63 +374,61 @@
             </div>
         </section>
 
-        <section class="card mt-6" aria-labelledby="team-opponents-title">
-            <div class="card__header"><h2 class="card__title" id="team-opponents-title">{{ 'team.title.opponents'|trans }}</h2></div>
-            <div class="card__body">
-                <p class="team-opponents__lede">{{ 'team.help.opponents'|trans }}</p>
-                {% if teamPage.opponents is empty %}
-                    <p class="team-empty">{{ 'team.message.no_opponents'|trans }}</p>
-                {% else %}
-                    {% set totals = teamPage.opponentTotals %}
-                    <div class="table-wrapper" data-controller="scroll-region">
-                        <table class="table team-opponents">
-                            <caption class="team-page__sr">{{ 'team.label.opponents_caption'|trans({team: team.name}) }}</caption>
-                            <thead>
+        <section class="page-section" aria-labelledby="team-opponents-title">
+            <header class="section-head"><h2 class="section-head__title" id="team-opponents-title">{{ 'team.title.opponents'|trans }}</h2></header>
+            <p class="section-lede">{{ 'team.help.opponents'|trans }}</p>
+            {% if teamPage.opponents is empty %}
+                <div class="card card__body"><p class="team-empty">{{ 'team.message.no_opponents'|trans }}</p></div>
+            {% else %}
+                {% set totals = teamPage.opponentTotals %}
+                <div class="table-wrapper" data-controller="scroll-region">
+                    <table class="table team-opponents">
+                        <caption class="team-page__sr">{{ 'team.label.opponents_caption'|trans({team: team.name}) }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'team.label.opponent'|trans }}</th>
+                                <th scope="col" class="team-opponents__num"><abbr title="{{ 'team.label.won'|trans }}">{{ 'team.label.won_short'|trans }}</abbr></th>
+                                <th scope="col" class="team-opponents__num"><abbr title="{{ 'team.label.drawn'|trans }}">{{ 'team.label.drawn_short'|trans }}</abbr></th>
+                                <th scope="col" class="team-opponents__num"><abbr title="{{ 'team.label.lost'|trans }}">{{ 'team.label.lost_short'|trans }}</abbr></th>
+                                <th scope="col" class="team-opponents__num team-opponents__wide">{{ 'match.label.matches'|trans }}</th>
+                                <th scope="col" class="team-opponents__num">{{ 'match.label.change'|trans }}</th>
+                                <th scope="col" class="team-opponents__wide">{{ 'team.label.last'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for opponent in teamPage.opponents %}
+                                {% set last = opponent.last %}
+                                {% set lastText = 'team.label.last_result'|trans({
+                                    outcome: last.outcome,
+                                    score: last.ownScore ~ ':' ~ last.otherScore,
+                                }) %}
                                 <tr>
-                                    <th scope="col">{{ 'team.label.opponent'|trans }}</th>
-                                    <th scope="col" class="team-opponents__num"><abbr title="{{ 'team.label.won'|trans }}">{{ 'team.label.won_short'|trans }}</abbr></th>
-                                    <th scope="col" class="team-opponents__num"><abbr title="{{ 'team.label.drawn'|trans }}">{{ 'team.label.drawn_short'|trans }}</abbr></th>
-                                    <th scope="col" class="team-opponents__num"><abbr title="{{ 'team.label.lost'|trans }}">{{ 'team.label.lost_short'|trans }}</abbr></th>
-                                    <th scope="col" class="team-opponents__num team-opponents__wide">{{ 'match.label.matches'|trans }}</th>
-                                    <th scope="col" class="team-opponents__num">{{ 'match.label.change'|trans }}</th>
-                                    <th scope="col" class="team-opponents__wide">{{ 'team.label.last'|trans }}</th>
+                                    <th scope="row">
+                                        <a href="{{ path('app_team_show', {id: opponent.teamId}) }}">{{ opponent.name }}</a>
+                                    </th>
+                                    <td class="team-opponents__num">{{ opponent.won }}</td>
+                                    <td class="team-opponents__num">{{ opponent.drawn }}</td>
+                                    <td class="team-opponents__num">{{ opponent.lost }}</td>
+                                    <td class="team-opponents__num team-opponents__wide">{{ opponent.matches }}</td>
+                                    <td class="team-opponents__num"><span class="rating-cell rating-cell--{{ team_match.direction(opponent.change) }}"><span class="rating-change">{{ team_match.signed(opponent.change) }}</span></span></td>
+                                    <td class="team-opponents__wide"><a href="{{ path('app_match_show', {id: last.matchId}) }}">{{ time_tag(last.timestamp, 'short') }}</a> {{ lastText }}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {% for opponent in teamPage.opponents %}
-                                    {% set last = opponent.last %}
-                                    {% set lastText = 'team.label.last_result'|trans({
-                                        outcome: last.outcome,
-                                        score: last.ownScore ~ ':' ~ last.otherScore,
-                                    }) %}
-                                    <tr>
-                                        <th scope="row">
-                                            <a href="{{ path('app_team_show', {id: opponent.teamId}) }}">{{ opponent.name }}</a>
-                                        </th>
-                                        <td class="team-opponents__num">{{ opponent.won }}</td>
-                                        <td class="team-opponents__num">{{ opponent.drawn }}</td>
-                                        <td class="team-opponents__num">{{ opponent.lost }}</td>
-                                        <td class="team-opponents__num team-opponents__wide">{{ opponent.matches }}</td>
-                                        <td class="team-opponents__num"><span class="rating-cell rating-cell--{{ team_match.direction(opponent.change) }}"><span class="rating-change">{{ team_match.signed(opponent.change) }}</span></span></td>
-                                        <td class="team-opponents__wide"><a href="{{ path('app_match_show', {id: last.matchId}) }}">{{ time_tag(last.timestamp, 'short') }}</a> {{ lastText }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <th scope="row">{{ 'team.label.opponents_total'|trans({count: teamPage.opponents|length}) }}</th>
-                                    <td class="team-opponents__num">{{ totals.won }}</td>
-                                    <td class="team-opponents__num">{{ totals.drawn }}</td>
-                                    <td class="team-opponents__num">{{ totals.lost }}</td>
-                                    <td class="team-opponents__num team-opponents__wide">{{ totals.matches }}</td>
-                                    <td class="team-opponents__num"><span class="rating-cell rating-cell--{{ team_match.direction(totals.change) }}"><span class="rating-change">{{ team_match.signed(totals.change) }}</span></span></td>
-                                    <td class="team-opponents__wide"></td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                {% endif %}
-            </div>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row">{{ 'team.label.opponents_total'|trans({count: teamPage.opponents|length}) }}</th>
+                                <td class="team-opponents__num">{{ totals.won }}</td>
+                                <td class="team-opponents__num">{{ totals.drawn }}</td>
+                                <td class="team-opponents__num">{{ totals.lost }}</td>
+                                <td class="team-opponents__num team-opponents__wide">{{ totals.matches }}</td>
+                                <td class="team-opponents__num"><span class="rating-cell rating-cell--{{ team_match.direction(totals.change) }}"><span class="rating-change">{{ team_match.signed(totals.change) }}</span></span></td>
+                                <td class="team-opponents__wide"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            {% endif %}
         </section>
     </div>
 {% endblock %}

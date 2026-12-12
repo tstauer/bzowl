@@ -169,6 +169,7 @@
     --folder-tab-count-color: #2d3ec9;
     --folder-tab-current-color: #1f2c99;
     --tab-lede-color: #4e5470;
+    --sort-link-color: var(--link-color);
 
     // Shape: friendly radii, no pills
     --radius-sm: 0.5rem;
@@ -351,6 +352,16 @@
         .card__header + .card__body:not(.card__body--flush) {
             padding-block-start: 0.75rem;
         }
+    }
+
+    // The sorted column's heading is the one in ink.
+    [aria-sort] > .team-matches__sort {
+        color: var(--color-on-surface);
+    }
+
+    // Without a title inside, a card needs less air.
+    .page-section > .card__body {
+        padding: 1.1rem 1.25rem;
     }
 
     // The cells stand close; only the table's own edges keep more room.

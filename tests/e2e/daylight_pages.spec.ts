@@ -90,3 +90,10 @@ test('the text under the tabs of the team list keeps its distance', async ({ pag
   const text = (await page.locator('.tab-lede').boundingBox())!;
   expect(text.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12);
 });
+
+test('the sorted heading has its arrow, the other one the line of a link', async ({ page }) => {
+  await openFirst(page, '/teams', '.table--ranking .col-name a');
+  const line = (column: string) => page.locator(`th[data-column="${column}"] .team-matches__sort`).evaluate((link) => getComputedStyle(link).textDecorationLine);
+  expect(await line('no')).toBe('none');
+  expect(await line('played')).toBe('underline');
+});

@@ -107,9 +107,9 @@
 
     {#- Private, so in a box that says so. UserController fills it for admins only. -#}
     {% if user.adminComments %}
-        <section class="card mt-6" aria-labelledby="player-admin-title">
-            <div class="card__header"><h2 class="card__title" id="player-admin-title">{{ 'common.label.admin_comments'|trans }}</h2></div>
-            <div class="card__body">
+        <section class="page-section" aria-labelledby="player-admin-title">
+            <header class="section-head"><h2 class="section-head__title" id="player-admin-title">{{ 'common.label.admin_comments'|trans }}</h2></header>
+            <div class="card card__body">
                 <p class="section-lede">{{ 'player.message.admin_comments_lede'|trans }}</p>
                 <p class="pre-wrap">{{ user.adminComments }}</p>
             </div>
@@ -118,9 +118,9 @@
 
     {#- The team page's record, over the matches the player was in the line-up
         of (design/daylight README "Player page: statistics"). -#}
-    <section class="card mt-6" aria-labelledby="player-stats-title">
-        <div class="card__header"><h2 class="card__title" id="player-stats-title">{{ 'team.title.statistics'|trans }}</h2></div>
-        <div class="card__body">
+    <section class="page-section page-section--narrow" aria-labelledby="player-stats-title">
+        <header class="section-head"><h2 class="section-head__title" id="player-stats-title">{{ 'team.title.statistics'|trans }}</h2></header>
+        <div class="card card__body">
             {{ include('components/team_record.html.twig', {record: playerPage.form.record}, with_context = false) }}
         </div>
     </section>
@@ -128,12 +128,12 @@
     {#- The player's matches, sorted and paged as the team page's (design/daylight
         README "Player page: many matches, pages of 10"). -#}
     {% import 'components/match_sort.html.twig' as match_sort %}
-    <section class="card mt-6" aria-labelledby="player-matches-title">
-        <div class="card__header"><h2 class="card__title" id="player-matches-title">{{ 'team.title.recent_matches'|trans({count: playerPage.pagination.total}) }}</h2></div>
-        <div class="card__body" data-controller="sortable-list"
+    <section class="page-section" aria-labelledby="player-matches-title">
+        <header class="section-head"><h2 class="section-head__title" id="player-matches-title">{{ 'team.title.recent_matches'|trans({count: playerPage.pagination.total}) }}</h2></header>
+        <p class="section-lede">{{ 'player.message.matches_lede'|trans({name: user.username}) }}</p>
+        <div data-controller="sortable-list"
              data-sortable-list-orders-value="{{ match_sort.orders('app_user_show', {id: user.id}) }}"
              data-sortable-list-spinner-class="spinner">
-            <p class="section-lede">{{ 'player.message.matches_lede'|trans({name: user.username}) }}</p>
             {{ include('components/match_list.html.twig', {
                 rows: playerPage.matches,
                 pagination: playerPage.pagination,
@@ -151,11 +151,11 @@
 
     {#- No folded list as on the team page: "Recent matches" pages through every
         match with its change (design/daylight README "Player page: rating"). -#}
-    <section class="card mt-6" aria-labelledby="player-rating-title">
-        <div class="card__header"><h2 class="card__title" id="player-rating-title">{{ 'team.title.rating'|trans }}</h2></div>
-        <div class="card__body team-rating">
-            {#- Ratings go into the messages as strings: ICU would print 1200 as "1,200". -#}
-            <p class="section-lede">{{ 'player.message.rating_lede'|trans({start: playerPage.form.startRating ~ ''}) }}</p>
+    <section class="page-section" aria-labelledby="player-rating-title">
+        <header class="section-head"><h2 class="section-head__title" id="player-rating-title">{{ 'team.title.rating'|trans }}</h2></header>
+        {#- Ratings go into the messages as strings: ICU would print 1200 as "1,200". -#}
+        <p class="section-lede">{{ 'player.message.rating_lede'|trans({start: playerPage.form.startRating ~ ''}) }}</p>
+        <div class="card card__body team-rating">
             {% if playerPage.form.ratedMatches == 0 %}
                 <p class="team-empty">{{ 'player.message.no_rated_match'|trans({name: user.username, start: playerPage.form.startRating ~ ''}) }}</p>
             {% else %}

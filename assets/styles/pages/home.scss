@@ -22,31 +22,6 @@
     color: var(--color-on-background);
 }
 
-// A section title with its "All …" link on the same line (wraps on phones).
-.section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-4);
-    margin-block-end: var(--space-3);
-}
-
-.section-head__title {
-    margin: 0;
-    font-size: var(--text-2xl);
-}
-
-.section-head__more {
-    display: inline-block;
-    // Touch target: at least 44px tall.
-    padding-block: 0.75rem;
-    font-weight: 700;
-    font-size: var(--text-sm);
-    // The link sits on the page background, not on a card.
-    color: var(--link-on-background-color, var(--link-color));
-}
-
 .home-intro__actions {
     margin: var(--space-2) 0 0;
 }

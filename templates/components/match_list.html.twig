@@ -12,7 +12,7 @@
 <turbo-frame id="{{ frame }}" target="_top" data-turbo-action="advance"
              data-action="turbo:before-fetch-request->sortable-list#requested turbo:before-frame-render->sortable-list#rendering turbo:frame-load->sortable-list#loaded turbo:fetch-request-error->sortable-list#failed turbo:frame-missing->sortable-list#missing">
     {% if rows is empty %}
-        <p class="team-empty">{{ emptyText }}</p>
+        <div class="card card__body"><p class="team-empty">{{ emptyText }}</p></div>
     {% else %}
         <div class="table-wrapper team-matches" data-controller="scroll-region">
             <table class="table team-matches__table" data-sortable-list-target="list" data-order="{{ sort.value }}">

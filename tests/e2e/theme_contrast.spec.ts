@@ -13,7 +13,7 @@ const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange'
 // One representative surface per layout family: CMS page, dense table, form,
 // messaging, match detail. Gated pages log in as a fixture persona first —
 // forms and admin controls are exactly where themes tend to break readability.
-const surfaces: Array<{ label: string; path: string; persona?: string; followFirstMatch?: boolean }> = [
+const surfaces: Array<{ label: string; path: string; persona?: string; follow?: string }> = [
     { label: 'home', path: '/' },
     { label: 'users', path: '/users' },
     // Folder tabs with neutral counts.
@@ -26,7 +26,10 @@ const surfaces: Array<{ label: string; path: string; persona?: string; followFir
     // card, ranked results, rating column). Its id depends on fixture data, so
     // every theme follows the first match link (the linked timestamp) from the
     // match list — the /matches/ prefix keeps team-show links out of the selector.
-    { label: 'match-show', path: '/matches', followFirstMatch: true },
+    { label: 'match-show', path: '/matches', follow: 'a[href*="/matches/"][href$="/show"]' },
+    // Headings and sentences on the page band, facts, figures and tables on surfaces.
+    { label: 'team-show', path: '/teams', follow: '.table--ranking .col-name a' },
+    { label: 'player-show', path: '/users', persona: 'captain1', follow: 'main th a[href^="/users/"]' },
     // The match list: date rows with labels, winner tiles, and the rating after
     // each match (rank image, number, change).
     { label: 'match-list', path: '/matches' },
@@ -105,9 +108,10 @@ for (const theme of themes) {
 
                 await page.goto(surface.path, { waitUntil: 'networkidle' });
 
-                if (surface.followFirstMatch) {
-                    await page.locator('a[href*="/matches/"][href$="/show"]').first().click();
-                    await page.waitForURL(/\/matches\/\d+\/show/);
+                if (surface.follow) {
+                    await page.locator(surface.follow).first().click();
+                    await page.waitForURL(/\/\d+\/show/);
+                    await page.waitForLoadState('networkidle');
                 }
 
                 // The Symfony web debug toolbar ships with every dev page but is
@@ -121,6 +125,23 @@ for (const theme of themes) {
                 expectReadable(results);
             });
         }
+
+        // axe leaves text over a gradient undecided (42, blossom): what stands
+        // on the page band takes the band's ink or, in Daylight, its slate.
+        test('the line under a team\'s name takes an ink of the page band', async ({ page }) => {
+            await useTheme(page, theme);
+            await page.goto('/teams', { waitUntil: 'networkidle' });
+            await page.locator('.table--ranking .col-name a').first().click();
+            const inks = await page.locator('.team-head__meta').evaluate((meta) => {
+                const probe = document.createElement('p');
+                probe.className = 'tab-lede';
+                meta.after(probe);
+                const band = getComputedStyle(probe).color;
+                probe.remove();
+                return [...new Set([meta, ...meta.querySelectorAll('.rating__num')].map((el) => getComputedStyle(el).color))].filter((ink) => ink !== band);
+            });
+            expect(inks).toEqual([]);
+        });
 
         // The envelope is the only way to the messages, so every theme shows
         // it, on phones too: 3:1 for the symbol, 4.5:1 for the count and the "?".
@@ -193,7 +214,7 @@ for (const theme of themes) {
             await page.getByRole('link', { name: 'Captain Team', exact: true }).first().click();
             await page.waitForURL(/\/teams\/\d+\/show/);
 
-            const card = page.locator('section[aria-labelledby="team-stats-title"]');
+            const card = page.locator('section[aria-labelledby="team-stats-title"] .card');
             const cardColour = await card.evaluate((el) => window.getComputedStyle(el).backgroundColor);
             const expected = outcomeColours[theme].map(hexToRgb);
 
