@@ -17,6 +17,8 @@ const surfaces: Array<{ label: string; path: string; persona?: string; followFir
     { label: 'home', path: '/' },
     { label: 'users', path: '/users' },
     { label: 'team-create', path: '/teams/create', persona: 'player1' },
+    // Choice cards and the color choices, each with one checked.
+    { label: 'match-create', path: '/matches/create', persona: 'referee1' },
     { label: 'messages', path: '/messages', persona: 'player1' },
     // The match detail page is the densest styled surface in the app (summary
     // card, ranked results, rating column). Its id depends on fixture data, so

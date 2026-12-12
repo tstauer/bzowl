@@ -165,6 +165,47 @@ final class MatchFormSectionsTest extends WebTestCase
         self::assertSame('+P00Y00M00DT01H30M00S', $this->storedDuration($match));
     }
 
+    public function testTheTeamColorIsAChoiceOfTheGamesColors(): void
+    {
+        $crawler = $this->form(false);
+
+        $group = $crawler->filter('#match_edit_results_0_teamColor')->closest('fieldset');
+        self::assertNotNull($group);
+        self::assertSame('Team color optional', trim($group->filter('legend')->text()));
+        self::assertSame(['Red', 'Green', 'Blue', 'Purple', 'Rogue'], self::texts($group->filter('.color-choice')));
+        self::assertSame(['red', 'green', 'blue', 'purple', 'rogue'], $group->filter('.color-choice .team-dot')->extract(['data-color']));
+        self::assertSame(array_fill(0, 5, 'radio'), $group->filter('input')->extract(['type']));
+        self::assertCount(0, $group->filter('input[checked]'));
+    }
+
+    /** @return iterable<string, array{?string, list<string>, ?string}> */
+    public static function storedColors(): iterable
+    {
+        $colors = ['Red', 'Green', 'Blue', 'Purple', 'Rogue'];
+        yield 'one of the game' => ['blue', $colors, 'Blue'];
+        yield 'none recorded' => [null, $colors, null];
+        // Typed by hand before there was a choice.
+        yield 'in other letters' => ['RED', $colors, 'Red'];
+        yield 'another word' => ['orange', [...$colors, 'Orange'], 'Orange'];
+    }
+
+    /** @param list<string> $choices */
+    #[DataProvider('storedColors')]
+    public function testSavingAMatchKeepsItsTeamColor(?string $stored, array $choices, ?string $checked): void
+    {
+        $match = $this->persistMatch(30, color: $stored);
+
+        $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id));
+        $group = $crawler->filter('#match_edit_results_0_teamColor');
+        self::assertSame($choices, self::texts($group->filter('.color-choice')));
+        self::assertSame($checked === null ? [] : [$checked], self::texts($group->filter('.color-choice:has(input[checked])')));
+        $this->client->submit($crawler->filter('form[name="match_edit"]')->form());
+
+        self::assertResponseRedirects(sprintf('/matches/%d/show', $match->id));
+        $saved = $this->entityManager->getConnection()->fetchOne('SELECT team_color FROM bzowl_match_result WHERE match_id = ? ORDER BY id', [$match->id]);
+        self::assertSame($stored === null ? null : strtolower($stored), $saved === null ? null : strtolower((string) $saved));
+    }
+
     private function form(bool $edit): Crawler
     {
         $crawler = $this->client->request('GET', $edit ? sprintf('/matches/%d/edit', $this->persistMatch(30)->id) : '/matches/create');
@@ -173,7 +214,7 @@ final class MatchFormSectionsTest extends WebTestCase
         return $crawler;
     }
 
-    private function persistMatch(int $minutes, ?DateInterval $duration = null): MatchEntity
+    private function persistMatch(int $minutes, ?DateInterval $duration = null, ?string $color = null): MatchEntity
     {
         $referee = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'referee1']);
         self::assertNotNull($referee);
@@ -183,6 +224,7 @@ final class MatchFormSectionsTest extends WebTestCase
         foreach (static::getContainer()->get(TeamRepository::class)->findBy([], ['id' => 'ASC'], 2) as $team) {
             $result = new MatchResultEntity();
             $result->team = $team;
+            $result->teamColor = $color;
             $match->addResult($result);
         }
         $this->entityManager->persist($match);

@@ -87,11 +87,14 @@ test('A group of controls looks like any other field: no frame, no indent', asyn
     await loginAs(page, 'referee1');
     await page.goto('/matches/create');
 
-    const group = page.locator('fieldset.match-sides');
+    const group = page.locator('fieldset.form-group').filter({ has: page.locator('#match_edit_results_0_teamColor') });
     await expect(group).toHaveCSS('border-top-width', '0px');
     await expect(group).toHaveCSS('padding-left', '0px');
     await expect(group).toHaveCSS('margin-left', '0px');
-    const groupBox = await group.boundingBox();
-    const sectionBox = await page.locator('.form-section').first().boundingBox();
-    expect(groupBox?.x).toBe(sectionBox?.x);
+    const legend = group.locator('legend');
+    const label = page.locator('label[for="match_edit_results_0_team"]');
+    for (const property of ['padding-left', 'font-size', 'font-weight']) {
+        await expect(legend).toHaveCSS(property, await label.evaluate((l, p) => getComputedStyle(l).getPropertyValue(p), property));
+    }
+    expect((await legend.boundingBox())?.x).toBe((await label.boundingBox())?.x);
 });

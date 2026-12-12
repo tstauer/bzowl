@@ -36,7 +36,7 @@ Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 | match     | ManyToOne -> MatchEntity    | Not nullable                         |
 | team      | ManyToOne -> TeamEntity     | Not nullable, inversedBy matchHistory|
 | score     | int, default 0              | Points scored in the match           |
-| teamColor | string(20), nullable        | Team color assignment                |
+| teamColor | string(20), nullable        | Color played in; the form offers the game's five (`TeamColorType`) |
 | oldRating | int, nullable               | ELO rating before the match; null for unrated (fun) matches |
 | newRating | int, nullable               | ELO rating after the match; null for unrated (fun) matches  |
 | participations | OneToMany -> MatchParticipationEntity | Cascade persist + remove, orphanRemoval; who played for this side, with player ratings |

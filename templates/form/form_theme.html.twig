@@ -62,7 +62,7 @@
     (Daylight: "Optional in words"). Not on a tick box: unticked is an answer. -#}
 {%- block form_label_content -%}
     {{- parent() -}}
-    {%- if not required and not compound and 'checkbox' not in block_prefixes and 'radio' not in block_prefixes %} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span>{% endif -%}
+    {%- if not required and (not compound or expanded|default(false)) and 'checkbox' not in block_prefixes and 'radio' not in block_prefixes %} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span>{% endif -%}
 {%- endblock form_label_content -%}
 
 {%- block form_widget_simple -%}
@@ -131,6 +131,19 @@
         {%- endfor %}
     </div>
 {%- endblock choice_cards_widget -%}
+
+{#- The team colors of a match, each with its dot (App\Form\Type\TeamColorType). -#}
+{%- block color_choices_widget -%}
+    {%- set attr = attr|merge({class: 'color-choices'}) -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form %}
+            <label class="color-choice" for="{{ child.vars.id }}">
+                {{- form_widget(child) -}}
+                <span class="team-dot" data-color="{{ child.vars.value }}" aria-hidden="true"></span>{{ child.vars.label -}}
+            </label>
+        {%- endfor %}
+    </div>
+{%- endblock color_choices_widget -%}
 
 {%- block form_help -%}
     {%- if help is not empty -%}

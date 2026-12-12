@@ -28,6 +28,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await page.selectOption('#match_edit_duration', { label: '30 minutes' });
   await teamSelectA.selectOption({ index: 0 });
   await page.fill('#match_edit_results_0_score', '7');
+  await page.locator('#match_edit_results_0_teamColor').getByText('Purple').click();
   await teamSelectB.selectOption({ index: 1 });
   await page.fill('#match_edit_results_1_score', '2');
   await page.getByRole('button', { name: 'Save result' }).click();
@@ -36,6 +37,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   // headline says so with both results.
   await expect(page.locator('h1')).toHaveText(new RegExp(`beat .+ 7–2$`));
   await expect(page.locator('.standing__row.is-winner .standing__name')).toHaveText(teamA);
+  await expect(page.locator('.standing__row.is-winner .standing__colour')).toHaveText('Purple');
   const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
   expect(matchId, 'match show URL must contain the match id').toBeTruthy();
 

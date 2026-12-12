@@ -10,8 +10,9 @@ use App\Entity\UserEntity;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\PositiveOrZero;
 
@@ -40,11 +41,6 @@ final class MatchResultType extends AbstractType
                 'attr' => ['min' => 0],
                 'constraints' => [new PositiveOrZero()],
             ])
-            ->add('teamColor', TextType::class, [
-                'label' => 'Team color',
-                'required' => false,
-                'attr' => ['maxlength' => 20],
-            ])
             ->add('participants', EntityType::class, [
                 'class' => UserEntity::class,
                 'choice_label' => 'username',
@@ -53,5 +49,15 @@ final class MatchResultType extends AbstractType
                 'required' => false,
                 'by_reference' => false,
             ]);
+
+        // PRE_SET_DATA, as only the stored result knows whether its color is another word.
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, static function (FormEvent $event): void {
+            $result = $event->getData();
+            $event->getForm()->add('teamColor', TeamColorType::class, [
+                'label' => 'Team color',
+                'required' => false,
+                'stored_color' => $result instanceof MatchResultEntity ? $result->teamColor : null,
+            ]);
+        });
     }
 }
