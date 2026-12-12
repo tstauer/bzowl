@@ -5,8 +5,8 @@ import { pick } from './helpers/picker';
 // The unread count at the envelope in the header (docs/design/daylight.md
 // "Mobile"): the page carries the envelope without a number, the browser loads
 // the count, refreshes it every 5 minutes while the tab is visible, and shows a
-// grey "?" when a load fails (the user, 2026-11-12). The envelope shows in
-// Daylight on phones.
+// grey "?" when a load fails (the user, 2026-11-12). That it shows in every
+// theme and width is checked in theme_contrast.spec.ts.
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 

@@ -58,6 +58,8 @@ final class HeaderInboxLinkTest extends WebTestCase
         self::assertSame('/messages', $link->attr('href'));
         self::assertSame('Messages', $link->attr('aria-label'));
         self::assertCount(0, $link->filter('.site-header__count'));
+        // The envelope is the one way to the messages (the user, 2026-12-12).
+        self::assertCount(0, $crawler->filter('#main-navigation-menu a[href^="/messages"]'));
     }
 
     public function testNothingUnreadShowsNoNumber(): void

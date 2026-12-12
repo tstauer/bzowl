@@ -2169,7 +2169,7 @@ count should also refresh after a few minutes.
 | Refresh | Every 5 minutes, only while the tab is visible; a tab shown again loads at once when its last check is 5 minutes old or more (the user, 2026-11-12). Weighed: 2 minutes, 60 seconds, hidden tabs too. |
 | Failure | Any load that fails, the first or a later one, shows the grey "?" with "Messages, could not check for new ones"; the next success brings the count back; no "Try again" (the user, 2026-11-12). Not taken: keeping the last count, as a stale number can be wrong unnoticed. |
 | Screen readers | A new count is not announced; the link's name carries it (the user, 2026-11-12). Not taken: a polite "1 new message" when it rises. |
-| Where | The app shows the envelope in Daylight below `lg` only; on wider screens Daylight's band has its own Messages entry, and other themes hide the envelope. Bringing it to every width and theme is markup proposal 2 ("PM in the account area"), a point of its own. |
+| Where | On every width and in every theme, beside the account; the menu has no entry for the messages (the user, 2026-12-12; before, only Daylight below `lg` showed it and the menu said "PM"). See "The envelope is the way to the messages". |
 | For the app | Done on 2026-11-12: `templates/components/inbox_link.html.twig`, `templates/pages/message/_inbox_link_frame.html.twig`, `assets/controllers/inbox_count_controller.js`, `MessageController::inboxLink`. Checked by `tests/Application/HeaderInboxLinkTest.php` and `tests/e2e/header_inbox.spec.ts` (count, "?" on a 500 and on a network failure, refresh after 5 minutes, "?" and back, hidden tab). |
 | Agreed | By the user on 2026-11-12. |
 
@@ -2374,7 +2374,7 @@ The pages `messages`, `message`, `message-compose` and `message-reply` are the m
 | Themes | The tabs, their counts and the line under them have inks of their own now; on four themes (42, 6x7, cream, skyblue) the team list's were too faint. Tokens `--folder-tab-count-color`, `--folder-tab-current-color` and `--tab-lede-color` (before: `--folder-link-color`, `--folder-link-active-color`, `--folder-link-hover-color`). |
 | Reply | "Reply" writes to the sender only, "Reply to all" to everyone in the conversation (the user, 2026-12-12; before, Reply addressed everyone). "Reply to all" shows only when someone else took part; a reply to one's own message goes to everyone it was sent to. |
 | Conversation | "Earlier in this conversation" under a message lists the messages it answers, newest first (up to 20), in the rows of the inbox; only those the viewer has a copy of, so nobody sees a message that was not sent to them (`MessageService::earlierMessages()`). |
-| Open | The menu still says "PM": with "Messages" seven entries need two rows at 1024 px. The reference has the envelope in the header on every width and no entry in the menu; for the user to decide, as it changes every page. The reply's trail links the subject without its folder. |
+| Open | The reply's trail links the subject without its folder. |
 | Checks | `MessageListPageTest`, `MessageShowPageTest`, `MessageCreatePageTest`, `messages.spec.ts`, `theme_contrast.spec.ts` (team list added). |
 
 ## News in the app (2026-12-12)
@@ -2397,3 +2397,14 @@ The pages `team-edit` and `team-deactivate` are the model.
 | Cancel | On edit and delete news it leads back to the entry; before, to the list. |
 | Found on the way | Only spaces in a news title or text, or in a server's name, owner or host, and a missing or negative port ended in a server error; now the message stands at the field. |
 | Checks | `FormPagesLayoutTest`. |
+
+## The envelope is the way to the messages (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| What | The messages are behind the envelope in the header, on every width and in every theme, with the unread count; the menu's entry "PM" is gone. As the reference, where the app had both on phones and only the entry on wide screens. |
+| Why | New messages show on every page, and the menu keeps to one row at 1024 px ("Messages" in it needed two). Weighed: on a computer no word stands beside the symbol; screen readers hear "Messages, 3 unread". |
+| Other themes | The envelope takes the ink of the menu, its count the theme's main color. From 768 to 1023 px brand, envelope and account now share the first row and the menu stands below; before, the account stood under the menu. Theme 42 keeps that order on wide screens too. |
+| The "?" | Outside Daylight it stands on the surface with a thin ring; on the border color it was too faint in blossom. |
+| Agreed | By the user on 2026-12-12, after seeing both versions. |
+| Checks | `HeaderInboxLinkTest`, `theme_contrast.spec.ts` ("the envelope in the header shows and is readable": every theme at 320, 768 and 1280 px), `season.spec.ts` (one row at 1024 px). |

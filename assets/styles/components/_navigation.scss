@@ -1,11 +1,10 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
 // Theme hooks in the header markup, hidden by default: the login call to
-// action and the inbox, a visible label on the burger toggle, and nav icons.
-// Themes that use them (daylight) reveal them. The account menu shows in
-// every theme (components/_account-menu.scss).
+// action, a visible label on the burger toggle, and nav icons. Themes that use
+// them (daylight) reveal them. The envelope and the account menu
+// (components/_account-menu.scss) show in every theme.
 .site-header__login,
-.site-header__inbox,
 .nav__toggle-label,
 .nav .nav__icon {
     display: none;
@@ -18,12 +17,31 @@
     display: contents;
 }
 
+// The one way to the messages, on every width.
 .site-header__inbox {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--nav-link-color, var(--text-color));
+    border-radius: var(--radius-md);
+
+    &:focus-visible {
+        outline: 2px solid var(--focus-color, var(--color-primary, #3b82f6));
+        outline-offset: 2px;
+    }
+
+    @include bp.hover-capable {
+        &:hover {
+            background-color: var(--nav-link-hover-bg, rgba(0, 0, 0, 0.05));
+        }
+    }
 }
 
 // The unread count on the envelope, "99+" at most; a grey "?" when it could
-// not be loaded. Themes that show the envelope set the colours.
+// not be loaded.
 .site-header__count {
     position: absolute;
     top: 2px;
@@ -43,7 +61,8 @@
 
     &--unknown {
         color: var(--color-on-surface-variant);
-        background: var(--color-border);
+        background: var(--color-surface);
+        box-shadow: inset 0 0 0 1px currentColor;
     }
 }
 
@@ -113,8 +132,8 @@
     align-items: center;
     gap: var(--space-3);
 
-    // Mobile (base): the brand leads the row and the burger toggle sits at
-    // its end; the nav wraps onto its own full-width row below them.
+    // Phones and tablets (base): the brand leads the row; burger, envelope and
+    // avatar sit at its end; the nav wraps onto its own full-width row below.
     padding-block: var(--space-2);
 
     .site-brand {
@@ -131,9 +150,10 @@
         padding: 0;
     }
 
-    // Desktop (>= 768px, iPad portrait included): one row — natural order,
-    // natural flex basis, and the nav's own padding back.
-    @include bp.md {
+    // Desktop: one row — natural order, natural flex basis, and the nav's own
+    // padding back. On an iPad in portrait the entries and the account do not
+    // fit beside each other.
+    @include bp.lg {
         padding-block: 0;
 
         .site-brand {

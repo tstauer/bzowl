@@ -600,12 +600,6 @@
     }
 
     .site-header__inbox {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 44px;
-        min-height: 44px;
-        color: #ffffff;
         border-radius: var(--radius-sm);
     }
 
@@ -947,9 +941,8 @@
             order: 2;
         }
 
-        // The band's own Messages entry stands in for the inbox and its
-        // Login entry for the button; the account menu stays at the far end.
-        .site-header__inbox,
+        // The band's own Login entry stands in for the button; the envelope and
+        // the account menu stay at the far end.
         .site-header__login {
             display: none;
         }
@@ -1086,10 +1079,6 @@
     }
 
     @include bp.hover-capable {
-        .site-header__inbox:hover {
-            background: #1f2c99;
-        }
-
         .account-menu a:hover {
             color: #2d3ec9;
         }

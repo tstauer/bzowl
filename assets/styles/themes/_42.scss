@@ -104,8 +104,8 @@
     }
 
     // The brand takes the old logo banner's place: white on the dark body,
-    // and from md on in its own row above the gray bar, which keeps its full
-    // width. The brand row replaces most of the breathing room above the bar.
+    // in a row with the account above the gray bar, which keeps its full width
+    // on every screen. From md the row replaces most of the room above the bar.
     .site-brand {
         color: var(--color-on-background);
     }
@@ -116,7 +116,8 @@
         color: var(--color-on-background);
     }
 
-    // The account button sits on the page background, not on the grey bar.
+    // Envelope and account sit on the page background, not on the grey bar.
+    .site-header__inbox,
     .account__user {
         color: var(--color-on-background);
     }
@@ -125,9 +126,22 @@
         .site-header {
             padding-block-start: var(--space-3);
         }
+    }
 
-        .site-brand {
-            flex-basis: 100%;
+    @include bp.lg {
+        .site-header__inner {
+            .site-brand {
+                margin-inline-end: auto;
+            }
+
+            .site-header__actions {
+                order: 1;
+            }
+
+            .nav {
+                order: 2;
+                flex-basis: 100%;
+            }
         }
     }
 }

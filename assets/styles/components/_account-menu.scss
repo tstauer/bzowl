@@ -11,11 +11,24 @@
     gap: var(--space-2);
 }
 
-// Phones: the avatar ends the row after the burger, so the menu opens from
-// the screen's edge and fits a 320 px phone. From md it follows the nav.
+// Phones and tablets: the avatar ends the brand's row, so the menu opens from
+// the screen's edge and fits a 320 px phone. From lg it follows the nav.
+.site-header__inner .site-header__actions {
+    order: 1;
+
+    @include bp.lg {
+        order: 0;
+    }
+}
+
+// Brand, burger, envelope and avatar share one row on a 320 px phone.
 @include bp.below-md {
-    .site-header__inner .site-header__actions {
-        order: 1;
+    .site-header__inner {
+        column-gap: var(--space-2);
+    }
+
+    .site-header__actions {
+        gap: 0;
     }
 }
 

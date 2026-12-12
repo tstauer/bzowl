@@ -122,6 +122,39 @@ for (const theme of themes) {
             });
         }
 
+        // The envelope is the only way to the messages, so every theme shows
+        // it, on phones too: 3:1 for the symbol, 4.5:1 for the count and the "?".
+        test('the envelope in the header shows and is readable', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            for (const width of [320, 768, 1280]) {
+                await page.setViewportSize({ width, height: 800 });
+                await page.goto('/teams', { waitUntil: 'networkidle' });
+                const envelope = page.locator('.site-header__inbox');
+                await expect(envelope).toBeVisible();
+                const box = (await envelope.boundingBox())!;
+                expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+                const brand = (await page.locator('.site-brand').boundingBox())!;
+                expect(box.y, 'in the row of the brand').toBeLessThan(brand.y + brand.height);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+                for (const state of ['', ' site-header__count--unknown']) {
+                    const colours = await envelope.evaluate((el, modifier) => {
+                        el.querySelector('.site-header__count')?.remove();
+                        el.insertAdjacentHTML('beforeend', `<span class="site-header__count${modifier}">3</span>`);
+                        const behind = (node: Element | null): string => {
+                            while (node && window.getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') node = node.parentElement;
+                            return node ? window.getComputedStyle(node).backgroundColor : 'rgb(255, 255, 255)';
+                        };
+                        const badge = el.querySelector('.site-header__count')!;
+                        return { icon: window.getComputedStyle(el.querySelector('svg')!).color, header: behind(el), text: window.getComputedStyle(badge).color, badge: behind(badge) };
+                    }, state);
+                    expect(contrast(colours.icon, colours.header), `envelope ${colours.icon} on ${colours.header}`).toBeGreaterThanOrEqual(3);
+                    expect(contrast(colours.text, colours.badge), `count${state} ${colours.text} on ${colours.badge}`).toBeGreaterThanOrEqual(4.5);
+                }
+            }
+        });
+
         // The warning symbol of a failed send is amber in every theme, a light
         // amber on dark ones, and stands out from what is behind it (3:1 for
         // a symbol; the words beside it say the same).
