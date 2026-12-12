@@ -3,7 +3,9 @@
 {% block title %}{{ 'news.title.list'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>{{ 'news.title.list'|trans }}</h1>
+    <header class="page-header">
+        <h1>{{ 'news.title.list'|trans }}</h1>
+    </header>
 
     {% if canAdd %}
         <div class="mb-6">
@@ -14,21 +16,15 @@
     {% if entries|length < 1 %}
         <p>{{ 'news.message.not_found'|trans }}</p>
     {% else %}
-        {% for entry in entries %}
-            <article class="card mb-6">
-                <div class="card__header">
-                    <h2 class="card__title"><a href="{{ path('app_news_show', {'id': entry.id}) }}">{{ entry.title }}</a></h2>
-                </div>
-                <div class="card__body user-content">
-                    {{ entry.content|raw }}
-                </div>
-                <div class="card__footer">
-                    <small class="text-muted">
-                        {{ 'news.label.posted_by'|trans({'author': entry.authorName|e, 'date': time_tag(entry.createdAt, 'full')})|raw }}
-                    </small>
-                </div>
-            </article>
-        {% endfor %}
+        <div class="news-feed news-feed--page">
+            {% for entry in entries %}
+                <article class="news-entry">
+                    <h2 class="news-entry__title"><a href="{{ path('app_news_show', {id: entry.id}) }}">{{ entry.title }}</a></h2>
+                    <p class="news-entry__meta">{{ time_tag(entry.createdAt, 'short') }}{% if entry.authorName is not empty %} · {{ 'news.label.by'|trans({author: entry.authorName}) }}{% endif %}</p>
+                    <div class="news-entry__text user-content">{{ entry.content|headings_below(2) }}</div>
+                </article>
+            {% endfor %}
+        </div>
 
         {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_news_list', label: 'news.label.pages'|trans}) }}
     {% endif %}

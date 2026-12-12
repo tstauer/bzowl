@@ -43,7 +43,7 @@ final class NewsPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/news');
 
         self::assertResponseIsSuccessful();
-        $link = $crawler->filter(sprintf('.card__title a[href="/news/%d"]', $news->id));
+        $link = $crawler->filter(sprintf('.news-entry__title a[href="/news/%d"]', $news->id));
         self::assertCount(1, $link);
         $list = $link->closest('article')->filter('.user-content ul li');
         self::assertSame(['Register your team', 'Schedule your matches'], $list->each(static fn($li): string => $li->text()));
@@ -56,7 +56,24 @@ final class NewsPageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/news/%d', $news->id));
 
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('.card__body.user-content ul li'));
+        self::assertCount(2, $crawler->filter('.news-entry__text.user-content ul li'));
+    }
+
+    /** Headings an author writes stand below the entry's title, in size and in the outline. */
+    public function testHeadingsInTheTextComeBelowTheTitle(): void
+    {
+        $news = $this->persistNewsWithList();
+        $news->rawContent = "# Rules\n\nText.\n\n## Details\n";
+        $this->entityManager->flush();
+
+        $entry = $this->client->request('GET', '/news')->filter(sprintf('.news-entry__title a[href="/news/%d"]', $news->id))->closest('article');
+        self::assertNotNull($entry);
+        self::assertSame(['h2', 'h3', 'h4'], $entry->filter('h1, h2, h3, h4, h5, h6')->each(static fn($h): string => $h->nodeName()));
+
+        $page = $this->client->request('GET', sprintf('/news/%d', $news->id))->filter('article');
+        self::assertSame(['h1', 'h2', 'h3'], $page->filter('h1, h2, h3, h4, h5, h6')->each(static fn($h): string => $h->nodeName()));
+        // Without an author the date stands alone.
+        self::assertStringEndsWith('UTC', trim($page->filter('.news-entry__meta')->text()));
     }
 
     private function persistNewsWithList(): NewsEntity

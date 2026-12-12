@@ -12,28 +12,24 @@
         current: entry.title,
     } only %}
 
-    <article class="card">
+    <article class="news-entry news-entry--page">
         {% set hasActions = canEdit or canDelete %}
-        <div class="card__header{{ hasActions ? ' has-page-actions' }}">
-            <h1 class="card__title">{{ entry.title }}</h1>
+        <header{% if hasActions %} class="has-page-actions"{% endif %}>
+            <div>
+                <h1 class="news-entry__title">{{ entry.title }}</h1>
+                <p class="news-entry__meta">{{ time_tag(entry.createdAt, 'full') }}{% if entry.authorName is not empty %} · {{ 'news.label.by'|trans({author: entry.authorName}) }}{% endif %}</p>
+            </div>
             {% if hasActions %}
                 <div class="page-actions">
                     {% if canEdit %}
-                        <a class="btn btn--primary" href="{{ path('app_news_edit', {'id': entry.id}) }}">{{ 'common.action.edit'|trans }}</a>
+                        <a class="btn btn--primary" href="{{ path('app_news_edit', {id: entry.id}) }}">{{ 'common.action.edit'|trans }}</a>
                     {% endif %}
                     {% if canDelete %}
-                        {{ include('components/delete_button.html.twig', {url: path('app_news_delete', {'id': entry.id})}) }}
+                        {{ include('components/delete_button.html.twig', {url: path('app_news_delete', {id: entry.id})}) }}
                     {% endif %}
                 </div>
             {% endif %}
-        </div>
-        <div class="card__body user-content">
-            {{ entry.content|raw }}
-        </div>
-        <div class="card__footer">
-            <small class="text-muted">
-                {{ 'news.label.posted_by'|trans({'author': entry.authorName|e, 'date': time_tag(entry.createdAt, 'full')})|raw }}
-            </small>
-        </div>
+        </header>
+        <div class="news-entry__text user-content">{{ entry.content|headings_below(1) }}</div>
     </article>
 {% endblock %}

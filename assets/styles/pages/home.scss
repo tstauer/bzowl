@@ -90,8 +90,36 @@
     color: var(--color-on-surface-variant);
 }
 
+// The news list and a single entry: more room than on the home page.
+.news-feed--page {
+    gap: var(--space-6);
+    margin-block-end: var(--space-6);
+}
+
+.news-feed--page > .news-entry,
+.news-entry--page {
+    padding: var(--space-5);
+
+    @include bp.md {
+        padding: var(--space-6);
+    }
+}
+
+.news-feed--page .news-entry__title {
+    font-size: var(--text-2xl);
+}
+
+.news-entry--page {
+    gap: var(--space-4);
+
+    .news-entry__title {
+        font-size: clamp(1.75rem, 5.5vw, 2.5rem);
+    }
+}
+
 // The entry text is user HTML (Markdown): keep it inside the card.
 .news-entry__text {
+    max-width: 65ch;
     overflow-wrap: anywhere;
 
     > :first-child {
@@ -103,14 +131,14 @@
     }
 
     // HomePageService::shiftHeadings() puts the headings below the entry
-    // title (h4 and lower); they stay smaller than the title, too.
-    h4, h5, h6 {
+    // title; they stay smaller than the title, too.
+    h2, h3, h4, h5, h6 {
         margin-block: var(--space-3) var(--space-1);
         font-size: var(--text-base);
         line-height: 1.3;
     }
 
-    h4 {
+    h2, h3, h4 {
         font-size: var(--text-lg);
     }
 

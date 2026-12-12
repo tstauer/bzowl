@@ -630,5 +630,6 @@
     "message.label.unread_prefix": "Unread:",
     "message.label.to_teams": "{count, plural, one {to team {teams}} other {to teams {teams}}}",
     "message.title.one": "Message",
-    "message.label.from": "From"
+    "message.label.from": "From",
+    "news.label.by": "by {author}"
 }

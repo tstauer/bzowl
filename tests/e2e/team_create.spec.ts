@@ -126,11 +126,14 @@ const PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD
 const pictureLoaded = (page: import('@playwright/test').Page, selector: string) =>
   page.locator(selector).first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
 
+// Measured from the parent: other tests log players in, and "Online now" above
+// the player list grows with them.
 const pictureBox = (page: import('@playwright/test').Page, selector: string) =>
   page.locator(selector).first().evaluate((el) => {
+    const parent = el.parentElement!.getBoundingClientRect();
+    const at = (r: DOMRect) => `${Math.round(r.left - parent.left)},${Math.round(r.top - parent.top)}`;
     const r = el.getBoundingClientRect();
-    const next = (el.nextElementSibling as HTMLElement).getBoundingClientRect();
-    return { box: `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`, next: `${Math.round(next.left)},${Math.round(next.top)}`, text: el.textContent!.trim() };
+    return { box: `${Math.round(r.width)}x${Math.round(r.height)} at ${at(r)}`, next: at((el.nextElementSibling as HTMLElement).getBoundingClientRect()), text: el.textContent!.trim() };
   });
 
 test('A team shows its initials, then its picture, which keeps its box when it does not load', async ({ page }) => {

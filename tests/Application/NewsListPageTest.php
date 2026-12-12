@@ -35,7 +35,7 @@ final class NewsListPageTest extends WebTestCase
 
     protected static function itemSelector(): string
     {
-        return 'article.card .card__title a[href^="/news/"]';
+        return 'article.news-entry .news-entry__title a[href^="/news/"]';
     }
 
     protected function expectedTotal(): int
@@ -59,12 +59,12 @@ final class NewsListPageTest extends WebTestCase
         foreach ([1, 2] as $page) {
             $crawler = $client->request('GET', '/news?page=' . $page);
             self::assertResponseIsSuccessful();
-            $crawler->filter('article.card .card__footer')->each(
-                static function (Crawler $footer) use (&$dates): void {
-                    // The date is a UTC <time>: labelled for people, ISO 8601 for machines.
-                    self::assertMatchesRegularExpression('/ on .+ \d{2}:\d{2} UTC$/', trim($footer->text()));
+            $crawler->filter('article.news-entry .news-entry__meta')->each(
+                static function (Crawler $meta) use (&$dates): void {
+                    // The day is enough to read; the <time> keeps the instant in UTC.
+                    self::assertMatchesRegularExpression('/^\d{1,2} \w{3} \d{4} · by \S/', trim($meta->text()));
                     // All in UTC with the same offset, so string order is time order.
-                    $dates[] = $footer->filter('time')->attr('datetime');
+                    $dates[] = $meta->filter('time')->attr('datetime');
                 },
             );
         }

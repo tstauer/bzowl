@@ -2374,3 +2374,11 @@ The pages `messages`, `message`, `message-compose` and `message-reply` are the m
 | Themes | The tabs, their counts and the line under them have inks of their own now; on four themes (42, 6x7, cream, skyblue) the team list's were too faint. Tokens `--folder-tab-count-color`, `--folder-tab-current-color` and `--tab-lede-color` (before: `--folder-link-color`, `--folder-link-active-color`, `--folder-link-hover-color`). |
 | Open | "Reply to all" and "Earlier in this conversation": the app has neither yet. The menu still says "PM". The reply's trail links the subject without its folder. |
 | Checks | `MessageListPageTest`, `MessageShowPageTest`, `MessageCreatePageTest`, `messages.spec.ts`, `theme_contrast.spec.ts` (team list added). |
+
+## News in the app (2026-12-12)
+
+| Point | Decision |
+|---|---|
+| For the app | The news list shows each entry as the page `news`: the title, "10 Dec · by League Council" under it (without an author the date alone), then the text at most 65 characters wide; before, a card with a head and a foot "Posted by … on …". A single entry looks the same with its full date. An author's own headings stand below the title (`headings_below`, as on the home page). |
+| Not taken | The line "Announcements from the league council.": the website does not know who writes a league's news. |
+| Checks | `NewsListPageTest`, `NewsPageTest`, `news_list.spec.ts`. |

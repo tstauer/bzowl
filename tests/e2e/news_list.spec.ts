@@ -10,5 +10,5 @@ describePaginatedList({
   path: '/news',
   pagerLabel: 'News pages',
   perPage: 10,
-  itemLinks: 'article.card .card__title a[href^="/news/"]',
+  itemLinks: 'article.news-entry .news-entry__title a[href^="/news/"]',
 });

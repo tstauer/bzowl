@@ -382,7 +382,8 @@ for (const zone of ['Europe/Berlin', 'America/New_York', 'UTC']) {
 
       await checkPage(page, '/matches', true);
       await checkPage(page, await firstLink(page, '/matches', 'table.match-table th[scope="rowgroup"] a'), true);
-      await checkPage(page, '/news', true);
+      await checkPage(page, '/news', false);
+      await checkPage(page, await firstLink(page, '/news', '.news-entry__title a'), true);
       await checkPage(page, '/users', false);
 
       await expect(page.locator('.site-footer__timezone')).toHaveText(FOOTER_ZONE[zone]);
