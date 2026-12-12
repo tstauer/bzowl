@@ -111,6 +111,43 @@ final class PickerAutocompleteTest extends WebTestCase
     }
 
     /**
+     * In a match, the chosen team's members come first, then everyone else
+     * (docs/design/daylight.md#pickers, "Groups").
+     */
+    public function testMembersOfTheChosenTeamComeFirst(): void
+    {
+        $team = $this->persistTeam('Qgroup Squad', 0);
+        foreach (['qgroup-zed' => $team, 'qgroup-amy' => null, 'other-name' => $team] as $name => $of) {
+            $this->persistPlayer($name)->team = $of;
+        }
+        $this->persistPlayer('qgroup-gone', UserStatusEnum::DELETED)->team = $team;
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('referee1');
+
+        $results = $this->results('/autocomplete/player?team=' . $team->id . '&query=qgroup');
+
+        self::assertSame(['Members of Qgroup Squad', 'Other players'], array_column($results['optgroups'], 'label'));
+        self::assertSame(
+            [['qgroup-zed', 'members'], ['qgroup-amy', 'others']],
+            array_map(static fn(array $o): array => [$o['text'], $o['group_by']], $results['options']),
+        );
+    }
+
+    public function testAnEmptyFieldShowsTheMembersAlone(): void
+    {
+        $team = $this->persistTeam('Qempty Squad', 0);
+        $this->persistPlayer('qempty-b')->team = $team;
+        $this->persistPlayer('qempty-a')->team = $team;
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('referee1');
+
+        self::assertSame(['qempty-a', 'qempty-b'], array_column($this->results('/autocomplete/player?team=' . $team->id . '&query=')['options'], 'text'));
+        self::assertSame([], $this->results('/autocomplete/player?query='));
+        self::assertSame([], $this->results('/autocomplete/player?team=999999&query='));
+        self::assertSame([], $this->results('/autocomplete/player?team[]=1&query='));
+    }
+
+    /**
      * The "To" picker: players and teams in one answer, as two groups, each
      * ranked on its own; deactivated teams and inactive players left out.
      */

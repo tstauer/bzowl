@@ -6,6 +6,8 @@ namespace App\Tests\Application;
 
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
+use App\Entity\UserEntity;
+use App\Enum\UserStatusEnum;
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use DateInterval;
@@ -204,6 +206,66 @@ final class MatchFormSectionsTest extends WebTestCase
         self::assertResponseRedirects(sprintf('/matches/%d/show', $match->id));
         $saved = $this->entityManager->getConnection()->fetchOne('SELECT team_color FROM bzowl_match_result WHERE match_id = ? ORDER BY id', [$match->id]);
         self::assertSame($stored === null ? null : strtolower($stored), $saved === null ? null : strtolower((string) $saved));
+    }
+
+    /** The page carries the chosen players only, never the whole league. */
+    public function testThePlayersAreSearchedNotListed(): void
+    {
+        $crawler = $this->form(false);
+
+        $players = $crawler->filter('#match_edit_results_0_participants');
+        self::assertSame('player', $players->attr('data-picker'));
+        self::assertCount(0, $players->filter('option'));
+        self::assertSame('Only needed for player ratings and disputes.', trim($crawler->filter('#match_edit_results_0_participants_help')->text()));
+    }
+
+    /**
+     * A player who left since stays on the matches they played: the search
+     * does not find them, but correcting a score must not drop them.
+     */
+    public function testAPlayerWhoLeftStaysOnTheMatch(): void
+    {
+        $match = $this->persistMatch(30);
+        $left = new UserEntity();
+        $left->username = 'left-since-' . bin2hex(random_bytes(4));
+        $left->status = UserStatusEnum::DELETED;
+        $this->entityManager->persist($left);
+        $match->results->first()->addParticipant($left);
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id));
+        self::assertSame([$left->username], self::texts($crawler->filter('#match_edit_results_0_participants option[selected]')));
+        $form = $crawler->filter('form[name="match_edit"]')->form();
+        $form['match_edit[results][0][score]'] = '5';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects(sprintf('/matches/%d/show', $match->id));
+        self::assertSame(1, $this->participations($match));
+    }
+
+    public function testAPlayerWhoLeftCannotBeAdded(): void
+    {
+        $match = $this->persistMatch(30);
+        $left = new UserEntity();
+        $left->username = 'left-since-' . bin2hex(random_bytes(4));
+        $left->status = UserStatusEnum::DELETED;
+        $this->entityManager->persist($left);
+        $this->entityManager->flush();
+        $values = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->filter('form[name="match_edit"]')->form()->getPhpValues();
+        $values['match_edit']['results'][0]['participants'] = [(string) $left->id];
+
+        $this->client->request('POST', sprintf('/matches/%d/edit', $match->id), $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->participations($match));
+    }
+
+    private function participations(MatchEntity $match): int
+    {
+        return (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM bzowl_match_participation p JOIN bzowl_match_result r ON p.match_result_id = r.id WHERE r.match_id = ?',
+            [$match->id],
+        );
     }
 
     private function form(bool $edit): Crawler

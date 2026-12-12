@@ -7,6 +7,7 @@ namespace App\Form\Type;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Form\Autocomplete\NameSearchFilter;
+use App\Form\Autocomplete\PlayerAutocompleter;
 use App\Repository\UserRepository;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -38,8 +39,8 @@ final class TeamlessPlayerAutocompleteType extends AbstractType
             'placeholder' => '',
             'query_builder' => static fn(UserRepository $repository): QueryBuilder => $repository->createActiveQueryBuilder('player')
                 ->andWhere('player.team IS NULL'),
-            'filter_query' => new NameSearchFilter('username', PlayerAutocompleteType::MAX_RESULTS),
-            'max_results' => PlayerAutocompleteType::MAX_RESULTS,
+            'filter_query' => new NameSearchFilter('username', PlayerAutocompleter::MAX_RESULTS),
+            'max_results' => PlayerAutocompleter::MAX_RESULTS,
             'min_characters' => 1,
             'preload' => false,
             'security' => static fn(Security $security): bool => $security->isGranted(PermissionEnum::TEAM_REACTIVATE->value),

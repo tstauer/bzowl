@@ -162,7 +162,9 @@ belong to no element (`assets/picker.js`, `assets/submitting.js`) sit next to
   field with `data-picker`.
 - Fields: `src/Form/Type/RecipientAutocompleteType.php` (message "To": players and
   teams, endpoint `/autocomplete/recipient` from `src/Form/Autocomplete/RecipientAutocompleter.php`),
-  `src/Form/Type/PlayerAutocompleteType.php` (match participants, `/autocomplete/player`);
+  `src/Form/Type/PlayerAutocompleteType.php` (match participants, endpoint
+  `/autocomplete/player?team=<id>` from `src/Form/Autocomplete/PlayerAutocompleter.php`;
+  `assets/picker.js` follows the side's team field);
   routes in `config/routes/ux_autocomplete.yaml`
 - Design rules: [design/daylight.md](../design/daylight.md#pickers)
 

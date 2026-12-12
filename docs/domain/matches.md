@@ -91,6 +91,8 @@ team side.
 - The match form offers 15, 20, 30, and 45 minutes, and the match's own length when a server
   reported another one, so a correction never changes the duration by itself.
 - Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
+- The match form finds active players only; a participant who left since stays on the match
+  when it is corrected (`PlayerAutocompleteType`, option `stored`).
 - Participants are optional per result (best effort; a game server reports them through the match API, see below). When known, they record who played for which team side — used for dispute claims and for the player rating.
 - **Player rating:** every recorded participant of an official match is rated individually against the opposing side's *average* player rating, using the same ELO rule set as the teams (`EloCalculator::calculatePlayerRatingChange()`). Player updates are not zero-sum — each participant is updated independently. A player's current rating is derived from their participation history: `MatchParticipationRepository::findLatestRatingForUser()` returns the latest `newRating` across official matches (skipping unrated rows), falling back to the default rating.
 - A rated match without recorded participants on **both** sides has no opponent baseline and is skipped for players (stale participant ratings are cleared, mirroring the fun-match rule); the team rating still applies. Player ratings never affect team ratings — the two scopes only share the calculator and the replay pass.

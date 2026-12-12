@@ -113,7 +113,8 @@ accept active players and teams and load suggestions while the user types.
 ```php
 $builder->add('participants', PlayerAutocompleteType::class, [
     'label' => 'match.label.players',
-    'help' => 'picker.player.hint',
+    'team' => $result->team,                  // its members come first
+    'stored' => $result->getParticipants(),   // stay, even if they left the league since
 ]);
 ```
 

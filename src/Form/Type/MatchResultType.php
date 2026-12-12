@@ -6,7 +6,6 @@ namespace App\Form\Type;
 
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
-use App\Entity\UserEntity;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -40,23 +39,23 @@ final class MatchResultType extends AbstractType
                 'label' => 'Score',
                 'attr' => ['min' => 0],
                 'constraints' => [new PositiveOrZero()],
-            ])
-            ->add('participants', EntityType::class, [
-                'class' => UserEntity::class,
-                'choice_label' => 'username',
-                'label' => 'Players',
-                'multiple' => true,
-                'required' => false,
-                'by_reference' => false,
             ]);
 
-        // PRE_SET_DATA, as only the stored result knows whether its color is another word.
+        // PRE_SET_DATA, as these two follow the stored result: its color may be
+        // another word, and its players may have left since.
         $builder->addEventListener(FormEvents::PRE_SET_DATA, static function (FormEvent $event): void {
             $result = $event->getData();
             $event->getForm()->add('teamColor', TeamColorType::class, [
                 'label' => 'Team color',
                 'required' => false,
                 'stored_color' => $result instanceof MatchResultEntity ? $result->teamColor : null,
+            ]);
+            $event->getForm()->add('participants', PlayerAutocompleteType::class, [
+                'label' => 'Players',
+                'help' => 'match.help.participants',
+                'by_reference' => false,
+                'team' => $result instanceof MatchResultEntity ? $result->team : null,
+                'stored' => $result instanceof MatchResultEntity ? $result->getParticipants() : [],
             ]);
         });
     }

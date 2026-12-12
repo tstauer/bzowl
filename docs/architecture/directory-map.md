@@ -90,10 +90,10 @@ Symfony security voters for authorization. Traits provide shared logic for admin
 
 Symfony form types with validation constraints at the infrastructure layer.
 
-- **Match:** `MatchEditType.php`, `MatchDeleteType.php`, `MatchResultType.php`
+- **Match:** `MatchEditType.php`, `MatchDeleteType.php`, `MatchResultType.php`, `TeamColorType.php`, `PlayerAutocompleteType.php`
 - **Message:** `MessageEditType.php`
 - **Server:** `ServerEditType.php`, `ServerDeleteType.php`
-- **Team:** `TeamCreateType.php`, `TeamEditType.php`, `TeamDeleteType.php`, `TeamJoinType.php`, `TeamLeaveType.php`, `TeamReactivateCaptainType.php`, `TeamlessPlayerAutocompleteType.php`
+- **Team:** `TeamCreateType.php`, `TeamEditType.php`, `TeamJoiningType.php`, `TeamDeleteType.php`, `TeamJoinType.php`, `TeamLeaveType.php`, `TeamReactivateCaptainType.php`, `TeamlessPlayerAutocompleteType.php`
 - **User:** `UserEditType.php`, `UserDeleteType.php`
 
 ### `src/Message/` -- Async Message DTOs

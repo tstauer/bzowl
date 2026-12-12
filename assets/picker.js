@@ -60,7 +60,13 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
     options.hideSelected = true;
     // The server has already filtered and ranked; an empty field shows no list
     // (not the leftovers of the last search).
-    options.score = (query) => () => (query.trim() === '' ? 0 : 1);
+    // … except a team's members, once they are what the server answered.
+    const members = text.pickerMembers;
+    options.score = function (query) {
+        const show = query.trim() !== '' || (members && this.pickerAnswered === '');
+
+        return () => (show ? 1 : 0);
+    };
     // Several players: the list stays open for the next one; one player: done.
     options.closeAfterSelect = !select.multiple;
     // Our chips bring their own remove button with a proper label.
@@ -90,9 +96,11 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
             return `<div>${lead(item, escape)}<span class="picker__name">${escape(item.text)}</span>${kind}`
                 + `<button type="button" class="remove" tabindex="-1" aria-label="${label}">${ICON_X}</button></div>`;
         },
-        // The end of a long list needs no notice.
-        no_more_results() {
-            return '';
+        // The end of a long list needs no notice; after a team's members, the
+        // field says how to reach everyone else.
+        no_more_results(data, escape) {
+            return members && this.inputValue().trim() === '' && this.pickerAnswered === ''
+                ? `<div class="loading">${escape(members)}</div>` : '';
         },
         loading(data, escape) {
             return `<div class="loading">${escape(text.pickerSearching)}</div>`;
@@ -102,7 +110,7 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
             // hands over the last search: then there is nothing to say.
             const query = this.inputValue();
             if (query.trim() === '' || query !== data.input) {
-                return '';
+                return members && query === data.input && this.pickerAnswered === '' ? `<div class="loading">${escape(members)}</div>` : '';
             }
             // Tom Select waits a moment after each key before it asks the
             // server; until the answer is in, it is not "no match" but "searching".
@@ -114,6 +122,29 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
         },
     };
 });
+
+// The members shown are those of the team chosen in the same box of the form.
+// Writing the address builds the picker anew; the chosen players stay.
+const following = new WeakSet();
+function followTeam(select) {
+    const team = select.closest('fieldset')?.querySelector('select[name$="[team]"]');
+    const attribute = [...select.attributes].find((a) => a.name.endsWith('--autocomplete-url-value'))?.name;
+    if (!team || !attribute) {
+        return;
+    }
+    const update = () => {
+        const url = new URL(select.getAttribute(attribute), window.location.origin);
+        if (url.searchParams.get('team') !== team.value) {
+            url.searchParams.set('team', team.value);
+            select.setAttribute(attribute, url.pathname + url.search);
+        }
+    };
+    update();
+    if (!following.has(select)) {
+        following.add(select);
+        team.addEventListener('change', update);
+    }
+}
 
 document.addEventListener('autocomplete:connect', (event) => {
     const select = event.target;
@@ -171,6 +202,8 @@ document.addEventListener('autocomplete:connect', (event) => {
 
     // Screen readers hear what changed: "vhackett added." The list of chips
     // itself is not announced by Tom Select.
+    // A picker built anew (another team was chosen) brings its own line.
+    tomSelect.wrapper.parentElement.querySelector('.picker__live')?.remove();
     const live = document.createElement('p');
     live.className = 'picker__live';
     live.setAttribute('role', 'status');
@@ -179,11 +212,25 @@ document.addEventListener('autocomplete:connect', (event) => {
         const option = tomSelect.options[value];
         live.textContent = fill(template, { name: option ? option.text : value });
     };
+    // The empty field shows the members again, not what is left of the last search.
+    const showMembers = () => {
+        tomSelect.lastValue = '';
+        tomSelect.clearPagination();
+        tomSelect.load('');
+    };
+    if (text.pickerMembers) {
+        tomSelect.on('type', (query) => {
+            if (query === '') {
+                showMembers();
+            }
+        });
+        followTeam(select);
+    }
     tomSelect.on('item_add', (value) => {
         say(text.pickerAdded, value);
         // Tom Select empties the field only after it has redrawn the list for
         // the old text; redraw once more so no stale "no match" line stays.
-        window.setTimeout(() => tomSelect.refreshOptions(false));
+        window.setTimeout(() => (text.pickerMembers ? showMembers() : tomSelect.refreshOptions(false)));
     });
     tomSelect.on('item_remove', (value) => say(text.pickerRemoved, value));
 });

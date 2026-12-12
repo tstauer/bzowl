@@ -621,5 +621,9 @@
     "match.section.when": "When",
     "match.section.team": "Team",
     "match.type.official_text": "Counts toward the team and player ratings.",
-    "match.type.fun_text": "Just for fun — ratings stay untouched."
+    "match.type.fun_text": "Just for fun — ratings stay untouched.",
+    "picker.group.members": "Members of {team}",
+    "picker.group.other_players": "Other players",
+    "picker.player.other_players_hint": "Type a callsign to find other players.",
+    "match.help.participants": "Only needed for player ratings and disputes."
 }
