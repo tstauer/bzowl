@@ -33,7 +33,7 @@ README records how they came about.
 Implemented in `assets/styles/themes/_daylight.scss`, with optional layout hooks (logo,
 header actions, nav icons, primary entries; described in
 `docs/patterns/add-scss-theme.md`). Not in the app yet: the result as a sentence, the form
-improvements, the footer groups. ("Online now", the pagination of the player list and
+improvements, the footer groups (as of the first version; the sections below say what has followed). ("Online now", the pagination of the player list and
 the rank images are in by now.)
 
 The rank images replace the earlier letter badges (A–D, N). They are the league's own
@@ -2477,5 +2477,6 @@ Only the Daylight theme, unless it says otherwise.
 | Players | "Community" and the sentence with the number of players above the list, "All players" as a heading on the page, "Callsign" instead of "Name". The team list has "League table". |
 | Team invitations | Breadcrumb, heading on the page, and the table as the one surface; in sentence case. |
 | Header | The envelope, the brand and the menu keep readable colours under the mouse in every theme (the user saw the envelope vanish in Daylight). |
+| Footer | The time zone stands at its start, the theme at its end, named in words ("Simple orange") and 44 px high. |
 | Open | The footer's groups (Rules, FAQ, Bans, Links, Contact) wait for those pages. Which order the player list should have. |
 | Checks | `daylight_pages.spec.ts`, `theme_contrast.spec.ts`, `UserListPageTest`, `TeamInvitationListPageTest`. |

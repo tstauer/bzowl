@@ -1255,6 +1255,19 @@
     .site-footer {
         background: #ffffff;
         border-top: 1px solid #dde1ee;
+
+        // The time zone at the start, the theme at the end.
+        @include bp.md {
+            > .container {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .site-footer__timezone {
+                margin: 0;
+            }
+        }
     }
 }
 

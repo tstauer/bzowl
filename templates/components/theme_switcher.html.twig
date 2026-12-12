@@ -1,4 +1,3 @@
-{#<div class="theme-switcher flex items-center gap-3 py-4">#}
 <div class="theme-switcher">
     <label for="theme-switcher">{{ 'common.label.theme'|trans }}</label>
     <select id="theme-switcher" data-controller="theme" data-action="change->theme#switch">
@@ -7,7 +6,7 @@
             <option value="{{ theme|escape('html_attr') }}"
                     {% if userTheme is same as theme %}selected="selected"{% endif %}
             >
-                {{ theme }}
+                {{ theme|replace({'-': ' '})|capitalize }}
             </option>
         {% endfor %}
     </select>

@@ -202,3 +202,16 @@ test('the sentence in the head of the player list keeps its distance', async ({ 
   const online = (await page.locator('.online-players').boundingBox())!;
   expect(online.y - (lede.y + lede.height)).toBeGreaterThanOrEqual(16);
 });
+
+test('the footer holds the theme at its end, named in words, easy to hit', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/matches');
+  const select = page.locator('#theme-switcher');
+  await expect(select.locator('option:checked')).toHaveText('Daylight');
+  await expect(select.locator('option[value="simple-orange"]')).toHaveText('Simple orange');
+  const box = (await select.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  const zone = (await page.locator('.site-footer__timezone').boundingBox())!;
+  expect(Math.abs(zone.y + zone.height / 2 - (box.y + box.height / 2)), 'on one line').toBeLessThan(8);
+  expect(Math.round(box.x + box.width)).toBe(1280 - 32);
+});
