@@ -195,6 +195,8 @@ fieldset.form-group {
     grid-template-columns: auto 1fr;
     gap: 0.15rem var(--space-3);
     padding: var(--space-4);
+    // Its own ink: the page's can be white, for a dark page band.
+    color: var(--color-on-surface, var(--text-color));
     background-color: var(--card-bg, var(--color-surface, white));
     border: 2px solid var(--card-border-color, var(--color-border, #e5e7eb));
     border-radius: var(--radius-md);
@@ -202,7 +204,8 @@ fieldset.form-group {
 
     &:has(input:checked) {
         border-color: var(--color-primary, #2d3ec9);
-        background-color: var(--avatar-bg, #e6eaff);
+        // A hint of the theme's own colour; the grey text would fade on it.
+        background-color: var(--choice-checked-bg, color-mix(in srgb, var(--color-primary, #2d3ec9) 6%, var(--card-bg, var(--color-surface, white))));
     }
 
     input {
@@ -221,6 +224,10 @@ fieldset.form-group {
 .choice-card__text {
     font-size: var(--text-sm);
     color: var(--help-text-color, #6b7280);
+}
+
+.choice-card:has(input:checked) .choice-card__text {
+    color: var(--choice-checked-text, inherit);
 }
 
 // The column's gap spaces its items: the summary and the buttons bring no margin of their own.

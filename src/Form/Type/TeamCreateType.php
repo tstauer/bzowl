@@ -9,10 +9,8 @@ use App\Entity\UserEntity;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
-use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
@@ -32,6 +30,7 @@ final class TeamCreateType extends AbstractType
         $builder
             ->add('name', TeamNameType::class)
             ->add('owner', EntityType::class, [
+                'label' => 'team.label.captain',
                 'class' => UserEntity::class,
                 'choice_label' => 'username',
                 'placeholder' => 'Select a captain',
@@ -41,9 +40,10 @@ final class TeamCreateType extends AbstractType
                         ->orderBy('u.username', 'ASC');
                 },
             ])
-            ->add('logoUrl', UrlType::class, ['default_protocol' => 'https', 'required' => false])
+            // No logo link: pictures stay on this site (design/daylight/README.md "Team edit").
             ->add('avatar', FileType::class, [
-                'label' => 'Avatar Image',
+                'label' => 'Team picture',
+                'help' => 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.',
                 'mapped' => false,
                 'required' => false,
                 'constraints' => [
@@ -58,8 +58,9 @@ final class TeamCreateType extends AbstractType
                     ),
                 ],
             ])
-            ->add('isPubliclyJoinable', CheckboxType::class)
+            ->add('isPubliclyJoinable', TeamJoiningType::class)
             ->add('rawDescription', TextareaType::class, [
+                'label' => 'About the team',
                 'attr' => ['maxlength' => 5000],
                 'required' => false,
                 'empty_data' => '',

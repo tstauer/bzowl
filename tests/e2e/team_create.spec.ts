@@ -23,7 +23,7 @@ test('A teamless player can create a team and it appears in the team list', asyn
   await loginAs(page, 'teamleader1');
   await page.goto('/teams/create');
 
-  await expect(page.locator('.card__title')).toContainText('Create team');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create a team');
 
   await page.fill('#team_create_name', teamName);
   await page.fill('#team_create_rawDescription', description);

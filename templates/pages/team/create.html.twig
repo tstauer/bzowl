@@ -1,22 +1,42 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'team.action.create'|trans }}{% endblock %}
+{% block title %}{{ 'team.title.create'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'team.action.create'|trans }}</h1>
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [{label: 'team.title.list'|trans, url: path('app_team_list')}],
+        current: 'team.title.new'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ 'team.title.create'|trans }}</h1>
+    </header>
+
+    {#- The sections a team is edited in later (pages/team/edit.html.twig). -#}
+    {{ form_start(form, {attr: {class: 'team-form'}}) }}
+        {#- The summary on top: drawn field by field, the form does not print it itself. -#}
+        {{ form_errors(form) }}
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.team'|trans }}</legend>
+            {{ form_row(form.name) }}
+            {{ form_row(form.owner) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.joining'|trans }}</legend>
+            {{ form_row(form.isPubliclyJoinable) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.picture'|trans }}</legend>
+            {{ form_row(form.avatar) }}
+        </fieldset>
+        <fieldset class="form-section">
+            <legend class="form-section__legend">{{ 'team.section.description'|trans }}</legend>
+            {{ form_row(form.rawDescription) }}
+        </fieldset>
+        {{ form_rest(form) }}
+        <div class="form-actions">
+            {{ include('components/submit_button.html.twig', {label: 'team.action.create'|trans, busy: 'common.busy.creating'|trans, fields: true}, with_context = false) }}
+            <a href="{{ path('app_team_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
         </div>
-        <div class="card__body">
-            {{ form_start(form) }}
-                {{ form_widget(form) }}
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'team.action.create'|trans, busy: 'common.busy.creating'|trans, fields: true}, with_context = false) }}
-                    <a href="{{ path('app_team_list') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
-    </div>
+    {{ form_end(form) }}
 {% endblock %}
-
-

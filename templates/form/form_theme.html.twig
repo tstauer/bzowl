@@ -113,6 +113,22 @@
     </div>
 {%- endblock radio_row -%}
 
+{#- A choice as cards, each radio with its title and what it means
+    (design/daylight pages team-edit and match-create): an expanded choice with
+    block_prefix: 'choice_cards', whose labels are translation keys; the key
+    with "_text" says what the choice means. -#}
+{%- block choice_cards_widget -%}
+    <div class="choice-cards"{% if attr['aria-describedby'] is defined %} aria-describedby="{{ attr['aria-describedby'] }}"{% endif %}>
+        {%- for child in form %}
+            <label class="choice-card" for="{{ child.vars.id }}">
+                {{- form_widget(child) -}}
+                <span class="choice-card__title">{{ child.vars.label|trans }}</span>
+                <span class="choice-card__text">{{ (child.vars.label ~ '_text')|trans }}</span>
+            </label>
+        {%- endfor %}
+    </div>
+{%- endblock choice_cards_widget -%}
+
 {%- block form_help -%}
     {%- if help is not empty -%}
         {%- set help_attr = help_attr|merge({class: (help_attr.class|default('') ~ ' form-help')|trim}) -%}
