@@ -2452,6 +2452,7 @@ Only the Daylight theme, unless it says otherwise.
 | Question | Should the numbers of the team list, the match list and a match's result stand right after a name column of 22 rem at most, with the spare room at the end of the row or shared by the columns? |
 | Decision | No, by the user: the name column takes the spare room and the numbers stand at the right edge, as decided on 2026-10-09. |
 | Asked | Nine players in different roles and two specialists, all played by agents, who did not know each other's answers. The players gave 2.7 as it is, 4.3 with the room at the end, 3.1 shared. Design and accessibility found the room at the end the least finished; the maintainer preferred it for the matches. |
+| Same day | The headers of number columns (Rating, Activity, Members) are words, so they take the text face, here and in the app. The strip right of "Join" on the team list stays: closing it would move the numbers further from the names. |
 | Known price | At 1280 px a name in the match list stands 607 to 742 px from its score, and a 2x screen magnifier does not show both at once. |
 
 ## Team and player page in the app: headings above one surface (2026-12-12)

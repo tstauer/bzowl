@@ -431,8 +431,8 @@
     .rating-change,
     .match-table__place,
     .score-tile,
-    .table--ranking .col-rank,
-    .table--ranking .col-num,
+    .table--ranking tbody .col-rank,
+    .table--ranking tbody .col-num,
     .season-stats__value {
         font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
     }

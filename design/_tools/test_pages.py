@@ -3094,6 +3094,10 @@ class StandingWinnerTest(unittest.TestCase):
         sides = [{'team': n, 'score': s, 'color': 'red', 'color_label': 'Red'} for n, s in zip(names, scores)]
         return [('is-winner' in r.classes) for r in parse(build.standing(sides)).find_all('li', 'standing__row')]
 
+    def test_headers_of_number_columns_keep_the_text_face(self):
+        css = (build.ROOT / 'daylight' / 'css' / 'system.css').read_text()
+        self.assertRegex(css, r'thead \.col-num \{ font-family: inherit; letter-spacing: normal; \}')
+
     def test_the_result_header_shares_the_columns_of_its_rows(self):
         # Every row is a grid of its own: a column as wide as its content differs per row.
         css = (build.TOOLS / 'base.css').read_text()

@@ -117,3 +117,10 @@ test('tangerine stays for "you" and "new": the captain\'s tag is sky, the facts\
   // The order in bold, the explanation beside it not.
   await expect(page.locator('.team-matches__caption span')).toHaveCSS('font-weight', '400');
 });
+
+test('the headers of the team list share one typeface, the numbers keep theirs', async ({ page }) => {
+  await page.goto('/teams');
+  const fonts = (cells: string) => page.locator(`.table--ranking ${cells}`).evaluateAll((all) => [...new Set(all.map((cell) => getComputedStyle(cell).fontFamily))]);
+  expect(await fonts('thead th')).toHaveLength(1);
+  expect((await fonts('tbody .col-num'))[0]).toContain('Mono');
+});
