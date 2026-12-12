@@ -36,7 +36,7 @@
                                 {#- Narrow boxes drop the other columns; what they say moves here. -#}
                                 <span class="team-matches__when">{{ time_tag(row.timestamp, 'datetime') }}</span>
                                 <span class="team-matches__meta">{{ team_match.change(row) }} · {{ 'team.label.entered_line'|trans({date: time_tag(row.enteredAt, 'short'), name: row.enteredBy.name|e})|raw }}</span>
-                                {%- if row.daysEnteredLate %}<span class="team-matches__late">{{ 'match.label.entered_late'|trans({days: row.daysEnteredLate}) }}</span>{% endif -%}
+                                {%- if row.daysEnteredLate %}{{ include('components/late_tag.html.twig', {days: row.daysEnteredLate}, with_context = false) }}{% endif -%}
                             </th>
                             <td class="team-matches__change">{{ team_match.change(row) }}</td>
                             <td class="team-matches__entered">

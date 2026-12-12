@@ -243,6 +243,12 @@
                         <tbody>
                             {#- The captain first (TeamService::getViewData). -#}
                             {% for member in team.members %}
+                                {% set nation %}
+                                    {%- set flagUrl = country_flag_url(member.country) -%}
+                                    <span class="nation">
+                                        {%- if flagUrl %}<img src="{{ flagUrl }}" alt="" class="country-flag country-flag--small" width="20" height="15">{% endif -%}
+                                        {{ member.country|country_name }}</span>
+                                {%- endset %}
                                 <tr data-member-id="{{ member.id }}">
                                     <th scope="row" class="roster__player">
                                         <span class="player-cell">
@@ -252,17 +258,13 @@
                                                 <a class="player-cell__name" href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username|callsign }}</a>
                                                 {% if member.isOwner %}<span class="badge badge--primary badge--captain">{{ 'team.label.captain'|trans }}</span>{% endif %}
                                                 {#- On phones instead of the two columns. -#}
-                                                <span class="row-meta">{% if member.country %}{{ member.country|country_name }} · {% endif %}{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</span>
+                                                <span class="row-meta">{% if member.country %}{{ nation }} · {% endif %}{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</span>
                                             </span>
                                         </span>
                                     </th>
                                     <td class="col-wide">
                                         {% if member.country %}
-                                            <span class="inline-flex items-center gap-2">
-                                                {% set flagUrl = country_flag_url(member.country) %}
-                                                {% if flagUrl %}<img src="{{ flagUrl }}" alt="" class="country-flag country-flag--small" width="20" height="15">{% endif %}
-                                                {{ member.country|country_name }}
-                                            </span>
+                                            {{ nation }}
                                         {% else %}
                                             —
                                         {% endif %}

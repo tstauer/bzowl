@@ -203,6 +203,7 @@
     --alert-success-border: #bfe6cd;
     --alert-warning-bg: #fff1d6;
     --alert-warning-border: #f5d69a;
+    --late-row-bg: #fff1d6;
     --color-success: #137a3a;
     --table-stripe-bg: #ffffff;
     --table-caption-bg: #ffffff;
@@ -375,8 +376,8 @@
     }
 
     // A role, not "you" or "new", so sky instead of tangerine.
-    .badge--captain,
-    .badge--captain:hover {
+    .badge.badge--captain,
+    .badge.badge--captain:hover {
         color: #1f2c99;
         background-color: #e6eaff;
     }
@@ -389,9 +390,14 @@
         color: var(--color-on-surface);
     }
 
-    // A late entry: the row and its note in amber, as in "Latest results".
-    .team-matches__table tr.is-late > * {
-        background-color: #fff1d6;
+    // The note of a late entry: amber edge and clock, as in "Latest results".
+    .late-tag {
+        border-color: #8a5a00;
+        font-size: 0.8rem;
+    }
+
+    .late-tag__icon {
+        color: #8a5a00;
     }
 
     // Without a title inside, a card needs less air.

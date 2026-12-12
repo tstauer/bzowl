@@ -297,16 +297,9 @@ th.team-matches__change {
 }
 
 // A match entered more than a week after it was played: tinted, and it says
-// by how much.
+// by how much (.late-tag, pages/match.scss).
 .team-matches__table tr.is-late > * {
-    background-color: var(--color-surface-variant, rgba(0, 0, 0, 0.04));
-}
-
-.team-matches__late,
-.ledger__late {
-    display: block;
-    font-size: var(--text-sm);
-    font-weight: var(--font-bold);
+    background-color: var(--late-row-bg, var(--color-surface-variant, rgba(0, 0, 0, 0.04)));
 }
 
 // Narrow boxes: only No. and Match stay; the played date, the rating change,

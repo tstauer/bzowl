@@ -15,6 +15,13 @@
     outline-offset: -1px;
 }
 
+// A country in running text: flag and name on the text's line.
+.nation .country-flag {
+    display: inline-block;
+    margin-inline-end: 0.4rem;
+    vertical-align: -0.1em;
+}
+
 .country-flag--small {
     width: 20px;
     height: 15px;

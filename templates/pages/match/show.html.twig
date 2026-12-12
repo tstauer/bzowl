@@ -34,7 +34,7 @@
             {#- headline is safe HTML: the service escapes every name. -#}
             <h1 class="match-head__headline">{{ headline ? headline|raw : matchNumber }}</h1>
             {% if match.daysEnteredLate %}
-                <span class="late-tag">{{ ux_icon('lucide:clock', {class: 'late-tag__icon', 'aria-hidden': 'true'}) }}{{ 'match.label.entered_late'|trans({days: match.daysEnteredLate}) }}</span>
+                {{ include('components/late_tag.html.twig', {days: match.daysEnteredLate}, with_context = false) }}
             {% endif %}
         </div>
         {% if hasActions %}

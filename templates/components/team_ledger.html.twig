@@ -32,7 +32,7 @@
                     {{- team_match.outcome(row) -}}
                     {#- Narrow boxes drop the Played column; the date moves here. -#}
                     <a class="ledger__when" href="{{ path('app_match_show', {id: row.matchId}) }}">{{ time_tag(row.timestamp, 'datetime') }}</a>
-                    {%- if showLate and row.daysEnteredLate %}<span class="ledger__late">{{ 'match.label.entered_late'|trans({days: row.daysEnteredLate}) }}</span>{% endif -%}
+                    {%- if showLate and row.daysEnteredLate %}{{ include('components/late_tag.html.twig', {days: row.daysEnteredLate}, with_context = false) }}{% endif -%}
                 </th>
                 <td class="ledger__change">{{ team_match.change(row) }}</td>
                 <td class="ledger__after">{{ row.rated ? row.ratingAfter : '' }}</td>

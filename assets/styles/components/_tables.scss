@@ -394,6 +394,12 @@
         color: var(--color-on-surface-variant, #475569);
     }
 
+    // A row's button, likewise under the name.
+    .row-action {
+        display: block;
+        margin-block-start: var(--space-2);
+    }
+
     .col-wide {
         display: none;
     }
@@ -403,7 +409,8 @@
             display: table-cell;
         }
 
-        .row-meta {
+        .row-meta,
+        .row-action {
             display: none;
         }
     }

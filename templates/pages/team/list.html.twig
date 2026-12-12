@@ -54,7 +54,7 @@
                             <th scope="col" class="col-wide">{{ 'team.label.last_match'|trans }}</th>
                             <th scope="col" class="col-num col-wide">{{ 'team.label.members'|trans }}</th>
                             {% if showActions %}
-                                <th scope="col"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
+                                <th scope="col" class="col-wide"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
                             {% endif %}
                         </tr>
                     </thead>
@@ -71,17 +71,20 @@
                                     played: entry.lastMatchAt ? 'yes' : 'no',
                                     date: entry.lastMatchAt ? time_tag(entry.lastMatchAt, 'short') : '',
                                 })|raw }}</span>
+                                {#- On phones under the name, so the name keeps its words whole. -#}
+                                {% set join %}
+                                    {%- if showActions and team.isPubliclyJoinable -%}
+                                        <a href="{{ path('app_team_join', {'id': team.id}) }}" class="btn btn--sm btn--success">{{ 'common.action.join'|trans }}</a>
+                                    {%- endif -%}
+                                {% endset %}
+                                {% if join is not empty %}<span class="row-action">{{ join }}</span>{% endif %}
                             </th>
                             <td class="col-num">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
                             <td class="col-num col-wide">{{ team.activity|format_number({decimal_always_shown:true, max_fraction_digit:2, min_fraction_digit: 2}) }}</td>
                             <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                             <td class="col-num col-wide">{{ team.memberCount }}</td>
                             {% if showActions %}
-                                <td>
-                                    {% if team.isPubliclyJoinable %}
-                                        <a href="{{ path('app_team_join', {'id': team.id}) }}" class="btn btn--sm btn--success">{{ 'common.action.join'|trans }}</a>
-                                    {% endif %}
-                                </td>
+                                <td class="col-wide">{{ join }}</td>
                             {% endif %}
                         </tr>
                     {% endfor %}

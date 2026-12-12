@@ -100,9 +100,10 @@ test('the dark theme draws the flag edge lighter than its dividers', async ({ pa
 // A flag that does not load keeps its box, so nothing beside it moves; the
 // browser shows its own sign there and no script hides it (docs/design/
 // daylight.md "Flags"): 28 x 21 beside a callsign, 20 x 15 beside the
-// country name in the roster.
+// country name in the roster, which shows it in a column or, on phones,
+// under the callsign.
 const flagBoxes = (page: Page) =>
-    page.locator('img.country-flag').evaluateAll((flags) => flags.map((flag) => {
+    page.locator('img.country-flag:visible').evaluateAll((flags) => flags.map((flag) => {
         const r = flag.getBoundingClientRect();
         const next = (flag.nextSibling as Node | null);
         const range = document.createRange();
@@ -114,7 +115,7 @@ const flagBoxes = (page: Page) =>
 
 // Whether each flag's picture arrived, and whether it is still shown at all.
 const flagStates = (page: Page) =>
-    page.locator('img.country-flag').evaluateAll((flags) => flags.map((flag) => {
+    page.locator('img.country-flag:visible').evaluateAll((flags) => flags.map((flag) => {
         const img = flag as HTMLImageElement;
         const style = window.getComputedStyle(img);
 
@@ -130,7 +131,8 @@ test('a flag that does not load keeps its size and place', async ({ page }) => {
         .locator('a[href^="/teams/"]').first().getAttribute('href');
     expect(team).not.toBeNull();
 
-    for (const [path, size] of [['/users', '20x15'], [player, '28x21'], [team!, '20x15']] as const) {
+    for (const [path, size, width] of [['/users', '20x15', 1280], [player, '28x21', 1280], [team!, '20x15', 1280], [team!, '20x15', 375]] as const) {
+        await page.setViewportSize({ width, height: 900 });
         await page.unrouteAll({ behavior: 'ignoreErrors' });
         const first = (await page.goto(path))!;
         await page.evaluate(() => document.fonts.ready);

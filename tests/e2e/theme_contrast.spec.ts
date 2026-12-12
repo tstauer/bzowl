@@ -28,7 +28,7 @@ const surfaces: Array<{ label: string; path: string; persona?: string; follow?: 
     // match list — the /matches/ prefix keeps team-show links out of the selector.
     { label: 'match-show', path: '/matches', follow: 'a[href*="/matches/"][href$="/show"]' },
     // Headings and sentences on the page band, facts, figures and tables on surfaces.
-    { label: 'team-show', path: '/teams', follow: '.table--ranking .col-name a' },
+    { label: 'team-show', path: '/teams', follow: '.table--ranking .col-name a:text-is("Captain Team")' },
     { label: 'player-show', path: '/users', persona: 'captain1', follow: 'main th a[href^="/users/"]' },
     // The match list: date rows with labels, winner tiles, and the rating after
     // each match (rank image, number, change).

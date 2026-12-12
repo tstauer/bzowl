@@ -111,6 +111,7 @@ test('the roster keeps country and last visit on phones, under the callsign', as
 test('tangerine stays for "you" and "new": the captain\'s tag is sky, the facts\' labels step back', async ({ page }) => {
   await openFirst(page, '/teams', '.table--ranking .col-name a');
   await expect(page.locator('.badge--captain').first()).toHaveCSS('background-color', 'rgb(230, 234, 255)');
+  await expect(page.locator('.badge--captain').first()).toHaveCSS('color', 'rgb(31, 44, 153)');
   const size = (selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(await size('.dl-grid dt')).toBeLessThan(await size('.dl-grid dd'));
   await expect(page.locator('.dl-grid .rating__num')).toHaveCSS('font-weight', '700');
@@ -123,4 +124,40 @@ test('the headers of the team list share one typeface, the numbers keep theirs',
   const fonts = (cells: string) => page.locator(`.table--ranking ${cells}`).evaluateAll((all) => [...new Set(all.map((cell) => getComputedStyle(cell).fontFamily))]);
   expect(await fonts('thead th')).toHaveLength(1);
   expect((await fonts('tbody .col-num'))[0]).toContain('Mono');
+});
+
+test('on phones a team name keeps its words whole, with "Join" under it', async ({ page }) => {
+  await loginAs(page, 'player1');
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/teams');
+    const broken = await page.locator('.table--ranking .col-name > a:first-child').evaluateAll((links) => links.flatMap((link) => {
+      const text = link.firstChild as Text;
+      return [...text.data.matchAll(/[^\s-]+/g)].filter((word) => {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        return range.getClientRects().length > 1;
+      }).map((word) => word[0]);
+    }));
+    expect(broken, `at ${width}`).toEqual([]);
+    const row = page.locator('.table--ranking tbody tr', { has: page.locator('.btn') }).first();
+    await expect(row.getByRole('link', { name: /^Join/ })).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test('a late entry wears the amber note with a clock', async ({ page }) => {
+  await openFirst(page, '/teams', '.table--ranking .col-name a:text-is("Captain Team")');
+  const note = page.locator('.team-matches__match .late-tag').first();
+  await expect(note).toHaveText(/^Entered \d+ days after the match$/);
+  await expect(note.locator('svg[aria-hidden="true"]')).toBeVisible();
+});
+
+test('the roster shows the flag on phones too', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await openFirst(page, '/teams', '.table--ranking .col-name a:text-is("Captain Team")');
+  const line = page.locator('.roster .row-meta').first();
+  await expect(line.locator('.country-flag')).toBeVisible();
+  expect((await line.boundingBox())!.height, 'flag, country and visit share a line').toBeLessThan(32);
 });
