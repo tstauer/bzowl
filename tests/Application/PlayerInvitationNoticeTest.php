@@ -236,7 +236,7 @@ final class PlayerInvitationNoticeTest extends WebTestCase
     public function testALoggedOutVisitorIsSentToLogIn(): void
     {
         $src = $this->frameSrc($this->invitePlayer2Page());
-        $this->client->request('GET', '/logout');
+        $this->client->getCookieJar()->clear();
 
         $this->client->request('GET', $src);
 

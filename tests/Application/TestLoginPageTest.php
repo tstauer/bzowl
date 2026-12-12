@@ -32,7 +32,7 @@ final class TestLoginPageTest extends WebTestCase
         // The account menu names the signed-in player and offers logout, while
         // anonymous visitors see the BZBB login link instead.
         self::assertSelectorTextSame('#account-menu .account-menu__signed', 'Signed in as admin1');
-        self::assertSelectorExists('#account-menu a[href="/logout"]');
+        self::assertSelectorExists('#account-menu a[href^="/logout?_csrf_token="]');
     }
 
     public function testLoginFailsVisiblyForUnknownFixtureUsers(): void

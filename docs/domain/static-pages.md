@@ -42,7 +42,7 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
 - `newsSystem` -- forwards to `App\Controller\NewsController::index`, which renders the news list (see [news.md](news.md))
 - `pmSystem` -- renders PM index template
 - `onlineUserSystem` -- renders online users template
-- `logoutSystem` -- redirects to logout route
+- `logoutSystem` -- redirects to the logout address with its token; from another site it logs nobody out
 - Others -- renders a "not yet migrated" fallback
 
 ## Business rules

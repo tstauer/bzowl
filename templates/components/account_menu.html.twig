@@ -28,7 +28,7 @@
             {% endif %}
             {# A fixed entry, also with none open. #}
             <li><a href="{{ path('app_team_invitation_list') }}">{{ 'account.label.team_invitations'|trans }}</a></li>
-            <li><a href="{{ path('app_logout') }}">{{ 'auth.action.logout'|trans }}</a></li>
+            <li><a href="{{ logout_path() }}">{{ 'auth.action.logout'|trans }}</a></li>
         </ul>
     </div>
 </div>

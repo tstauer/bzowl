@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Entity\PathEntity;
 use App\Entity\TeamEntity;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
@@ -52,6 +53,40 @@ final class AccountMenuTest extends WebTestCase
         self::assertSame('/teams/invitations', $entry->attr('href'));
     }
 
+    public function testOnlyTheMenuLogsOut(): void
+    {
+        $this->logInAs($this->persistUser()->username);
+        $link = (string) $this->client->request('GET', '/news')->filter('#account-menu li a')->last()->attr('href');
+
+        // Another site's link or picture, and the address without its token.
+        foreach ([[$link, 'cross-site'], ['/logout', 'same-origin']] as [$url, $from]) {
+            $this->client->request('GET', $url, server: ['HTTP_SEC_FETCH_SITE' => $from]);
+            self::assertResponseStatusCodeSame(403, $from);
+            $this->client->request('GET', '/news');
+            self::assertSelectorExists('#account-menu');
+        }
+
+        $this->client->request('GET', $link, server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseRedirects();
+        $this->client->request('GET', '/news');
+        self::assertSelectorNotExists('#account-menu');
+    }
+
+    public function testTheOldAddressLogsOutFromThisSiteOnly(): void
+    {
+        $old = new PathEntity();
+        $old->setTitle('Logout')
+            ->setRequestPath('/old-logout-' . bin2hex(random_bytes(4)) . '/')
+            ->setAddon('logoutSystem');
+        $this->entityManager->persist($old);
+        $this->entityManager->flush();
+        $this->logInAs($this->persistUser()->username);
+
+        $this->client->request('GET', $old->getRequestPath());
+
+        self::assertStringContainsString('/logout?_csrf_token=', (string) $this->client->getResponse()->headers->get('Location'));
+    }
+
     public function testAPlayerWithoutTeamOrInvitationsSeesTheFixedEntries(): void
     {
         // Team invitations is a fixed entry, also with none open.
@@ -68,7 +103,7 @@ final class AccountMenuTest extends WebTestCase
             sprintf('/users/%d/show', $player->id),
             $crawler->filter('#account-menu li a')->first()->attr('href'),
         );
-        self::assertSame('/logout', $crawler->filter('#account-menu li a')->last()->attr('href'));
+        self::assertStringStartsWith('/logout?_csrf_token=', (string) $crawler->filter('#account-menu li a')->last()->attr('href'));
         self::assertSelectorTextSame('#account-menu .account-menu__signed', 'Signed in as ' . $player->username);
     }
 

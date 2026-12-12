@@ -10,9 +10,11 @@ use App\Repository\PathRepository;
 use App\Service\HomePageService;
 use App\Service\StaticPagesService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Logout\LogoutUrlGenerator;
 
 class DynamicPageController extends AbstractController
 {
@@ -20,6 +22,8 @@ class DynamicPageController extends AbstractController
         private readonly PathRepository $cmsPathRepository,
         private readonly StaticPagesService $staticPagesService,
         private readonly HomePageService $homePageService,
+        #[Autowire(service: 'security.logout_url_generator')]
+        private readonly LogoutUrlGenerator $logoutUrlGenerator,
     ) {}
 
     #[Route('/', name: 'app_home')]
@@ -78,7 +82,7 @@ class DynamicPageController extends AbstractController
             'pmSystem' => $this->render('pm/index.html.twig', ['title' => $title]),
             // "Online now" heads the player list now (presence heartbeat).
             'onlineUserSystem' => $this->redirectToRoute('app_user_list'),
-            'logoutSystem' => $this->redirectToRoute('app_logout'),
+            'logoutSystem' => $this->redirect($this->logoutUrlGenerator->getLogoutPath()),
             default => $this->render('pages/generic.html.twig', [
                 'title' => $title,
                 'addon' => $addon,

@@ -35,6 +35,8 @@ security:
                 - App\Security\TestLoginAuthenticator
             logout:
                 path: app_logout
+                # Another site's link must not log a player out.
+                enable_csrf: true
                 # where to redirect after logout
                 target: app_home
 
