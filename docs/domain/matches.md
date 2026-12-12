@@ -88,6 +88,8 @@ team side.
   migration `Version20261031081529`. See
   [patterns/add-form-type.md](../patterns/add-form-type.md#6-forms-that-create-something).
 - A team's `matchHistory` collection determines whether the team can be hard-deleted or must be deactivated (see teams domain).
+- The match form offers 15, 20, 30, and 45 minutes, and the match's own length when a server
+  reported another one, so a correction never changes the duration by itself.
 - Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
 - Participants are optional per result (best effort; a game server reports them through the match API, see below). When known, they record who played for which team side — used for dispute claims and for the player rating.
 - **Player rating:** every recorded participant of an official match is rated individually against the opposing side's *average* player rating, using the same ELO rule set as the teams (`EloCalculator::calculatePlayerRatingChange()`). Player updates are not zero-sum — each participant is updated independently. A player's current rating is derived from their participation history: `MatchParticipationRepository::findLatestRatingForUser()` returns the latest `newRating` across official matches (skipping unrated rows), falling back to the default rating.

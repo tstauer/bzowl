@@ -18,7 +18,7 @@ async function sendMatchWithoutItsKey(page: Page): Promise<void> {
     await page.goto('/matches/create');
     await page.selectOption('#match_edit_results_1_team', { index: 1 });
     await page.locator('input[name="match_edit[submissionKey]"]').evaluate((key) => key.remove());
-    await page.getByRole('button', { name: 'Create Match' }).click();
+    await page.getByRole('button', { name: 'Save result' }).click();
 }
 
 async function expectTheSummaryInViewWithTheFocus(page: Page): Promise<void> {
@@ -43,7 +43,7 @@ test('Sending the refused form again stores the match', async ({ page }) => {
     await sendMatchWithoutItsKey(page);
     await expect(page.locator('.alert--error')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Create Match' }).click();
+    await page.getByRole('button', { name: 'Save result' }).click();
 
     await expect(page).toHaveURL(/\/matches\/\d+\/show$/);
 

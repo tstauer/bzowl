@@ -41,7 +41,7 @@ final class MatchResultType extends AbstractType
                 'constraints' => [new PositiveOrZero()],
             ])
             ->add('teamColor', TextType::class, [
-                'label' => 'Team Color',
+                'label' => 'Team color',
                 'required' => false,
                 'attr' => ['maxlength' => 20],
             ])

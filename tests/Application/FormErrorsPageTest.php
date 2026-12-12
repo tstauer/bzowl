@@ -72,14 +72,14 @@ final class FormErrorsPageTest extends WebTestCase
 
     public function testAFieldPointsToItsErrorThenItsHintInTheOrderShown(): void
     {
-        $crawler = $this->sendMatch(fn(array $match) => ['timestamp' => 'nonsense'] + $match);
+        $crawler = $this->createTeamNamed('');
 
-        $field = $crawler->filter('#match_edit_timestamp');
+        $field = $crawler->filter('#team_create_name');
         self::assertSame('true', $field->attr('aria-invalid'));
-        self::assertSame('match_edit_timestamp_error1 match_edit_timestamp_help', $field->attr('aria-describedby'));
+        self::assertSame('team_create_name_error1 team_create_name_help', $field->attr('aria-describedby'));
         self::assertSame(
-            ['match_edit_timestamp', 'match_edit_timestamp_error1', 'match_edit_timestamp_help'],
-            $this->idsInOrder($field->closest('.form-group'), ['match_edit_timestamp', 'match_edit_timestamp_error1', 'match_edit_timestamp_help']),
+            ['team_create_name', 'team_create_name_error1', 'team_create_name_help'],
+            $this->idsInOrder($field->closest('.form-group'), ['team_create_name', 'team_create_name_error1', 'team_create_name_help']),
         );
     }
 
@@ -116,11 +116,11 @@ final class FormErrorsPageTest extends WebTestCase
 
     public function testAnErrorIsWrittenOnceAndEveryIdOnThePageIsUnique(): void
     {
-        $crawler = $this->sendMatch(fn(array $match) => array_replace_recursive($match, ['duration' => ['minutes' => '99']]));
+        $crawler = $this->sendMatch(fn(array $match) => ['duration' => '99'] + $match);
 
         $ids = $crawler->filter('[id]')->each(fn(Crawler $n) => $n->attr('id'));
         self::assertSame([], array_keys(array_filter(array_count_values($ids), fn(int $count) => $count > 1)));
-        self::assertCount(1, $crawler->filter('#match_edit_duration')->closest('fieldset')->filter('.form-error'));
+        self::assertCount(1, $crawler->filter('#match_edit_duration')->closest('.form-group')->filter('.form-error'));
     }
 
     public function testTheTeamCountErrorStandsInTheTeamsGroup(): void

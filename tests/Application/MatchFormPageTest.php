@@ -63,7 +63,7 @@ final class MatchFormPageTest extends WebTestCase
         $before = $matches->count([]);
         $this->logInAs('referee1');
 
-        $form = $this->client->request('GET', '/matches/create')->selectButton('Create Match')->form();
+        $form = $this->client->request('GET', '/matches/create')->selectButton('Save result')->form();
         $crawler = $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
@@ -212,7 +212,7 @@ final class MatchFormPageTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame($before, $matches->count([]));
-        $again = $crawler->selectButton('Create Match')->form();
+        $again = $crawler->selectButton('Save result')->form();
         self::assertMatchesRegularExpression('/\A[0-9a-f]{32}\z/', $this->keyOf($again));
 
         $this->client->submit($again);
@@ -300,7 +300,7 @@ final class MatchFormPageTest extends WebTestCase
             static fn(Crawler $control): string => (string) $control->attr('id'),
         ));
 
-        $fixed = $crawler->selectButton('Create Match')->form();
+        $fixed = $crawler->selectButton('Save result')->form();
         $fixed['match_edit[results][1][team]']->select((string) $second->id);
         $this->client->submit($fixed);
 
@@ -394,7 +394,7 @@ final class MatchFormPageTest extends WebTestCase
 
         $crawler = $this->client->submit($form);
         self::assertResponseStatusCodeSame(422);
-        $fixed = $crawler->selectButton('Create Match')->form();
+        $fixed = $crawler->selectButton('Save result')->form();
         $fixed['match_edit[results][1][team]']->select((string) $second->id);
         $this->client->submit($fixed);
         $match = $this->newestMatch();
@@ -487,7 +487,7 @@ final class MatchFormPageTest extends WebTestCase
 
     private function newMatchForm(TeamEntity $first, TeamEntity $second): Form
     {
-        $form = $this->client->request('GET', '/matches/create')->selectButton('Create Match')->form();
+        $form = $this->client->request('GET', '/matches/create')->selectButton('Save result')->form();
         $form['match_edit[results][0][team]']->select((string) $first->id);
         $form['match_edit[results][0][score]'] = '3';
         $form['match_edit[results][1][team]']->select((string) $second->id);
@@ -516,7 +516,7 @@ final class MatchFormPageTest extends WebTestCase
     /** @return list<string> the errors shown inside one team's row */
     private function errorsOfRow(Crawler $crawler, int $row): array
     {
-        return $crawler->filter('.match-result-item')->eq($row)->filter('.form-error')->each(
+        return $crawler->filter('.match-side')->eq($row)->filter('.form-error')->each(
             static fn(Crawler $error): string => trim($error->text()),
         );
     }

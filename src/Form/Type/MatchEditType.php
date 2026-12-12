@@ -7,13 +7,16 @@ namespace App\Form\Type;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
+use DateInterval;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
-use Symfony\Component\Form\Extension\Core\Type\DateIntervalType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -23,6 +26,7 @@ final class MatchEditType extends AbstractType
 {
     public const MIN_TEAMS = 2;
     private const MAX_TEAMS = 2;
+    private const DURATIONS = [15, 20, 30, 45];
 
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -40,6 +44,9 @@ final class MatchEditType extends AbstractType
             SubmissionKeyType::addTo($builder);
         }
 
+        $match = $builder->getData();
+        $played = $match instanceof MatchEntity ? $match->duration : null;
+
         $builder
             ->add('timestamp', DateTimeType::class, [
                 'widget' => 'single_text',
@@ -48,21 +55,15 @@ final class MatchEditType extends AbstractType
                 'model_timezone' => 'UTC',
                 'view_timezone' => 'UTC',
                 'label' => 'match.label.date_time_utc',
-                'help' => 'match.help.date_time_utc',
+                'label_html' => true,
                 'constraints' => [
                     new NotBlank(),
                 ],
             ])
-            ->add('duration', DateIntervalType::class, [
+            ->add('duration', ChoiceType::class, [
                 'label' => 'Duration',
-                'widget' => 'choice',
-                'minutes' => ['15 minutes' => 15, '30 minutes' => 30],
-                'with_years' => false,
-                'with_months' => false,
-                'with_days' => false,
-                'with_minutes' => true,
-                'with_seconds' => false,
-                'labels' => ['minutes' => false],
+                'choices' => $this->durations($played),
+                'choice_label' => static fn(int $minutes): TranslatableMessage => new TranslatableMessage('match.label.duration_minutes', ['count' => $minutes]),
                 'constraints' => [
                     new NotBlank(),
                 ],
@@ -72,6 +73,8 @@ final class MatchEditType extends AbstractType
                 'label' => 'match.label.type',
                 'choice_label' => static fn(MatchTypeEnum $choice): string => 'match.type.' . $choice->value,
                 'expanded' => true,
+                'block_prefix' => 'choice_cards',
+                'row_attr' => ['class' => 'form-section'],
                 'help' => 'match.help.type',
             ])
             ->add('results', CollectionType::class, [
@@ -80,13 +83,13 @@ final class MatchEditType extends AbstractType
                 'allow_add' => true,
                 'allow_delete' => true,
                 'by_reference' => false,
-                'label' => 'Teams & Scores',
+                'label' => 'Teams and scores',
+                'label_attr' => ['class' => 'visually-hidden'],
                 'prototype' => true,
                 // The count error belongs to the teams: the page shows it at the end
                 // of their group. Passed up, it reached a part the page never shows.
                 'error_bubbling' => false,
                 'attr' => [
-                    'class' => 'match-results-collection',
                     'data-collection-min-value' => self::MIN_TEAMS,
                     'data-collection-max-value' => self::MAX_TEAMS,
                 ],
@@ -99,6 +102,35 @@ final class MatchEditType extends AbstractType
                     new Callback(self::validateTeamsDiffer(...)),
                 ],
             ]);
+
+        // Unchanged minutes keep the interval as it is: a server reports seconds too.
+        $builder->get('duration')->addModelTransformer(new CallbackTransformer(
+            static fn(?DateInterval $duration): ?int => $duration === null ? null : self::minutes($duration),
+            static fn(?int $minutes): ?DateInterval => match (true) {
+                $minutes === null => null,
+                $played !== null && $minutes === self::minutes($played) => $played,
+                default => new DateInterval(sprintf('PT%dM', $minutes)),
+            },
+        ));
+    }
+
+    /**
+     * The usual lengths and the match's own: servers report any length, and a
+     * list without it would save its first entry in its place.
+     *
+     * @return list<int>
+     */
+    private function durations(?DateInterval $played): array
+    {
+        $minutes = array_unique([...self::DURATIONS, ...($played === null ? [] : [self::minutes($played)])]);
+        sort($minutes);
+
+        return $minutes;
+    }
+
+    private static function minutes(DateInterval $duration): int
+    {
+        return $duration->h * 60 + $duration->i;
     }
 
     /**

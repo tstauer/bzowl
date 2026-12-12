@@ -14,7 +14,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await loginAs(page, 'referee1');
   await page.goto('/matches/create');
 
-  await expect(page.locator('.card__title')).toContainText('Create a new Match');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Enter a match result');
 
   // Pick two distinct fixture teams and remember their names for the winner
   // assertion — the spec must not depend on a specific team order.
@@ -25,12 +25,12 @@ test('A referee can record a two-team match with scores; an admin corrects and d
 
   await page.fill('#match_edit_timestamp', '2027-01-01T12:00');
   // 30 minutes = fullScoreDuration, so the rating factor is 1.
-  await page.selectOption('#match_edit_duration_minutes', { label: '30 minutes' });
+  await page.selectOption('#match_edit_duration', { label: '30 minutes' });
   await teamSelectA.selectOption({ index: 0 });
   await page.fill('#match_edit_results_0_score', '7');
   await teamSelectB.selectOption({ index: 1 });
   await page.fill('#match_edit_results_1_score', '2');
-  await page.getByRole('button', { name: 'Create Match' }).click();
+  await page.getByRole('button', { name: 'Save result' }).click();
 
   // Creating redirects to the match page: the higher score wins, the
   // headline says so with both results.

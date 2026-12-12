@@ -20,7 +20,7 @@ async function sendMatchWithANegativeScore(page: Page): Promise<void> {
     await page.fill('#match_edit_results_0_score', '-1');
     // The browser would stop the number itself; the server's answer is under test.
     await page.locator('form[name="match_edit"]').evaluate((form: HTMLFormElement) => { form.noValidate = true; });
-    await page.getByRole('button', { name: 'Create Match' }).click();
+    await page.getByRole('button', { name: 'Save result' }).click();
     await expect(page.locator('#match_edit_results_0_score_error1')).toBeVisible();
 }
 
@@ -87,13 +87,11 @@ test('A group of controls looks like any other field: no frame, no indent', asyn
     await loginAs(page, 'referee1');
     await page.goto('/matches/create');
 
-    const group = page.locator('fieldset.form-group').filter({ has: page.locator('#match_edit_type') });
+    const group = page.locator('fieldset.match-sides');
     await expect(group).toHaveCSS('border-top-width', '0px');
     await expect(group).toHaveCSS('padding-left', '0px');
     await expect(group).toHaveCSS('margin-left', '0px');
-    const legend = group.locator('legend');
-    await expect(legend).toHaveCSS('padding-left', '0px');
-    const legendBox = await legend.boundingBox();
-    const fieldBox = await page.locator('#match_edit_timestamp').boundingBox();
-    expect(legendBox?.x).toBe(fieldBox?.x);
+    const groupBox = await group.boundingBox();
+    const sectionBox = await page.locator('.form-section').first().boundingBox();
+    expect(groupBox?.x).toBe(sectionBox?.x);
 });

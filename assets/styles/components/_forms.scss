@@ -140,11 +140,35 @@ fieldset.form-group {
 }
 
 // A long form in sections, each in its own box like a card (design/daylight:
-// team-edit); the page head stands above them, the buttons below.
-.team-form {
+// team-edit, match-create); the page head stands above them, the buttons below.
+.sectioned-form {
     display: grid;
     gap: var(--space-6);
     max-width: 48rem;
+}
+
+// Fields side by side: the first takes the room, the last is a short one.
+.form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+
+    > .form-group {
+        margin-block-end: 0;
+    }
+
+    > .form-group:first-child {
+        flex: 1 1 10rem;
+        min-width: 0;
+    }
+
+    + .form-group {
+        margin-block-start: var(--space-4);
+    }
+}
+
+.form-row--number > .form-group:last-child {
+    flex: 0 1 5.5rem;
 }
 
 // A fieldset in a form, or a section beside it (the members under team-edit).
@@ -192,7 +216,7 @@ fieldset.form-group {
 
 .choice-card {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template: auto 1fr / auto 1fr;
     gap: 0.15rem var(--space-3);
     padding: var(--space-4);
     // Its own ink: the page's can be white, for a dark page band.
@@ -231,11 +255,11 @@ fieldset.form-group {
 }
 
 // The column's gap spaces its items: the summary and the buttons bring no margin of their own.
-.team-form > .form-actions {
+.sectioned-form > .form-actions {
     margin-block-start: 0;
 }
 
-.team-form > .alert {
+.sectioned-form > .alert {
     margin-block-end: 0;
 }
 

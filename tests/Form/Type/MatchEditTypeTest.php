@@ -82,8 +82,7 @@ final class MatchEditTypeTest extends KernelTestCase
         $view = $this->formFactory->create(MatchEditType::class, new MatchEntity(new UserEntity()), ['csrf_protection' => false])->createView();
         $translator = self::getContainer()->get('translator');
 
-        self::assertSame('Date and time (UTC)', $translator->trans($view['timestamp']->vars['label']));
-        self::assertStringContainsString('in UTC', $translator->trans($view['timestamp']->vars['help']));
+        self::assertSame('Date and time UTC', strip_tags($translator->trans($view['timestamp']->vars['label'])));
     }
 
     public function testATeamChosenTwiceIsRefusedAtTheSecondTeam(): void
@@ -149,7 +148,7 @@ final class MatchEditTypeTest extends KernelTestCase
         $form = $this->formFactory->create(MatchEditType::class, new MatchEntity(new UserEntity()), ['csrf_protection' => false]);
         $form->submit([
             'timestamp' => '2026-09-26T19:30',
-            'duration' => ['minutes' => '30'],
+            'duration' => '30',
             'type' => 'official',
             'results' => array_map(static fn(TeamEntity $team): array => ['team' => (string) $team->id, 'score' => '0'], $teams),
         ]);

@@ -31,18 +31,7 @@ export default class extends Controller {
             return;
         }
 
-        const newForm = this.prototypeValue.replace(/__name__/g, this.indexValue);
-
-        const wrapper = document.createElement('div');
-        wrapper.className = 'match-result-item';
-
-        // Get the remove button HTML from an existing item
-        const existingItem = this.listTarget.querySelector('.match-result-item');
-        const removeButton = existingItem ? existingItem.querySelector('[data-action="collection#removeItem"]').outerHTML : '';
-
-        wrapper.innerHTML = newForm + removeButton;
-
-        this.listTarget.appendChild(wrapper);
+        this.listTarget.insertAdjacentHTML('beforeend', this.prototypeValue.replace(/__name__/g, this.indexValue));
         this.indexValue++;
         this.updateButtonStates();
     }
@@ -54,7 +43,7 @@ export default class extends Controller {
             return;
         }
 
-        event.target.closest('.match-result-item').remove();
+        [...this.listTarget.children].find((item) => item.contains(event.target)).remove();
         this.updateButtonStates();
     }
 
@@ -85,9 +74,8 @@ export default class extends Controller {
             }
         });
 
-        if (this.minValue === this.maxValue) {
-            addButtons.forEach(button => button.setAttribute('hidden', ''));
-            removeButtons.forEach(button => button.setAttribute('hidden', ''));
-        }
+        this.listTarget.querySelectorAll('[data-collection-number]').forEach((number, index) => {
+            number.textContent = String(index + 1);
+        });
     }
 }

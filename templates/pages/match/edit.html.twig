@@ -1,45 +1,19 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'match.action.edit'|trans }}{% endblock %}
+{% block title %}{{ 'match.title.edit'|trans({id: match.id}) }}{% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card__header">
-            <h1 class="card__title">{{ 'match.action.edit'|trans }}</h1>
-        </div>
-        <div class="card__body">
-            {{ form_start(form) }}
-                {{ form_errors(form) }}
-                {{ form_row(form.timestamp) }}
-                {{ form_row(form.duration) }}
-                {{ form_row(form.type) }}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'match.title.list'|trans, url: path('app_match_list')},
+            {label: 'match.title.number'|trans({id: match.id}), url: path('app_match_show', {id: match.id})},
+        ],
+        current: 'common.action.edit'|trans,
+    } only %}
 
-                {#- The teams are a group of their own (Daylight "Errors at the field"):
-                    named by the legend, pointing to their errors at the end. -#}
-                <fieldset class="form-group match-results-collection"
-                     {%- if form.results.vars.errors|length > 0 %} aria-describedby="{% for error in form.results.vars.errors %}{{ form.results.vars.id }}_error{{ loop.index }}{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}
-                     data-controller="collection"
-                     data-collection-prototype-value="{{ form_widget(form.results.vars.prototype)|e('html_attr') }}"
-                     data-collection-min-value="{{ form.results.vars.attr['data-collection-min-value'] }}"
-                     data-collection-max-value="{{ form.results.vars.attr['data-collection-max-value'] }}">
-                    {{ form_label(form.results, null, {element: 'legend'}) }}
-                    <div data-collection-target="list">
-                        {% for result in form.results %}
-                            <div class="match-result-item">
-                                {{ form_widget(result) }}
-                                <button type="button" class="btn btn--secondary btn--small" data-action="collection#removeItem">{{ 'team.action.remove'|trans }}</button>
-                            </div>
-                        {% endfor %}
-                    </div>
-                    <button type="button" class="btn btn--secondary" data-action="collection#addItem">{{ 'team.action.add'|trans }}</button>
-                    {{ form_errors(form.results) }}
-                </fieldset>
+    <header class="page-header">
+        <h1>{{ 'match.title.edit'|trans({id: match.id}) }}</h1>
+    </header>
 
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'common.action.save_changes'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
-                    <a href="{{ path('app_match_show', {id: match.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            {{ form_end(form) }}
-        </div>
-    </div>
+    {{ include('pages/match/_form.html.twig', {form, label: 'common.action.save_changes'|trans, cancel: path('app_match_show', {id: match.id})}, with_context = false) }}
 {% endblock %}

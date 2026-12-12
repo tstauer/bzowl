@@ -1,0 +1,18 @@
+{#- One team of a match. An added one gets its number from collection_controller.js.
+
+    @param side       App\Form\Type\MatchResultType
+    @param number     its place in the form, from 1
+    @param can_change whether the form may hold more or fewer teams -#}
+<fieldset class="form-section match-side">
+    <legend class="form-section__legend">{{ 'match.section.team'|trans }} <span data-collection-number>{{ number }}</span></legend>
+    <div class="form-row form-row--number">
+        {{ form_row(side.team) }}
+        {{ form_row(side.score) }}
+    </div>
+    {{ form_row(side.teamColor) }}
+    {{ form_row(side.participants) }}
+    {{ form_rest(side) }}
+    {% if can_change %}
+        <button type="button" class="btn btn--secondary btn--small" data-action="collection#removeItem">{{ 'team.action.remove'|trans }}</button>
+    {% endif %}
+</fieldset>

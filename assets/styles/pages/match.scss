@@ -609,28 +609,19 @@
     }
 }
 
-.match-results-collection {
-    .match-result-item {
-        padding: var(--space-4);
-        margin-block-end: var(--space-4);
-        background-color: var(--color-surface-variant, #f9fafb);
-        border: 1px solid var(--color-border, #d1d5db);
-        border-radius: var(--radius-md);
+.match-sides {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
 
-        .form-group {
-            margin-block-end: var(--space-3);
+.match-sides__list {
+    display: grid;
+    gap: var(--space-6);
 
-            &:last-of-type {
-                margin-block-end: var(--space-4);
-            }
-        }
-
-        .btn--small {
-            margin-block-start: var(--space-2);
-        }
-    }
-
-    [data-collection-target="list"] {
-        margin-block-end: var(--space-4);
+    // Sides of different height keep their fields at the top.
+    @include bp.lg {
+        grid-template-columns: 1fr 1fr;
     }
 }

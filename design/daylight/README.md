@@ -2350,3 +2350,14 @@ value. B keeps the name whole but still runs out with a long callsign.
 | Checks | `design/_tools/test_cards.mjs` (at 320 and 375 px nothing reaches past its card, except inside a box that scrolls or clips), `design/_tools/test_pages.py` `CallsignTest` (every player's chip in a message has its seams). Red first. |
 | Agreed | By the user on 2026-11-28. |
 
+
+## Match form in the app (2026-12-12)
+
+The page `match-create` is the model; the website still had one card with a list of fields.
+
+| Point | Decision |
+|---|---|
+| For the app | Entering and editing a match have a breadcrumb, the heading on the page, and the sections When, Type (two cards), Team 1 and Team 2, with team and score side by side (`templates/pages/match/_form.html.twig`, `_side.html.twig`). The button says "Save result". The CSS class of a form in sections is `.sectioned-form` (before: `.team-form`). Still open: the colours as a choice, the player search. |
+| Duration | 15, 20, 30, and 45 minutes as on the reference, and the match's own length. Before, editing a match of 48 minutes saved 15, and the ratings with it. |
+| More teams | "Add" and "Remove" show only once the league allows more than two teams (`MatchEditType::MAX_TEAMS`). |
+| Checks | `MatchFormSectionsTest`, `match_create.spec.ts`, `form_errors.spec.ts`. |
