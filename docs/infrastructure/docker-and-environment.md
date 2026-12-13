@@ -23,7 +23,7 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 ### Worker
 
 - Container name: `bzowl-worker`; same image, mounts and environment as `php`, Xdebug off
-- Runs `bin/console messenger:consume async` all the time, so queued messages (team
+- Runs `bin/console messenger:consume async email` all the time, so queued messages (team
   invitations, mails) are handled without anyone starting a worker
 - A worker keeps the code it started with. It ends every minute (`--time-limit=60`) and
   `restart: unless-stopped` starts it again with the current code;

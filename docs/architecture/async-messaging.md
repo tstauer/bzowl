@@ -17,6 +17,10 @@ framework:
                 retry_strategy:
                     max_retries: 3
                     multiplier: 2
+            email:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: email
             failed: 'doctrine://default?queue_name=failed'
         routing:
             App\Message\InviteUserToTeamMessage: async
@@ -24,10 +28,16 @@ framework:
             App\Message\DeclineTeamInvitationMessage: sync
             App\Message\RevokeTeamInvitationMessage: async
             App\Message\ExpireTeamInvitationMessage: async
+            App\Message\DeleteUnconfirmedEmailMessage: async
+            App\Message\SendUnreadMessagesEmailMessage: email
 ```
 
 - **Transport DSN:** Typically `doctrine://default?auto_setup=0` (the
   `messenger_messages` table must already exist)
+- **E-mail transport:** e-mails to players wait in a queue of their own
+  (`queue_name=email`). The worker names it last (`messenger:consume async email`) and
+  empties `async` first, so a mail server that hangs holds up the other messages by one
+  e-mail at most
 - **Failed transport:** Separate Doctrine queue (`queue_name=failed`) for
   messages that exhaust all retries
 - **Retry strategy:** Up to 3 retries with a 2x delay multiplier

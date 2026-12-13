@@ -9,6 +9,12 @@ framework:
                 retry_strategy:
                     max_retries: 3
                     multiplier: 2
+            # A mail server that hangs holds the worker for a minute per
+            # e-mail. The worker names this queue last, so the rest goes first.
+            email:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: email
             failed: 'doctrine://default?queue_name=failed'
             sync: 'sync://'
 
@@ -36,4 +42,4 @@ framework:
             # Waits in the transport until the confirmation link has ended.
             App\Message\DeleteUnconfirmedEmailMessage: async
             # Waits in the transport while the message may still be read on the website.
-            App\Message\SendUnreadMessagesEmailMessage: async
+            App\Message\SendUnreadMessagesEmailMessage: email

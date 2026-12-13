@@ -145,8 +145,11 @@ The shipped `compose.yml` is the development stack and starts one as its
 Outside that stack, run:
 
 ```bash
-docker compose exec php bash -c './bin/console messenger:consume async --time-limit=3600'
+docker compose exec php bash -c './bin/console messenger:consume async email --time-limit=3600'
 ```
+
+Keep that order: the worker empties `async` before it takes from `email`, so a mail
+server that hangs does not hold up team invitations.
 
 Under a process supervisor in production, restart the worker every hour
 (`--time-limit=3600`) to avoid memory leaks accumulating in long-lived PHP
@@ -160,7 +163,7 @@ With cron instead of a supervisor, wrap the command in `flock`, so a slow run
 is not joined by a new one every minute (a matter of load, not of correctness):
 
 ```bash
-flock -n /tmp/bzowl-worker.lock docker compose exec -T php ./bin/console messenger:consume async --time-limit=50
+flock -n /tmp/bzowl-worker.lock docker compose exec -T php ./bin/console messenger:consume async email --time-limit=50
 ```
 
 A worker that stops in the middle of a message (killed, out of memory) leaves
@@ -231,7 +234,7 @@ here so operators don't waste time looking for what isn't there.
   yet defined.
 - **No supervisor/systemd unit for the Messenger worker.** You will need to
   write one. Use `docker compose exec php ./bin/console messenger:consume
-  async --time-limit=3600` as the command, restart on exit.
+  async email --time-limit=3600` as the command, restart on exit.
 - **BZBB endpoint URLs are not configurable via environment.** See above.
 - **No automated backup workflow** for the MySQL volume or the `var/share/`
   upload directory.

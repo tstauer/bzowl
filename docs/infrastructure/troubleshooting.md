@@ -81,7 +81,7 @@ The `worker` service runs with Xdebug off. Stop it and handle one message by han
 
 ```bash
 docker compose stop worker
-docker compose exec -e XDEBUG_TRIGGER=1 php bin/console messenger:consume async --limit=1 -vv
+docker compose exec -e XDEBUG_TRIGGER=1 php bin/console messenger:consume async email --limit=1 -vv
 docker compose start worker
 ```
 

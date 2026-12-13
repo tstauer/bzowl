@@ -22,7 +22,7 @@ The supported deployment reuses the `compose.yml` stack:
 | `nginx`             | Web server; serves `public/` and proxies PHP to php-fpm       |
 | `php` (php-fpm)     | The Symfony application (PHP 8.4)                             |
 | `database` (MySQL)  | Application data, `bzowl_`-prefixed tables; also the Messenger Doctrine transport queue |
-| Messenger worker    | `bin/console messenger:consume async` under a process supervisor (or cron with `flock`, see [install.md](install.md#7-run-the-messenger-worker)) — **required**, async features silently stall without it; one is enough, several may run side by side |
+| Messenger worker    | `bin/console messenger:consume async email` under a process supervisor (or cron with `flock`, see [install.md](install.md#7-run-the-messenger-worker)) — **required**, async features silently stall without it; one is enough, several may run side by side |
 | Mail transport      | Real SMTP relay in production (Mailpit is dev-only), via `MAILER_DSN` |
 
 External dependencies: outbound HTTPS to `my.bzflag.org` and

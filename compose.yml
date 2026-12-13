@@ -58,7 +58,7 @@ services:
   worker:
     <<: *php
     container_name: bzowl-worker
-    command: ["php", "bin/console", "messenger:consume", "async", "-vv", "--time-limit=60", "--memory-limit=128M"]
+    command: ["php", "bin/console", "messenger:consume", "async", "email", "-vv", "--time-limit=60", "--memory-limit=128M"]
     # The time limit ends with exit code 0, which on-failure would not restart.
     restart: unless-stopped
     # The image stops with SIGQUIT (for FPM); the worker finishes its message
