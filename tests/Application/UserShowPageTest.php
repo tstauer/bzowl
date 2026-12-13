@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
@@ -12,6 +14,8 @@ use App\Enum\UserStatusEnum;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
+use App\Service\MatchRatingService;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -98,17 +102,17 @@ final class UserShowPageTest extends WebTestCase
      */
     public function testThePlayersMatchesPageByTen(): void
     {
-        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'ts']);
+        $player = $this->persistPlayerWithMatches();
         $participations = static::getContainer()->get(MatchParticipationRepository::class)->findPlayerHistory($player->id);
         $total = count($participations);
-        self::assertGreaterThan(10, $total, 'Fixture: ts played more than ten matches.');
+        self::assertGreaterThan(10, $total, 'The player needs more than one page of matches.');
 
         $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
 
         self::assertResponseIsSuccessful();
         $section = $crawler->filter('section[aria-labelledby="player-matches-title"]');
         self::assertSame(sprintf('Recent matches (%d)', $total), trim($section->filter('#player-matches-title')->text()));
-        self::assertSame('Matches with ts in the line-up.', trim($section->filter('.section-lede')->text()));
+        self::assertSame(sprintf('Matches with %s in the line-up.', $player->username), trim($section->filter('.section-lede')->text()));
         $rows = $section->filter('table tbody tr');
         self::assertCount(10, $rows);
         self::assertSame(sprintf('1–10 of %d', $total), trim($section->filter('.pagination__status')->text()));
@@ -149,7 +153,7 @@ final class UserShowPageTest extends WebTestCase
      */
     public function testRatingStatisticsAndTheLineComeFromThePlayersOwnMatches(): void
     {
-        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'ts']);
+        $player = $this->persistPlayerWithMatches();
         $counts = ['Won' => 0, 'Drawn' => 0, 'Lost' => 0];
         $steps = [];
         $start = null;
@@ -165,7 +169,7 @@ final class UserShowPageTest extends WebTestCase
                 $steps[] = $participation->newRating;
             }
         }
-        self::assertGreaterThan(1, count($steps), 'Fixture: ts has rated matches.');
+        self::assertGreaterThan(1, count($steps), 'The player needs rated matches.');
 
         $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
 
@@ -205,7 +209,7 @@ final class UserShowPageTest extends WebTestCase
     /** "+12 to 1192": the rating each match led to (README "Player page: the rating after each match"). */
     public function testEachRatedMatchSaysTheRatingItLedTo(): void
     {
-        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'ts']);
+        $player = $this->persistPlayerWithMatches();
         $after = [];
         foreach (static::getContainer()->get(MatchParticipationRepository::class)->findPlayerHistory($player->id) as $participation) {
             $rated = $participation->matchResult->match->type->isRated() && $participation->newRating !== null;
@@ -469,6 +473,39 @@ final class UserShowPageTest extends WebTestCase
 
         $this->client->request('GET', sprintf('/users/%d/show', $player->id));
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * A player with twelve matches, more than one page of ten. The fixtures draw
+     * their line-ups at random, so no player there has a known number of matches.
+     */
+    private function persistPlayerWithMatches(): UserEntity
+    {
+        $player = $this->persistCaptain();
+        $opponent = $this->persistCaptain();
+        $ratings = static::getContainer()->get(MatchRatingService::class);
+        // Won, lost, and drawn, oldest first. The tenth is a fun match, so the
+        // first page also has a row without a rating.
+        $scores = [[5, 3], [1, 4], [2, 2], [6, 2], [3, 5], [4, 1], [0, 2], [3, 3], [7, 4], [2, 1], [1, 3], [5, 2]];
+        foreach ($scores as $index => [$own, $other]) {
+            $match = new MatchEntity($opponent);
+            $match->timestamp = new DateTimeImmutable(sprintf('-%d hours', count($scores) - $index));
+            $match->type = $index === 9 ? MatchTypeEnum::FUN : MatchTypeEnum::OFFICIAL;
+            foreach ([[$player, $own], [$opponent, $other]] as [$captain, $score]) {
+                $result = new MatchResultEntity();
+                $result->team = $captain->team;
+                $result->score = $score;
+                $result->addParticipant($captain);
+                $match->addResult($result);
+            }
+            $ratings->applyRatings($match);
+            $this->entityManager->persist($match);
+            $this->entityManager->flush();
+        }
+        // The page reads the matches from the database, not from memory.
+        $this->entityManager->clear();
+
+        return $this->entityManager->find(UserEntity::class, $player->id);
     }
 
     private function persistCaptain(): UserEntity

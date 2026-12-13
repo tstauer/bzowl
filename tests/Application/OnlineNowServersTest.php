@@ -35,9 +35,9 @@ final class OnlineNowServersTest extends WebTestCase
     {
         $client = static::createClient();
         $users = static::getContainer()->get(UserRepository::class);
-        $this->online('astroman');
-        $this->online('bkub');
-        $this->server('Owl CTF', 5154, ['ASTROMAN', 'admin1', 'roadkill']);
+        $this->online('referee1');
+        $this->online('player1');
+        $this->server('Owl CTF', 5154, ['REFEREE1', 'admin1', 'roadkill']);
         $this->server('Owl CTF 2', 5155, []);
         $client->loginUser($users->findOneBy(['username' => 'admin1']));
 
@@ -49,7 +49,7 @@ final class OnlineNowServersTest extends WebTestCase
         // League players first, by the name the server gave, matched whatever its case.
         self::assertSame(
             [
-                ['astroman', 'also on this website'],
+                ['referee1', 'also on this website'],
                 ['admin1', 'not on this website'],
                 ['roadkill', 'no league account'],
             ],
@@ -58,7 +58,7 @@ final class OnlineNowServersTest extends WebTestCase
                 trim($card->filter('.online-player__where')->text()),
             ]),
         );
-        $referee = $users->findOneBy(['username' => 'astroman']);
+        $referee = $users->findOneBy(['username' => 'referee1']);
         self::assertSame('/users/' . $referee->id . '/show', $group->filter('a.online-player__name')->first()->attr('href'));
         $guest = $group->filter('.online-player--guest');
         self::assertCount(1, $guest);
@@ -72,8 +72,8 @@ final class OnlineNowServersTest extends WebTestCase
 
         $rest = $this->group($frame, 'Only on this website');
         $names = $rest->filter('.online-player__name')->each(static fn (Crawler $name): string => $name->text());
-        self::assertContains('bkub', $names);
-        self::assertNotContains('astroman', $names, 'each player once: astroman stands under the server');
+        self::assertContains('player1', $names);
+        self::assertNotContains('referee1', $names, 'each player once: referee1 stands under the server');
         // The team alone: the list says when it was updated, not each card.
         self::assertCount(0, $rest->filter('time'));
 
@@ -116,8 +116,8 @@ final class OnlineNowServersTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
-        $this->online('astroman');
-        // 12 on the server and astroman on this website: 13 people online.
+        $this->online('referee1');
+        // 12 on the server and referee1 on this website: 13 people online.
         $this->server('Owl CTF', 5154, array_map(static fn (int $i): string => 'guest' . $i, range(1, 12)));
 
         $frame = $this->fragment($client);
@@ -141,7 +141,7 @@ final class OnlineNowServersTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
-        $this->online('astroman');
+        $this->online('referee1');
         $this->server('Owl CTF', 5154, array_map(static fn (int $i): string => 'guest' . $i, range(1, 11)));
 
         $frame = $this->fragment($client);
@@ -153,15 +153,15 @@ final class OnlineNowServersTest extends WebTestCase
     {
         $client = static::createClient();
         $users = static::getContainer()->get(UserRepository::class);
-        $this->online('astroman');
-        $this->server('Owl CTF', 5154, ['astroman']);
+        $this->online('referee1');
+        $this->server('Owl CTF', 5154, ['referee1']);
 
         $frame = $this->fragment($client);
 
         self::assertCount(0, $frame->filter('.online-group'));
         self::assertCount(0, $frame->filter('.online-players__note'));
         self::assertStringNotContainsString('league.bzflag.example', $frame->html());
-        self::assertContains('astroman', $frame->filter('.online-player__name')->each(static fn (Crawler $n): string => $n->text()));
+        self::assertContains('referee1', $frame->filter('.online-player__name')->each(static fn (Crawler $n): string => $n->text()));
     }
 
     protected function setUp(): void
