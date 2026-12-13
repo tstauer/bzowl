@@ -8,23 +8,38 @@ import { loginAs } from './helpers/auth';
 //
 // The answers are faked or held, so nothing is ever deleted or sent.
 
-type Held = { posts: () => number; release: (answer: { status: number; location?: string }) => void };
+type Answer = { status: number; location?: string };
+type Held = { posts: () => number; release: (answer: Answer) => void };
+
+// A request still held when its test ends went on to the server in WebKit, as
+// the page closed, and deleted the message. So it is dropped first.
+let dropHeld = (): void => {};
+test.afterEach(async ({ page }) => {
+  dropHeld();
+  dropHeld = () => {};
+  await page.unrouteAll({ behavior: 'wait' });
+});
 
 // Holds every POST to `path` until release() and counts them.
 async function holdPosts(page: Page, path: string): Promise<Held> {
   let posts = 0;
-  let answer!: (value: { status: number; location?: string }) => void;
-  const answered = new Promise<{ status: number; location?: string }>((resolve) => {
+  let answer!: (value: Answer | null) => void;
+  const answered = new Promise<Answer | null>((resolve) => {
     answer = resolve;
   });
+  dropHeld = () => answer(null);
   await page.route(`**${path}`, async (route) => {
     if (route.request().method() !== 'POST') {
       await route.continue();
       return;
     }
     posts += 1;
-    const { status, location } = await answered;
-    await route.fulfill({ status, headers: location ? { location } : {} });
+    const given = await answered;
+    if (!given) {
+      await route.abort();
+      return;
+    }
+    await route.fulfill({ status: given.status, headers: given.location ? { location: given.location } : {} });
   });
 
   return { posts: () => posts, release: answer };
