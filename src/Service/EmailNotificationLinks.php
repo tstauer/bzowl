@@ -28,6 +28,12 @@ final readonly class EmailNotificationLinks
         );
     }
 
+    /** Works as long as the player has an account, in every e-mail they ever got. */
+    public function turnOff(UserEntity $user): string
+    {
+        return $this->uriSigner->sign($this->siteUrls->generate('app_email_notifications_turn_off', ['id' => $user->id]));
+    }
+
     /**
      * Checked against the public address the link was made from: behind a
      * proxy the request may carry another host.

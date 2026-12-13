@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Behind "Turn off e-mails" in an e-mail, without a login.
+
+    state  'on' asks, 'off' says it is done, 'broken': not a link of ours
+    email  UserEmailEntity or null; the page never shows the address, since
+           somebody may have forwarded the e-mail
+#}
+
+{% block title %}{{ {on: 'email.title.turn_off', off: 'email.title.are_off', broken: 'email.title.link_broken'}[state]|trans }}{% endblock %}
+
+{% block content %}
+    {# |raw below for the link; the name is escaped first. #}
+    {% set player = email ?? null ? '<a href="' ~ path('app_user_show', {id: email.user.id}) ~ '">' ~ email.user.username|e ~ '</a>' : null %}
+    {% if state == 'on' %}
+        <header class="page-header">
+            <h1>{{ 'email.title.turn_off_first'|trans }} <span class="nobr">{{ 'email.title.turn_off_mail'|trans }}</span></h1>
+            <p class="page-lede">{{ 'email.message.turn_off'|trans({player: player})|raw }}</p>
+        </header>
+        <form class="sectioned-form" method="post" action="{{ app.request.requestUri }}">
+            <div class="form-actions">
+                {{ include('components/submit_button.html.twig', {label: 'email.action.turn_off'|trans, busy: 'common.busy.saving'|trans}, with_context = false) }}
+            </div>
+            <p class="form-help">{{ 'email.message.turn_off_some'|trans }}</p>
+        </form>
+    {% elseif state == 'off' %}
+        <header class="page-header">
+            <h1>{{ 'email.title.are_off'|trans }}</h1>
+            <p class="page-lede">{{ player ? 'email.message.are_off'|trans({player: player})|raw : 'email.message.are_off_nobody'|trans }}</p>
+        </header>
+        {% if email and email.address %}
+            <p>{{ 'email.message.are_off_address'|trans }}</p>
+        {% endif %}
+    {% else %}
+        <header class="page-header">
+            <h1>{{ 'email.title.link_broken'|trans }}</h1>
+            <p class="page-lede">{{ 'email.message.link_broken'|trans }}</p>
+        </header>
+    {% endif %}
+{% endblock %}

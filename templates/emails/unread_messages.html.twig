@@ -1,0 +1,23 @@
+{% extends 'emails/layout.html.twig' %}
+
+{# messages: list of {sender, subject, toTeam, canReply, url}, oldest first. #}
+
+{% block content %}
+    {% set canReply = messages|filter(m => m.canReply)|length > 0 %}
+    <p style="margin:0">{{ 'email.unread.open'|trans({count: messages|length, reply: canReply ? 'yes' : 'no'}) }}{% if canReply %} {{ 'email.unread.no_reply'|trans }}{% endif %}</p>
+    {% if messages|length > 1 %}
+        {% for message in messages %}
+            <p style="margin:14px 0 0"><strong>{{ message.sender }}</strong>{% if message.toTeam %} {{ 'email.unread.to_team'|trans }}{% endif %}<br><a href="{{ message.url }}" style="color:#2b3bc7;text-decoration:underline">{{ message.subject }}</a></p>
+        {% endfor %}
+    {% endif %}
+    <p style="margin:16px 0 0">{{ 'email.unread.silence'|trans({count: messages|length}) }}</p>
+    {% if messages|length > 1 %}
+        {{ include('emails/_button.html.twig', {url: inbox, label: 'email.unread.open_messages'|trans}, with_context = false) }}
+    {% else %}
+        {{ include('emails/_button.html.twig', {url: messages[0].url, label: (canReply ? 'email.unread.read_and_reply' : 'email.unread.read')|trans}, with_context = false) }}
+    {% endif %}
+{% endblock %}
+
+{% block footer %}
+    <p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #d5d8e6;font-size:14px;color:#4a4e68"><a href="{{ turnOff }}" style="color:#2b3bc7;text-decoration:underline">{{ 'email.title.turn_off'|trans }}</a> · <a href="{{ settings }}" style="color:#2b3bc7;text-decoration:underline">{{ 'email.title.page'|trans }}</a></p>
+{% endblock %}

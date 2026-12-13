@@ -219,6 +219,40 @@ final class EmailNotificationController extends AbstractController
         ]));
     }
 
+    /**
+     * The link at the end of every e-mail. Without a login, since who does not
+     * want them must get rid of them; the signature says it is the player's
+     * link. Opening it changes nothing, as mail programs open links on their
+     * own. Their button posts here without cookies, so there is no CSRF token,
+     * and takes no redirect: https://www.rfc-editor.org/rfc/rfc8058
+     */
+    #[Route('/turn-off/{id}', name: 'app_email_notifications_turn_off', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function turnOffFromEmail(
+        int $id,
+        Request $request,
+        EmailNotificationLinks $links,
+        UserEmailRepository $userEmails,
+    ): Response {
+        if (!$links->isSigned($request)) {
+            return $this->privately($this->render('pages/email_notifications/turn_off.html.twig', ['state' => 'broken'], new Response(status: Response::HTTP_GONE)));
+        }
+
+        $email = $userEmails->find($id);
+        if ($request->isMethod('POST')) {
+            if ($email?->isOn) {
+                $this->emails->turnOff($email);
+            }
+            if (!$request->request->has('List-Unsubscribe')) {
+                return $this->redirect($request->getRequestUri());
+            }
+        }
+
+        return $this->privately($this->render('pages/email_notifications/turn_off.html.twig', [
+            'state' => $email?->isOn ? 'on' : 'off',
+            'email' => $email,
+        ]));
+    }
+
     /** Back to the page, which says once what was done. */
     private function done(string $what): Response
     {

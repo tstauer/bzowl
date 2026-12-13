@@ -1,0 +1,20 @@
+{# messages: list of {sender, subject, toTeam, canReply, url}, oldest first. Plain text, so nothing is escaped. #}
+{% set canReply = messages|filter(m => m.canReply)|length > 0 %}
+{{ 'email.unread.open'|trans({count: messages|length, reply: canReply ? 'yes' : 'no'})|raw }}{% if canReply %} {{ 'email.unread.no_reply'|trans|raw }}{% endif %}
+
+
+{% for message in messages %}
+{{ message.sender|raw }}{% if message.toTeam %} {{ 'email.unread.to_team'|trans|raw }}{% endif %}
+
+{{ message.subject|raw }}
+{{ message.url|raw }}
+
+{% endfor %}
+{{ 'email.unread.silence'|trans({count: messages|length})|raw }}
+
+--
+{{ 'email.title.turn_off'|trans|raw }}:
+{{ turnOff|raw }}
+
+{{ 'email.title.page'|trans|raw }}:
+{{ settings|raw }}

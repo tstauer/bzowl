@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\MessageRecipientEntity;
 use App\Entity\UserEmailEntity;
 use App\Entity\UserEntity;
 use App\Enum\DateStyleEnum;
+use App\Enum\MessageKindEnum;
 use App\Exception\EmailNotSentException;
 use DateTimeImmutable;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -24,6 +26,7 @@ final readonly class EmailNotificationMailer
     public function __construct(
         private TransportInterface $transport,
         private EmailNotificationLinks $links,
+        private SiteUrlGenerator $siteUrls,
         private DateTimeFormatter $dateTimeFormatter,
         private TranslatorInterface $translator,
     ) {
@@ -46,6 +49,53 @@ final readonly class EmailNotificationMailer
                 'until' => $this->dateTimeFormatter->format($until, DateStyleEnum::FULL, $user->timezone),
                 'days' => UserEmailEntity::CONFIRM_DAYS,
             ]));
+    }
+
+    /**
+     * Sender and subject of each message, never its text (the user, 2026-12-13).
+     *
+     * @param non-empty-list<MessageRecipientEntity> $copies oldest first
+     *
+     * @throws EmailNotSentException
+     */
+    public function sendUnread(UserEmailEntity $address, array $copies): void
+    {
+        $messages = array_map(fn(MessageRecipientEntity $copy): array => [
+            'sender' => $copy->message->sender->username ?? $this->translator->trans('common.label.site_name'),
+            'subject' => $this->oneLine($copy->message->subject),
+            'toTeam' => $copy->message->kindFor($address->user) === MessageKindEnum::TEAM,
+            'canReply' => $copy->message->sender !== null,
+            'url' => $this->siteUrls->generate('app_message_show', ['id' => $copy->message->id]),
+        ], $copies);
+        $turnOff = $this->links->turnOff($address->user);
+
+        $email = (new TemplatedEmail())
+            ->to((string) $address->address)
+            ->subject($this->translator->trans('email.subject.unread', [
+                'sender' => $messages[0]['sender'],
+                'subject' => $messages[0]['subject'],
+                'more' => \count($messages) - 1,
+            ]))
+            ->textTemplate('emails/unread_messages.txt.twig')
+            ->htmlTemplate('emails/unread_messages.html.twig')
+            ->context([
+                'messages' => $messages,
+                'inbox' => $this->siteUrls->generate('app_message_list'),
+                'turnOff' => $turnOff,
+                'settings' => $this->siteUrls->generate('app_email_notifications'),
+            ]);
+        // The mail program's own button for it: https://www.rfc-editor.org/rfc/rfc8058
+        $email->getHeaders()
+            ->addTextHeader('List-Unsubscribe', sprintf('<%s>', $turnOff))
+            ->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+
+        $this->send($email);
+    }
+
+    /** A subject comes from a person; a line break in it would end the header. */
+    private function oneLine(string $subject): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $subject));
     }
 
     private function send(TemplatedEmail $email): void
