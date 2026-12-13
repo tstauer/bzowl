@@ -56,6 +56,11 @@ team, and is gone from the player list and the pickers. Their page, matches, and
 stay, and so does their callsign. An admin can set the status back to `ACTIVE` on the edit
 page; the player is then without a team.
 
+The captain of an active team cannot be deleted (the project owner, 2026-12-13): an admin
+or the captain makes another member captain first, or deactivates the team. The delete page
+says so and links the team. The status `DELETED` in the profile form follows the same rules
+(`UserEditType`, `UserService::updateUser()`).
+
 ## Service layer
 
 ### UserService (`src/Service/UserService.php`)
@@ -64,8 +69,8 @@ page; the player is then without a team.
 - `getViewData(UserEntity, bool, ?float, ?int)` -- builds player view data; the boolean controls admin comments visibility, activity and matches played stay null unless a page shows them
 - `getProfileViewData(UserEntity, bool, DateTimeImmutable)` -- the profile: adds the activity of the last 45 days and the number of matches the player was recorded in (`ActivityScore`, the rule team activity uses; see [seasons.md](seasons.md))
 - `getListPage(int, PlayerSortEnum)` -- one page of the player list in the given order, or null for a page that does not exist. PHP sorts all active players, because rating, activity, and last seen are worked out here
-- `updateUser(UserEntity $editor, UserEntity $data)` -- persists profile changes
-- `deleteUser(UserEntity $editor, UserEntity $target)` -- sets the status DELETED and takes the player off their team
+- `updateUser(UserEntity $editor, UserEntity $data)` -- persists profile changes; with the status DELETED the player also leaves their team
+- `deleteUser(UserEntity $editor, UserEntity $target)` -- sets the status DELETED and takes the player off their team; throws `LogicException` for the captain of an active team
 
 ### AvatarManager (`src/Service/AvatarManager.php`)
 

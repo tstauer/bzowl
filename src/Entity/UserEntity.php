@@ -158,6 +158,12 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->id === $team->owner->id;
     }
 
+    /** Such a player cannot leave: an active team always has a captain (docs/domain/teams.md). */
+    public function isCaptainOfActiveTeam(): bool
+    {
+        return $this->team !== null && !$this->team->isDeactivated && $this->isTeamOwner($this->team);
+    }
+
     public function isMember(TeamEntity $team): bool
     {
         return $team->members->contains($this);

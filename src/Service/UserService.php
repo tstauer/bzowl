@@ -20,6 +20,7 @@ use DateInterval;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Locale;
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Intl\Countries;
@@ -207,6 +208,10 @@ final readonly class UserService
 
     public function updateUser(UserEntity $editorUser, UserEntity $editedUser): void
     {
+        // The form offers the status too, and it must mean the same there.
+        if ($editedUser->status === UserStatusEnum::DELETED) {
+            $this->leaveTeam($editedUser);
+        }
         $this->entityManager->persist($editedUser);
         $this->entityManager->flush();
 
@@ -221,9 +226,7 @@ final readonly class UserService
      */
     public function deleteUser(UserEntity $editorUser, UserEntity $userEntity): void
     {
-        // Off the member list first, as in TeamService::leaveTeam().
-        $userEntity->team?->members->removeElement($userEntity);
-        $userEntity->team = null;
+        $this->leaveTeam($userEntity);
         $userEntity->status = UserStatusEnum::DELETED;
         $this->entityManager->flush();
 
@@ -231,5 +234,16 @@ final readonly class UserService
             'username' => $userEntity->username,
             'editorUsername' => $editorUser->username,
         ]);
+    }
+
+    private function leaveTeam(UserEntity $user): void
+    {
+        if ($user->isCaptainOfActiveTeam()) {
+            throw new LogicException('The captain of an active team cannot be deleted.');
+        }
+
+        // Off the member list first, as in TeamService::leaveTeam().
+        $user->team?->members->removeElement($user);
+        $user->team = null;
     }
 }

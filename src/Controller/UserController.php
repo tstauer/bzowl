@@ -259,6 +259,13 @@ final class UserController extends AbstractController
         UserEntity $userEntity,
         #[CurrentUser] UserEntity $editorUser,
     ): Response {
+        if ($userEntity->isCaptainOfActiveTeam()) {
+            return $this->render('pages/user/delete.html.twig', [
+                'form' => null,
+                'user' => $userEntity,
+            ], new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        }
+
         $form = $this->createForm(UserDeleteType::class, $userEntity);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {

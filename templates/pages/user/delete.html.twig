@@ -16,13 +16,30 @@
     </header>
 
     <div class="confirm">
-        {{ include('components/confirm_form.html.twig', {
-            form,
-            message: 'player.message.delete_confirm'|trans,
-            label: 'player.action.delete'|trans,
-            busy: 'common.busy.deleting'|trans,
-            variant: 'danger',
-            cancel: path('app_user_show', {id: user.id}),
-        }, with_context = false) }}
+        {% if form %}
+            {{ include('components/confirm_form.html.twig', {
+                form,
+                message: 'player.message.delete_confirm'|trans,
+                label: 'player.action.delete'|trans,
+                busy: 'common.busy.deleting'|trans,
+                variant: 'danger',
+                cancel: path('app_user_show', {id: user.id}),
+            }, with_context = false) }}
+        {% else %}
+            {#- The captain of an active team: the team page has both ways out. -#}
+            <section class="card">
+                <div class="card__body">
+                    <p class="confirm__question">
+                        {{- 'player.message.delete_captain'|trans({
+                            player: user.username|e,
+                            team: '<a href="' ~ path('app_team_show', {id: user.team.id}) ~ '">' ~ user.team.name|e ~ '</a>',
+                        })|raw -}}
+                    </p>
+                    <div class="form-actions">
+                        <a href="{{ path('app_user_show', {id: user.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
     </div>
 {% endblock %}

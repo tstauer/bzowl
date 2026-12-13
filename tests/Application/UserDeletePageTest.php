@@ -62,12 +62,79 @@ final class UserDeletePageTest extends WebTestCase
         $this->deletePlayer($player);
 
         self::assertResponseRedirects('/users');
-        $this->entityManager->clear();
-        $deleted = static::getContainer()->get(UserRepository::class)->find($player->id);
-        self::assertSame(UserStatusEnum::DELETED, $deleted?->status);
+        $deleted = $this->reload($player);
+        self::assertSame(UserStatusEnum::DELETED, $deleted->status);
         self::assertNull($deleted->team, 'a deleted player is on no team');
         self::assertSame(1, static::getContainer()->get(MatchParticipationRepository::class)->countParticipations($player->id));
         self::assertSame($player->id, $this->entityManager->find(MessageEntity::class, $message->id)?->sender?->id);
+    }
+
+    public function testTheCaptainOfAnActiveTeamCannotBeDeleted(): void
+    {
+        // An active team always has a captain (docs/domain/teams.md).
+        $captain = $this->persistPlayer();
+        $team = $this->persistTeam($captain, $this->persistPlayer());
+        $this->logInAs('admin1');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/delete', $captain->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            sprintf('%s is the captain of %s. Make another member captain first, or deactivate the team.', $captain->username, $team->name),
+            $crawler->filter('.confirm__question')->text(),
+        );
+        self::assertSame(sprintf('/teams/%d/show', $team->id), $crawler->filter('.confirm__question a')->attr('href'));
+        self::assertCount(0, $crawler->filter('main button[type="submit"]'));
+        self::assertSame(sprintf('/users/%d/show', $captain->id), $crawler->filter('a.btn--quiet')->attr('href'));
+
+        // Became captain after the page with the button was loaded.
+        $this->client->request('POST', sprintf('/users/%d/delete', $captain->id));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(UserStatusEnum::ACTIVE, $this->reload($captain)->status);
+    }
+
+    public function testTheStatusDeletedInTheProfileFormTakesThePlayerOffTheirTeam(): void
+    {
+        $player = $this->persistPlayer();
+        $this->persistTeam($this->persistPlayer(), $player);
+        $this->logInAs('admin1');
+
+        $this->saveStatus($player, UserStatusEnum::DELETED);
+
+        self::assertResponseRedirects(sprintf('/users/%d/show', $player->id));
+        $deleted = $this->reload($player);
+        self::assertSame(UserStatusEnum::DELETED, $deleted->status);
+        self::assertNull($deleted->team);
+    }
+
+    public function testTheProfileFormRefusesTheStatusDeletedForACaptain(): void
+    {
+        $captain = $this->persistPlayer();
+        $team = $this->persistTeam($captain);
+        $this->logInAs('admin1');
+
+        $this->saveStatus($captain, UserStatusEnum::DELETED);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', sprintf('This player is the captain of %s. Make another member captain first, or deactivate the team.', $team->name));
+        self::assertSame(UserStatusEnum::ACTIVE, $this->reload($captain)->status);
+    }
+
+    private function saveStatus(UserEntity $player, UserStatusEnum $status): void
+    {
+        $crawler = $this->client->request('GET', sprintf('/users/%d/edit', $player->id));
+        $form = $crawler->filter('form[name="user_edit"]')->form();
+        $form['user_edit[status]'] = $status->value;
+        $this->client->submit($form);
+    }
+
+    /** As the database has it, not as the request left it in memory. */
+    private function reload(UserEntity $player): UserEntity
+    {
+        $this->entityManager->clear();
+
+        return static::getContainer()->get(UserRepository::class)->find($player->id);
     }
 
     private function deletePlayer(UserEntity $player): void
@@ -81,6 +148,7 @@ final class UserDeletePageTest extends WebTestCase
     {
         $player = new UserEntity();
         $player->username = 'user-delete-' . bin2hex(random_bytes(4));
+        $player->description = 'Plays in the evening.';
         $this->entityManager->persist($player);
         $this->entityManager->flush();
 

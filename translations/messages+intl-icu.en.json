@@ -131,6 +131,7 @@
     "profile.action.edit": "Edit profile",
     "player.action.delete": "Delete player",
     "player.message.delete_confirm": "Delete this player? They leave their team and can no longer log in. Their matches, ratings, and messages stay. Only an admin can restore the account.",
+    "player.message.delete_captain": "{player} is the captain of {team}. Make another member captain first, or deactivate the team.",
     "team.action.invite": "Invite to team",
     "common.label.country": "Country",
     "common.label.description": "Description",
