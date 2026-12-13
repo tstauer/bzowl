@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'email.title.link_ended'|trans }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'email.title.link_ended'|trans }}</h1>
+        <p class="page-lede">{{ 'email.message.link_ended'|trans({days: constant('App\\Entity\\UserEmailEntity::CONFIRM_DAYS')}) }}</p>
+    </header>
+    <p>
+        {%- if app.user -%}
+            <a href="{{ path('app_email_notifications') }}">{{ 'email.title.page'|trans }}</a>
+        {%- else -%}
+            {{ 'email.message.link_ended_login'|trans }}
+        {%- endif -%}
+    </p>
+{% endblock %}

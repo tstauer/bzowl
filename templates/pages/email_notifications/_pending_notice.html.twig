@@ -1,0 +1,27 @@
+{#
+    The address is not confirmed yet: what to do, or why no new link went out.
+    Variables as in index.html.twig.
+#}
+{% set notice = notice ?? null %}
+<div class="alert alert--{{ notice ? 'warning' : 'info' }}">
+    {{ ux_icon(notice ? 'lucide:triangle-alert' : 'lucide:send', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
+    <div class="alert__body" role="{{ notice ? 'alert' : 'status' }}">
+        {# |raw below for the times; the address is escaped first. #}
+        {% set address = email.pendingAddress|e %}
+        {% if notice %}
+            <p class="alert__title">{{ 'email.title.no_new_link'|trans }}</p>
+            {% if notice == 'limit' %}
+                <p>{{ 'email.message.limit'|trans({next: time_tag(next, 'datetime'), address: address})|raw }}</p>
+            {% else %}
+                <p>{{ 'email.error.not_sent'|trans }}</p>
+            {% endif %}
+        {% else %}
+            <p class="alert__title">{{ 'email.title.not_confirmed'|trans }}</p>
+            <p>{{ 'email.message.not_confirmed'|trans({
+                address: address,
+                sent: time_tag(email.pendingSince, 'datetime'),
+                until: time_tag(email.pendingUntil, 'datetime'),
+            })|raw }}</p>
+        {% endif %}
+    </div>
+</div>

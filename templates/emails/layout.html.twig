@@ -1,0 +1,19 @@
+{#
+    The frame of every e-mail. Mail programs drop style sheets, so the few
+    styles stand on the elements: the colors of the Daylight theme, one column,
+    no pictures.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ email.subject }}</title>
+</head>
+<body style="margin:0;padding:18px;background:#ffffff;color:#171a2b;font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
+    <div style="max-width:600px">
+        {% block content %}{% endblock %}
+        {% block footer %}{% endblock %}
+    </div>
+</body>
+</html>

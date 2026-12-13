@@ -132,6 +132,24 @@
     </div>
 {%- endblock choice_cards_widget -%}
 
+{#- Tick boxes, each with its title and what it means (App\Form\Type\MessageKindsType):
+    an expanded choice whose labels are translation keys; the key with "_text"
+    says what the choice means. The whole row is the label, easy to hit; the
+    box is named by the title alone and described by the text. -#}
+{%- block message_kinds_widget -%}
+    {%- set attr = attr|merge({class: 'form-options'}) -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form %}
+            {%- set id = child.vars.id -%}
+            <label class="form-option" for="{{ id }}">
+                {{- form_widget(child, {attr: {'aria-labelledby': id ~ '_title', 'aria-describedby': id ~ '_text'}|merge(child.vars.attr)}) -}}
+                <span class="form-option__title" id="{{ id }}_title">{{ child.vars.label|trans }}</span>
+                <span class="form-option__text" id="{{ id }}_text">{{ (child.vars.label ~ '_text')|trans }}</span>
+            </label>
+        {%- endfor %}
+    </div>
+{%- endblock message_kinds_widget -%}
+
 {#- The team colors of a match, each with its dot (App\Form\Type\TeamColorType). -#}
 {%- block color_choices_widget -%}
     {%- set attr = attr|merge({class: 'color-choices'}) -%}

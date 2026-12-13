@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A player's own page about e-mail for private messages
+    (docs/domain/messaging.md).
+
+    email   UserEmailEntity or null: no address yet
+    form    EmailStartType, without an address
+    notice  'limit' (with next, when the next link may go out) or 'not_sent':
+            why "Send the link again" sent none
+#}
+
+{% block title %}{{ 'email.title.page'|trans }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1><span class="nobr">{{ 'email.title.page_first'|trans }}</span> {{ 'email.title.page_rest'|trans }}</h1>
+        <p class="page-lede">{{ 'email.message.lede'|trans }}</p>
+    </header>
+
+    {% for done in app.flashes('email_notifications') %}
+        <div class="alert alert--success sectioned-form__notice" data-turbo-temporary>
+            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
+            <div class="alert__body" role="status">
+                <p class="alert__title">{{ ('email.title.' ~ done)|trans }}</p>
+                {% if done == 'on' %}<p>{{ 'email.message.turned_on'|trans }}</p>{% endif %}
+            </div>
+        </div>
+    {% endfor %}
+
+    {% if email is null %}
+        {{ form_start(form, {attr: {class: 'sectioned-form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            <div class="form-section">
+                <p class="form-section__state"><strong>{{ 'email.label.off'|trans }}</strong> {{ 'email.message.start'|trans }}</p>
+                {{ form_row(form.address) }}
+            </div>
+            {{ form_row(form.kinds) }}
+            {{ form_rest(form) }}
+            <div class="form-actions">
+                {{ include('components/submit_button.html.twig', {label: 'email.action.send_link'|trans, busy: 'common.busy.sending'|trans, fields: true}, with_context = false) }}
+            </div>
+        {{ form_end(form) }}
+    {% elseif email.isOn %}
+        <div class="sectioned-form">
+            <div class="form-section">
+                <p class="form-section__state"><strong>{{ 'email.label.on'|trans }}</strong> {{ 'email.message.on'|trans({address: email.address}) }}</p>
+            </div>
+        </div>
+    {% else %}
+        <div class="sectioned-form">
+            {{ include('pages/email_notifications/_pending_notice.html.twig') }}
+            <div class="form-actions">
+                <form method="post" action="{{ path('app_email_notifications_link') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    {{ include('components/submit_button.html.twig', {label: 'email.action.send_link_again'|trans, busy: 'common.busy.sending'|trans, variant: 'secondary'}, with_context = false) }}
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

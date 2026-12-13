@@ -11,7 +11,7 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 | `worker`     | Same build as `php`                    | Messenger worker       |
 | `mysql`      | MySQL 8.0                              | Database               |
 | `nginx`      | Alpine-based Nginx                     | Web server (port 80)   |
-| `mailer`     | Mailpit                                | Mail catcher for dev   |
+| `mailer`     | Mailpit                                | Keeps every e-mail of the dev website; its inbox is on the host port of `docker compose port mailer 8025` |
 | `playwright` | `mcr.microsoft.com/playwright:v1.59.1-jammy` | E2E testing      |
 
 ### PHP Container
@@ -87,7 +87,8 @@ defaults, and ask the user if a task truly requires private local values.
 | `APP_SECRET`              | Random hex string                          |
 | `DATABASE_URL`            | `mysql://...`                              |
 | `MESSENGER_TRANSPORT_DSN` | `doctrine://default?auto_setup=0`          |
-| `MAILER_DSN`              | `null://null` (dev: no e-mail is made) or Mailpit DSN (Docker)|
+| `MAILER_DSN`              | `null://null` (tests: no e-mail is made); `.env.dev` points to Mailpit |
+| `MAILER_FROM`             | `BZOWL <no-reply@example.org>`             |
 | `APP_SHARE_DIR`           | `var/share`                                |
 
 ## One-Off Tool Containers

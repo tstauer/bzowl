@@ -31,3 +31,7 @@ framework:
             App\Message\RevokeTeamInvitationMessage: async
             # Waits in the transport until the invitation has expired.
             App\Message\ExpireTeamInvitationMessage: async
+
+            # E-mail for private messages
+            # Waits in the transport until the confirmation link has ended.
+            App\Message\DeleteUnconfirmedEmailMessage: async

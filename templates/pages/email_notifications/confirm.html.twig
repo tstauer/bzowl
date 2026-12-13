@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Behind the link of the confirmation e-mail.
+
+    email    UserEmailEntity with a pending address
+    isOwner  the player themself is signed in; nobody else gets a button, and
+             nobody else reads the address here
+#}
+
+{% block title %}{{ 'email.title.confirm'|trans }}{% endblock %}
+
+{% block content %}
+    {% set username = email.user.username %}
+    {# |raw below for the link; the name is escaped first. #}
+    {% set player = '<a href="' ~ path('app_user_show', {id: email.user.id}) ~ '">' ~ username|e ~ '</a>' %}
+    <header class="page-header">
+        <h1>{{ 'email.title.confirm_first'|trans }} <span class="nobr">{{ 'email.title.confirm_mail'|trans }}</span> {{ 'email.title.confirm_rest'|trans }}</h1>
+        <p class="page-lede">
+            {%- if isOwner -%}
+                {{ 'email.message.confirm_own'|trans({address: email.pendingAddress}) }}
+            {%- elseif app.user -%}
+                {{ 'email.message.confirm_other'|trans({player: player})|raw }}
+            {%- else -%}
+                {{ 'email.message.confirm_login'|trans({player: player, username: username|e})|raw }}
+            {%- endif -%}
+        </p>
+    </header>
+
+    {% if isOwner %}
+        <form class="sectioned-form" method="post" action="{{ app.request.requestUri }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+            <div class="form-actions">
+                {{ include('components/submit_button.html.twig', {label: 'email.action.confirm'|trans, busy: 'common.busy.confirming'|trans}, with_context = false) }}
+            </div>
+        </form>
+    {% elseif not app.user %}
+        <div class="sectioned-form">
+            <div class="form-actions">
+                <a class="btn btn--primary" href="{{ path('app_login') }}">{{ 'auth.action.login'|trans }}</a>
+            </div>
+            <p class="form-help">{{ 'email.message.not_you'|trans({username: username}) }}</p>
+        </div>
+    {% endif %}
+{% endblock %}

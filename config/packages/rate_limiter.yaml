@@ -1,0 +1,17 @@
+# Nobody may flood a mailbox with confirmation links (App\Service\ConfirmationLinkLimit,
+# docs/domain/messaging.md). The counters live in the app cache, which
+# cache:clear leaves alone.
+framework:
+    rate_limiter:
+        confirmation_link_gap:
+            policy: fixed_window
+            limit: 1
+            interval: '5 minutes'
+        confirmation_link_player:
+            policy: fixed_window
+            limit: 3
+            interval: '1 day'
+        confirmation_link_address:
+            policy: fixed_window
+            limit: 3
+            interval: '1 day'

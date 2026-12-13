@@ -8,6 +8,7 @@ use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
+use App\Security\LoginReturn;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -136,7 +137,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
             'username' => $user instanceof UserEntity ? $user->username : $token->getUserIdentifier(),
         ]);
 
-        return new RedirectResponse($this->router->generate('app_home'));
+        return new RedirectResponse(LoginReturn::take($request) ?? $this->router->generate('app_home'));
     }
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response

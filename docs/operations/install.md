@@ -74,6 +74,7 @@ APP_ENV=prod
 APP_SECRET=<32+ random hex characters>
 DATABASE_URL="mysql://root:<password>@mysql:3306/bzowl?serverVersion=8.0&charset=utf8mb4"
 MAILER_DSN=smtp://user:pass@smtp.example.com:587
+MAILER_FROM="BZOWL <no-reply@league.example.com>"
 MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0
 DEFAULT_URI=https://league.example.com
 SYMFONY_TRUSTED_HOSTS='^league\.example\.com$'
@@ -81,6 +82,11 @@ SYMFONY_TRUSTED_HOSTS='^league\.example\.com$'
 
 `DEFAULT_URI` is the canonical public address: links in private messages and
 e-mail are built from it (`src/Service/SiteUrlGenerator.php`).
+`MAILER_FROM` is who e-mails to players come from. The mail server has to allow
+that address, and its domain needs SPF and DKIM records, or the e-mails end up
+as spam. Without a mail server (`MAILER_DSN` empty or `null://null`) the website
+offers no e-mail at all. Keep `APP_SECRET`: a new one ends every link in e-mails
+already sent.
 `SYMFONY_TRUSTED_HOSTS` makes Symfony refuse any other `Host` header with a 400,
 so a forged host cannot reach absolute links or cached pages. Write it by hand
 to match `DEFAULT_URI`: each entry is an anchored regular expression, with the

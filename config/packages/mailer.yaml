@@ -1,3 +1,7 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+        headers:
+            From: '%env(MAILER_FROM)%'
+            # Tells other mail servers not to answer with "out of office".
+            Auto-Submitted: 'auto-generated'

@@ -70,9 +70,8 @@ final class TestLoginAuthenticator extends AbstractAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-        // E2E specs navigate onward after login; home is the same target the
-        // BZBB authenticator uses, keeping both entry points consistent.
-        return new RedirectResponse($this->router->generate('app_home'));
+        // The same target the BZBB authenticator uses, keeping both entry points consistent.
+        return new RedirectResponse(LoginReturn::take($request) ?? $this->router->generate('app_home'));
     }
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response

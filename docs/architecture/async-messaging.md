@@ -94,6 +94,7 @@ final readonly class AcceptTeamInvitationMessageHandler
 | `DeclineTeamInvitationMessageHandler`      | `DeclineTeamInvitationMessage`   |
 | `RevokeTeamInvitationMessageHandler`       | `RevokeTeamInvitationMessage`    |
 | `ExpireTeamInvitationMessageHandler`       | `ExpireTeamInvitationMessage`    |
+| `DeleteUnconfirmedEmailMessageHandler`     | `DeleteUnconfirmedEmailMessage`  |
 
 ### Handler Responsibilities
 

@@ -35,6 +35,8 @@
 
 .alert__body p {
     margin: 0;
+    // A long e-mail address.
+    overflow-wrap: anywhere;
 }
 
 .alert--info {

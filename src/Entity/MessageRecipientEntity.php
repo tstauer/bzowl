@@ -7,6 +7,8 @@ namespace App\Entity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
 use App\Repository\MessageRecipientRepository;
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: MessageRecipientRepository::class)]
@@ -34,4 +36,8 @@ class MessageRecipientEntity
 
     #[ORM\Column]
     public bool $isDeleted = false;
+
+    /** When an e-mail told the player of this message (docs/domain/messaging.md). */
+    #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
+    public ?DateTimeImmutable $emailedAt = null;
 }

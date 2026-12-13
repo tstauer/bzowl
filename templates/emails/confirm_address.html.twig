@@ -1,0 +1,9 @@
+{% extends 'emails/layout.html.twig' %}
+
+{% block content %}
+    <p style="margin:0">{{ 'email.confirm.hello'|trans({username: username}) }}</p>
+    <p style="margin:16px 0 0">{{ 'email.confirm.why'|trans }}</p>
+    {{ include('emails/_button.html.twig', {url: url, label: 'email.confirm.button'|trans}, with_context = false) }}
+    <p style="margin:16px 0 0">{{ 'email.confirm.how'|trans({username: username, until: until}) }}</p>
+    <p style="margin:16px 0 0">{{ 'email.confirm.not_you'|trans({days: days}) }}</p>
+{% endblock %}

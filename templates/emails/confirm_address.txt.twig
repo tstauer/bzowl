@@ -1,0 +1,8 @@
+{{ 'email.confirm.hello'|trans({username: username})|raw }}
+
+{{ 'email.confirm.why'|trans|raw }}
+{{ url|raw }}
+
+{{ 'email.confirm.how'|trans({username: username, until: until})|raw }}
+
+{{ 'email.confirm.not_you'|trans({days: days})|raw }}
