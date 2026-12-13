@@ -12,6 +12,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\UserStatusEnum;
+use App\Integration\BZFlag\Bzbb\BzbbAuthenticator;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
@@ -94,31 +95,58 @@ final class UserDeletePageTest extends WebTestCase
         self::assertSame(UserStatusEnum::ACTIVE, $this->reload($captain)->status);
     }
 
-    public function testTheStatusDeletedInTheProfileFormTakesThePlayerOffTheirTeam(): void
+    /**
+     * Verified players may delete their own account. Their profile form once
+     * offered "Deleted" as the only status, so saving the form deleted them.
+     */
+    public function testSavingTheOwnProfileNeverDeletesTheAccount(): void
     {
         $player = $this->persistPlayer();
-        $this->persistTeam($this->persistPlayer(), $player);
-        $this->logInAs('admin1');
+        $authenticator = static::getContainer()->get(BzbbAuthenticator::class);
+        $verified = new \ReflectionProperty($authenticator, 'groupConfiguration')->getValue($authenticator)['VERIFIED'];
+        $player->setRoles($verified['roles']);
+        $player->setPermissions($verified['permissions']);
+        $this->entityManager->flush();
+        $this->logInAs($player->username);
 
-        $this->saveStatus($player, UserStatusEnum::DELETED);
+        $crawler = $this->client->request('GET', sprintf('/users/%d/edit', $player->id));
+        self::assertCount(0, $crawler->filter('[name="user_edit[status]"]'));
+        $this->client->submit($crawler->filter('form[name="user_edit"]')->form());
 
         self::assertResponseRedirects(sprintf('/users/%d/show', $player->id));
-        $deleted = $this->reload($player);
-        self::assertSame(UserStatusEnum::DELETED, $deleted->status);
-        self::assertNull($deleted->team);
+        self::assertSame(UserStatusEnum::ACTIVE, $this->reload($player)->status);
     }
 
-    public function testTheProfileFormRefusesTheStatusDeletedForACaptain(): void
+    public function testTheProfileFormRefusesTheStatusDeleted(): void
     {
-        $captain = $this->persistPlayer();
-        $team = $this->persistTeam($captain);
+        $player = $this->persistPlayer();
         $this->logInAs('admin1');
 
-        $this->saveStatus($captain, UserStatusEnum::DELETED);
+        $form = $this->client->request('GET', sprintf('/users/%d/edit', $player->id))->filter('form[name="user_edit"]')->form();
+        // A hand-made request: the page does not offer it.
+        $values = $form->getPhpValues();
+        $values['user_edit']['status'] = UserStatusEnum::DELETED->value;
+        $this->client->request($form->getMethod(), $form->getUri(), $values, $form->getPhpFiles());
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main', sprintf('This player is the captain of %s. Make another member captain first, or deactivate the team.', $team->name));
-        self::assertSame(UserStatusEnum::ACTIVE, $this->reload($captain)->status);
+        self::assertSame(UserStatusEnum::ACTIVE, $this->reload($player)->status);
+    }
+
+    public function testAnAdminEditsADeletedPlayerAndRestoresThem(): void
+    {
+        $player = $this->persistPlayer();
+        $player->status = UserStatusEnum::DELETED;
+        $this->entityManager->flush();
+        $this->logInAs('admin1');
+
+        $form = $this->client->request('GET', sprintf('/users/%d/edit', $player->id))->filter('form[name="user_edit"]')->form();
+        // Saving something else must not restore the account by accident.
+        self::assertSame(UserStatusEnum::DELETED->value, $form['user_edit[status]']->getValue());
+        $this->client->submit($form);
+        self::assertSame(UserStatusEnum::DELETED, $this->reload($player)->status);
+
+        $this->saveStatus($player, UserStatusEnum::ACTIVE);
+        self::assertSame(UserStatusEnum::ACTIVE, $this->reload($player)->status);
     }
 
     private function saveStatus(UserEntity $player, UserStatusEnum $status): void

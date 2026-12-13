@@ -19,9 +19,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\File;
-use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final class UserEditType extends AbstractType
 {
@@ -58,18 +56,8 @@ final class UserEditType extends AbstractType
                 'class' => UserStatusEnum::class,
                 'label' => 'profile.label.status',
                 'help' => 'profile.help.status',
-                // Active, Login disabled, Deleted: in the order an admin reaches for them.
                 'choices' => $allowedStatuses,
                 'choice_label' => static fn (UserStatusEnum $status): string => 'profile.status.' . $status->value,
-                'constraints' => [
-                    new Callback(static function (?UserStatusEnum $status, ExecutionContextInterface $context) use ($editedUser): void {
-                        if ($status === UserStatusEnum::DELETED && $editedUser->isCaptainOfActiveTeam()) {
-                            $context->buildViolation('This player is the captain of {{ team }}. Make another member captain first, or deactivate the team.')
-                                ->setParameter('{{ team }}', (string) $editedUser->team?->name)
-                                ->addViolation();
-                        }
-                    }),
-                ],
             ]);
         }
 
@@ -129,14 +117,23 @@ final class UserEditType extends AbstractType
         }
     }
 
+    /**
+     * Never "Deleted" as a new status: deleting has its own page, which asks
+     * first (UserController::delete()).
+     *
+     * @return list<UserStatusEnum>
+     */
     private function getAllowedStatuses(UserEntity $editedUser): array
     {
-        $allowedStatuses = [];
-        foreach ([UserStatusEnum::ACTIVE, UserStatusEnum::LOGIN_DISABLED, UserStatusEnum::DELETED] as $status) {
-            $perm = $status->requiredPermission();
-            if ($this->security->isGranted($perm->value, $editedUser)) {
-                $allowedStatuses[] = $status;
-            }
+        $allowedStatuses = array_values(array_filter(
+            [UserStatusEnum::ACTIVE, UserStatusEnum::LOGIN_DISABLED],
+            fn (UserStatusEnum $status): bool => $this->security->isGranted($status->requiredPermission()->value, $editedUser),
+        ));
+
+        // The current status is always a choice. Without it the browser picks
+        // the first one, and saving the form would change it unasked.
+        if ($allowedStatuses !== [] && !in_array($editedUser->status, $allowedStatuses, true)) {
+            $allowedStatuses[] = $editedUser->status;
         }
 
         return $allowedStatuses;

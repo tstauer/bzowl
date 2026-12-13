@@ -87,7 +87,8 @@ final class UserProfileEditPageTest extends WebTestCase
         self::assertSame('Changing this will desync it from BZBB if locked.', $this->help($crawler, 'user_edit_username'));
         self::assertSame('Account status', $this->label($crawler, 'user_edit_status'));
         self::assertSame('With login disabled, the player cannot log in; their page and results stay.', $this->help($crawler, 'user_edit_status'));
-        self::assertSame(['Active', 'Login disabled', 'Deleted'], $crawler->filter('#user_edit_status option')->each(fn (Crawler $o): string => $o->text()));
+        // Deleting has its own page, which asks first.
+        self::assertSame(['Active', 'Login disabled'], $crawler->filter('#user_edit_status option')->each(fn (Crawler $o): string => $o->text()));
         self::assertSame('Admin comments optional', $this->label($crawler, 'user_edit_adminComments'));
         self::assertSame('Notes for other admins, such as earlier names.', $this->help($crawler, 'user_edit_adminComments'));
     }
