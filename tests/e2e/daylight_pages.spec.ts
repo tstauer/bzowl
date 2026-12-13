@@ -215,3 +215,18 @@ test('the footer holds the theme at its end, named in words, easy to hit', async
   expect(Math.abs(zone.y + zone.height / 2 - (box.y + box.height / 2)), 'on one line').toBeLessThan(8);
   expect(Math.round(box.x + box.width)).toBe(1280 - 32);
 });
+
+test('the sections of the profile form stand apart, at most 48rem wide', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await loginAs(page, 'player1');
+  await page.goto(((await page.locator('.account-menu a[href^="/users/"]').first().getAttribute('href'))!).replace('/show', '/edit'));
+
+  const sections = await page.locator('main .form-section').evaluateAll((els) => els.map((el) => {
+    const box = el.getBoundingClientRect();
+    return { top: box.top, bottom: box.bottom, width: box.width };
+  }));
+  expect(sections.length).toBe(3);
+  sections.slice(1).forEach((section, i) => expect(section.top - sections[i].bottom).toBeGreaterThanOrEqual(24));
+  const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  expect(sections[0].width).toBeLessThanOrEqual(48 * rem);
+});

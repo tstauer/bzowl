@@ -20,7 +20,7 @@
         <h1>{{ title }}</h1>
     </header>
 
-    {{ form_start(form, {attr: {class: 'profile-form'}}) }}
+    {{ form_start(form, {attr: {class: 'sectioned-form'}}) }}
         {{ form_errors(form) }}
         {% if form.username is defined or form.status is defined or form.adminComments is defined %}
             <fieldset class="form-section">
