@@ -183,10 +183,8 @@ This means even admins must be recipients to view or delete a specific message.
 
 ## Planned: e-mail for private messages
 
-Not built, and it comes only after the app matches the Daylight reference (the user,
-2026-12-12). Players have no e-mail address and no setting for it on the website; the only e-mail
-code is a placeholder (`src/Subscriber/TeamInvitationNotificationSubscriber.php`). Whoever builds
-it has to keep these rules, decided on 2026-10-11 (the second one changed on 2026-12-12):
+Being built since 2026-12-13 (the user approved the plan that day); players see nothing of it yet.
+It has to keep these rules, decided on 2026-10-11 (the second one changed on 2026-12-12):
 
 1. **E-mail goes to active accounts only.** An account that cannot log in cannot switch the
    e-mail off. This is checked where the e-mail is sent, not where the inbox copy is made: the
@@ -197,5 +195,5 @@ it has to keep these rules, decided on 2026-10-11 (the second one changed on 202
    report ten late matches at once, and each gives every member of both teams a message
    (see [matches.md](matches.md)). That must not become ten e-mails.
 4. **No mail server, no e-mail.** With an empty `MAILER_DSN` or a `null://` one no e-mail is made;
-   it would only fail in the worker. The placeholder keeps this rule already. The private message
-   is sent all the same.
+   it would only fail in the worker (`src/Service/MailServer.php`). The private message is sent all
+   the same.

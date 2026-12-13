@@ -21,10 +21,7 @@ use App\Service\SiteUrlGenerator;
 use App\Subscriber\TeamInvitationNotificationSubscriber;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\RouterInterface;
@@ -55,76 +52,20 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         return $invitation;
     }
 
-    public function testSendsEmailOnInvitationCreated(): void
-    {
-        $invitation = $this->makeInvitation();
-
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects($this->once())
-            ->method('send')
-            ->with($this->callback(function (Email $email) {
-                $this->assertStringContainsString('newbie', $email->getTo()[0]->getAddress());
-                $this->assertStringContainsString('Test Team', $email->getSubject());
-
-                return true;
-            }));
-
-        $subscriber = new TeamInvitationNotificationSubscriber($mailer, new DateTimeFormatter(), $this->unusedMessageService(), $this->urls(), 'smtp://mail.test');
-        $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($invitation));
-    }
-
     /**
-     * Without a mail server an e-mail would only fail in the worker; the
-     * private message goes out all the same (the user, 2026-12-12).
+     * E-mail goes only to players who asked for it, about every kind of
+     * message alike (docs/domain/messaging.md), so an invitation sends none
+     * of its own.
      */
-    #[TestWith(['null://null'])]
-    #[TestWith(['null://default'])]
-    #[TestWith([''])]
-    public function testWithoutAMailServerThereIsNoEmail(string $mailerDsn): void
+    public function testAnInvitationIsAPrivateMessageAndNothingElse(): void
     {
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects($this->never())->method('send');
         $messages = $this->recordingMessages();
 
-        new TeamInvitationNotificationSubscriber($mailer, new DateTimeFormatter(), $messages['service'], $this->urls(), $mailerDsn)
-            ->onInvitationCreated(new TeamInvitationCreatedEvent($this->makeInvitation()));
+        $this->subscriber($messages['service'])->onInvitationCreated(new TeamInvitationCreatedEvent($this->makeInvitation()));
 
         $this->assertCount(1, $messages['all']());
     }
 
-    /**
-     * No browser converts an email, so the expiry is written in the recipient's
-     * profile zone – and always says which zone that is.
-     */
-    public function testExpiryIsInTheRecipientsZoneWithTheZoneSpelledOut(): void
-    {
-        self::assertStringContainsString('Expires: Sun, 27 Sep 2026, 01:30 UTC+2', $this->sentText('Europe/Berlin'));
-    }
-
-    public function testExpiryFallsBackToLabelledUtcWithoutAProfileZone(): void
-    {
-        self::assertStringContainsString('Expires: Sat, 26 Sep 2026, 23:30 UTC', $this->sentText(null));
-    }
-
-    private function sentText(?string $recipientTimezone): string
-    {
-        $text = null;
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects($this->once())
-            ->method('send')
-            ->with($this->callback(function (Email $email) use (&$text): bool {
-                $text = $email->getTextBody();
-
-                return true;
-            }));
-
-        $subscriber = new TeamInvitationNotificationSubscriber($mailer, new DateTimeFormatter(), $this->unusedMessageService(), $this->urls(), 'smtp://mail.test');
-        $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($this->makeInvitation($recipientTimezone)));
-
-        self::assertIsString($text);
-
-        return $text;
-    }
     /**
      * The player answers on the team page, so the message leads there. The
      * captain sends it, so the player can ask them about the team.
@@ -138,7 +79,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         $invitation = $this->makeInvitation('Europe/Berlin');
         [$messageService, $persisted] = $this->recordingMessageService();
 
-        $subscriber = new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls(), 'smtp://mail.test');
+        $subscriber = $this->subscriber($messageService);
         $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($invitation, "We play Thursdays at 20:00.\nJoin us!"));
 
         $this->assertSame(
@@ -154,7 +95,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         $invitation = $this->makeInvitation('Europe/Berlin');
         [$messageService, $persisted] = $this->recordingMessageService();
 
-        $subscriber = new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls(), 'smtp://mail.test');
+        $subscriber = $this->subscriber($messageService);
         $subscriber->onInvitationCreated(new TeamInvitationCreatedEvent($invitation));
 
         $message = $persisted();
@@ -166,14 +107,6 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
             . "To accept or decline, open the team page:\nhttps://league.test/teams/7/show#invitation",
             $message->content,
         );
-    }
-
-    public function testTheEmailLeadsToTheInvitationToo(): void
-    {
-        $text = $this->sentText(null);
-
-        $this->assertStringContainsString("Accept or decline the invitation on the team page:\nhttps://league.test/teams/7/show#invitation", $text);
-        $this->assertStringNotContainsString('dashboard', $text);
     }
 
     /**
@@ -284,7 +217,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
             });
         $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class));
 
-        $subscriber = new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls(), 'smtp://mail.test');
+        $subscriber = $this->subscriber($messageService);
         $subscriber->onInvitationWithdrawn(new TeamInvitationWithdrawnEvent($invitation));
 
         $this->assertInstanceOf(MessageEntity::class, $persisted);
@@ -341,7 +274,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
 
     private function subscriber(MessageService $messageService): TeamInvitationNotificationSubscriber
     {
-        return new TeamInvitationNotificationSubscriber($this->createStub(MailerInterface::class), new DateTimeFormatter(), $messageService, $this->urls(), 'smtp://mail.test');
+        return new TeamInvitationNotificationSubscriber(new DateTimeFormatter(), $messageService, $this->urls());
     }
 
     private function urls(): SiteUrlGenerator
@@ -360,10 +293,5 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         );
 
         return new SiteUrlGenerator($urls, 'https://league.test');
-    }
-
-    private function unusedMessageService(): MessageService
-    {
-        return new MessageService($this->createStub(EntityManagerInterface::class), $this->createStub(MessageRecipientRepository::class));
     }
 }

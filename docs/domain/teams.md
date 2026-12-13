@@ -145,7 +145,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   the background: on its way, late after 2 minutes, invited, or refused with the reason.
   How it works is in [users.md](users.md) (`app_user_invitation_notice`).
 - The list `/teams/invitations` shows the player's open invitations without buttons; each
-  team links to its notice. The private message and the e-mail of a new invitation link
+  team links to its notice. The private message of a new invitation links
   there too. A decline sends the inviter a private message from the player, and the
   captain one when someone else invited (`TeamInvitationNotificationSubscriber`). What a team sent shows on the team page only.
 - Non-public teams (`isPubliclyJoinable = false`) require a pending invitation to join.
