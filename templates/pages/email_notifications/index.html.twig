@@ -5,7 +5,8 @@
     (docs/domain/messaging.md).
 
     email   UserEmailEntity or null: no address yet
-    form    EmailStartType, without an address
+    form    EmailStartType without an address, EmailKindsType with a confirmed
+            one, none while the only address is not confirmed
     notice  'limit' (with next, when the next link may go out) or 'not_sent':
             why "Send the link again" sent none
 #}
@@ -18,44 +19,67 @@
         <p class="page-lede">{{ 'email.message.lede'|trans }}</p>
     </header>
 
-    {% for done in app.flashes('email_notifications') %}
-        <div class="alert alert--success sectioned-form__notice" data-turbo-temporary>
-            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
-            <div class="alert__body" role="status">
-                <p class="alert__title">{{ ('email.title.' ~ done)|trans }}</p>
-                {% if done == 'on' %}<p>{{ 'email.message.turned_on'|trans }}</p>{% endif %}
+    <div class="sectioned-form">
+        {% for done in app.flashes('email_notifications') %}
+            <div class="alert alert--success" data-turbo-temporary>
+                {{ ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
+                <div class="alert__body" role="status">
+                    <p class="alert__title">{{ ('email.done.' ~ done)|trans }}</p>
+                </div>
             </div>
-        </div>
-    {% endfor %}
+        {% endfor %}
 
-    {% if email is null %}
-        {{ form_start(form, {attr: {class: 'sectioned-form', novalidate: 'novalidate'}}) }}
-            {{ form_errors(form) }}
-            <div class="form-section">
-                <p class="form-section__state"><strong>{{ 'email.label.off'|trans }}</strong> {{ 'email.message.start'|trans }}</p>
-                {{ form_row(form.address) }}
-            </div>
-            {{ form_row(form.kinds) }}
-            {{ form_rest(form) }}
-            <div class="form-actions">
-                {{ include('components/submit_button.html.twig', {label: 'email.action.send_link'|trans, busy: 'common.busy.sending'|trans, fields: true}, with_context = false) }}
-            </div>
-        {{ form_end(form) }}
-    {% elseif email.isOn %}
-        <div class="sectioned-form">
-            <div class="form-section">
-                <p class="form-section__state"><strong>{{ 'email.label.on'|trans }}</strong> {{ 'email.message.on'|trans({address: email.address}) }}</p>
-            </div>
-        </div>
-    {% else %}
-        <div class="sectioned-form">
+        {% if email and email.pendingAddress %}
             {{ include('pages/email_notifications/_pending_notice.html.twig') }}
+        {% endif %}
+
+        {% if form is defined %}
+            {% set action = email and not email.isOn ? path('app_email_notifications_on') : path('app_email_notifications') %}
+            {{ form_start(form, {action: action, attr: {class: 'sectioned-form', novalidate: 'novalidate'}}) }}
+                {{ form_errors(form) }}
+                <div class="form-section">
+                    {% if email is null %}
+                        <p class="form-section__state"><strong>{{ 'email.label.off'|trans }}</strong> {{ 'email.message.start'|trans }}</p>
+                        {{ form_row(form.address) }}
+                    {% elseif email.isOn %}
+                        <p class="form-section__state"><strong>{{ 'email.label.on'|trans }}</strong> {{ 'email.message.on'|trans({address: email.address}) }}
+                            {%- if not email.pendingAddress %} <a href="{{ path('app_email_notifications_address') }}">{{ 'email.action.change_address'|trans }}</a>{% endif %}</p>
+                    {% else %}
+                        <p class="form-section__state"><strong>{{ 'email.label.off'|trans }}</strong> {{ 'email.message.kept'|trans({address: email.address}) }}</p>
+                    {% endif %}
+                </div>
+                {{ form_row(form.kinds) }}
+                {{ form_rest(form) }}
+                <div class="form-actions">
+                    {% if email is null %}
+                        {{ include('components/submit_button.html.twig', {label: 'email.action.send_link'|trans, busy: 'common.busy.sending'|trans, fields: true}, with_context = false) }}
+                    {% elseif email.isOn %}
+                        {{ include('components/submit_button.html.twig', {label: 'common.action.save'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
+                        {{ include('components/submit_button.html.twig', {label: 'email.action.turn_off'|trans, busy: 'common.busy.saving'|trans, variant: 'secondary', form: 'email-off'}, with_context = false) }}
+                    {% else %}
+                        {{ include('components/submit_button.html.twig', {label: 'email.action.turn_on'|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
+                        {{ include('components/submit_button.html.twig', {label: 'email.action.remove'|trans, busy: 'common.busy.removing'|trans, variant: 'secondary', form: 'email-remove'}, with_context = false) }}
+                    {% endif %}
+                </div>
+            {{ form_end(form) }}
+            {% if email and email.isOn %}
+                <p class="form-help">{{ 'email.message.stays'|trans }}</p>
+            {% endif %}
+        {% else %}
             <div class="form-actions">
-                <form method="post" action="{{ path('app_email_notifications_link') }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                    {{ include('components/submit_button.html.twig', {label: 'email.action.send_link_again'|trans, busy: 'common.busy.sending'|trans, variant: 'secondary'}, with_context = false) }}
-                </form>
+                {{ include('components/submit_button.html.twig', {label: 'email.action.send_link_again'|trans, busy: 'common.busy.sending'|trans, variant: 'secondary', form: 'email-link'}, with_context = false) }}
+                <a class="btn btn--secondary" href="{{ path('app_email_notifications_address') }}">{{ 'email.action.change_address'|trans }}</a>
+                {{ include('components/submit_button.html.twig', {label: 'email.action.remove'|trans, busy: 'common.busy.removing'|trans, variant: 'secondary', form: 'email-remove'}, with_context = false) }}
             </div>
-        </div>
+        {% endif %}
+    </div>
+
+    {# The forms of the buttons beside the main one: a form cannot stand inside another. #}
+    {% if email %}
+        {% for button in ['link', 'keep', 'off', 'remove'] %}
+            <form id="email-{{ button }}" method="post" action="{{ path('app_email_notifications_' ~ button) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+            </form>
+        {% endfor %}
     {% endif %}
 {% endblock %}

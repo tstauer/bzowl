@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Enter another address. The confirmed one, if any, stays in use until the
+    new one is confirmed.
+
+    form   EmailChangeType
+    email  UserEmailEntity
+#}
+
+{% block title %}{{ 'email.title.change'|trans }}{% endblock %}
+
+{% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [{label: 'email.title.page'|trans, url: path('app_email_notifications')}],
+        current: 'email.action.change_address'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ 'email.title.change_first'|trans }} <span class="nobr">{{ 'email.title.confirm_mail'|trans }}</span> {{ 'email.title.confirm_rest'|trans }}</h1>
+        <p class="page-lede">{{ email.address ? 'email.message.change_confirmed'|trans({address: email.address}) : 'email.message.change_pending'|trans({address: email.pendingAddress}) }}</p>
+    </header>
+
+    {{ form_start(form, {attr: {class: 'sectioned-form', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        <div class="form-section">
+            {{ form_row(form.address) }}
+        </div>
+        {{ form_rest(form) }}
+        <div class="form-actions">
+            {{ include('components/submit_button.html.twig', {label: 'email.action.send_link'|trans, busy: 'common.busy.sending'|trans, fields: true}, with_context = false) }}
+            <a href="{{ path('app_email_notifications') }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

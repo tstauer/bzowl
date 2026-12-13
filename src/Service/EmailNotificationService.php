@@ -91,4 +91,43 @@ final readonly class EmailNotificationService
 
         $this->logger->info('Player {username} confirmed an e-mail address', ['username' => $email->user->username]);
     }
+
+    /** Only messages from now on are e-mailed. */
+    public function turnOn(UserEmailEntity $email): void
+    {
+        $email->onSince ??= $this->clock->now();
+        $this->entityManager->flush();
+
+        $this->logger->info('Player {username} turned e-mails on', ['username' => $email->user->username]);
+    }
+
+    /** The address stays, so turning on again takes one press; a new one not confirmed yet goes. */
+    public function turnOff(UserEmailEntity $email): void
+    {
+        $email->onSince = null;
+        $email->dropPending();
+        $this->entityManager->flush();
+
+        $this->logger->info('Player {username} turned e-mails off', ['username' => $email->user->username]);
+    }
+
+    /** What the player ticked; nothing is turned on or off. */
+    public function save(): void
+    {
+        $this->entityManager->flush();
+    }
+
+    public function keepOldAddress(UserEmailEntity $email): void
+    {
+        $email->dropPending();
+        $this->entityManager->flush();
+    }
+
+    public function remove(UserEmailEntity $email): void
+    {
+        $this->entityManager->remove($email);
+        $this->entityManager->flush();
+
+        $this->logger->info('Player {username} removed their e-mail address', ['username' => $email->user->username]);
+    }
 }

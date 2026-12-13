@@ -339,7 +339,8 @@ fieldset.form-group > legend {
     margin-block-start: 0;
 }
 
-.sectioned-form > .alert {
+// [class] outweighs the notices' own margin (_alerts.scss).
+.sectioned-form > .alert[class] {
     margin-block-end: 0;
 }
 

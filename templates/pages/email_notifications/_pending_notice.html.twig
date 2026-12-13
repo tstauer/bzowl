@@ -9,19 +9,25 @@
         {# |raw below for the times; the address is escaped first. #}
         {% set address = email.pendingAddress|e %}
         {% if notice %}
-            <p class="alert__title">{{ 'email.title.no_new_link'|trans }}</p>
+            <p class="alert__title">{{ (email.address ? 'email.title.no_new_link_change' : 'email.title.no_new_link')|trans }}</p>
             {% if notice == 'limit' %}
                 <p>{{ 'email.message.limit'|trans({next: time_tag(next, 'datetime'), address: address})|raw }}</p>
             {% else %}
                 <p>{{ 'email.error.not_sent'|trans }}</p>
             {% endif %}
         {% else %}
-            <p class="alert__title">{{ 'email.title.not_confirmed'|trans }}</p>
-            <p>{{ 'email.message.not_confirmed'|trans({
+            <p class="alert__title">{{ (email.address ? 'email.title.not_confirmed_change' : 'email.title.not_confirmed')|trans }}</p>
+            <p>{{ (email.address ? 'email.message.not_confirmed_change' : 'email.message.not_confirmed')|trans({
                 address: address,
                 sent: time_tag(email.pendingSince, 'datetime'),
                 until: time_tag(email.pendingUntil, 'datetime'),
             })|raw }}</p>
+        {% endif %}
+        {% if email.address %}
+            <div class="alert__actions">
+                {{ include('components/submit_button.html.twig', {label: 'email.action.send_link_again'|trans, busy: 'common.busy.sending'|trans, variant: 'secondary', class: 'btn--sm', form: 'email-link'}, with_context = false) }}
+                {{ include('components/submit_button.html.twig', {label: 'email.action.keep'|trans, busy: 'common.busy.saving'|trans, variant: 'secondary', class: 'btn--sm', form: 'email-keep'}, with_context = false) }}
+            </div>
         {% endif %}
     </div>
 </div>

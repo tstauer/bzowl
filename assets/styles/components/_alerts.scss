@@ -39,6 +39,13 @@
     overflow-wrap: anywhere;
 }
 
+.alert__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-start: var(--space-2);
+}
+
 .alert--info {
     background: var(--alert-info-bg, var(--color-surface-variant, #eef1fb));
     border-color: var(--alert-info-border, var(--color-border, #dde1ee));

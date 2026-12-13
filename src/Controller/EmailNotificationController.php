@@ -8,6 +8,8 @@ use App\Entity\UserEmailEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageKindEnum;
 use App\Exception\EmailNotSentException;
+use App\Form\Type\EmailChangeType;
+use App\Form\Type\EmailKindsType;
 use App\Form\Type\EmailStartType;
 use App\Repository\UserEmailRepository;
 use App\Security\LoginReturn;
@@ -44,6 +46,17 @@ final class EmailNotificationController extends AbstractController
     public function index(Request $request, #[CurrentUser] UserEntity $user): Response
     {
         $email = $this->emails->find($user);
+        if ($email?->address !== null) {
+            $form = $this->createForm(EmailKindsType::class, $email);
+            $form->handleRequest($request);
+            if ($form->isSubmitted() && $form->isValid()) {
+                $this->emails->save();
+
+                return $this->done('saved');
+            }
+
+            return $this->renderPage($email, ['form' => $form]);
+        }
         if ($email !== null) {
             return $this->renderPage($email);
         }
@@ -58,9 +71,94 @@ final class EmailNotificationController extends AbstractController
         return $this->renderPage(null, ['form' => $form]);
     }
 
-    #[Route('/link', name: 'app_email_notifications_link', methods: ['POST'])]
+    /** Apart from "Save": a page left open in another tab must not turn e-mails on again. */
+    #[Route('/on', name: 'app_email_notifications_on', methods: ['POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    public function turnOn(Request $request, #[CurrentUser] UserEntity $user): Response
+    {
+        $email = $this->emails->find($user);
+        if ($email?->address === null) {
+            return $this->redirectToRoute('app_email_notifications');
+        }
+
+        $form = $this->createForm(EmailKindsType::class, $email);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->emails->turnOn($email);
+
+            return $this->done('on');
+        }
+
+        return $this->renderPage($email, ['form' => $form]);
+    }
+
+    #[Route('/off', name: 'app_email_notifications_off', methods: ['POST'])]
     #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
     // The stateless token id that every form uses (config/packages/csrf.yaml).
+    #[IsCsrfTokenValid('submit')]
+    public function turnOff(#[CurrentUser] UserEntity $user): Response
+    {
+        $email = $this->emails->find($user);
+        if ($email?->address === null) {
+            return $this->redirectToRoute('app_email_notifications');
+        }
+        $this->emails->turnOff($email);
+
+        return $this->done('off');
+    }
+
+    #[Route('/remove', name: 'app_email_notifications_remove', methods: ['POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsCsrfTokenValid('submit')]
+    public function remove(#[CurrentUser] UserEntity $user): Response
+    {
+        $email = $this->emails->find($user);
+        if ($email !== null) {
+            $this->emails->remove($email);
+        }
+
+        return $this->done('removed');
+    }
+
+    /** An address not confirmed yet, or another one than the confirmed. */
+    #[Route('/address', name: 'app_email_notifications_address', methods: ['GET', 'POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    public function changeAddress(Request $request, #[CurrentUser] UserEntity $user): Response
+    {
+        $email = $this->emails->find($user);
+        // While e-mails are off there is none to change: remove it, then enter another.
+        if ($email === null || ($email->address !== null && !$email->isOn)) {
+            return $this->redirectToRoute('app_email_notifications');
+        }
+
+        $form = $this->createForm(EmailChangeType::class);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && $this->sendLink($form, $user)) {
+            return $this->redirectToRoute('app_email_notifications');
+        }
+
+        return $this->privately($this->render('pages/email_notifications/address.html.twig', [
+            'form' => $form,
+            'email' => $email,
+        ]));
+    }
+
+    #[Route('/keep', name: 'app_email_notifications_keep', methods: ['POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
+    #[IsCsrfTokenValid('submit')]
+    public function keepOldAddress(#[CurrentUser] UserEntity $user): Response
+    {
+        $email = $this->emails->find($user);
+        if ($email?->address === null) {
+            return $this->redirectToRoute('app_email_notifications');
+        }
+        $this->emails->keepOldAddress($email);
+
+        return $this->done('kept');
+    }
+
+    #[Route('/link', name: 'app_email_notifications_link', methods: ['POST'])]
+    #[IsGranted(AuthenticatedVoter::IS_AUTHENTICATED)]
     #[IsCsrfTokenValid('submit')]
     public function sendLinkAgain(#[CurrentUser] UserEntity $user): Response
     {
@@ -69,15 +167,16 @@ final class EmailNotificationController extends AbstractController
             return $this->redirectToRoute('app_email_notifications');
         }
 
+        $form = $email->address === null ? [] : ['form' => $this->createForm(EmailKindsType::class, $email)];
         try {
             $next = $this->emails->sendLink($user, $email->pendingAddress);
         } catch (EmailNotSentException) {
-            return $this->renderPage($email, ['notice' => 'not_sent'], Response::HTTP_BAD_GATEWAY);
+            return $this->renderPage($email, ['notice' => 'not_sent'] + $form, Response::HTTP_BAD_GATEWAY);
         }
 
         return $next === null
             ? $this->redirectToRoute('app_email_notifications')
-            : $this->renderPage($email, ['notice' => 'limit', 'next' => $next], Response::HTTP_TOO_MANY_REQUESTS);
+            : $this->renderPage($email, ['notice' => 'limit', 'next' => $next] + $form, Response::HTTP_TOO_MANY_REQUESTS);
     }
 
     /**
@@ -104,10 +203,10 @@ final class EmailNotificationController extends AbstractController
             if (!$isOwner) {
                 throw $this->createAccessDeniedException('Only the player confirms their address.');
             }
+            $done = $email->isOn ? 'changed' : 'on';
             $this->emails->confirm($email);
-            $this->addFlash('email_notifications', 'on');
 
-            return $this->redirectToRoute('app_email_notifications');
+            return $this->done($done);
         }
 
         if ($viewer === null) {
@@ -118,6 +217,14 @@ final class EmailNotificationController extends AbstractController
             'email' => $email,
             'isOwner' => $isOwner,
         ]));
+    }
+
+    /** Back to the page, which says once what was done. */
+    private function done(string $what): Response
+    {
+        $this->addFlash('email_notifications', $what);
+
+        return $this->redirectToRoute('app_email_notifications');
     }
 
     /**

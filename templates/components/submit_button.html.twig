@@ -18,9 +18,11 @@
       aria_label  a longer name for the button, when its text alone is too short
       fields      true when the form has fields: a failure line then says they
                   are kept
+      form        the id of the form it sends, when it stands outside it
 #}
 <button type="submit" class="btn btn--{{ variant|default('primary') }}{{ class is defined and class ? ' ' ~ class }}"
-        {%- if aria_label is defined and aria_label %} aria-label="{{ aria_label }}"{% endif %}>
+        {%- if aria_label is defined and aria_label %} aria-label="{{ aria_label }}"{% endif %}
+        {%- if form is defined and form %} form="{{ form }}"{% endif %}>
     {#- A space between the two texts: a test or tool reading the button's text
         finds the label as a word of its own. The grid cell drops it. #}
     <span class="btn__text"><span class="btn__label">{{ label }}</span> <span class="btn__busy" aria-hidden="true"><span class="spinner"></span>{{ busy }}</span></span>

@@ -31,7 +31,7 @@
         <form class="sectioned-form" method="post" action="{{ app.request.requestUri }}">
             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
             <div class="form-actions">
-                {{ include('components/submit_button.html.twig', {label: 'email.action.confirm'|trans, busy: 'common.busy.confirming'|trans}, with_context = false) }}
+                {{ include('components/submit_button.html.twig', {label: (email.isOn ? 'email.action.confirm_change' : 'email.action.confirm')|trans, busy: 'common.busy.confirming'|trans}, with_context = false) }}
             </div>
         </form>
     {% elseif not app.user %}
