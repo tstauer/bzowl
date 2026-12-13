@@ -12,8 +12,11 @@ use App\Enum\MessageKindEnum;
 use App\Exception\EmailNotSentException;
 use DateTimeImmutable;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\DependencyInjection\Attribute\Lazy;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -24,6 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class EmailNotificationMailer
 {
     public function __construct(
+        // Lazy: without a mail server it cannot even be built.
+        #[Lazy(TransportInterface::class)]
         private TransportInterface $transport,
         private EmailNotificationLinks $links,
         private SiteUrlGenerator $siteUrls,
@@ -38,7 +43,7 @@ final readonly class EmailNotificationMailer
         $until = $since->modify(sprintf('+%d days', UserEmailEntity::CONFIRM_DAYS));
 
         $this->send((new TemplatedEmail())
-            ->to($address)
+            ->to($this->recipient($address))
             ->subject($this->translator->trans('email.subject.confirm'))
             ->textTemplate('emails/confirm_address.txt.twig')
             ->htmlTemplate('emails/confirm_address.html.twig')
@@ -70,7 +75,7 @@ final readonly class EmailNotificationMailer
         $turnOff = $this->links->turnOff($address->user);
 
         $email = (new TemplatedEmail())
-            ->to((string) $address->address)
+            ->to($this->recipient((string) $address->address))
             ->subject($this->translator->trans('email.subject.unread', [
                 'sender' => $messages[0]['sender'],
                 'subject' => $messages[0]['subject'],
@@ -96,6 +101,17 @@ final readonly class EmailNotificationMailer
     private function oneLine(string $subject): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', $subject));
+    }
+
+    /** @throws EmailNotSentException */
+    private function recipient(string $address): Address
+    {
+        try {
+            return new Address($address);
+        } catch (RfcComplianceException) {
+            // Its message names the address. 553: "mailbox name not allowed".
+            throw new EmailNotSentException(553);
+        }
     }
 
     private function send(TemplatedEmail $email): void

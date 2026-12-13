@@ -192,9 +192,12 @@ under "E-mail notifications" in the account menu, and only there.
    days, once, and only the newest; an address not confirmed by then is deleted
    (`DeleteUnconfirmedEmailMessage`). After the login the player is back on that page
    (`src/Security/LoginReturn.php`), the only page that does this.
-2. **Nobody can flood a mailbox with links.** At most 3 a day per player and 3 per address,
-   whoever asks, 5 minutes apart (`ConfirmationLinkLimit`, `config/packages/rate_limiter.yaml`).
-   Removing the address and entering it again resets nothing. The development website has no real
+2. **Nobody can flood a mailbox with links.** 3 a day per player and 3 per address, whoever
+   asks, 5 minutes apart (`ConfirmationLinkLimit`, `config/packages/rate_limiter.yaml`). The day
+   slides: after three links the next ones come back one by one, about every 8 hours from the
+   end of that day. `name+tag@` counts as `name@`, and requests at the same moment wait for each
+   other. Removing the address and entering it again resets nothing; the counters outlive it, so
+   they hold a keyed hash of the address. The lock is a file, so it covers one server. The development website has no real
    limits: its e-mails go to Mailpit.
 3. **Three kinds** (`MessageKindEnum`): messages to you, to your team, and automatic ones. A message
    without a one-time key is automatic, also when it carries a player's name
@@ -223,7 +226,11 @@ straight to the mail server (`EmailNotificationMailer`): `MailerInterface` would
 queue, address included. A server that does not answer is asked again every 10 minutes; a refusal
 for good (5xx) is not repeated.
 
-Accepted: when an answer arrives while its conversation is silent, and the player then opens only
+A mail server that hangs is waited for up to a minute per e-mail. These e-mails have a queue of
+their own, after all others ([async-messaging.md](../architecture/async-messaging.md)).
+
+Accepted: while an e-mail is being sent, its player's row is locked. If the mail server hangs just
+then, "Turn off e-mails" or disabling that account can fail; trying again works. When an answer arrives while its conversation is silent, and the player then opens only
 the older message, no e-mail tells of the answer alone. When the worker dies right after the mail
 server took an e-mail, it comes twice.
 

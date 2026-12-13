@@ -26,7 +26,9 @@ final class EmailAddressType extends AbstractType
             'constraints' => [new Sequentially([
                 new NotBlank(message: self::MESSAGE),
                 new Length(max: 254, maxMessage: self::MESSAGE),
+                // The browser's rule, then the mail library's: neither covers the other.
                 new Email(message: self::MESSAGE, mode: Email::VALIDATION_MODE_HTML5),
+                new Email(message: self::MESSAGE, mode: Email::VALIDATION_MODE_STRICT),
             ])],
         ]);
     }

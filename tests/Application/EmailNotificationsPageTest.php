@@ -6,6 +6,7 @@ namespace App\Tests\Application;
 
 use App\Entity\UserEntity;
 use App\Enum\MessageKindEnum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -102,6 +103,23 @@ final class EmailNotificationsPageTest extends EmailNotificationsTestCase
             'E-mail address: Enter a full e-mail address, like name@example.org.',
             'E-mail me about: Tick at least one, or you would get no e-mails.',
         ], $crawler->filter('#email_start_errors a')->each(static fn(Crawler $link): string => $link->text()));
+    }
+
+    /** The browser lets these through, no mail server does; the error would carry the address into the log. */
+    #[TestWith(['max.@example.org'])]
+    #[TestWith(['a..b@example.org'])]
+    #[TestWith(['.a@example.org'])]
+    public function testAnAddressNoMailServerTakesIsRefusedInTheForm(string $address): void
+    {
+        $player = $this->persistUser();
+        $this->logInAs($player);
+
+        $this->askForLink($address);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#email_start_errors', 'Enter a full e-mail address, like name@example.org.');
+        self::assertEmailCount(0);
+        self::assertNull($this->emailOf($player));
     }
 
     public function testWhenTheMailServerRefusesNothingIsStored(): void

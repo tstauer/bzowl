@@ -9,6 +9,7 @@ use App\Entity\MessageRecipientEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEmailEntity;
 use App\Entity\UserEntity;
+use App\Exception\EmailNotSentException;
 use App\Service\EmailNotificationMailer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Mime\Email;
@@ -57,6 +58,21 @@ final class EmailNotificationMailerTest extends KernelTestCase
         self::assertStringContainsString('You get no more e-mails about these conversations until you open them.', $text);
         self::assertStringContainsString('<strong>captain7</strong> to your team', (string) $email->getHtmlBody());
         self::assertStringContainsString('http://localhost/messages"', (string) $email->getHtmlBody());
+    }
+
+    /** Whatever the form lets through: the mail library names the address in its error. */
+    public function testAnAddressThatCannotBeWrittenIsRefusedForGoodAndNotNamed(): void
+    {
+        $mailer = static::getContainer()->get(EmailNotificationMailer::class);
+
+        try {
+            $mailer->sendConfirmation($this->player, 'max.@example.org', new \DateTimeImmutable());
+            self::fail('Nothing can be sent there.');
+        } catch (EmailNotSentException $e) {
+            self::assertTrue($e->isFinal());
+            self::assertStringNotContainsString('example.org', (string) $e);
+            self::assertNull($e->getPrevious());
+        }
     }
 
     public function testNobodyCanReplyToTheWebsite(): void
