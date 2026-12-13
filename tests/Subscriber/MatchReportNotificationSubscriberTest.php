@@ -28,6 +28,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class MatchReportNotificationSubscriberTest extends TestCase
 {
@@ -188,7 +189,7 @@ final class MatchReportNotificationSubscriberTest extends TestCase
         $router->method('generate')->willReturn(self::MATCH_URL);
 
         return new MatchReportNotificationSubscriber(
-            new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class)),
+            new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class)),
             $teamRepository,
             new MatchApiRules(),
             new SiteUrlGenerator($router, 'https://league.test'),

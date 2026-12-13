@@ -15,6 +15,7 @@ use App\Service\MessageService;
 use App\Subscriber\TeamMemberNotificationSubscriber;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class TeamMemberNotificationSubscriberTest extends TestCase
 {
@@ -39,7 +40,7 @@ class TeamMemberNotificationSubscriberTest extends TestCase
                 $persisted = $entity;
             });
 
-        $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class));
+        $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class));
         $subscriber = new TeamMemberNotificationSubscriber($messageService);
         $subscriber->onMemberRemoved(new TeamMemberRemovedEvent($team, $member, $captain));
 
@@ -129,7 +130,7 @@ class TeamMemberNotificationSubscriberTest extends TestCase
                 $persisted = $entity;
             });
 
-        $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class));
+        $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class));
         $subscriber = new TeamMemberNotificationSubscriber($messageService);
         $subscriber->onCaptainChanged($event);
 

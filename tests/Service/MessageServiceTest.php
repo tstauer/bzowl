@@ -10,6 +10,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
+use App\Event\MessageCreatedEvent;
 use App\Repository\MessageRecipientRepository;
 use App\Repository\MessageRepository;
 use App\Service\MessageService;
@@ -20,7 +21,9 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class MessageServiceTest extends TestCase
 {
@@ -29,6 +32,7 @@ class MessageServiceTest extends TestCase
         $service = new MessageService(
             $this->createStub(EntityManagerInterface::class),
             $this->createStub(MessageRecipientRepository::class),
+            $this->createStub(EventDispatcherInterface::class),
         );
 
         $sender = new UserEntity();
@@ -81,7 +85,7 @@ class MessageServiceTest extends TestCase
         $entityManager->expects($this->never())->method('remove');
         $entityManager->expects($this->once())->method('flush');
 
-        $service = new MessageService($entityManager, $repository);
+        $service = new MessageService($entityManager, $repository, $this->createStub(EventDispatcherInterface::class));
         $service->deleteForUser($user, $message);
 
         $this->assertTrue($copy->isDeleted);
@@ -93,7 +97,7 @@ class MessageServiceTest extends TestCase
         $repository = $this->createStub(MessageRecipientRepository::class);
         $repository->method('findOneBy')->willReturn(null);
 
-        $service = new MessageService($this->createStub(EntityManagerInterface::class), $repository);
+        $service = new MessageService($this->createStub(EntityManagerInterface::class), $repository, $this->createStub(EventDispatcherInterface::class));
 
         $this->expectException(LogicException::class);
         $service->deleteForUser(new UserEntity(), new MessageEntity());
@@ -110,7 +114,7 @@ class MessageServiceTest extends TestCase
             ->with(['user' => $user, 'message' => $message, 'isDeleted' => false])
             ->willReturn(null);
 
-        $service = new MessageService($this->createStub(EntityManagerInterface::class), $repository);
+        $service = new MessageService($this->createStub(EntityManagerInterface::class), $repository, $this->createStub(EventDispatcherInterface::class));
 
         $this->assertNull($service->getViewDataByUser($user, $message));
     }
@@ -174,6 +178,7 @@ class MessageServiceTest extends TestCase
         $service = new MessageService(
             $this->createStub(EntityManagerInterface::class),
             $this->createStub(MessageRecipientRepository::class),
+            $this->createStub(EventDispatcherInterface::class),
         );
         $service->createMessage($sender, $message);
 
@@ -193,7 +198,7 @@ class MessageServiceTest extends TestCase
         $message->id = 5;
         $message->addressedUsers->add($recipient);
 
-        $service = new MessageService($this->createStub(EntityManagerInterface::class), $this->createStub(MessageRecipientRepository::class));
+        $service = new MessageService($this->createStub(EntityManagerInterface::class), $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class));
         $service->createMessage(null, $message);
 
         $this->assertNull($message->sender);
@@ -216,7 +221,7 @@ class MessageServiceTest extends TestCase
         $message = new MessageEntity();
         $message->addressedUsers->add($this->player(2, 'direct'));
 
-        $sent = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class))
+        $sent = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class))
             ->createMessage($this->player(1, 'sender'), $message);
 
         $this->assertSame($message, $sent);
@@ -226,6 +231,29 @@ class MessageServiceTest extends TestCase
      * The database refused a duplicate, but not of this form: no earlier
      * message has its key. That is a failure of the website and must show.
      */
+    /** Once stored, the message is announced; the same form sent again announces nothing. */
+    public function testOnlyANewMessageIsAnnounced(): void
+    {
+        $message = new MessageEntity();
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $dispatcher->expects($this->once())->method('dispatch')
+            ->with($this->callback(static fn(MessageCreatedEvent $event): bool => $event->message === $message))
+            ->willReturnArgument(0);
+        new MessageService($this->createStub(EntityManagerInterface::class), $this->createStub(MessageRecipientRepository::class), $dispatcher)
+            ->createMessage($this->player(1, 'sender'), $message);
+
+        $repeat = new MessageEntity();
+        $repeat->submissionKey = str_repeat('ab', 16);
+        $messages = $this->createStub(EntityRepository::class);
+        $messages->method('findOneBy')->willReturn($message);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('getRepository')->willReturn($messages);
+        $silent = $this->createMock(EventDispatcherInterface::class);
+        $silent->expects($this->never())->method('dispatch');
+        new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $silent)
+            ->createMessage($this->player(1, 'sender'), $repeat);
+    }
+
     public function testAnotherDuplicateInTheDatabaseIsNotTakenForARepeat(): void
     {
         $repository = $this->createStub(MessageRepository::class);
@@ -246,7 +274,7 @@ class MessageServiceTest extends TestCase
 
         $this->expectException(UniqueConstraintViolationException::class);
 
-        new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class))
+        new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class))
             ->createMessage($this->player(1, 'sender'), $message);
     }
 
@@ -266,6 +294,6 @@ class MessageServiceTest extends TestCase
         $repository = $this->createStub(MessageRecipientRepository::class);
         $repository->method('findOneBy')->willReturn($recipient);
 
-        return new MessageService($entityManager, $repository);
+        return new MessageService($entityManager, $repository, $this->createStub(EventDispatcherInterface::class));
     }
 }

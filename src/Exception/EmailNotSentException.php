@@ -16,4 +16,10 @@ final class EmailNotSentException extends RuntimeException
     {
         parent::__construct(sprintf('The mail server did not take the e-mail (code %d).', $code), $code);
     }
+
+    /** The server said no for good (5xx, such as "no such mailbox"); anything else may work later. */
+    public function isFinal(): bool
+    {
+        return $this->getCode() >= 500 && $this->getCode() < 600;
+    }
 }

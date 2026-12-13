@@ -35,3 +35,5 @@ framework:
             # E-mail for private messages
             # Waits in the transport until the confirmation link has ended.
             App\Message\DeleteUnconfirmedEmailMessage: async
+            # Waits in the transport while the message may still be read on the website.
+            App\Message\SendUnreadMessagesEmailMessage: async

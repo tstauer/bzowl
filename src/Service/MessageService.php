@@ -13,6 +13,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MessageFolderEnum;
 use App\Enum\MessageStatusEnum;
+use App\Event\MessageCreatedEvent;
 use App\Repository\MessageRecipientRepository;
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
@@ -21,6 +22,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class MessageService
 {
@@ -29,6 +31,7 @@ final readonly class MessageService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MessageRecipientRepository $recipientRepository,
+        private EventDispatcherInterface $eventDispatcher,
     ) {
     }
 
@@ -180,6 +183,7 @@ final readonly class MessageService
             // The entity manager is closed now, so only read.
             return $this->findSentBefore($user, $messageEntity) ?? throw $exception;
         }
+        $this->eventDispatcher->dispatch(new MessageCreatedEvent($messageEntity));
 
         return $messageEntity;
     }

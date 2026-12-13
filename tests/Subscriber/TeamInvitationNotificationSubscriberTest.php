@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class TeamInvitationNotificationSubscriberTest extends TestCase
 {
@@ -215,7 +216,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
             ->willReturnCallback(static function (object $entity) use (&$persisted): void {
                 $persisted = $entity;
             });
-        $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class));
+        $messageService = new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class));
 
         $subscriber = $this->subscriber($messageService);
         $subscriber->onInvitationWithdrawn(new TeamInvitationWithdrawnEvent($invitation));
@@ -244,7 +245,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         });
 
         return [
-            new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class)),
+            new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class)),
             function () use (&$persisted): MessageEntity {
                 $this->assertInstanceOf(MessageEntity::class, $persisted);
 
@@ -265,7 +266,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         });
 
         return [
-            'service' => new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class)),
+            'service' => new MessageService($entityManager, $this->createStub(MessageRecipientRepository::class), $this->createStub(EventDispatcherInterface::class)),
             'all' => static function () use (&$persisted): array {
                 return $persisted;
             },

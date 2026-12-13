@@ -17,4 +17,21 @@ class UserEmailRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, UserEmailEntity::class);
     }
+
+    /**
+     * @param list<int> $userIds
+     *
+     * @return list<int> those of them who have e-mails turned on
+     */
+    public function findIdsOfPlayersWithEmailsOn(array $userIds): array
+    {
+        return array_map(intval(...), $this->createQueryBuilder('e')
+            ->select('IDENTITY(e.user)')
+            ->where('IDENTITY(e.user) IN (:users)')
+            ->andWhere('e.address IS NOT NULL')
+            ->andWhere('e.onSince IS NOT NULL')
+            ->setParameter('users', $userIds)
+            ->getQuery()
+            ->getSingleColumnResult());
+    }
 }
