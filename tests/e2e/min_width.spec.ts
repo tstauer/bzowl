@@ -305,23 +305,41 @@ test('the rating list draws one line between matches at 320 px', async ({ page }
   expect(new Set(widths.slice(1))).toEqual(new Set(['0px']));
 });
 
-// With the longest team name (50 characters) the table hid the rating and the
-// members, and Cancel, on a line of its own, started further in.
-test.describe('a long team name on a page that asks first, at 320 px', () => {
-    test.use({ viewport: { width: 320, height: 800 } });
-
-    test('the table shows every column, and Cancel starts at the edge', async ({ page }) => {
+// With the longest team name (50 characters) the box cut off the red button,
+// the table hid the rating and the members, and Cancel, on a line of its own,
+// started further in. The button takes as many lines as its text needs.
+for (const [kind, name, scale, lines] of [
+    ['words', 'Cummerata, Jaskolski and Schinner of the Far North', 1, 3],
+    ['words, at twice the text size', 'Cummerata, Jaskolski and Schinner of the Far North', 2, 4],
+    ['one word', 'W'.repeat(50), 1, 4],
+] as const) {
+    test(`a long team name (${kind}) on a page that asks first fits 320 px`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
         await loginAs(page, 'admin1');
         await page.goto(`/teams/${await IDS.team(page)}/deactivate`);
-        await page.evaluate(() => {
+        await page.evaluate(([long, size]) => {
             const texts = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
             while (texts.nextNode()) {
-                texts.currentNode.nodeValue = texts.currentNode.nodeValue!.replaceAll('Captain Team', 'Cummerata, Jaskolski and Schinner of the Far North');
+                texts.currentNode.nodeValue = texts.currentNode.nodeValue!.replaceAll('Captain Team', long);
             }
-        });
+            document.querySelector<HTMLElement>('.form-actions button')!.style.zoom = String(size);
+        }, [name, scale] as const);
 
-        const table = page.locator('main .table-wrapper');
-        expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        const button = await page.getByRole('button', { name: `Deactivate ${name}` }).evaluate((el) => {
+            const own = el.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(el.querySelector('.btn__label')!);
+            const text = range.getBoundingClientRect();
+            const tops = new Set([...range.getClientRects()].map((line) => Math.round(line.top)));
+            return {
+                past: own.right - el.closest('form')!.getBoundingClientRect().right,
+                cut: Math.max(own.left - text.left, text.right - own.right, own.top - text.top, text.bottom - own.bottom),
+                lines: tops.size,
+            };
+        });
+        expect(button.past, 'the button ends inside its box').toBeLessThanOrEqual(0.5);
+        expect(button.cut, 'the whole label stands inside the button').toBeLessThanOrEqual(0);
+        expect(button.lines, 'on as many lines as it needs').toBeGreaterThanOrEqual(lines);
 
         const cancel = await page.getByRole('link', { name: 'Cancel' }).evaluate((el) => {
             const range = document.createRange();
@@ -333,8 +351,14 @@ test.describe('a long team name on a page that asks first, at 320 px', () => {
         });
         expect(cancel.indent).toBeCloseTo(0, 0);
         expect(cancel.height, 'a touch target').toBeGreaterThanOrEqual(44);
+
+        // A name of one word without a break may scroll in its table.
+        if (name.includes(' ')) {
+            const table = page.locator('main .table-wrapper');
+            expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        }
     });
-});
+}
 
 // The server list: a long name takes a second line, and what does not fit
 // stands under it, so the number of players is in view without scrolling.

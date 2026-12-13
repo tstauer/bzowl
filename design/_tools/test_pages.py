@@ -1482,6 +1482,7 @@ class TeamDeactivateTest(unittest.TestCase):
     def test_deactivate_is_red_and_names_the_team(self):
         button = self.page().find('section', 'confirm').find('button')
         self.assertEqual((button.label(), 'btn--danger' in button.classes), ('Deactivate Treutel-Olson', True))
+        self.assertIn('btn--wrap', button.classes, 'a long team name takes as many lines as it needs')
 
     def test_cancel_is_a_link_back_to_the_team(self):
         actions = self.page().find('section', 'confirm').find(cls='form-actions')
@@ -1524,7 +1525,7 @@ class HomeTeamDeactivatedTest(unittest.TestCase):
     def test_leaving_is_the_only_way_out(self):
         buttons = self.box().find_all(cls='btn')
         self.assertEqual([(a.text(), a.attrs.get('href')) for a in buttons], [(f'Leave {self.team()}', '#leave')])
-        self.assertEqual(buttons[0].classes, ['btn', 'btn--secondary', 'your-team__leave'])
+        self.assertEqual(buttons[0].classes, ['btn', 'btn--secondary', 'btn--wrap'])
 
     def test_no_numbers_of_a_team_that_no_longer_plays(self):
         for cls in ('your-team__rank', 'stats', 'rline', 'ledger'):

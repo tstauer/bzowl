@@ -83,6 +83,17 @@
     }
 }
 
+// A label with a team's name in it, up to 50 characters: it takes as many lines
+// as it needs, so the whole name shows.
+.btn--wrap {
+    max-width: 100%;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .btn--danger {
     background-color: var(--btn-danger-bg, #dc2626);
     color: var(--btn-danger-text, white);

@@ -694,7 +694,7 @@ def your_team_block(*, deactivated: bool = False) -> str:
     if deactivated:
         return f'''<div class="your-team your-team--deactivated">
       <p class="your-team__none">{team_link(y["team"])} has been deactivated. It no longer plays in the league. Leave it, then you can join another team or start your own.</p>
-      <a class="btn btn--secondary your-team__leave" href="#leave">Leave {e(y["team"])}</a>
+      <a class="btn btn--secondary btn--wrap" href="#leave">Leave {e(y["team"])}</a>
     </div>'''
     ranked = sum(1 for t in teams() if t[4])
     rows = ''
@@ -1835,7 +1835,7 @@ def page_team_deactivate(s, *, state: str | None = None, filename: str = 'team-d
   <p class="confirm__why">A team with matches is deactivated, not deleted, so that results and ratings stay correct. Its page stays readable for everyone.</p>
   <form action="#" method="post">
     <div class="form-actions">
-      {submit_button(f'Deactivate {e(team)}', 'Deactivating…', 'danger', state=state)}
+      {submit_button(f'Deactivate {e(team)}', 'Deactivating…', 'danger', cls='btn--wrap', state=state)}
       <a class="btn btn--quiet" href="team-captain.html">Cancel</a>
     </div>
     {send_lines('Deactivating…', state, fields=False)}

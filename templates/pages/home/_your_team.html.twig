@@ -17,7 +17,7 @@
         <div class="your-team your-team--deactivated" data-your-team-id="">
             {# The name is escaped before the trusted sentence wraps it in a link. #}
             <p class="your-team__none">{{ 'home.message.team_deactivated'|trans({team: '<a href="' ~ path('app_team_show', {id: deactivatedTeam.teamId}) ~ '">' ~ deactivatedTeam.teamName|e ~ '</a>'})|raw }}</p>
-            <a class="btn btn--secondary your-team__leave" href="{{ path('app_team_leave', {id: deactivatedTeam.teamId}) }}">{{ 'home.action.leave_team'|trans({team: deactivatedTeam.teamName}) }}</a>
+            <a class="btn btn--secondary btn--wrap" href="{{ path('app_team_leave', {id: deactivatedTeam.teamId}) }}">{{ 'home.action.leave_team'|trans({team: deactivatedTeam.teamName}) }}</a>
         </div>
     {% elseif yourTeam is null %}
         <div class="your-team your-team--none" data-your-team-id="">

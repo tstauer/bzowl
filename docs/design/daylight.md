@@ -265,8 +265,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   page stays readable; "Names are links") ("… has been deactivated. It no longer plays in the league. Leave it,
   then you can join another team or start your own.") and the button "Leave {team}" to the
   leave page, whose Cancel leads home. No numbers; "Latest results"
-  marks no row as the viewer's. A team name has up to 50 characters, so this one button may
-  wrap (`.your-team__leave`); other buttons do not.
+  marks no row as the viewer's. A team name has up to 50 characters, so a button that
+  carries one takes as many lines as the text needs (`.btn--wrap`: "Leave {team}",
+  "Deactivate {team}"); other buttons do not.
 - No pie on the home page: the rating line is the one chart there, since how the rating
   moves matters more to a player than the shares of the record. The pie stays in the
   team page's Statistics card (see Record pie).
