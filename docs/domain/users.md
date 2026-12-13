@@ -35,8 +35,12 @@ Key methods: `hasPermission(string)`, `hasRole(string)`, `isTeamOwner(TeamEntity
 ### UserStatusEnum (`src/Enum/UserStatusEnum.php`)
 
 - `ACTIVE` -- normal account
-- `LOGIN_DISABLED` -- account suspended, cannot log in
+- `LOGIN_DISABLED` -- account suspended
 - `DELETED` -- soft-deleted account, see "Deleting a player"
+
+Only `ACTIVE` accounts can log in (`BzbbAuthenticator`). When the status changes, whoever is
+signed in is signed out with their next request: `UserEntity::isEqualTo()` compares the
+session with the database every time.
 
 Each status maps to a required permission via `requiredPermission()`.
 

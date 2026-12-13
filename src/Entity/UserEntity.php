@@ -9,12 +9,13 @@ use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: 'bzowl_user')]
-class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
+class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -156,6 +157,19 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface
         }
 
         return $this->id === $team->owner->id;
+    }
+
+    /**
+     * Symfony asks on every request whether the session's user still matches
+     * the database, and signs out on "no". Deleting or disabling an account
+     * ends its open sessions this way; a new name or role does as before.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self
+            && $user->status === UserStatusEnum::ACTIVE
+            && $user->username === $this->username
+            && $user->roles == $this->roles;
     }
 
     /** Such a player cannot leave: an active team always has a captain (docs/domain/teams.md). */

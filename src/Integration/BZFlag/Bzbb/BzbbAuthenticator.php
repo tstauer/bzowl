@@ -86,10 +86,11 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
                 $user->createdAt = $now;
             }
 
-            if ($user->status === UserStatusEnum::LOGIN_DISABLED) {
+            if ($user->status !== UserStatusEnum::ACTIVE) {
                 $this->logger->info(
-                    'User "{username}" tried to login but got rejected due to login disabled for user',
+                    'User "{username}" tried to login but got rejected: the account is {status}',
                     [
+                        'status' => $user->status->value,
                         'username' => $user->username,
                     ]
                 );
