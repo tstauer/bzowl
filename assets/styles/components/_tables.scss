@@ -426,6 +426,13 @@
     }
 }
 
+// The server list: a name of up to 100 characters and a host wrap on phones.
+.server-list tbody th {
+    color: var(--color-on-surface, var(--text-color));
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 // The invitation list: the team is the row header, but reads like data.
 .invitations-table tbody th {
     font-weight: var(--font-normal);

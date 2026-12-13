@@ -335,3 +335,28 @@ test.describe('a long team name on a page that asks first, at 320 px', () => {
         expect(cancel.height, 'a touch target').toBeGreaterThanOrEqual(44);
     });
 });
+
+// The server list: a long name takes a second line, and what does not fit
+// stands under it, so the number of players is in view without scrolling.
+test('a long server name leaves the players in view at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await loginAs(page, 'admin1');
+    const name = `E2E Server ${Date.now()} for capture the flag in Berlin`;
+    await page.goto('/servers/add');
+    await page.fill('#server_edit_name', name);
+    await page.fill('#server_edit_owner', 'E2E suite');
+    await page.fill('#server_edit_host', 'a-long-host-name.e2e.example.org');
+    await page.fill('#server_edit_port', String(20000 + Math.floor(Math.random() * 20000)));
+    await page.getByRole('button', { name: 'Add server' }).click();
+    const row = page.locator('tbody tr').filter({ hasText: name });
+    await expect(row).toBeVisible();
+    try {
+        expect(await page.locator('main .table-wrapper').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        await expect(row.locator('.row-meta')).toContainText('E2E suite · a-long-host-name.e2e.example.org:');
+        await expect(row.locator('.row-action').getByRole('link', { name: 'Edit' })).toBeVisible();
+    } finally {
+        await page.goto((await row.locator('a[href*="/delete"]').first().getAttribute('href'))!);
+        await page.getByRole('button', { name: 'Delete server' }).click();
+        await expect(page.locator('tbody tr').filter({ hasText: name })).toHaveCount(0);
+    }
+});

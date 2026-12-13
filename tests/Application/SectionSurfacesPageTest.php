@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The sections of a team's and a player's page: the heading stands on the
+ * The sections of a team's, a player's and a season's page: the heading stands on the
  * page, its content on one surface under it (docs/design/daylight.md "Lists
  * and tables are one surface with rows").
  */
@@ -32,6 +32,16 @@ final class SectionSurfacesPageTest extends WebTestCase
     {
         yield 'team' => ['team', ['team-about-title', 'team-stats-title', 'team-roster-title', 'team-matches-title', 'team-rating-title', 'team-opponents-title']];
         yield 'player' => ['player', ['player-stats-title', 'player-matches-title', 'player-rating-title']];
+        yield 'season' => ['season', ['season-standings-title', 'season-stats-title', 'season-leaderboard-title', 'past-seasons-title']];
+    }
+
+    /** The season's name and dates are the page's head, not a box of their own. */
+    public function testASeasonsHeadStandsOnThePage(): void
+    {
+        $crawler = $this->client->request('GET', $this->url('season'));
+
+        self::assertCount(1, $crawler->filter('main header.page-header.season-header > h1'));
+        self::assertCount(0, $crawler->filter('main .card h1'));
     }
 
     /** @param list<string> $titles */
@@ -98,6 +108,10 @@ final class SectionSurfacesPageTest extends WebTestCase
 
     private function url(string $page): string
     {
+        if ($page === 'season') {
+            return '/seasons';
+        }
+
         $repository = static::getContainer()->get($page === 'team' ? TeamRepository::class : UserRepository::class);
 
         return $page === 'team'

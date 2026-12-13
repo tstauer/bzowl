@@ -144,6 +144,22 @@ for (const theme of themes) {
             expect(inks).toEqual([]);
         });
 
+        // The same gradient hides a tag in a page's head from axe: 42 wrote
+        // "Running" and "Official" in dark ink on its dark page.
+        test('a tag in the head of a page is readable', async ({ page }) => {
+            await useTheme(page, theme);
+            const readable = async (tag: Locator): Promise<void> => {
+                const [ink, fill] = await tag.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+                expect(fill, 'a fill of its own, whatever the page shows behind it').toMatch(/^rgb\(/);
+                expect(contrast(ink, fill), `${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+            };
+            await page.goto('/seasons');
+            await readable(page.locator('.season-header .badge'));
+            await page.goto('/matches');
+            await page.locator('.match-table tbody:has(a:text-is("Win Team A")) a[href$="/show"]').first().click();
+            await readable(page.locator('.match-head .badge'));
+        });
+
         // The envelope is the only way to the messages, so every theme shows
         // it, on phones too: 3:1 for the symbol, 4.5:1 for the count and the "?".
         test('the envelope in the header shows and is readable', async ({ page }) => {

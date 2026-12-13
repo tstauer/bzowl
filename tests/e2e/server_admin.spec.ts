@@ -36,5 +36,5 @@ test('A plain player never sees server admin controls', async ({ page }) => {
   // Read-only view: the action column (edit/delete links) must not exist for
   // non-admins, and the add button is not offered either.
   await expect(page.locator('a[href="/servers/add"]')).toHaveCount(0);
-  await expect(page.locator('td[data-label="Actions"]')).toHaveCount(0);
+  await expect(page.locator('main a[href^="/servers/"]')).toHaveCount(0);
 });

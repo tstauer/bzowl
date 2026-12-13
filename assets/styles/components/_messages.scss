@@ -146,12 +146,11 @@
         }
     }
 
-    // Info badge as a hairline outline pill: the surface-variant fill was
-    // indistinguishable from the card surface (a "fun match" flag users
-    // literally could not find). Transparent + 1px on-surface-variant border
-    // + on-surface text is quiet but perceivable on every theme.
+    // A hairline pill: the surface-variant fill could not be told from a card,
+    // and nobody found the "fun match" flag. It brings the surface its ink is
+    // made for, as it also stands on the page, which is dark in some themes.
     &--info {
-        background-color: transparent;
+        background-color: var(--color-surface);
         color: var(--color-on-surface);
         border: 1px solid var(--color-on-surface-variant);
         padding: calc(var(--space-1) + 1px) var(--space-2);

@@ -2491,3 +2491,13 @@ Only the Daylight theme, unless it says otherwise.
 | For the app | Done with it: `PlayerSortEnum`, `UserService::getListPage()`. PHP sorts, because Rating, Activity, and Last seen are worked out there; with 273 players that takes about 25 ms. Sorting reloads only the list, as on the team page, so "Online now" stays. |
 | Open | A search by callsign, as the old website had: wanted (the user), drafts first. |
 | Checks | `design/_tools/test_pages.py` (`PlayersListOrderTest`); `PlayerListOrderTest`, `UserListPageTest`, `player_sort.spec.ts` |
+
+## Seasons and the server list in the app (2026-12-13)
+
+| Point | Decision |
+|---|---|
+| Why | These two have no page here, so they follow the written rules (`docs/design/daylight.md`, "Cards only for things") and the pages that do. |
+| Season page | The season's name, "Running" or "Ended", its months and the points stand on the page as its head; "Team standings", "Season in numbers", "Most active players" and "Past seasons" are headings on the page with one surface each. Before, every part was a card with its heading inside. The sentence about the rating and the one about activity stand above their table instead of at its end. Wins, draws, losses and rating keep room between them on wide screens. |
+| Server list | One row per server on phones too: owner, address, last update, and the buttons stand under the name, the number of players beside it. Before, each server fell apart into a card of label lines, the last list to do so. The name is the row's heading; "Last update" in sentence case. |
+| Tags on the page | "Running" was dark on dark in the theme 42, and "Official" in the head of a match had been all along (6x7 and Blossom draw a gradient too, which the contrast check leaves undecided). The tag brings the surface of a card now, in every theme. |
+| Checks | `SectionSurfacesPageTest`, `ServerListPageTest`, `theme_contrast.spec.ts` ("a tag in the head of a page"), `min_width.spec.ts`. |

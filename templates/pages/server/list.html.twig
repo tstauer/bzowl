@@ -3,7 +3,9 @@
 {% block title %}{{ 'server.title.tracker'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>{{ 'server.title.tracker'|trans }}</h1>
+    <header class="page-header">
+        <h1>{{ 'server.title.tracker'|trans }}</h1>
+    </header>
 
     {% if canAdd %}
         <div class="mb-6">
@@ -14,43 +16,44 @@
     {% if stats|length < 1 %}
         <p>{{ 'server.message.not_found'|trans }}</p>
     {% else %}
+        {#- A row stays a row on phones; what does not fit moves under the name (.row-meta). -#}
         <div class="table-wrapper" data-controller="scroll-region">
-            <table class="table table--responsive table--striped">
-                <caption>{{ 'server.title.active'|trans }}</caption>
+            <table class="table table--striped server-list">
+                <caption class="visually-hidden">{{ 'server.title.active'|trans }}</caption>
                 <thead>
                     <tr>
-                        <th>{{ 'common.label.name'|trans }}</th>
-                        <th>{{ 'server.label.owner'|trans }}</th>
-                        <th>{{ 'server.label.server'|trans }}</th>
-                        <th>{{ 'player.label.players'|trans }}</th>
-                        <th>{{ 'common.label.last_update'|trans }}</th>
+                        <th scope="col">{{ 'common.label.name'|trans }}</th>
+                        <th scope="col" class="col-wide">{{ 'server.label.owner'|trans }}</th>
+                        <th scope="col" class="col-wide">{{ 'server.label.server'|trans }}</th>
+                        <th scope="col" class="col-num">{{ 'player.label.players'|trans }}</th>
+                        <th scope="col" class="col-wide">{{ 'common.label.last_update'|trans }}</th>
                         {% if canEdit or canDelete %}
-                            <th>{{ 'common.label.actions'|trans }}</th>
+                            <th scope="col" class="col-wide"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
                         {% endif %}
                     </tr>
                 </thead>
                 <tbody>
                     {% for server in stats %}
-                    <tr>
-                        <td data-label="Name">{{ server.name }}</td>
-                        <td data-label="Owner">{{ server.owner }}</td>
-                        <td data-label="Server">{{ server.host }}:{{ server.port }}</td>
-                        <td data-label="Players">{{ server.currentPlayers }}</td>
-                        <td data-label="Last Update">{{ server.lastPlayerUpdate ? time_tag(server.lastPlayerUpdate, 'datetime') : 'common.label.never'|trans }}</td>
-                        {% if canEdit or canDelete %}
-                            <td data-label="Actions">
-                                <div class="table__actions">
-                                    {% if canEdit %}
-                                        <a href="{{ path('app_server_list_edit', {'id': server.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.edit'|trans }}</a>
-                                    {% endif %}
-                                    {% if canDelete %}
-                                        <a href="{{ path('app_server_list_delete', {'id': server.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.delete'|trans }}</a>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        {% endif %}
-                    </tr>
-                {% endfor %}
+                        {% set updated %}{{ server.lastPlayerUpdate ? time_tag(server.lastPlayerUpdate, 'datetime') : 'common.label.never'|trans }}{% endset %}
+                        {% set actions %}
+                            {%- if canEdit %}<a href="{{ path('app_server_list_edit', {id: server.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.edit'|trans }}</a>{% endif %}
+                            {%- if canDelete %}<a href="{{ path('app_server_list_delete', {id: server.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.delete'|trans }}</a>{% endif -%}
+                        {% endset %}
+                        <tr>
+                            <th scope="row" class="col-name">
+                                {{ server.name }}
+                                <span class="row-meta">{{ server.owner }} · {{ server.host }}:{{ server.port }} · {{ updated }}</span>
+                                {% if canEdit or canDelete %}<span class="row-action"><span class="table__actions">{{ actions }}</span></span>{% endif %}
+                            </th>
+                            <td class="col-wide">{{ server.owner }}</td>
+                            <td class="col-wide">{{ server.host }}:{{ server.port }}</td>
+                            <td class="col-num">{{ server.currentPlayers }}</td>
+                            <td class="col-wide col-seen">{{ updated }}</td>
+                            {% if canEdit or canDelete %}
+                                <td class="col-wide"><div class="table__actions">{{ actions }}</div></td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>

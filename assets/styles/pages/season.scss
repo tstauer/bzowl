@@ -1,11 +1,7 @@
-// Season pages (templates/pages/season/show.html.twig). Every section is a
-// card, so its text and links stand on a surface every theme keeps readable;
-// only the pager sits on the page band and uses the band ink, like the list
-// pagination.
-
-.season-section {
-    margin-block-start: var(--space-6);
-}
+// Season pages (templates/pages/season/show.html.twig): the head and the
+// section headings stand on the page, each content on one surface
+// (components/_page-section.scss). The pager sits on the page too and uses
+// the page's ink, like the list pagination.
 
 .season-header__meta {
     display: flex;
@@ -18,17 +14,6 @@
 .season-rules {
     margin: var(--space-3) 0 0;
     font-weight: var(--font-semibold);
-}
-
-.season-note {
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    font-size: var(--text-sm);
-    color: var(--color-on-surface-variant, #475569);
-}
-
-.card__body:not(.card__body--flush) > .season-note {
-    padding-inline: 0;
 }
 
 .season-stats {

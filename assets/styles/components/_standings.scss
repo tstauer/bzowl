@@ -2,7 +2,7 @@
 // player leaderboard) stay real tables on phones. A ranking is read across a
 // row, so stacking each row into a card would hide the comparison; the
 // columns that do not fit move into a second line under the name instead.
-// The surrounding card is the query container, as for every table.
+// The table's wrapper is the query container, as for every table.
 
 .table--ranking {
     th,
@@ -46,19 +46,10 @@
     }
 }
 
-// Tables flush in a card turn their header cells into small capital labels.
-// The name cell is a row header too, but it holds data and must read like it.
-@container (width >= 37.5rem) {
-    .card__body--flush > .table--ranking {
-        tbody th {
-            font-size: inherit;
-            letter-spacing: normal;
-            text-transform: none;
-            color: inherit;
-        }
-
-        tbody tr:first-child th {
-            border-top: none;
-        }
+// Wins, draws and losses are one to three digits: at the width of their digits
+// they read as one number.
+@container (width >= 60rem) {
+    .standings .col-num.col-wide {
+        width: 6.5rem;
     }
 }

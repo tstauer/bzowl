@@ -15,29 +15,25 @@
         } only %}
     {% endif %}
 
-    <div class="card season-header">
-        <div class="card__header">
-            <h1 class="card__title">{{ _self.season_name(season.period, season.year) }}</h1>
-        </div>
-        <div class="card__body">
-            <p class="season-header__meta">
-                <span class="badge badge--info">{{ (season.isRunning ? 'season.status.running' : 'season.status.ended')|trans }}</span>
-                {# Quarters are calendar months in league time, not moments, so they need no conversion to the viewer's zone. #}
-                <span>{{ ('season.months.' ~ season.period.value)|trans({year: season.year}) }} · {{ 'season.label.league_time'|trans }}</span>
-            </p>
-            <p class="season-rules">{{ 'season.label.rules'|trans({win: season.pointsWin, draw: season.pointsDraw, loss: season.pointsLoss}) }}</p>
-        </div>
-    </div>
+    <header class="page-header season-header">
+        <h1>{{ _self.season_name(season.period, season.year) }}</h1>
+        <p class="season-header__meta">
+            <span class="badge badge--info">{{ (season.isRunning ? 'season.status.running' : 'season.status.ended')|trans }}</span>
+            {# Quarters are calendar months in league time, not moments, so they need no conversion to the viewer's zone. #}
+            <span>{{ ('season.months.' ~ season.period.value)|trans({year: season.year}) }} · {{ 'season.label.league_time'|trans }}</span>
+        </p>
+        <p class="season-rules">{{ 'season.label.rules'|trans({win: season.pointsWin, draw: season.pointsDraw, loss: season.pointsLoss}) }}</p>
+    </header>
 
-    <section class="card season-section season-standings" aria-labelledby="season-standings-title">
-        <div class="card__header">
-            <h2 class="card__title" id="season-standings-title">{{ 'season.title.standings'|trans }}</h2>
-        </div>
+    <section class="page-section season-standings" aria-labelledby="season-standings-title">
+        <div class="section-head"><h2 class="section-head__title" id="season-standings-title">{{ 'season.title.standings'|trans }}</h2></div>
         {% if season.standings is empty %}
-            <div class="card__body"><p>{{ 'season.message.no_official_matches'|trans }}</p></div>
+            <div class="card card__body"><p>{{ 'season.message.no_official_matches'|trans }}</p></div>
         {% else %}
-            <div class="card__body card__body--flush">
+            <p class="section-lede">{{ (season.isRunning ? 'season.help.rating_now' : 'season.help.rating_at_end')|trans }}</p>
+            <div class="table-wrapper" data-controller="scroll-region">
                 <table class="table table--ranking standings">
+                    <caption class="visually-hidden">{{ 'season.title.standings'|trans }}</caption>
                     <thead>
                         <tr>
                             <th scope="col" class="col-rank"><abbr title="{{ 'season.label.position'|trans }}">#</abbr></th>
@@ -73,17 +69,14 @@
                         {% endfor %}
                     </tbody>
                 </table>
-                <p class="season-note">{{ (season.isRunning ? 'season.help.rating_now' : 'season.help.rating_at_end')|trans }}</p>
             </div>
         {% endif %}
     </section>
 
     {# Each figure is its own block, so more season figures (for example the maps played) can join later. #}
-    <section class="card season-section" aria-labelledby="season-stats-title">
-        <div class="card__header">
-            <h2 class="card__title" id="season-stats-title">{{ 'season.title.stats'|trans }}</h2>
-        </div>
-        <div class="card__body">
+    <section class="page-section" aria-labelledby="season-stats-title">
+        <div class="section-head"><h2 class="section-head__title" id="season-stats-title">{{ 'season.title.stats'|trans }}</h2></div>
+        <div class="card card__body">
             <dl class="season-stats">
                 <div class="season-stats__item">
                     <dt>{{ 'season.label.official_matches'|trans }}</dt>
@@ -105,18 +98,15 @@
         </div>
     </section>
 
-    <section class="card season-section season-leaderboard" aria-labelledby="season-leaderboard-title">
-        <div class="card__header">
-            <h2 class="card__title" id="season-leaderboard-title">{{ 'season.title.leaderboard'|trans }}</h2>
-        </div>
+    <section class="page-section season-leaderboard" aria-labelledby="season-leaderboard-title">
+        <div class="section-head"><h2 class="section-head__title" id="season-leaderboard-title">{{ 'season.title.leaderboard'|trans }}</h2></div>
+        <p class="section-lede">{{ 'season.help.leaderboard'|trans }}</p>
         {% if season.players is empty %}
-            <div class="card__body">
-                <p>{{ 'season.message.no_players'|trans }}</p>
-                <p class="season-note">{{ 'season.help.leaderboard'|trans }}</p>
-            </div>
+            <div class="card card__body"><p>{{ 'season.message.no_players'|trans }}</p></div>
         {% else %}
-            <div class="card__body card__body--flush">
+            <div class="table-wrapper" data-controller="scroll-region">
                 <table class="table table--ranking leaderboard">
+                    <caption class="visually-hidden">{{ 'season.title.leaderboard'|trans }}</caption>
                     <thead>
                         <tr>
                             <th scope="col" class="col-rank"><abbr title="{{ 'season.label.position'|trans }}">#</abbr></th>
@@ -141,7 +131,6 @@
                         {% endfor %}
                     </tbody>
                 </table>
-                <p class="season-note">{{ 'season.help.leaderboard'|trans }}</p>
             </div>
         {% endif %}
     </section>
@@ -158,11 +147,9 @@
     {% endif %}
 
     {% if pastSeasons is not empty %}
-        <section class="card season-section" aria-labelledby="past-seasons-title">
-            <div class="card__header">
-                <h2 class="card__title" id="past-seasons-title">{{ 'season.title.past'|trans }}</h2>
-            </div>
-            <ul class="past-seasons">
+        <section class="page-section" aria-labelledby="past-seasons-title">
+            <div class="section-head"><h2 class="section-head__title" id="past-seasons-title">{{ 'season.title.past'|trans }}</h2></div>
+            <ul class="card past-seasons">
                 {% for item in pastSeasons %}
                     <li class="past-seasons__item">
                         <a class="past-seasons__name" href="{{ path('app_season_show', {slug: item.slug}) }}">{{ _self.season_name(item.period, item.year) }}</a>
