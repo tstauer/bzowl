@@ -11,6 +11,8 @@
     align-items: flex-start;
     margin-block-end: var(--space-6);
     padding: var(--space-4);
+    // Its own ink: the page's can be white, for a dark page band.
+    color: var(--color-on-surface, var(--text-color));
     border: 1px solid transparent;
     border-radius: var(--radius-md);
 }
