@@ -6,6 +6,7 @@ namespace App\Tests\Application;
 
 use App\Entity\UserEntity;
 use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -19,10 +20,23 @@ use Symfony\Component\DomCrawler\Crawler;
 final class UserProfileEditPageTest extends WebTestCase
 {
     private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
+        // One kernel across requests: what a test saves lives only inside the
+        // transaction rolled back on teardown.
+        $this->client->disableReboot();
+        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->entityManager->rollback();
+        $this->entityManager->close();
+        parent::tearDown();
     }
 
     public function testThePlayerEditsTheirProfileInThreeSections(): void
@@ -76,6 +90,22 @@ final class UserProfileEditPageTest extends WebTestCase
         self::assertSame(['Active', 'Login disabled', 'Deleted'], $crawler->filter('#user_edit_status option')->each(fn (Crawler $o): string => $o->text()));
         self::assertSame('Admin comments optional', $this->label($crawler, 'user_edit_adminComments'));
         self::assertSame('Notes for other admins, such as earlier names.', $this->help($crawler, 'user_edit_adminComments'));
+    }
+
+    public function testTheProfileTextCanBeLeftEmpty(): void
+    {
+        $player = $this->persona('player1');
+        $player->description = 'Plays in the evening.';
+        $this->entityManager->flush();
+        $this->client->request('GET', '/login/test/player1');
+        $form = $this->client->request('GET', sprintf('/users/%d/edit', $player->id))->filter('form[name="user_edit"]')->form();
+        $form['user_edit[description]'] = '';
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects(sprintf('/users/%d/show', $player->id));
+        $this->entityManager->clear();
+        self::assertSame('', $this->persona('player1')->description);
     }
 
     private function label(Crawler $crawler, string $id): string

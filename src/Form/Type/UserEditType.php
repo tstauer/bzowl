@@ -91,6 +91,7 @@ final class UserEditType extends AbstractType
             'label' => 'profile.label.description',
             'help' => 'profile.help.description',
             'attr' => ['rows' => 6],
+            'empty_data' => '',
         ]);
 
         $builder->add('avatar', FileType::class, [

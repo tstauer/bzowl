@@ -148,7 +148,6 @@ final class UserDeletePageTest extends WebTestCase
     {
         $player = new UserEntity();
         $player->username = 'user-delete-' . bin2hex(random_bytes(4));
-        $player->description = 'Plays in the evening.';
         $this->entityManager->persist($player);
         $this->entityManager->flush();
 
