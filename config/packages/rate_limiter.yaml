@@ -15,3 +15,12 @@ framework:
             policy: fixed_window
             limit: 3
             interval: '1 day'
+
+# E-mails of the development website go to Mailpit, where nobody is flooded, and
+# the browser tests ask for links over and over.
+when@dev:
+    framework:
+        rate_limiter:
+            confirmation_link_gap: { policy: fixed_window, limit: 1000, interval: '5 minutes' }
+            confirmation_link_player: { policy: fixed_window, limit: 1000, interval: '1 day' }
+            confirmation_link_address: { policy: fixed_window, limit: 1000, interval: '1 day' }

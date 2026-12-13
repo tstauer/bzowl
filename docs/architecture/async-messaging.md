@@ -34,7 +34,8 @@ framework:
 - **Default bus:** `messenger.bus.default` (single bus architecture)
 
 Symfony's built-in mailer and notifier messages are also routed to the async
-transport.
+transport. E-mails to players do not take that way: they would lie in the queue with the
+address ([messaging.md](../domain/messaging.md#e-mail-for-private-messages)).
 
 ## Message Classes
 
@@ -95,6 +96,7 @@ final readonly class AcceptTeamInvitationMessageHandler
 | `RevokeTeamInvitationMessageHandler`       | `RevokeTeamInvitationMessage`    |
 | `ExpireTeamInvitationMessageHandler`       | `ExpireTeamInvitationMessage`    |
 | `DeleteUnconfirmedEmailMessageHandler`     | `DeleteUnconfirmedEmailMessage`  |
+| `SendUnreadMessagesEmailMessageHandler`    | `SendUnreadMessagesEmailMessage` |
 
 ### Handler Responsibilities
 
@@ -154,6 +156,7 @@ Events live in `src/Event/` and represent completed domain actions:
 | `TeamInvitationRevokedEvent`       | The captain, a member with the revoke permission, or an admin revokes an invitation |
 | `TeamInvitationExpiredEvent`       | An invitation expired without an answer |
 | `TeamInvitationWithdrawnEvent`     | An accept finds the open invitation of a team deactivated meanwhile |
+| `MessageCreatedEvent`              | A private message was stored (from `MessageService`, not a handler) |
 | `TeamDeactivatedEvent`             | A team was deactivated (from `TeamService`, not a handler) |
 
 ## Event Subscribers

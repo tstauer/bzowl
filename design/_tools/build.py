@@ -246,7 +246,7 @@ def unread_count(inbox: list | None = None) -> int:
 
 def account_menu(persona: str, is_open: bool = False) -> str:
     """The avatar opens who is signed in, the own profile, the own team, the
-    team invitations and Log out, on every width (the user, 2026-11-06). A disclosure with a list
+    team invitations, e-mail notifications and Log out, on every width (the user, 2026-11-06). A disclosure with a list
     of links, not role="menu": nothing here needs arrow keys."""
     team = next((t for n, t, *_ in d.PLAYERS if n == persona), None)
     profile = 'player-self.html' if persona == d.PLAYER_PAGE['name'] else '#profile'
@@ -263,7 +263,9 @@ def account_menu(persona: str, is_open: bool = False) -> str:
         f'<p class="account-menu__signed">Signed in as {e(persona)}</p>'
         # Team invitations: a fixed entry, also with none open (the user, 2026-11-06).
         f'<ul><li><a href="{profile}">My profile</a></li>{team_row}'
-        f'<li><a href="invitations.html">Team invitations</a></li><li><a href="#logout">Log out</a></li></ul></div>'
+        f'<li><a href="invitations.html">Team invitations</a></li>'
+        # Only where the website can send e-mail (the user, 2026-12-13).
+        f'<li><a href="email-notifications.html">E-mail notifications</a></li><li><a href="#logout">Log out</a></li></ul></div>'
     )
 
 
@@ -2231,6 +2233,76 @@ def page_player_edit_admin(s):
     return page_player_edit(s, editor='admin')
 
 
+EMAIL_KINDS = [
+    ('Messages to you', 'From another player.'),
+    ('Messages to your team', 'Sent to everyone in your team.'),
+    ('Automatic messages', 'Team invitations, removal from a team, a new captain, problems with a match report.'),
+]
+EMAIL_STATES = {'on': 'email-notifications', 'start': 'email-notifications-start', 'sent': 'email-notifications-sent', 'off': 'email-notifications-off'}
+
+
+def page_email_notifications(s, *, state: str = 'on'):
+    """E-mail about unread private messages (the user, 2026-12-13): off until
+    the player enters an address and opens the link sent there. Each state
+    says in words whether it is on. While only the mailbox can help, there is
+    no orange button."""
+    address = 'player@example.org'
+    kinds = ''.join(
+        f'<label class="form-option"><input type="checkbox" aria-labelledby="kind-{n}" aria-describedby="kind-{n}-text"{"" if state == "off" and n == 2 else " checked"}>'
+        f'<span class="form-option__title" id="kind-{n}">{title}</span><span class="form-option__text" id="kind-{n}-text">{text}</span></label>'
+        for n, (title, text) in enumerate(EMAIL_KINDS, 1))
+    head = {
+        'start': """<p class="form-state"><strong>Off.</strong> Enter your address, then open the link we send you.</p>
+    <div class="field"><label class="field__label" for="email">E-mail address</label>
+      <input class="input" id="email" type="email" autocomplete="email" required aria-describedby="email-hint">
+      <p class="field__hint" id="email-hint">Only used for these e-mails. Other players and admins cannot see it.</p></div>""",
+        'on': f'<p class="form-state"><strong>On.</strong> E-mails go to {address}. <a href="#change">Change address</a></p>',
+        'off': f'<p class="form-state"><strong>Off.</strong> Your address {address} stays stored until you remove it.</p>',
+    }
+    actions = {
+        'start': submit_button('Send confirmation link', 'Sending…'),
+        'on': submit_button('Save', 'Saving…') + submit_button('Turn off e-mails', 'Saving…', 'secondary'),
+        'off': submit_button('Turn on e-mails', 'Saving…') + submit_button('Remove address', 'Removing…', 'secondary'),
+    }
+    if state == 'sent':
+        form = f"""
+<form class="form profile-form" action="#" method="post">
+  <div class="alert alert--info">{icon("send", "alert__icon")}<div class="alert__body" role="status"><p class="alert__title">Not on yet: confirm your address</p>
+    <p>Open the link we sent to {address} on Sun 27 Sep, 21:30 UTC+2. It works until Sun 4 Oct, 21:30 UTC+2. No e-mail? Look in your spam folder.</p></div></div>
+  <div class="form-actions">{submit_button('Send the link again', 'Sending…', 'secondary')}<a class="btn btn--secondary" href="#change">Change address</a>{submit_button('Remove address', 'Removing…', 'secondary')}</div>
+  {send_lines('Sending…')}
+</form>"""
+    else:
+        form = f"""
+<form class="form profile-form" action="#" novalidate>
+  <div class="form-section">
+    {head[state]}
+  </div>
+  <fieldset class="form-section">
+    <legend class="form-section__legend">E-mail me about</legend>
+    <div class="form-options">{kinds}</div>
+  </fieldset>
+  <div class="form-actions">{actions[state]}</div>
+  {send_lines('Saving…')}{'<p class="field__hint">Your address stays stored until you remove it. To remove it, turn off e-mails first.</p>' if state == 'on' else ''}
+</form>"""
+    body = f"""
+<header class="page-head"><h1 class="page-head__title">E-mail notifications</h1>
+<p class="page-head__lede">Get an e-mail when a private message has been unread for 30 minutes. It shows sender and subject, not the text. Then no more about that conversation until you open it.</p></header>{form}"""
+    return page(s, f'{EMAIL_STATES[state]}.html', 'E-mail notifications', body, persona=d.PLAYER_PAGE['name'])
+
+
+def page_email_notifications_start(s):
+    return page_email_notifications(s, state='start')
+
+
+def page_email_notifications_sent(s):
+    return page_email_notifications(s, state='sent')
+
+
+def page_email_notifications_off(s):
+    return page_email_notifications(s, state='off')
+
+
 def page_team_visitor(s):
     return page_team(s, filename='team-visitor.html', viewer='visitor')
 
@@ -3604,7 +3676,7 @@ def page_invitations_none(s):
     return page_invitations(s, filename='invitations-none.html', persona='vhackett')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_match_create_refused, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_matches, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_create, page_match_create_refused, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online',
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
@@ -3612,6 +3684,8 @@ PAGE_TITLES = {
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'match-create-refused': 'Enter a match: the form had expired', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation': 'The private message of a new invitation: its link opens the team page here', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)', 'message-compose-sending': 'New message: half a second after Send', 'message-compose-offline': 'New message: sent without a connection, the same line as without an answer, the text kept', 'message-compose-refused': 'New message: the form had expired',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
+    'email-notifications-start': 'E-mail notifications: off, no address yet', 'email-notifications-sent': 'E-mail notifications: the link is on its way',
+    'email-notifications': 'E-mail notifications: on', 'email-notifications-off': 'E-mail notifications: off, the address is kept',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',
     'match-late': 'A match entered late (tag under the headline, note above the entry line)',

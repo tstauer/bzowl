@@ -2501,3 +2501,21 @@ Only the Daylight theme, unless it says otherwise.
 | Server list | One row per server on phones too: owner, address, last update, and the buttons stand under the name, the number of players beside it. Before, each server fell apart into a card of label lines, the last list to do so. The name is the row's heading; "Last update" in sentence case. |
 | Tags on the page | "Running" was dark on dark in the theme 42, and "Official" in the head of a match had been all along (6x7 and Blossom draw a gradient too, which the contrast check leaves undecided). The tag brings the surface of a card now, in every theme. |
 | Checks | `SectionSurfacesPageTest`, `ServerListPageTest`, `theme_contrast.spec.ts` ("a tag in the head of a page"), `min_width.spec.ts`. |
+
+## E-mail notifications (2026-12-13)
+
+Asked by the user: e-mail about unread private messages, opt-in, for players who are not on the
+website every day. The pages are `email-notifications-start`, `-sent`, `email-notifications` and
+`-off`; the rules behind them are in `docs/domain/messaging.md`.
+
+| Point | Decision |
+|---|---|
+| Way in | Only "E-mail notifications" in the account menu (the user). Nine roles played by AI gave it 4.0 of 5, a line on the profile 2.7, the main menu 1.9. |
+| Kinds | Three tick boxes, each with a sentence (4.1 of 5). The whole row can be pressed. |
+| On or off | In words at the start of the first box, never by colour or a switch alone. |
+| Waiting for the mailbox | No field and no orange button: the next step is in the mail program. The address is written out, so a typing mistake shows. |
+| Buttons | Save and Turn on are the main action; Turn off and Remove address are outlined. Remove is not red: nothing of the league is lost, and the address is entered again in seconds. |
+| Words | "It shows sender and subject, not the text" stands on the page, because the lock screen of a phone shows it too. |
+| The e-mail | One column, no pictures, the button in tangerine, sender and subject in the subject line. |
+| Found on the way | In 42 and 6x7 the headings of form boxes and all notices were white on white; both bring their own ink now. |
+| Checks | `design/_tools/test_pages.py` (`EmailNotificationsTest`), `email_notifications.spec.ts`, `theme_contrast.spec.ts`, `min_width.spec.ts`, `EmailSettingsPageTest`, `EmailConfirmPageTest`, `EmailTurnOffPageTest` |

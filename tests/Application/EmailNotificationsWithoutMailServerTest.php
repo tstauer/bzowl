@@ -18,4 +18,15 @@ final class EmailNotificationsWithoutMailServerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
     }
+
+    public function testTheAccountMenuDoesNotOfferIt(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/login/test/player1');
+
+        $client->request('GET', '/news');
+
+        self::assertSelectorExists('#account-menu');
+        self::assertSelectorTextNotContains('#account-menu', 'E-mail');
+    }
 }

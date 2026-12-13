@@ -181,19 +181,49 @@ This means even admins must be recipients to view or delete a specific message.
 - [docs/domain/teams.md](teams.md) -- team-addressed messages expand to team members
 - [docs/patterns/](../patterns/) -- voter patterns and privacy enforcement
 
-## Planned: e-mail for private messages
+## E-mail for private messages
 
-Being built since 2026-12-13 (the user approved the plan that day); players see nothing of it yet.
-It has to keep these rules, decided on 2026-10-11 (the second one changed on 2026-12-12):
+Decided by the user on 2026-12-13, after nine roles had voted on drafts. A player turns it on
+under "E-mail notifications" in the account menu, and only there.
 
-1. **E-mail goes to active accounts only.** An account that cannot log in cannot switch the
-   e-mail off. This is checked where the e-mail is sent, not where the inbox copy is made: the
-   copy does no harm, the e-mail does.
-2. **Opt-in.** Nobody gets an e-mail who has not asked for it, and a player can switch it off
-   again.
-3. **Several messages become one e-mail.** A game server that comes back after an outage can
-   report ten late matches at once, and each gives every member of both teams a message
-   (see [matches.md](matches.md)). That must not become ten e-mails.
-4. **No mail server, no e-mail.** With an empty `MAILER_DSN` or a `null://` one no e-mail is made;
-   it would only fail in the worker (`src/Service/MailServer.php`). The private message is sent all
-   the same.
+1. **Opt-in, with a confirmed address.** The player enters an address, opens the link sent there,
+   and says yes on the page behind it, logged in: after a typing mistake a stranger has the link.
+   Opening the link changes nothing, since mail programs open links on their own. It works for 7
+   days, once, and only the newest; an address not confirmed by then is deleted
+   (`DeleteUnconfirmedEmailMessage`). After the login the player is back on that page
+   (`src/Security/LoginReturn.php`), the only page that does this.
+2. **Nobody can flood a mailbox with links.** At most 3 a day per player and 3 per address,
+   whoever asks, 5 minutes apart (`ConfirmationLinkLimit`, `config/packages/rate_limiter.yaml`).
+   Removing the address and entering it again resets nothing. The development website has no real
+   limits: its e-mails go to Mailpit.
+3. **Three kinds** (`MessageKindEnum`): messages to you, to your team, and automatic ones. A message
+   without a one-time key is automatic, also when it carries a player's name
+   (`MessageEntity::$isAutomatic`).
+4. **After 30 minutes unread**, also while the player is on the website. Then everything else that
+   waits goes along, so ten late match reports make one e-mail (`DueMessages`).
+5. **One e-mail per conversation** until the player opens it: they read, delete, or answer that
+   message or a later one. Answers count across messages the player has no copy of.
+6. **Sender and subject, never the text.**
+7. **Active accounts only**, checked when the e-mail is sent. The address goes when the account is
+   disabled or deleted (`UserEntityListener`).
+8. **No mail server, no e-mail** (`MailServer`): the menu entry is missing and the pages answer 404.
+   The private message is sent all the same.
+
+Turning off keeps the address, so one press turns it on again; "Remove address" deletes it. It is
+kept for the player's convenience only: noticing a banned player by their address was considered
+and dropped. The address is used for these e-mails alone, shown to nobody else, and never logged.
+Every e-mail ends with a link that turns them off without a login; it also carries the headers for
+the mail program's own button ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058)).
+
+How it runs: `MessageService::createMessage()` announces `MessageCreatedEvent`;
+`UnreadMessageEmailSubscriber` queues `SendUnreadMessagesEmailMessage` with a delay for each player
+who has e-mails on. Its handler locks the player's `bzowl_user_email` row, decides what is due,
+sends, and sets `MessageRecipientEntity::$emailedAt`, so several workers make one e-mail. E-mails go
+straight to the mail server (`EmailNotificationMailer`): `MailerInterface` would put them into the
+queue, address included. A server that does not answer is asked again every 10 minutes; a refusal
+for good (5xx) is not repeated.
+
+Accepted: when an answer arrives while its conversation is silent, and the player then opens only
+the older message, no e-mail tells of the answer alone. When the worker dies right after the mail
+server took an e-mail, it comes twice.
+

@@ -13,6 +13,19 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 /** Entering an address sends a link to it and turns nothing on yet. */
 final class EmailNotificationsPageTest extends EmailNotificationsTestCase
 {
+    public function testTheAccountMenuLeadsThere(): void
+    {
+        $this->logInAs($this->persistUser());
+
+        $crawler = $this->client->request('GET', '/news');
+
+        self::assertSame(
+            ['My profile', 'Team invitations', 'E-mail notifications', 'Log out'],
+            $crawler->filter('#account-menu li a')->each(static fn(Crawler $link): string => trim($link->text())),
+        );
+        self::assertSame(self::PAGE, $crawler->selectLink('E-mail notifications')->attr('href'));
+    }
+
     public function testThePageIsForPlayersOnly(): void
     {
         $this->client->request('GET', self::PAGE);

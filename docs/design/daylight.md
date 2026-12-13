@@ -96,7 +96,7 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   the way home; the navigation has no "Home" entry.
 - The avatar (with the callsign from 64em, "…" after 8rem) opens the account menu on
   every width: "Signed in as <callsign>", My profile, My team (only on a team), Team
-  invitations (always), Log out.
+  invitations (always), E-mail notifications (only where the website can send e-mail), Log out.
   A disclosure with a list of links, not `role="menu"`; Escape, a click outside or
   focus leaving closes it. The footer says nothing about the session.
 - The envelope is the way to the messages on every width; the menu has no entry for them

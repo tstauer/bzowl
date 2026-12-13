@@ -6,6 +6,7 @@ namespace App\Service;
 
 use Symfony\Bundle\FrameworkBundle\Routing\Attribute\AsRoutingConditionService;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * Whether the operator set up a mail server. Without one no e-mail is made,
@@ -21,6 +22,7 @@ final readonly class MailServer
     ) {
     }
 
+    #[AsTwigFunction('has_mail_server')]
     public function isConfigured(): bool
     {
         return $this->dsn !== '' && !str_starts_with($this->dsn, 'null:');

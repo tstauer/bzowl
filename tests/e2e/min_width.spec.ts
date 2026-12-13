@@ -57,6 +57,7 @@ const PAGES: Entry[] = [
     { path: '/messages/{message}/reply', persona: 'player1' },
     { path: '/messages/{message}/delete', persona: 'player1' },
     { path: '/messages/create', persona: 'player1' },
+    { path: '/email-notifications', persona: 'player1' },
 
     { path: '/matches/create', persona: 'admin1' },
     { path: '/matches/{match}/edit', persona: 'admin1' },

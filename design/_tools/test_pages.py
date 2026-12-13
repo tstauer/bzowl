@@ -2440,6 +2440,47 @@ class PlayerEditTest(unittest.TestCase):
         self.assertEqual(cell.find('img', 'avatar').attrs['src'], '../img/demo/player.png')
 
 
+class EmailNotificationsTest(unittest.TestCase):
+    """E-mail about unread private messages (the user, 2026-12-13): a page of
+    its own behind the account menu. Each state says in words whether it is
+    on; one orange action at most, none while only the mailbox can help."""
+
+    def state(self, name: str) -> str:
+        return load(name).find('p', 'form-state').text()
+
+    def buttons(self, name: str) -> list[tuple[str, bool]]:
+        main = load(name).find('main')
+        return [(b.find(cls='btn__label').text() if b.find(cls='btn__label') else b.text(), 'btn--primary' in b.attrs['class'].split())
+                for b in main.find_all(cls='btn')]
+
+    def test_every_state_says_whether_it_is_on(self):
+        self.assertTrue(self.state('email-notifications-start').startswith('Off.'))
+        self.assertTrue(self.state('email-notifications').startswith('On.'))
+        self.assertTrue(self.state('email-notifications-off').startswith('Off.'))
+        self.assertEqual(load('email-notifications-sent').find('main').find(cls='alert__title').text(), 'Not on yet: confirm your address')
+
+    def test_the_three_kinds_say_what_they_mean(self):
+        for name in ('email-notifications-start', 'email-notifications', 'email-notifications-off'):
+            options = load(name).find('main').find_all('label', 'form-option')
+            self.assertEqual([o.find(cls='form-option__title').text() for o in options],
+                             ['Messages to you', 'Messages to your team', 'Automatic messages'])
+            self.assertTrue(all(o.find(cls='form-option__text').text() for o in options))
+
+    def test_the_buttons_of_each_state(self):
+        self.assertEqual(self.buttons('email-notifications-start'), [('Send confirmation link', True)])
+        self.assertEqual(self.buttons('email-notifications-sent'),
+                         [('Send the link again', False), ('Change address', False), ('Remove address', False)])
+        self.assertEqual(self.buttons('email-notifications'), [('Save', True), ('Turn off e-mails', False)])
+        self.assertEqual(self.buttons('email-notifications-off'), [('Turn on e-mails', True), ('Remove address', False)])
+
+    def test_the_address_field_says_who_sees_it(self):
+        page = load('email-notifications-start')
+        field = by_id(page, 'email')
+        self.assertEqual((field.attrs['type'], field.attrs['autocomplete']), ('email', 'email'))
+        self.assertEqual(by_id(page, field.attrs['aria-describedby']).text(),
+                         'Only used for these e-mails. Other players and admins cannot see it.')
+
+
 class PlayerEditAdminTest(unittest.TestCase):
     """Editing a player as an admin (player-edit-admin): the player's own
     form with a section "Admin" on top: username, account status, admin
@@ -3801,7 +3842,8 @@ class AccountMenuTest(unittest.TestCase):
     def test_profile_team_and_log_out(self):
         self.assertEqual(self.entries('home'), [('My profile', 'player-self.html'),
                                                 ('My team, Treutel-Olson', 'team.html'),
-                                                ('Team invitations', 'invitations.html'), ('Log out', '#logout')])
+                                                ('Team invitations', 'invitations.html'),
+                                                ('E-mail notifications', 'email-notifications.html'), ('Log out', '#logout')])
 
     def test_another_team_links_its_page(self):
         self.assertIn(('My team, Leffler-Stark', '#team'), self.entries('player'))
@@ -3814,6 +3856,7 @@ class AccountMenuTest(unittest.TestCase):
 
     def test_without_a_team_no_team_entry(self):
         self.assertEqual(self.entries('player-admin'), [('My profile', '#profile'), ('Team invitations', 'invitations.html'),
+                                                       ('E-mail notifications', 'email-notifications.html'),
                                                         ('Log out', '#logout')])
 
     def test_every_signed_in_page_has_one_log_out(self):
@@ -5487,6 +5530,8 @@ class FormRefusedTest(unittest.TestCase):
 
 
 BUSY_WORDS = {
+    'Send confirmation link': 'Sending…', 'Send the link again': 'Sending…', 'Remove address': 'Removing…',
+    'Turn off e-mails': 'Saving…', 'Turn on e-mails': 'Saving…',
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
     'Save result': 'Saving…', 'Reactivate': 'Reactivating…', 'Send invitation': 'Inviting…',
     'Revoke': 'Revoking…', 'Accept invitation': 'Accepting…', 'Decline invitation': 'Declining…',

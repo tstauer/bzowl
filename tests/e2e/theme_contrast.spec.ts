@@ -22,6 +22,8 @@ const surfaces: Array<{ label: string; path: string; persona?: string; follow?: 
     // Choice cards and the color choices, each with one checked.
     { label: 'match-create', path: '/matches/create', persona: 'referee1' },
     { label: 'messages', path: '/messages', persona: 'player1' },
+    // Tick boxes with a text each.
+    { label: 'email-notifications', path: '/email-notifications', persona: 'player1' },
     // The match detail page is the densest styled surface in the app (summary
     // card, ranked results, rating column). Its id depends on fixture data, so
     // every theme follows the first match link (the linked timestamp) from the
@@ -158,6 +160,30 @@ for (const theme of themes) {
             await page.goto('/matches');
             await page.locator('.match-table tbody:has(a:text-is("Win Team A")) a[href$="/show"]').first().click();
             await readable(page.locator('.match-head .badge'));
+        });
+
+        // Nor does axe report white on white: 42 and 6x7 wrote the headings of
+        // every form's boxes in the ink of their dark page.
+        test('the boxes of a form and the notices bring an ink of their own', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            await page.goto('/email-notifications');
+            const pairs = await page.evaluate(() => {
+                const form = document.querySelector('main .sectioned-form')!;
+                for (const kind of ['info', 'success', 'warning']) {
+                    form.insertAdjacentHTML('beforeend', `<div class="alert alert--${kind}"><div class="alert__body"><p class="alert__title">${kind}</p></div></div>`);
+                }
+                return [...form.querySelectorAll('.form-section__legend, .form-section__state, .form-option__title, .alert__title')].map((text) => ({
+                    text: text.textContent!.trim(),
+                    ink: getComputedStyle(text).color,
+                    fill: getComputedStyle(text.closest('.form-section, .alert')!).backgroundColor,
+                }));
+            });
+            expect(pairs).toHaveLength(8);
+            for (const { text, ink, fill } of pairs) {
+                expect(fill, text).toMatch(/^rgb\(/);
+                expect(contrast(ink, fill), `${text}: ${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+            }
         });
 
         // The envelope is the only way to the messages, so every theme shows
