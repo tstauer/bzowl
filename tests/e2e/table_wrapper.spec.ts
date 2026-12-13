@@ -11,8 +11,7 @@ import { loginAs } from './helpers/auth';
 //
 // Headless Firefox in the test container draws no scrollbar that takes
 // space, so the tests check the rule itself: the computed overflow of each
-// wrapper, one test per branch of the CSS (plain, responsive with its frame,
-// responsive stacked on phones).
+// wrapper, on wide screens and on phones.
 
 type Wrapper = { name: string; x: string; y: string; wide: boolean };
 
@@ -37,8 +36,7 @@ const openActiveTeam1 = async (page: Page): Promise<void> => {
     await page.locator('details.team-rating__details').evaluate((details) => { (details as HTMLDetailsElement).open = true; });
 };
 
-// The player list is one stacked responsive table; the team list is a
-// ranking, a real table on phones too.
+// The player list and the team list, on wide screens and on phones.
 const onlyWrapper = (page: Page, what: string): Promise<Wrapper> =>
     wrappers(page).then((found) => {
         expect(found.length, `${what} is one wrapped table`).toBe(1);

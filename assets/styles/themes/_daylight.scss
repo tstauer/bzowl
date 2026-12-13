@@ -333,7 +333,7 @@
         font-size: 1.4rem;
     }
 
-    .card__body:not(.card__body--flush) {
+    .card__body {
         padding: 1.25rem;
     }
 
@@ -346,12 +346,8 @@
             padding: 1.75rem 1.75rem 0;
         }
 
-        .card__body:not(.card__body--flush) {
+        .card__body {
             padding: 1.75rem;
-        }
-
-        .card__header + .card__body:not(.card__body--flush) {
-            padding-block-start: 0.75rem;
         }
     }
 
@@ -452,7 +448,7 @@
     }
 
     // The cells stand close; only the table's own edges keep more room.
-    .table-wrapper > .table:not(.table--responsive) :is(th, td) {
+    .table-wrapper > .table :is(th, td) {
         &:first-child {
             padding-inline-start: 0.75rem;
         }
@@ -493,13 +489,6 @@
     .badge--primary,
     .badge--primary:hover {
         color: #171a2b;
-    }
-
-    // Labels speak in sentence case: no tracked capitals ("Winner", "When").
-    .card__body--flush > .table th {
-        font-weight: var(--font-bold);
-        letter-spacing: normal;
-        text-transform: none;
     }
 
     // The winner's score in the match list: ink on tangerine with the darker

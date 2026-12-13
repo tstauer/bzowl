@@ -1,11 +1,9 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// Tables are mobile-first: the base styles describe the smallest space a
-// table can sit in, where responsive tables (`.table--responsive`) stack each
-// row into its own card. Classic table chrome — header row, zebra striping,
-// row hover — is layered on top via container queries (the space the table
-// actually has, never the viewport) and a `hover` media query when the
-// pointer device truly supports hovering.
+// Tables are mobile-first and stay tables on phones: columns that do not fit
+// move under the row's name (.col-wide, .row-meta below). Stripes and row
+// hover are added by container queries (the space the table has, never the
+// viewport) and, for hover, only where the pointer can truly hover.
 
 // The wrapper doubles as the query container for the table inside it. The
 // wrapper's own chrome cannot query itself, so its rules query the nearest
@@ -87,29 +85,6 @@
             transition: none;
         }
     }
-
-    // Base (mobile): in stacked mode the rows are individual cards, so the
-    // wrapper's card chrome (border/radius) would double-frame them — remove it.
-    &:has(.table--responsive) {
-        // Both axes: one visible axis next to a hidden one would become auto.
-        overflow: visible;
-        border: none;
-        border-radius: 0;
-        background-color: transparent;
-        box-shadow: none;
-    }
-
-    // Classic space: the wrapper regains its card chrome and clips
-    // horizontally scrolling tables.
-    @container (width >= 37.5rem) {
-        &:has(.table--responsive) {
-            overflow-x: auto;
-            overflow-y: hidden;
-            border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
-            border-radius: var(--radius-lg);
-            box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
-        }
-    }
 }
 
 .table {
@@ -161,9 +136,8 @@
 
     // Row hover guides the eye across long rows in the classic table
     // layout. It requires a real hover capability (touch would keep the
-    // tint "stuck" after a tap) and the wide layout — on stacked mobile
-    // cards the tint would recolor the whole card and read as a stuck
-    // selection state.
+    // tint "stuck" after a tap) and the wide layout: the tall rows of a
+    // narrow one would read as a selection.
     @container (width >= 37.5rem) {
         @include bp.hover-capable {
             tbody tr:hover {
@@ -187,83 +161,9 @@
         }
     }
 
-    // Base (mobile): responsive tables stack every row into its own card.
-    &.table--responsive {
-        // The table surface itself must be transparent in stacked mode,
-        // otherwise it peeks through the rounded corners of the row
-        // cards and the gaps between them.
-        background-color: transparent;
-
-        // The caption becomes a plain section heading above the
-        // stacked row cards — no band, no divider. It then stands on the
-        // page background, not on the table surface, so it takes the page's
-        // heading color (light on dark themes). Inside a card it stays on
-        // the card surface and keeps the caption color.
-        caption {
-            padding-inline: 0;
-            color: var(--heading-color, var(--color-on-background, var(--text-color)));
-            background-color: transparent;
-            border-bottom: none;
-
-            .card & {
-                color: var(--table-caption-color, var(--heading-color, var(--color-on-surface, var(--text-color))));
-            }
-        }
-
-        thead {
-            display: none;
-        }
-
-        tbody, tr, td {
-            display: block;
-        }
-
-        tr {
-            margin-block-end: var(--space-4);
-            border: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
-            border-radius: var(--radius-md);
-            background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
-            // In stacked mode each row is its own card — keep the lift.
-            box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
-        }
-
-        td {
-            display: flex;
-            justify-content: space-between;
-            padding: var(--space-3);
-            text-align: end;
-            border-top: none;
-            border-bottom: 1px solid var(--table-border-color, var(--border-color, #e5e7eb));
-
-            &:last-child {
-                border-bottom: none;
-            }
-
-            // A cell without content (e.g. a row without actions) would stack
-            // into a bare label line — hide it. The last visible cell then
-            // drops its separator, so the row card's edge is not doubled.
-            &:empty {
-                display: none;
-            }
-
-            &:not(:has(~ td:not(:empty))) {
-                border-bottom: none;
-            }
-
-            &::before {
-                content: attr(data-label);
-                font-weight: var(--font-semibold);
-                text-align: start;
-            }
-        }
-    }
-
-    // Classic space: responsive tables return to the classic layout, and
-    // with it come the classic reading aids.
     @container (width >= 37.5rem) {
-        // Zebra striping guides the eye across long table rows; stacked
-        // cards are already separated by gaps and shadows, so the stripes
-        // only exist in the classic layout. The stripe is unconditional:
+        // Zebra striping guides the eye across long rows, so it needs the
+        // wide layout. The stripe is unconditional:
         // on touch, a tap-matched `:hover` would flicker it away and keep
         // it gone until the next tap elsewhere.
         &.table--striped tbody tr:nth-child(odd) {
@@ -276,80 +176,6 @@
             &.table--striped tbody tr:nth-child(odd):hover {
                 background-color: var(--table-row-hover-bg, rgba(0, 0, 0, 0.02));
             }
-        }
-
-        &.table--responsive {
-            background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
-
-            caption {
-                padding-inline: var(--space-4);
-                color: var(--table-caption-color, var(--heading-color, var(--color-on-surface, var(--text-color))));
-                background-color: var(--table-caption-bg, var(--card-bg, var(--color-surface, white)));
-                border-bottom: 2px solid var(--table-border-color, var(--color-border, #e5e7eb));
-            }
-
-            thead {
-                display: table-header-group;
-            }
-
-            tbody {
-                display: table-row-group;
-            }
-
-            tr {
-                display: table-row;
-                margin-block-end: 0;
-                border: none;
-                border-radius: 0;
-                background-color: transparent;
-                box-shadow: none;
-            }
-
-            td {
-                display: table-cell;
-                padding: var(--table-cell-padding, var(--space-3) var(--space-4));
-                text-align: start;
-                border-top: 1px solid var(--table-border-color, var(--color-border, #e5e7eb));
-                border-bottom: none;
-
-                // empty cells keep their place in the classic grid
-                &:empty {
-                    display: table-cell;
-                }
-
-                &::before {
-                    content: none;
-                }
-            }
-        }
-    }
-}
-
-// A table embedded flush in a card body (`.card__body--flush`): the card
-// header already carries the accent, so in the classic layout the table head
-// steps back to a quiet, uppercase label row, cells align with the card
-// header's inline padding, and the first row does not double the header rule.
-@container (width >= 37.5rem) {
-    .card__body--flush > .table {
-        thead {
-            background-color: var(--table-bg, var(--card-bg, var(--color-surface, white)));
-            border-bottom-width: 1px;
-        }
-
-        th {
-            font-size: var(--text-xs);
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: var(--color-on-surface-variant);
-        }
-
-        th,
-        td {
-            padding-inline: var(--space-6);
-        }
-
-        tbody tr:first-child td {
-            border-top: none;
         }
     }
 }

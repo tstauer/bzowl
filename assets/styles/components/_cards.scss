@@ -1,7 +1,7 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
 // Cards are query containers: content that adapts to its available space
-// (the flush table body, the match summary) measures the card, not the
+// (tables, the match summary) measures the card, not the
 // viewport. `overflow: hidden` already isolates the formatting context, so
 // inline-size containment adds no layout surprises.
 .card {
@@ -54,29 +54,6 @@
     // otherwise the body looks bottom-heavy.
     > :last-child {
         margin-block-end: 0;
-    }
-}
-
-// Flush body: full-bleed content (typically a table) runs edge to edge, so a
-// table head sits directly under the card header instead of floating inside
-// the body padding with a second, competing header band.
-.card__body--flush {
-    padding: 0;
-
-    // Base (mobile): a responsive table stacks its rows into separate cards,
-    // which need breathing room from the card edge again.
-    &:has(.table--responsive) {
-        padding: var(--space-4);
-        padding-block-end: 0;
-    }
-
-    // Classic space (measures the card): at >= 37.5rem the padding is 0, so
-    // the body's width equals the table's width — this switch and the
-    // table's classic-layout switch agree exactly.
-    @container (width >= 37.5rem) {
-        &:has(.table--responsive) {
-            padding: 0;
-        }
     }
 }
 

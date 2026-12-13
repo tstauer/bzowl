@@ -106,7 +106,7 @@ inline-size` and mark that region:
 | Element          | Measured by its content                                      |
 |------------------|---------------------------------------------------------------|
 | `main`           | page-level content (table-wrapper chrome, match summary grid)  |
-| `.card`          | card content (match results table, flush body padding)        |
+| `.card`          | card content (match results table, match summary)             |
 | `.table-wrapper` | tables in wrappers (team/user/match/server lists)             |
 
 - Queries are unnamed (`@container (width >= 37.5rem)`) and match the
@@ -120,8 +120,9 @@ inline-size` and mark that region:
   proxies.
 - Do not add further `container-type` declarations inside cards or table
   wrappers: a nested container would steal the queries of the content within.
-- Canonical example: `assets/styles/components/_tables.scss` -- stacked row
-  cards are the base (mobile-first); classic chrome layers on when the
+- Canonical example: `assets/styles/components/_tables.scss` -- on phones a
+  table keeps its rows, and columns that do not fit stand under the row's name
+  (`.col-wide`, `.row-meta`); columns, stripes and row hover are added when the
   table's own box is wide enough.
 
 ## Stimulus (JavaScript)
