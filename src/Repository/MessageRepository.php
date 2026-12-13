@@ -42,6 +42,44 @@ class MessageRepository extends ServiceEntityRepository
     }
 
     /**
+     * The first message of the conversation each message belongs to, also
+     * across messages a player has no copy of. One query per round of answers
+     * that is not known yet.
+     *
+     * @param list<int> $messageIds
+     *
+     * @return array<int, int> message id => id of the first message
+     */
+    public function findConversations(array $messageIds): array
+    {
+        $parents = [];
+        $unknown = array_unique($messageIds);
+        while ($unknown !== []) {
+            $rows = $this->createQueryBuilder('m')
+                ->select('m.id', 'IDENTITY(m.parent) AS parent')
+                ->where('m.id IN (:ids)')
+                ->setParameter('ids', $unknown)
+                ->getQuery()
+                ->getArrayResult();
+            foreach ($rows as ['id' => $id, 'parent' => $parent]) {
+                $parents[$id] = $parent === null ? null : (int) $parent;
+            }
+            $unknown = array_values(array_diff(array_unique(array_filter($parents)), array_keys($parents)));
+        }
+
+        $conversations = [];
+        foreach ($messageIds as $id) {
+            $first = $id;
+            while (isset($parents[$first])) {
+                $first = $parents[$first];
+            }
+            $conversations[$id] = $first;
+        }
+
+        return $conversations;
+    }
+
+    /**
      * Finds and deletes messages that are marked as deleted by ALL recipients.
      * Returns the number of deleted messages.
      */

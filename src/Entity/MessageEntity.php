@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\MessageKindEnum;
 use App\Repository\MessageRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -69,12 +70,27 @@ class MessageEntity
     #[ORM\Column(length: 32, nullable: true)]
     public ?string $submissionKey = null;
 
+    /** The website wrote it, perhaps in a player's name: only what a person writes has a one-time key. */
+    public bool $isAutomatic {
+        get => $this->submissionKey === null;
+    }
+
     public function __construct()
     {
         $this->recipients = new ArrayCollection();
         $this->addressedTeams = new ArrayCollection();
         $this->addressedUsers = new ArrayCollection();
         $this->sentAt = new DateTimeImmutable();
+    }
+
+    /** What the message is to a player who got it; to them and to their team counts as to them. */
+    public function kindFor(UserEntity $player): MessageKindEnum
+    {
+        return match (true) {
+            $this->isAutomatic => MessageKindEnum::AUTOMATIC,
+            $this->addressedUsers->contains($player) => MessageKindEnum::PERSONAL,
+            default => MessageKindEnum::TEAM,
+        };
     }
 
     public function addRecipient(MessageRecipientEntity $recipient): self
