@@ -7,10 +7,10 @@ namespace App\Service;
 use App\Dto\ListPageViewData;
 use App\Dto\PaginationViewData;
 use App\Dto\UserViewData;
-use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Entity\UserPresenceEntity;
 use App\Enum\PlayerSortEnum;
+use App\Enum\UserStatusEnum;
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\UserPresenceRepository;
@@ -216,15 +216,15 @@ final readonly class UserService
         ]);
     }
 
+    /**
+     * Keeps the row: matches, ratings, and messages of others point to it.
+     */
     public function deleteUser(UserEntity $editorUser, UserEntity $userEntity): void
     {
-        $team = $userEntity->team;
-        if ($team instanceof TeamEntity) {
-            $userEntity->team->members->removeElement($userEntity);
-        }
+        // Off the member list first, as in TeamService::leaveTeam().
+        $userEntity->team?->members->removeElement($userEntity);
         $userEntity->team = null;
-
-        $this->entityManager->remove($userEntity);
+        $userEntity->status = UserStatusEnum::DELETED;
         $this->entityManager->flush();
 
         $this->logger->notice('User {username} deleted by {editorUsername}', [

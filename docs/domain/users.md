@@ -36,7 +36,7 @@ Key methods: `hasPermission(string)`, `hasRole(string)`, `isTeamOwner(TeamEntity
 
 - `ACTIVE` -- normal account
 - `LOGIN_DISABLED` -- account suspended, cannot log in
-- `DELETED` -- soft-deleted account
+- `DELETED` -- soft-deleted account, see "Deleting a player"
 
 Each status maps to a required permission via `requiredPermission()`.
 
@@ -48,6 +48,14 @@ Each status maps to a required permission via `requiredPermission()`.
 - The `adminComments` field is only visible to users holding the `USER_ADMIN_COMMENTS` permission.
 - Status transitions (enable, disable, delete) each require a specific permission from `UserStatusEnum::requiredPermission()`.
 
+### Deleting a player
+
+"Delete player" never removes the row (the project owner, 2026-12-13): matches, ratings,
+and messages of others point to it. The player gets the status `DELETED`, leaves their
+team, and is gone from the player list and the pickers. Their page, matches, and messages
+stay, and so does their callsign. An admin can set the status back to `ACTIVE` on the edit
+page; the player is then without a team.
+
 ## Service layer
 
 ### UserService (`src/Service/UserService.php`)
@@ -57,7 +65,7 @@ Each status maps to a required permission via `requiredPermission()`.
 - `getProfileViewData(UserEntity, bool, DateTimeImmutable)` -- the profile: adds the activity of the last 45 days and the number of matches the player was recorded in (`ActivityScore`, the rule team activity uses; see [seasons.md](seasons.md))
 - `getListPage(int, PlayerSortEnum)` -- one page of the player list in the given order, or null for a page that does not exist. PHP sorts all active players, because rating, activity, and last seen are worked out here
 - `updateUser(UserEntity $editor, UserEntity $data)` -- persists profile changes
-- `deleteUser(UserEntity $editor, UserEntity $target)` -- handles user deletion
+- `deleteUser(UserEntity $editor, UserEntity $target)` -- sets the status DELETED and takes the player off their team
 
 ### AvatarManager (`src/Service/AvatarManager.php`)
 
