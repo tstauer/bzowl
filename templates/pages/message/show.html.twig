@@ -4,19 +4,7 @@
 
 {% block content %}
 
-    {# The folder this copy lives in: the sender's copy is in Sent, so the
-       crumb returns there (it used to dead-end in the inbox). #}
-    {% set inInbox = message.folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX %}
-    {% include 'components/breadcrumb.html.twig' with {
-        items: [
-            {label: 'message.title.messages'|trans, url: path('app_message_list')},
-            {
-                label: inInbox ? 'message.title.inbox'|trans : 'common.label.sent'|trans,
-                url: path('app_message_folder', {folder: message.folder.value}),
-            },
-        ],
-        current: 'message.title.one'|trans,
-    } only %}
+    {{ include('pages/message/_trail.html.twig', {folder: message.folder}, with_context = false) }}
 
     <article class="message-view" aria-labelledby="message-subject">
         <header class="message-view__header">

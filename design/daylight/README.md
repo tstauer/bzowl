@@ -96,12 +96,8 @@ Followed up in the app (`assets/styles/themes/_daylight.scss`):
 - "Winner" as a tangerine badge, rating deltas with arrow, sign and colour.
 - "Online now": counters neutral, hidden at 0.
 
-Still open:
-
-- The header band for admins (seven entries) wraps onto two lines at 1024 px; this was
-  already the case before.
-- Copy: "Login" instead of "Log in"; "Home" in the navigation (in the mockup the logo is
-  home).
+Settled since: the header band is one row from 1024 px, for admins too; the menu has no
+"Home", the logo leads there; the button says "Login" here and in the app.
 
 ## Player picker and message form (2026-09-30)
 
@@ -1941,7 +1937,8 @@ and a screen reader read it twice.
 | Message pages | `message`, `message-invitation-ended`: "Messages / Inbox / Message", the last crumb unlinked with `aria-current="page"` (the user, 2026-11-06). |
 | Checked | A player panel (admin, captain on a phone, screen reader, protanomaly, deuteranomaly, new player): all for "Message". Common practice is split: [GOV.UK](https://design-system.service.gov.uk/components/breadcrumbs/) and [Carbon](https://carbondesignsystem.com/components/breadcrumb/usage/) end at the parent; [NN/g](https://www.nngroup.com/articles/breadcrumbs/), [USWDS](https://designsystem.digital.gov/components/breadcrumb/) and [Atlassian](https://atlassian.design/components/breadcrumbs/usage) show the current page; all avoid wrapping on phones. |
 | Not taken | Ending every trail at the parent: a rule for every detail page, its own decision. An ellipsis: reads as hidden content. |
-| Open | The reply page still links the whole subject as a crumb; "Messages" and "Inbox" both lead to `messages.html`. |
+| Reply | Since 2026-12-13 its trail is "Messages / Inbox / Message / Reply", no longer with the whole subject: that stands right below, under "Replying to". |
+| Open | "Messages" and "Inbox" both lead to `messages.html`. |
 
 ## Names are links on first mention (2026-11-06)
 
@@ -2374,7 +2371,7 @@ The pages `messages`, `message`, `message-compose` and `message-reply` are the m
 | Themes | The tabs, their counts and the line under them have inks of their own now; on four themes (42, 6x7, cream, skyblue) the team list's were too faint. Tokens `--folder-tab-count-color`, `--folder-tab-current-color` and `--tab-lede-color` (before: `--folder-link-color`, `--folder-link-active-color`, `--folder-link-hover-color`). |
 | Reply | "Reply" writes to the sender only, "Reply to all" to everyone in the conversation (the user, 2026-12-12; before, Reply addressed everyone). "Reply to all" shows only when someone else took part; a reply to one's own message goes to everyone it was sent to. |
 | Conversation | "Earlier in this conversation" under a message lists the messages it answers, newest first (up to 20), in the rows of the inbox; only those the viewer has a copy of, so nobody sees a message that was not sent to them (`MessageService::earlierMessages()`). |
-| Open | The reply's trail links the subject without its folder. |
+| Trail | Since 2026-12-13 a message, its reply and its delete page share one trail through the folder the message lies in (`templates/pages/message/_trail.html.twig`): "Messages / Sent / Message / Reply". Before, a reply linked the subject and left out the folder. Check: `MessageCreatePageTest`. |
 | Checks | `MessageListPageTest`, `MessageShowPageTest`, `MessageCreatePageTest`, `messages.spec.ts`, `theme_contrast.spec.ts` (team list added). |
 
 ## News in the app (2026-12-12)

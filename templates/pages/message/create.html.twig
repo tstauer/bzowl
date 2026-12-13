@@ -13,11 +13,11 @@
     {% set original = originalMessage ?? null %}
     {% set title = original ? 'message.title.reply'|trans : 'message.title.new'|trans %}
 
-    {% set crumbs = [{label: 'message.title.messages'|trans, url: path('app_message_list')}] %}
     {% if original %}
-        {% set crumbs = crumbs|merge([{label: original.subject, url: path('app_message_show', {id: original.id})}]) %}
+        {{ include('pages/message/_trail.html.twig', {folder, id: original.id, current: title}, with_context = false) }}
+    {% else %}
+        {{ include('components/breadcrumb.html.twig', {items: [{label: 'message.title.messages'|trans, url: path('app_message_list')}], current: title}, with_context = false) }}
     {% endif %}
-    {% include 'components/breadcrumb.html.twig' with {items: crumbs, current: title} only %}
 
     <header class="page-header">
         <h1>{{ title }}</h1>

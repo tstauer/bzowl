@@ -1146,6 +1146,10 @@ class MessageBreadcrumbTest(unittest.TestCase):
                 self.assertEqual([li.text() for li in trail.find_all('li')], ['Messages', 'Inbox', 'Message'])
                 self.assertEqual(trail.find_all('li')[-1].find('span').attrs.get('aria-current'), 'page')
 
+    def test_a_reply_names_the_message_the_same_way(self):
+        trail = load('message-reply').find('nav', 'breadcrumb')
+        self.assertEqual([li.text() for li in trail.find_all('li')], ['Messages', 'Inbox', 'Message', 'Reply'])
+
 
 class MessageLinksTest(unittest.TestCase):
     """Web addresses in a message people wrote are links (the user,

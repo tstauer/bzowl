@@ -3154,7 +3154,7 @@ def page_message_compose(s, *, reply: bool = False, refused: bool = False, state
         to_field = picker('to', 'To', chosen, hint=TO_HINT)
         subject = f'Re: {m["subject"]}'
         crumbs = ('<li><a href="messages.html">Messages</a></li><li><a href="messages.html">Inbox</a></li>'
-                  f'<li><a href="message.html">{e(m["subject"])}</a></li><li><span aria-current="page">Reply</span></li>')
+                  '<li><a href="message.html">Message</a></li><li><span aria-current="page">Reply</span></li>')
         title = 'Reply'
         paras = ''.join(f'<p>{e(p)}</p>' for p in m['body'])
         quoted = f'''<details class="quoted">

@@ -16,6 +16,7 @@ use App\Repository\MessageRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -99,6 +100,34 @@ final class MessageCreatePageTest extends WebTestCase
         $cancelLink = $crawler->filter('.form-actions a.btn--quiet');
         self::assertCount(1, $cancelLink);
         self::assertSame(sprintf('/messages/%d/show', $message->id), $cancelLink->attr('href'));
+    }
+
+    /**
+     * The trail goes back through the folder the message lies in, and names
+     * the message "Message": its subject stands right below, under "Replying
+     * to", and a long one wrapped on phones.
+     */
+    #[TestWith([MessageFolderEnum::INBOX, 'Inbox'])]
+    #[TestWith([MessageFolderEnum::OUTBOX, 'Sent'])]
+    public function testTheTrailOfAReplyGoesThroughTheMessagesFolder(MessageFolderEnum $folder, string $label): void
+    {
+        $player = $this->fixturePersona('player1');
+        $player2 = $this->fixturePersona('player2');
+        $message = $folder === MessageFolderEnum::INBOX
+            ? $this->persistMessage($player2, [$player], [], $player, $folder)
+            : $this->persistMessage($player, [$player2], [], $player, $folder);
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+
+        self::assertResponseIsSuccessful();
+        $links = $crawler->filter('nav.breadcrumb a');
+        self::assertSame(['Messages', $label, 'Message'], $links->extract(['_text']));
+        self::assertSame(
+            ['/messages', '/messages/folder/' . $folder->value, sprintf('/messages/%d/show', $message->id)],
+            $links->extract(['href']),
+        );
+        self::assertSame('Reply', $crawler->filter('nav.breadcrumb [aria-current="page"]')->text());
     }
 
     /**

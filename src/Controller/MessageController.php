@@ -178,6 +178,11 @@ final class MessageController extends AbstractController
             throw $this->createNotFoundException('A message from the league cannot be answered.');
         }
 
+        $copy = $messageService->getViewDataByUser($user, $originalMessage);
+        if (!$copy) {
+            throw $this->createNotFoundException('Message not found.');
+        }
+
         $replyMessage = new MessageEntity();
         $replyMessage->parent = $originalMessage;
         $replyMessage->subject = str_starts_with($originalMessage->subject, 'Re: ')
@@ -199,6 +204,7 @@ final class MessageController extends AbstractController
         return $this->render('pages/message/create.html.twig', [
             'form' => $form,
             'originalMessage' => $originalMessage,
+            'folder' => $copy->folder,
         ])->setPrivate();
     }
 }

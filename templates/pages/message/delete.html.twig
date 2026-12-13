@@ -3,18 +3,7 @@
 {% block title %}{{ 'message.action.delete'|trans }}{% endblock %}
 
 {% block content %}
-    {% set inInbox = message.folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX %}
-    {% include 'components/breadcrumb.html.twig' with {
-        items: [
-            {label: 'message.title.messages'|trans, url: path('app_message_list')},
-            {
-                label: inInbox ? 'message.title.inbox'|trans : 'common.label.sent'|trans,
-                url: path('app_message_folder', {folder: message.folder.value}),
-            },
-            {label: 'message.title.one'|trans, url: path('app_message_show', {id: message.id})},
-        ],
-        current: 'common.action.delete'|trans,
-    } only %}
+    {{ include('pages/message/_trail.html.twig', {folder: message.folder, id: message.id, current: 'common.action.delete'|trans}, with_context = false) }}
 
     <header class="page-header">
         <h1>{{ 'message.action.delete'|trans }}</h1>

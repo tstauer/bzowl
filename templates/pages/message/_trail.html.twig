@@ -1,0 +1,21 @@
+{#
+    Where a message sits: Messages, the folder its copy lies in (a sent one
+    goes back to Sent, not to the inbox), then the message itself. It is
+    called "Message", not by its subject: the page says that right below.
+
+    Parameters:
+      folder  – MessageFolderEnum of the viewer's copy
+      id      – the message, for a page below it (reply, delete)
+      current – label of that page; left out on the message's own page
+#}
+{% set items = [
+    {label: 'message.title.messages'|trans, url: path('app_message_list')},
+    {
+        label: folder is same as enum('App\\Enum\\MessageFolderEnum').INBOX ? 'message.title.inbox'|trans : 'common.label.sent'|trans,
+        url: path('app_message_folder', {folder: folder.value}),
+    },
+] %}
+{% if current ?? null %}
+    {% set items = items|merge([{label: 'message.title.one'|trans, url: path('app_message_show', {id})}]) %}
+{% endif %}
+{{ include('components/breadcrumb.html.twig', {items, current: current ?? 'message.title.one'|trans}, with_context = false) }}
