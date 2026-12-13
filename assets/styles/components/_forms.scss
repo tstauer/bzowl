@@ -322,6 +322,18 @@ fieldset.form-group > legend {
     flex-wrap: wrap;
     gap: var(--space-3);
     margin-block-start: var(--space-6);
+
+    // Cancel has no edge to see, so its text starts where a button would, also
+    // on a line of its own.
+    &:has(> .btn--quiet) {
+        column-gap: var(--space-6);
+    }
+
+    > .btn--quiet {
+        padding-inline: 0;
+        // Not its width: a theme sets that for every button.
+        border-inline-style: none;
+    }
 }
 
 // A page that asks first: what it is about, then the box with the question, in one column.
@@ -334,6 +346,11 @@ fieldset.form-group > legend {
     > * {
         margin-block: 0;
     }
+}
+
+// A long name takes a second line, so the numbers beside it stay in view.
+.confirm .table tbody th {
+    white-space: normal;
 }
 
 .confirm__question {

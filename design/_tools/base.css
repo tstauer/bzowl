@@ -289,6 +289,10 @@ legend { padding: 0; }
 @media (min-width: 64em) { .sides-form { grid-template-columns: 1fr 1fr; } }
 .side-form { display: grid; gap: var(--space-4, 1rem); }
 .form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+/* Cancel has no edge to see, so its text starts where a button would, also on
+   a line of its own. */
+.form-actions:has(> .btn--quiet) { column-gap: 1.5rem; }
+.form-actions > .btn--quiet { padding-inline: 0; border-inline-style: none; }
 
 /* ---- Alerts ----------------------------------------------------------- */
 

@@ -304,3 +304,34 @@ test('the rating list draws one line between matches at 320 px', async ({ page }
   expect(widths[0]).toBe('1px');
   expect(new Set(widths.slice(1))).toEqual(new Set(['0px']));
 });
+
+// With the longest team name (50 characters) the table hid the rating and the
+// members, and Cancel, on a line of its own, started further in.
+test.describe('a long team name on a page that asks first, at 320 px', () => {
+    test.use({ viewport: { width: 320, height: 800 } });
+
+    test('the table shows every column, and Cancel starts at the edge', async ({ page }) => {
+        await loginAs(page, 'admin1');
+        await page.goto(`/teams/${await IDS.team(page)}/deactivate`);
+        await page.evaluate(() => {
+            const texts = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) {
+                texts.currentNode.nodeValue = texts.currentNode.nodeValue!.replaceAll('Captain Team', 'Cummerata, Jaskolski and Schinner of the Far North');
+            }
+        });
+
+        const table = page.locator('main .table-wrapper');
+        expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+        const cancel = await page.getByRole('link', { name: 'Cancel' }).evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return {
+                indent: range.getBoundingClientRect().left - el.closest('form')!.getBoundingClientRect().left,
+                height: el.getBoundingClientRect().height,
+            };
+        });
+        expect(cancel.indent).toBeCloseTo(0, 0);
+        expect(cancel.height, 'a touch target').toBeGreaterThanOrEqual(44);
+    });
+});
