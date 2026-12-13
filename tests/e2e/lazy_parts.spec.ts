@@ -289,6 +289,22 @@ test.describe('Online now on the player list', () => {
     await expect(line).toHaveText(/no connection/);
   });
 
+  // The page is opened without a connection. Firefox shows it from its own
+  // store, and answered the list from there too: an old list with a young
+  // age. The other browsers show their own error page instead of ours.
+  test('a page opened without a connection asks the server for the list, not the browser\'s store', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'firefox', 'only Firefox opens a page from its own store');
+    await loginAs(page, 'player2');
+    await page.goto('/users');
+    await expect(section(page).locator('.online-player__name').first()).toBeVisible();
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(section(page).locator('turbo-frame .failed-line')).toHaveText(/^Could not load who is online: no connection\. Try again$/);
+    await expect(section(page).locator('.online-player__name')).toHaveCount(0);
+    await expect(section(page).locator('.online-players__stale')).toBeHidden();
+  });
+
   // The connection is lost after the list loaded (design/daylight README
   // "Online now: when the connection is lost"): the list stays, one quiet
   // line on top counts how old it is, and only "Try again" loads.

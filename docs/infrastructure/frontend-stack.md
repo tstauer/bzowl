@@ -145,7 +145,7 @@ Notable controllers:
 
 Shared modules that are not controllers live in `assets/lib/` and are imported by
 relative path (e.g. `assets/lib/local_time.js`). Listeners for the whole page that
-belong to no element (`assets/picker.js`, `assets/submitting.js`) sit next to
+belong to no element (`assets/lazy_parts.js`, `assets/picker.js`, `assets/submitting.js`) sit next to
 `assets/app.js`, which imports them. Dates and times are covered in
 [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times).
 
@@ -245,9 +245,14 @@ frame, so the page itself stays the same for everybody:
 - `assets/controllers/live_frame_controller.js`: an answer without the frame (server error,
   login page) fires `turbo:frame-missing`; the controller cancels Turbo's full-page visit
   and shows the error template. A network failure (`turbo:fetch-request-error`) shows the
-  offline template. "Try again" loads the frame again, eagerly. The controller sends each
-  load with fetch's `cache: 'no-store'`: without a connection Firefox answers from its own
-  store, and the old part would count as a new one.
+  offline template. "Try again" loads the frame again, eagerly.
+- `assets/lazy_parts.js` sends each load of such a frame with fetch's `cache: 'no-store'`:
+  without a connection Firefox answers from its own store, and the old part would count as
+  a new one. `assets/app.js` imports it first, so it listens before Turbo starts the first
+  load of a frame that is not lazy. With `no-store` the browser adds
+  `Cache-Control: no-cache` to the request. A shared cache in front of the app must not
+  follow that header from browsers, or it never answers these loads itself; most do not by
+  default. Only "Online now" is the same for every viewer and could come from such a cache.
 - Example: `templates/pages/home.html.twig`, `src/Controller/HomeController.php`; tests in
   `tests/e2e/home.spec.ts` (`page.route` fulfils 500 or aborts the request).
 

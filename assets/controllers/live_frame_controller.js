@@ -36,10 +36,9 @@ const MINUTE = 60_000;
  *   while the tab is visible; a tab shown again loads at once when it is due.
  *   Not while the stale line shows. Nothing is announced (design/daylight
  *   README "Online now: it refreshes by itself").
- * - A load asks the server, never the browser's own store (fetch's
- *   "no-store"): a browser without a connection may answer from there, as
- *   Firefox does, and the old answer would count as a new one. Not the first
- *   load of a frame that is not lazy: it starts before this controller does.
+ * - A load asks the server, never the browser's own store: an old answer
+ *   would count as a new one. Not done here but in assets/lazy_parts.js,
+ *   which listens before the first load starts.
  * - "Try again" loads the frame again, eagerly: it is in view already. The
  *   focus goes to the part's heading, where "Loading…" follows. A failed
  *   retry is said once in the status line; a success says nothing.
@@ -62,15 +61,8 @@ export default class extends Controller {
             this.fail();
         };
         this.onRequestError = (event) => this.ownFrame(event) && this.fail();
-        // Past the browser's own store: an old answer is not a new one.
-        this.onRequest = (event) => {
-            if (this.ownFrame(event)) {
-                event.detail.fetchOptions.cache = 'no-store';
-            }
-        };
 
         const frame = this.frameTarget;
-        frame.addEventListener('turbo:before-fetch-request', this.onRequest);
         frame.addEventListener('turbo:frame-load', this.onLoad);
         frame.addEventListener('turbo:frame-missing', this.onMissing);
         frame.addEventListener('turbo:fetch-request-error', this.onRequestError);
@@ -110,7 +102,6 @@ export default class extends Controller {
     disconnect() {
         this.observing = false;
         this.observer.disconnect();
-        this.frameTarget.removeEventListener('turbo:before-fetch-request', this.onRequest);
         this.frameTarget.removeEventListener('turbo:frame-load', this.onLoad);
         this.frameTarget.removeEventListener('turbo:frame-missing', this.onMissing);
         this.frameTarget.removeEventListener('turbo:fetch-request-error', this.onRequestError);

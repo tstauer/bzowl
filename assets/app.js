@@ -1,3 +1,5 @@
+// First: it must listen before Turbo starts the first loads.
+import './lazy_parts.js';
 import './stimulus_bootstrap.js';
 import './picker.js';
 import './submitting.js';
