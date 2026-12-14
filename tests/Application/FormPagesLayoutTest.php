@@ -54,7 +54,7 @@ final class FormPagesLayoutTest extends WebTestCase
         yield 'add server' => ['server', '/servers/add', ['Server Tracker', 'Add server'], 'Add server', '/servers'];
         yield 'edit server' => ['server', '/servers/{id}/edit', ['Server Tracker', 'Edit server'], 'Edit server', '/servers'];
         yield 'delete server' => ['server', '/servers/{id}/delete', ['Server Tracker', 'Delete server'], 'Delete server from the list', '/servers'];
-        yield 'delete match' => ['match', '/matches/{id}/delete', ['Matches', 'Match #{id}', 'Delete'], 'Delete Match', '/matches/{id}/show'];
+        yield 'delete match' => ['match', '/matches/{id}/delete', ['Matches', 'Match #{id}', 'Delete'], 'Delete match #{id}?', '/matches/{id}/show'];
         yield 'delete message' => ['message', '/messages/{id}/delete', ['Messages', 'Inbox', 'Message', 'Delete'], 'Delete Message', '/messages/{id}/show'];
         yield 'delete player' => ['player', '/users/{id}/delete', ['Players', '{name}', 'Delete'], 'Delete player', '/users/{id}/show'];
         yield 'delete team' => ['team', '/teams/{id}/delete', ['Teams', '{name}', 'Delete'], 'Delete team from the list', '/teams/{id}/show'];

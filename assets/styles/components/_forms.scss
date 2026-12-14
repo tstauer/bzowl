@@ -393,6 +393,23 @@ fieldset.form-group > legend {
     }
 }
 
+// What the page is about, with a line that belongs to it: both close together.
+.confirm__about {
+    display: grid;
+    gap: var(--space-2);
+
+    // Each has a margin of its own elsewhere.
+    > .table-wrapper,
+    > p {
+        margin: 0;
+    }
+
+    // Who entered the match: a long name breaks instead of widening the page.
+    > p {
+        overflow-wrap: anywhere;
+    }
+}
+
 // A long name takes a second line, so the numbers beside it stay in view.
 .confirm .table tbody th {
     white-space: normal;

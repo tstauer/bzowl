@@ -1,8 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'match.action.delete'|trans }}{% endblock %}
+{% block title %}{{ 'match.title.delete'|trans({id: match.id}) }}{% endblock %}
 
+{#- As the reference's match-delete: the match as on the match list and who
+    entered it, then what happens, a red button that names the match, and a
+    quiet Cancel. Teams, score, and date are read before the button. -#}
 {% block content %}
+    {% set resultCount = match.matchResults|length %}
+
     {% include 'components/breadcrumb.html.twig' with {
         items: [
             {label: 'match.title.list'|trans, url: path('app_match_list')},
@@ -12,19 +17,52 @@
     } only %}
 
     <header class="page-header">
-        <h1>{{ 'match.action.delete'|trans }}</h1>
+        <h1>{{ 'match.title.delete'|trans({id: match.id}) }}</h1>
     </header>
 
-    <div class="confirm mb-6">
-        {{ include('components/confirm_form.html.twig', {
-            form,
-            message: 'match.message.delete_confirm'|trans,
-            label: 'match.action.delete'|trans,
-            busy: 'common.busy.deleting'|trans,
-            variant: 'danger',
-            cancel: path('app_match_show', {id: match.id}),
-        }, with_context = false) }}
-    </div>
+    <div class="confirm">
+        <div class="confirm__about">
+            {% if resultCount > 0 %}
+                {{ include('pages/match/_table.html.twig', {matches: [match], caption: 'match.label.delete_caption'|trans}, with_context = false) }}
+            {% else %}
+                {#- |raw for the time only. -#}
+                <p>{{ 'match.message.played_on'|trans({time: '<span class="nobr">' ~ time_tag(match.timestamp, 'datetime') ~ '</span>'})|raw }} {{ 'match.message.no_results'|trans }}</p>
+            {% endif %}
+            {{ include('pages/match/_entered.html.twig', {match}, with_context = false) }}
+        </div>
 
-    {% include 'pages/match/_match.html.twig' with {match: match} %}
+        <section class="card" aria-labelledby="what-happens">
+            <div class="card__body">
+                <h2 class="confirm__title" id="what-happens">{{ 'team.title.what_happens'|trans }}</h2>
+                {#- Only what deleting this match does. Without results it is on
+                    no list, and no rating or standings come from it. -#}
+                <ul class="confirm__list">
+                    {% if resultCount > 0 %}
+                        <li>{{ 'match.message.delete_effect.list'|trans }}</li>
+                    {% endif %}
+                    {% if changesRatings %}
+                        <li>{{ 'match.message.delete_effect.ratings'|trans }}</li>
+                    {% endif %}
+                    {#- Every official match with an opponent counts in its season, rated or not (SeasonStandingsCalculator). -#}
+                    {% if match.type.value == 'official' and resultCount > 1 %}
+                        <li>{{ 'match.message.delete_effect.season'|trans }}</li>
+                    {% endif %}
+                    <li><strong>{{ 'match.message.delete_effect.final'|trans }}</strong></li>
+                </ul>
+                {% if canEdit %}
+                    <p class="confirm__why">{{ 'match.message.delete_edit_instead'|trans({
+                        link: '<a href="' ~ path('app_match_edit', {id: match.id}) ~ '">' ~ 'match.action.edit_instead'|trans ~ '</a>',
+                    })|raw }}</p>
+                {% endif %}
+
+                {{ form_start(form) }}
+                    {{ form_widget(form) }}
+                    <div class="form-actions">
+                        {{ include('components/submit_button.html.twig', {label: 'match.action.delete_named'|trans({id: match.id}), busy: 'common.busy.deleting'|trans, variant: 'danger'}, with_context = false) }}
+                        <a href="{{ path('app_match_show', {id: match.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </section>
+    </div>
 {% endblock %}

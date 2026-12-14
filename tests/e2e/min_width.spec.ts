@@ -386,3 +386,13 @@ test('a long server name leaves the players in view at 320 px', async ({ page })
         await expect(page.locator('tbody tr').filter({ hasText: name })).toHaveCount(0);
     }
 });
+
+// No fixture name is this long, so the page gets one here.
+test('a long name of who entered a match wraps on its delete page', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await loginAs(page, 'admin1');
+    await page.goto(await resolve(page, '/matches/{match}/delete'));
+    await page.locator('.confirm .match-note a').first().evaluate((link) => { link.textContent = 'W'.repeat(60); });
+
+    expect(await overflow(page)).toEqual({ by: 0, culprits: [] });
+});

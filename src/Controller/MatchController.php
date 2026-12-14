@@ -240,6 +240,10 @@ final class MatchController extends AbstractController
         return $this->render('pages/match/delete.html.twig', [
             'form' => $form,
             'match' => $matchViewData,
+            // The replay's own rule: the type alone would say so for three teams too.
+            'changesRatings' => MatchRatingService::rates($matchEntity),
+            // A group may hold MATCH_DELETE without MATCH_EDIT.
+            'canEdit' => $this->isGranted(PermissionEnum::MATCH_EDIT->value, $matchEntity),
         ]);
     }
 

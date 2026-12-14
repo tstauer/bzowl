@@ -324,6 +324,12 @@ offers the match type (radio, default `official`). Ratings are applied on create
 and edit before flushing, and after a delete the chain is replayed — all three
 paths go through `MatchRatingService`.
 
+The page that asks first (`templates/pages/match/delete.html.twig`) shows the match as on
+the match list and who entered it, then only what deleting this one does: the ratings line
+where `MatchRatingService::rates()` holds, the season line for an official match of two or
+more teams. A match without results is on no list, so its page says that and when it was
+played. "Edit the match instead" is there for those who also hold MATCH_EDIT.
+
 After a delete, the redirect to the list carries a signed hint (`_hash`, `at`,
 `by`, `deleted`, `played`, `rated`), read before the match is removed: nothing in
 the database records a deletion. The list loads the frame `match-deleted`

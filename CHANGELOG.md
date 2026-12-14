@@ -19,6 +19,11 @@ read-only under `web/` during the transition.
   whole BZID, for all players, those on a team, or those without one. Case and accents do
   not matter ("lokke" finds "Løkke"), and no `*` is needed. Sorting stays within the result,
   and the result has an address to share.
+- The page that asks before a match is deleted names the match ("Delete match #20?") and says
+  what happens: the match leaves the lists and cannot be restored. Where it counted, ratings
+  and the standings of its season are counted again. The match stands above the
+  question, as on the match list, with who entered it; before, it stood below the button.
+  Where only a detail is wrong, a link leads to editing the match.
 - After deleting a match, the match list tells the admin who deleted it which match it was:
   "Match #20 was deleted. It was played on Sat 26 Sep, 19:30 UTC.", and for a rated match
   "The ratings of all later matches were recalculated." Only the one who deleted it sees it,
