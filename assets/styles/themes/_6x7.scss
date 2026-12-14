@@ -2,6 +2,7 @@
     // Semantic color system (mixed theme: dark body, light components)
     --color-background: #323333;        // Dark body background
     --color-on-background: white;       // Light text on dark body
+    --link-on-background-color: #7dd3fc; // The cards' link blue is too dark there
     --color-surface: #ffffff;           // Light component backgrounds (tables/cards/forms)
     --color-on-surface: #333;           // Dark text on light components ✅ FIXES READABILITY
     --color-surface-variant: #f5f5f5;   // Slightly gray surfaces

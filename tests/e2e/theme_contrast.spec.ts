@@ -131,6 +131,21 @@ for (const theme of themes) {
             });
         }
 
+        // axe cannot judge text on a patterned page (42, 6x7): links there
+        // need a colour of their own, the cards' is too dark.
+        test('a link on the page itself is readable', async ({ page }) => {
+            await useTheme(page, theme);
+            await page.goto('/users?show=without', { waitUntil: 'networkidle' });
+            const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+            const colour = (selector: string): Promise<string> => page.locator(selector).evaluate((element) => getComputedStyle(element).color);
+
+            expect(contrast(await colour('.page-kicker'), background), 'the word above the title').toBeGreaterThanOrEqual(4.5);
+            expect(contrast(await colour('.player-search__found a'), background), 'the link').toBeGreaterThanOrEqual(4.5);
+            await page.locator('.player-search__found a').hover();
+            await page.waitForTimeout(400);
+            expect(contrast(await colour('.player-search__found a'), background), 'the link under the mouse').toBeGreaterThanOrEqual(4.5);
+        });
+
         // axe leaves text over a gradient undecided (42, blossom): what stands
         // on the page band takes the band's ink or, in Daylight, its slate.
         test('the line under a team\'s name takes an ink of the page band', async ({ page }) => {
