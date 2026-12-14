@@ -694,6 +694,11 @@ th[aria-sort] .sort { text-decoration: none; }
 .players-table .col-activity { padding-inline-end: 2.5rem; }
 /* Seven columns need about 1100 px: tablets show Activity instead of Joined. */
 @media (max-width: 74.99em) { .players-table .col-joined { display: none; } }
+/* Narrow tablets keep team and country in the line under the callsign. */
+@media (max-width: 59.99em) {
+    .players-table .col-team, .players-table .col-country { display: none; }
+    .players-table .row-meta { display: block; }
+}
 
 /* ---- Team edit, from daylight-data-2 (2026-10-25) ----------------------- */
 .team-form, .profile-form { max-width: 48rem; }

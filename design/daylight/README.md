@@ -2502,13 +2502,23 @@ Only the Daylight theme, unless it says otherwise.
 | Decision | One field for all three and a choice who to show (the user, out of three drafts). The others were a field with a link to the players without a team, and a field with a tick box; the roles had put the one with the link slightly ahead (3.9, 3.5, 3.7 of 5). |
 | Place | On top of the page, above "Online now": on phones the list starts almost two screens further down. |
 | Finds | A part of the callsign or of the team's name, without regard to case and accents ("lokke" finds "Løkke"), or the whole BZID. Such a row shows the BZID, or nobody sees why the player is there. |
-| Known price | A short text finds many: "k" also finds everybody whose team has a k. |
+| Known price | A short text finds many: "k" also finds everybody whose team has a k. On phones the search takes about 220 px, so "Online now" and the list start that much further down. |
 | Result | A page of its own with an address: the heading says what was asked, then the number and "Show all players". No "Online now" and no introduction. The order stays the list's own and the headings sort within the search; "best match first" would make the arrow untrue. |
 | Nobody found | "No player without a team matches “kreutz”", "Try fewer letters.", and no empty table. |
 | Form | Both labels are visible, the button is secondary and sends the form, so it works without JavaScript. The choice says "All", "On a team", "No team": these fit beside the button at 320 px. The focus goes to the heading of the result. |
 | Pages | `players`, `players-search`, `players-search-bzid`, `players-without-team`, `players-search-none` |
 | For the app | Done with it: `App\Dto\PlayerSearch`, `templates/pages/user/_search.html.twig`. Former callsigns, wanted by the admin and the veteran, are not stored. |
 | Checks | `PlayersSearchTest`; `PlayerSearchTest`, `UserListSearchPageTest`, `player_search.spec.ts` |
+
+## Players: team and country under the callsign on narrow tablets (2026-12-14)
+
+| Point | Decision |
+|---|---|
+| Found | In the app, between 640 and 1023 px, seven columns left the callsigns so little room that they stood letter under letter, up to 400 px high, in every theme. The names here are shorter, so this reference did not show it. |
+| Now | Until about 960 px team and country stay in the line under the callsign, as on phones; Rating, Activity, and Last seen keep their columns. Nothing is lost, and nothing scrolls sideways. |
+| Joined | As decided on 2026-10-26, not on tablets. The app shows it from about 960 px, where its columns fit. |
+| Decided by | A repair made while building the search; the user was told on 2026-12-14. |
+| Checks | `design/_tools/test_players.mjs`, `tests/e2e/user_list.spec.ts` |
 
 ## Seasons and the server list in the app (2026-12-13)
 

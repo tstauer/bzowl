@@ -54,6 +54,16 @@ for (const [width, activity, joined] of [[390, false, false], [1024, true, false
     });
 }
 
+for (const [width, columns] of [[390, false], [768, false], [1024, true]]) {
+    test(`at ${width} px team and country ${columns ? 'have columns' : 'stand under the callsign'}`, async () => {
+        const page = await players(width);
+        for (const text of ['Team', 'Country']) {
+            assert.equal(await header(page, text).isVisible(), columns, text);
+        }
+        assert.equal(await page.locator('.players-table .row-meta').first().isVisible(), !columns);
+    });
+}
+
 test('on a tablet the table fits without a sideways scroll', async () => {
     const page = await players(1024);
     const wrap = await page.evaluate(() => {
@@ -202,10 +212,12 @@ async function crowd(width) {
     return page;
 }
 
-test('players-crowd: on a phone the player list starts within the first screen and a bit', async () => {
+test('players-crowd: on a phone the player list starts a screen and a bit below the search', async () => {
     const page = await crowd(375);
-    const top = await page.evaluate(() => document.getElementById('all-players').getBoundingClientRect().top + scrollY);
-    assert.ok(top < 900, `All players at ${top} px`);
+    const below = await page.evaluate(() => (
+        document.getElementById('all-players').getBoundingClientRect().top - document.querySelector('.player-search').getBoundingClientRect().bottom
+    ));
+    assert.ok(below < 700, `All players ${below} px below the search`);
     assert.equal(await page.locator('section.online .player-chip').first().isVisible(), false);
 });
 
