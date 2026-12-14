@@ -1,0 +1,29 @@
+{#
+    The search on top of the player list (design/daylight README "Players: the
+    search"): a plain form that loads the page with the players found, so it
+    works without JavaScript and the result has an address. Expects search
+    (App\Dto\PlayerSearch) and sort (App\Enum\PlayerSortEnum) from the page.
+#}
+<form class="player-search" method="get" action="{{ path('app_user_list') }}" role="search">
+    <div class="player-search__text">
+        <label class="form-label" for="player-q">{{ 'player.search.text'|trans }}</label>
+        <input class="form-input" id="player-q" name="q" type="search" value="{{ search.text }}"
+               autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div>
+        <label class="form-label" for="player-show">{{ 'player.search.show'|trans }}</label>
+        <select class="form-select" id="player-show" name="show" autocomplete="off">
+            {% for group in enum_cases('App\\Enum\\PlayerGroupEnum') %}
+                <option value="{{ group.value }}"{% if search.active and group == search.group %} selected{% endif %}>{{ group.label|trans }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {#- The order chosen at the headings stays; the page does not. -#}
+    {% if sort != sort.default %}<input type="hidden" name="sort" value="{{ sort.value }}">{% endif %}
+    {{ include('components/submit_button.html.twig', {
+        label: 'player.search.submit'|trans,
+        busy: 'common.busy.searching'|trans,
+        variant: 'secondary',
+        fields: true,
+    }, with_context = false) }}
+</form>

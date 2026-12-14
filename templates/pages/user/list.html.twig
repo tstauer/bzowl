@@ -1,6 +1,11 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'player.label.players'|trans }}{% endblock %}
+{#- What the search found, as heading, title of the window and name of the table. -#}
+{% set list_title = search.active
+    ? (pagination.total ? 'player.search.title' : 'player.search.title_none')|trans({group: search.group.value, text: search.text, hasText: search.text != '' ? 'yes' : 'no'})
+    : 'player.title.all'|trans %}
+
+{% block title %}{{ search.active ? list_title : 'player.label.players'|trans }}{% endblock %}
 
 {% block content %}
     {% import 'components/sort_headings.html.twig' as sort_headings %}
@@ -8,8 +13,10 @@
         <p class="page-kicker">{{ 'player.label.community'|trans }}</p>
         <h1>{{ 'player.label.players'|trans }}</h1>
         {#- The last sentence only where the Activity column shows (.wide-only, components/_tables.scss). -#}
-        <p class="page-lede">{{ 'player.message.list_lede'|trans({count: pagination.total}) }}<span class="wide-only"> {{ 'team.message.activity_explained'|trans({days: activityDays, minutes: activityMinutes, example: 30 / activityMinutes}) }}</span> {{ 'player.help.last_seen'|trans }}</p>
+        {% if not search.active %}<p class="page-lede">{{ 'player.message.list_lede'|trans({count: pagination.total}) }}<span class="wide-only"> {{ 'team.message.activity_explained'|trans({days: activityDays, minutes: activityMinutes, example: 30 / activityMinutes}) }}</span> {{ 'player.help.last_seen'|trans }}</p>{% endif %}
     </header>
+
+    {{ include('pages/user/_search.html.twig') }}
 
     {% if showOnline %}
         {#- The heading and the loading line come with the page, the same for
@@ -64,12 +71,21 @@
     {% endif %}
 
     <section class="page-section" aria-labelledby="all-players-title">
-        <header class="section-head"><h2 class="section-head__title" id="all-players-title">{{ 'player.title.all'|trans }}</h2></header>
+        <header class="section-head">
+            {#- After a search the reader stands at the answer; the count is read with it. -#}
+            <h2 class="section-head__title player-search__title" id="all-players-title"{% if search.active %} tabindex="-1" aria-describedby="players-found"{% if pagination.page == 1 %} autofocus{% endif %}{% endif %}>{{ list_title }}</h2>
+        </header>
+        {% if search.active %}
+            <p class="player-search__found" id="players-found">
+                {%- if pagination.total %}{{ 'player.search.found'|trans({count: pagination.total}) }} {% elseif search.text != '' %}{{ 'player.search.try_fewer'|trans }} {% endif -%}
+                <a href="{{ path('app_user_list') }}">{{ 'player.search.show_everyone'|trans }}</a></p>
+        {% endif %}
+        {% if pagination.total or not search.active %}
         {#- Sorting reloads only this frame (and the address), so "Online now"
             stays; page links load the page (design/daylight README "Players:
             every column sorts"). -#}
         <div data-controller="sortable-list"
-             data-sortable-list-orders-value="{{ sort_headings.orders(enum_cases('App\\Enum\\PlayerSortEnum'), 'app_user_list', {}) }}"
+             data-sortable-list-orders-value="{{ sort_headings.orders(enum_cases('App\\Enum\\PlayerSortEnum'), 'app_user_list', search.parameters) }}"
              data-sortable-list-spinner-class="spinner">
             <turbo-frame id="player-list" target="_top" data-turbo-action="advance"
                          data-action="turbo:before-fetch-request->sortable-list#requested turbo:before-frame-render->sortable-list#rendering turbo:frame-load->sortable-list#loaded turbo:fetch-request-error->sortable-list#failed turbo:frame-missing->sortable-list#missing">
@@ -81,7 +97,7 @@
                     {#- The browser marks the viewer's own row (own_row_controller.js), so
                         the table stays the same for everybody. -#}
                     <table class="table table--striped" data-sortable-list-target="list" data-order="{{ sort.value }}" data-controller="own-row" data-own-row-label-value="{{ 'team.label.you'|trans }}">
-                        <caption class="visually-hidden">{{ 'player.title.all'|trans }}</caption>
+                        <caption class="visually-hidden">{{ list_title }}</caption>
                         <thead>
                         <tr>
                             {% for column, heading in {
@@ -93,7 +109,7 @@
                                 joined: {label: 'common.label.joined', class: 'col-wide col-joined'},
                                 seen: {label: 'player.label.last_seen', class: 'col-seen'},
                             } %}
-                                {{ sort_headings.heading(column, heading.label|trans, heading.class, sort, 'app_user_list', {}, 'player-list') }}
+                                {{ sort_headings.heading(column, heading.label|trans, heading.class, sort, 'app_user_list', search.parameters, 'player-list') }}
                             {% endfor %}
                         </tr>
                         </thead>
@@ -110,6 +126,8 @@
                                         {{ include('components/avatar.html.twig', {user: user}) }}
                                         <span>
                                             <a href="{{ path('app_user_show', {id: user.id}) }}">{{ user.username|callsign }}</a>
+                                            {#- The number searched for; without it nobody sees why the player is here. -#}
+                                            {% if search.isBzid(user.bzbbId) %}<span class="player-cell__bzid">{{ 'player.search.bzid'|trans({bzid: user.bzbbId}) }}</span>{% endif %}
                                             <span class="row-meta">{{ user.teamName ?? 'player.label.no_team_start'|trans }}{{ user.country ? ' · ' ~ user.country|country_name }}</span>
                                         </span>
                                     </span>
@@ -146,5 +164,6 @@
             </turbo-frame>
             {{ sort_headings.status() }}
         </div>
+        {% endif %}
     </section>
 {% endblock %}

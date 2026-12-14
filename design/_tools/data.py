@@ -88,6 +88,9 @@ PLAYERS = [
     ('admin', None, 'DE', 'Sep 2026', '1 week ago', False),
 ]
 
+# The forum's account numbers, as far as a page shows one (players-search-bzid).
+PLAYER_BZIDS = {'Kreuzfeuer': '60452'}
+
 # The player list's Rating column (the data proposal's numbers; the same as in
 # the roster and the matches).
 PLAYER_RATINGS = {

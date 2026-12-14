@@ -674,6 +674,19 @@ th[aria-sort] .sort { text-decoration: none; }
 @media (min-width: 48em) { .lineups { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); } }
 .lineups .lineup { margin: 0; }
 
+/* ---- Player list: the search (2026-12-14) -------------------------------- */
+/* Phones: the field, then the choice and the button on one line, at 320 px too. */
+.player-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 0.5rem; max-width: 44rem; margin-block: 1.25rem 1.75rem; }
+.player-search label { font-weight: 600; }
+.player-search__text, .player-search .send-lines { grid-column: 1 / -1; }
+.player-search .btn { min-height: 52px; padding-inline: 1rem; }
+@media (min-width: 48em) {
+    .player-search { grid-template-columns: minmax(0, 1fr) 11rem auto; }
+    .player-search__text { grid-column: auto; }
+}
+.player-search__found { margin: 0.25rem 0 0.75rem; overflow-wrap: anywhere; }
+.players-table .player-cell__bzid { font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
+
 /* ---- Player list: Activity and Joined (2026-10-26) ------------------------ */
 /* The header in the headers' font; only the numbers are set as numbers. */
 .players-table th.col-activity { text-align: end; }

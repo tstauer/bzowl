@@ -15,6 +15,10 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- The player list can be searched again: a part of the callsign or of the team's name, or a
+  whole BZID, for all players, those on a team, or those without one. Case and accents do
+  not matter ("lokke" finds "Løkke"), and no `*` is needed. Sorting stays within the result,
+  and the result has an address to share.
 - After deleting a match, the match list tells the admin who deleted it which match it was:
   "Match #20 was deleted. It was played on Sat 26 Sep, 19:30 UTC.", and for a rated match
   "The ratings of all later matches were recalculated." Only the one who deleted it sees it,

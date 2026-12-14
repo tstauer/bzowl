@@ -1,0 +1,77 @@
+// The search on top of the player list (pages/user/_search.html.twig). It
+// stands on the page itself, so its labels take the page's ink.
+// Phones: the field, then the choice and the button on one line, at 320 px too.
+.player-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-2);
+    align-items: end;
+    max-width: 44rem;
+    margin-block: var(--space-5) var(--space-6);
+
+    .form-label {
+        color: var(--color-on-background, var(--text-color));
+        font-weight: var(--font-bold);
+    }
+
+    // One height for the three, whatever a theme's font needs.
+    .form-input,
+    .form-select,
+    .btn {
+        block-size: 3.25rem;
+        padding-block: 0;
+    }
+
+    .form-select {
+        padding-inline: var(--space-3) 2.25rem;
+        background-position: right var(--space-2) center;
+    }
+
+    .btn {
+        padding-inline: var(--space-4);
+    }
+
+    .send-lines {
+        grid-column: 1 / -1;
+    }
+}
+
+.player-search__text {
+    grid-column: 1 / -1;
+}
+
+@container (width >= 37.5rem) {
+    .player-search {
+        grid-template-columns: minmax(0, 1fr) 11rem auto;
+    }
+
+    .player-search__text {
+        grid-column: auto;
+    }
+}
+
+.player-search__found {
+    margin: 0 0 var(--space-3);
+    color: var(--color-on-background, var(--text-color));
+
+    a {
+        color: var(--link-on-background-color, var(--link-color));
+    }
+}
+
+// Any text can be searched for, also one long word.
+.player-search__title {
+    overflow-wrap: anywhere;
+
+    // Focused by the page, not by the reader, and nothing to press.
+    &:focus {
+        outline: none;
+    }
+}
+
+.player-cell__bzid {
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: var(--font-normal);
+    color: var(--color-on-surface-variant, #475569);
+}

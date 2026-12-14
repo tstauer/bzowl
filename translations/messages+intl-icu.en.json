@@ -747,5 +747,18 @@
     "email.unread.silence": "You get no more e-mails about {count, plural, one {this conversation until you open it} other {these conversations until you open them}}.",
     "email.unread.read_and_reply": "Read and reply",
     "email.unread.read": "Read message",
-    "email.unread.open_messages": "Open messages"
+    "email.unread.open_messages": "Open messages",
+    "player.search.text": "Callsign, team or BZID",
+    "player.search.show": "Show",
+    "player.search.show_all": "All",
+    "player.search.show_with": "On a team",
+    "player.search.show_without": "No team",
+    "player.search.submit": "Search",
+    "common.busy.searching": "Searching…",
+    "player.search.title": "Players{group, select, with { on a team} without { without a team} other {}}{hasText, select, yes { matching “{text}”} other {}}",
+    "player.search.title_none": "No player{group, select, with { on a team} without { without a team} other {}}{hasText, select, yes { matches “{text}”} other {}}",
+    "player.search.found": "{count, plural, one {# player found.} other {# players found.}}",
+    "player.search.try_fewer": "Try fewer letters.",
+    "player.search.show_everyone": "Show all players",
+    "player.search.bzid": "BZID {bzid}"
 }

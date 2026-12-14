@@ -2489,8 +2489,26 @@ Only the Daylight theme, unless it says otherwise.
 | Words | The line under "All players" names the order. "Most recently seen first", because "Last seen first" can be read as longest ago. The page's head says that Last seen is the last visit to this website, not the last game. |
 | Asked | Roles played by AI, shown the pictures without a recommendation: nine players gave the oldest account first 1.2 of 5, last seen first 3.6, by callsign 3.1, and sortable headings 4.4 (first choice of six). The designer and the maintainer would have sorted only Callsign and Last seen. |
 | For the app | Done with it: `PlayerSortEnum`, `UserService::getListPage()`. PHP sorts, because Rating, Activity, and Last seen are worked out there; with 273 players that takes about 25 ms. Sorting reloads only the list, as on the team page, so "Online now" stays. |
-| Open | A search by callsign, as the old website had: wanted (the user), drafts first. |
+| Search | Since 2026-12-14, see "Players: the search". |
 | Checks | `design/_tools/test_pages.py` (`PlayersListOrderTest`); `PlayerListOrderTest`, `UserListPageTest`, `player_sort.spec.ts` |
+
+## Players: the search (2026-12-14)
+
+| Point | Decision |
+|---|---|
+| Why | The list has pages of 50, so the browser's own search no longer finds everybody. The old website had a search and all players on one page. |
+| Old website | Player name, team name, BZID, or date joined, for all, for members of a team, or for players without one. A name had to be typed in full or with `*`. |
+| Asked | Twelve roles played by AI, openly and before any draft: eleven wanted a part of the callsign among their first two wishes, four the players without a team; the admin wanted the BZID. Nobody needed the date, wildcards, or the country. |
+| Decision | One field for all three and a choice who to show (the user, out of three drafts). The others were a field with a link to the players without a team, and a field with a tick box; the roles had put the one with the link slightly ahead (3.9, 3.5, 3.7 of 5). |
+| Place | On top of the page, above "Online now": on phones the list starts almost two screens further down. |
+| Finds | A part of the callsign or of the team's name, without regard to case and accents ("lokke" finds "Løkke"), or the whole BZID. Such a row shows the BZID, or nobody sees why the player is there. |
+| Known price | A short text finds many: "k" also finds everybody whose team has a k. |
+| Result | A page of its own with an address: the heading says what was asked, then the number and "Show all players". No "Online now" and no introduction. The order stays the list's own and the headings sort within the search; "best match first" would make the arrow untrue. |
+| Nobody found | "No player without a team matches “kreutz”", "Try fewer letters.", and no empty table. |
+| Form | Both labels are visible, the button is secondary and sends the form, so it works without JavaScript. The choice says "All", "On a team", "No team": these fit beside the button at 320 px. The focus goes to the heading of the result. |
+| Pages | `players`, `players-search`, `players-search-bzid`, `players-without-team`, `players-search-none` |
+| For the app | Done with it: `App\Dto\PlayerSearch`, `templates/pages/user/_search.html.twig`. Former callsigns, wanted by the admin and the veteran, are not stored. |
+| Checks | `PlayersSearchTest`; `PlayerSearchTest`, `UserListSearchPageTest`, `player_search.spec.ts` |
 
 ## Seasons and the server list in the app (2026-12-13)
 

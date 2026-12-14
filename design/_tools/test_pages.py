@@ -4099,6 +4099,66 @@ class PlayersListOrderTest(unittest.TestCase):
             self.assertEqual(load(name).find('table', 'players-table').find('caption').text(), 'All players', name)
 
 
+class PlayersSearchTest(unittest.TestCase):
+    """Search on top of the player list: one field for a part of the callsign
+    or the team's name, or a whole BZID, and who to show (the user,
+    2026-12-14, from three drafts)."""
+
+    FOUND = {
+        'players-search': ('treutel', 'all', 'Players matching “treutel”', '4 players found. Show all players'),
+        'players-search-bzid': ('60452', 'all', 'Players matching “60452”', '1 player found. Show all players'),
+        'players-without-team': ('', 'without', 'Players without a team', '3 players found. Show all players'),
+        'players-search-none': ('kreutz', 'without', 'No player without a team matches “kreutz”', 'Try fewer letters. Show all players'),
+    }
+
+    def form(self, name: str) -> Node:
+        return load(name).find('form', 'player-search')
+
+    def names(self, name: str) -> list[str]:
+        return [a.text() for a in load(name).find_all('a', 'player-cell__name')]
+
+    def test_the_search_stands_above_online_now(self):
+        main = load('players').find('main')
+        found = main.find_all()
+        self.assertLess(found.index(main.find('form', 'player-search')), found.index(main.find('section', 'online')))
+
+    def test_every_control_has_a_visible_label(self):
+        for name in ('players', *self.FOUND):
+            form = self.form(name)
+            labels = {l.attrs['for']: l.text() for l in form.find_all('label')}
+            self.assertEqual(labels, {'player-q': 'Callsign, team or BZID', 'player-show': 'Show'}, name)
+            self.assertEqual((form.attrs['method'], form.attrs['role']), ('get', 'search'))
+            self.assertEqual([o.text() for o in form.find_all('option')], ['All', 'On a team', 'No team'])
+            self.assertIn('btn--secondary', form.find('button').classes)
+
+    def test_the_result_page_keeps_what_was_asked(self):
+        for name, (text, show, *_) in self.FOUND.items():
+            form = self.form(name)
+            self.assertEqual(form.find('input').attrs.get('value', ''), text, name)
+            chosen = [o.attrs['value'] for o in form.find_all('option') if 'selected' in o.attrs]
+            self.assertEqual(chosen, [] if show == 'all' else [show], name)
+
+    def test_the_result_page_says_what_it_shows(self):
+        for name, (_, _, title, line) in self.FOUND.items():
+            page = load(name)
+            self.assertEqual(by_id(page, 'all-players').text(), title)
+            self.assertEqual(page.find('p', 'player-search__found').text(), line)
+            self.assertTrue(page.find('title').text().startswith(title), name)
+            self.assertIsNone(page.find('section', 'online'), 'only the players asked for')
+            self.assertIsNone(page.find('p', 'page-head__lede'), name)
+
+    def test_the_rows_are_the_players_asked_for(self):
+        self.assertEqual(self.names('players-search'), ['player', 'candido.herzog', 'vhackett', 'tankgirl'])
+        self.assertEqual(self.names('players-without-team'), ['referee', 'blinkfast', 'admin'])
+        self.assertEqual(self.names('players-search-none'), [])
+        self.assertIsNone(load('players-search-none').find('table'))
+
+    def test_a_player_found_by_the_bzid_shows_it(self):
+        self.assertEqual(self.names('players-search-bzid'), ['Kreuzfeuer'])
+        self.assertEqual(load('players-search-bzid').find('span', 'player-cell__bzid').text(), 'BZID 60452')
+        self.assertIsNone(load('players-search').find('span', 'player-cell__bzid'))
+
+
 class PlayersOnlyYouOnlineTest(unittest.TestCase):
     """A signed-in player alone online is online: "Nobody else", their own
     card under "Only on this website", the dot stays green (two players asked
@@ -5530,7 +5590,7 @@ class FormRefusedTest(unittest.TestCase):
 
 
 BUSY_WORDS = {
-    'Send confirmation link': 'Sending…', 'Send the link again': 'Sending…', 'Remove address': 'Removing…',
+    'Search': 'Searching…', 'Send confirmation link': 'Sending…', 'Send the link again': 'Sending…', 'Remove address': 'Removing…',
     'Turn off e-mails': 'Saving…', 'Turn on e-mails': 'Saving…',
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
     'Save result': 'Saving…', 'Reactivate': 'Reactivating…', 'Send invitation': 'Inviting…',

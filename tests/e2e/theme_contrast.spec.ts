@@ -16,6 +16,8 @@ const themes = ['skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange'
 const surfaces: Array<{ label: string; path: string; persona?: string; follow?: string }> = [
     { label: 'home', path: '/' },
     { label: 'users', path: '/users' },
+    // The heading, the count and its link on the page band.
+    { label: 'users-search', path: '/users?q=e&show=without' },
     // Folder tabs with neutral counts.
     { label: 'teams', path: '/teams' },
     { label: 'team-create', path: '/teams/create', persona: 'player1' },

@@ -76,7 +76,7 @@ status field.
 - `getListViewData()` -- returns active users for list display
 - `getViewData(UserEntity, bool, ?float, ?int)` -- builds player view data; the boolean controls admin comments visibility, activity and matches played stay null unless a page shows them
 - `getProfileViewData(UserEntity, bool, DateTimeImmutable)` -- the profile: adds the activity of the last 45 days and the number of matches the player was recorded in (`ActivityScore`, the rule team activity uses; see [seasons.md](seasons.md))
-- `getListPage(int, PlayerSortEnum)` -- one page of the player list in the given order, or null for a page that does not exist. PHP sorts all active players, because rating, activity, and last seen are worked out here
+- `getListPage(int, PlayerSortEnum, PlayerSearch)` -- one page of the players a search finds (by default all active ones) in the given order, or null for a page that does not exist. PHP searches and sorts, because rating, activity, and last seen are worked out here
 - `updateUser(UserEntity $editor, UserEntity $data)` -- persists profile changes
 - `deleteUser(UserEntity $editor, UserEntity $target)` -- sets the status DELETED and takes the player off their team; throws `LogicException` for the captain of an active team
 
@@ -91,7 +91,7 @@ status field.
 
 | Route name          | Method   | Path                  | Permission            |
 |---------------------|----------|-----------------------|-----------------------|
-| app_user_list       | GET      | /users?sort=…&page=N  | USER_VIEW             |
+| app_user_list       | GET      | /users?q=…&show=…&sort=…&page=N | USER_VIEW   |
 | app_user_show       | GET      | /users/{id}/show      | USER_VIEW (subject)   |
 | app_user_edit       | GET/POST | /users/{id}/edit      | USER_EDIT (subject)   |
 | app_user_delete     | GET/POST | /users/{id}/delete    | USER_DELETE (subject)  |
@@ -104,6 +104,12 @@ sorts the whole list (`App\Enum\PlayerSortEnum`, `?sort=rating-desc`): most rece
 first by default, an unknown order shows that one. PHP sorts and cuts out the page, so the
 list does not use the shared `ListPaginator`. The headings are those of the match lists,
 see [infrastructure/frontend-stack.md](../infrastructure/frontend-stack.md).
+
+The search above the list (`App\Dto\PlayerSearch`) is a plain GET form. `q` finds a part of
+the callsign or of the team's name, without regard to case and accents, or a whole BZID;
+`show` (`App\Enum\PlayerGroupEnum`: `all`, `with`, `without`) keeps the members of a team or
+the players without one. An unknown `show` means all. Sorting and page links keep the
+search. Only active players are found, by their callsign of today: former ones are not stored.
 
 ### Presence ("Online now")
 

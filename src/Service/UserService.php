@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Dto\ListPageViewData;
 use App\Dto\PaginationViewData;
+use App\Dto\PlayerSearch;
 use App\Dto\UserViewData;
 use App\Entity\UserEntity;
 use App\Entity\UserPresenceEntity;
@@ -112,18 +113,22 @@ final readonly class UserService
     public const int LIST_PAGE_SIZE = 50;
 
     /**
-     * One page of the active players in the given order, or null when the page
-     * does not exist (the controller answers 404).
+     * One page of the active players the search finds, in the given order, or
+     * null when the page does not exist (the controller answers 404).
      *
-     * PHP sorts, not the database: Rating, Activity, and Last seen are worked
-     * out here, and one way serves every column. With 273 players that takes
+     * PHP searches and sorts, not the database: it knows ø and ł as o and l in
+     * every database, Rating, Activity, and Last seen are worked out here, and
+     * one way serves every column. With 273 players that takes
      * about 25 ms in all.
      *
      * @return ListPageViewData<UserViewData>|null
      */
-    public function getListPage(int $page, PlayerSortEnum $sort): ?ListPageViewData
+    public function getListPage(int $page, PlayerSortEnum $sort, PlayerSearch $search = new PlayerSearch()): ?ListPageViewData
     {
         $users = $this->repository->findActiveWithTeam();
+        if ($search->isActive()) {
+            $users = array_values(array_filter($users, $search->matches(...)));
+        }
         $pagination = new PaginationViewData($page, self::LIST_PAGE_SIZE, count($users));
         if ($pagination->isOutOfRange()) {
             return null;

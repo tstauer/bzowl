@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\PlayerSearch;
 use App\Entity\TeamInvitationEntity;
 use App\Entity\UserEntity;
+use App\Enum\PlayerGroupEnum;
 use App\Service\ActivityScore;
 use App\Service\TeamFormService;
 use App\Enum\TeamMatchSortEnum;
@@ -57,9 +59,12 @@ final class UserController extends AbstractController
         #[MapQueryParameter] int $page = 1,
         // An unknown order shows the first one instead of an error.
         #[MapQueryParameter] string $sort = '',
+        #[MapQueryParameter] string $q = '',
+        #[MapQueryParameter] string $show = '',
     ): Response {
         $order = PlayerSortEnum::tryFrom($sort) ?? PlayerSortEnum::getDefault();
-        $list = $this->userService->getListPage($page, $order);
+        $search = new PlayerSearch($q, PlayerGroupEnum::tryFrom($show) ?? PlayerGroupEnum::ALL);
+        $list = $this->userService->getListPage($page, $order, $search);
         if ($list === null) {
             throw $this->createNotFoundException(sprintf('Player list page %d does not exist.', $page));
         }
@@ -68,9 +73,10 @@ final class UserController extends AbstractController
             'activeUsers' => $list->items,
             'pagination' => $list->pagination,
             'sort' => $order,
-            // "Online now" heads the list, so only its first page shows it; its
-            // list loads after the page (online()).
-            'showOnline' => $page === 1,
+            'search' => $search,
+            // "Online now" heads the whole list, so only its first page shows
+            // it; its list loads after the page (online()).
+            'showOnline' => $page === 1 && !$search->isActive(),
             'activityDays' => ActivityScore::recentDays(),
             'activityMinutes' => ActivityScore::BASELINE_MINUTES,
         ]);

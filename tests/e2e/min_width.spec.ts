@@ -33,6 +33,7 @@ const PAGES: Entry[] = [
     { path: '/teams/deactivated' },
     { path: '/teams/{team}/show' },
     { path: '/users' },
+    { path: '/users?q=e&show=without' },
     { path: '/users/{user}/show' },
     { path: '/no-such-page', status: 404 },
 
