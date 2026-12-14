@@ -626,6 +626,13 @@ LONG_TEAM = 'Schmidt-Oberhausen Flag Runners and Associates'
 MATCH6_LONG = {**MATCH6, 'sides': [{**MATCH6['sides'][0], 'team': 'Halvorson-Gulgowski'}, MATCH6['sides'][1],
                                    {**MATCH6['sides'][2], 'team': LONG_TEAM, 'score': 7}, *MATCH6['sides'][3:]]}
 
+# An old match without any result (match-delete-no-results): on no list, only
+# its own pages show it.
+MATCH_NO_RESULTS = {
+    'id': 390, 'type': 'official', 'datetime': '2026-04-26T19:00Z', 'sides': [],
+    'entered_by': 'referee', 'entered_at': 'Sun, 26 Apr 2026, 20:10 UTC',
+}
+
 # The other matches between any two of MATCH6's teams, by date played.
 MATCH6_BETWEEN = [
     (20, 'Sat 26 Sep, 19:30 UTC', 'official', [('Treutel-Olson', 5, 1246, 1260), ('Leffler-Stark', 3, 1258, 1244)]),

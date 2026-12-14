@@ -4535,6 +4535,98 @@ class MatchDeletedTest(unittest.TestCase):
         self.assertIn('href="pages/matches-match-deleted-unrated.html"', index)
 
 
+class MatchDeleteTest(unittest.TestCase):
+    """The page that asks before a match is deleted (the user, 2026-12-14):
+    the match as the match list shows it, who entered it, then what happens
+    and the button. A rated match, a match of six teams, one without results."""
+    PAGES = {'match-delete': 20, 'match-delete-6': 8, 'match-delete-no-results': 390}
+    GONE = 'The match disappears from the match list and from the pages of its teams and players.'
+    RATINGS = ('The ratings of its teams and players, and of all later matches, are recalculated '
+               'as if it had never been played.')
+    SEASON = 'The standings of its season are counted again without it.'
+    FINAL = 'The match cannot be restored.'
+
+    @staticmethod
+    def effects(name: str) -> list[str]:
+        return [li.text() for li in load(name).find('ul', 'confirm__list').find_all('li')]
+
+    def test_the_heading_asks_and_the_button_answers(self):
+        for name, number in self.PAGES.items():
+            main = load(name).find('main')
+            self.assertEqual(main.find('h1').text(), f'Delete match #{number}?')
+            button = submit_buttons(load(name))[0]
+            self.assertIn('btn--danger', button.classes)
+            self.assertEqual(button.find('span', 'btn__label').text(), f'Delete match #{number}')
+            self.assertEqual(links(main.find('div', 'form-actions')), [('Cancel', 'match-admin.html')])
+
+    def test_the_trail_leads_through_the_match(self):
+        crumbs = load('match-delete').find('nav', 'breadcrumb')
+        self.assertEqual(links(crumbs), [('Matches', 'matches.html'), ('Match #20', 'match-admin.html')])
+
+    def test_the_match_stands_before_the_question(self):
+        # Teams, score, and date are read before the button can be pressed.
+        column = load('match-delete').find('main').find('div', 'deactivate')
+        about, box = [c for c in column.children if isinstance(c, Node)]
+        self.assertIsNotNone(about.find('table', 'match-table'))
+        self.assertIsNotNone(box.find('ul', 'confirm__list'))
+
+    def test_the_match_looks_as_on_the_match_list(self):
+        def row_group(name, day):
+            return next(b for b in load(name).find('table', 'match-table').find_all('tbody') if day in b.text()).text()
+        self.assertEqual(row_group('match-delete', 'Sat 26 Sep, 19:30 UTC'), row_group('matches', 'Sat 26 Sep, 19:30 UTC'))
+        table = load('match-delete-6').find('table', 'match-table')
+        self.assertEqual(table.find('caption').text(), 'The match you are about to delete')
+        self.assertEqual(len(table.find('tbody').find_all('tr')), 7, 'the date and six teams')
+
+    def test_who_entered_it_tells_two_equal_matches_apart(self):
+        def entered(name):
+            return load(name).find('main').find('p', 'footnote').text()
+        self.assertEqual(entered('match-delete'), entered('match'))
+        self.assertIn('last edited', entered('match-delete'))
+        self.assertNotIn('last edited', entered('match-delete-no-results'))
+
+    def test_it_says_only_what_deleting_this_match_does(self):
+        self.assertEqual(self.effects('match-delete'), [self.GONE, self.RATINGS, self.SEASON, self.FINAL])
+        # Official, so it counts in the season, but six teams are not rated.
+        self.assertEqual(self.effects('match-delete-6'), [self.GONE, self.SEASON, self.FINAL])
+        # On no list, and no rating or standings come from it.
+        self.assertEqual(self.effects('match-delete-no-results'), [self.FINAL])
+
+    def test_fun_matches_and_single_results_count_in_no_standings(self):
+        sides = [{'team': 'Treutel-Olson', 'score': 5}, {'team': 'Leffler-Stark', 'score': 3}]
+        for m in ({'type': 'fun', 'sides': sides}, {'type': 'official', 'sides': sides[:1]}):
+            self.assertEqual(build.delete_effects(m), [self.GONE, f'<strong>{self.FINAL}</strong>'])
+
+    def test_the_date_is_one_time_and_links_to_its_match(self):
+        for name, target in (('match-delete', 'match.html'), ('match-delete-6', 'match-6.html')):
+            date = load(name).find('table', 'match-table').find('tbody').find('th')
+            self.assertEqual(len(date.find_all('time')), 1, 'a time holds no other time')
+            self.assertEqual(links(date)[0][1], target)
+
+    def test_what_cannot_be_undone_stands_out(self):
+        for name in self.PAGES:
+            last = load(name).find('ul', 'confirm__list').find_all('li')[-1]
+            self.assertEqual(last.find('strong').text(), self.FINAL)
+
+    def test_editing_is_offered_instead(self):
+        why = load('match-delete').find('p', 'confirm__why')
+        self.assertEqual(why.text(), 'Only a detail wrong? Edit the match instead.')
+        self.assertEqual(links(why), [('Edit the match', 'match-create.html')])
+
+    def test_a_match_without_results_says_so_and_when_it_was_played(self):
+        main = load('match-delete-no-results').find('main')
+        self.assertIsNone(main.find('table'))
+        self.assertIn('Played on Sun 26 Apr, 19:00 UTC. No results recorded for this match.', main.text())
+
+    def test_delete_on_the_match_page_leads_here(self):
+        self.assertIn(('Delete', 'match-delete.html'), links(load('match-admin').find('div', 'match__actions')))
+
+    def test_the_specimen_lists_them(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in self.PAGES:
+            self.assertIn(f'href="pages/{name}.html"', index)
+
+
 class TeamsInactiveNoneTest(unittest.TestCase):
     """The Inactive tab without inactive teams says so in one sentence; the
     link to deactivated teams shows only when a team is deactivated (nine
@@ -5595,6 +5687,7 @@ BUSY_WORDS = {
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
     'Save result': 'Saving…', 'Reactivate': 'Reactivating…', 'Send invitation': 'Inviting…',
     'Revoke': 'Revoking…', 'Accept invitation': 'Accepting…', 'Decline invitation': 'Declining…',
+    'Delete match #20': 'Deleting…', 'Delete match #8': 'Deleting…', 'Delete match #390': 'Deleting…',
 }
 WAITING = 'Still waiting for the website’s answer…'
 NO_ANSWER = 'No answer from the website. It may still have worked, so check before you try again.'

@@ -222,6 +222,11 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   time as the list shows it and kept on one line. "The ratings of all later matches were
   recalculated." follows only for a rated match. No teams, no score, no undo. Decisions and
   pages: `design/daylight/README.md`, "Matches: a notice after deleting a match".
+- Before that, the page that asks shows the match as a row group of the list and who entered
+  it, then "What happens" and the red button "Delete match #20". It says only what deleting
+  this match does: the ratings line for a rated match, the season line for an official match
+  of two or more teams. Decisions and pages: `design/daylight/README.md`, "Matches: the page
+  that asks before deleting".
 - Design and reviews: [design/proposals/match-list](../../design/proposals/match-list/README.md).
 
 ## Match page

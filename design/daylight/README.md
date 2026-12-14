@@ -2238,7 +2238,7 @@ match #17). The rule is in `docs/design/daylight.md`, "Match list".
 | What | Under the page head, a success notice (a status for screen readers): "Match #20 was deleted", "It was played on Sat 26 Sep, 19:30 UTC. The ratings of all later matches were recalculated." The match is gone from the list. |
 | Who and how long | Only the admin who deleted it, for 15 minutes. Nothing in the database records a deletion, so the redirect carries what the notice needs (the user, 2026-11-26). |
 | Wording | The match by number and by its time, in the list's form ("Sat 26 Sep, 19:30 UTC", localized in the browser), on one line; on phones "It was played on" may stand alone on the first line. The ratings sentence only for a rated match (official, exactly two teams), as only then are later ratings recalculated. "From that match on" was vague when heard (two players), so "all later matches" (the user). No teams, no score, no undo (the user). |
-| Not here | The "are you sure" page itself: next, as its own entry (all reviewers and the user). The app's "Enter a match" button on the list, which the reference does not show yet; the notice goes before it. A record of deletions (asked by the referee). |
+| Not here | The "are you sure" page itself: its own entry, "Matches: the page that asks before deleting (2026-12-14)". The app's "Enter a match" button on the list, which the reference does not show yet; the notice goes before it. A record of deletions (asked by the referee). |
 | Colour vision | Under protanomaly and deuteranomaly the green turns beige-grey; the check icon and the title carry it. |
 | Sources | [WCAG 2.2, 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). |
 | Reviews | Designer, Symfony and frontend reviewers each approved with changes; six players asked (an admin, a referee, a captain, a screen reader user, one with protanomaly, one with deuteranomaly), 4.5 of 5, none blocking. |
@@ -2389,7 +2389,7 @@ The pages `team-edit` and `team-deactivate` are the model.
 
 | Point | Decision |
 |---|---|
-| For the app | Add and edit news, add and edit a server, and every page that asks first (delete a news entry, server, match, message, player or team; join, leave, remove a member) have the trail, the heading on the page, and the form on one surface; before, a card with a title bar, and partly a card in a card. What it is about (the team's table, the message, the entry) stands above the box with the question; a match, being long, below it. |
+| For the app | Add and edit news, add and edit a server, and every page that asks first (delete a news entry, server, match, message, player or team; join, leave, remove a member) have the trail, the heading on the page, and the form on one surface; before, a card with a title bar, and partly a card in a card. What it is about (the team's table, the message, the entry) stands above the box with the question; a match, being long, below it (since 2026-12-14 the match stands above, as one row group: "Matches: the page that asks before deleting"). |
 | Shared | `components/confirm_form.html.twig` draws the box, `pages/team/_confirm_table.html.twig` the team's table, `.confirm` the column (before: `.deactivate`). |
 | Join | Its button is the main action in tangerine; before, green. |
 | Cancel | On edit and delete news it leads back to the entry; before, to the list. |
@@ -2537,3 +2537,26 @@ website every day. The pages are `email-notifications-start`, `-sent`, `email-no
 | The e-mail | One column, no pictures, the button in tangerine, sender and subject in the subject line. |
 | Found on the way | In 42 and 6x7 the headings of form boxes and all notices were white on white; both bring their own ink now. |
 | Checks | `design/_tools/test_pages.py` (`EmailNotificationsTest`), `email_notifications.spec.ts`, `theme_contrast.spec.ts`, `min_width.spec.ts`, `EmailSettingsPageTest`, `EmailConfirmPageTest`, `EmailTurnOffPageTest` |
+
+## Matches: the page that asks before deleting (2026-12-14)
+
+Agreed with the user point by point, as the entry that follows the notice after deleting a
+match. The demo pages are `match-delete` (the rated match #20), `match-delete-6` (six teams,
+not rated) and `match-delete-no-results` (an old match without results). The rule is in
+`docs/design/daylight.md`, "Match list".
+
+| Point | Decision |
+|---|---|
+| Order | The match first, then "What happens" with the button, as on `team-deactivate` (the user). Below the box, as since 2026-12-12, a phone showed the button of a six-team match before any team name. The match is one row group of the match list, so it is no longer long. |
+| Who entered it | The match page's line "Entered … by … · last edited … by …" under the table (the user). Two entries of the same match have the same teams, score and date; only this line tells them apart. |
+| What happens | Only what deleting this match does (the user). "The match disappears from the match list and from the pages of its teams and players." "The ratings of its teams and players, and of all later matches, are recalculated as if it had never been played.": only for a rated match (official, exactly two teams), and true for the newest one too. "The standings of its season are counted again without it.": for every official match of two or more teams, rated or not. "The match cannot be restored.": always, last and bold. |
+| Edit instead | "Only a detail wrong? Edit the match instead." above the button (the user), only for those who may edit. |
+| Buttons | "Delete match #20", red, names the match; Cancel leads back to it. |
+| Without results | "Played on Sun 26 Apr, 19:00 UTC. No results recorded for this match." in place of the table. Such a match is on no list and changes no rating or standings (only the season's number of matches includes it), so only the last line is left. |
+| As on the list | The links, and the empty rating columns of a match that is not rated: the same table, nothing of its own to keep in step. |
+| Colour vision | The red button may look dark brown with protanomaly; its words carry it. Rating changes have an arrow and a sign, the winner is bold. |
+| Sources | No source settles the order. The same one is in [Confirm an action](https://design-patterns.service.justice.gov.uk/patterns/confirm-an-action/) (Ministry of Justice, experimental): heading, summary, consequences, button. The button says what it does: [confirmation dialogs](https://www.nngroup.com/articles/confirmation-dialog/). |
+| Reviews | Nine roles played by AI compared both orders: six for the match first (all four admins), two for the box first (the referee and a player, who look for the players), one had no preference. A designer and a Symfony and frontend reviewer each approved with changes. |
+| Checks | `design/_tools/test_pages.py` `MatchDeleteTest`. Red first. |
+| For the app | Not done. `pages/match/delete.html.twig` still asks one general question above the whole match. The ratings line follows `MatchRatingService::rates()`, not the match's type; the line about who entered it moves from `_match.html.twig` into a part that both pages use. |
+| Agreed | By the user on 2026-12-14. |
