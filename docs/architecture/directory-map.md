@@ -42,7 +42,7 @@ All entities use the `*Entity.php` suffix. Tables are prefixed with `bzowl_`.
 - `MessageStatusEnum.php` -- read, unread
 - `PermissionEnum.php` -- granular permission definitions
 - `ThemeEnum.php` -- UI theme options
-- `UserStatusEnum.php` -- active, inactive, banned
+- `UserStatusEnum.php` -- active, login disabled, deleted
 
 ### `src/Dto/` -- View Data DTOs
 
