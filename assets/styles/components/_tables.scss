@@ -283,6 +283,22 @@
     white-space: nowrap;
 }
 
+// Seven columns need about 900 px: before that, tablets keep the line under the
+// callsign with team and country, and show the numbers beside it.
+@container (37.5rem <= width < 56rem) {
+    .players-table {
+        .col-team,
+        .col-country,
+        .col-joined {
+            display: none;
+        }
+
+        .row-meta {
+            display: block;
+        }
+    }
+}
+
 // An empty value in words ("no team"): the muted grey, never a link.
 .no-value {
     color: var(--color-on-surface-variant, #475569);

@@ -143,3 +143,23 @@ test('closed groups open by their button and say how many of your team are in th
   await expect(page.locator('#website-people')).toBeVisible();
   await expect(page.locator('#website button')).toHaveAttribute('aria-expanded', 'true');
 });
+
+// On tablets seven columns left the callsigns so little room that they stood
+// letter under letter, up to 400 px high.
+for (const theme of ['daylight', '6x7']) {
+    for (const width of [640, 768, 900, 1024, 1280]) {
+        test(`callsigns keep their words at ${width} px in ${theme}`, async ({ page, context, baseURL }) => {
+            await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/users?sort=callsign-asc');
+
+            const lines = await page.locator('#player-list tbody th a').evaluateAll((links) => links.map((link) => (
+                Math.round(link.getBoundingClientRect().height / parseFloat(getComputedStyle(link).lineHeight))
+            )));
+            expect(lines.length).toBeGreaterThan(10);
+            expect(Math.max(...lines)).toBeLessThanOrEqual(2);
+            const box = page.locator('#player-list .table-wrapper');
+            expect(await box.evaluate((element) => element.scrollWidth - element.clientWidth), 'nothing to scroll sideways').toBeLessThanOrEqual(1);
+        });
+    }
+}

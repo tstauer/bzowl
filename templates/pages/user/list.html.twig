@@ -96,14 +96,14 @@
                 <div class="table-wrapper" data-controller="scroll-region">
                     {#- The browser marks the viewer's own row (own_row_controller.js), so
                         the table stays the same for everybody. -#}
-                    <table class="table table--striped" data-sortable-list-target="list" data-order="{{ sort.value }}" data-controller="own-row" data-own-row-label-value="{{ 'team.label.you'|trans }}">
+                    <table class="table table--striped players-table" data-sortable-list-target="list" data-order="{{ sort.value }}" data-controller="own-row" data-own-row-label-value="{{ 'team.label.you'|trans }}">
                         <caption class="visually-hidden">{{ list_title }}</caption>
                         <thead>
                         <tr>
                             {% for column, heading in {
                                 callsign: {label: 'team.label.callsign', class: 'col-player'},
-                                team: {label: 'team.label.team', class: 'col-wide'},
-                                country: {label: 'player.label.country', class: 'col-wide'},
+                                team: {label: 'team.label.team', class: 'col-wide col-team'},
+                                country: {label: 'player.label.country', class: 'col-wide col-country'},
                                 rating: {label: 'common.label.rating', class: 'col-wide col-num col-rating'},
                                 activity: {label: 'common.label.activity', class: 'col-wide col-num col-activity'},
                                 joined: {label: 'common.label.joined', class: 'col-wide col-joined'},
@@ -132,7 +132,7 @@
                                         </span>
                                     </span>
                                 </th>
-                                <td class="col-wide">
+                                <td class="col-wide col-team">
                                     {% if user.teamId %}
                                         <a href="{{ path('app_team_show', {id: user.teamId}) }}">{{ user.teamName }}</a>
                                     {% else %}
