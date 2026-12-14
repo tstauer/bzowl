@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { loginAs } from './helpers/auth';
+import { loginAs, untilForumLogin } from './helpers/auth';
 
 // E-mail for private messages, from the account menu to the link in the
 // mailbox and back (docs/domain/messaging.md). The development website hands
@@ -67,6 +67,7 @@ for (const { label, width, persona } of RUNS) {
         const phone = await (await browser.newContext()).newPage();
         await phone.goto(link);
         await expect(phone.getByText(`Log in as ${persona} to confirm.`)).toBeVisible();
+        await untilForumLogin(phone, () => phone.locator('main').getByRole('link', { name: 'Login' }).click());
         await phone.goto(`/login/test/${persona}`);
         await expect(phone.getByRole('button', { name: 'Confirm and turn on e-mails' })).toBeVisible();
         await press(phone, 'Confirm and turn on e-mails');

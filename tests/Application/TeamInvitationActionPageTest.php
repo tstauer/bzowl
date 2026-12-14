@@ -164,7 +164,7 @@ final class TeamInvitationActionPageTest extends WebTestCase
 
         $this->client->request('POST', $url);
 
-        self::assertResponseRedirects('/login/bzbb');
+        self::assertStringStartsWith('https://my.bzflag.org/weblogin.php', (string) $this->client->getResponse()->headers->get('Location'));
         self::assertSame([], $this->queuedMessages());
         self::assertSame(InvitationStatusEnum::PENDING, $this->statusOf($this->invitationId));
     }

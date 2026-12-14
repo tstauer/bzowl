@@ -17,3 +17,12 @@ export async function loginAs(page: Page, persona: string): Promise<void> {
   // The menu is closed, so the text is checked, not its visibility.
   await expect(page.locator('#account-menu .account-menu__signed')).toHaveText(`Signed in as ${persona}`);
 }
+
+/**
+ * Does what leads to the forum's login and waits until the browser is on its
+ * way there. The tests cannot log in there: loginAs() goes on from here.
+ */
+export async function untilForumLogin(page: Page, action: () => Promise<unknown>): Promise<void> {
+  const leaving = page.waitForRequest((request) => request.isNavigationRequest() && request.url().startsWith('https://my.bzflag.org/'));
+  await Promise.all([leaving, action()]);
+}

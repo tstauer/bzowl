@@ -63,9 +63,10 @@ final class EmailConfirmPageTest extends EmailNotificationsTestCase
         self::assertSame(['/login/bzbb'], $crawler->filter('main a.btn')->each(static fn(Crawler $a): string => (string) $a->attr('href')));
         self::assertCount(0, $crawler->filter('main form'));
 
+        $this->client->click($crawler->filter('main a.btn')->link());
         $this->logInAs($player);
 
-        self::assertResponseRedirects($link);
+        self::assertResponseRedirects('http://localhost' . $link);
         $this->client->followRedirect();
         $this->client->submitForm('Confirm and turn on e-mails');
         self::assertTrue($this->emailOf($player)?->isOn);

@@ -15,6 +15,20 @@ authenticator allows the Playwright E2E suite to log in as fixture personas.
 - **API service:** `BzbbApiService` makes HTTP calls to `https://my.bzflag.org/db/`
 - **Passport:** `SelfValidatingPassport` with a `UserBadge` (no local password)
 
+### After the login
+
+The player is back where they wanted to be (the user, 2026-12-14): `App\Security\LoginReturn`.
+
+- **A page that needs a login** comes back after it. `BzbbAuthenticator::start()` keeps its
+  address and sends the visitor straight to the forum.
+- **"Login" on any page** leads back to that page. `app_login` reads it from the `Referer`
+  header, so no page carries an address of its own in the link, and a cached page can serve
+  everyone. A browser that sends no `Referer` ends on the home page.
+
+Only addresses of this website count, so no link from outside can choose where a login leads.
+A refused frame (`Turbo-Frame` header) does not count either: a tab left open keeps loading its
+parts after the session ended. The address is kept in the session and used once.
+
 ### TestLoginAuthenticator (dev/test only)
 
 The BZBB flow cannot be automated in Playwright (external redirect, real

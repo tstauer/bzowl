@@ -12,7 +12,6 @@ use App\Form\Type\EmailChangeType;
 use App\Form\Type\EmailKindsType;
 use App\Form\Type\EmailStartType;
 use App\Repository\UserEmailRepository;
-use App\Security\LoginReturn;
 use App\Service\EmailNotificationLinks;
 use App\Service\EmailNotificationService;
 use DateTimeImmutable;
@@ -207,10 +206,6 @@ final class EmailNotificationController extends AbstractController
             $this->emails->confirm($email);
 
             return $this->done($done);
-        }
-
-        if ($viewer === null) {
-            LoginReturn::remember($request);
         }
 
         return $this->privately($this->render('pages/email_notifications/confirm.html.twig', [

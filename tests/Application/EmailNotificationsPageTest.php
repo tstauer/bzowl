@@ -31,7 +31,7 @@ final class EmailNotificationsPageTest extends EmailNotificationsTestCase
     {
         $this->client->request('GET', self::PAGE);
 
-        self::assertResponseRedirects('/login/bzbb');
+        self::assertStringStartsWith('https://my.bzflag.org/weblogin.php', (string) $this->client->getResponse()->headers->get('Location'));
     }
 
     public function testAPlayerWithoutAnAddressReadsThatItIsOff(): void

@@ -151,8 +151,9 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
 
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
-        $loginUrl = $this->router->generate('app_login');
+        LoginReturn::toRefusedPage($request);
 
-        return new RedirectResponse($loginUrl);
+        // Not by way of app_login: that returns to the page with the link.
+        return new RedirectResponse($this->bzbbApi->getAuthorizationUrl());
     }
 }

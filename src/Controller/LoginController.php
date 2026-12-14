@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
+use App\Security\LoginReturn;
 use LogicException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class LoginController extends AbstractController
 {
     #[Route('/login/bzbb', name: 'app_login')]
-    public function login(BzbbApiService $apiService): Response
+    public function login(Request $request, BzbbApiService $apiService): Response
     {
+        LoginReturn::toPageBefore($request);
+
         // Redirect the user to the external BZBB login page
         return $this->redirect($apiService->getAuthorizationUrl());
     }

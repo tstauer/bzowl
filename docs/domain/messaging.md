@@ -190,8 +190,9 @@ under "E-mail notifications" in the account menu, and only there.
    and says yes on the page behind it, logged in: after a typing mistake a stranger has the link.
    Opening the link changes nothing, since mail programs open links on their own. It works for 7
    days, once, and only the newest; an address not confirmed by then is deleted
-   (`DeleteUnconfirmedEmailMessage`). After the login the player is back on that page
-   (`src/Security/LoginReturn.php`), the only page that does this.
+   (`DeleteUnconfirmedEmailMessage`). After the login the player is back on that page, as on every other
+   ([security-model.md](../architecture/security-model.md#after-the-login)). So the link to a
+   message in an e-mail leads to the message, logged in or not.
 2. **Nobody can flood a mailbox with links.** 3 a day per player and 3 per address, whoever
    asks, 5 minutes apart (`ConfirmationLinkLimit`, `config/packages/rate_limiter.yaml`). The day
    slides: after three links the next ones come back one by one, about every 8 hours from the
