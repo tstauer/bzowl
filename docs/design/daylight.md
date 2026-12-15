@@ -340,6 +340,14 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - The geometry comes from `src/Service/RatingLineBuilder.php`; the template only draws,
   with attributes and classes (no inline style, CSP).
 
+## Page links
+
+- Below a list with more than one page: the line, then Previous, the page numbers and Next;
+  on phones Previous, the current page and Next.
+- The line names what it counts and says "to" in words: "Matches 201 to 250 of 517". A dash
+  between two numbers is read as one number by screen readers ("120 of 64").
+- Decisions: `design/daylight/README.md`, "Page links: the line in words".
+
 ## Rating ledger pages
 
 - The team page folds every match with its rating change under the rating line. Above 20

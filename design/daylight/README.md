@@ -2492,6 +2492,17 @@ Only the Daylight theme, unless it says otherwise.
 | Search | Since 2026-12-14, see "Players: the search". |
 | Checks | `design/_tools/test_pages.py` (`PlayersListOrderTest`); `PlayerListOrderTest`, `UserListPageTest`, `player_sort.spec.ts` |
 
+## Page links: the line in words (2026-12-15)
+
+| Point | Decision |
+|---|---|
+| Why | A screen reader user heard "Matches 1–20 of 64" as "120 of 64" (NVDA, see "Rating ledger pages", Later). In the app the line said only "201–250 of 517", without naming what it counts. Seven AI-played roles missed a page count and a way to the oldest page on phones. |
+| Decision | Draft 0 of three (the user): the page links stay as they are, the line says what it counts and "to" in words: "Matches 201 to 250 of 517", "Players 1 to 50 of 273", "News …", "Bans …". The team page's rating list said it this way already. |
+| Not taken | Draft 1: page numbers on phones as GOV.UK draws them (the current, first and last page, with "…"), Previous and Next as arrows ([GOV.UK pagination](https://design-system.service.gov.uk/components/pagination/)). Draft 2: "Page 5 of 11" with First, Previous, Next, Last on phones. Nine AI-played roles rated them 3.0, 3.4 and 4.0; six put draft 2 first. |
+| Known price | On phones the oldest page is still ten taps of Next away in a list of eleven pages, and the line names no page count. |
+| Drafts | `var/mockups/pagination/pagination-drafts.png` (not in the repository) |
+| Checks | `PagerLineTest` |
+
 ## Matches: the search (2026-12-15)
 
 | Point | Decision |

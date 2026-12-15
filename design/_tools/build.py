@@ -1182,7 +1182,7 @@ def first_page_links(total: int, per_page: int, href, label: str) -> str:
         return ''
     last = -(-total // per_page)
     links = ''.join(f'<li><a class="pagination__link" href="{href(p)}">{p}</a></li>' for p in range(2, last + 1))
-    return (f'<nav class="pagination" aria-label="{label}"><p class="pagination__status">Matches 1–{per_page} of {total}</p>'
+    return (f'<nav class="pagination" aria-label="{label}"><p class="pagination__status">Matches 1 to {per_page} of {total}</p>'
             f'<ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>'
             f'<li><a class="pagination__link" href="{href(1)}" aria-current="page">1</a></li>{links}'
             f'<li><a class="pagination__link" href="{href(2)}">Next</a></li></ul></nav>')
@@ -2661,7 +2661,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
   <p class="section-lede">Most recently seen first; players never seen are at the end.</p>
   {table}
   <nav class="pagination" aria-label="Player pages">
-    <p class="pagination__status">Players 1–16 of 112</p>
+    <p class="pagination__status">Players 1 to 16 of 112</p>
     <ul class="pagination__list">
       <li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>
       <li><a class="pagination__link" href="#p1" aria-current="page">1</a></li>
@@ -3750,7 +3750,7 @@ def page_matches(s, filename='matches.html', deleted=None, search=None):
 <section aria-label="Matches">
 {match_table('Matches, newest first', rows)}
   <nav class="pagination" aria-label="Match pages">
-    <p class="pagination__status">Matches 1–9 of 503</p>
+    <p class="pagination__status">Matches 1 to 9 of 503</p>
     <ul class="pagination__list">
       <li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>
       <li><a class="pagination__link" href="#p1" aria-current="page">1</a></li>

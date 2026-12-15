@@ -342,7 +342,7 @@ class TeamMatchListTest(unittest.TestCase):
         self.assertEqual(heads['col-played'].find('a').attrs.get('href'), '?sort=played-desc')
 
     def test_pagination_says_ten_of_fifteen(self):
-        self.assertEqual(load('team').find(cls='pagination__status').text(), 'Matches 1–10 of 15')
+        self.assertEqual(load('team').find(cls='pagination__status').text(), 'Matches 1 to 10 of 15')
 
 
 class TeamRatingTest(unittest.TestCase):
@@ -2090,7 +2090,7 @@ class PlayerManyMatchesTest(unittest.TestCase):
     def test_page_links_as_on_the_team_page(self):
         nav = self.matches().find('nav', 'pagination')
         self.assertEqual(nav.attrs.get('aria-label'), 'Pages of matches')
-        self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1–10 of 14')
+        self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1 to 10 of 14')
         self.assertEqual([(a.text(), a.attrs['href']) for a in nav.find_all('a')],
                          [('1', '?sort=no-desc&page=1'), ('2', '?sort=no-desc&page=2'), ('Next', '?sort=no-desc&page=2')])
         self.assertEqual(nav.find('a', 'pagination__link').attrs.get('aria-current'), 'page')
@@ -4169,6 +4169,21 @@ class PlayersSearchTest(unittest.TestCase):
         self.assertIsNone(load('players-search').find('span', 'player-cell__bzid'))
 
 
+class PagerLineTest(unittest.TestCase):
+    """The line beside the page links names what it counts and says "to" in
+    words: a screen reader read "1–20 of 64" as "120 of 64" (the user,
+    2026-12-15, out of three drafts: the links stay as they are)."""
+
+    def test_every_pager_line_names_its_list_in_words(self):
+        lines = {}
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            for line in load(path.stem).find_all('p', 'pagination__status'):
+                lines[path.stem] = line.text()
+        self.assertGreater(len(lines), 3)
+        for name, line in lines.items():
+            self.assertRegex(line, r'^(Matches|Players|News|Bans) \d+ to \d+ of \d+$', name)
+
+
 class MatchesSearchTest(unittest.TestCase):
     """The match list's search, folded behind one line: a team, optionally a
     second one it played against, and when (the user, 2026-12-15, out of
@@ -4965,7 +4980,7 @@ class TeamManyRatedTwentyTest(unittest.TestCase):
     def test_page_links_of_their_own_under_the_list(self):
         nav = self.ledger().find('nav', 'pagination')
         self.assertEqual(nav.attrs.get('aria-label'), 'Pages of the rating changes')
-        self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1–20 of 64')
+        self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1 to 20 of 64')
         link = '?ledger_rows=20&ledger_page={}#team-ledger'
         self.assertEqual([(a.text(), a.attrs['href']) for a in nav.find_all('a')],
                          [('1', link.format(1)), ('2', link.format(2)), ('3', link.format(3)),
