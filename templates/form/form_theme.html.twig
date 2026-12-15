@@ -118,7 +118,8 @@
 {#- A choice as cards, each radio with its title and what it means
     (design/daylight pages team-edit and match-create): an expanded choice with
     block_prefix: 'choice_cards', whose labels are translation keys; the key
-    with "_text" says what the choice means. -#}
+    with "_text" says what the choice means. The type may give the texts
+    text_parameters, and a choice text_attr for its text. -#}
 {%- block choice_cards_widget -%}
     {%- set attr = attr|merge({class: 'choice-cards'}) -%}
     <div {{ block('widget_container_attributes') }}>
@@ -126,7 +127,9 @@
             <label class="choice-card" for="{{ child.vars.id }}">
                 {{- form_widget(child) -}}
                 <span class="choice-card__title">{{ child.vars.label|trans }}</span>
-                <span class="choice-card__text">{{ (child.vars.label ~ '_text')|trans }}</span>
+                {%- with {attr: child.vars.text_attr|default({})} %}
+                <span class="choice-card__text"{{ block('attributes') }}>{{ (child.vars.label ~ '_text')|trans(text_parameters|default({})) }}</span>
+                {%- endwith %}
             </label>
         {%- endfor %}
     </div>

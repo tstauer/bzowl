@@ -24,8 +24,9 @@ use DateTimeImmutable;
  * at league scale (product decision 2026-09).
  *
  * Fun matches are consequence-free: they carry null ratings and are skipped by
- * the replay. The EloCalculator stays pure — the decision WHETHER to rate a
- * match lives here, the math lives there.
+ * the replay. So are official matches of more or fewer than two teams. The
+ * EloCalculator stays pure — the decision WHETHER to rate a match lives here,
+ * the math lives there.
  *
  * Player ratings ride the same replay pass: each recorded participant is rated
  * individually against the opposing side's average player rating, seeded and
@@ -108,10 +109,13 @@ final readonly class MatchRatingService
         $playerRatings = [];
 
         foreach ($matches as $match) {
-            $results = $match->results->toArray();
+            // A removed result leaves a gap in the keys (1, 2 after removing 0).
+            $results = array_values($match->results->toArray());
 
-            if (!$match->type->isRated()) {
-                // Clear leftovers from a type change: unrated matches carry no ratings.
+            if (!self::rates($match)) {
+                // Clear leftovers: a fun match, or one that has more or fewer
+                // than two teams now, carries no ratings, and a later replay
+                // must not start a team or a player from them.
                 foreach ($results as $result) {
                     $result->oldRating = null;
                     $result->newRating = null;
@@ -121,10 +125,6 @@ final readonly class MatchRatingService
                     }
                 }
                 continue;
-            }
-
-            if (!self::rates($match)) {
-                continue; // ELO only works with exactly 2 teams
             }
 
             [$resultA, $resultB] = $results;

@@ -135,7 +135,7 @@ final class FormErrorsPageTest extends WebTestCase
         self::assertNotNull($group);
         $described = $this->describedBy($crawler, $group);
         self::assertNotEmpty($described);
-        self::assertSame('A match must have exactly 2 teams.', $described[0]->text());
+        self::assertSame('A match must have at least 2 teams.', $described[0]->text());
     }
 
     private function createTeamNamed(string $name): Crawler

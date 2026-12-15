@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Form\Type;
 
 use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Form\Type\MatchEditType;
@@ -12,11 +13,15 @@ use App\Repository\TeamRepository;
 use App\Tests\Repository\DefaultTimezoneTrait;
 use DateTimeImmutable;
 use DateTimeZone;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormFactory;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormRegistry;
+use Symfony\Component\Form\PreloadedExtension;
 
 /**
  * Referees enter the match time in UTC, the league time. The field says so, and the
@@ -73,8 +78,8 @@ final class MatchEditTypeTest extends KernelTestCase
 
         $messages = static fn(iterable $errors): array => array_map(static fn($error) => $error->getMessage(), [...$errors]);
         // The page shows the teams' errors in their group; the whole form's errors it never shows.
-        self::assertContains('A match must have exactly 2 teams.', $messages($form->get('results')->getErrors()));
-        self::assertNotContains('A match must have exactly 2 teams.', $messages($form->getErrors()));
+        self::assertContains('A match must have at least 2 teams.', $messages($form->get('results')->getErrors()));
+        self::assertNotContains('A match must have at least 2 teams.', $messages($form->getErrors()));
     }
 
     public function testTheFieldSaysItIsUtc(): void
@@ -133,6 +138,77 @@ final class MatchEditTypeTest extends KernelTestCase
         yield 'one team three times' => [[0, 0, 0], [1 => 'Choose a team other than team 1.', 2 => 'Choose a team other than team 1.']];
     }
 
+    /** Without a limit a match may have as many teams as the league has. */
+    public function testWithoutALimitFiveTeamsAreAccepted(): void
+    {
+        $form = $this->submitResults($this->fixtureTeams(5));
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertNull($form->createView()['results']->vars['attr']['data-collection-max-value'] ?? null);
+    }
+
+    /** A league may set the most teams per match (match.max_teams). */
+    public function testTheLeaguesLimitRefusesMoreTeams(): void
+    {
+        $form = $this->submitResults($this->fixtureTeams(4), $this->factoryWithLimit(3));
+
+        self::assertFalse($form->isValid());
+        self::assertSame(['A match can have at most 3 teams.'], array_map(
+            static fn(FormError $error): string => $error->getMessage(),
+            [...$form->get('results')->getErrors()],
+        ));
+        self::assertSame(3, $form->createView()['results']->vars['attr']['data-collection-max-value']);
+    }
+
+    /**
+     * A game server may report more teams than the league's limit. Correcting
+     * such a match must not be refused: its own teams are its limit.
+     */
+    public function testAStoredMatchKeepsItsTeamsAboveTheLimit(): void
+    {
+        $teams = $this->fixtureTeams(4);
+        $match = new MatchEntity(new UserEntity());
+        foreach ($teams as $team) {
+            $result = new MatchResultEntity();
+            $result->team = $team;
+            $match->addResult($result);
+        }
+
+        $form = $this->submitResults($teams, $this->factoryWithLimit(3), $match);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(4, $form->createView()['results']->vars['attr']['data-collection-max-value']);
+    }
+
+    /** A league that allows two teams says so in the league's words, not the framework's. */
+    public function testALimitOfTwoTeamsSaysExactlyTwo(): void
+    {
+        $form = $this->submitResults($this->fixtureTeams(3), $this->factoryWithLimit(2));
+
+        self::assertSame(['A match must have exactly 2 teams.'], array_map(
+            static fn(FormError $error): string => $error->getMessage(),
+            [...$form->get('results')->getErrors()],
+        ));
+    }
+
+    public function testALimitBelowTwoTeamsIsAMistakeInTheSettings(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new MatchEditType(1);
+    }
+
+    /** The form factory with the league's limit set, as match.max_teams would. */
+    private function factoryWithLimit(int $maxTeams): FormFactoryInterface
+    {
+        $container = self::getContainer();
+
+        return new FormFactory(new FormRegistry(
+            [new PreloadedExtension([new MatchEditType($maxTeams)], []), $container->get('form.extension')],
+            $container->get('form.resolved_type_factory'),
+        ));
+    }
+
     /** @return list<TeamEntity> */
     private function fixtureTeams(int $count): array
     {
@@ -143,9 +219,9 @@ final class MatchEditTypeTest extends KernelTestCase
     }
 
     /** @param list<TeamEntity> $teams one result row per team, in this order */
-    private function submitResults(array $teams): FormInterface
+    private function submitResults(array $teams, ?FormFactoryInterface $factory = null, ?MatchEntity $match = null): FormInterface
     {
-        $form = $this->formFactory->create(MatchEditType::class, new MatchEntity(new UserEntity()), ['csrf_protection' => false]);
+        $form = ($factory ?? $this->formFactory)->create(MatchEditType::class, $match ?? new MatchEntity(new UserEntity()), ['csrf_protection' => false]);
         $form->submit([
             'timestamp' => '2026-09-26T19:30',
             'duration' => '30',

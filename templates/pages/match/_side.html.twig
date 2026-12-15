@@ -1,9 +1,9 @@
-{#- One team of a match. An added one gets its number from collection_controller.js.
+{#- One team of a match. An added one gets its key and number from
+    collection_controller.js, which also shows "Remove team N" from three teams on.
 
-    @param side       App\Form\Type\MatchResultType
-    @param number     its place in the form, from 1
-    @param can_change whether the form may hold more or fewer teams -#}
-<fieldset class="form-section match-side">
+    @param side   App\Form\Type\MatchResultType
+    @param number its place in the form, from 1 -#}
+<fieldset class="form-section match-side" data-collection-index="{{ side.vars.name }}">
     <legend class="form-section__legend">{{ 'match.section.team'|trans }} <span data-collection-number>{{ number }}</span></legend>
     <div class="form-row form-row--number">
         {{ form_row(side.team) }}
@@ -12,7 +12,9 @@
     {{ form_row(side.teamColor) }}
     {{ form_row(side.participants) }}
     {{ form_rest(side) }}
-    {% if can_change %}
-        <button type="button" class="btn btn--secondary btn--small" data-action="collection#removeItem">{{ 'team.action.remove'|trans }}</button>
-    {% endif %}
+    {#- Hidden until the script runs: without it the button does nothing. -#}
+    <button type="button" class="btn btn--secondary btn--small" data-collection-target="remove" data-action="collection#removeItem" hidden>
+        {#- One piece of text: the button's gap is for icons, not between words. -#}
+        <span>{{ 'match.action.remove_team'|trans }} <span data-collection-number>{{ number }}</span></span>
+    </button>
 </fieldset>

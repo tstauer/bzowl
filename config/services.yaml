@@ -37,6 +37,11 @@ parameters:
     # it would rewrite a rating history everyone relies on. The teams are told as well.
     match_api.max_report_age_seconds: 604800
 
+    # The most teams a match may have in the match form (App\Form\Type\MatchEditType).
+    # Empty for no limit. A match keeps the teams it has: a stored match with more
+    # can still be corrected. The match API takes 2 to 4 sides, the game's colours.
+    match.max_teams: ~
+
     # Team names that are refused (App\Form\Type\TeamNameType). The player list shows
     # "no team" for players without a team, so a team must not be called that. Only
     # letters and digits are compared, ignoring case: "No-Team" counts as "no team".
@@ -174,6 +179,11 @@ services:
             $minDurationSeconds: '%match_api.min_duration_seconds%'
             $lateReportSeconds: '%match_api.late_report_seconds%'
             $maxReportAgeSeconds: '%match_api.max_report_age_seconds%'
+
+    # The most teams per match, see match.max_teams above
+    App\Form\Type\MatchEditType:
+        arguments:
+            $maxTeams: '%match.max_teams%'
 
     # Team names that are refused, see team.reserved_names above
     App\Form\Type\TeamNameType:

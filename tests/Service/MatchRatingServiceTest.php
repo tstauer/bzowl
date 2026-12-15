@@ -107,6 +107,49 @@ class MatchRatingServiceTest extends TestCase
         $this->assertSame(1175, $this->resultFor($later, 3)->newRating);
     }
 
+    /**
+     * A rated two-team match that gets a third team is no longer rated: its
+     * old ratings must go, or a later replay would start a team and its
+     * players from them.
+     */
+    public function testAThirdTeamClearsTheRatingsOfTheMatch(): void
+    {
+        $edited = $this->buildMatch(1, self::T0, [1 => 3, 2 => 1, 3 => 0], playersByTeamId: [1 => [10], 2 => [11]]);
+        foreach ($edited->results as $result) {
+            $result->oldRating = 1200;
+            $result->newRating = 1225;
+        }
+        $this->participationFor($edited, 10)->oldRating = 1200;
+        $this->participationFor($edited, 10)->newRating = 1225;
+        $later = $this->buildMatch(2, '2026-03-02 12:00:00', [1 => 5, 3 => 0]);
+
+        $this->buildService(window: [$edited, $later])->applyRatings($edited, new DateTimeImmutable(self::T0));
+
+        foreach ([1, 2, 3] as $teamId) {
+            $this->assertNull($this->resultFor($edited, $teamId)->oldRating, "team {$teamId}");
+            $this->assertNull($this->resultFor($edited, $teamId)->newRating, "team {$teamId}");
+        }
+        $this->assertNull($this->participationFor($edited, 10)->oldRating);
+        $this->assertNull($this->participationFor($edited, 10)->newRating);
+        // The later match starts team 1 from the default, as if the edited match had no rating.
+        $this->assertSame(1200, $this->resultFor($later, 1)->oldRating);
+    }
+
+    /**
+     * Removing the first of three teams leaves the collection keyed 1 and 2;
+     * the two teams left are rated all the same.
+     */
+    public function testAMatchWhoseFirstTeamWasRemovedIsRated(): void
+    {
+        $match = $this->buildMatch(1, self::T0, [1 => 0, 2 => 3, 3 => 1]);
+        $match->removeResult($this->resultFor($match, 1));
+
+        $this->buildService(window: [$match])->applyRatings($match, new DateTimeImmutable(self::T0));
+
+        $this->assertSame(1225, $this->resultFor($match, 2)->newRating);
+        $this->assertSame(1175, $this->resultFor($match, 3)->newRating);
+    }
+
     public function testReplaySeedsFromLatestRatingBeforeTheWindow(): void
     {
         $match = $this->buildMatch(9, self::T0, [1 => 2, 2 => 1]);

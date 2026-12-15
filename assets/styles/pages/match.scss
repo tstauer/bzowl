@@ -621,3 +621,33 @@
         grid-template-columns: 1fr 1fr;
     }
 }
+
+// "Remove team N" ends its team (design/daylight "Matches: more than two teams
+// in the form").
+.match-side > .btn--small {
+    margin-block-start: var(--space-4);
+}
+
+// "Add a team" belongs to the teams; the form's actions stand a little apart.
+// At a league's limit the line takes its place, on the page band.
+.add-team {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    margin-block-start: var(--space-6);
+
+    // Nothing to show before the script runs, or at no limit.
+    &:not(:has(> :not([hidden]))) {
+        display: none;
+    }
+
+    .form-help {
+        margin: 0;
+        color: var(--color-on-background, var(--color-on-surface-variant));
+    }
+}
+
+.sectioned-form > .match-sides {
+    margin-block-end: var(--space-4);
+}

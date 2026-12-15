@@ -26,8 +26,6 @@
     "player.label.country": "Country",
     "home.intro.title": "Welcome to BZOWL",
     "home.intro.text": "A league website for BZFlag teams: find a team, arrange your matches, and keep score.",
-    "team.action.remove": "Remove Team",
-    "team.action.add": "Add Team",
     "common.action.save_changes": "Save Changes",
     "common.action.save": "Save",
     "common.action.toggle_menu": "Toggle menu",
@@ -624,7 +622,7 @@
     "match.action.save_result": "Save result",
     "match.section.when": "When",
     "match.section.team": "Team",
-    "match.type.official_text": "Counts toward the team and player ratings.",
+    "match.type.official_text": "{more, select, yes {Counts toward the season standings. Matches with more than two teams are not rated.} other {Counts toward the team and player ratings.}}",
     "match.type.fun_text": "Just for fun — ratings stay untouched.",
     "picker.group.members": "Members of {team}",
     "picker.group.other_players": "Other players",
@@ -836,5 +834,8 @@
     "ban.label.lifted_early_on": "lifted early on {date}",
     "ban.label.ended_on": "ended on {date}",
     "ban.label.from_old_league_website": "from the old league website",
-    "ban.label.pages": "Pages of bans"
+    "ban.label.pages": "Pages of bans",
+    "match.action.add_team": "Add a team",
+    "match.action.remove_team": "Remove team",
+    "match.help.max_teams": "A match can have at most {count} teams."
 }

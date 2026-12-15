@@ -68,7 +68,16 @@ team side.
 
 ## Business rules
 
-- Each match must have at least 2 team results (pre-populated in the create form).
+- Each match has at least 2 team results; the create form starts with 2. Teams are
+  added and removed in the form (`collection_controller.js`, design/daylight "Matches:
+  more than two teams in the form"). There is no upper limit unless the container
+  parameter `match.max_teams` in `config/services.yaml` sets one; a stored match with
+  more teams (a game server reported it) can still be corrected, as its own number of
+  teams is its limit (`MatchEditType::maxTeams()`). The match API keeps its own 2 to 4
+  sides, the game's colours.
+- The form's official card says what the match counts toward: two teams the team and
+  player ratings, more the season standings only (`MatchEditType::finishView()`,
+  `match.type.official_text`); the script swaps the text as teams come and go.
 - A team plays a match at most once. The form checks it for any number of rows
   (`MatchEditType::validateTeamsDiffer()`): each repeat gets the error at its own team
   field and names the row that chose the team first ("Choose a team other than team 1.").
@@ -217,8 +226,9 @@ chains disagreeing about where the replay starts. Participants are seeded from
 their last rated participation before the window, exactly like teams.
 
 - `applyRatings(MatchEntity, ?DateTimeImmutable $previousTimestamp)` -- rates a new
-  or edited match (exactly 2 team results; fun matches get null ratings), then
-  replays the chain. Callers snapshot the timestamp before the form mutates the
+  or edited match (exactly 2 team results), then replays the chain. Fun matches get
+  null ratings, and so do matches of any other number of teams. A rated match that
+  gets a third team loses the ratings it had. Callers snapshot the timestamp before the form mutates the
   entity; the replay starts at the earlier of old and new.
 - `replayFrom(DateTimeImmutable)` -- recomputes every match at or after a point
   in time; the standalone entry point for deletions.

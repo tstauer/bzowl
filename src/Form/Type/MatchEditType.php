@@ -8,6 +8,7 @@ use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
 use DateInterval;
+use InvalidArgumentException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -15,6 +16,8 @@ use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Constraints\Callback;
@@ -25,8 +28,19 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 final class MatchEditType extends AbstractType
 {
     public const MIN_TEAMS = 2;
-    private const MAX_TEAMS = 2;
     private const DURATIONS = [15, 20, 30, 45];
+
+    /**
+     * @param int|null $maxTeams the most teams a match may have (match.max_teams);
+     *                           null for no limit
+     */
+    public function __construct(
+        private readonly ?int $maxTeams = null,
+    ) {
+        if ($maxTeams !== null && $maxTeams < self::MIN_TEAMS) {
+            throw new InvalidArgumentException(sprintf('match.max_teams must be empty or at least %d, %d given.', self::MIN_TEAMS, $maxTeams));
+        }
+    }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -46,6 +60,7 @@ final class MatchEditType extends AbstractType
 
         $match = $builder->getData();
         $played = $match instanceof MatchEntity ? $match->duration : null;
+        $maxTeams = $this->maxTeams($match);
 
         $builder
             ->add('timestamp', DateTimeType::class, [
@@ -89,15 +104,17 @@ final class MatchEditType extends AbstractType
                 // The count error belongs to the teams: the page shows it at the end
                 // of their group. Passed up, it reached a part the page never shows.
                 'error_bubbling' => false,
-                'attr' => [
-                    'data-collection-min-value' => self::MIN_TEAMS,
-                    'data-collection-max-value' => self::MAX_TEAMS,
-                ],
+                // The limits for the script that adds and removes teams; no
+                // maximum without a limit.
+                'attr' => ['data-collection-min-value' => self::MIN_TEAMS]
+                    + ($maxTeams === null ? [] : ['data-collection-max-value' => $maxTeams]),
                 'constraints' => [
                     new Count(
                         min: self::MIN_TEAMS,
-                        max: self::MAX_TEAMS,
-                        exactMessage: 'A match must have exactly {{ limit }} teams.'
+                        max: $maxTeams,
+                        exactMessage: 'A match must have exactly {{ limit }} teams.',
+                        minMessage: 'A match must have at least {{ limit }} teams.',
+                        maxMessage: 'A match can have at most {{ limit }} teams.',
                     ),
                     new Callback(self::validateTeamsDiffer(...)),
                 ],
@@ -112,6 +129,35 @@ final class MatchEditType extends AbstractType
                 default => new DateInterval(sprintf('PT%dM', $minutes)),
             },
         ));
+    }
+
+    /**
+     * The official card says what a match of this many teams counts toward
+     * (design/daylight "Matches: more than two teams in the form"): the teams
+     * on the page, so a form sent back with three says so too. The script
+     * swaps the text when a team is added or removed.
+     */
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        $view['type']->vars['text_parameters'] = ['more' => count($form->get('results')) > self::MIN_TEAMS ? 'yes' : 'no'];
+        foreach ($view['type']->children as $choice) {
+            if ($choice->vars['value'] === MatchTypeEnum::OFFICIAL->value) {
+                $choice->vars['text_attr'] = ['data-collection-target' => 'countText'];
+            }
+        }
+    }
+
+    /**
+     * The league's limit, but never below the teams a match has: a game server
+     * may report more, and correcting its score must not be refused.
+     */
+    private function maxTeams(mixed $match): ?int
+    {
+        if ($this->maxTeams === null) {
+            return null;
+        }
+
+        return max($this->maxTeams, $match instanceof MatchEntity ? $match->results->count() : 0);
     }
 
     /**

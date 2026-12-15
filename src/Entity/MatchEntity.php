@@ -125,11 +125,10 @@ class MatchEntity
 
     public function removeResult(MatchResultEntity $result): self
     {
-        if ($this->results->removeElement($result)) {
-            if ($result->match === $this) {
-                $result->match = null;
-            }
-        }
+        // Deliberately no match = null on the removed result: orphanRemoval
+        // schedules it for deletion, and the audit listener still needs the
+        // back-reference to stamp the match a team was removed from.
+        $this->results->removeElement($result);
 
         return $this;
     }

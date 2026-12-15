@@ -137,6 +137,14 @@
     font-size: var(--text-sm);
 }
 
+// A button that weighs less than its neighbours but keeps a finger's target
+// (Daylight: 44 px), such as "Remove team 3" beside "Add a team".
+.btn--small {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-sm);
+}
+
 .btn--lg {
     padding: var(--space-4) var(--space-6);
     font-size: var(--text-lg);

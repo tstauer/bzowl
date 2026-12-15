@@ -15,6 +15,12 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- A match can have more than two teams in the form: "Add a team" adds one, and from three
+  teams on "Remove team 2" takes one out again, on new and on edited matches. Before, a
+  match of three or four teams that a game server had reported could not even be corrected.
+  The official card says what such a match counts toward: the season standings, not the
+  ratings. A rated match that gets a third team loses its ratings, and later ratings are
+  counted again. There is no limit unless a league sets `match.max_teams`.
 - Admins can ban a player from league matches, with a public reason and an end (1 week,
   2 weeks, 1 month, 3 months, a last day, or none), and lift the ban early. A game server
   refuses a line-up with a banned player and says why. The player can still log in, stays

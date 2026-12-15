@@ -3,7 +3,25 @@
     @param form   App\Form\Type\MatchEditType
     @param label  the button's text
     @param cancel where Cancel leads -#}
-{{ form_start(form, {attr: {class: 'sectioned-form'}}) }}
+{#- The teams are added and removed by collection_controller.js, which holds
+    the whole form: it also swaps the official card's text. The limits come
+    from MatchEditType; without a limit there is no maximum. The prototype is
+    joined to text: the form theme printed include()'s markup in the attribute
+    unescaped, and the quotes in it broke the form. -#}
+{%- set teams = form.results.vars -%}
+{%- set count = form.results|length -%}
+{%- set min = teams.attr['data-collection-min-value'] -%}
+{%- set max = teams.attr['data-collection-max-value'] ?? null -%}
+{%- set controller = {
+    class: 'sectioned-form',
+    'data-controller': 'collection',
+    'data-collection-prototype-value': '' ~ include('pages/match/_side.html.twig', {side: teams.prototype, number: ''}, with_context = false),
+    'data-collection-min-value': min,
+    'data-collection-few-text-value': 'match.type.official_text'|trans({more: 'no'}),
+    'data-collection-many-text-value': 'match.type.official_text'|trans({more: 'yes'}),
+} -%}
+{%- if max is not null %}{% set controller = controller|merge({'data-collection-max-value': max}) %}{% endif -%}
+{{ form_start(form, {attr: controller}) }}
     {{ form_errors(form) }}
     <fieldset class="form-section">
         <legend class="form-section__legend">{{ 'match.section.when'|trans }}</legend>
@@ -16,25 +34,22 @@
 
     {#- The teams are a group of their own (Daylight "Errors at the field"):
         named by the legend, pointing to their errors at the end. -#}
-    {%- set teams = form.results.vars -%}
-    {%- set can_change = teams.attr['data-collection-min-value'] < teams.attr['data-collection-max-value'] %}
     <fieldset class="match-sides"
-         {%- if teams.errors|length > 0 %} aria-describedby="{% for error in teams.errors %}{{ teams.id }}_error{{ loop.index }}{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}
-         {%- if can_change %}
-         data-controller="collection"
-         data-collection-prototype-value="{{ include('pages/match/_side.html.twig', {side: teams.prototype, number: '', can_change: true}, with_context = false)|e('html_attr') }}"
-         data-collection-min-value="{{ teams.attr['data-collection-min-value'] }}"
-         data-collection-max-value="{{ teams.attr['data-collection-max-value'] }}"
-         {%- endif %}>
+         {%- if teams.errors|length > 0 %} aria-describedby="{% for error in teams.errors %}{{ teams.id }}_error{{ loop.index }}{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}>
         {{ form_label(form.results, null, {element: 'legend'}) }}
         <div class="match-sides__list" data-collection-target="list">
             {% for side in form.results %}
-                {{ include('pages/match/_side.html.twig', {side, number: loop.index, can_change}, with_context = false) }}
+                {{ include('pages/match/_side.html.twig', {side, number: loop.index}, with_context = false) }}
             {% endfor %}
         </div>
-        {% if can_change %}
-            <button type="button" class="btn btn--secondary" data-action="collection#addItem">{{ 'team.action.add'|trans }}</button>
-        {% endif %}
+        {#- Hidden until the script runs: without it the button does nothing.
+            At the league's limit only the line is left. -#}
+        <div class="add-team">
+            <button type="button" class="btn btn--secondary" data-collection-target="add" data-action="collection#addItem" hidden>{{ 'match.action.add_team'|trans }}</button>
+            {%- if max is not null %}
+            <p class="form-help" data-collection-target="limit"{% if count < max %} hidden{% endif %}>{{ 'match.help.max_teams'|trans({count: max}) }}</p>
+            {%- endif %}
+        </div>
         {{ form_errors(form.results) }}
         {%- do form.results.setRendered() -%}
     </fieldset>

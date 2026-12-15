@@ -8,6 +8,7 @@ use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
+use App\Form\Type\MatchEditType;
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use DateInterval;
@@ -17,6 +18,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Form\FormFactory;
+use Symfony\Component\Form\FormRegistry;
+use Symfony\Component\Form\PreloadedExtension;
 
 /**
  * Entering and editing a match in sections: when, type, and one per team
@@ -98,11 +102,94 @@ final class MatchFormSectionsTest extends WebTestCase
         self::assertSame('Changing the type of an existing match recalculates all later ratings.', trim($crawler->filter('#match_edit_type_help')->text()));
     }
 
-    /** A match has two teams, so nothing can be added or removed. */
+    /**
+     * Teams are added and removed by the script (design/daylight "Matches:
+     * more than two teams in the form"). Its buttons come hidden, so a page
+     * without it shows none that do nothing; without a limit there is no
+     * maximum.
+     */
     #[DataProvider('forms')]
-    public function testNoButtonsForMoreTeams(bool $edit): void
+    public function testTheTeamButtonsWaitForTheScript(bool $edit): void
     {
-        self::assertCount(0, $this->form($edit)->filter('[data-action^="collection#"]'));
+        $crawler = $this->form($edit);
+
+        $form = $crawler->filter('form[name="match_edit"]');
+        self::assertSame('collection', $form->attr('data-controller'));
+        self::assertSame('2', $form->attr('data-collection-min-value'));
+        self::assertNull($form->attr('data-collection-max-value'));
+        $add = $form->filter('[data-action="collection#addItem"]');
+        self::assertSame(['Add a team'], self::texts($add));
+        self::assertNotNull($add->attr('hidden'));
+        $remove = $form->filter('[data-action="collection#removeItem"]');
+        self::assertSame(['Remove team 1', 'Remove team 2'], self::texts($remove));
+        self::assertSame(['', ''], $remove->each(static fn(Crawler $button): ?string => $button->attr('hidden')));
+        self::assertSame(['button', 'button'], $remove->extract(['type']));
+    }
+
+    /** An added team is a section like the others, named and removable. */
+    public function testAnAddedTeamIsLikeTheOthers(): void
+    {
+        $prototype = new Crawler((string) $this->form(false)->filter('form[name="match_edit"]')->attr('data-collection-prototype-value'));
+
+        self::assertCount(1, $prototype->filter('fieldset.match-side[data-collection-index="__name__"]'));
+        self::assertCount(1, $prototype->filter('select[name="match_edit[results][__name__][team]"]'));
+        self::assertSame(['Remove team'], self::texts($prototype->filter('[data-action="collection#removeItem"]')));
+    }
+
+    /** The official card says what a match of this many teams counts toward; the script swaps it. */
+    public function testTheOfficialCardOfThreeTeams(): void
+    {
+        $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $this->persistMatch(30, teams: 3)->id));
+
+        $official = $crawler->filter('.choice-card__text')->first();
+        self::assertSame('Counts toward the season standings. Matches with more than two teams are not rated.', trim($official->text()));
+        self::assertSame('countText', $official->attr('data-collection-target'));
+        self::assertSame('Just for fun — ratings stay untouched.', trim($crawler->filter('.choice-card__text')->eq(1)->text()));
+        $form = $crawler->filter('form[name="match_edit"]');
+        self::assertSame('Counts toward the team and player ratings.', $form->attr('data-collection-few-text-value'));
+        self::assertSame('Counts toward the season standings. Matches with more than two teams are not rated.', $form->attr('data-collection-many-text-value'));
+        self::assertSame(['Remove team 1', 'Remove team 2', 'Remove team 3'], self::texts($crawler->filter('[data-action="collection#removeItem"]')));
+    }
+
+    /** A form sent back keeps the teams that were sent, and the card says so. */
+    public function testANewMatchOfThreeTeamsSentBackSaysWhatItCountsToward(): void
+    {
+        $team = static::getContainer()->get(TeamRepository::class)->findOneBy([], ['id' => 'ASC']);
+        $values = $this->form(false)->filter('form[name="match_edit"]')->form()->getPhpValues();
+        $values['match_edit']['results'][2] = ['team' => (string) $team->id, 'score' => '1'];
+
+        $crawler = $this->client->request('POST', '/matches/create', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(3, $crawler->filter('.match-side'));
+        self::assertSame('Counts toward the season standings. Matches with more than two teams are not rated.', trim($crawler->filter('.choice-card__text')->first()->text()));
+    }
+
+    /**
+     * A league may set the most teams per match. At that limit only the line
+     * is left (the script hides "Add a team"); below it the line waits hidden.
+     */
+    public function testAtTheLeaguesLimitOnlyTheLineIsLeft(): void
+    {
+        $container = static::getContainer();
+        $factory = new FormFactory(new FormRegistry(
+            [new PreloadedExtension([new MatchEditType(3)], []), $container->get('form.extension')],
+            $container->get('form.resolved_type_factory'),
+        ));
+        $render = static fn(MatchEntity $match): Crawler => new Crawler($container->get('twig')->render('pages/match/_form.html.twig', [
+            'form' => $factory->create(MatchEditType::class, $match, ['csrf_protection' => false])->createView(),
+            'label' => 'Save Changes',
+            'cancel' => '/matches',
+        ]));
+
+        $atTheLimit = $render($this->persistMatch(30, teams: 3));
+        self::assertSame('3', $atTheLimit->filter('form')->attr('data-collection-max-value'));
+        $line = $atTheLimit->filter('[data-collection-target="limit"]');
+        self::assertSame('A match can have at most 3 teams.', trim($line->text()));
+        self::assertNull($line->attr('hidden'));
+
+        $below = $render($this->persistMatch(30));
+        self::assertSame('', $below->filter('[data-collection-target="limit"]')->attr('hidden'));
     }
 
     public function testTheDurationsOfANewMatch(): void
@@ -276,14 +363,14 @@ final class MatchFormSectionsTest extends WebTestCase
         return $crawler;
     }
 
-    private function persistMatch(int $minutes, ?DateInterval $duration = null, ?string $color = null): MatchEntity
+    private function persistMatch(int $minutes, ?DateInterval $duration = null, ?string $color = null, int $teams = 2): MatchEntity
     {
         $referee = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'referee1']);
         self::assertNotNull($referee);
         $match = new MatchEntity($referee);
         $match->timestamp = new DateTimeImmutable('2027-01-01 12:00:00');
         $match->duration = $duration ?? new DateInterval(sprintf('PT%dM', $minutes));
-        foreach (static::getContainer()->get(TeamRepository::class)->findBy([], ['id' => 'ASC'], 2) as $team) {
+        foreach (static::getContainer()->get(TeamRepository::class)->findBy([], ['id' => 'ASC'], $teams) as $team) {
             $result = new MatchResultEntity();
             $result->team = $team;
             $result->teamColor = $color;
