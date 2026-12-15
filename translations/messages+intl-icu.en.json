@@ -839,5 +839,6 @@
     "match.action.remove_team": "Remove team",
     "match.help.max_teams": "A match can have at most {count} teams.",
     "common.pagination.page": "Page {number}",
-    "match.label.duration_short": "{count} min"
+    "match.label.duration_short": "{count} min",
+    "match.label.not_rated_cell": "not rated"
 }

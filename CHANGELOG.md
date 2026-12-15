@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A team's and a player's recent matches say "not rated" in lower case, as a value; the
+  tag in the match list stays "Not rated".
 - The head of a match page gives its length as "30 min", no longer "30 minutes".
 - A team's pending invitations say when they were sent and when they expire as "5 days
   ago" and "in 2 days", in place of two dates with clock times.

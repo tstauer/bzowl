@@ -55,6 +55,6 @@
         {#- A string: ICU would print 1200 as "1,200". -#}
         {%- if row.side %} <span class="rating-after">{{ 'player.match.rating_after'|trans({rating: row.ratingAfter ~ ''}) }}</span>{% endif -%}
     {%- else -%}
-        <span class="ledger__none">{{ 'match.label.not_rated'|trans }}</span>
+        <span class="ledger__none">{{ 'match.label.not_rated_cell'|trans }}</span>
     {%- endif -%}
 {%- endmacro %}
