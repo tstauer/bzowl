@@ -1,9 +1,15 @@
 {#
     The search on top of the player list (design/daylight README "Players: the
     search"): a plain form that loads the page with the players found, so it
-    works without JavaScript and the result has an address. Expects search
+    works without JavaScript and the result has an address. Folded behind one
+    line until it is used: most come for who is around. Expects search
     (App\Dto\PlayerSearch) and sort (App\Enum\PlayerSortEnum) from the page.
 #}
+<details class="search-fold"{% if search.active %} open{% endif %}>
+<summary class="search-fold__toggle">
+    <span>{{ 'player.search.open'|trans }}</span>
+    {{ ux_icon('lucide:chevron-down', {class: 'search-fold__chevron', 'aria-hidden': 'true'}) }}
+</summary>
 <form class="player-search" method="get" action="{{ path('app_user_list') }}" role="search">
     <div class="player-search__text">
         <label class="form-label" for="player-q">{{ 'player.search.text'|trans }}</label>
@@ -27,3 +33,4 @@
         fields: true,
     }, with_context = false) }}
 </form>
+</details>

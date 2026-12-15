@@ -32,8 +32,22 @@ final class UserListSearchPageTest extends WebTestCase
         self::assertSame(['All', 'On a team', 'No team'], $form->filter('option')->each(static fn(Crawler $option): string => trim($option->text())));
         self::assertSame('', (string) $form->filter('input[type="search"]')->attr('value'));
         self::assertCount(0, $form->filter('input[type="hidden"]'), 'the address stays short');
-        self::assertCount(1, $crawler->filter('form.player-search ~ section.online-players'));
+        self::assertCount(1, $crawler->filter('details.search-fold ~ section.online-players'));
         self::assertSelectorTextSame('#all-players-title', 'All players');
+    }
+
+    public function testTheSearchIsFoldedUntilItIsUsed(): void
+    {
+        // Most come for who is around: the search waits behind one line.
+        $fold = $this->client->request('GET', '/users')->filter('details.search-fold');
+        self::assertNull($fold->attr('open'));
+        self::assertSame('Search players', trim($fold->filter('summary')->text()));
+        self::assertCount(1, $fold->filter('summary svg[aria-hidden="true"]'));
+        self::assertCount(1, $fold->filter('form.player-search'));
+
+        foreach (['/users?q=referee', '/users?show=without', '/users?q=nobody-at-all'] as $address) {
+            self::assertNotNull($this->client->request('GET', $address)->filter('details.search-fold')->attr('open'), $address);
+        }
     }
 
     public function testACallsignFindsItsPlayer(): void

@@ -212,10 +212,10 @@ async function crowd(width) {
     return page;
 }
 
-test('players-crowd: on a phone the player list starts a screen and a bit below the search', async () => {
+test('players-crowd: on a phone the player list starts a screen and a bit below the folded search', async () => {
     const page = await crowd(375);
     const below = await page.evaluate(() => (
-        document.getElementById('all-players').getBoundingClientRect().top - document.querySelector('.player-search').getBoundingClientRect().bottom
+        document.getElementById('all-players').getBoundingClientRect().top - document.querySelector('.search-fold').getBoundingClientRect().bottom
     ));
     assert.ok(below < 700, `All players ${below} px below the search`);
     assert.equal(await page.locator('section.online .player-chip').first().isVisible(), false);

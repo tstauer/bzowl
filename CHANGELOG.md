@@ -18,7 +18,8 @@ read-only under `web/` during the transition.
 - The player list can be searched again: a part of the callsign or of the team's name, or a
   whole BZID, for all players, those on a team, or those without one. Case and accents do
   not matter ("lokke" finds "Løkke"), and no `*` is needed. Sorting stays within the result,
-  and the result has an address to share.
+  and the result has an address to share. The search waits behind "Search players", so the
+  list comes first.
 - The page that asks before a match is deleted names the match ("Delete match #20?") and says
   what happens: the match leaves the lists and cannot be restored. Where it counted, ratings
   and the standings of its season are counted again. The match stands above the

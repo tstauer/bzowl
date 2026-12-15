@@ -7,11 +7,20 @@ const form = (page: Page): Locator => page.getByRole('search');
 const field = (page: Page): Locator => form(page).getByLabel('Callsign, team or BZID');
 const title = (page: Page): Locator => page.locator('#all-players-title');
 const callsigns = (page: Page): Promise<string[]> => page.locator('#player-list tbody th a').allInnerTexts();
+// The search waits folded behind one line until it is used.
+const unfold = async (page: Page): Promise<void> => {
+    if (!(await field(page).isVisible())) {
+        await page.locator('summary', { hasText: 'Search players' }).click();
+    }
+};
 
 for (const [label, width] of [['phone', 320], ['desktop', 1280]] as const) {
     test(`on a ${label}, Enter shows the players found and puts the reader there`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1000 });
         await page.goto('/users');
+        await expect(field(page), 'folded').toBeHidden();
+        await page.locator('summary', { hasText: 'Search players' }).click();
+        await expect(field(page)).toBeVisible();
         const boxes = await Promise.all([form(page).getByLabel('Show'), form(page).getByRole('button', { name: 'Search' })].map((control) => control.boundingBox()));
         expect(boxes[0]!.y, 'the choice and the button share a line').toBeCloseTo(boxes[1]!.y, 0);
         expect(boxes[0]!.height).toBeGreaterThanOrEqual(44);
@@ -31,6 +40,7 @@ for (const [label, width] of [['phone', 320], ['desktop', 1280]] as const) {
         await page.goBack();
         await expect(title(page)).toHaveText('All players');
         // Browsers keep what was typed for the way back.
+        await unfold(page);
         await field(page).clear();
         await form(page).getByLabel('Show').selectOption('No team');
         await form(page).getByRole('button', { name: 'Search' }).click();
@@ -67,6 +77,7 @@ test.describe('without JavaScript', () => {
 
     test('the search works too', async ({ page }) => {
         await page.goto('/users');
+        await unfold(page);
         await field(page).fill('referee1');
         await field(page).press('Enter');
 

@@ -2559,6 +2559,14 @@ def folded(text: str) -> str:
     return ''.join(c for c in plain if not unicodedata.combining(c))
 
 
+def search_fold(label: str, form: str, used: bool) -> str:
+    """A list's search behind one line, so the list comes first; open once it
+    was used (the user, 2026-12-15). The browser's own details: it works
+    without scripts, and screen readers hear whether it is open."""
+    return (f'<details class="search-fold"{" open" if used else ""}><summary class="search-fold__toggle">'
+            f'<span>{label}</span>{icon("chevron-down", "search-fold__chevron")}</summary>\n{form}\n</details>')
+
+
 def player_search(q: str = '', show: str = 'all') -> str:
     """One field for a callsign, a team or a BZID, and who to show (the user,
     2026-12-14, out of three drafts). The button sends it, so it works
@@ -2637,7 +2645,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
         order = '<p class="section-lede">Most recently seen first; players never seen are at the end.</p>'
         body = f'''
 {page_head("Players", kicker="Community")}
-{player_search(*search)}
+{search_fold("Search players", player_search(*search), True)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players" tabindex="-1" aria-describedby="players-found">{title}</h2>
   <p class="player-search__found" id="players-found">{count} <a href="players.html">Show all players</a></p>
@@ -2646,7 +2654,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
         return page(s, filename, html.unescape(title), body, active='players', persona=viewer, page_class='players')
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
-{player_search()}
+{search_fold("Search players", player_search(), False)}
 {online_box(viewer, servers=[(h, n, []) for h, n, _ in d.SERVERS_ONLINE], on_site={viewer} if only_you else set()) if earlier else online_box(viewer, servers=servers, on_site=on_site, loading=loading, failed=failed, offline=offline, stale=stale, silent=silent, guests=guests)}
 <section aria-labelledby="all-players">
   <h2 class="section-title" id="all-players">All players</h2>

@@ -141,6 +141,7 @@ for (const theme of themes) {
 
             expect(contrast(await colour('.page-kicker'), background), 'the word above the title').toBeGreaterThanOrEqual(4.5);
             expect(contrast(await colour('.player-search__found a'), background), 'the link').toBeGreaterThanOrEqual(4.5);
+            expect(contrast(await colour('.search-fold__toggle'), background), 'the line that opens the search').toBeGreaterThanOrEqual(4.5);
             await page.locator('.player-search__found a').hover();
             await page.waitForTimeout(400);
             expect(contrast(await colour('.player-search__found a'), background), 'the link under the mouse').toBeGreaterThanOrEqual(4.5);

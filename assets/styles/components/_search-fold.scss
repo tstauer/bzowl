@@ -1,0 +1,41 @@
+// A list's search behind one line (pages/user/_search.html.twig), so the list
+// comes first; open once it was used. The browser's own details: it works
+// without JavaScript, and screen readers hear whether it is open. It stands
+// on the page itself, so the line takes the page's link ink.
+.search-fold {
+    margin-block: var(--space-4) var(--space-6);
+}
+
+.search-fold__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 44px;
+    font-weight: var(--font-bold);
+    color: var(--link-on-background-color, var(--link-color));
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:hover > span {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+.search-fold__chevron {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    transition: rotate var(--transition-fast, 0.15s);
+
+    .search-fold[open] & {
+        rotate: 180deg;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}

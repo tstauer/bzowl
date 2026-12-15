@@ -674,6 +674,17 @@ th[aria-sort] .sort { text-decoration: none; }
 @media (min-width: 48em) { .lineups { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); } }
 .lineups .lineup { margin: 0; }
 
+/* ---- A list's search behind one line (2026-12-15) ------------------------ */
+.search-fold { margin-block: 1rem 1.5rem; }
+.search-fold__toggle { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; list-style: none; cursor: pointer;
+  font-weight: 700; color: var(--c-link); }
+.search-fold__toggle::-webkit-details-marker { display: none; }
+.search-fold__toggle:hover > span { text-decoration: underline; text-underline-offset: 0.2em; }
+.search-fold__chevron { width: 1.25rem; height: 1.25rem; transition: rotate 0.15s; }
+.search-fold[open] .search-fold__chevron { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { .search-fold__chevron { transition: none; } }
+.search-fold .player-search { margin-block: 0.25rem 0; }
+
 /* ---- Player list: the search (2026-12-14) -------------------------------- */
 /* Phones: the field, then the choice and the button on one line, at 320 px too. */
 .player-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 0.5rem; max-width: 44rem; margin-block: 1.25rem 1.75rem; }

@@ -4117,6 +4117,16 @@ class PlayersSearchTest(unittest.TestCase):
     def names(self, name: str) -> list[str]:
         return [a.text() for a in load(name).find_all('a', 'player-cell__name')]
 
+    def test_the_search_is_folded_until_it_is_used(self):
+        # Most come for who is around: the search waits behind one line (the user, 2026-12-15).
+        fold = load('players').find('details', 'search-fold')
+        self.assertNotIn('open', fold.attrs)
+        self.assertEqual(fold.find('summary').text(), 'Search players')
+        self.assertIsNotNone(fold.find('summary').find('svg', 'search-fold__chevron'))
+        self.assertIsNotNone(fold.find('form', 'player-search'))
+        for name in self.FOUND:
+            self.assertIn('open', load(name).find('details', 'search-fold').attrs, name)
+
     def test_the_search_stands_above_online_now(self):
         main = load('players').find('main')
         found = main.find_all()

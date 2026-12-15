@@ -479,6 +479,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - One field, "Callsign, team or BZID", with the choice "Show" (All, On a team, No team) and
   a secondary button "Search", on top of the player list, above "Online now". Both labels are
   visible. On phones the choice and the button share a line, at 320 px too.
+- Folded behind one line, "Search players" with a chevron, in the page's link ink; open on a
+  result page. The browser's own `details`, so it works without JavaScript and screen readers
+  hear whether it is open. Every list's search folds alike (the user, 2026-12-15).
 - It finds a part of the callsign or of the team's name, whatever the case and the accents,
   or a whole BZID; only then the row shows the BZID under the callsign.
 - The result is a page with an address: a heading that says what was asked ("Players without
