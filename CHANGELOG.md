@@ -300,6 +300,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Page links on phones show the first, the current and the last page, so the oldest
+  page is one tap away; Previous and Next are arrows there. The line beside them names
+  the list and says "to" in words, "Matches 201 to 250 of 517": screen readers read
+  "201–250" as one number.
 - Inviting, accepting, declining, or revoking twice (a double click, or a message the
   worker handles again) no longer lands in the failed queue: when the first one already
   went through, the second ends quietly with a log line and tells nobody a second time.

@@ -20,35 +20,38 @@
     {% set pageParam = pageParam ?? 'page' %}
     {% set frameAttr = frame is defined and frame ? ' data-turbo-frame="' ~ frame|e('html_attr') ~ '"' : '' %}
     <nav class="pagination" aria-label="{{ label }}">
-        <p class="pagination__status">
-            {{ 'common.pagination.status'|trans({items: items, from: pagination.from, to: pagination.to, total: pagination.total}) }}
-        </p>
+        <p class="pagination__status">{{ 'common.pagination.status'|trans({items: items, from: pagination.from, to: pagination.to, total: pagination.total}) }}</p>
+        {#- Two rows of numbers, one shown at a time (components/_pagination.scss):
+            phones the first, the current and the last page, wider screens also
+            the page on each side of the current one (design/daylight README
+            "Page links"). The hidden row is gone for screen readers too. -#}
         <ul class="pagination__list">
-            <li>
-                {% if pagination.hasPrevious %}
-                    <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({(pageParam): pagination.page - 1})) }}" rel="prev">{{ 'common.pagination.previous'|trans }}</a>
-                {% else %}
-                    <span class="pagination__link is-disabled" aria-disabled="true">{{ 'common.pagination.previous'|trans }}</span>
-                {% endif %}
-            </li>
-            {% for number in pagination.pages %}
-                <li>
-                    {% if number is null %}
-                        <span class="pagination__gap" aria-hidden="true">…</span>
-                    {% elseif number == pagination.page %}
-                        <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({(pageParam): number})) }}" aria-current="page">{{ number }}</a>
-                    {% else %}
-                        <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({(pageParam): number})) }}">{{ number }}</a>
-                    {% endif %}
-                </li>
+            {{ _self.step(pagination.hasPrevious, 'prev', pagination.page - 1, 'common.pagination.previous'|trans, route, query, pageParam, frameAttr) }}
+            {% for row, around in {narrow: 0, wide: 1} %}
+                {% for number in pagination.pages(around) %}
+                    <li class="pagination__item pagination__item--{{ row }}">
+                        {% if number is null %}
+                            <span class="pagination__gap" aria-hidden="true">…</span>
+                        {% else %}
+                            <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({(pageParam): number})) }}" aria-label="{{ 'common.pagination.page'|trans({number: number ~ ''}) }}"{% if number == pagination.page %} aria-current="page"{% endif %}>{{ number }}</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
             {% endfor %}
-            <li>
-                {% if pagination.hasNext %}
-                    <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({(pageParam): pagination.page + 1})) }}" rel="next">{{ 'common.pagination.next'|trans }}</a>
-                {% else %}
-                    <span class="pagination__link is-disabled" aria-disabled="true">{{ 'common.pagination.next'|trans }}</span>
-                {% endif %}
-            </li>
+            {{ _self.step(pagination.hasNext, 'next', pagination.page + 1, 'common.pagination.next'|trans, route, query, pageParam, frameAttr) }}
         </ul>
     </nav>
 {% endif %}
+
+{#- Previous or Next: an arrow and the word, which phones keep for screen readers only; plain text where it leads nowhere. -#}
+{% macro step(enabled, rel, number, word, route, query, pageParam, frameAttr) %}
+    {%- set arrow = ux_icon(rel == 'prev' ? 'lucide:chevron-left' : 'lucide:chevron-right', {class: 'pagination__arrow', 'aria-hidden': 'true'}) -%}
+    {%- set inner = rel == 'prev' ? arrow ~ '<span class="pagination__word">' ~ word|e ~ '</span>' : '<span class="pagination__word">' ~ word|e ~ '</span>' ~ arrow -%}
+    <li class="pagination__step{{ enabled ? '' : ' pagination__step--off' }}">
+        {%- if enabled -%}
+            <a class="pagination__link"{{ frameAttr|raw }} href="{{ path(route, query|merge({(pageParam): number})) }}" rel="{{ rel }}">{{ inner|raw }}</a>
+        {%- else -%}
+            <span class="pagination__link is-disabled" aria-disabled="true">{{ inner|raw }}</span>
+        {%- endif -%}
+    </li>
+{% endmacro %}

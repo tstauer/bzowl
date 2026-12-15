@@ -20,7 +20,7 @@ export const pagerOf = (page: Page, list: PaginatedList): Locator =>
   page.getByRole('navigation', { name: list.pagerLabel });
 
 export async function expectCurrentPage(pager: Locator, pageNumber: number): Promise<void> {
-  await expect(pager.getByRole('link', { name: String(pageNumber), exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(pager.getByRole('link', { name: `Page ${pageNumber}`, exact: true })).toHaveAttribute('aria-current', 'page');
 }
 
 /**
@@ -40,7 +40,8 @@ export function describePaginatedList(list: PaginatedList): void {
       await expect(pager).toBeVisible();
       await expect(items(page)).toHaveCount(list.perPage);
       await expectCurrentPage(pager, 1);
-      await expect(pager).toContainText(`1–${list.perPage} of`);
+      // In words: a screen reader read "1–20" as one number.
+      await expect(pager).toContainText(`1 to ${list.perPage} of`);
       await expect(pager.getByRole('link', { name: 'Previous' })).toHaveCount(0);
 
       const firstHref = await items(page).first().getAttribute('href');
@@ -48,7 +49,7 @@ export function describePaginatedList(list: PaginatedList): void {
       await pager.getByRole('link', { name: 'Next' }).click();
       await expect(page).toHaveURL(/[?&]page=2\b/);
       await expectCurrentPage(pager, 2);
-      await expect(pager).toContainText(`${list.perPage + 1}–${2 * list.perPage} of`);
+      await expect(pager).toContainText(`${list.perPage + 1} to ${2 * list.perPage} of`);
       await expect(items(page)).toHaveCount(list.perPage);
 
       await pager.getByRole('link', { name: 'Previous' }).click();

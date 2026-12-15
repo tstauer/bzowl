@@ -75,4 +75,25 @@ final class PaginationViewDataTest extends TestCase
 
         self::assertSame($expected, $pagination->pages());
     }
+
+    /** @return iterable<string, array{int, int, list<int|null>}> */
+    public static function providePhoneWindows(): iterable
+    {
+        yield 'middle page' => [5, 11, [1, null, 5, null, 11]];
+        yield 'first page' => [1, 11, [1, null, 11]];
+        yield 'a single missing page is shown, not elided' => [3, 11, [1, 2, 3, null, 11]];
+        yield 'two pages' => [2, 2, [1, 2]];
+    }
+
+    /**
+     * Phones: the first, the current and the last page (GOV.UK's pattern,
+     * design/daylight README "Page links").
+     *
+     * @param list<int|null> $expected
+     */
+    #[DataProvider('providePhoneWindows')]
+    public function testPhonesShowFirstCurrentAndLast(int $page, int $pageCount, array $expected): void
+    {
+        self::assertSame($expected, (new PaginationViewData($page, 10, $pageCount * 10))->pages(0));
+    }
 }

@@ -63,11 +63,44 @@
     }
 }
 
-// Phones: Previous · current page · Next — the status line above names the
-// range, the page numbers would wrap onto a second line.
+// An arrow beside Previous and Next.
+.pagination__step .pagination__link {
+    grid-auto-flow: column;
+    gap: var(--space-1);
+}
+
+.pagination__arrow {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+}
+
+// Phones: the first, the current and the last page, with arrows for
+// Previous and Next, on one line at 320 px; wider screens the neighbours
+// and the words too (design/daylight README "Page links").
 @include bp.below-md {
-    .pagination__list li:has(> .pagination__gap),
-    .pagination__list li:has(> a.pagination__link:not([aria-current]):not([rel])) {
+    .pagination__list {
+        flex-wrap: nowrap;
+        gap: 2px;
+    }
+
+    .pagination__item--wide,
+    .pagination__step--off {
+        display: none;
+    }
+
+    // Only for screen readers: the arrow says it to the eye.
+    .pagination__word {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@include bp.md {
+    .pagination__item--narrow {
         display: none;
     }
 }

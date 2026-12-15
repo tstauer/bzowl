@@ -73,7 +73,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await expect(status.locator('.alert__title')).toHaveText(`Match #${matchId} was deleted`);
   await expect(status.locator('.alert__body p').nth(1)).toHaveText(/^It was played on .+\. The ratings of all later matches were recalculated\.$/);
   // The page links leave the hint behind: page 2 says nothing.
-  await page.getByRole('navigation', { name: 'Match pages' }).getByRole('link', { name: '2', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Match pages' }).getByRole('link', { name: 'Page 2', exact: true }).click();
   await expect(page).toHaveURL(/\/matches\?page=2$/);
   await expect(page.locator('turbo-frame#match-deleted')).toHaveCount(0);
   // Turbo's snapshot of the list leaves it out: Back does not tell it again.

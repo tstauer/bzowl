@@ -81,16 +81,20 @@ A non-numeric `?page=abc` already answers 404 through `MapQueryParameter`.
 ### 4. Template: include the page navigation below the list
 
 ```twig
-{{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_xxx_list', label: 'xxx.label.pages'|trans}) }}
+{{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_xxx_list', label: 'xxx.label.pages'|trans, items: 'xxx.title.list'|trans}) }}
 ```
 
 Add the `xxx.label.pages` translation (the navigation's accessible name, e.g.
-"Match pages").
+"Match pages"). `items` names what the list counts for the line beside the links,
+"Matches 201 to 250 of 517" (in words: a screen reader reads "1–20" as one number).
+Phones see the first, the current and the last page with arrows; wider screens the
+neighbours too (`PaginationViewData::pages()` with 0 and 1 around the current page,
+design/daylight README "Page links").
 
 ### 5. Tests
 
 - PHPUnit: a `WebTestCase` that `use`s `PaginatedListPageTestTrait` and
-  implements its five hooks (`listPath`, `pagerLabel`, `perPage`,
+  implements its six hooks (`listPath`, `pagerLabel`, `itemsName`, `perPage`,
   `itemSelector`, `expectedTotal`). Add list-specific checks (order, extra
   blocks) next to it — see `tests/Application/MatchListPageTest.php`.
 - E2E: call `describePaginatedList({...})` from `tests/e2e/helpers/pagination.ts`

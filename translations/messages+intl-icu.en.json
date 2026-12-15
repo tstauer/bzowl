@@ -837,5 +837,6 @@
     "ban.label.pages": "Pages of bans",
     "match.action.add_team": "Add a team",
     "match.action.remove_team": "Remove team",
-    "match.help.max_teams": "A match can have at most {count} teams."
+    "match.help.max_teams": "A match can have at most {count} teams.",
+    "common.pagination.page": "Page {number}"
 }
