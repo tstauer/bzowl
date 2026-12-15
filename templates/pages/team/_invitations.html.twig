@@ -36,8 +36,8 @@
                             {# |raw for the <time> tags; the name is escaped first. #}
                             {{ 'team.label.invitation_meta'|trans({
                                 inviter: invitation.inviter.username|e,
-                                sent: time_tag(invitation.createdAt, 'datetime'),
-                                expires: time_tag(invitation.expiresAt, 'datetime'),
+                                sent: time_tag(invitation.createdAt, 'age'),
+                                expires: time_tag(invitation.expiresAt, 'age'),
                             })|raw }}
                         </span>
                     </span>

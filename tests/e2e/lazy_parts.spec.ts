@@ -193,6 +193,19 @@ test.describe('The pending invitations', () => {
     await expect(section).not.toContainText(/still works|connection/i);
   });
 
+  test('say how long ago and how long still, and a time never wraps', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await loginAs(page, 'captain1');
+    await openCaptainTeam(page);
+
+    const meta = page.locator('#team-invitations-section .team-invitations__meta').first();
+    await expect(meta).toHaveText(/^\s*invited by \S+ (\d+ (min|h|days) ago|yesterday|just now); expires (in \d+ (min|h|days)|tomorrow)\s*$/);
+    for (const time of await meta.locator('time').all()) {
+      const lines = await time.evaluate((element) => element.getClientRects().length);
+      expect(lines, await time.innerText()).toBe(1);
+    }
+  });
+
   test('a viewer who may not see them gets no line', async ({ page }) => {
     await answer(page, '**/teams/*/invitations', ['server']);
     await loginAs(page, 'referee1');

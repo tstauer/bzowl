@@ -188,6 +188,11 @@
     color: var(--color-on-surface-variant);
 }
 
+// "in 2 days" on one line: times never wrap, names may.
+.team-invitations__meta time {
+    white-space: nowrap;
+}
+
 // ---- Roster ----------------------------------------------------------------
 
 .roster {

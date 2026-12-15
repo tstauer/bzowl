@@ -191,6 +191,12 @@ final class DateTimeFormatterTest extends TestCase
         yield 'just under a year' => ['2025-09-30T10:00:00Z', '12 months ago'];
         yield 'a year' => ['2025-09-29T10:00:00Z', '1 year ago'];
         yield 'years' => ['2022-08-01T10:00:00Z', '4 years ago'];
+        // Ahead, as when an invitation expires: the same steps with "in".
+        yield 'minutes ahead' => ['2026-09-29T12:12:00Z', 'in 12 min'];
+        yield 'hours ahead the same day' => ['2026-09-29T15:00:00Z', 'in 3 h'];
+        yield 'the day after' => ['2026-09-30T08:00:00Z', 'tomorrow'];
+        yield 'days ahead' => ['2026-10-04T10:00:00Z', 'in 5 days'];
+        yield 'months ahead' => ['2026-12-01T10:00:00Z', 'in 2 months'];
     }
 
     #[DataProvider('ageCases')]

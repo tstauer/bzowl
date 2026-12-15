@@ -51,6 +51,21 @@ final class TeamInvitationsFragmentTest extends WebTestCase
         self::assertSame($otherTeam->name, $item->filter('.team-invitations__team .nobr')->text());
     }
 
+    /**
+     * "invited by candido.herzog 2 days ago; expires in 5 days": both times
+     * relative (design/daylight README "Team page: Pending invitations"), so
+     * the browser writes them from now on every view.
+     */
+    public function testTheTimesAreRelative(): void
+    {
+        $invitation = $this->persistInvitation();
+
+        $meta = $this->itemFor($invitation)->filter('.team-invitations__meta');
+
+        self::assertMatchesRegularExpression('/^invited by \S+ \S.*; expires \S/', $meta->text());
+        self::assertSame(['age', 'age'], $meta->filter('time')->each(static fn(Crawler $time): string => (string) $time->attr('data-when-style-value')));
+    }
+
     public function testAPlayerOnNoTeamHasNoTeamLine(): void
     {
         $invitation = $this->persistInvitation();

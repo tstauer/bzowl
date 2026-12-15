@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A team's pending invitations say when they were sent and when they expire as "5 days
+  ago" and "in 2 days", in place of two dates with clock times.
 - Page links on phones show the first, the current and the last page, so the oldest
   page is one tap away; Previous and Next are arrows there. The line beside them names
   the list and says "to" in words, "Matches 201 to 250 of 517": screen readers read

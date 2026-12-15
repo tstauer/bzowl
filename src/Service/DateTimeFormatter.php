@@ -63,24 +63,27 @@ final readonly class DateTimeFormatter
      */
     public function age(DateTimeInterface $value, DateTimeImmutable $now): string
     {
-        $minutes = intdiv($now->getTimestamp() - $value->getTimestamp(), 60);
+        // A time ahead, as when an invitation expires, takes the same steps: "in 5 days".
+        $ahead = $value->getTimestamp() > $now->getTimestamp();
+        $minutes = intdiv(abs($now->getTimestamp() - $value->getTimestamp()), 60);
         if ($minutes < 1) {
             return 'just now';
         }
-        if ($minutes < 60) {
-            return sprintf('%d min ago', $minutes);
-        }
 
         $days = $this->daysSince($value, $now);
+        if ($minutes >= 60 && $days === 1) {
+            return $ahead ? 'tomorrow' : 'yesterday';
+        }
         $years = (int) round($days / 365);
-
-        return match (true) {
-            $days === 0 => sprintf('%d h ago', intdiv($minutes, 60)),
-            $days === 1 => 'yesterday',
-            $days < 60 => sprintf('%d days ago', $days),
-            $days < 365 => sprintf('%d months ago', (int) round($days / 30.4)),
-            default => sprintf($years === 1 ? '%d year ago' : '%d years ago', $years),
+        $span = match (true) {
+            $minutes < 60 => sprintf('%d min', $minutes),
+            $days === 0 => sprintf('%d h', intdiv($minutes, 60)),
+            $days < 60 => sprintf('%d days', $days),
+            $days < 365 => sprintf('%d months', (int) round($days / 30.4)),
+            default => sprintf($years === 1 ? '%d year' : '%d years', $years),
         };
+
+        return $ahead ? 'in ' . $span : $span . ' ago';
     }
 
     private function daysSince(DateTimeInterface $value, DateTimeImmutable $now): int

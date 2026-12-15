@@ -293,7 +293,8 @@ agreed with the user on its own.
 | Times | Relative times follow the proposal's rule: rounded to the nearest minute, hour, or day; one day is "yesterday"; a time ahead says "in …". The roster's last logins use the same rule. |
 | Heading | Above the box, like the other sections on this page. |
 | Agreed | By the user on 2026-10-25. |
-| Checks | `design/_tools/test_pages.py` |
+| For the app | Relative times in the app since 2026-12-15: both are the `age` style, which writes a time ahead as "in 3 h", "tomorrow", "in 5 days" (`DateTimeFormatter::age()` and `assets/lib/local_time.js`, which count days as before). A time keeps to one line. |
+| Checks | `design/_tools/test_pages.py`; in the app `TeamInvitationsFragmentTest`, `DateTimeFormatterTest`, `local_time.spec.ts`, `lazy_parts.spec.ts` |
 
 ## Team page: About the team (2026-10-25)
 

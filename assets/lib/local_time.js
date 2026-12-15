@@ -11,7 +11,8 @@
  *   month     "Sep 2026"
  *   ago       "just now", "12 min ago", "3 h ago" (same day), "yesterday",
  *             "3 days ago" up to a week, then as short; days by the viewer's calendar
- *   age       as ago, but after a week "8 days ago", "2 months ago", "1 year ago"
+ *   age       as ago, but after a week "8 days ago", "2 months ago", "1 year ago";
+ *             ahead the same steps with "in": "in 3 h", "tomorrow", "in 5 days"
  *
  * Every clock time carries its zone as UTC±n ("UTC", "UTC+2", "UTC−4", "UTC+5:30"),
  * never an abbreviation: "CST" can mean China, Cuba, or Central Standard Time. The
@@ -153,33 +154,33 @@ function calendarDays(from, to, zone) {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// How long ago, as DateTimeFormatter::age().
+// How long ago, or how long ahead ("in 5 days"), as DateTimeFormatter::age().
 function age(date, zone, now) {
-    const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+    const ahead = date.getTime() > now.getTime();
+    const minutes = Math.floor(Math.abs(now.getTime() - date.getTime()) / 60_000);
     if (minutes < 1) {
         return 'just now';
     }
-    if (minutes < 60) {
-        return `${minutes} min ago`;
-    }
 
-    const days = calendarDays(date, now, zone);
-    if (days <= 0) {
-        return `${Math.floor(minutes / 60)} h ago`;
-    }
-    if (days === 1) {
-        return 'yesterday';
-    }
-
-    if (days < 60) {
-        return `${days} days ago`;
-    }
-    if (days < 365) {
-        return `${Math.round(days / 30.4)} months ago`;
+    const days = Math.abs(calendarDays(date, now, zone));
+    if (minutes >= 60 && days === 1) {
+        return ahead ? 'tomorrow' : 'yesterday';
     }
     const years = Math.round(days / 365);
+    let span;
+    if (minutes < 60) {
+        span = `${minutes} min`;
+    } else if (days === 0) {
+        span = `${Math.floor(minutes / 60)} h`;
+    } else if (days < 60) {
+        span = `${days} days`;
+    } else if (days < 365) {
+        span = `${Math.round(days / 30.4)} months`;
+    } else {
+        span = years === 1 ? '1 year' : `${years} years`;
+    }
 
-    return years === 1 ? '1 year ago' : `${years} years ago`;
+    return ahead ? `in ${span}` : `${span} ago`;
 }
 
 /**

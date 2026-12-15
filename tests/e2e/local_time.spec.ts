@@ -100,6 +100,13 @@ const CASES: Record<string, Case[]> = {
     { iso: '2025-09-30T10:00:00+00:00', style: 'age', shown: '12 months ago' },
     { iso: '2025-09-29T10:00:00+00:00', style: 'age', shown: '1 year ago' },
     { iso: '2022-08-01T10:00:00+00:00', style: 'age', shown: '4 years ago' },
+    // Ahead, as when an invitation expires: the same steps with "in".
+    { iso: '2026-09-29T12:12:00+00:00', style: 'age', shown: 'in 12 min' },
+    { iso: '2026-09-29T15:00:00+00:00', style: 'age', shown: 'in 3 h' },
+    // Tuesday 23:30 in UTC is already Wednesday 01:30 here: not today.
+    { iso: '2026-09-29T23:30:00+00:00', style: 'age', shown: 'tomorrow' },
+    { iso: '2026-10-04T10:00:00+00:00', style: 'age', shown: 'in 5 days' },
+    { iso: '2026-12-01T10:00:00+00:00', style: 'age', shown: 'in 2 months' },
   ],
   'America/New_York': [
     { iso: LATE_SATURDAY, style: 'full', shown: `Sat, 26 Sep 2026, 19:30 UTC${MINUS}4` },

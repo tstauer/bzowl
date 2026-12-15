@@ -24,7 +24,8 @@ enum DateStyleEnum: string
     // Counted from now, so the browser writes it again on every page view.
     case AGO = 'ago';
     // "12 min ago", "yesterday", after a week "8 days ago", "2 months ago" – beside
-    // the date itself, which it would otherwise repeat.
+    // the date itself, which it would otherwise repeat. Ahead "in 3 h", "tomorrow",
+    // "in 5 days" – when a pending invitation expires.
     case AGE = 'age';
 
     /** PHP date() pattern, without the time zone label. */
