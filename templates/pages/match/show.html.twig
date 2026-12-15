@@ -27,7 +27,7 @@
                     {%- if match.duration.h > 0 -%}
                         {{ 'match.label.duration_hours_minutes'|trans({hours: match.duration.h, minutes: match.duration.i}) }}
                     {%- else -%}
-                        {{ 'match.label.duration_minutes'|trans({count: match.duration.i}) }}
+                        {{ 'match.label.duration_short'|trans({count: match.duration.i}) }}
                     {%- endif -%}
                 </span>
             </p>

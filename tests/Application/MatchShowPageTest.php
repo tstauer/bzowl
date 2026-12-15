@@ -82,7 +82,7 @@ class MatchShowPageTest extends WebTestCase
         $this->assertSame('Fay PLC beat Howe-Ernser 1–−6', $this->squish($crawler->filter('h1')->text()));
         $this->assertSame('1–−6', $crawler->filter('h1 .nobr')->last()->text());
         // Type · date and time (UTC) · duration; the number lives in the breadcrumb.
-        $this->assertSame('Official Wed, 15 Jul 2026, 15:01 UTC 21 minutes', trim($crawler->filter('.match-head__meta')->text()));
+        $this->assertSame('Official Wed, 15 Jul 2026, 15:01 UTC 21 min', trim($crawler->filter('.match-head__meta')->text()));
 
         $this->assertSame('Result', trim($crawler->filter('#result-title')->text()));
         $this->assertSame(['Place', 'Team', 'Score'], $crawler->filter('.standing__header span')->each(static fn (Crawler $c): string => $c->text()));

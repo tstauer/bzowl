@@ -82,7 +82,7 @@ const squish = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const expectResult = async (page: Page, fixture: Fixture) => {
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('.breadcrumb [aria-current="page"]')).toHaveText(/Match #\d+/);
-  await expect(page.locator('.match-head__meta')).toHaveText(/^\s*Official\s+.+ UTC.*\s+30 minutes\s*$/);
+  await expect(page.locator('.match-head__meta')).toHaveText(/^\s*Official\s+.+ UTC.*\s+30 min\s*$/);
   // Converted to the viewer's zone, which every clock time names (tests/e2e/local_time.spec.ts).
   await expect(page.locator('.match-head__meta time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/);
 
