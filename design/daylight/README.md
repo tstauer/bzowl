@@ -2359,7 +2359,7 @@ The page `match-create` is the model; the website still had one card with a list
 | Players | The player search instead of a list of the whole league (`PlayerAutocompleteType`, `PlayerAutocompleter`): the members of the side's team first, then "Other players"; an empty field shows the members alone, and another team brings its own. A player who left since stays on the matches they played, but cannot be added. |
 | Colours | Five choices with their dots (`TeamColorType`). A match saved earlier with another word keeps it as a sixth. Once one is chosen, only another one can be chosen, as on the reference: "not recorded" is not offered. |
 | Duration | 15, 20, 30, and 45 minutes as on the reference, and the match's own length. Before, editing a match of 48 minutes saved 15, and the ratings with it. |
-| More teams | "Add" and "Remove" show only once the league allows more than two teams (`MatchEditType::MAX_TEAMS`). |
+| More teams | "Add" and "Remove" show only once the league allows more than two teams (`MatchEditType::MAX_TEAMS`). Replaced on 2026-12-15 by "Matches: more than two teams in the form". |
 | Checks | `MatchFormSectionsTest`, `PickerAutocompleteTest`, `match_create.spec.ts`, `match_players.spec.ts`, `form_errors.spec.ts`. |
 
 ## Messages in the app (2026-12-12)
@@ -2580,7 +2580,7 @@ not rated) and `match-delete-no-results` (an old match without results). The rul
 | Order | The match first, then "What happens" with the button, as on `team-deactivate` (the user). Below the box, as since 2026-12-12, a phone showed the button of a six-team match before any team name. The match is one row group of the match list, so it is no longer long. |
 | Who entered it | The match page's line "Entered … by … · last edited … by …" under the table (the user). Two entries of the same match have the same teams, score and date; only this line tells them apart. |
 | What happens | Only what deleting this match does (the user). "The match disappears from the match list and from the pages of its teams and players." "The ratings of its teams and players, and of all later matches, are recalculated as if it had never been played.": only for a rated match (official, exactly two teams), and true for the newest one too. "The standings of its season are counted again without it.": for every official match of two or more teams, rated or not. "The match cannot be restored.": always, last and bold. |
-| Edit instead | "Only a detail wrong? Edit the match instead." above the button (the user), only for those who may edit. It stands at every match, also of three teams or more, whose edit form cannot be saved yet: it takes exactly two (the user, 2026-12-14). |
+| Edit instead | "Only a detail wrong? Edit the match instead." above the button (the user), only for those who may edit. It stands at every match, also of three teams or more, whose edit form could not be saved then: it took exactly two (the user, 2026-12-14; see "Matches: more than two teams in the form"). |
 | Buttons | "Delete match #20", red, names the match; Cancel leads back to it. |
 | Without results | "Played on Sun 26 Apr, 19:00 UTC. No results recorded for this match." in place of the table. Such a match is on no list and changes no rating or standings (only the season's number of matches includes it), so only the last line is left. |
 | As on the list | The links, and the empty rating columns of a match that is not rated: the same table, nothing of its own to keep in step. |
@@ -2590,3 +2590,26 @@ not rated) and `match-delete-no-results` (an old match without results). The rul
 | Checks | `design/_tools/test_pages.py` `MatchDeleteTest`. Red first. |
 | For the app | Done on 2026-12-14: `templates/pages/match/delete.html.twig` with the list's own table (`_table.html.twig`). The ratings line follows `MatchRatingService::rates()`, not the match's type; the line about who entered it is shared with the match page (`_entered.html.twig`). Checked by `tests/Application/MatchDeletePageTest.php`. |
 | Agreed | By the user on 2026-12-14. |
+
+## Matches: more than two teams in the form (2026-12-15)
+
+Game servers report matches of two to four teams, but the form took exactly two, so such a
+match could not even be corrected. Agreed with the user point by point. The demo pages are
+`match-create` (two teams), `match-edit-3` (match #21, three teams) and `match-edit-limit`
+(the six-team match #8 in a league that allows six). The rule is in
+`docs/design/daylight.md`, "Match form".
+
+| Point | Decision |
+|---|---|
+| Adding | Teams are added and removed by hand, on new and on edited matches (the user). A new match starts with two. |
+| Limit | None (the user). A league may set one, `match.max_teams` in `config/services.yaml`; it never refuses a match's stored number of teams. At the limit "Add a team" is gone and only "A match can have at most N teams." is left (the user): no button, not even a disabled one, as on the invitation pages. |
+| Add a team | Below the teams, a secondary button, with no hint beside it (the user: the card says enough). Before, the reference had "Matches with more than two teams are not rated yet." there, behind a switch that was off. |
+| Remove | "Remove team N" at the end of each team, from three teams on (the user). With two there is nothing to remove; another opponent is chosen in the Team field. Small (`btn--small`, 44 px), so it weighs less than "Add a team". Without the team's name: the button stands in that team's section (the user). |
+| Official card | Two teams: "Counts toward the team and player ratings." More: "Counts toward the season standings. Matches with more than two teams are not rated." (the user). It follows the number of teams on the page; the Fun card stays. |
+| Focus | After "Add a team" on the new team's Team field; after a removal on "Add a team". |
+| Spacing | The actions stand a little apart from "Add a team", which belongs to the teams. |
+| Colour vision | Simulated (Machado 2009, 0.6): red and green turn brown and olive, blue and purple come close; the colour words beside the dots keep them apart. |
+| Reviews | A designer, a Symfony and a frontend reviewer each approved with changes; six player roles played by AI rated it 3 to 4 of 5. Taken: a smaller Remove, more room before the actions, no disabled button at the limit. Not taken (the user): a hint beside "Add a team", a shorter card text, the team's name in Remove. |
+| Checks | `design/_tools/test_pages.py` `MatchFormTeamsTest`. Red first. |
+| For the app | Done on 2026-12-15: `MatchEditType` (`match.max_teams`, never below a match's own teams; the card text by the teams on the page), `templates/pages/match/_form.html.twig` and `_side.html.twig` (buttons hidden until the script runs), `assets/controllers/collection_controller.js` (keys after the largest one on the page, numbers per team, the card's text), `.btn--small` and `.add-team` in the app's styles. `MatchRatingService` clears the ratings of a match that is no longer rated. Checked by `tests/Application/MatchEditMoreTeamsTest.php`, `MatchFormSectionsTest`, `tests/Form/Type/MatchEditTypeTest.php`, `tests/Service/MatchRatingServiceTest.php` and `tests/e2e/match_teams.spec.ts`. |
+| Agreed | By the user on 2026-12-15. |

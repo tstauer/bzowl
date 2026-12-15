@@ -806,3 +806,9 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .section-lede { color: var(--c-muted); }
 .rating-after { color: var(--c-muted); }
 .rline-tip { background: var(--c-ink); color: var(--c-surface); box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }
+
+/* Teams added and removed in the match form (2026-12-15): Remove keeps its
+   own width at the end of its team; the actions stand apart from "Add a team",
+   which belongs to the teams. */
+.side-form > .btn--small { justify-self: start; }
+.add-team + .form-actions { margin-block-start: 1rem; }

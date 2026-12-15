@@ -5785,7 +5785,7 @@ BUSY_WORDS = {
     'Search': 'Searching…', 'Send confirmation link': 'Sending…', 'Send the link again': 'Sending…', 'Remove address': 'Removing…',
     'Turn off e-mails': 'Saving…', 'Turn on e-mails': 'Saving…',
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
-    'Save result': 'Saving…', 'Reactivate': 'Reactivating…', 'Send invitation': 'Inviting…',
+    'Save result': 'Saving…', 'Save changes': 'Saving…', 'Reactivate': 'Reactivating…', 'Send invitation': 'Inviting…',
     'Revoke': 'Revoking…', 'Accept invitation': 'Accepting…', 'Decline invitation': 'Declining…',
     'Delete match #20': 'Deleting…', 'Delete match #8': 'Deleting…', 'Delete match #390': 'Deleting…',
 }
@@ -5935,6 +5935,89 @@ class BusyStatesTest(unittest.TestCase):
             svg = self.line(name, 'alert').find('svg')
             self.assertIn('send-line__icon', svg.classes, name)
             self.assertEqual(svg.attrs.get('aria-hidden'), 'true', name)
+
+
+class MatchFormTeamsTest(unittest.TestCase):
+    """Teams added and removed in the match form (the user, 2026-12-15): "Add a
+    team" below the teams, with no limit unless the league sets one; "Remove
+    team N" at the end of each team from three teams on; the official card
+    says what a match of this many teams counts toward."""
+    TWO = 'Counts toward the team and player ratings.'
+    MORE = 'Counts toward the season standings. Matches with more than two teams are not rated.'
+    FUN = 'Just for fun — ratings stay untouched.'
+
+    @staticmethod
+    def sides(name: str) -> list[Node]:
+        return load(name).find('div', 'sides-form').find_all('fieldset', 'side-form')
+
+    @staticmethod
+    def cards(name: str) -> list[str]:
+        return [c.find('span', 'choice-card__text').text() for c in load(name).find_all('label', 'choice-card')]
+
+    @staticmethod
+    def removes(side: Node) -> list[Node]:
+        return [b for b in side.find_all('button') if b.text().startswith('Remove')]
+
+    def test_add_a_team_follows_the_teams(self):
+        for name in ('match-create', 'match-edit-3'):
+            with self.subTest(name=name):
+                form = load(name).find('form')
+                blocks = [c for c in form.children if isinstance(c, Node)]
+                order = [next((k for k in ('sides-form', 'add-team', 'form-actions') if k in b.classes), None) for b in blocks]
+                order = [k for k in order if k]
+                self.assertEqual(order, ['sides-form', 'add-team', 'form-actions'])
+                add = form.find('div', 'add-team')
+                self.assertEqual([(b.text(), b.attrs.get('type')) for b in add.find_all('button')], [('Add a team', 'button')])
+                self.assertIn('btn--secondary', add.find('button').classes)
+                # The official card says what the teams count toward; no second hint here.
+                self.assertIsNone(add.find('p'))
+
+    def test_two_teams_have_nothing_to_remove(self):
+        sides = self.sides('match-create')
+        self.assertEqual(len(sides), 2)
+        self.assertEqual([self.removes(s) for s in sides], [[], []])
+
+    def test_from_three_teams_each_ends_with_its_own_remove(self):
+        for name, count in (('match-edit-3', 3), ('match-edit-limit', 6)):
+            sides = self.sides(name)
+            self.assertEqual(len(sides), count, name)
+            for number, side in enumerate(sides, start=1):
+                with self.subTest(name=name, team=number):
+                    self.assertEqual(side.find('legend', 'side-form__legend').text(), f'Team {number}')
+                    last = [c for c in side.children if isinstance(c, Node)][-1]
+                    self.assertEqual((last.tag, last.text(), last.attrs.get('type')), ('button', f'Remove team {number}', 'button'))
+                    self.assertEqual(last.classes, ['btn', 'btn--secondary', 'btn--small'])
+
+    def test_the_official_card_says_what_this_many_teams_count_toward(self):
+        self.assertEqual(self.cards('match-create'), [self.TWO, self.FUN])
+        self.assertEqual(self.cards('match-edit-3'), [self.MORE, self.FUN])
+        self.assertEqual(self.cards('match-edit-limit'), [self.MORE, self.FUN])
+
+    def test_at_the_limit_only_the_line_is_left(self):
+        add = load('match-edit-limit').find('div', 'add-team')
+        self.assertEqual(add.find_all('button'), [])
+        self.assertEqual([p.text() for p in add.find_all('p')], ['A match can have at most 6 teams.'])
+        self.assertEqual(add.find('p').classes, ['field__hint'])
+
+    def test_an_edited_match_is_named_and_saved_as_a_change(self):
+        for name, number, back in (('match-edit-3', 21, 'match-3.html'), ('match-edit-limit', 8, 'match-6.html')):
+            with self.subTest(name=name):
+                main = load(name).find('main')
+                self.assertEqual(main.find('h1').text(), f'Edit match #{number}')
+                self.assertEqual(links(main.find('nav', 'breadcrumb')), [('Matches', 'matches.html'), (f'Match #{number}', back)])
+                self.assertEqual(links(main.find('div', 'form-actions')), [('Cancel', back)])
+                self.assertEqual(submit_buttons(load(name))[0].find('span', 'btn__label').text(), 'Save changes')
+
+    def test_the_edited_match_keeps_its_teams_scores_and_colours(self):
+        def chosen(side):
+            team = next(o.text() for o in side.find('select').find_all('option') if 'selected' in o.attrs)
+            score = side.find('input', 'input--num').attrs.get('value')
+            colour = next((i.attrs['value'] for i in side.find_all('input') if i.attrs.get('type') == 'radio' and 'checked' in i.attrs), None)
+            return team, int(score), colour
+        when = next(i for i in load('match-edit-3').find_all('input') if i.attrs.get('id') == 'when')
+        self.assertEqual(when.attrs.get('value'), '2026-09-27T18:00')
+        self.assertEqual([chosen(s) for s in self.sides('match-edit-3')],
+                         [(x['team'], x['score'], x['color']) for x in build.d.MATCH3['sides']])
 
 
 if __name__ == '__main__':

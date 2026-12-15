@@ -240,6 +240,17 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   column of the wide table.
 - Design and options: [design/proposals/match-results-players](../../design/proposals/match-results-players/README.md).
 
+## Match form
+
+- A match has two teams or more. "Add a team" stands below the teams; a league may set the
+  most teams per match, and at that limit only the line "A match can have at most N teams."
+  is left, no button. "Remove team N" ends each team from three teams on; with two there
+  is nothing to remove, and another opponent is chosen in the Team field.
+- The official card says what a match of this many teams counts toward: two teams "Counts
+  toward the team and player ratings.", more "Counts toward the season standings. Matches
+  with more than two teams are not rated." Decisions and pages: `design/daylight/README.md`,
+  "Matches: more than two teams in the form".
+
 ## Home page
 
 - A short welcome (title and one sentence, from `home.intro.*`) and a "Browse teams"
