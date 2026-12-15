@@ -9,6 +9,7 @@
     "php": "^8.4",
     "ext-ctype": "*",
     "ext-iconv": "*",
+    "ext-intl": "*",
     "ext-pdo_mysql": "*",
     "doctrine/dbal": "^4.5",
     "doctrine/doctrine-bundle": "^2.18 || ^3.3.2",

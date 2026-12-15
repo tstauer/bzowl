@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "034029ad6620f5939612a107496b190c",
+    "content-hash": "08b181f00390c27066d1c8bf6713a01a",
     "packages": [
         {
             "name": "composer/ca-bundle",
@@ -12010,6 +12010,7 @@
         "php": "^8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "ext-intl": "*",
         "ext-pdo_mysql": "*"
     },
     "platform-dev": {},
