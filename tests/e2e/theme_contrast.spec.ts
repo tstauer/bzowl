@@ -18,6 +18,8 @@ const surfaces: Array<{ label: string; path: string; persona?: string; follow?: 
     { label: 'users', path: '/users' },
     // The heading, the count and its link on the page band.
     { label: 'users-search', path: '/users?q=e&show=without' },
+    // The search on the page band, open, and a year with its months.
+    { label: 'matches-search', path: '/matches?team=e&when=2026' },
     // Folder tabs with neutral counts.
     { label: 'teams', path: '/teams' },
     { label: 'team-create', path: '/teams/create', persona: 'player1' },

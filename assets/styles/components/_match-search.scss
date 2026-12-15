@@ -1,0 +1,107 @@
+// The search of the match list (pages/match/_search.html.twig). It stands on
+// the page itself, so its labels take the page's ink. Phones: the two teams,
+// then When and the button on one line; wide screens: all four on one line.
+.match-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-2);
+    align-items: end;
+    max-width: 60rem;
+    margin-block: var(--space-2) 0;
+
+    .form-label {
+        color: var(--color-on-background, var(--text-color));
+        font-weight: var(--font-bold);
+    }
+
+    // The cards' muted grey is too faint on some themes' page band.
+    .form-label__optional {
+        color: inherit;
+        font-weight: var(--font-normal);
+    }
+
+    // One height for the four, whatever a theme's font needs.
+    .form-input,
+    .form-select,
+    .btn {
+        block-size: 3.25rem;
+        padding-block: 0;
+    }
+
+    .form-select {
+        padding-inline: var(--space-3) 2.25rem;
+        background-position: right var(--space-2) center;
+    }
+
+    .btn {
+        padding-inline: var(--space-4);
+    }
+
+    .send-lines {
+        grid-column: 1 / -1;
+    }
+
+    // The button keeps room for "Searching…": below 24em "September 2026"
+    // and "Last 12 months" would be cut, so When takes a line of its own.
+    @media (max-width: 23.99em) {
+        .btn {
+            justify-self: start;
+        }
+    }
+
+    @media (min-width: 60em) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 12rem auto;
+    }
+}
+
+.match-search__team,
+.match-search__against {
+    grid-column: 1 / -1;
+
+    @media (min-width: 60em) {
+        grid-column: auto;
+    }
+}
+
+.match-search__when {
+    @media (max-width: 23.99em) {
+        grid-column: 1 / -1;
+    }
+}
+
+.match-search__title {
+    margin-block: var(--space-6) var(--space-1);
+    overflow-wrap: anywhere;
+
+    // Focused by the page, not by the reader, and nothing to press.
+    &:focus {
+        outline: none;
+    }
+}
+
+.match-search__found {
+    margin-block: 0 var(--space-3);
+    color: var(--color-on-background, var(--text-color));
+    overflow-wrap: anywhere;
+
+    a {
+        color: var(--link-on-background-color, var(--link-color));
+    }
+}
+
+.match-search__months ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+}
+
+.match-search__months a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: var(--space-2);
+    color: var(--link-on-background-color, var(--link-color));
+}

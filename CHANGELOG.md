@@ -15,6 +15,10 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- The match list can be searched: a part of a team's name, optionally a second team it played
+  against (in a match of any number of teams), and when: the last 12 months, a year with
+  links to its months, or a month as the old website's addresses wrote it (`?when=2013-01`).
+  The search waits behind "Search matches", and the result has an address to share.
 - The player list can be searched again: a part of the callsign or of the team's name, or a
   whole BZID, for all players, those on a team, or those without one. Case and accents do
   not matter ("lokke" finds "Løkke"), and no `*` is needed. Sorting stays within the result,

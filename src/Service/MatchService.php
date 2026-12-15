@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\ListPageViewData;
+use App\Dto\MatchSearch;
 use App\Dto\MatchResultViewData;
 use App\Dto\MatchViewData;
 use App\Dto\ParticipantViewData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Repository\MatchRepository;
+use App\Repository\TeamRepository;
+use DateTimeImmutable;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -28,6 +31,7 @@ final readonly class MatchService
         private ListPaginator $listPaginator,
         private MatchRatingService $matchRatingService,
         private EntityManagerInterface $entityManager,
+        private TeamRepository $teamRepository,
     ) {
     }
 
@@ -137,15 +141,38 @@ final readonly class MatchService
 
     /**
      * One page of the match list, newest first, or null when the page does not
-     * exist (the controller answers 404).
+     * exist (the controller answers 404). A search narrows it: the teams whose
+     * names hold its texts are picked here, where case and accents can be
+     * ignored on every database.
      *
      * @return ListPageViewData<MatchViewData>|null
      */
-    public function getListPage(int $page): ?ListPageViewData
+    public function getListPage(int $page, MatchSearch $search = new MatchSearch(), DateTimeImmutable $now = new DateTimeImmutable()): ?ListPageViewData
     {
+        $query = $this->repository->createListQueryBuilder();
+        if ($search->isActive()) {
+            $names = $this->teamRepository->findNames();
+            $ids = static fn(callable $fits): array => array_keys(array_filter($names, $fits));
+            $query = $this->repository->createSearchQueryBuilder(
+                $search->team === '' ? null : $ids($search->teamMatches(...)),
+                $search->against === '' ? null : $ids($search->againstMatches(...)),
+                ...$search->period($now),
+            );
+        }
+
         return $this->listPaginator
-            ->paginate($this->repository->createListQueryBuilder(), $page, self::LIST_PAGE_SIZE, fetchJoinCollection: true)
+            ->paginate($query, $page, self::LIST_PAGE_SIZE, fetchJoinCollection: true)
             ?->map(fn(MatchEntity $match) => $this->getViewData($match));
+    }
+
+    /**
+     * The years the search offers, newest first.
+     *
+     * @return list<int>
+     */
+    public function getYears(): array
+    {
+        return $this->repository->findYears();
     }
 
     /**

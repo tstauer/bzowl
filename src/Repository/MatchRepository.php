@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -38,6 +39,59 @@ class MatchRepository extends ServiceEntityRepository
             ->leftJoin('m.lastModifiedBy', 'e')
             ->orderBy('m.timestamp', 'DESC')
             ->addOrderBy('m.id', 'DESC');
+    }
+
+    /**
+     * The match list narrowed by a search (App\Dto\MatchSearch), newest first,
+     * with the list's fetch-joins: every result of each match stays. With a
+     * second set of teams, a match counts only when one team of each set took
+     * part, two different teams, so a team that fits both texts does not
+     * meet itself.
+     *
+     * @param list<int>|null $teams   null: any team
+     * @param list<int>|null $against null: no second team asked for
+     */
+    public function createSearchQueryBuilder(?array $teams, ?array $against, ?DateTimeImmutable $from, ?DateTimeImmutable $until): QueryBuilder
+    {
+        $queryBuilder = $this->createListQueryBuilder();
+        if ($teams !== null) {
+            $found = $this->getEntityManager()->createQueryBuilder()
+                ->select('IDENTITY(s1.match)')
+                ->from(MatchResultEntity::class, 's1')
+                ->where('s1.team IN (:teams)');
+            if ($against !== null) {
+                $found->join(MatchResultEntity::class, 's2', 'WITH', 's2.match = s1.match AND s2.team <> s1.team AND s2.team IN (:against)');
+                // No team has the id 0: nothing found stays nothing found.
+                $queryBuilder->setParameter('against', $against ?: [0]);
+            }
+            $queryBuilder->andWhere($queryBuilder->expr()->in('m.id', $found->getDQL()))->setParameter('teams', $teams ?: [0]);
+        }
+        if ($from !== null) {
+            $queryBuilder->andWhere('m.timestamp >= :from')->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE);
+        }
+        if ($until !== null) {
+            $queryBuilder->andWhere('m.timestamp < :until')->setParameter('until', $until, Types::DATETIME_UTC_IMMUTABLE);
+        }
+
+        return $queryBuilder;
+    }
+
+    /**
+     * The years from the newest match to the oldest, for the search's "When".
+     *
+     * @return list<int>
+     */
+    public function findYears(): array
+    {
+        [$oldest, $newest] = array_values($this->createQueryBuilder('m')
+            ->select('MIN(m.timestamp) AS oldest', 'MAX(m.timestamp) AS newest')
+            ->getQuery()
+            ->getSingleResult());
+        if ($oldest === null || $newest === null) {
+            return [];
+        }
+
+        return range((int) substr((string) $newest, 0, 4), (int) substr((string) $oldest, 0, 4));
     }
 
     /**

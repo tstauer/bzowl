@@ -769,5 +769,17 @@
     "player.search.try_fewer": "Try fewer letters.",
     "player.search.show_everyone": "Show all players",
     "player.search.bzid": "BZID {bzid}",
-    "player.search.open": "Search players"
+    "player.search.open": "Search players",
+    "match.search.open": "Search matches",
+    "match.search.team": "Team",
+    "match.search.against": "Against",
+    "match.search.when": "When",
+    "match.search.any_time": "Any time",
+    "match.search.last_12_months": "Last 12 months",
+    "match.search.submit": "Search",
+    "match.search.title": "{found, select, yes {Matches} other {No matches}}{who, select, one { of teams matching “{team}”} two { of “{team}” against “{against}”} other {}}{period, select, last { in the last 12 months} year { in {year}} month { in {month}} other {}}",
+    "match.search.found": "{count, plural, one {# match found.} other {# matches found, newest first.}}",
+    "match.search.try_fewer": "Try fewer letters.",
+    "match.search.show_everyone": "Show all matches",
+    "match.search.months": "Months of {year}"
 }

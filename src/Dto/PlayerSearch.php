@@ -6,8 +6,7 @@ namespace App\Dto;
 
 use App\Entity\UserEntity;
 use App\Enum\PlayerGroupEnum;
-use LogicException;
-use Transliterator;
+use App\Service\NameFolding;
 
 /**
  * What the player list is searched for (design/daylight README "Players: the
@@ -39,10 +38,8 @@ final readonly class PlayerSearch
             return $inGroup;
         }
 
-        $text = self::fold($this->text);
-
-        return str_contains(self::fold((string) $player->username), $text)
-            || str_contains(self::fold((string) $player->team?->name), $text)
+        return NameFolding::contains((string) $player->username, $this->text)
+            || NameFolding::contains((string) $player->team?->name, $this->text)
             || $this->isBzid($player->bzbbId);
     }
 
@@ -59,17 +56,5 @@ final readonly class PlayerSearch
             'q' => $this->text,
             'show' => $this->group === PlayerGroupEnum::ALL ? '' : $this->group->value,
         ], static fn(string $value): bool => $value !== '');
-    }
-
-    /**
-     * Case and accents do not count, so "lokke" finds "Løkke". Taking the marks
-     * off decomposed letters is not enough: ø and ł do not decompose.
-     */
-    private static function fold(string $name): string
-    {
-        static $folding = null;
-        $folding ??= Transliterator::create('Latin-ASCII; Lower') ?? throw new LogicException('ICU lacks Latin-ASCII.');
-
-        return $folding->transliterate($name) ?: $name;
     }
 }

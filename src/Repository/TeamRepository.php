@@ -18,6 +18,21 @@ class TeamRepository extends ServiceEntityRepository
         parent::__construct($registry, TeamEntity::class);
     }
 
+    /**
+     * Every team's name by its id, deactivated teams too: their matches stay
+     * findable.
+     *
+     * @return array<int, string>
+     */
+    public function findNames(): array
+    {
+        return array_column(
+            $this->createQueryBuilder('t')->select('t.id', 't.name')->getQuery()->getArrayResult(),
+            'name',
+            'id',
+        );
+    }
+
     public function findAllNotDeactivated(): array
     {
         // Alphabetical base order; TeamService re-sorts by the derived current

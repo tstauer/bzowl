@@ -1,0 +1,44 @@
+{#
+    The search of the match list (design/daylight README "Matches: the
+    search"): a team, a second team it played against, and when. A plain form
+    that loads the page with the matches found, so it works without
+    JavaScript and the result has an address. Folded behind one line until it
+    is used, as the player list's. Expects search (App\Dto\MatchSearch) and
+    years (the years with matches, newest first) from the page.
+#}
+<details class="search-fold"{% if search.active %} open{% endif %}>
+<summary class="search-fold__toggle">
+    <span>{{ 'match.search.open'|trans }}</span>
+    {{ ux_icon('lucide:chevron-down', {class: 'search-fold__chevron', 'aria-hidden': 'true'}) }}
+</summary>
+<form class="match-search" method="get" action="{{ path('app_match_list') }}" role="search">
+    <div class="match-search__team">
+        <label class="form-label" for="match-team">{{ 'match.search.team'|trans }}</label>
+        <input class="form-input" id="match-team" name="team" type="search" value="{{ search.team }}"
+               autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="match-search__against">
+        <label class="form-label" for="match-against">{{ 'match.search.against'|trans }} <span class="form-label__optional">({{ 'common.label.optional'|trans }})</span></label>
+        <input class="form-input" id="match-against" name="against" type="search" value="{{ search.against }}"
+               autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="match-search__when">
+        <label class="form-label" for="match-when">{{ 'match.search.when'|trans }}</label>
+        <select class="form-select" id="match-when" name="when" autocomplete="off">
+            <option value="">{{ 'match.search.any_time'|trans }}</option>
+            <option value="last-12-months"{% if search.when == 'last-12-months' %} selected{% endif %}>{{ 'match.search.last_12_months'|trans }}</option>
+            {#- A month comes from an address (a year's months, the old website's links). -#}
+            {% if search.month %}<option value="{{ search.when }}" selected>{{ search.monthName }}</option>{% endif %}
+            {% for year in years %}
+                <option value="{{ year }}"{% if year == search.year %} selected{% endif %}>{{ year }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {{ include('components/submit_button.html.twig', {
+        label: 'match.search.submit'|trans,
+        busy: 'common.busy.searching'|trans,
+        variant: 'secondary',
+        fields: true,
+    }, with_context = false) }}
+</form>
+</details>

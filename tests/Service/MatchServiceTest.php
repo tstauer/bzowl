@@ -12,6 +12,7 @@ use App\Enum\MatchTypeEnum;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchRepository;
 use App\Repository\MatchResultRepository;
+use App\Repository\TeamRepository;
 use App\Service\EloCalculator;
 use App\Service\EloParameters;
 use App\Service\ListPaginator;
@@ -338,6 +339,7 @@ class MatchServiceTest extends TestCase
                 $this->createStub(MatchParticipationRepository::class),
             ),
             $entityManager ?? $this->createStub(EntityManagerInterface::class),
+            $this->createStub(TeamRepository::class),
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application;
 
 use App\Dto\MatchResultViewData;
+use App\Dto\MatchSearch;
 use App\Dto\MatchViewData;
 use App\Dto\PaginationViewData;
 use App\Dto\ParticipantViewData;
@@ -327,6 +328,9 @@ final class MatchListPageTest extends WebTestCase
             'canCreateMatch' => false,
             'deletedFrameId' => 'match-deleted',
             'deletedHint' => $deletedHint,
+            'search' => new MatchSearch(),
+            'years' => [],
+            'months' => [],
         ]);
 
         return new Crawler($html);

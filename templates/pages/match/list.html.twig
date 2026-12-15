@@ -1,16 +1,31 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'match.label.matches'|trans }}{% endblock %}
+{#- What the search found, as heading, title of the window and name of the table. -#}
+{% if search.active %}
+    {% set period = search.when == 'last-12-months' ? 'last' : (search.year ? 'year' : (search.month ? 'month' : 'none')) %}
+    {% set list_title = 'match.search.title'|trans({
+        found: pagination.total ? 'yes' : 'no',
+        who: search.team == '' ? 'none' : (search.against == '' ? 'one' : 'two'),
+        team: search.team,
+        against: search.against,
+        period: period,
+        year: search.year ? search.year ~ '' : '',
+        month: search.monthName ?? '',
+    }) %}
+{% endif %}
+
+{% block title %}{{ search.active ? list_title : 'match.label.matches'|trans }}{% endblock %}
 
 {#
     The match list is one table with one row group per match, newest kickoff
     first; the markup lives in pages/match/_table.html.twig (shared with the
-    home page's "Latest results").
+    home page's "Latest results"). A search above it narrows it to a page of
+    its own (pages/match/_search.html.twig).
 #}
 {% block content %}
     <h1>{{ 'match.title.list'|trans }}</h1>
 
-    {% if matches %}
+    {% if matches and not search.active %}
         <p class="match-list-intro">{{ 'match.help.list'|trans }}</p>
     {% endif %}
 
@@ -25,7 +40,31 @@
         </div>
     {% endif %}
 
-    {% if matches %}
+    {{ include('pages/match/_search.html.twig') }}
+
+    {% if search.active %}
+        <section aria-labelledby="matches-found-title">
+            {#- After a search the reader stands at the answer; the count is read with it. -#}
+            <h2 class="section-head__title match-search__title" id="matches-found-title" tabindex="-1" aria-describedby="matches-found"{% if pagination.page == 1 %} autofocus{% endif %}>{{ list_title }}</h2>
+            <p class="match-search__found" id="matches-found">
+                {%- if pagination.total %}{{ 'match.search.found'|trans({count: pagination.total}) }} {% elseif search.team != '' %}{{ 'match.search.try_fewer'|trans }} {% endif -%}
+                <a href="{{ path('app_match_list') }}">{{ 'match.search.show_everyone'|trans }}</a></p>
+            {#- A year with matches leads to its months, up to this one. -#}
+            {% if months and pagination.total %}
+                <nav class="match-search__months" aria-label="{{ 'match.search.months'|trans({year: search.year ~ ''}) }}">
+                    <ul>
+                        {% for month in months %}
+                            <li><a href="{{ path('app_match_list', search.parameters|merge({when: month.when})) }}" aria-label="{{ month.name }}">{{ month.short }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            {% endif %}
+            {% if matches %}
+                {{ include('pages/match/_table.html.twig', {matches: matches, caption: list_title}) }}
+                {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, routeParams: pageParams|default({})}) }}
+            {% endif %}
+        </section>
+    {% elseif matches %}
         {{ include('pages/match/_table.html.twig', {matches: matches, caption: 'match.title.newest_first'|trans}) }}
 
         {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, routeParams: pageParams|default({})}) }}

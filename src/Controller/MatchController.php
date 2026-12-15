@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\MatchSearch;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\UserEntity;
@@ -45,9 +46,16 @@ final class MatchController extends AbstractController
     #[IsGranted(PermissionEnum::MATCH_VIEW->value)]
     public function list(
         Request $request,
+        ClockInterface $clock,
         #[MapQueryParameter] int $page = 1,
+        #[MapQueryParameter] string $team = '',
+        #[MapQueryParameter] string $against = '',
+        // A time it cannot read shows the whole list instead of an error.
+        #[MapQueryParameter] string $when = '',
     ): Response {
-        $list = $this->matchService->getListPage($page);
+        $search = new MatchSearch($team, $against, $when);
+        $now = $clock->now();
+        $list = $this->matchService->getListPage($page, $search, $now);
         if ($list === null) {
             throw $this->createNotFoundException(sprintf('Match list page %d does not exist.', $page));
         }
@@ -58,6 +66,9 @@ final class MatchController extends AbstractController
             'matches' => $list->items,
             'pagination' => $list->pagination,
             'canCreateMatch' => $canCreateMatch,
+            'search' => $search,
+            'years' => $this->matchService->getYears(),
+            'months' => $search->months($now),
             // Back after a deletion: the frame that says so. Passed on as it
             // came; the frame checks the signature, so the page depends on its
             // address only. Page links leave it behind.

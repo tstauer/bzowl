@@ -34,6 +34,7 @@ const PAGES: Entry[] = [
     { path: '/teams/{team}/show' },
     { path: '/users' },
     { path: '/users?q=e&show=without' },
+    { path: '/matches?team=e&against=a&when=2026-09' },
     { path: '/users/{user}/show' },
     { path: '/no-such-page', status: 404 },
 
