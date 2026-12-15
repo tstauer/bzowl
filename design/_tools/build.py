@@ -1174,18 +1174,56 @@ def match_pages(total: int, sort: str) -> str:
     return first_page_links(total, TEAM_MATCHES_PER_PAGE, lambda p: f'?sort={sort}&amp;page={p}', 'Pages of matches')
 
 
+def page_numbers(page: int, last: int, around: int) -> list:
+    """The page numbers to link (None for "…"): the first, the last, and the
+    current page with `around` pages on each side. A gap of one page shows
+    that page, as "…" would take its room (PaginationViewData::pages())."""
+    shown = sorted({1, last, *range(max(1, page - around), min(last, page + around) + 1)})
+    out, before = [], 0
+    for n in shown:
+        if n - before == 2:
+            out.append(n - 1)
+        elif n - before > 2:
+            out.append(None)
+        out.append(n)
+        before = n
+    return out
+
+
+def pager(page: int, last: int, status: str, label: str, href) -> str:
+    """Page links below a list (components/pagination.html.twig): the line in
+    words, then Previous, the numbers and Next. Two rows of numbers, one
+    shown at a time: phones the first, the current and the last page, wider
+    screens also the pages beside the current one (the user, 2026-12-15,
+    draft 1). On phones Previous and Next are arrows; their words stay for
+    screen readers."""
+    def step(word: str, rel: str, target: int, off: bool) -> str:
+        arrow = icon('chevron-left' if rel == 'prev' else 'chevron-right', 'pagination__arrow')
+        inner = f'{arrow}<span class="pagination__word">{word}</span>' if rel == 'prev' else f'<span class="pagination__word">{word}</span>{arrow}'
+        if off:
+            return f'<li class="pagination__step pagination__step--off"><span class="pagination__link is-disabled" aria-disabled="true">{inner}</span></li>'
+        return f'<li class="pagination__step"><a class="pagination__link" href="{href(target)}" rel="{rel}">{inner}</a></li>'
+
+    def row(where: str, around: int) -> str:
+        items = ''
+        for n in page_numbers(page, last, around):
+            if n is None:
+                items += f'<li class="pagination__item pagination__item--{where}"><span class="pagination__gap" aria-hidden="true">…</span></li>'
+            else:
+                current = ' aria-current="page"' if n == page else ''
+                items += f'<li class="pagination__item pagination__item--{where}"><a class="pagination__link" href="{href(n)}" aria-label="Page {n}"{current}>{n}</a></li>'
+        return items
+
+    return (f'<nav class="pagination" aria-label="{label}"><p class="pagination__status">{status}</p>'
+            f'<ul class="pagination__list">{step("Previous", "prev", page - 1, page == 1)}{row("narrow", 0)}{row("wide", 1)}'
+            f'{step("Next", "next", page + 1, page == last)}</ul></nav>')
+
+
 def first_page_links(total: int, per_page: int, href, label: str) -> str:
-    """The page links of a list on its first page (components/pagination.html.twig):
-    href(n) is the address of page n, label names the list's pages. One
-    page needs none."""
+    """The page links of a list of matches on its first page. One page needs none."""
     if total <= per_page:
         return ''
-    last = -(-total // per_page)
-    links = ''.join(f'<li><a class="pagination__link" href="{href(p)}">{p}</a></li>' for p in range(2, last + 1))
-    return (f'<nav class="pagination" aria-label="{label}"><p class="pagination__status">Matches 1 to {per_page} of {total}</p>'
-            f'<ul class="pagination__list"><li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>'
-            f'<li><a class="pagination__link" href="{href(1)}" aria-current="page">1</a></li>{links}'
-            f'<li><a class="pagination__link" href="{href(2)}">Next</a></li></ul></nav>')
+    return pager(1, -(-total // per_page), f'Matches 1 to {per_page} of {total}', label, href)
 
 
 def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
@@ -2660,18 +2698,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
   <h2 class="section-title" id="all-players">All players</h2>
   <p class="section-lede">Most recently seen first; players never seen are at the end.</p>
   {table}
-  <nav class="pagination" aria-label="Player pages">
-    <p class="pagination__status">Players 1 to 16 of 112</p>
-    <ul class="pagination__list">
-      <li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>
-      <li><a class="pagination__link" href="#p1" aria-current="page">1</a></li>
-      <li><a class="pagination__link" href="#p2">2</a></li>
-      <li><a class="pagination__link" href="#p3">3</a></li>
-      <li><span class="pagination__gap" aria-hidden="true">…</span></li>
-      <li><a class="pagination__link" href="#p7">7</a></li>
-      <li><a class="pagination__link" href="#p2">Next</a></li>
-    </ul>
-  </nav>
+  {pager(1, 7, 'Players 1 to 16 of 112', 'Player pages', lambda p: f'#p{p}')}
 </section>'''
     return page(s, filename, 'Players', body, active='players', persona=viewer)
 
@@ -3726,7 +3753,7 @@ def match_months(year: str) -> str:
     return f'<nav class="match-search__months" aria-label="Months of {year}"><ul>{links}</ul></nav>'
 
 
-def page_matches(s, filename='matches.html', deleted=None, search=None):
+def page_matches(s, filename='matches.html', deleted=None, search=None, number=1):
     if search:
         found = matches_found(*search)
         title = match_search_title(*search, len(found))
@@ -3749,20 +3776,18 @@ def page_matches(s, filename='matches.html', deleted=None, search=None):
 {search_fold("Search matches", match_search(), False)}
 <section aria-label="Matches">
 {match_table('Matches, newest first', rows)}
-  <nav class="pagination" aria-label="Match pages">
-    <p class="pagination__status">Matches 1 to 9 of 503</p>
-    <ul class="pagination__list">
-      <li><span class="pagination__link is-disabled" aria-disabled="true">Previous</span></li>
-      <li><a class="pagination__link" href="#p1" aria-current="page">1</a></li>
-      <li><a class="pagination__link" href="#p2">2</a></li>
-      <li><a class="pagination__link" href="#p3">3</a></li>
-      <li><span class="pagination__gap" aria-hidden="true">…</span></li>
-      <li><a class="pagination__link" href="#p56">56</a></li>
-      <li><a class="pagination__link" href="#p2">Next</a></li>
-    </ul>
-  </nav>
+  {pager(number, 56, f'Matches {(number - 1) * 9 + 1} to {number * 9} of 503', 'Match pages', lambda p: f'#p{p}')}
 </section>'''
     return page(s, filename, 'Matches', body, active='matches', persona='admin' if deleted else None)
+
+
+def page_matches_page_4(s):
+    """Page 4: one page between the first and the current one's neighbour."""
+    return page_matches(s, 'matches-page-4.html', number=4)
+
+
+def page_matches_page_5(s):
+    return page_matches(s, 'matches-page-5.html', number=5)
 
 
 def page_matches_search(s):
@@ -3969,9 +3994,9 @@ def page_invitations_none(s):
     return page_invitations(s, filename='invitations-none.html', persona='vhackett')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-search-none': 'Matches: a search finds none',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-page-4': 'Matches, page 4 of 56: the page links', 'matches-page-5': 'Matches, page 5 of 56: the page links', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-search-none': 'Matches: a search finds none',
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
     'matches-match-deleted-unrated': 'Matches right after an admin deleted an unrated match',
     'match': 'Match detail', 'match-create': 'Enter a match (form)', 'match-create-refused': 'Enter a match: the form had expired', 'match-edit-3': 'Edit a match of three teams', 'match-edit-limit': 'Edit a match at the league\'s limit of teams', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',

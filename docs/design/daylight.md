@@ -342,11 +342,14 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 ## Page links
 
-- Below a list with more than one page: the line, then Previous, the page numbers and Next;
-  on phones Previous, the current page and Next.
+- Below a list with more than one page: the line, then Previous, the page numbers and Next.
+  Phones show the first, the current and the last page with "…" between, and Previous and Next
+  as arrows (their words for screen readers; left out where they lead nowhere). From 48em the
+  page on each side of the current one too, and the words beside the arrows. Each number is
+  named "Page 5".
 - The line names what it counts and says "to" in words: "Matches 201 to 250 of 517". A dash
   between two numbers is read as one number by screen readers ("120 of 64").
-- Decisions: `design/daylight/README.md`, "Page links: the line in words".
+- Decisions: `design/daylight/README.md`, "Page links: numbers on phones, the line in words".
 
 ## Rating ledger pages
 

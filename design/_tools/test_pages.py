@@ -2091,7 +2091,9 @@ class PlayerManyMatchesTest(unittest.TestCase):
         nav = self.matches().find('nav', 'pagination')
         self.assertEqual(nav.attrs.get('aria-label'), 'Pages of matches')
         self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1 to 10 of 14')
-        self.assertEqual([(a.text(), a.attrs['href']) for a in nav.find_all('a')],
+        # The wide screens' row; phones have their own (PagerLineTest).
+        wide = [a for li in nav.find_all('li') if 'pagination__item--narrow' not in li.classes for a in li.find_all('a')]
+        self.assertEqual([(a.text(), a.attrs['href']) for a in wide],
                          [('1', '?sort=no-desc&page=1'), ('2', '?sort=no-desc&page=2'), ('Next', '?sort=no-desc&page=2')])
         self.assertEqual(nav.find('a', 'pagination__link').attrs.get('aria-current'), 'page')
         self.assertEqual(nav.find(cls='is-disabled').text(), 'Previous')
@@ -4170,9 +4172,11 @@ class PlayersSearchTest(unittest.TestCase):
 
 
 class PagerLineTest(unittest.TestCase):
-    """The line beside the page links names what it counts and says "to" in
-    words: a screen reader read "1–20 of 64" as "120 of 64" (the user,
-    2026-12-15, out of three drafts: the links stay as they are)."""
+    """Below a list: the line in words ("Matches 201 to 250 of 517"; a screen
+    reader read "1–20 of 64" as "120 of 64"), and the page links. Phones show
+    the first, the current and the last page with "…" between, and Previous
+    and Next as arrows; wide screens add the pages beside the current one and
+    the words (the user, 2026-12-15: draft 1, as GOV.UK's pattern)."""
 
     def test_every_pager_line_names_its_list_in_words(self):
         lines = {}
@@ -4182,6 +4186,48 @@ class PagerLineTest(unittest.TestCase):
         self.assertGreater(len(lines), 3)
         for name, line in lines.items():
             self.assertRegex(line, r'^(Matches|Players|News|Bans) \d+ to \d+ of \d+$', name)
+
+    def items(self, name: str) -> dict[str, list[str]]:
+        """The page numbers and gaps of each row: "narrow" for phones, "wide" for the rest."""
+        nav = load(name).find('nav', 'pagination')
+        return {where: [li.text() for li in nav.find_all('li', f'pagination__item--{where}')] for where in ('narrow', 'wide')}
+
+    def test_a_middle_page_shows_its_neighbours_on_wide_screens_only(self):
+        self.assertEqual(self.items('matches-page-5'), {'narrow': ['1', '…', '5', '…', '56'], 'wide': ['1', '…', '4', '5', '6', '…', '56']})
+
+    def test_the_first_page(self):
+        self.assertEqual(self.items('matches'), {'narrow': ['1', '…', '56'], 'wide': ['1', '2', '…', '56']})
+
+    def test_a_gap_of_one_page_shows_the_page(self):
+        self.assertEqual(self.items('matches-page-4'), {'narrow': ['1', '…', '4', '…', '56'], 'wide': ['1', '2', '3', '4', '5', '…', '56']})
+
+    def test_numbers_are_named_pages_and_the_current_one_is_marked(self):
+        nav = load('matches-page-5').find('nav', 'pagination')
+        links = nav.find_all('a', 'pagination__link')
+        self.assertEqual([a.attrs.get('aria-label') for a in links if a.attrs.get('aria-label')],
+                         ['Page 1', 'Page 5', 'Page 56', 'Page 1', 'Page 4', 'Page 5', 'Page 6', 'Page 56'])
+        self.assertEqual([a.text() for a in links if a.attrs.get('aria-current') == 'page'], ['5', '5'])
+        for gap in nav.find_all('span', 'pagination__gap'):
+            self.assertEqual(gap.attrs.get('aria-hidden'), 'true')
+
+    def test_previous_and_next_are_an_arrow_and_a_word(self):
+        nav = load('matches-page-5').find('nav', 'pagination')
+        steps = nav.find_all('li', 'pagination__step')
+        self.assertEqual([s.find(cls='pagination__word').text() for s in steps], ['Previous', 'Next'])
+        self.assertEqual([s.find('a').attrs.get('rel') for s in steps], ['prev', 'next'])
+        for step in steps:
+            self.assertEqual(step.find('svg').attrs.get('aria-hidden'), 'true')
+
+    def test_on_the_first_page_previous_is_no_link(self):
+        first = load('matches').find('nav', 'pagination').find_all('li', 'pagination__step')[0]
+        self.assertIn('pagination__step--off', first.classes)
+        self.assertIsNone(first.find('a'))
+        self.assertEqual(first.find(cls='pagination__link').attrs.get('aria-disabled'), 'true')
+
+    def test_the_specimen_lists_the_pages(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in ('matches-page-4', 'matches-page-5'):
+            self.assertIn(f'href="pages/{name}.html"', index)
 
 
 class MatchesSearchTest(unittest.TestCase):
@@ -4982,7 +5028,8 @@ class TeamManyRatedTwentyTest(unittest.TestCase):
         self.assertEqual(nav.attrs.get('aria-label'), 'Pages of the rating changes')
         self.assertEqual(nav.find(cls='pagination__status').text(), 'Matches 1 to 20 of 64')
         link = '?ledger_rows=20&ledger_page={}#team-ledger'
-        self.assertEqual([(a.text(), a.attrs['href']) for a in nav.find_all('a')],
+        wide = [a for li in nav.find_all('li') if 'pagination__item--narrow' not in li.classes for a in li.find_all('a')]
+        self.assertEqual([(a.text(), a.attrs['href']) for a in wide],
                          [('1', link.format(1)), ('2', link.format(2)), ('3', link.format(3)),
                           ('4', link.format(4)), ('Next', link.format(2))])
         self.assertEqual(nav.find('a', 'pagination__link').attrs.get('aria-current'), 'page')

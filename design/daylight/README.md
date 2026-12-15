@@ -2492,16 +2492,19 @@ Only the Daylight theme, unless it says otherwise.
 | Search | Since 2026-12-14, see "Players: the search". |
 | Checks | `design/_tools/test_pages.py` (`PlayersListOrderTest`); `PlayerListOrderTest`, `UserListPageTest`, `player_sort.spec.ts` |
 
-## Page links: the line in words (2026-12-15)
+## Page links: numbers on phones, the line in words (2026-12-15)
 
 | Point | Decision |
 |---|---|
 | Why | A screen reader user heard "Matches 1–20 of 64" as "120 of 64" (NVDA, see "Rating ledger pages", Later). In the app the line said only "201–250 of 517", without naming what it counts. Seven AI-played roles missed a page count and a way to the oldest page on phones. |
-| Decision | Draft 0 of three (the user): the page links stay as they are, the line says what it counts and "to" in words: "Matches 201 to 250 of 517", "Players 1 to 50 of 273", "News …", "Bans …". The team page's rating list said it this way already. |
-| Not taken | Draft 1: page numbers on phones as GOV.UK draws them (the current, first and last page, with "…"), Previous and Next as arrows ([GOV.UK pagination](https://design-system.service.gov.uk/components/pagination/)). Draft 2: "Page 5 of 11" with First, Previous, Next, Last on phones. Nine AI-played roles rated them 3.0, 3.4 and 4.0; six put draft 2 first. |
-| Known price | On phones the oldest page is still ten taps of Next away in a list of eleven pages, and the line names no page count. |
+| Decision | Draft 1 of three (the user; first draft 0, then changed): GOV.UK's pattern ([GOV.UK pagination](https://design-system.service.gov.uk/components/pagination/)). Phones show the first, the current and the last page with "…" between, and Previous and Next as arrows whose words stay for screen readers; a Previous or Next that leads nowhere is left out there. Wider screens (48em) add the page on each side of the current one and show the words beside the arrows. Each number is named "Page 5"; the current one is marked. |
+| The line | Says what it counts and "to" in words: "Matches 201 to 250 of 517", "Players 1 to 50 of 273", "News …", "Bans …". The team page's rating list said it this way already. |
+| Two rows | The phones' and the wide screens' numbers are two rows in the list, and only one is shown: the hidden one is gone for screen readers too. A gap of one page shows that page, as before. |
+| Not taken | Draft 0: the links as they were, only the line in words (the user's first choice). Draft 2: "Page 5 of 11" with First, Previous, Next, Last on phones. Nine AI-played roles rated drafts 0, 1 and 2 at 3.0, 3.4 and 4.0; six put draft 2 first, the captain, the veteran and the referee draft 1. |
+| Known price | Arrows alone on phones: two roles hesitated at them. Page 9 of 11 is Last and two taps of Previous away. |
+| Pages | `matches` (page 1), `matches-page-4`, `matches-page-5` |
 | Drafts | `var/mockups/pagination/pagination-drafts.png` (not in the repository) |
-| Checks | `PagerLineTest` |
+| Checks | `PagerLineTest`, `test_pager.mjs` |
 
 ## Matches: the search (2026-12-15)
 

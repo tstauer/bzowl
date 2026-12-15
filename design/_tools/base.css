@@ -512,10 +512,18 @@ legend { padding: 0; }
 .pagination__link { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 0.75rem; }
 .pagination__link.is-disabled { color: var(--c-muted); }
 .pagination__gap { padding: 0 0.25rem; color: var(--c-muted); }
-/* Phones: Previous, the current page and Next fit on one line. */
-@media (max-width: 29.99em) {
-    .pagination__list li:not(:first-child, :last-child, :has([aria-current])) { display: none; }
+/* Page links (2026-12-15, draft 1): phones the first, the current and the last
+   page, and arrows for Previous and Next; wider screens one more page on each
+   side of the current one, and the words. */
+.pagination__link { gap: 0.25rem; grid-auto-flow: column; }
+.pagination__arrow { width: 1.125rem; height: 1.125rem; }
+@media (max-width: 47.99em) {
+    .pagination__list { gap: 0.125rem; }
+    .pagination__item--wide, .pagination__step--off { display: none; }
+    .pagination__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+@media (min-width: 48em) { .pagination__item--narrow { display: none; } }
+
 
 /* ---- Roster on the team page (from daylight-data-2, 2026-10-25) --------- */
 .team-roster { margin-block-start: 2rem; }
