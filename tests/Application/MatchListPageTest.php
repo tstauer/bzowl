@@ -42,6 +42,11 @@ final class MatchListPageTest extends WebTestCase
         return '/matches';
     }
 
+    protected static function itemsName(): string
+    {
+        return 'Matches';
+    }
+
     protected static function pagerLabel(): string
     {
         return 'Match pages';

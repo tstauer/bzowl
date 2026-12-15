@@ -86,7 +86,7 @@ final class TeamLedgerPageTest extends WebTestCase
         parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
         self::assertEquals(['sort' => 'no-asc', 'ledger_rows' => '20', 'ledger_page' => '2'], $query);
         // The match list above keeps its own page.
-        self::assertSame('1–10 of 45', trim($this->client->getCrawler()->filter('#team-matches .pagination__status')->text()));
+        self::assertSame('Matches 1 to 10 of 45', trim($this->client->getCrawler()->filter('#team-matches .pagination__status')->text()));
     }
 
     #[DataProvider('otherValues')]

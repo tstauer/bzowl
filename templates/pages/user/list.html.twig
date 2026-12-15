@@ -160,7 +160,7 @@
                         </tbody>
                     </table>
                 </div>
-                {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_user_list', label: 'player.label.pages'|trans}) }}
+                {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_user_list', label: 'player.label.pages'|trans, items: 'player.label.players'|trans}) }}
             </turbo-frame>
             {{ sort_headings.status() }}
         </div>

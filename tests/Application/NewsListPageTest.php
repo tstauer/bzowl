@@ -23,6 +23,11 @@ final class NewsListPageTest extends WebTestCase
         return '/news';
     }
 
+    protected static function itemsName(): string
+    {
+        return 'News';
+    }
+
     protected static function pagerLabel(): string
     {
         return 'News pages';

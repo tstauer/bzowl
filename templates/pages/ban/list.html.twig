@@ -48,6 +48,6 @@
             {% endfor %}
         </div>
 
-        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_ban_list', label: 'ban.label.pages'|trans}) }}
+        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_ban_list', label: 'ban.label.pages'|trans, items: 'ban.title.list'|trans}) }}
     {% endif %}
 {% endblock %}

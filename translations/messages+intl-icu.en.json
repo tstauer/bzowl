@@ -17,7 +17,7 @@
     "common.label.breadcrumb": "Breadcrumb",
     "common.pagination.previous": "Previous",
     "common.pagination.next": "Next",
-    "common.pagination.status": "{from}–{to} of {total}",
+    "common.pagination.status": "{items} {from} to {to} of {total}",
     "player.label.pages": "Player pages",
     "player.title.online": "Online now",
     "player.message.nobody_online": "Nobody is online right now.",

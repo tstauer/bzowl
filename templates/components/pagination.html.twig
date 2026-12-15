@@ -3,6 +3,9 @@
       pagination  App\Dto\PaginationViewData
       route       route name of the list; other query parameters are kept
       label       accessible name of the navigation (e.g. "Player pages")
+      items       what the list counts, for the line beside the links ("Players":
+                  "Players 1 to 50 of 273"; in words, as a screen reader reads
+                  "1–50" as one number)
       routeParams optional: the route's own parameters (e.g. {id: 5} for a team page)
       frame       optional: the id of the Turbo frame the page links load in
       pageParam   optional: the query parameter of the page (default "page"),
@@ -18,7 +21,7 @@
     {% set frameAttr = frame is defined and frame ? ' data-turbo-frame="' ~ frame|e('html_attr') ~ '"' : '' %}
     <nav class="pagination" aria-label="{{ label }}">
         <p class="pagination__status">
-            {{ 'common.pagination.status'|trans({from: pagination.from, to: pagination.to, total: pagination.total}) }}
+            {{ 'common.pagination.status'|trans({items: items, from: pagination.from, to: pagination.to, total: pagination.total}) }}
         </p>
         <ul class="pagination__list">
             <li>

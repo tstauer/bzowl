@@ -115,7 +115,7 @@ final class UserShowPageTest extends WebTestCase
         self::assertSame(sprintf('Matches with %s in the line-up.', $player->username), trim($section->filter('.section-lede')->text()));
         $rows = $section->filter('table tbody tr');
         self::assertCount(10, $rows);
-        self::assertSame(sprintf('1–10 of %d', $total), trim($section->filter('.pagination__status')->text()));
+        self::assertSame(sprintf('Matches 1 to 10 of %d', $total), trim($section->filter('.pagination__status')->text()));
 
         // Newest entry first: the highest match numbers.
         $byMatch = [];

@@ -25,6 +25,11 @@ final class UserListPageTest extends WebTestCase
         return '/users';
     }
 
+    protected static function itemsName(): string
+    {
+        return 'Players';
+    }
+
     protected static function pagerLabel(): string
     {
         return 'Player pages';

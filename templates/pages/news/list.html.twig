@@ -26,6 +26,6 @@
             {% endfor %}
         </div>
 
-        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_news_list', label: 'news.label.pages'|trans}) }}
+        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_news_list', label: 'news.label.pages'|trans, items: 'news.title.list'|trans}) }}
     {% endif %}
 {% endblock %}

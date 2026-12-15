@@ -61,13 +61,13 @@
             {% endif %}
             {% if matches %}
                 {{ include('pages/match/_table.html.twig', {matches: matches, caption: list_title}) }}
-                {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, routeParams: pageParams|default({})}) }}
+                {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, items: 'match.label.matches'|trans, routeParams: pageParams|default({})}) }}
             {% endif %}
         </section>
     {% elseif matches %}
         {{ include('pages/match/_table.html.twig', {matches: matches, caption: 'match.title.newest_first'|trans}) }}
 
-        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, routeParams: pageParams|default({})}) }}
+        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, items: 'match.label.matches'|trans, routeParams: pageParams|default({})}) }}
     {% else %}
         <p>{{ 'match.message.not_found'|trans }}</p>
     {% endif %}

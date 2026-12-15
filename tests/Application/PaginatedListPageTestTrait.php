@@ -25,6 +25,9 @@ trait PaginatedListPageTestTrait
     /** Accessible name of the page navigation, e.g. "Match pages". */
     abstract protected static function pagerLabel(): string;
 
+    /** What the line beside the page links counts, e.g. "Matches". */
+    abstract protected static function itemsName(): string;
+
     abstract protected static function perPage(): int;
 
     /** CSS selector matching exactly one element per listed item. */
@@ -105,7 +108,8 @@ trait PaginatedListPageTestTrait
         self::assertCount(1, $nav);
         self::assertSame((string) $expected->page, $nav->filter('[aria-current="page"]')->text());
         self::assertSame(
-            sprintf('%d–%d of %d', $expected->from(), $expected->to(), $expected->total),
+            // In words: a screen reader reads "1–20" as one number.
+            sprintf('%s %d to %d of %d', static::itemsName(), $expected->from(), $expected->to(), $expected->total),
             $nav->filter('.pagination__status')->text(),
         );
         self::assertSame(
