@@ -490,6 +490,20 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - Nobody found: "No player matches “kreutz”", "Try fewer letters.", no empty table.
 - Decisions and pages: `design/daylight/README.md`, "Players: the search".
 
+## Match search
+
+- Three fields on top of the match list, folded behind "Search matches": "Team", "Against
+  (optional)" and "When" (Any time, Last 12 months, each year with matches), with a secondary
+  button "Search". On wide screens all four stand on one line; on phones the two teams have
+  lines of their own and When stands beside the button, below 24em on a line of its own.
+- A part of a team's name, whatever the case and the accents. With Against, both teams took
+  part, two different teams.
+- The result is a page with an address: a heading that says what was asked, the number found
+  ("newest first"), "Show all matches", the list. A year links its months; a month from an
+  address is offered in When. Years and months are UTC.
+- Nobody found: "No matches of teams matching “kreutz”", "Try fewer letters.", no empty table.
+- Decisions and pages: `design/daylight/README.md`, "Matches: the search".
+
 ## A button while its form is on its way
 
 - The pressed button is locked at once, so a second press sends nothing. It stays

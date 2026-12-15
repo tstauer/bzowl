@@ -2492,6 +2492,25 @@ Only the Daylight theme, unless it says otherwise.
 | Search | Since 2026-12-14, see "Players: the search". |
 | Checks | `design/_tools/test_pages.py` (`PlayersListOrderTest`); `PlayerListOrderTest`, `UserListPageTest`, `player_sort.spec.ts` |
 
+## Matches: the search (2026-12-15)
+
+| Point | Decision |
+|---|---|
+| Why | The list has pages of 50; who looks for one match, or all matches of two teams, has to page through it. |
+| Old website | One text for a team's name (whole, or with `*`) or a time from its beginning ("2013-01" was January 2013), up to 3200 matches on one page; the team list linked to it. The league site in use has no search, only All, Official and FM. |
+| Asked | Twelve roles played by AI, openly and before any draft. Highest needs (0 to 5): all matches of two teams 3.4, part of a team's name 2.8, a month or a year 2.6, a day 2.2, the type 1.9; more per page, season, player and who entered it below 1.5. Phone players, referees and new players wanted the newest matches near the top. |
+| Decision | Three fields, folded behind "Search matches" (the user, out of four drafts): Team, Against (optional) and When, with a secondary Search button. Folded like the player search, which folds since then too. |
+| Two teams | Both took part, also in a match of three or more teams. One team never fills both fields, so "qzx ornen" against "ornen" finds nothing. A second team alone counts as the team. |
+| Finds | A part of a team's name, without regard to case and accents ("ornen" finds "Ørnen"), deactivated teams included. |
+| When | Any time, Last 12 months, then each year from the newest match to the oldest. A year's result links its months up to this one ("Jan" to "Dec", each named "January 2026" for screen readers), only when it found matches. A month (`when=2013-01`, the old website's way) is offered in When while it is chosen. Years and months are counted in UTC, as the list writes its times. |
+| Result | A page of its own with an address: the heading says what was asked ("Matches of “treutel” against “leffler” in 2026"), then "2 matches found, newest first." and "Show all matches"; no introduction. The focus goes to the heading on the first page, without a ring. Page links keep the search. |
+| Nobody found | "No matches of teams matching “kreutz”", "Try fewer letters." when a name was asked, and no empty table. |
+| Phones | Team and Against on lines of their own; When beside the button from 24em. Narrower, the button's room for "Searching…" would cut "September 2026" and "Last 12 months", so When takes its own line there. |
+| Not taken | Proposal 1 (the three fields always open) pushes the first match on phones about a screen half down. Proposals 3 and 4 (Team and When only, Against on the result page or via a link on the match page) were shorter, but two teams need two steps. |
+| Pages | `matches` (folded), `matches-search`, `matches-search-team`, `matches-year`, `matches-month`, `matches-search-none` (open) |
+| For the app | Done with it: `App\Dto\MatchSearch`, `MatchRepository::createSearchQueryBuilder()`, `templates/pages/match/_search.html.twig`. |
+| Checks | `MatchesSearchTest`, `test_players.mjs`; `MatchSearchTest`, `MatchListSearchPageTest`, `match_search.spec.ts` |
+
 ## Players: the search (2026-12-14)
 
 | Point | Decision |

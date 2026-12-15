@@ -4169,6 +4169,96 @@ class PlayersSearchTest(unittest.TestCase):
         self.assertIsNone(load('players-search').find('span', 'player-cell__bzid'))
 
 
+class MatchesSearchTest(unittest.TestCase):
+    """The match list's search, folded behind one line: a team, optionally a
+    second one it played against, and when (the user, 2026-12-15, out of
+    four drafts; folded like the player search)."""
+
+    FOUND = {
+        'matches-search': (('treutel', 'leffler', ''), 'Matches of “treutel” against “leffler”',
+                           '2 matches found, newest first. Show all matches', [21, 20]),
+        'matches-search-team': (('treutel', '', ''), 'Matches of teams matching “treutel”',
+                                '3 matches found, newest first. Show all matches', [21, 20, 15]),
+        'matches-year': (('', '', '2026'), 'Matches in 2026',
+                         '9 matches found, newest first. Show all matches', [21, 20, 19, 18, 17, 16, 15, 14, 13]),
+        'matches-month': (('', '', '2026-09'), 'Matches in September 2026',
+                          '9 matches found, newest first. Show all matches', [21, 20, 19, 18, 17, 16, 15, 14, 13]),
+        'matches-search-none': (('kreutz', '', ''), 'No matches of teams matching “kreutz”',
+                                'Try fewer letters. Show all matches', []),
+    }
+
+    def form(self, name: str) -> Node:
+        return load(name).find('form', 'match-search')
+
+    def numbers(self, name: str) -> list[int]:
+        played = {m[1]: m[0] for m in build.d.MATCH_LIST}
+        return [played[row.find('time').text()] for row in load(name).find_all('tr', 'match-table__date-row')]
+
+    def test_the_search_is_folded_until_it_is_used(self):
+        fold = load('matches').find('details', 'search-fold')
+        self.assertNotIn('open', fold.attrs)
+        self.assertEqual(fold.find('summary').text(), 'Search matches')
+        self.assertIsNotNone(fold.find('summary').find('svg', 'search-fold__chevron'))
+        for name in self.FOUND:
+            self.assertIn('open', load(name).find('details', 'search-fold').attrs, name)
+
+    def test_the_search_stands_above_the_list(self):
+        main = load('matches').find('main')
+        found = main.find_all()
+        self.assertLess(found.index(main.find('form', 'match-search')), found.index(main.find('table')))
+
+    def test_every_control_has_a_visible_label(self):
+        for name in ('matches', *self.FOUND):
+            form = self.form(name)
+            labels = {l.attrs['for']: l.text() for l in form.find_all('label')}
+            self.assertEqual(labels, {'match-team': 'Team', 'match-against': 'Against (optional)', 'match-when': 'When'}, name)
+            self.assertEqual((form.attrs['method'], form.attrs['role']), ('get', 'search'))
+            self.assertIn('btn--secondary', form.find('button').classes)
+
+    def test_when_offers_any_time_the_last_twelve_months_and_each_year(self):
+        options = [(o.attrs['value'], o.text()) for o in self.form('matches').find('select').find_all('option')]
+        self.assertEqual(options, [('', 'Any time'), ('last-12-months', 'Last 12 months'), ('2026', '2026'), ('2025', '2025'), ('2024', '2024')])
+
+    def test_a_month_from_an_address_is_offered_too(self):
+        options = [(o.attrs['value'], o.text(), 'selected' in o.attrs) for o in self.form('matches-month').find('select').find_all('option')]
+        self.assertIn(('2026-09', 'September 2026', True), options)
+
+    def test_the_result_page_keeps_what_was_asked(self):
+        for name, ((team, against, when), *_) in self.FOUND.items():
+            form = self.form(name)
+            values = {i.attrs['name']: i.attrs.get('value', '') for i in form.find_all('input')}
+            self.assertEqual(values, {'team': team, 'against': against}, name)
+            chosen = [o.attrs['value'] for o in form.find_all('option') if 'selected' in o.attrs]
+            self.assertEqual(chosen, [when] if when else [], name)
+
+    def test_the_result_page_says_what_it_shows(self):
+        for name, (_, title, line, _numbers) in self.FOUND.items():
+            page = load(name)
+            self.assertEqual(by_id(page, 'matches-found-title').text(), title, name)
+            self.assertEqual(by_id(page, 'matches-found-title').attrs.get('tabindex'), '-1')
+            self.assertEqual(page.find('p', 'match-search__found').text(), line, name)
+            self.assertTrue(page.find('title').text().startswith(title), name)
+            self.assertIsNone(page.find('p', 'page-head__lede'), name)
+
+    def test_the_rows_are_the_matches_asked_for(self):
+        for name, (*_, numbers) in self.FOUND.items():
+            self.assertEqual(self.numbers(name), numbers, name)
+        self.assertIsNone(load('matches-search-none').find('table'))
+
+    def test_a_year_links_its_months(self):
+        months = load('matches-year').find('nav', 'match-search__months')
+        self.assertEqual(months.attrs.get('aria-label'), 'Months of 2026')
+        links = months.find_all('a')
+        self.assertEqual([a.text() for a in links], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'])
+        self.assertEqual(links[-1].attrs.get('aria-label'), 'September 2026')
+        self.assertIsNone(load('matches-month').find('nav', 'match-search__months'))
+
+    def test_the_specimen_lists_the_pages(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in self.FOUND:
+            self.assertIn(f'href="pages/{name}.html"', index)
+
+
 class PlayersOnlyYouOnlineTest(unittest.TestCase):
     """A signed-in player alone online is online: "Nobody else", their own
     card under "Only on this website", the dot stays green (two players asked

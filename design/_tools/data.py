@@ -672,6 +672,9 @@ MATCH_LATE_BETWEEN = [
 # four-team match (the form allows two teams today). #15 has its winner
 # entered second, so the list's rank order shows. #13 is an old match with a
 # single recorded result.
+# The years the match list's search offers: every year with a match, newest first.
+MATCH_YEARS = (2026, 2025, 2024)
+
 MATCH_LIST = [
     (21, 'Sun 27 Sep, 18:00 UTC', 'official', [('Treutel-Olson', 6), ('Corwin Ltd', 4), ('Leffler-Stark', 1)]),
     (20, 'Sat 26 Sep, 19:30 UTC', 'official', [('Treutel-Olson', 5, 1246, 1260), ('Leffler-Stark', 3, 1258, 1244)]),

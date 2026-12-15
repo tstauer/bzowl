@@ -314,3 +314,31 @@ for (const width of [320, 375]) {
         await page.close();
     });
 }
+
+for (const [width, name] of [[320, 'matches-month'], [360, 'matches-month'], [375, 'matches-month'], [320, 'matches']]) {
+    test(`${name} at ${width} px: every choice of When is shown whole`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        const room = await page.locator('#match-when').evaluate(async (select) => {
+            select.closest('details').open = true;
+            const style = getComputedStyle(select);
+            const inner = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            const probe = document.createElement('span');
+            // Out of the page's flow: a stretched flex item would measure the page.
+            Object.assign(probe.style, { position: 'absolute', whiteSpace: 'nowrap', fontFamily: style.fontFamily, fontSize: style.fontSize, fontWeight: style.fontWeight });
+            document.body.append(probe);
+            const widest = Math.max(...[...select.options].map((option) => { probe.textContent = option.text; return probe.getBoundingClientRect().width; }));
+            probe.remove();
+            return inner - widest;
+        });
+        assert.ok(room >= 0, `${-room} px cut`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    });
+}
+
+test('the line that opens a search has the colour of a link', async () => {
+    const page = await players(390);
+    const colour = (selector) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).color);
+    assert.equal(await colour('.search-fold__toggle'), await colour('main a[href]:not(.btn)'));
+});

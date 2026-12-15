@@ -677,13 +677,35 @@ th[aria-sort] .sort { text-decoration: none; }
 /* ---- A list's search behind one line (2026-12-15) ------------------------ */
 .search-fold { margin-block: 1rem 1.5rem; }
 .search-fold__toggle { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; list-style: none; cursor: pointer;
-  font-weight: 700; color: var(--c-link); }
+  font-weight: 700; color: var(--c-blue); }
 .search-fold__toggle::-webkit-details-marker { display: none; }
 .search-fold__toggle:hover > span { text-decoration: underline; text-underline-offset: 0.2em; }
 .search-fold__chevron { width: 1.25rem; height: 1.25rem; transition: rotate 0.15s; }
 .search-fold[open] .search-fold__chevron { rotate: 180deg; }
 @media (prefers-reduced-motion: reduce) { .search-fold__chevron { transition: none; } }
 .search-fold .player-search { margin-block: 0.25rem 0; }
+
+/* ---- Match list: the search (2026-12-15) --------------------------------- */
+/* Phones: the two teams, then When and the button on one line, at 320 px too;
+   wide screens: all four on one line. */
+.match-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 0.5rem; max-width: 60rem; margin-block: 0.25rem 0; }
+.match-search label { font-weight: 600; }
+.match-search .field__optional { font-weight: 400; color: var(--c-muted); }
+.match-search__team, .match-search__against, .match-search .send-lines { grid-column: 1 / -1; }
+/* The button keeps room for "Searching…": below 24em "September 2026" and
+   "Last 12 months" would be cut, so When takes a line of its own. */
+@media (max-width: 23.99em) {
+    .match-search__when { grid-column: 1 / -1; }
+    .match-search .btn { justify-self: start; }
+}
+.match-search .btn { min-height: 52px; padding-inline: 1rem; }
+@media (min-width: 60em) {
+    .match-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 12rem auto; }
+    .match-search__team, .match-search__against { grid-column: auto; }
+}
+.match-search__found { margin: 0.25rem 0 0.75rem; overflow-wrap: anywhere; }
+.match-search__months ul { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.match-search__months a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.5rem; }
 
 /* ---- Player list: the search (2026-12-14) -------------------------------- */
 /* Phones: the field, then the choice and the button on one line, at 320 px too. */
