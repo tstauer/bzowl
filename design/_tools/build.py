@@ -409,22 +409,12 @@ def ranked_teams(table: list | None = None):
     """The Active tab: teams with a match in the last 45 days, ranked; table:
     other ratings than the fixtures' (teams-big-numbers)."""
     rows = [t for t in (table or teams()) if t[0] not in d.INACTIVE_NAMES]
-    counts = {}
-    for t in rows:
-        counts[t[1]] = counts.get(t[1], 0) + 1
     rank, prev = 0, None
     for i, t in enumerate(rows):
         if t[1] != prev:
             rank = i + 1
             prev = t[1]
-        yield rank, t, counts[t[1]] > 1
-
-
-def rank_cell(rank: int, tied: bool) -> str:
-    """Tied ranks read "=6" (sports-table convention) and say so to screen readers."""
-    if not tied:
-        return str(rank)
-    return f'<span aria-hidden="true">={rank}</span><span class="visually-hidden">{rank}, tied</span>'
+        yield rank, t
 
 
 def keep_fresh(entries, now: str, days: int):
@@ -973,10 +963,10 @@ def page_teams(s, *, filename: str = 'teams.html', table: list | None = None):
     Inactive. On phones the last match moves under the name. table: other
     ratings (teams-big-numbers)."""
     rows = []
-    for rank, (name, rating, act, members, rated), tied in ranked_teams(table):
+    for rank, (name, rating, act, members, rated) in ranked_teams(table):
         last = d.LAST_MATCH[name]
         rows.append(f'''<tr class="standings__row" data-tier="{d.tier_of(rating, rated)[0]}">
-  <td class="col-rank">{rank_cell(rank, tied)}</td>
+  <td class="col-rank">{rank}</td>
   <th scope="row" class="col-team"><span class="team-cell">{'' if 'rank_images' in FEAT else tier_badge(rating, rated)}<span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{members_label(members)} · last match {when(last, "short")}</span></span></span></th>
   <td class="col-num col-rating">{rating_with_rank(rating) if 'rank_images' in FEAT else rating}</td>
   <td class="col-num col-wide">{act:.2f}</td>
@@ -1710,7 +1700,7 @@ def page_team_new(s):
     list's active teams and itself, which the demo's list leaves out."""
     n, v = d.NEW_TEAM, TEAM_VIEWERS['captain']
     team = n['team']
-    active = [t[1] for _, t, _ in ranked_teams()]
+    active = [t[1] for _, t in ranked_teams()]
     rank = f'rank {1 + sum(1 for rating in active if rating > n["start"])} of {len(active) + 1}'
     actions = ('<div class="page-head__actions">'
                + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])

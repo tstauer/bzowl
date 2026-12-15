@@ -2628,3 +2628,13 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | Checks | `design/_tools/test_pages.py` `MatchFormTeamsTest`. Red first. |
 | For the app | Done on 2026-12-15: `MatchEditType` (`match.max_teams`, never below a match's own teams; the card text by the teams on the page), `templates/pages/match/_form.html.twig` and `_side.html.twig` (buttons hidden until the script runs), `assets/controllers/collection_controller.js` (keys after the largest one on the page, numbers per team, the card's text), `.btn--small` and `.add-team` in the app's styles. `MatchRatingService` clears the ratings of a match that is no longer rated. Checked by `tests/Application/MatchEditMoreTeamsTest.php`, `MatchFormSectionsTest`, `tests/Form/Type/MatchEditTypeTest.php`, `tests/Service/MatchRatingServiceTest.php` and `tests/e2e/match_teams.spec.ts`. |
 | Agreed | By the user on 2026-12-15. |
+
+## Teams: a shared rank repeats its number (2026-12-15)
+
+| Point | Decision |
+|---|---|
+| What | Teams with the same rating share a rank, and each row shows the number alone: "6" four times, then "10". Before, the reference wrote "=6", and "6, tied" for screen readers. |
+| Why | The same as for the places on a match page ("Match page: three teams", round 1: "2nd" twice 3.9, "=2nd" 3.3): "=" is a British sports habit many do not know, the screen reader reads "equals 6", and in small type a player with low colour vision saw a minus. Equal ratings beside the numbers already say the teams are level. |
+| For the app | Nothing: the app writes the number alone since the league table came in. |
+| Agreed | By the user on 2026-12-15, the app's way over the reference's. |
+| Checks | `TeamsActiveTest`; in the app `TeamListTabsPageTest` |

@@ -72,6 +72,22 @@ final class TeamListTabsPageTest extends WebTestCase
     }
 
     /** "Last match" between Activity and Members; on phones it stands under the name (README "Teams: the last match on the Active tab"). */
+    /**
+     * A shared rank repeats its number, "6" on each team, never "=6"
+     * (docs/design/daylight.md "A shared rank or place").
+     */
+    public function testASharedRankRepeatsItsNumber(): void
+    {
+        $crawler = $this->client->request('GET', '/teams');
+
+        $ranks = $crawler->filter('td.col-rank')->each(fn(Crawler $cell): string => $this->squash($cell->text()));
+        self::assertNotSame([], $ranks);
+        foreach ($ranks as $rank) {
+            self::assertMatchesRegularExpression('/^\d+$/', $rank);
+        }
+        self::assertLessThan(count($ranks), count(array_unique($ranks)), 'the fixtures have teams level on rating');
+    }
+
     public function testTheActiveTabShowsEachTeamsLastMatch(): void
     {
         $recent = $this->team('Recent', founded: '-10 years', lastMatch: '-3 days');

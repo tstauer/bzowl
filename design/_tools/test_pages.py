@@ -1758,6 +1758,15 @@ class TeamsActiveTest(unittest.TestCase):
     def test_ranks_close_up_without_them(self):
         self.assertEqual(team_rows(self.page())['Abbott, Dach and Marquardt'].find('td', 'col-rank').text(), '10')
 
+    def test_a_shared_rank_repeats_its_number(self):
+        # As the match page's places ("2nd" twice): "=6" is a sports habit many
+        # do not know, and in small type it reads as a minus (the user, 2026-12-15).
+        rows = team_rows(self.page())
+        for name in ('Draw Team A', 'Draw Team B', 'Fun Team A', 'Fun Team B'):
+            with self.subTest(team=name):
+                self.assertEqual(rows[name].find('td', 'col-rank').text(), '6')
+        self.assertNotIn('tied', self.page().find('main').find('table', 'standings').text())
+
     def test_lede_says_who_is_active_and_where_the_others_are(self):
         lede = self.page().find('p', 'tab-lede')
         self.assertTrue(lede.text().startswith('Teams that played in the last 45 days, or were founded in them: 16 ranked by rating. '
