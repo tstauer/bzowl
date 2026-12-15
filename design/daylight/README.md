@@ -393,7 +393,7 @@ shows it (`templates/base.html.twig`, `themes/_daylight.scss`), rather than as t
 | Desktop | From 1024 px the entries follow the brand on the left; the account stays at the far end. |
 | Phones and tablets | The tab bar keeps the four main entries; its fifth slot, "Menu", opens every entry as a sheet above the bar, with a scrim behind it. Rendered as `mobile/menu-open.png`. |
 | Login | "Login", as the app's translation says (the user's choice in the proposal's review). |
-| Signed in | Stays inbox and avatar, as agreed for Daylight before. The website still shows "Hello player1! (Logout)" there on desktops, and its menu adds "PM" and "Server Tracker": a separate point. |
+| Signed in | Stays inbox and avatar, as agreed for Daylight before. The website still shows "Hello player1! (Logout)" there on desktops, and its menu adds "PM" and "Server Tracker": a separate point, settled in "Header: Server Tracker stays in the menu" (2026-12-15). |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
@@ -2640,3 +2640,15 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | For the app | Nothing: the app writes the number alone since the league table came in. |
 | Agreed | By the user on 2026-12-15, the app's way over the reference's. |
 | Checks | `TeamsActiveTest`; in the app `TeamListTabsPageTest` |
+
+## Header: Server Tracker stays in the menu (2026-12-15)
+
+| Point | Decision |
+|---|---|
+| What | Signed in, the band and the phones' Menu sheet end with "Server Tracker", as in the app; visitors do not see it. Before, the reference left it out ("Servers left the band", 2026-10-25). |
+| Why | The link at the end of "Online now" shows only once the league has a server on the tracker; without one nothing else leads there, and admins add the first server on that page. |
+| Players | Nine AI-played roles, not real players: B (without) 5 picks, A (keep) 4; average A 3.7, B 3.3. For B: the captain, the veteran, the referee, the phone-only player and the player with protanomaly (a shorter menu; "Online now" shows the servers). For A: the league admin, the new player, the screen reader user and the player with deuteranomaly (the first server, "where can I play?", a link at the end of a box is hard to find). |
+| Width | The callsign beside the avatar shows from 1280 px; below, only the avatar, the callsign stays in the button's name. With the extra entry the band would grow past 1024 px for a 31-character callsign. The app did so already. |
+| For the app | Nothing: the app has the entry for whoever may view servers, and hides the callsign below 1280 px (`themes/_daylight.scss`). |
+| Agreed | By the user on 2026-12-15. |
+| Checks | `HeaderTest`, `test_account_menu.mjs` |

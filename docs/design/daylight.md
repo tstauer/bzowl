@@ -94,8 +94,10 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 ## Mobile
 
 - Header band: logo and Login (tangerine), signed in: inbox and avatar. The logo is
-  the way home; the navigation has no "Home" entry.
-- The avatar (with the callsign from 64em, "…" after 8rem) opens the account menu on
+  the way home; the navigation has no "Home" entry. Signed in, the entries end with
+  Server Tracker: without a server on it nothing else leads there, and admins add the
+  first one on it.
+- The avatar (with the callsign from 80em, "…" after 8rem) opens the account menu on
   every width: "Signed in as <callsign>", My profile, My team (only on a team), Team
   invitations (always), E-mail notifications (only where the website can send e-mail), Log out.
   A disclosure with a list of links, not `role="menu"`; Escape, a click outside or

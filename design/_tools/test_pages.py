@@ -538,9 +538,18 @@ class HeaderTest(unittest.TestCase):
                 self.assertEqual(brand.text(), 'BZOWL')
 
     def test_main_entries_are_the_websites(self):
+        # Signed in, the Server Tracker too: without a server on it, nothing
+        # else leads there, and admins add the first one on it (the user, 2026-12-15).
         for name in self.PAGES:
             with self.subTest(page=name):
-                self.assertEqual([li.text() for li in self.entries(name)], ['News', 'Teams', 'Matches', 'Seasons', 'Players'])
+                signed_in = self.header(name).find(cls='account__login') is None
+                expected = ['News', 'Teams', 'Matches', 'Seasons', 'Players'] + (['Server Tracker'] if signed_in else [])
+                self.assertEqual([li.text() for li in self.entries(name)], expected)
+
+    def test_both_kinds_of_header_are_checked(self):
+        logins = [self.header(name).find(cls='account__login') is None for name in self.PAGES]
+        self.assertIn(True, logins)
+        self.assertIn(False, logins)
 
     def test_the_tab_bar_keeps_four_entries(self):
         primary = [li.text() for li in self.entries('team') if 'site-nav__item--primary' in li.classes]

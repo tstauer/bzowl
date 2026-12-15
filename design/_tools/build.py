@@ -207,6 +207,8 @@ NAV = [
     ('matches', 'Matches', 'swords', 'matches.html', 'last: yesterday'),
     ('seasons', 'Seasons', 'calendar', '#seasons', None),
     ('players', 'Players', 'user', 'players.html', '8 online'),
+    # Signed in only, as in the app (permission to view servers).
+    ('servers', 'Server Tracker', 'server', '#server-tracker', None),
 ]
 
 
@@ -216,7 +218,7 @@ PRIMARY_NAV = {'news', 'teams', 'matches', 'players'}
 
 # Priority order for the variants: seeing other players and arranging
 # matches come first, results second, news last (product brief).
-PRIORITY_NAV = ['players', 'matches', 'teams', 'news', 'seasons']
+PRIORITY_NAV = ['players', 'matches', 'teams', 'news', 'seasons', 'servers']
 LEGACY_ICONS = {'players', 'matches', 'teams', 'news', 'servers', 'more'}
 
 
@@ -279,6 +281,8 @@ def header(active: str | None, persona: str | None, unread: int | str | None = N
     if 'priority_nav' in FEAT:
         nav = sorted(NAV, key=lambda n: PRIORITY_NAV.index(n[0]))
     for key, label, ico, href, meta in nav:
+        if key == 'servers' and not persona:
+            continue
         current = ' aria-current="page"' if key == active else ''
         primary = ' site-nav__item--primary' if key in PRIMARY_NAV else ''
         items.append(
