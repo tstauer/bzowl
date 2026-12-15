@@ -7,10 +7,14 @@ namespace App\Service;
 use App\Dto\MatchApi\LineupData;
 use App\Dto\MatchApi\ResolvedLineupTeam;
 use App\Entity\TeamEntity;
+use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
 use App\Exception\MatchApiException;
+use App\Repository\UserBanRepository;
 use App\Repository\UserRepository;
+use DateTimeZone;
+use Psr\Clock\ClockInterface;
 
 /**
  * Works out what stands on each team colour of a game server: a league team,
@@ -28,6 +32,8 @@ use App\Repository\UserRepository;
  *   activity in the league.
  * - Every player needs an account, on every kind of side: only then can
  *   everyone who played be recorded.
+ * - A player banned from league matches cannot be in the line-up, on any
+ *   side. Everyone on the server reads who, why, and until when.
  * - No league team stands on two colours.
  * - An official match needs at least one league team. A fun match can have any
  *   sides.
@@ -36,6 +42,8 @@ final readonly class MatchLineupService
 {
     public function __construct(
         private UserRepository $userRepository,
+        private UserBanRepository $banRepository,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -47,6 +55,7 @@ final readonly class MatchLineupService
     public function resolve(LineupData $lineup): array
     {
         $users = $this->usersByBzid($lineup);
+        $bans = $this->banRepository->findRunningByUsers(array_values($users), $this->clock->now());
 
         $errors = [];
         $resolved = [];
@@ -68,6 +77,12 @@ final readonly class MatchLineupService
                     $problem = ['unknown_player', '%s has no account on the league website.'];
                 }
                 $seen[$player->bzid] = true;
+
+                $ban = $user !== null && $problem === null ? ($bans[(int) $user->id] ?? null) : null;
+                if ($ban !== null) {
+                    $errors[] = $this->bannedPlayer($side->color, $player->bzid, $player->callsign, $player->label(), $ban);
+                    continue;
+                }
 
                 if ($problem !== null) {
                     $errors[] = [
@@ -157,6 +172,31 @@ final readonly class MatchLineupService
         }
 
         return $errors;
+    }
+
+    /**
+     * The end in UTC, as the game server cannot know the reader's zone.
+     *
+     * @return array<string, string|null>
+     */
+    private function bannedPlayer(string $color, string $bzid, string $callsign, string $label, UserBanEntity $ban): array
+    {
+        $end = $ban->endsAt?->setTimezone(new DateTimeZone('UTC'));
+
+        return [
+            'code' => 'banned_player',
+            'color' => $color,
+            'bzid' => $bzid,
+            'callsign' => $callsign,
+            'message' => sprintf(
+                '%s is banned from league matches %s: %s',
+                $label,
+                $end === null ? 'without an end' : 'until ' . $end->format('j M Y, H:i') . ' UTC',
+                $ban->reason,
+            ),
+            'reason' => $ban->reason,
+            'ends_at' => $end?->format('Y-m-d\\TH:i:s\\Z'),
+        ];
     }
 
     /**

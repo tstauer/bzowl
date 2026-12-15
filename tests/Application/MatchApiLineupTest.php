@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Application;
 
 use App\Entity\MatchEntity;
+use App\Entity\UserBanEntity;
+use DateTimeImmutable;
 
 /**
  * POST /api/v1/matches/lineup: before the countdown, a game server asks which
@@ -63,6 +65,37 @@ final class MatchApiLineupTest extends MatchApiTestCase
             ['color' => 'red', 'team_id' => null, 'team_name' => null],
             ['color' => 'green', 'team_id' => $teamC->id, 'team_name' => $teamC->name],
         ], $this->json()['teams']);
+    }
+
+    public function testBannedPlayerStopsTheLineupWithReasonAndEnd(): void
+    {
+        [, $token] = $this->persistServerWithToken();
+        [$a1, $b1] = [$this->uniqueBzid(), $this->uniqueBzid()];
+        $teamA = $this->persistTeam([$a1]);
+        $this->persistTeam([$b1]);
+        $this->entityManager->persist(new UserBanEntity($teamA->members->first(), 'Left three official matches early.', null,
+            new DateTimeImmutable('2026-08-30 UTC'), new DateTimeImmutable('2026-09-15 00:00:00 UTC')));
+        $this->entityManager->flush();
+
+        $this->postJson(self::PATH, [
+            'type' => 'official',
+            'teams' => [
+                ['color' => 'red', 'players' => [['bzid' => $a1, 'callsign' => 'Mallory']]],
+                ['color' => 'green', 'players' => [['bzid' => $b1, 'callsign' => 'Bob']]],
+            ],
+        ], $token);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('lineup_rejected', $this->json()['code']);
+        self::assertSame([[
+            'code' => 'banned_player',
+            'color' => 'red',
+            'bzid' => $a1,
+            'callsign' => 'Mallory',
+            'message' => 'Mallory is banned from league matches until 15 Sep 2026, 00:00 UTC: Left three official matches early.',
+            'reason' => 'Left three official matches early.',
+            'ends_at' => '2026-09-15T00:00:00Z',
+        ]], $this->json()['errors']);
     }
 
     public function testOfficialLineupWithoutAnyLeagueTeamIsRejected(): void

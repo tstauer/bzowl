@@ -56,6 +56,8 @@ enum PermissionEnum: string
     case USER_DELETE = 'allow_user_delete';
     case USER_DISABLE = 'allow_user_disable';
     case USER_ENABLE = 'allow_user_enable';
+    // ban from league matches and lift a ban early (docs/domain/users.md "Bans")
+    case USER_BAN = 'allow_user_ban';
 
     // match permissions
     case MATCH_VIEW = 'allow_match_view';

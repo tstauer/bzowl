@@ -67,6 +67,8 @@ READ, UNREAD.
   invitation, see [teams.md](teams.md)). It shows the owl and the site's name, says that it is
   automatic, and cannot be answered (`app_message_reply` and `app_message_reply_all` give 404). Nobody has a Sent copy of it.
   A notice about what a person did comes from that person, so it can be answered.
+  For one: a player banned from league matches gets the reason and the end from the admin who
+  banned them (`UserBanNotificationSubscriber`, see [users.md](users.md#bans)), if the account is active.
 - Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
   A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
   deleted again by that user; every other participant keeps their copy. There is no trash folder.

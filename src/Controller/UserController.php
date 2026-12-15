@@ -23,6 +23,8 @@ use App\Repository\TeamRepository;
 use App\Service\AvatarManager;
 use App\Service\OnlineNowService;
 use App\Service\TeamInvitationGuard;
+use App\Repository\UserBanRepository;
+use App\Service\UserBanService;
 use App\Service\UserService;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
@@ -106,6 +108,8 @@ final class UserController extends AbstractController
         UserEntity $userEntity,
         TeamInvitationRepository $invitationRepository,
         TeamFormService $teamFormService,
+        UserBanService $banService,
+        UserBanRepository $banRepository,
         Request $request,
         #[MapQueryParameter] string $sort = TeamMatchSortEnum::NUMBER_DESC->value,
         #[MapQueryParameter] int $page = 1,
@@ -135,8 +139,22 @@ final class UserController extends AbstractController
             && $userEntity->status === UserStatusEnum::ACTIVE
             && $this->isGranted(PermissionEnum::MESSAGE_CREATE->value);
 
+        // The running ban is public and the same for every viewer; the
+        // history with the admins' names is for those who may ban.
+        $canBan = $this->isGranted(PermissionEnum::USER_BAN->value, $userEntity);
+        $runningBan = $banService->runningBan($userEntity);
+
         return $this->render('pages/user/show.html.twig', [
             'user' => $user,
+            'runningBan' => $runningBan,
+            'canBan' => $canBan,
+            'banHistory' => $canBan ? $banRepository->findHistory($userEntity) : [],
+            // Back from banning or lifting: said only while it is still true.
+            'banDone' => $canBan ? match ($request->query->getString('ban')) {
+                'placed' => $runningBan !== null ? 'placed' : null,
+                'lifted' => $runningBan === null ? 'lifted' : null,
+                default => null,
+            } : null,
             'playerPage' => $playerPage,
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,

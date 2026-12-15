@@ -1,0 +1,15 @@
+{#- What banning does, before the admin decides (ban mock-ups, page "ban form").
+    Parameters: player -#}
+{% set playerLink %}<a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.username|callsign }}</a>{% endset %}
+<h2 class="confirm__title" id="what-happens">{{ 'team.title.what_happens'|trans }}</h2>
+<ul class="confirm__list">
+    <li>{{ 'ban.message.effect.lineup'|trans({player: playerLink})|raw }}</li>
+    {% if player.isCaptainOfActiveTeam() %}
+        {% set teamLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}"><span class="nobr">{{ player.team.name }}</span></a>{% endset %}
+        <li>{{ 'ban.message.effect.captain'|trans({team: teamLink})|raw }}</li>
+    {% else %}
+        <li>{{ 'ban.message.effect.stays'|trans }}</li>
+    {% endif %}
+    <li>{{ 'ban.message.effect.message'|trans }}</li>
+    <li>{{ 'ban.message.effect.public'|trans }}</li>
+</ul>

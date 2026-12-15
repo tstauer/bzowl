@@ -51,6 +51,18 @@ final class UserVoter extends Voter
             return false;
         }
 
+        // Before the admin bypass: banning needs the permission itself, and
+        // nobody bans themself.
+        if ($attribute === PermissionEnum::USER_BAN->value) {
+            if ($currentUser->id === $targetUser->id) {
+                $vote?->addReason('Nobody can ban themself.');
+
+                return false;
+            }
+
+            return $currentUser->hasPermission($attribute);
+        }
+
         if ($this->isAdmin($currentUser)) {
             return true;
         }

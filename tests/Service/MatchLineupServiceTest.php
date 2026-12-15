@@ -8,12 +8,16 @@ use App\Dto\MatchApi\LineupData;
 use App\Dto\MatchApi\LineupTeamData;
 use App\Dto\MatchApi\PlayerData;
 use App\Entity\TeamEntity;
+use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
 use App\Exception\MatchApiException;
+use App\Repository\UserBanRepository;
 use App\Repository\UserRepository;
 use App\Service\MatchLineupService;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * Which league team stands on which colour. Players choose their colour on the
@@ -27,6 +31,11 @@ final class MatchLineupServiceTest extends TestCase
 {
     /** @var array<string, UserEntity> BZID => player the website knows */
     private array $players = [];
+
+    private const string NOW = '2026-09-27 18:00:00 UTC';
+
+    /** @var list<UserBanEntity> every ban, running or not */
+    private array $bans = [];
 
     public function testEachColourIsTheTeamOfItsPlayers(): void
     {
@@ -229,6 +238,48 @@ final class MatchLineupServiceTest extends TestCase
         self::assertSame(['unknown_player'], array_column($errors, 'code'));
     }
 
+    public function testBannedPlayerIsRefusedWithTheReasonAndTheEnd(): void
+    {
+        $this->team(1, 'Ducks', ['10', '11']);
+        $this->team(2, 'Owls', ['20']);
+        $this->ban('11', 'Left three official matches early.', '2026-10-26 00:00:00 UTC');
+
+        $errors = $this->rejection($this->lineup(['red' => ['10', '11'], 'green' => ['20']]));
+
+        self::assertSame([[
+            'code' => 'banned_player',
+            'color' => 'red',
+            'bzid' => '11',
+            'callsign' => 'callsign-11',
+            'message' => 'callsign-11 is banned from league matches until 26 Oct 2026, 00:00 UTC: Left three official matches early.',
+            'reason' => 'Left three official matches early.',
+            'ends_at' => '2026-10-26T00:00:00Z',
+        ]], $errors);
+    }
+
+    public function testABanWithoutAnEndSaysSo(): void
+    {
+        $this->team(1, 'Ducks', ['10']);
+        $this->team(2, 'Owls', ['20']);
+        $this->ban('20', 'Abusive chat.', null);
+
+        $errors = $this->rejection($this->lineup(['red' => ['10'], 'green' => ['20']], MatchTypeEnum::FUN));
+
+        self::assertSame('callsign-20 is banned from league matches without an end: Abusive chat.', $errors[0]['message']);
+        self::assertNull($errors[0]['ends_at']);
+    }
+
+    public function testABanThatEndedDoesNotStopTheMatch(): void
+    {
+        $ducks = $this->team(1, 'Ducks', ['10']);
+        $this->team(2, 'Owls', ['20']);
+        $this->ban('10', 'Left early.', '2026-09-27 18:00:00 UTC');
+
+        $resolved = $this->service()->resolve($this->lineup(['red' => ['10'], 'green' => ['20']]));
+
+        self::assertSame($ducks, $resolved[0]->team);
+    }
+
     public function testEveryEntryHasACodeAndAMessage(): void
     {
         $this->team(1, 'Ducks', ['10', '11']);
@@ -269,7 +320,19 @@ final class MatchLineupServiceTest extends TestCase
             fn(array $criteria): array => array_values(array_intersect_key($this->players, array_flip($criteria['bzbbId']))),
         );
 
-        return new MatchLineupService($repository);
+        $bans = $this->createStub(UserBanRepository::class);
+        $bans->method('findRunningByUsers')->willReturnCallback(function (array $users, DateTimeImmutable $now): array {
+            $running = [];
+            foreach ($this->bans as $ban) {
+                if (in_array($ban->user, $users, true) && $ban->isRunning($now)) {
+                    $running[(int) $ban->user->id] = $ban;
+                }
+            }
+
+            return $running;
+        });
+
+        return new MatchLineupService($repository, $bans, new MockClock(self::NOW));
     }
 
     /**
@@ -303,9 +366,16 @@ final class MatchLineupServiceTest extends TestCase
         return $team;
     }
 
+    private function ban(string $bzid, string $reason, ?string $endsAt): void
+    {
+        $this->bans[] = new UserBanEntity($this->players[$bzid], $reason, null, new DateTimeImmutable('2026-09-20 UTC'),
+            $endsAt === null ? null : new DateTimeImmutable($endsAt));
+    }
+
     private function player(string $bzid, ?TeamEntity $team): UserEntity
     {
         $player = new UserEntity();
+        $player->id = (int) $bzid;
         $player->bzbbId = $bzid;
         $player->username = 'user-' . $bzid;
         $player->team = $team;

@@ -19,6 +19,8 @@
         </div>
     {% endif %}
 
+    {{ include('pages/user/_ban_notice.html.twig', {user, runningBan, banDone}, with_context = false) }}
+
     {# One primary action: editing for whoever may (an admin, the player),
        else sending a message; "Invite to team" follows the message
        (design/daylight pages player-new and player-admin). #}
@@ -114,6 +116,10 @@
                 <p class="pre-wrap">{{ user.adminComments }}</p>
             </div>
         </section>
+    {% endif %}
+
+    {% if canBan %}
+        {{ include('pages/user/_ban_history.html.twig', {user, runningBan, history: banHistory}, with_context = false) }}
     {% endif %}
 
     {#- The team page's record, over the matches the player was in the line-up

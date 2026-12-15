@@ -14,7 +14,7 @@ and the mockup disagree, this file wins; update the mockup afterwards.
 | Rule | Meaning |
 |---|---|
 | Ultramarine orients, tangerine means "you / here / act" | Ultramarine: header band, links, info, structure. Tangerine: the one main action of a view, the current place (active nav entry), "New", the winner, and everything that concerns the viewer. Counts are tangerine only when they concern the viewer (unread); other tallies stay neutral. |
-| One main action per view | It is tangerine (Reply, Save result, Edit on detail pages). Further actions are ultramarine outlines, Cancel is a link. Red means delete, deactivate, or error only. |
+| One main action per view | It is tangerine (Reply, Save result, Edit on detail pages). Further actions are ultramarine outlines, Cancel is a link. Red means delete, deactivate, ban, or error only. |
 | Symbols sparingly | Buttons are text. A symbol only where it says more than the text (trash on Delete, Log in in the header band) or helps recognition: navigation (header band and tab bar), the Inbox/Sent folders, the trophy on "Winner", the external symbol after a link to another site. An × on a chip removes it and always carries a label ("Remove vhackett"). Icons are Lucide SVG written into the page, so they cannot fail on their own, and screen readers do not hear them (`aria-hidden`). Every link or button with an icon has a word beside it, except the × on a chip and the envelope in the header band, which carry their name ("Messages, 2 unread"). |
 | Back is navigation | Every sub page has a breadcrumb instead of a "← Back to …" button. Edit and Delete sit in the page head beside the title (below it on phones); Delete keeps extra distance. Exception: a message puts Reply, Reply to all, and Delete below its text. A message's trail ends in "Message", not its subject: the H1 right below says it. |
 | Names are links | A player's callsign or a team's name in running text is a link to its page on its first mention, so it reads as a name whatever it says ("player", "Quokka Squad"). Not when the link leads to the page itself. Table cells, a row's muted line and headings stay as they are; the row's name is its link. So do form hints and error messages (no way out of a half-filled form), and text people write themselves (news, descriptions, messages). No bold, chips or quotes: screen readers do not hear them, and quotes read as irony. |
@@ -503,6 +503,21 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   address is offered in When. Years and months are UTC.
 - Nobody found: "No matches of teams matching “kreutz”", "Try fewer letters.", no empty table.
 - Decisions and pages: `design/daylight/README.md`, "Matches: the search".
+
+## Bans
+
+- "Ban player" is a red button on its own page, below "What happens": the line-up, the team,
+  the message, what is public. Reason first, then "How long" as radios, one under the other
+  (1 week, 2 weeks, 1 month, 3 months, No end, Until a date); "Last day" stands inside that
+  group, as it belongs to "Until a date". "Lift ban" is a main action, not red: it undoes.
+- The player page shows a running ban to everyone in an amber notice above the card: name,
+  end in the viewer's zone (with the offset of the end day), reason, "Banned by the League
+  Council." The player alone also reads "You can answer the message about your ban."
+- Admins see "Bans" below the admin comments: the history with the names, "Ban player"
+  while none runs, "Lift ban" at the running one.
+- `/bans` reads like the news. Each ban carries its state in words, as a tag: "Running"
+  (amber), "Lifted early", "Ended". Colour is never the only sign.
+- The design reference does not have these pages yet.
 
 ## A button while its form is on its way
 

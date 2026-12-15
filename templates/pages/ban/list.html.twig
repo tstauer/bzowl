@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{#- Who is banned from league matches, and why (BanController::index). Every
+    entry is signed by the League Council, as on the old website. -#}
+{% block title %}{{ 'ban.title.list'|trans }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'ban.title.list'|trans }}</h1>
+        <p class="section-lede">{{ 'ban.message.list_lede'|trans }}</p>
+    </header>
+
+    {% set council = 'ban.label.by_council'|trans({council: 'ban.label.council'|trans}) %}
+    {% if bans is empty and announcements is empty %}
+        <p class="empty-state">{{ 'ban.message.list_empty'|trans }}</p>
+    {% else %}
+        <div class="news-feed news-feed--page">
+            {% for ban in bans %}
+                {% set running = ban.isRunning(now) %}
+                <article class="news-entry ban-entry">
+                    <h2 class="news-entry__title">
+                        <a class="ban-entry__player" href="{{ path('app_user_show', {id: ban.user.id}) }}">{{ ban.user.username }}</a>
+                        <span class="ban-tag{{ running ? ' ban-tag--running' }}">{{ (running ? 'ban.state.running' : (ban.wasLiftedEarly ? 'ban.state.lifted' : 'ban.state.ended'))|trans }}</span>
+                    </h2>
+                    <p class="news-entry__meta">
+                        {%- if ban.createdAt %}{{ time_tag(ban.createdAt, 'short') }} · {% endif -%}
+                        {{ council }} ·
+                        {% if ban.liftedAt -%}
+                            {{ 'ban.label.lifted_early_on'|trans({date: time_tag(ban.liftedAt, 'short')})|raw }}
+                        {%- elseif not ban.endsAt -%}
+                            {{ 'ban.label.no_end'|trans }}
+                        {%- elseif running -%}
+                            {{ 'ban.label.ends'|trans({end: time_tag(ban.endsAt, 'full')})|raw }}
+                        {%- else -%}
+                            {{ 'ban.label.ended_on'|trans({date: time_tag(ban.endsAt, 'short')})|raw }}
+                        {%- endif -%}
+                    </p>
+                    <p class="news-entry__text pre-wrap">{{ ban.reason }}</p>
+                </article>
+            {% endfor %}
+            {#- Read-only: the old website's posts, no longer news of their own. -#}
+            {% for entry in announcements %}
+                <article class="news-entry ban-announcement">
+                    <h2 class="news-entry__title">{{ entry.title }}</h2>
+                    <p class="news-entry__meta">{{ time_tag(entry.createdAt, 'short') }} · {{ council }} · {{ 'ban.label.from_old_league_website'|trans }}</p>
+                    <div class="news-entry__text user-content">{{ entry.content|headings_below(2) }}</div>
+                </article>
+            {% endfor %}
+        </div>
+
+        {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_ban_list', label: 'ban.label.pages'|trans}) }}
+    {% endif %}
+{% endblock %}

@@ -55,6 +55,7 @@ final class DefaultUsersStory extends Story
                 PermissionEnum::USER_DISABLE->value,
                 PermissionEnum::USER_ENABLE->value,
                 PermissionEnum::USER_ADMIN_COMMENTS->value,
+                PermissionEnum::USER_BAN->value,
             ],
         ]);
 

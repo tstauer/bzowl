@@ -69,6 +69,41 @@ This page is the only way to delete a player. The profile form (`UserEditType`) 
 can edit or restore a deleted player. Players may delete their own account, but see no
 status field.
 
+### Bans
+
+A ban keeps a player out of league matches, on the game servers (the project owner,
+2026-12-15). It is apart from the status: a banned player can still log in, keeps their
+team, and stays captain. `LOGIN_DISABLED` is for the website.
+
+- **What it holds** (`UserBanEntity`, table `bzowl_user_ban`): the player, a public reason
+  (up to 500 characters), who banned and when, the end (`endsAt`, empty for no end), and
+  who lifted it early and when. Every ban stays as history.
+- **Running**: not lifted, and no end or an end in the future (`isRunning()`). Nothing
+  switches a ban off; it is worked out against the clock. `endsAt` is the first moment
+  after the ban: "Until a date" ends when that day is over in UTC; 1 week, 2 weeks,
+  1 month (a calendar month), and 3 months count from the moment of the ban.
+- **One at a time**: `UserBanService::ban()` locks the player's row while it checks, so two
+  admins at once still make one ban. To change a ban, lift it and ban again. A second lift
+  counts as done.
+- **Who**: `USER_BAN`, given to admins only. The voter asks for it before the admin bypass,
+  and nobody bans themself.
+- **The line-up**: `MatchLineupService` refuses a line-up with a banned player, on any
+  side and in every kind of match (`banned_player`, see
+  [infrastructure/match-api.md](../infrastructure/match-api.md)). A match reported later is
+  stored: its line-up was checked before the countdown.
+- **The player** gets a private message from the admin with the reason and the end, in UTC
+  (`UserBanNotificationSubscriber`), if the account is active. Lifting and running out
+  send none.
+- **Public**: the player page shows the running ban to everyone, signed by the League
+  Council, as on the old website; the admins' names are in the history, for admins only.
+  `/bans` lists the bans like the news, 10 a page, until 12 months after they ended, then
+  the announcements of the old website's page "Bans" (news entries with the page `Bans/`,
+  no longer reachable as news). The list sends `X-Robots-Tag: noindex`; `/Bans/` leads
+  there with a 301.
+- **Taken over**: the old status `banned` becomes `ACTIVE` with a ban without an end, the
+  reason "Banned on the old website.", and no date or admin. The old `login disabled`
+  becomes `LOGIN_DISABLED`; any other status stops the migration.
+
 ## Service layer
 
 ### UserService (`src/Service/UserService.php`)
@@ -97,6 +132,15 @@ status field.
 | app_user_delete     | GET/POST | /users/{id}/delete    | USER_DELETE (subject)  |
 | app_user_invite     | POST     | /users/{id}/invite    | IS_AUTHENTICATED + TEAM_INVITE_CREATE |
 | app_user_invitation_notice | GET | /users/{id}/invitation-notice | IS_AUTHENTICATED (signed hint) |
+
+### UserBanController and BanController
+
+| Route name          | Method   | Path                  | Permission            |
+|---------------------|----------|-----------------------|-----------------------|
+| app_user_ban        | GET/POST | /users/{id}/ban       | USER_BAN (subject)    |
+| app_user_ban_lift   | GET/POST | /users/{id}/ban/lift  | USER_BAN (subject)    |
+| app_ban_list        | GET      | /bans?page=N          | none                  |
+| app_ban_list_old    | GET      | /Bans/ (301 to /bans) | none                  |
 
 The player list is paginated (`UserService::LIST_PAGE_SIZE` = 50 per page, over
 `UserRepository::findActiveWithTeam()`); pages outside the list answer 404. Every column
@@ -190,12 +234,13 @@ Uses `AnonVoterTrait` (anonymous viewing) and `AdminVoterTrait` (admin bypass).
 - **USER_RENAME**: no group in `$groupConfiguration` holds it, so only admins get it, through the admin bypass. `UserEditType` adds the username field only with it: players and referees edit the rest of their profile, and admins can change an inappropriate name. Every forum login sets the name back to the forum's (`BzbbAuthenticator`), unless an admin disables the login.
 - **Admins**: full bypass for all user operations via `AdminVoterTrait`.
 - **USER_ADMIN_COMMENTS**: checked separately in the controller, not in the voter.
+- **USER_BAN**: checked before the admin bypass, so admins need the permission itself; nobody bans themself.
 
 ## Related files
 
 - `src/Entity/UserEntity.php`
 - `src/Enum/UserStatusEnum.php`
-- `src/Enum/PermissionEnum.php` (USER_VIEW, USER_EDIT, USER_RENAME, USER_DELETE, USER_DISABLE, USER_ENABLE, USER_ADMIN_COMMENTS)
+- `src/Enum/PermissionEnum.php` (USER_VIEW, USER_EDIT, USER_RENAME, USER_DELETE, USER_DISABLE, USER_ENABLE, USER_ADMIN_COMMENTS, USER_BAN)
 - `src/Service/UserService.php`
 - `src/Service/AvatarManager.php`
 - `src/Controller/UserController.php`
@@ -204,6 +249,9 @@ Uses `AnonVoterTrait` (anonymous viewing) and `AdminVoterTrait` (admin bypass).
 - `src/Form/Type/UserEditType.php`
 - `src/Form/Type/UserDeleteType.php`
 - `src/Message/InviteUserToTeamMessage.php`
+- `src/Entity/UserBanEntity.php`, `src/Repository/UserBanRepository.php`, `src/Enum/BanLengthEnum.php`
+- `src/Service/UserBanService.php`, `src/Controller/UserBanController.php`, `src/Controller/BanController.php`
+- `src/Form/Type/UserBanType.php`, `src/Subscriber/UserBanNotificationSubscriber.php`
 
 ## See also
 

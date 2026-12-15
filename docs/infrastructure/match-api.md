@@ -165,10 +165,14 @@ The answer is `lineup_rejected`, with one entry per problem:
 |---|---|---|
 | `unknown_player` | The BZID has no account on the website. This holds on every side, also on a plain colour. | `color`, `bzid`, `callsign` |
 | `duplicate_player` | The BZID is listed more than once | `color`, `bzid`, `callsign` |
+| `banned_player` | The player is banned from league matches (see [domain/users.md](../domain/users.md#bans)). Holds on every side and in every kind of match. The message names the player, the end in UTC (or "without an end"), and the reason. | `color`, `bzid`, `callsign`, `reason`, `ends_at` (ISO 8601 in UTC, `null` without an end) |
 | `same_team` | One league team stands on two colours | `color` |
 | `no_league_team` | The match is official, but no side is a league team | none |
 
 A fun match can have any sides, also colour against colour.
+
+BZFlag cuts a chat line at 127 bytes (`MessageLen` in `include/global.h`), and a reason can be
+500 characters. A game server that shows `message` in the chat has to split it into lines.
 
 ## Report a Match
 

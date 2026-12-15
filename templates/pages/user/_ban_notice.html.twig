@@ -1,0 +1,42 @@
+{#- The running ban, the same for every viewer: the website signs it as the
+    League Council, as the old one did. The line for the player alone is shown
+    by the browser (you_label_controller.js), so the page stays the same for
+    everyone. After banning or lifting, the admin reads that it went through.
+    Parameters: user (the profile view data), runningBan, banDone -#}
+{% if banDone == 'placed' %}
+    <div class="alert alert--success" role="status">
+        {{- ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+        <div class="alert__body">
+            <p class="alert__title">{{ 'ban.title.placed'|trans }}</p>
+            <p>{{ 'ban.message.placed'|trans({name: user.username}) }}</p>
+        </div>
+    </div>
+{% elseif banDone == 'lifted' %}
+    <div class="alert alert--success" role="status">
+        {{- ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+        <div class="alert__body">
+            <p class="alert__title">{{ 'ban.title.lifted'|trans }}</p>
+            <p>{{ 'ban.message.lifted'|trans({name: user.username}) }}</p>
+        </div>
+    </div>
+{% endif %}
+
+{% if runningBan %}
+    <div class="alert alert--warning ban-notice">
+        {{- ux_icon('lucide:circle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+        <div class="alert__body">
+            <p class="alert__title">
+                {%- if runningBan.endsAt -%}
+                    {{ 'ban.label.notice_until'|trans({name: user.username|e, end: time_tag(runningBan.endsAt, 'full')})|raw }}
+                {%- else -%}
+                    {{ 'ban.label.notice_no_end'|trans({name: user.username}) }}
+                {%- endif -%}
+            </p>
+            <p class="pre-wrap">{{ runningBan.reason }}</p>
+            <p class="no-value">{{ 'ban.message.signed'|trans({council: 'ban.label.council'|trans}) }}</p>
+            <p hidden data-controller="you-label" data-you-label-user-id-value="{{ user.id }}">
+                {{- 'ban.message.answer'|trans({link: '<a href="' ~ path('app_message_list') ~ '">', end: '</a>'})|raw -}}
+            </p>
+        </div>
+    </div>
+{% endif %}

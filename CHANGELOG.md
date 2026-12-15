@@ -15,6 +15,16 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Admins can ban a player from league matches, with a public reason and an end (1 week,
+  2 weeks, 1 month, 3 months, a last day, or none), and lift the ban early. A game server
+  refuses a line-up with a banned player and says why. The player can still log in, stays
+  on their team, and gets a private message from the admin. Their page shows the ban to
+  everyone, signed by the League Council; admins see every ban with the names. The new
+  list `/bans` shows bans until 12 months after they ended, then the announcements of the
+  old page "Bans" (`/Bans/` leads there). The permission `allow_user_ban` comes with the
+  admin group, so admins log in again once after the update.
+- The migration takes over the old statuses "login disabled" (login disabled) and
+  "banned" (an active account with a ban without an end); before, they stopped it.
 - The match list can be searched: a part of a team's name, optionally a second team it played
   against (in a match of any number of teams), and when: the last 12 months, a year with
   links to its months, or a month as the old website's addresses wrote it (`?when=2013-01`).

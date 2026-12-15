@@ -1,0 +1,47 @@
+{#- Every ban of the player, with the admins' names: for those who may ban
+    only (UserController::show). "Ban player" while none runs, "Lift ban" at
+    the running one.
+    Parameters: user (the profile view data), runningBan, history -#}
+<section class="page-section" aria-labelledby="player-bans-title">
+    <header class="section-head"><h2 class="section-head__title" id="player-bans-title">{{ 'ban.title.history'|trans }}</h2></header>
+    <div class="card card__body">
+        <p class="section-lede">{{ 'ban.message.history_lede'|trans }}</p>
+        {% if not runningBan %}
+            <p><a class="btn btn--secondary" href="{{ path('app_user_ban', {id: user.id}) }}">{{ 'ban.action.ban'|trans }}</a></p>
+        {% endif %}
+        {% if history %}
+            <ul class="ban-history">
+                {% for ban in history %}
+                    {% set running = runningBan and runningBan.id == ban.id %}
+                    {% set by %}{% if ban.createdBy %}<a href="{{ path('app_user_show', {id: ban.createdBy.id}) }}">{{ ban.createdBy.username }}</a>{% endif %}{% endset %}
+                    {% set liftedBy %}{% if ban.liftedBy %}<a href="{{ path('app_user_show', {id: ban.liftedBy.id}) }}">{{ ban.liftedBy.username }}</a>{% endif %}{% endset %}
+                    <li class="ban">
+                        <p class="ban__head">
+                            <strong>{{ (running ? 'ban.state.running' : (ban.wasLiftedEarly ? 'ban.state.lifted' : 'ban.state.ended'))|trans }}</strong>
+                            <span>
+                                {%- if ban.endsAt -%}
+                                    {{ 'ban.label.ends'|trans({end: time_tag(ban.endsAt, 'full')})|raw }}
+                                {%- else -%}
+                                    {{ 'ban.label.no_end'|trans }}
+                                {%- endif -%}
+                                {%- if ban.liftedAt %}; {{ 'ban.label.lifted_on'|trans({date: time_tag(ban.liftedAt, 'short')})|raw }}{% endif -%}
+                            </span>
+                        </p>
+                        <p class="pre-wrap">{{ ban.reason }}</p>
+                        <p class="no-value">
+                            {%- if ban.createdAt -%}
+                                {{ 'ban.label.banned_by'|trans({admin: by ?: 'ban.label.council'|trans, date: time_tag(ban.createdAt, 'short')})|raw }}
+                            {%- else -%}
+                                {{ 'ban.label.from_old_website'|trans }}
+                            {%- endif -%}
+                            {%- if ban.liftedAt %}; {{ 'ban.label.lifted_by'|trans({admin: liftedBy ?: 'ban.label.council'|trans})|raw }}{% endif -%}
+                        </p>
+                        {% if running %}
+                            <p><a class="btn btn--secondary" href="{{ path('app_user_ban_lift', {id: user.id}) }}">{{ 'ban.action.lift'|trans }}</a></p>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</section>

@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{#- Asked to ban a player whose ban runs already: one at a time
+    (UserBanService::ban()). Lifting it is the way to change it. -#}
+{% set title = 'ban.title.ban'|trans({name: player.username}) %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'player.title.list'|trans, url: path('app_user_list')},
+            {label: player.username|callsign, url: path('app_user_show', {id: player.id})},
+        ],
+        current: 'ban.label.ban'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ title }}</h1>
+    </header>
+
+    <div class="confirm">
+        <section class="card">
+            <div class="card__body">
+                <p class="confirm__question">{{ include('pages/user_ban/_ban_line.html.twig', {player, ban}, with_context = false) }}</p>
+                <p>{{ 'ban.message.already_banned'|trans }}</p>
+                <div class="form-actions">
+                    <a href="{{ path('app_user_ban_lift', {id: player.id}) }}" class="btn btn--secondary">{{ 'ban.action.lift'|trans }}</a>
+                    <a href="{{ path('app_user_show', {id: player.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+                </div>
+            </div>
+        </section>
+    </div>
+{% endblock %}

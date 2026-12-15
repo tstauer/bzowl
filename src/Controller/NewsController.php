@@ -54,7 +54,8 @@ final class NewsController extends AbstractController
     public function show(NewsRepository $newsRepository, int $id): Response
     {
         $news = $newsRepository->find($id);
-        if (!$news) {
+        // The old website's ban announcements are in the list of bans only.
+        if (!$news || $news->page === BanController::OLD_PAGE) {
             throw $this->createNotFoundException('News entry not found.');
         }
 

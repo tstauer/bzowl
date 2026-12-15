@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{#- Lifting a ban early (UserBanController::lift). -#}
+{% set title = 'ban.title.lift'|trans({name: player.username}) %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'player.title.list'|trans, url: path('app_user_list')},
+            {label: player.username|callsign, url: path('app_user_show', {id: player.id})},
+        ],
+        current: 'ban.action.lift'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ title }}</h1>
+    </header>
+
+    <div class="confirm">
+        <section class="card">
+            <div class="card__body">
+                <p class="confirm__question">{{ include('pages/user_ban/_ban_line.html.twig', {player, ban}, with_context = false) }}</p>
+                <p>{{ 'ban.message.lift_effect'|trans }}</p>
+                {{ form_start(form) }}
+                    {{ form_widget(form) }}
+                    <div class="form-actions">
+                        {{ include('components/submit_button.html.twig', {label: 'ban.action.lift'|trans, busy: 'ban.busy.lifting'|trans}, with_context = false) }}
+                        <a href="{{ path('app_user_show', {id: player.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </section>
+    </div>
+{% endblock %}

@@ -94,6 +94,7 @@ services:
                         - !php/enum App\Enum\PermissionEnum::USER_DISABLE->value
                         - !php/enum App\Enum\PermissionEnum::USER_ENABLE->value
                         - !php/enum App\Enum\PermissionEnum::USER_ADMIN_COMMENTS->value
+                        - !php/enum App\Enum\PermissionEnum::USER_BAN->value
                 'GU-LEAGUE.REFEREES':
                     roles: [ 'ROLE_USER','ROLE_REFEREE' ]
                     permissions:

@@ -1,0 +1,8 @@
+{#- "{player} is banned from league matches until {end}: “{reason}”".
+    Parameters: player, ban -#}
+{% set playerLink %}<a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.username|callsign }}</a>{% endset %}
+{%- if ban.endsAt -%}
+    {{ 'ban.message.banned_until'|trans({player: playerLink, end: time_tag(ban.endsAt, 'full'), reason: ban.reason|e})|raw }}
+{%- else -%}
+    {{ 'ban.message.banned_no_end'|trans({player: playerLink, reason: ban.reason|e})|raw }}
+{%- endif -%}
