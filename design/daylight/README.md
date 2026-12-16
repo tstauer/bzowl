@@ -2714,3 +2714,13 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | Not taken | Where it stands on wide screens: here in the right column above the theme, beside the League links; in the app on the left, since its footer has no links yet. |
 | Agreed | By the user on 2026-12-16, the app's line over none. |
 | Checks | `design/_tools/test_pages.py` (`AccountMenuTest.test_the_footer_starts_with_the_zone_of_the_times`) |
+
+## Time zones: written as the field lists them (2026-12-16)
+
+| Point | Decision |
+|---|---|
+| What | A zone reads "Europe / Berlin", "America / New York" wherever it shows: in the time zone field, on the player page and in the footer. Before, the reference wrote the zone's name ("Europe/Berlin", "America/New_York") everywhere, and the app did in the facts and the footer but listed "Europe / Paris" in its field (Symfony's time zone field). |
+| Why | One spelling everywhere, and the field's is easier to read. |
+| Agreed | By the user on 2026-12-16 ("Symfony spelling in the GUI"). |
+| For the app | Since 2026-12-16: the `zone_name` filter (`DateTimeExtension::zoneName`) on the player page, `zoneName` in `assets/lib/local_time.js` for the footer. Checks: `DateTimeExtensionTest`, `UserShowPageTest`, `tests/e2e/local_time.spec.ts`. |
+| Checks | `design/_tools/test_pages.py` |

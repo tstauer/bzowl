@@ -85,7 +85,7 @@
 
                 {#- Always shown: "not set" tells whoever plans a match to ask. -#}
                 <dt>{{ 'player.label.time_zone'|trans }}</dt>
-                <dd>{% if user.timezone %}{{ user.timezone }} <span class="no-value" hidden data-controller="zone-clock" data-zone-clock-zone-value="{{ user.timezone }}" data-zone-clock-text-value="{{ 'player.label.time_now'|trans({time: '{time}'}) }}"></span>{% else %}<span class="no-value">{{ 'player.label.not_set'|trans }}</span>{% endif %}</dd>
+                <dd>{% if user.timezone %}{{ user.timezone|zone_name }} <span class="no-value" hidden data-controller="zone-clock" data-zone-clock-zone-value="{{ user.timezone }}" data-zone-clock-text-value="{{ 'player.label.time_now'|trans({time: '{time}'}) }}"></span>{% else %}<span class="no-value">{{ 'player.label.not_set'|trans }}</span>{% endif %}</dd>
 
                 {#- The player list's value: the last visit, counted from now in the browser. -#}
                 <dt>{{ 'player.label.last_seen'|trans }}</dt>

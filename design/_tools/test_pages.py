@@ -1984,7 +1984,8 @@ class PlayerTest(unittest.TestCase):
         self.assertEqual(self.facts()['Country'], 'Germany')
 
     def test_time_zone_says_the_time_there_now(self):
-        self.assertEqual(self.facts()['Time zone'], 'Europe/Berlin · 22:00 UTC+2 for them now')
+        # Zones as the time zone field lists them (the user, 2026-12-16).
+        self.assertEqual(self.facts()['Time zone'], 'Europe / Berlin · 22:00 UTC+2 for them now')
 
     def test_last_seen_as_in_the_player_list(self):
         self.assertEqual(self.facts()['Last seen'], 'just now')
@@ -2411,7 +2412,8 @@ class PlayerEditTest(unittest.TestCase):
     def test_time_zone_is_optional_and_says_what_others_see(self):
         zone = by_id(self.page(), 'timezone')
         self.assertEqual(self.label(zone), 'Time zone optional')
-        self.assertEqual([o.text() for o in zone.find_all('option') if 'selected' in o.attrs], ['Europe/Berlin'])
+        selected = [o for o in zone.find_all('option') if 'selected' in o.attrs]
+        self.assertEqual([(o.attrs.get('value'), o.text()) for o in selected], [('Europe/Berlin', 'Europe / Berlin')])
         self.assertEqual(zone.find('option').attrs.get('value'), '')
         self.assertEqual(self.hint(zone), 'Others see your local time on your profile, so they know when to write to you.')
 
@@ -3860,7 +3862,7 @@ class AccountMenuTest(unittest.TestCase):
                     continue
                 zone = next((c for c in meta.children if not isinstance(c, str)), None)
                 self.assertIn('footer-meta__zone', zone.classes)
-                self.assertTrue(zone.text().startswith('Times in Europe/Berlin (UTC+2)'), zone.text())
+                self.assertTrue(zone.text().startswith('Times in Europe / Berlin (UTC+2)'), zone.text())
                 links = [a.text() for a in zone.find_all('a')]
                 self.assertEqual(links, ['Change'] if path.stem in signed_in else [])
 

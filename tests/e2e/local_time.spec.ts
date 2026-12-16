@@ -413,9 +413,10 @@ test('the zone check itself catches clock times without a UTC±n zone', () => {
   }
 });
 
+// The zone as the time zone field lists it (the user, 2026-12-16).
 const FOOTER_ZONE: Record<string, string> = {
-  'Europe/Berlin': 'Times in Europe/Berlin (UTC+2)',
-  'America/New_York': `Times in America/New York (UTC${MINUS}4)`,
+  'Europe/Berlin': 'Times in Europe / Berlin (UTC+2)',
+  'America/New_York': `Times in America / New York (UTC${MINUS}4)`,
   UTC: 'Times in UTC',
 };
 

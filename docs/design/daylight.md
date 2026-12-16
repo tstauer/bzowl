@@ -105,8 +105,10 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - The envelope is the way to the messages on every width; the menu has no entry for them
   (the user, 2026-12-12).
 - The footer starts with the zone every time on the page is shown in, "Times in
-  Europe/Berlin (UTC+2)", and, for who is signed in, "· Change" to the profile (the user,
+  Europe / Berlin (UTC+2)", and, for who is signed in, "· Change" to the profile (the user,
   2026-12-16). The browser fills in the zone, so the page stays the same for everyone.
+- A time zone is written as the time zone field lists it, "America / New York" for
+  `America/New_York`, wherever it shows (the user, 2026-12-16).
 - The inbox shows the unread count in a tangerine badge, none while nothing is unread.
   From 100 on the badge says "99+", so it never grows past three characters; the link's
   name keeps the count ("Messages, 120 unread").

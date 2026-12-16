@@ -32,6 +32,14 @@ final class DateTimeExtensionTest extends TestCase
         );
     }
 
+    /** A zone is named as the time zone field lists it (the user, 2026-12-16). */
+    public function testNamesAZoneAsTheTimeZoneFieldDoes(): void
+    {
+        self::assertSame('Europe / Paris', $this->extension()->zoneName('Europe/Paris'));
+        self::assertSame('America / North Dakota / New Salem', $this->extension()->zoneName('America/North_Dakota/New_Salem'));
+        self::assertSame('UTC', $this->extension()->zoneName('UTC'));
+    }
+
     public function testDefaultsToTheFullStyle(): void
     {
         $time = (new Crawler($this->extension()->timeTag(new DateTimeImmutable('2026-09-26T23:30:00Z'))))->filter('time');

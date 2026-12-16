@@ -86,13 +86,14 @@ final class UserShowPageTest extends WebTestCase
     public function testATimeZoneShowsByItsName(): void
     {
         $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player1']);
-        $player->timezone = 'Europe/Paris';
+        $player->timezone = 'America/New_York';
         $this->entityManager->flush();
 
         $crawler = $this->client->request('GET', '/users/' . $player->id . '/show');
 
+        // As the time zone field lists it (the user, 2026-12-16).
         $dt = $crawler->filter('.dl-grid dt')->reduce(static fn ($dt): bool => trim($dt->text()) === 'Time zone');
-        self::assertSame('Europe/Paris', trim($dt->nextAll()->first()->text()));
+        self::assertSame('America / New York', trim($dt->nextAll()->first()->text()));
     }
 
     /**

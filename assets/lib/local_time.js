@@ -91,6 +91,14 @@ function partsOf(date, zone) {
 }
 
 /**
+ * A zone as the time zone field lists it: "America/New_York" is "America / New York".
+ * The server side has the same (DateTimeExtension::zoneName).
+ */
+export function zoneName(zone) {
+    return zone.replaceAll('/', ' / ').replaceAll('_', ' ');
+}
+
+/**
  * The zone's offset at that moment as UTC±n: "UTC+2" in a Berlin summer, "UTC+1" in
  * its winter, and plain "UTC" whenever the offset is zero.
  */

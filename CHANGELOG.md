@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Time zones are written as the time zone field lists them, "America / New York", on the
+  player page and in the footer too.
 - In the Daylight theme a line divides the player card's name and buttons from the facts
   again, as on the reference.
 - On phones the match form puts Score under the team, so a long team name gets the whole

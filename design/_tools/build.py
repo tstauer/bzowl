@@ -337,13 +337,19 @@ def header(active: str | None, persona: str | None, unread: int | str | None = N
 </header>'''
 
 
+def zone_name(zone: str) -> str:
+    """A zone as the time zone field lists it (Symfony's TimezoneType; the user,
+    2026-12-16): "America/New_York" is "America / New York"."""
+    return zone.replace('/', ' / ').replace('_', ' ')
+
+
 # The zone every time on the page is shown in, as the app's footer (the user,
 # 2026-12-16); the demo viewer is in Berlin. Who is signed in can change it.
 def footer_zone(persona: str | None) -> str:
     hours = int(parse_iso(d.NOW_ISO).astimezone(ZoneInfo('Europe/Berlin')).utcoffset().total_seconds() // 3600)
     edit = 'player-edit.html' if persona == d.PLAYER_PAGE['name'] else '#profile'
     change = f' <span class="nobr">· <a href="{edit}">Change</a></span>' if persona else ''
-    return f'<p class="footer-meta__zone">Times in Europe/Berlin (UTC{hours:+d}){change}</p>'
+    return f'<p class="footer-meta__zone">Times in {zone_name("Europe/Berlin")} (UTC{hours:+d}){change}</p>'
 
 
 def footer(persona: str | None, system: dict) -> str:
@@ -2052,7 +2058,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
     joined = next(p[3] for p in d.PLAYERS if p[0] == name)
     rating = d.PLAYER_RATINGS[name]
     team_cell = f'<a href="team.html">{e(team)}</a>' if team else '<span class="no-value">no team</span>'
-    zone = (f'<div class="datalist__item"><dt>Time zone</dt><dd>{e(pl["timezone"])} <span class="muted">· '
+    zone = (f'<div class="datalist__item"><dt>Time zone</dt><dd>{e(zone_name(pl["timezone"]))} <span class="muted">· '
             f'{local_time(pl["timezone"])} for them now</span></dd></div>') if pl['timezone'] else (
         '<div class="datalist__item"><dt>Time zone</dt><dd><span class="no-value">not set</span></dd></div>')
     about = (f'<div class="datalist__item"><dt>Description</dt><dd class="pre-wrap">{e(pl["description"])}</dd></div>'
@@ -2232,7 +2238,7 @@ def page_player_edit(s, *, editor: str = 'self'):
   </fieldset>''' if editor == 'admin' else ''
     countries = ''.join(f'<option value="{code}"{" selected" if code == pl["country"] else ""}>{e(label)}</option>'
                         for code, label in sorted(d.COUNTRIES.items(), key=lambda c: c[1]))
-    zones = ''.join(f'<option{" selected" if z == pl["timezone"] else ""}>{e(z)}</option>'
+    zones = ''.join(f'<option value="{e(z)}"{" selected" if z == pl["timezone"] else ""}>{e(zone_name(z))}</option>'
                     for z in sorted(z for z in available_timezones()
                                     if re.match(r'(Africa|America|Asia|Atlantic|Australia|Europe|Indian|Pacific)/', z)))
     body = f'''

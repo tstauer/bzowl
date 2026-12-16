@@ -8,6 +8,7 @@ use App\Enum\DateStyleEnum;
 use App\Service\DateTimeFormatter;
 use DateTimeInterface;
 use Twig\Extension\AbstractExtension;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 /**
@@ -22,6 +23,13 @@ final class DateTimeExtension extends AbstractExtension
     public function __construct(
         private readonly DateTimeFormatter $formatter,
     ) {
+    }
+
+    public function getFilters(): array
+    {
+        return [
+            new TwigFilter('zone_name', [$this, 'zoneName']),
+        ];
     }
 
     public function getFunctions(): array
@@ -44,6 +52,16 @@ final class DateTimeExtension extends AbstractExtension
             $this->escape($dateStyle->value),
             $this->escape($this->formatter->format($value, $dateStyle)),
         );
+    }
+
+    /**
+     * A zone as the time zone field lists it (Symfony's TimezoneType):
+     * "America/New_York" is "America / New York". The browser side has the
+     * same in assets/lib/local_time.js (zoneName).
+     */
+    public function zoneName(string $zone): string
+    {
+        return str_replace(['/', '_'], [' / ', ' '], $zone);
     }
 
     private function escape(string $text): string
