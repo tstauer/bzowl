@@ -73,7 +73,7 @@
                 <dd>{{ include('components/rating.html.twig', {score: playerPage.form.rating}, with_context = false) }}</dd>
 
                 <dt>{{ 'player.label.activity_recent'|trans }}</dt>
-                <dd>{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</dd>
+                <dd><span class="facts__num">{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</span></dd>
 
                 <dt>{{ 'player.label.matches_played'|trans }}</dt>
                 <dd>{{ user.matchesPlayed }}</dd>

@@ -60,6 +60,16 @@ test('the trail and Cancel are links in ultramarine, as every link', async ({ pa
   expect(await color(page.locator('.form-actions a.btn--quiet'))).toBe('rgb(45, 62, 201)');
 });
 
+test('activity is a number to compare, in the Mono sister, on the player and the team page', async ({ page }) => {
+  const font = (of: Locator) => of.first().evaluate((el) => getComputedStyle(el).fontFamily);
+  await loginAs(page, 'captain1');
+  await openFirst(page, '/users', 'main table a[href$="/show"]');
+  const player = page.locator('dt', { hasText: /^Activity/ }).locator('xpath=following-sibling::dd[1]');
+  expect(await font(player.locator('.facts__num'))).toContain('Mono');
+  await openFirst(page, '/teams', 'main table a[href$="/show"]');
+  expect(await font(page.locator('.team-about__num'))).toContain('Mono');
+});
+
 test('table cells stand 8 px apart from their edges, as on the reference', async ({ page }) => {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
