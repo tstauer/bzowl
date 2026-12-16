@@ -170,6 +170,8 @@
     --folder-tab-current-color: #1f2c99;
     --tab-lede-color: #4e5470;
     --sort-link-color: var(--link-color);
+    // Cancel is a link (docs/design/daylight.md "One main action per view").
+    --btn-quiet-text: var(--link-color);
 
     // Shape: friendly radii, no pills
     --radius-sm: 0.5rem;
@@ -329,7 +331,16 @@
         padding: 1.25rem 1.25rem 0;
     }
 
-    .card__title {
+    // The trail is links like any other: the page band is light here, so
+    // the link colour holds on it (other themes keep the band's ink).
+    .breadcrumb__link {
+        color: var(--link-color);
+    }
+
+    // "What happens" heads its card as a card title does (design/daylight
+    // page team-deactivate).
+    .card__title,
+    .confirm__title {
         font-size: 1.4rem;
     }
 

@@ -300,6 +300,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- The page that asks before inviting a player keeps to the narrow column of the other pages
+  that ask first.
+- In the Daylight theme "What happens" is as large as a card's title, and the trail above a
+  page and "Cancel" are blue like every other link.
 - A team's and a player's recent matches say "not rated" in lower case, as a value; the
   tag in the match list stays "Not rated".
 - The head of a match page gives its length as "30 min", no longer "30 minutes".

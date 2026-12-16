@@ -2396,6 +2396,7 @@ The pages `team-edit` and `team-deactivate` are the model.
 | Shared | `components/confirm_form.html.twig` draws the box, `pages/team/_confirm_table.html.twig` the team's table, `.confirm` the column (before: `.deactivate`). |
 | Join | Its button is the main action in tangerine; before, green. |
 | Cancel | On edit and delete news it leads back to the entry; before, to the list. |
+| Invite | Since 2026-12-16 the invite page stands in the `.confirm` column too; before, its box ran the full 1216 px. Check: `TeamInvitationActionPageTest`. |
 | Found on the way | Only spaces in a news title or text, or in a server's name, owner or host, and a missing or negative port ended in a server error; now the message stands at the field. |
 | Checks | `FormPagesLayoutTest`. |
 
@@ -2417,7 +2418,8 @@ Only the Daylight theme, unless it says otherwise.
 | Point | Decision |
 |---|---|
 | Headings | A page's heading grows from 2.1 to 3.25 rem with the window, a match's headline from 1.9 to 3 rem; before, 2.25 and 1.875 rem on every width. |
-| Cards | The title stands on the card without a band and line, 1.4 rem, with the reference's padding (1.25 rem, from 768 px 1.75 rem). |
+| Cards | The title stands on the card without a band and line, 1.4 rem, with the reference's padding (1.25 rem, from 768 px 1.75 rem). Since 2026-12-16 "What happens" on a page that asks first too (before, 1.125 rem). |
+| Links on the band | Since 2026-12-16 the trail and Cancel are ultramarine in Daylight, as every link; before, the band's ink, which other themes keep (a dark band would swallow the link colour). |
 | Tables | Cells have 8 px at their sides, 12 or 16 px at the table's edges, and a 15 px header; before, 12 or 16 px throughout. |
 | Match page (every theme) | Above the headline: the tag "Official" or "Fun match", then "4 teams" from three on, the time and the length, parted by space, so no line starts with a dot; before, one sentence with dots. Players' names are bold, their ratings a little smaller. |
 | Players (every theme) | The page has its heading "Players"; before, it had none. |

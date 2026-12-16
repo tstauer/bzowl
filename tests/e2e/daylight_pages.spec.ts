@@ -44,6 +44,22 @@ test('the title of a card stands on the card, without a band', async ({ page }) 
   }
 });
 
+test('"What happens" on a page that asks first is a card title', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await openFirst(page, '/matches', 'a[href^="/matches/"][href$="/show"]');
+  await page.goto(page.url().replace(/\/show$/, '/delete'));
+  expect(await css(page.locator('#what-happens'), 'font-size')).toBeCloseTo(22.4, 1);
+});
+
+test('the trail and Cancel are links in ultramarine, as every link', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await openFirst(page, '/matches', 'a[href^="/matches/"][href$="/show"]');
+  await page.goto(page.url().replace(/\/show$/, '/delete'));
+  const color = (of: Locator) => of.first().evaluate((el) => getComputedStyle(el).color);
+  expect(await color(page.locator('.breadcrumb__link'))).toBe('rgb(45, 62, 201)');
+  expect(await color(page.locator('.form-actions a.btn--quiet'))).toBe('rgb(45, 62, 201)');
+});
+
 test('table cells stand 8 px apart from their edges, as on the reference', async ({ page }) => {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
