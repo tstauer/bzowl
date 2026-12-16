@@ -300,6 +300,7 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- On wide screens a team's description and its preview stand side by side on the Edit page.
 - The rating column of a team's recent matches is headed "Rating", as on the reference.
 - A team's pending invitations show each invited player's picture or initial.
 - The page that asks before inviting says on which weekday the invitation expires, "on Sun

@@ -1,3 +1,5 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
 // The Edit page's description preview (description_preview_controller.js):
 // a quiet box with the text as the team page will show it inside.
 .preview {
@@ -59,4 +61,32 @@
     height: 1.1rem;
     margin-block-start: 0.15rem;
     color: var(--send-line-icon-color, #8a5a00);
+}
+
+// On wide screens the description and its preview side by side (design/daylight
+// README "Team edit"): that section takes the page's width, the others keep
+// 48rem. Without the preview (no JavaScript) the text keeps the whole section.
+@include bp.lg {
+    .sectioned-form:has(> .form-section--split) {
+        max-width: none;
+
+        > :not(.form-section--split, .form-actions) {
+            max-width: 48rem;
+        }
+    }
+
+    .desc-split:has(> .preview:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-6);
+        align-items: start;
+
+        > .preview {
+            margin-block-start: 0;
+        }
+
+        textarea {
+            min-height: 26rem;
+        }
+    }
 }

@@ -80,3 +80,23 @@ test('without JavaScript there is no preview box', async ({ browser }) => {
         await context.close();
     }
 });
+
+// Beside the text on wide screens, below it on phones (design/daylight README
+// "Team edit": "with a preview beside it on wide screens and below it on phones").
+for (const [width, beside] of [[1280, true], [375, false]] as const) {
+    test(`at ${width} px the preview stands ${beside ? 'beside' : 'below'} the text`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openEdit(page);
+        await expect(preview(page)).toBeVisible();
+
+        const text = (await description(page).boundingBox())!;
+        const box = (await preview(page).boundingBox())!;
+        if (beside) {
+            expect(box.x, 'to the right of the text').toBeGreaterThanOrEqual(text.x + text.width);
+            expect(Math.abs(box.y - text.y), 'at the same height').toBeLessThan(40);
+        } else {
+            expect(box.y, 'under the text').toBeGreaterThan(text.y + text.height);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+}

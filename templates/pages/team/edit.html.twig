@@ -54,9 +54,11 @@
         </fieldset>
         {#- The preview follows the typing; without JavaScript it stays hidden
             (description_preview_controller.js, TeamController::descriptionPreview). -#}
-        <fieldset class="form-section" data-controller="description-preview"
+        <fieldset class="form-section form-section--split" data-controller="description-preview"
                   data-description-preview-url-value="{{ path('app_team_description_preview', {id: team.id}) }}">
             <legend class="form-section__legend">{{ 'team.section.description'|trans }}</legend>
+            {#- The text and its preview: side by side on wide screens, the preview below on phones. -#}
+            <div class="desc-split">
             {{ form_row(form.rawDescription, {attr: form.rawDescription.vars.attr|merge({'data-description-preview-target': 'input', 'data-action': 'description-preview#schedule'})}) }}
             {#- No live region: read aloud at every pause, it would cut into the typing. -#}
             <section class="preview" aria-labelledby="preview-title" data-description-preview-target="box" hidden>
@@ -67,6 +69,7 @@
                     {{- 'team.state.preview_failed'|trans }} <button class="btn btn--secondary btn--small" type="button" aria-label="{{ 'home.action.retry'|trans ~ 'team.action.retry_preview'|trans }}" data-action="description-preview#refresh">{{ 'home.action.retry'|trans }}</button>
                 </p>
             </section>
+            </div>
         </fieldset>
         {{ form_rest(form) }}
         <div class="form-actions">
