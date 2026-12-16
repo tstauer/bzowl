@@ -224,7 +224,6 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 
 .site-footer { background: var(--c-surface); border-block-start: 1px solid var(--c-line); margin-block-start: 2rem; }
 .footer-links__title { font-size: 1.1rem; margin-block-end: 0.25rem; }
-.footer-meta__powered { color: var(--c-muted); font-size: var(--text-sm); }
 
 /* ---- Small parts ----------------------------------------------------- */
 

@@ -2694,3 +2694,13 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | What | The player card keeps its line between the head (name, flag, actions) and the facts, 20 px from the last button and 20 px from the first fact. The other cards (the match page's "Result" and "Players") stay without one. |
 | For the app | The line went on 2026-12-12 with every card head's band and line in Daylight; since 2026-12-16 it is back for the player card alone (`.player-card` in `pages/user/show.html.twig`, `themes/_daylight.scss`). Checks: `tests/e2e/daylight_pages.spec.ts`. |
 | Agreed | By the user on 2026-12-16. |
+
+## Footer: no "powered by" line (2026-12-16)
+
+| Point | Decision |
+|---|---|
+| What | The footer ends with the theme picker, as in the app. Before, a muted line said "Owl League · powered by BZOWL". |
+| Why | The app has no league name of its own: the band and the line would both say "BZOWL". |
+| Players | AI-played roles, not real people. Five experts: "powered by BZOWL" alone as a link 3 picks, no line 2, the site name with "powered by" none. Nine players: the link 5, no line 3, the site name 1 (only once a league renames the site). The user chose no line. |
+| Agreed | By the user on 2026-12-16. |
+| Checks | `design/_tools/test_pages.py` (`AccountMenuTest.test_the_footer_has_no_powered_by_line`) |

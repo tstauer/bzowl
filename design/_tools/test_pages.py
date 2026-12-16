@@ -3841,6 +3841,14 @@ class AccountMenuTest(unittest.TestCase):
                     self.assertNotIn('Signed in as', footer.text())
                     self.assertNotIn('Log out', footer.text())
 
+    def test_the_footer_has_no_powered_by_line(self):
+        # As in the app (the user, 2026-12-16): the band already names the site.
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            with self.subTest(page=path.stem):
+                footer = load(path.stem).find('footer', 'site-footer')
+                if footer is not None:
+                    self.assertNotIn('powered by', footer.text())
+
     def test_the_avatar_is_the_button_that_opens_it(self):
         button = self.header().find(cls='account__user')
         self.assertEqual((button.tag, button.attrs.get('type')), ('button', 'button'))

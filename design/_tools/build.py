@@ -361,7 +361,6 @@ def footer(persona: str | None, system: dict) -> str:
       <label class="theme-picker"><span class="theme-picker__label">Theme</span>
         <select class="select select--small"><option>{e(system["name"])}</option><option>Dark</option><option>Classic 42</option></select>
       </label>
-      <p class="footer-meta__powered">{e(d.LEAGUE)} · powered by BZOWL</p>
     </div>
   </div>
 </footer>'''
