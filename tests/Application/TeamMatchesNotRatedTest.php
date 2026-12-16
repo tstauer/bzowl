@@ -28,4 +28,15 @@ final class TeamMatchesNotRatedTest extends WebTestCase
         self::assertNotSame([], $cells);
         self::assertSame(['not rated'], array_values(array_unique($cells)));
     }
+
+    /** The column is "Rating", as the reference heads it on the team page. */
+    public function testTheColumnOfTheChangeIsHeadedRating(): void
+    {
+        $client = static::createClient();
+        $team = static::getContainer()->get(TeamRepository::class)->findOneBy(['name' => 'Fun Team A']);
+
+        $crawler = $client->request('GET', '/teams/' . $team->id . '/show');
+
+        self::assertSame('Rating', trim($crawler->filter('.team-matches th.team-matches__change')->text()));
+    }
 }
