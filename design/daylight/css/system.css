@@ -99,7 +99,7 @@
     --btn-danger-bg: var(--c-danger); --btn-danger-fg: #fff; --btn-danger-hover-bg: #9f1f1f;
     --btn-quiet-fg: var(--c-blue);
 
-    --input-bg: var(--c-surface); --input-fg: var(--c-ink); --input-border: var(--c-control); --input-radius: var(--r-sm);
+    --input-bg: var(--c-surface); --input-fg: var(--c-ink); --input-border: var(--c-control); --input-border-w: 1px; --input-radius: var(--r-sm);
 }
 @media (min-width: 48em) { :root[data-theme="daylight"] { --gutter: 2rem; --text-base: 1.125rem; --header-h: 4.75rem; --flow: 2.5rem; } }
 
@@ -371,10 +371,14 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 
 .form-section__legend, .side-form__legend { font-size: 1.25rem; font-weight: 800; float: left; width: 100%; margin-block-end: 0.75rem; }
 .form-section__legend + *, .side-form__legend + * { clear: both; }
-.field__label { font-weight: 700; }
+/* As in the app (the user, 2026-12-16): labels at the hint's size, so the
+   values stand out; 8 px to the field and its hint, 24 px to the next field. */
+.field__label { font-size: var(--text-sm); font-weight: 500; }
+.field { gap: 0.5rem; }
+.form-section > :not(legend) + * { margin-block-start: 0.75rem; }
 .field__hint { font-size: var(--text-sm); color: var(--c-muted); }
 .input:hover, .select:hover { border-color: var(--c-ink); }
-.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232d3ec9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1.2rem; padding-inline-end: 2.5rem; }
+.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7190' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1.2rem; padding-inline-end: 2.5rem; }
 .has-error .input, .has-error .select { border-width: 3px; background-color: #fff8f8; }
 .choice-card { border: 2px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); }
 .choice-card:has(input:checked) { border-color: var(--c-blue); background: var(--c-sky); }
@@ -398,7 +402,7 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
     min-height: 48px; padding: 0.35rem 0.45rem;
     background: var(--input-bg); color: var(--input-fg);
-    border: 2px solid var(--input-border); border-radius: var(--input-radius); cursor: text;
+    border: var(--input-border-w) solid var(--input-border); border-radius: var(--input-radius); cursor: text;
 }
 .ts-control:hover { border-color: var(--c-ink); }
 .ts-wrapper.focus .ts-control, .ts-control:focus-within { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }

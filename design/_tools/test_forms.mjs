@@ -72,3 +72,32 @@ for (const width of [320, 375]) {
         await page.close();
     });
 }
+
+// Fields look as in the app (the user, 2026-12-16, after nine AI-played
+// roles split 5 to 4 for the bolder look): labels at the hint's size in
+// medium weight, 1 px Control borders, a Control-grey arrow, 8 px between
+// label, field and hint, 24 px before the next label.
+for (const width of [375, 1280]) {
+    test(`at ${width} px fields look as in the app`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/team-edit.html`, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        const got = await page.evaluate(() => {
+            const r = (e) => e.getBoundingClientRect();
+            const [name, captain] = [document.getElementById('name'), document.getElementById('captain')];
+            const label = document.querySelector('label[for=name]');
+            const hint = name.closest('.field').querySelector('.field__hint');
+            const next = document.querySelector('label[for=captain]');
+            return {
+                label: `${getComputedStyle(label).fontSize} ${getComputedStyle(label).fontWeight}`,
+                border: getComputedStyle(name).borderTopWidth,
+                arrowIsUltramarine: getComputedStyle(captain).backgroundImage.includes('2d3ec9'),
+                labelToField: Math.round(r(name).top - r(label).bottom),
+                fieldToHint: Math.round(r(hint).top - r(name).bottom),
+                hintToNextLabel: Math.round(r(next).top - r(hint).bottom),
+            };
+        });
+        assert.deepEqual(got, { label: '15px 500', border: '1px', arrowIsUltramarine: false, labelToField: 8, fieldToHint: 8, hintToNextLabel: 24 });
+        await page.close();
+    });
+}

@@ -2657,3 +2657,14 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | For the app | Nothing: the app has the entry for whoever may view servers, and hides the callsign below 1280 px (`themes/_daylight.scss`). |
 | Agreed | By the user on 2026-12-15. |
 | Checks | `HeaderTest`, `test_account_menu.mjs` |
+
+## Forms: fields look as in the app (2026-12-16)
+
+| Point | Decision |
+|---|---|
+| What | Field labels at the hint's size (15 px) in medium weight, 1 px borders in Control, a Control-grey arrow on a select; 8 px from label to field and from field to hint, 24 px to the next field. Before, the reference had bold labels at body size (17–18 px), 2 px borders, an ultramarine arrow, 6 and 12 px. A field with an error keeps its 3 px red border. |
+| Why | The values stand out more than the labels, and long forms such as a match of several teams stay calm. |
+| Players | Nine AI-played roles, not real players: the reference's look 5 picks, the app's 4; average 3.9 and 3.2. For the reference's: the referee, the phone player in sunlight, the players with protanomaly and deuteranomaly, the veteran with reading glasses (fields found at a glance). For the app's: the league admin, the captain, the player with ADHD, the web designer (calmer, labels do not compete with the section heading). Both sides found the app's arrow faint. |
+| Not taken | The app's field height (53–55 px, the reference 48–50 px), corner radius (12 px, the reference 10 px) and space under a section heading (16 px, the reference 24 px): not part of the question. |
+| Agreed | By the user on 2026-12-16, the app's look over the reference's. |
+| Checks | `design/_tools/test_forms.mjs` |

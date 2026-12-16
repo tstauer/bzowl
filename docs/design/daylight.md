@@ -118,6 +118,9 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - Buttons stand at the end of a form; no sticky action bar above the tab bar.
 - A form field fits its column, not its content (`min-width: 0`): a date field is no
   wider than its card on a 320 px phone.
+- Field labels at the hint's size in medium weight, 1 px Control borders, a Control-grey
+  arrow on a select; 8 px from label to field to hint, 24 px to the next field (the user,
+  2026-12-16).
 
 ## Rank images
 
