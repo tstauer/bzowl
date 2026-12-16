@@ -21,37 +21,40 @@
         <h1>{{ title }}</h1>
     </header>
 
-    <section class="card" aria-labelledby="what-happens">
-        <div class="card__body">
-            <h2 class="confirm__title" id="what-happens">{{ 'team.title.what_happens'|trans }}</h2>
-            {#- Names are escaped before they go into the sentences around the links. -#}
-            {% set playerLink %}<a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.username }}</a>{% endset %}
-            {% set teamLink %}<a href="{{ path('app_team_show', {id: team.id}) }}"><span class="nobr">{{ team.name }}</span></a>{% endset %}
-            <ul class="confirm__list">
-                <li>{{ 'player.message.invite_effect.message'|trans({player: playerLink})|raw }}</li>
-                {% if player.team %}
-                    {% set otherLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}"><span class="nobr">{{ player.team.name }}</span></a>{% endset %}
-                    <li>{{ 'player.message.invite_effect.join_after_leaving'|trans({name: player.username|e, other: otherLink, team: teamLink})|raw }}</li>
-                {% else %}
-                    <li>{{ 'player.message.invite_effect.join'|trans({name: player.username|e, team: teamLink})|raw }}</li>
-                {% endif %}
-                <li>{{ 'player.message.invite_effect.expires'|trans({days: validDays, date: time_tag(expiresAt, 'short')})|raw }}</li>
-                <li>{{ 'player.message.invite_effect.pending'|trans({name: player.username}) }}</li>
-            </ul>
+    {#- The column of every page that asks first (.confirm). -#}
+    <div class="confirm">
+        <section class="card" aria-labelledby="what-happens">
+            <div class="card__body">
+                <h2 class="confirm__title" id="what-happens">{{ 'team.title.what_happens'|trans }}</h2>
+                {#- Names are escaped before they go into the sentences around the links. -#}
+                {% set playerLink %}<a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.username }}</a>{% endset %}
+                {% set teamLink %}<a href="{{ path('app_team_show', {id: team.id}) }}"><span class="nobr">{{ team.name }}</span></a>{% endset %}
+                <ul class="confirm__list">
+                    <li>{{ 'player.message.invite_effect.message'|trans({player: playerLink})|raw }}</li>
+                    {% if player.team %}
+                        {% set otherLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}"><span class="nobr">{{ player.team.name }}</span></a>{% endset %}
+                        <li>{{ 'player.message.invite_effect.join_after_leaving'|trans({name: player.username|e, other: otherLink, team: teamLink})|raw }}</li>
+                    {% else %}
+                        <li>{{ 'player.message.invite_effect.join'|trans({name: player.username|e, team: teamLink})|raw }}</li>
+                    {% endif %}
+                    <li>{{ 'player.message.invite_effect.expires'|trans({days: validDays, date: time_tag(expiresAt, 'short')})|raw }}</li>
+                    <li>{{ 'player.message.invite_effect.pending'|trans({name: player.username}) }}</li>
+                </ul>
 
-            <form method="post" action="{{ path('app_user_invite', {id: player.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                {#- Plain text, as every message: what you type is what they get, so no preview. -#}
-                <div class="form-group">
-                    <label class="form-label" for="invite-note">{{ 'player.label.invite_note'|trans({name: player.username}) }} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span></label>
-                    <textarea class="form-textarea" id="invite-note" name="note" rows="3" maxlength="{{ noteMax }}" aria-describedby="invite-note-help"></textarea>
-                    <span class="form-help" id="invite-note-help">{{ 'player.help.invite_note'|trans({max: noteMax}) }}</span>
-                </div>
-                <div class="form-actions">
-                    {{ include('components/submit_button.html.twig', {label: 'player.action.send_invitation'|trans, busy: 'common.busy.inviting'|trans}, with_context = false) }}
-                    <a href="{{ path('app_user_show', {id: player.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
-                </div>
-            </form>
-        </div>
-    </section>
+                <form method="post" action="{{ path('app_user_invite', {id: player.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    {#- Plain text, as every message: what you type is what they get, so no preview. -#}
+                    <div class="form-group">
+                        <label class="form-label" for="invite-note">{{ 'player.label.invite_note'|trans({name: player.username}) }} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span></label>
+                        <textarea class="form-textarea" id="invite-note" name="note" rows="3" maxlength="{{ noteMax }}" aria-describedby="invite-note-help"></textarea>
+                        <span class="form-help" id="invite-note-help">{{ 'player.help.invite_note'|trans({max: noteMax}) }}</span>
+                    </div>
+                    <div class="form-actions">
+                        {{ include('components/submit_button.html.twig', {label: 'player.action.send_invitation'|trans, busy: 'common.busy.inviting'|trans}, with_context = false) }}
+                        <a href="{{ path('app_user_show', {id: player.id}) }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
 {% endblock %}

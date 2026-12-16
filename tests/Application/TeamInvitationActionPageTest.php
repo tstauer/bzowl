@@ -121,6 +121,25 @@ final class TeamInvitationActionPageTest extends WebTestCase
     }
 
     /**
+     * The page asks first as every such page does (README "Small forms and
+     * confirmation pages in the app"): in the .confirm column, the box
+     * without a title bar.
+     */
+    public function testTheInvitePageStandsInTheColumnOfPagesThatAskFirst(): void
+    {
+        $captain = $this->persistInvitation()->inviter;
+        $captain->setPermissions([PermissionEnum::USER_VIEW->value]);
+        $player = $this->persistUser();
+        $this->logInAs($captain);
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/invite', $player->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('main .confirm > .card #what-happens'));
+        self::assertCount(1, $crawler->filter('.confirm .card__body form .form-actions'));
+    }
+
+    /**
      * Logged in with every right to the action, but the post carries no token,
      * or it comes from another website.
      *
