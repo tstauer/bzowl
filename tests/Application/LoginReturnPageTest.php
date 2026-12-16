@@ -68,7 +68,7 @@ final class LoginReturnPageTest extends WebTestCase
     public function testAPartOfAPageIsNoPlaceToComeBackTo(): void
     {
         $this->client->request('GET', '/messages/create');
-        $this->client->request('GET', '/messages', server: ['HTTP_TURBO_FRAME' => 'header-inbox']);
+        $this->client->request('GET', '/messages', server: ['HTTP_TURBO_FRAME' => 'home-your-team']);
 
         $this->logIn();
 

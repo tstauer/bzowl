@@ -142,12 +142,13 @@ Notable controllers:
 | `csrf_protection_controller.js` | CSRF token injection               |
 | `when_controller.js`            | Shows a UTC `<time>` in the viewer's zone, UTC in a tooltip |
 | `timezone_controller.js`        | Names the viewer's zone in the footer |
+| `inbox_count_controller.js`     | The unread count at the envelope in the header ([below](#the-unread-count)) |
 | `sortable_list_controller.js`   | Sort headings of a list in a Turbo frame: shows the new order at the tap ([below](#sortable-lists)) |
 
 Shared modules that are not controllers live in `assets/lib/` and are imported by
 relative path (e.g. `assets/lib/local_time.js`). Listeners for the whole page that
-belong to no element (`assets/lazy_parts.js`, `assets/picker.js`, `assets/submitting.js`) sit next to
-`assets/app.js`, which imports them. Dates and times are covered in
+belong to no element (`assets/lazy_parts.js`, `assets/picker.js`, `assets/player_change.js`,
+`assets/submitting.js`) sit next to `assets/app.js`, which imports them. Dates and times are covered in
 [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times).
 
 ## Autocomplete (pickers)
@@ -287,6 +288,28 @@ list. The line that names the order stays in the page template. Examples: the ma
 `templates/pages/team/show.html.twig` and the players in `templates/pages/user/list.html.twig`;
 tests in `tests/Application/TeamMatchSortPageTest.php`, `tests/e2e/team_sort.spec.ts`, and
 `tests/e2e/player_sort.spec.ts`.
+
+### The unread count
+
+The envelope in the header is the same HTML for every signed-in player; the browser adds the
+number (rules: [design/daylight.md](../design/daylight.md#mobile)).
+
+- `assets/lib/unread_count.js` keeps one count in the tab's session storage, with its player
+  and the server's time. It gives the count only to that player and for 20 minutes; keep that
+  below `session.gc_maxlifetime` (PHP's default: 24 minutes), so the number does not outlive
+  the login. The count the server made last wins.
+- `assets/controllers/inbox_count_controller.js` shows it in `connect()`. Stimulus calls that
+  after Turbo has put the page in place and before the browser paints it, so nothing flashes.
+  Work that waits for anything (a fetch, a timer) would come a frame too late.
+- The message pages bring the count along in `data-inbox-count-known-value`.
+
+### When the signed-in player changes
+
+Turbo keeps the last pages in memory and shows them on Back. `assets/player_change.js` drops
+them, and the remembered count, as soon as a page shows another player or none (a logout, a
+login that ended, somebody else's login in another tab). It compares `data-viewer-id` of the
+account in the header. Anything else a script remembers about the player must be deleted there
+too.
 
 ## Icons
 

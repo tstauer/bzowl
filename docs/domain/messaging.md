@@ -95,7 +95,7 @@ READ, UNREAD.
 - `getListViewData(UserEntity, MessageFolderEnum)` -- messages for a user in a given folder
 - `getViewDataByUser(UserEntity, MessageEntity)` -- single message detail, scoped to user; returns null if user is not a recipient
 - `markAsRead(UserEntity, MessageEntity)` -- flips the viewing user's own recipient copy from UNREAD to READ (no write if already read); `app_message_show` calls it, which clears the "New" badge in the inbox list
-- `countUnreadInbox(UserEntity)` -- unread, not-deleted INBOX copies of the user (via `MessageRecipientRepository::countUnreadInbox()`); feeds the counter badge on the Inbox folder tab of every message list page
+- `unreadInbox(UserEntity)` -- how many INBOX copies of the user are unread and not deleted (via `MessageRecipientRepository::countUnreadInbox()`), with the player and the time (`UnreadInboxViewData`); feeds the badge on the Inbox folder tab and the envelope in the header
 - `createMessage(?UserEntity $sender, MessageEntity)` -- creates (null: from the league) the message, expands team recipients into individual `MessageRecipientEntity` records, handles de-duplication; returns the stored message, which for a repeat of the same form is the one sent first
 - `deleteForUser(UserEntity, MessageEntity)` -- soft-deletes the user's own copy (sets `isDeleted`); throws `LogicException` if the user holds no active copy
 
@@ -148,6 +148,19 @@ and an unbalanced closing bracket stay outside the link. Everything else stays e
 text; folder snippets and the quoted original in a reply stay plain
 (rule "Addresses in written text are links" in `docs/design/daylight.md`).
 
+### UnreadMessagesController (`src/Controller/UnreadMessagesController.php`)
+
+| Route name           | Method   | Path                        | Permission                  |
+|----------------------|----------|-----------------------------|-----------------------------|
+| app_message_unread   | GET      | /messages/unread            | MESSAGE_VIEW                |
+
+The unread count as JSON for the envelope in the header, `private, no-store`. Without a login it
+answers 401 and does not lead to the forum's login. How the browser remembers the count is in
+[frontend-stack.md](../infrastructure/frontend-stack.md#the-unread-count). A page on which the
+viewer changes their own unread count must give the template `unreadInbox`, as
+`app_message_list`, `app_message_folder`, and `app_message_show` do; otherwise the header keeps
+the old number for up to 5 minutes.
+
 ## Voter rules
 
 ### MessageVoter (`src/Security/MessageVoter.php`)
@@ -169,7 +182,7 @@ This means even admins must be recipients to view or delete a specific message.
 - `src/Enum/MessageStatusEnum.php`
 - `src/Enum/PermissionEnum.php` (MESSAGE_VIEW, MESSAGE_CREATE, MESSAGE_DELETE)
 - `src/Service/MessageService.php`
-- `src/Controller/MessageController.php`
+- `src/Controller/MessageController.php`, `src/Controller/UnreadMessagesController.php`
 - `src/Security/MessageVoter.php`
 - `src/Repository/MessageRepository.php`
 - `src/Repository/MessageRecipientRepository.php`

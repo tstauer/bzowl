@@ -1464,7 +1464,7 @@ account in the header before the browser knows who you are; the cached page cann
 | What | The browser remembers your name from the last visit and shows it with the inbox at once (`home-account-remembered`); the unread count follows the check, about a second later (`home`). If the check finds you logged out, the corner turns to "Login" quietly. |
 | Nothing remembered | "Login", as for a visitor (`team-visitor`): with nothing remembered it is almost always a visitor, and it is the same as without JavaScript. |
 | Logging out | Forgets the remembered name in this browser at once, so the next person at a shared computer never sees it (all nine asked). |
-| Not taken | "Login" for everybody until the check (the proposal): logged-in players read it as logged out and tap it. An empty place: never wrong, but empty on every page. A remembered unread count: a stale orange "2" sends you looking for read messages (the user, after two of the nine). |
+| Not taken | "Login" for everybody until the check (the proposal): logged-in players read it as logged out and tap it. An empty place: never wrong, but empty on every page. A remembered unread count: a stale orange "2" sends you looking for read messages (the user, after two of the nine). Changed on 2026-12-16: the count is remembered, but the message pages correct it, so it is not stale after reading (see "Header unread count: remembered between pages"). |
 | Players | "Login" until known 2.0, an empty place 3.4, remembered 4.0; seven picked remembering, two the empty place. |
 | Later | On phones the account link shows only the picture letter, so it has no name for screen readers (the screen reader user; the known axe "link-name" finding). |
 | For the app | Waits for the HTTP caching (the user, 2026-12-11): the app caches no page yet, so until then it would only cost a request per page and show the account later. The header is rendered per viewer today; for caching it must come from the browser: remember the name (not the count) on this device, check, and clear it on logout. The account alone does not make a page the same for everyone: also the menu entries by permission (Messages, Server Tracker), the inbox or "Login", the time zone link in the footer, and the presence heartbeat on `body` (`templates/base.html.twig`), and the content of some pages. |
@@ -2166,6 +2166,9 @@ The header's envelope gets its unread count in the app. The user chose to load i
 browser now rather than with the page, as the caching work will need it, and because the
 count should also refresh after a few minutes.
 
+How it loads and when it asks was changed on 2026-12-16, see "Header unread count:
+remembered between pages"; the failure, the screen reader, and the place rows still hold.
+
 | Point | Decision |
 |---|---|
 | Page | Carries the envelope without a number and the name "Messages", the same for every signed-in player; so does a browser without JavaScript. |
@@ -2714,6 +2717,28 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | Not taken | Where it stands on wide screens: here in the right column above the theme, beside the League links; in the app on the left, since its footer has no links yet. |
 | Agreed | By the user on 2026-12-16, the app's line over none. |
 | Checks | `design/_tools/test_pages.py` (`AccountMenuTest.test_the_footer_starts_with_the_zone_of_the_times`) |
+
+## Header unread count: remembered between pages (2026-12-16)
+
+The number at the envelope flashed on every page change: each page came without it and
+asked the server again. The browser now remembers it. This reverses "a remembered unread
+count", not taken on 2026-10-29 because a stale number sends players looking for messages
+they have read: the message pages now correct it.
+
+| Point | Decision |
+|---|---|
+| What | The number stands in the first painted frame of every page Turbo shows. After a full reload it comes with the scripts, without waiting for an answer. |
+| Where it is kept | In the tab's session storage, one count at a time, with its player and the server's time. It goes with the tab. Weighed: local storage (also for new tabs, but it never expires by itself), a cookie (sent with every request, in the way of the HTTP caching), the browser's HTTP cache (cannot be cleared after reading a message), an element Turbo keeps between pages (gone after a reload). |
+| Whose it is | The answer names the player. The number shows only on that player's pages, also when somebody else logs in in the same tab or in another one. |
+| Corrected | The list of messages and a message carry the count themselves; reading, deleting, and sending all end there. The count the server made last wins, so Back never brings an old number. |
+| Asked again | When it is 5 minutes old, on a new page too (before: on every page). So a new message may show up to 5 minutes late while the player moves around. The old number stays until the answer is there. |
+| Expires | After 20 minutes without a check, less than the 24 an unused login lasts with PHP's default. |
+| Login ended | After a logout, or on any page without a signed-in player, the count is deleted. When the check finds the login ended (401), the number goes, without a "?". |
+| Also | When the player changes, the pages Turbo keeps in memory go too: before, Back after a logout showed the player's last pages, name included. |
+| Accepted | Another tab left open shows its number until its next check. |
+| For the app | `assets/lib/unread_count.js`, `assets/controllers/inbox_count_controller.js`, `assets/player_change.js`, `templates/components/inbox_link.html.twig`, `UnreadMessagesController` (`/messages/unread`, JSON, `private, no-store`). The reference pages need nothing. |
+| Checks | `tests/e2e/unread_count.spec.ts` (what every painted frame shows, in Chromium, Firefox, and WebKit; the next player, logout, the end of the login), `tests/e2e/header_inbox.spec.ts`, `tests/Application/HeaderInboxLinkTest.php`. |
+| Agreed | By the user on 2026-12-16. |
 
 ## Time zones: written as the field lists them (2026-12-16)
 

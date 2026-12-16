@@ -125,6 +125,8 @@ $repo->method('find')->willReturn($team);
     with a mouse (`firefoxUserPrefs` in `playwright.config.ts`).
   - `webkit` runs `table_scroll_region.spec.ts`: Safari does not make scroll boxes
     keyboard-focusable on its own.
+  - `unread_count.spec.ts` runs in all three. It notes what every painted frame shows; use
+    its `watchFrames()` as the example for "this must not flash".
 
 ### Running E2E Tests
 

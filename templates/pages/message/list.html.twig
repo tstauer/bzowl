@@ -17,7 +17,7 @@
         <a class="folder-tab" href="{{ path('app_message_folder', {folder: 'inbox'}) }}"{% if currentFolder == 'inbox' %} aria-current="page"{% endif %}>
             {{- ux_icon('lucide:inbox', {'aria-hidden': 'true', height: '20', width: '20'}) -}}
             {{- 'message.title.inbox'|trans -}}
-            {%- if unreadInboxCount > 0 %} <span class="badge badge--primary">{{ unreadInboxCount }}<span class="visually-hidden"> {{ 'message.label.unread'|trans }}</span></span>{% endif -%}
+            {%- if unreadInbox.count > 0 %} <span class="badge badge--primary">{{ unreadInbox.count }}<span class="visually-hidden"> {{ 'message.label.unread'|trans }}</span></span>{% endif -%}
         </a>
         <a class="folder-tab" href="{{ path('app_message_folder', {folder: 'outbox'}) }}"{% if currentFolder == 'outbox' %} aria-current="page"{% endif %}>
             {{- ux_icon('lucide:send', {'aria-hidden': 'true', height: '20', width: '20'}) -}}

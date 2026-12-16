@@ -45,29 +45,8 @@ final class MessageController extends AbstractController
             'canCreateMessage' => $canCreateMessage,
             'messages' => $messages,
             'currentFolder' => $folder->value,
-            'unreadInboxCount' => $messageService->countUnreadInbox($user),
+            'unreadInbox' => $messageService->unreadInbox($user),
         ]);
-    }
-
-    /**
-     * The header's envelope with the viewer's unread count, loaded by the
-     * browser after the page (inbox_count_controller.js): the page itself
-     * stays the same for every signed-in player. The answer is the viewer's
-     * own, so no cache may keep it.
-     */
-    #[Route('/messages/inbox-link', name: 'app_message_inbox_link', methods: ['GET'])]
-    #[IsGranted(PermissionEnum::MESSAGE_VIEW->value)]
-    public function inboxLink(
-        MessageService $messageService,
-        #[CurrentUser] UserEntity $user,
-    ): Response {
-        $response = $this->render('pages/message/_inbox_link_frame.html.twig', [
-            'count' => $messageService->countUnreadInbox($user),
-        ]);
-        $response->setPrivate();
-        $response->headers->addCacheControlDirective('no-store');
-
-        return $response;
     }
 
     #[Route('/messages/{id}/show', name: 'app_message_show')]
@@ -89,6 +68,7 @@ final class MessageController extends AbstractController
             'earlier' => $messageService->earlierMessages($user, $messageEntity),
             'canReplyToAll' => $messageService->canReplyToAll($messageEntity, $user),
             'canDelete' => $this->isGranted(PermissionEnum::MESSAGE_DELETE->value, $messageEntity),
+            'unreadInbox' => $messageService->unreadInbox($user),
         ]);
     }
 

@@ -1,29 +1,24 @@
 {#-
-    The envelope in the header (docs/design/daylight.md "Mobile"), in one of
-    three states:
-    - unchecked: no number, "Messages"; the page carries it, the same for every
-      signed-in player, until the browser has loaded the count;
-    - count: the unread count from one on, "99+" from 100, while the name keeps
-      the exact count; nothing at 0;
-    - unknown: a grey "?" when the count could not be loaded, so it never
-      reads as "nothing new".
+    The envelope in the header (docs/design/daylight.md "Mobile"). The page
+    carries it without a number and named "Messages", the same for every
+    signed-in player; inbox_count_controller.js adds what it knows:
+    - the unread count from one on, "99+" from 100, while the name keeps the
+      exact count; nothing at 0;
+    - a grey "?" when the count could not be loaded, so it never reads as
+      "nothing new".
     The number is hidden from screen readers; the link's name says it.
-    Expects: state ('unchecked', 'count', 'unknown'), count (for 'count').
+    Expects: unreadInbox (App\Dto\UnreadInboxViewData), optional: the count on
+    a page that is the viewer's own anyway. The message pages give it, since
+    what a player does there changes the count.
 -#}
-{%- set state = state|default('unchecked') -%}
-{%- set count = count|default(0) -%}
-{%- if state == 'unknown' -%}
-    {%- set label = 'message.label.inbox_unknown'|trans -%}
-{%- elseif state == 'count' and count > 0 -%}
-    {%- set label = 'message.label.inbox_unread'|trans({count: count ~ ''}) -%}
-{%- else -%}
-    {%- set label = 'message.label.inbox'|trans -%}
-{%- endif -%}
-<a class="site-header__inbox" href="{{ path('app_message_list') }}" aria-label="{{ label }}">
+{%- set unreadInbox = unreadInbox|default(null) -%}
+<a class="site-header__inbox" href="{{ path('app_message_list') }}" aria-label="{{ 'message.label.inbox'|trans }}"
+   data-controller="inbox-count"
+   data-inbox-count-url-value="{{ path('app_message_unread') }}"
+   {%- if unreadInbox %} data-inbox-count-known-value="{{ unreadInbox|json_encode|escape('html_attr') }}"{% endif %}
+   data-inbox-count-none-label-value="{{ 'message.label.inbox'|trans }}"
+   data-inbox-count-unread-label-value="{{ 'message.label.inbox_unread'|trans({count: '{count}'}) }}"
+   data-inbox-count-unknown-label-value="{{ 'message.label.inbox_unknown'|trans }}">
     {{- ux_icon('lucide:mail', {'aria-hidden': 'true', height: '22', width: '22'}) -}}
-    {%- if state == 'unknown' -%}
-        <span class="site-header__count site-header__count--unknown" aria-hidden="true">?</span>
-    {%- elseif state == 'count' and count > 0 -%}
-        <span class="site-header__count" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
-    {%- endif -%}
+    <span class="site-header__count" data-inbox-count-target="badge" aria-hidden="true" hidden></span>
 </a>

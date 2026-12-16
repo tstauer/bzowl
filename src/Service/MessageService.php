@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Dto\MessageTeamViewData;
 use App\Dto\MessageViewData;
+use App\Dto\UnreadInboxViewData;
 use App\Dto\UserViewData;
 use App\Entity\MessageEntity;
 use App\Entity\MessageRecipientEntity;
@@ -335,9 +336,13 @@ final readonly class MessageService
         $this->entityManager->flush();
     }
 
-    public function countUnreadInbox(UserEntity $user): int
+    public function unreadInbox(UserEntity $user): UnreadInboxViewData
     {
-        return $this->recipientRepository->countUnreadInbox($user);
+        // The time first: a message read while this counts belongs to a later
+        // count, so the later one must win in the browser.
+        $countedAt = (int) new DateTimeImmutable()->format('Uv');
+
+        return new UnreadInboxViewData($user->id, $this->recipientRepository->countUnreadInbox($user), $countedAt);
     }
 
     /**

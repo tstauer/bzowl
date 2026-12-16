@@ -302,6 +302,9 @@ read-only under `web/` during the transition.
 ### Changed
 - Time zones are written as the time zone field lists them, "America / New York", on the
   player page and in the footer too.
+- The unread count at the envelope stays in place while you move from page to page; before,
+  it vanished and came back on each one. Reading or deleting a message changes it at once. A
+  new message shows within 5 minutes, or when you open your messages.
 - In the Daylight theme a line divides the player card's name and buttons from the facts
   again, as on the reference.
 - On phones the match form puts Score under the team, so a long team name gets the whole
@@ -540,6 +543,8 @@ read-only under `web/` during the transition.
   ratings are derived from match history).
 
 ### Security
+- After a logout, or when the login has ended, Back no longer shows the player's last pages
+  from the browser's memory, nor the unread count.
 - Links in private messages (late match reports, invitations) are built from `DEFAULT_URI`,
   never from the request's `Host` header, which a client can forge. The install guide
   now sets `SYMFONY_TRUSTED_HOSTS`, so production refuses any other host.

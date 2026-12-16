@@ -77,17 +77,8 @@
             <div class="site-header__actions">
                 {% if app.user %}
                     {% if is_granted(enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value) %}
-                        {#- The page carries the envelope without a number, the same for
-                            every signed-in player; the browser loads the count and
-                            refreshes it (inbox_count_controller.js). -#}
-                        <div class="site-header__inbox-check" data-controller="inbox-count">
-                            <turbo-frame id="header-inbox" src="{{ path('app_message_inbox_link') }}" target="_top" data-inbox-count-target="frame">
-                                {{- include('components/inbox_link.html.twig', {state: 'unchecked'}, with_context: false) -}}
-                            </turbo-frame>
-                            <template data-inbox-count-target="unknown">
-                                {{- include('components/inbox_link.html.twig', {state: 'unknown'}, with_context: false) -}}
-                            </template>
-                        </div>
+                        {# Only the message pages know the count ("unreadInbox"); see the component. #}
+                        {{ include('components/inbox_link.html.twig', {unreadInbox: unreadInbox|default(null)}, with_context: false) }}
                     {% endif %}
                     {% include 'components/account_menu.html.twig' %}
                 {% else %}

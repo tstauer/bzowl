@@ -10,13 +10,6 @@
     display: none;
 }
 
-// The envelope's frame and its wrapper add no box of their own: the envelope
-// stays an item of the header's actions (inbox_count_controller.js).
-.site-header__inbox-check,
-.site-header__inbox-check > turbo-frame {
-    display: contents;
-}
-
 // The one way to the messages, on every width.
 .site-header__inbox {
     position: relative;

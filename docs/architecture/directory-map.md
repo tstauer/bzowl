@@ -16,6 +16,7 @@ Thin controllers that delegate to services. Handle routing, request parsing, and
 - `MatchController.php` -- match CRUD and results
 - `MatchApiController.php` -- match API for game servers (JSON)
 - `MessageController.php` -- private messaging
+- `UnreadMessagesController.php` -- the unread count for the header (JSON)
 - `ServerController.php` -- BZFlag server listing
 - `TeamController.php` -- team management, invitations, membership
 - `UserController.php` -- user profiles and settings
@@ -157,6 +158,7 @@ Isolated from core logic per project constraints.
 
 - `assets/app.js` -- JavaScript entry point
 - `assets/stimulus_bootstrap.js` -- Stimulus loader
+- `assets/player_change.js` -- drops what the browser keeps of a player after a logout
 - `assets/controllers/` -- Stimulus controllers: `theme_controller.js`, `collection_controller.js`, `csrf_protection_controller.js`, `hello_controller.js`
 - `assets/styles/app.scss` -- SCSS entry point
 - `assets/styles/base/` -- reset, typography, variables

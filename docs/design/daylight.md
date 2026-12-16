@@ -113,11 +113,15 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   From 100 on the badge says "99+", so it never grows past three characters; the link's
   name keeps the count ("Messages, 120 unread").
 - The page carries the envelope without a number, the same for every signed-in player;
-  the browser loads the count after it and again every 5 minutes, only while the tab is
-  visible. A tab shown again loads at once when its last check is 5 minutes old. A load
-  that fails shows a grey "?" ("Messages, could not check for new ones"), the next
-  success the count again; no "Try again". A new count is not announced: the link's
-  name carries it (the user, 2026-11-12).
+  the browser adds the count it remembers before the page is painted, so the number never
+  flashes between pages (the user, 2026-12-16). It asks again when the count is 5 minutes
+  old, only while the tab is visible; a tab shown again asks at once when its last check
+  is that old. The message pages bring the new count along, so reading a message lowers
+  the number at once. A check that fails shows a grey "?" ("Messages, could not check for
+  new ones"), the next success the count again; no "Try again". A new count is not
+  announced: the link's name carries it (the user, 2026-11-12).
+- No number without a login: it goes after a logout and when the login has ended, and it
+  never shows to another player in the same browser.
 - Below `lg` a bottom tab bar with icon and label; the active entry has a tangerine
   bar and bold label. At most five slots — the fifth ("Menu") opens the rest.
 - Buttons stand at the end of a form; no sticky action bar above the tab bar.

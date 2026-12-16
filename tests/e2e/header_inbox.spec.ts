@@ -3,10 +3,13 @@ import { loginAs } from './helpers/auth';
 import { pick } from './helpers/picker';
 
 // The unread count at the envelope in the header (docs/design/daylight.md
-// "Mobile"): the page carries the envelope without a number, the browser loads
-// the count, refreshes it every 5 minutes while the tab is visible, and shows a
-// grey "?" when a load fails (the user, 2026-11-12). That it shows in every
-// theme and width is checked in theme_contrast.spec.ts.
+// "Mobile"), with the server's own numbers: the page carries the envelope
+// without a number, the browser loads the count, refreshes it every 5 minutes
+// while the tab is visible, and shows a grey "?" when a load fails (the user,
+// 2026-11-12). Reading a message changes the number at once (deleting one:
+// HeaderInboxLinkTest). That it stays in place from page to page, and is never
+// shown to somebody else, is checked in unread_count.spec.ts; that it shows in
+// every theme and width, in theme_contrast.spec.ts.
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -26,9 +29,7 @@ const count = (page: Page) => inbox(page).locator('.site-header__count');
 
 // The count the server gives inbox1 right now.
 async function unread(page: Page): Promise<number> {
-  const html = await (await page.request.get('/messages/inbox-link')).text();
-  const match = html.match(/aria-label="Messages, (\d+) unread"/);
-  return match ? Number(match[1]) : 0;
+  return (await (await page.request.get('/messages/unread')).json()).count;
 }
 
 // The count in the link's name, 0 for "Messages".
@@ -66,8 +67,8 @@ async function setHidden(page: Page, hidden: boolean): Promise<void> {
 
 test('The count appears after the page, with the exact count in the name', async ({ page, browser }) => {
   await onPhone(page);
-  await loginAs(page, 'inbox1');
   await sendToInbox1(browser);
+  await loginAs(page, 'inbox1');
   const n = await unread(page);
   expect(n).toBeGreaterThan(0);
 
@@ -85,8 +86,8 @@ for (const [label, fail] of [
 ] as const) {
   test(`When ${label}, a grey "?" says so and the page stays`, async ({ page }) => {
     await onPhone(page);
+    await page.route('**/messages/unread', fail);
     await loginAs(page, 'inbox1');
-    await page.route('**/messages/inbox-link', fail);
 
     await page.goto('/news');
     await expect(count(page)).toHaveText('?');
@@ -116,11 +117,11 @@ test('Every 5 minutes the count is loaded again; a failure shows "?", the next s
   expect(x).toBeGreaterThan(n);
   await expect(count(page)).toHaveText(shown(x));
 
-  await page.route('**/messages/inbox-link', (route) => route.abort());
+  await page.route('**/messages/unread', (route) => route.abort());
   await page.clock.runFor(FIVE_MINUTES);
   await expect(count(page)).toHaveText('?');
 
-  await page.unroute('**/messages/inbox-link');
+  await page.unroute('**/messages/unread');
   await page.clock.runFor(FIVE_MINUTES);
   await expect(count(page)).not.toHaveText('?');
   await expect(count(page)).toHaveText(shown(await named(page)));
@@ -137,7 +138,7 @@ test('A hidden tab does not load; shown again after 5 minutes, it loads at once'
   await expect(inbox(page)).toHaveAttribute('aria-label', first);
 
   let loads = 0;
-  await page.route('**/messages/inbox-link', (route) => {
+  await page.route('**/messages/unread', (route) => {
     loads += 1;
     return route.continue();
   });
@@ -150,4 +151,30 @@ test('A hidden tab does not load; shown again after 5 minutes, it loads at once'
   await expect(inbox(page)).not.toHaveAttribute('aria-label', first);
   expect(await named(page)).toBeGreaterThan(n);
   expect(loads).toBe(1);
+});
+
+test('Reading a message lowers the number at once, and Back does not raise it again', async ({ page, browser }) => {
+  await sendToInbox1(browser);
+  await loginAs(page, 'inbox1');
+  const n = await unread(page);
+  await expect.poll(() => named(page)).toBe(n);
+
+  let loads = 0;
+  await page.route('**/messages/unread', (route) => {
+    loads += 1;
+    return route.continue();
+  });
+
+  await inbox(page).click();
+  await page.locator('.message-list a').first().click();
+  await expect(page.locator('.message-view__subject')).toBeVisible();
+  expect(await named(page)).toBe(n - 1);
+
+  // The list comes back from Turbo's memory, where the number was still higher.
+  await page.goBack();
+  await expect(page.locator('.folder-tabs')).toBeVisible();
+  expect(await named(page)).toBe(n - 1);
+
+  expect(loads).toBe(0);
+  expect(await unread(page)).toBe(n - 1);
 });
