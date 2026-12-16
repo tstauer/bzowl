@@ -172,6 +172,13 @@ fieldset.form-group > legend {
     flex: 0 1 5.5rem;
 }
 
+// On phones a long team name gets the whole width; the number goes under it.
+@include bp.below-md {
+    .form-row--number > .form-group:first-child {
+        flex-basis: 100%;
+    }
+}
+
 // A fieldset in a form, or a section beside it (the members under team-edit).
 .form-section {
     min-inline-size: 0;

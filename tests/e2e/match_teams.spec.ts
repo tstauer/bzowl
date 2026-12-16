@@ -94,6 +94,18 @@ test.describe('as a referee', () => {
     expect(new Set(fields).size).toBe(4);
   });
 
+  // As the reference (the user, 2026-12-16): on phones the team's name gets
+  // the whole width and Score stands under it; from 768 px they share a line.
+  for (const [width, under] of [[320, true], [375, true], [768, false], [1280, false]] as const) {
+    test(`At ${width} px Score stands ${under ? 'under' : 'beside'} Team`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const side = sides(page).first();
+      const team = await side.locator('select[name$="[team]"]').boundingBox();
+      const score = await side.locator('input[name$="[score]"]').boundingBox();
+      expect(score!.y >= team!.y + team!.height).toBe(under);
+    });
+  }
+
   test('At 320 px four teams fit the screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await add(page).click();

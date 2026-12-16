@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- On phones the match form puts Score under the team, so a long team name gets the whole
+  width, as on the reference.
 - On wide screens a team's description and its preview stand side by side on the Edit page.
 - The rating column of a team's recent matches is headed "Rating", as on the reference.
 - A team's pending invitations show each invited player's picture or initial.

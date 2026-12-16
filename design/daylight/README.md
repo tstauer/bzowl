@@ -2677,3 +2677,12 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | Why | The text reads in whole lines, and the list gets shorter on a 375 px phone (291 px in the app, 315 px in the reference before). |
 | Agreed | By the user on 2026-12-16, the app's way over the reference's. |
 | Checks | `design/_tools/test_teams.mjs` |
+
+## Match form: Score under the team on phones (2026-12-16)
+
+| Point | Decision |
+|---|---|
+| What | Below 768 px each team's name takes the whole width and Score stands under it; from 768 px they share a line. As the reference had it. |
+| Not taken | The app's Team and Score on one line on phones: each team would be about 90 px shorter, but a long name is cut in the select ("Cummerata, Jaskolsk…" at 320 px). |
+| Agreed | By the user on 2026-12-16, the reference's way over the app's. |
+| For the app | Since 2026-12-16: `components/_forms.scss` (`.form-row--number` below `md`). The app's Score field stays 5.5rem wide (the reference 7rem). Checks: `tests/e2e/match_teams.spec.ts`. |
