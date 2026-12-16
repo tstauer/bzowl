@@ -2668,3 +2668,12 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | Not taken | The app's field height (53–55 px, the reference 48–50 px), corner radius (12 px, the reference 10 px) and space under a section heading (16 px, the reference 24 px): not part of the question. |
 | Agreed | By the user on 2026-12-16, the app's look over the reference's. |
 | Checks | `design/_tools/test_forms.mjs` |
+
+## Pending invitations: Revoke under the text on phones (2026-12-16)
+
+| Point | Decision |
+|---|---|
+| What | An invitation's text keeps at least 10rem. Where Revoke does not fit beside it (phones, the narrow side column at 1024 px), Revoke goes under the text, at the row's start, as in the app. Before, the button stayed on the right and squeezed the text to two or three words a line ("invited by / candido.herzog / 2 days ago;"). |
+| Why | The text reads in whole lines, and the list gets shorter on a 375 px phone (291 px in the app, 315 px in the reference before). |
+| Agreed | By the user on 2026-12-16, the app's way over the reference's. |
+| Checks | `design/_tools/test_teams.mjs` |

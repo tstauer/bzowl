@@ -262,3 +262,22 @@ for (const width of [320, 375, 1280]) {
         await page.close();
     });
 }
+
+// Revoke as in the app (the user, 2026-12-16): the text keeps at least
+// 10rem; where the button does not fit beside it, it goes under the text,
+// at the row's start, instead of squeezing the text to two words a line.
+for (const [width, under] of [[320, true], [375, true], [1280, false]]) {
+    test(`team-captain at ${width} px: Revoke ${under ? 'under' : 'beside'} the invitation`, async () => {
+        const page = await rosterAt('team-captain', width);
+        const r = await page.evaluate(() => {
+            for (let e = document.querySelector('.invitation'); e; e = e.parentElement) e.hidden = false;
+            const box = (e) => e.getBoundingClientRect();
+            const li = document.querySelector('.invitation');
+            const [text, btn, avatar] = ['.person__text', 'button', '.avatar'].map((s) => box(li.querySelector(s)));
+            return { under: btn.top >= text.bottom, start: Math.round(btn.left - avatar.left) };
+        });
+        assert.equal(r.under, under);
+        if (under) assert.equal(r.start, 0, 'Revoke does not start at the row\'s start');
+        await page.close();
+    });
+}
