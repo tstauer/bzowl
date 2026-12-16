@@ -2686,3 +2686,11 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | Not taken | The app's Team and Score on one line on phones: each team would be about 90 px shorter, but a long name is cut in the select ("Cummerata, Jaskolsk…" at 320 px). |
 | Agreed | By the user on 2026-12-16, the reference's way over the app's. |
 | For the app | Since 2026-12-16: `components/_forms.scss` (`.form-row--number` below `md`). The app's Score field stays 5.5rem wide (the reference 7rem). Checks: `tests/e2e/match_teams.spec.ts`. |
+
+## Player page: the line under the card's head (2026-12-16)
+
+| Point | Decision |
+|---|---|
+| What | The player card keeps its line between the head (name, flag, actions) and the facts, 20 px from the last button and 20 px from the first fact. The other cards (the match page's "Result" and "Players") stay without one. |
+| For the app | The line went on 2026-12-12 with every card head's band and line in Daylight; since 2026-12-16 it is back for the player card alone (`.player-card` in `pages/user/show.html.twig`, `themes/_daylight.scss`). Checks: `tests/e2e/daylight_pages.spec.ts`. |
+| Agreed | By the user on 2026-12-16. |

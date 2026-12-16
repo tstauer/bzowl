@@ -352,6 +352,17 @@
         padding-block-start: 0.75rem;
     }
 
+    // The player card alone keeps a line between its head (name and actions)
+    // and its facts (design/daylight page player).
+    .player-card > .card__header {
+        border-bottom-width: 1px;
+        padding-block-end: 1.25rem;
+    }
+
+    .player-card > .card__header + .card__body {
+        padding-block-start: 1.125rem;
+    }
+
     @include bp.md {
         .card__header {
             padding: 1.75rem 1.75rem 0;

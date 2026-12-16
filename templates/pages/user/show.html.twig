@@ -25,7 +25,7 @@
        else sending a message; "Invite to team" follows the message
        (design/daylight pages player-new and player-admin). #}
     {% set hasActions = canInvite or canEdit or canDelete or canMessage %}
-    <div class="card">
+    <div class="card player-card">
         <div class="card__header{{ hasActions ? ' has-page-actions' }}">
             {# The picture at the lists' size, else the initial (docs/design/daylight.md "Player pictures"). #}
             <h1 class="card__title m-0 flex items-center gap-3">

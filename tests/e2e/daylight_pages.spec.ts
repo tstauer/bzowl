@@ -256,3 +256,27 @@ test('the sections of the profile form stand apart, at most 48rem wide', async (
   const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   expect(sections[0].width).toBeLessThanOrEqual(48 * rem);
 });
+
+// The player card alone keeps a line between its head (name and actions) and
+// its facts, 20 px from each (design/daylight player; the user, 2026-12-16).
+test('the player card divides its head from its facts by a line', async ({ page }) => {
+  await loginAs(page, 'player1');
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/users/5/show');
+    const got = await page.locator('main .card').first().evaluate((card) => {
+      const head = card.querySelector('.card__header')!;
+      const r = (e: Element) => e.getBoundingClientRect();
+      const action = [...head.querySelectorAll('a, button')].filter((e) => (e as HTMLElement).offsetParent).pop()!;
+      const fact = card.querySelector('.card__body dt')!;
+      return {
+        line: getComputedStyle(head).borderBottomWidth,
+        above: r(head).bottom - r(action).bottom,
+        below: r(fact).top - r(head).bottom,
+      };
+    });
+    expect(got.line, `at ${width}`).toBe('1px');
+    expect(Math.abs(got.above - 20), `above the line at ${width}: ${got.above}`).toBeLessThanOrEqual(3);
+    expect(Math.abs(got.below - 20), `below the line at ${width}: ${got.below}`).toBeLessThanOrEqual(3);
+  }
+});
