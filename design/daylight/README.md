@@ -2704,3 +2704,13 @@ match could not even be corrected. Agreed with the user point by point. The demo
 | Players | AI-played roles, not real people. Five experts: "powered by BZOWL" alone as a link 3 picks, no line 2, the site name with "powered by" none. Nine players: the link 5, no line 3, the site name 1 (only once a league renames the site). The user chose no line. |
 | Agreed | By the user on 2026-12-16. |
 | Checks | `design/_tools/test_pages.py` (`AccountMenuTest.test_the_footer_has_no_powered_by_line`) |
+
+## Footer: the zone of the times (2026-12-16)
+
+| Point | Decision |
+|---|---|
+| What | The footer's meta part starts with "Times in Europe/Berlin (UTC+2)", as in the app; signed in, "· Change" follows and leads to the profile. The demo viewer is in Berlin. "· Change" keeps together. |
+| Why | Whoever reads match times sees in which zone they stand. In the app the browser fills in the zone, so the page stays the same for everyone (HTTP caching). |
+| Not taken | Where it stands on wide screens: here in the right column above the theme, beside the League links; in the app on the left, since its footer has no links yet. |
+| Agreed | By the user on 2026-12-16, the app's line over none. |
+| Checks | `design/_tools/test_pages.py` (`AccountMenuTest.test_the_footer_starts_with_the_zone_of_the_times`) |

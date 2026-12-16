@@ -337,6 +337,15 @@ def header(active: str | None, persona: str | None, unread: int | str | None = N
 </header>'''
 
 
+# The zone every time on the page is shown in, as the app's footer (the user,
+# 2026-12-16); the demo viewer is in Berlin. Who is signed in can change it.
+def footer_zone(persona: str | None) -> str:
+    hours = int(parse_iso(d.NOW_ISO).astimezone(ZoneInfo('Europe/Berlin')).utcoffset().total_seconds() // 3600)
+    edit = 'player-edit.html' if persona == d.PLAYER_PAGE['name'] else '#profile'
+    change = f' <span class="nobr">· <a href="{edit}">Change</a></span>' if persona else ''
+    return f'<p class="footer-meta__zone">Times in Europe/Berlin (UTC{hours:+d}){change}</p>'
+
+
 def footer(persona: str | None, system: dict) -> str:
     if 'priority_nav' in FEAT:
         links = f'''<nav class="footer-links footer-links--groups" aria-label="Footer">
@@ -358,6 +367,7 @@ def footer(persona: str | None, system: dict) -> str:
       </ul>
     </nav>
     <div class="footer-meta">
+      {footer_zone(persona)}
       <label class="theme-picker"><span class="theme-picker__label">Theme</span>
         <select class="select select--small"><option>{e(system["name"])}</option><option>Dark</option><option>Classic 42</option></select>
       </label>

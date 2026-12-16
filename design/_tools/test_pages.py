@@ -3849,6 +3849,21 @@ class AccountMenuTest(unittest.TestCase):
                 if footer is not None:
                     self.assertNotIn('powered by', footer.text())
 
+    def test_the_footer_starts_with_the_zone_of_the_times(self):
+        # As in the app (the user, 2026-12-16): the zone every time on the page
+        # is shown in; who is signed in can change it.
+        signed_in = set(self.signed_in_pages())
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            with self.subTest(page=path.stem):
+                meta = load(path.stem).find('div', 'footer-meta')
+                if meta is None:
+                    continue
+                zone = next((c for c in meta.children if not isinstance(c, str)), None)
+                self.assertIn('footer-meta__zone', zone.classes)
+                self.assertTrue(zone.text().startswith('Times in Europe/Berlin (UTC+2)'), zone.text())
+                links = [a.text() for a in zone.find_all('a')]
+                self.assertEqual(links, ['Change'] if path.stem in signed_in else [])
+
     def test_the_avatar_is_the_button_that_opens_it(self):
         button = self.header().find(cls='account__user')
         self.assertEqual((button.tag, button.attrs.get('type')), ('button', 'button'))
