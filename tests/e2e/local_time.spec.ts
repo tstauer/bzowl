@@ -80,6 +80,9 @@ const CASES: Record<string, Case[]> = {
     // is not the viewer's current year.
     { iso: '2026-12-31T23:30:00+00:00', style: 'short', shown: '1 Jan 2027' },
     { iso: '2025-12-31T23:30:00+00:00', style: 'short', shown: '1 Jan' },
+    // The day with its weekday, as when an invitation expires.
+    { iso: LATE_SATURDAY, style: 'day', shown: 'Sun 27 Sep' },
+    { iso: '2026-12-31T23:30:00+00:00', style: 'day', shown: 'Fri 1 Jan 2027' },
     // "Last seen", counted from NOW (14:00 here) by the viewer's calendar; the
     // same rules as DateTimeFormatter::ago() (tests/Service/DateTimeFormatterTest.php).
     { iso: '2026-09-29T11:59:40+00:00', style: 'ago', shown: 'just now' },
@@ -289,6 +292,42 @@ test.describe('UTC tooltip on a desktop', () => {
 
 // devices[...] sets the browser type, which a describe block may not change.
 const { defaultBrowserType: _ignored, ...phone } = devices['Pixel 7'];
+
+test.describe('A date inside a sentence', () => {
+  test.use({ timezoneId: 'America/New_York', viewport: { width: 375, height: 900 } });
+
+  // The date is a button for its tooltip; Chrome may break the line after a
+  // button, so a comma after it would start a line of its own.
+  test('keeps the comma after it on its own line, also back from another page', async ({ page }) => {
+    await loginAs(page, 'captain1');
+    await page.goto('/users');
+    await page.getByRole('link', { name: 'captain1', exact: true }).first().click();
+    const note = page.locator('.stats__note').first();
+    await expect(note.locator('.when__trigger')).toHaveCount(1);
+    await expect(note).toHaveText(/ 12 Apr\s*\(Sun, 12 Apr 2026, \d+:\d+ UTC\)\s*, fun match\.\s*$/, { useInnerText: true });
+
+    const sameLine = () => note.evaluate((element) => {
+      const date = element.querySelector('.when__trigger')!.getBoundingClientRect();
+      const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+        const at = text.textContent!.indexOf(',');
+        if (at >= 0 && text.parentElement!.closest('.when__utc, .when__tip') === null && !text.textContent!.includes('Not counted')) {
+          range.setStart(text, at);
+          range.setEnd(text, at + 1);
+          return Math.abs(range.getBoundingClientRect().top - date.top) < 4;
+        }
+      }
+      return false;
+    });
+    expect(await sameLine()).toBe(true);
+
+    await page.goto('/teams');
+    await page.goBack();
+    await expect(note).toHaveText(/ 12 Apr\s*\(Sun, 12 Apr 2026, \d+:\d+ UTC\)\s*, fun match\.\s*$/, { useInnerText: true });
+    expect(await sameLine()).toBe(true);
+  });
+});
 
 test.describe('UTC tooltip on a phone', () => {
   test.use({ ...phone, timezoneId: 'Europe/Berlin' });

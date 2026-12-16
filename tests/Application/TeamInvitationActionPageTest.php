@@ -137,6 +137,8 @@ final class TeamInvitationActionPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('main .confirm > .card #what-happens'));
         self::assertCount(1, $crawler->filter('.confirm .card__body form .form-actions'));
+        // "The invitation expires after 7 days, on Sun 4 Oct." (README "Player page: … invite")
+        self::assertSame('day', $crawler->filter('.confirm__list time')->attr('data-when-style-value'));
     }
 
     /**

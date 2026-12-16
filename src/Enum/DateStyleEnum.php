@@ -20,6 +20,9 @@ enum DateStyleEnum: string
     case SHORT = 'short';
     // "Mar 2019" – coarse, e.g. when a player joined.
     case MONTH = 'month';
+    // "Sun 4 Oct 2026" – a day ahead, such as when an invitation expires. The
+    // browser drops the current year.
+    case DAY = 'day';
     // "12 min ago", "yesterday", after a week "21 Sep" – when a player was last seen.
     // Counted from now, so the browser writes it again on every page view.
     case AGO = 'ago';
@@ -36,6 +39,7 @@ enum DateStyleEnum: string
             self::DATETIME => 'D j M Y, H:i',
             self::SHORT, self::AGO, self::AGE => 'j M Y',
             self::MONTH => 'M Y',
+            self::DAY => 'D j M Y',
         };
     }
 
@@ -44,7 +48,7 @@ enum DateStyleEnum: string
     {
         return match ($this) {
             self::FULL, self::DATETIME => true,
-            self::SHORT, self::MONTH, self::AGO, self::AGE => false,
+            self::SHORT, self::MONTH, self::DAY, self::AGO, self::AGE => false,
         };
     }
 }

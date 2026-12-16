@@ -38,6 +38,7 @@ final class DateTimeFormatterTest extends TestCase
         yield 'datetime' => [DateStyleEnum::DATETIME, 'Sat 26 Sep 2026, 23:30 UTC'];
         yield 'short, no zone without a clock time' => [DateStyleEnum::SHORT, '26 Sep 2026'];
         yield 'month' => [DateStyleEnum::MONTH, 'Sep 2026'];
+        yield 'day with its weekday, no clock time' => [DateStyleEnum::DAY, 'Sat 26 Sep 2026'];
     }
 
     #[DataProvider('webStyles')]

@@ -9,6 +9,7 @@
  *   datetime  "Sun 27 Sep, 01:30 UTC+2"   (year only when it is not this year)
  *   short     "27 Sep"                    (year only when it is not this year)
  *   month     "Sep 2026"
+ *   day       "Sun 27 Sep"                (year only when it is not this year)
  *   ago       "just now", "12 min ago", "3 h ago" (same day), "yesterday",
  *             "3 days ago" up to a week, then as short; days by the viewer's calendar
  *   age       as ago, but after a week "8 days ago", "2 months ago", "1 year ago";
@@ -112,7 +113,7 @@ export function localClock(date, zone) {
 
 /**
  * @param {Date} date the moment to show
- * @param {string} style full, datetime, short, month, ago, or age
+ * @param {string} style full, datetime, short, month, day, ago, or age
  * @param {string} zone an IANA zone such as "Europe/Berlin"
  * @param {Date} now decides whether the year is needed – in the viewer's zone,
  *                   so a date on 1 January is "this year" by the viewer's calendar
@@ -132,6 +133,8 @@ export function formatLocal(date, style, zone, now = new Date()) {
             return `${p.day} ${p.month}${year}`;
         case 'month':
             return `${p.month} ${p.year}`;
+        case 'day':
+            return `${p.weekday} ${p.day} ${p.month}${year}`;
         case 'ago':
             return calendarDays(date, now, zone) <= 7 ? age(date, zone, now) : `${p.day} ${p.month}${year}`;
         case 'age':

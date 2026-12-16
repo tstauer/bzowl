@@ -32,7 +32,7 @@ final class DateTimeExtension extends AbstractExtension
     }
 
     /**
-     * @param string $style a DateStyleEnum value: full, datetime, short, or month
+     * @param string $style a DateStyleEnum value: full, datetime, short, month, day, ago, or age
      */
     public function timeTag(DateTimeInterface $value, string $style = 'full'): string
     {

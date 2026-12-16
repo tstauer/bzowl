@@ -37,7 +37,7 @@
                     {% else %}
                         <li>{{ 'player.message.invite_effect.join'|trans({name: player.username|e, team: teamLink})|raw }}</li>
                     {% endif %}
-                    <li>{{ 'player.message.invite_effect.expires'|trans({days: validDays, date: time_tag(expiresAt, 'short')})|raw }}</li>
+                    <li>{{ 'player.message.invite_effect.expires'|trans({days: validDays, date: time_tag(expiresAt, 'day')})|raw }}</li>
                     <li>{{ 'player.message.invite_effect.pending'|trans({name: player.username}) }}</li>
                 </ul>
 

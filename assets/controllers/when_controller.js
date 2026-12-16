@@ -80,6 +80,31 @@ export default class extends Controller {
         window.removeEventListener('scroll', this.onScroll, true);
     }
 
+    /**
+     * The button with the punctuation that follows the date ("12 Apr, fun
+     * match"): Chrome may break the line after a button, so a comma would start
+     * the next line. The mark moves into the date, kept in a data attribute for
+     * when Turbo restores the page and this runs again.
+     */
+    glued(trigger) {
+        const next = this.element.nextSibling;
+        const found = next?.nodeType === Node.TEXT_NODE ? next.textContent.match(/^[,.;:!?)]+/) : null;
+        if (found) {
+            next.textContent = next.textContent.slice(found[0].length);
+            this.element.dataset.whenMark = (this.element.dataset.whenMark ?? '') + found[0];
+        }
+        const mark = this.element.dataset.whenMark;
+        if (!mark) {
+            return trigger;
+        }
+
+        const glue = document.createElement('span');
+        glue.className = 'when__glue';
+        glue.append(trigger, mark);
+
+        return glue;
+    }
+
     hiddenUtc(utc) {
         const span = document.createElement('span');
         span.className = 'when__utc';
@@ -108,7 +133,7 @@ export default class extends Controller {
         tip.textContent = utc;
 
         this.element.removeAttribute('title');
-        this.element.replaceChildren(trigger, tip);
+        this.element.replaceChildren(this.glued(trigger), tip);
         this.trigger = trigger;
         this.tip = tip;
         this.openedByHover = false;

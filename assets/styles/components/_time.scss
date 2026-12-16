@@ -21,6 +21,11 @@
     }
 }
 
+// The date and the comma or full stop after it, on one line (when_controller.js).
+.when__glue {
+    white-space: nowrap;
+}
+
 // Part of the button (or link) text for screen readers only; sighted users get
 // the same UTC time in the tooltip.
 .when__utc {
