@@ -66,6 +66,17 @@ final class TeamInvitationsFragmentTest extends WebTestCase
         self::assertSame(['age', 'age'], $meta->filter('time')->each(static fn(Crawler $time): string => (string) $time->attr('data-when-style-value')));
     }
 
+    /** Each invited player with avatar and callsign (README "Team page: Pending invitations"). */
+    public function testEachInvitedPlayerHasTheirAvatarFirst(): void
+    {
+        $invitation = $this->persistInvitation();
+
+        $item = $this->itemFor($invitation);
+
+        self::assertSame('avatar', $item->children()->first()->attr('class'));
+        self::assertSame(mb_strtoupper(mb_substr($invitation->invitedUser->username, 0, 1)), $item->filter('.avatar')->text());
+    }
+
     public function testAPlayerOnNoTeamHasNoTeamLine(): void
     {
         $invitation = $this->persistInvitation();

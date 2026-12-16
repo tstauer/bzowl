@@ -300,6 +300,12 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A team's pending invitations show each invited player's picture or initial.
+- The page that asks before inviting says on which weekday the invitation expires, "on Sun
+  4 Oct".
+- In the Daylight theme a player's and a team's activity stands in the same digits as ratings.
+- Chrome no longer starts a line with the comma or full stop that follows a date
+  ("Not counted: 12 Apr, fun match.").
 - On a team's page your own row in the roster has the orange bar, and "You" stands right after
   your callsign; on phones it no longer drops below the country.
 - The page that asks before inviting a player keeps to the narrow column of the other pages
