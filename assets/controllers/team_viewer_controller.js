@@ -52,6 +52,7 @@ export default class extends Controller {
 
     markYou(viewerId) {
         this.element.querySelectorAll('.roster .your-team-label').forEach((label) => label.remove());
+        this.element.querySelectorAll('.roster tr.is-you').forEach((row) => row.classList.remove('is-you'));
         if (!viewerId) {
             return;
         }
@@ -59,10 +60,18 @@ export default class extends Controller {
         const row = this.element.querySelector(`.roster tr[data-member-id="${CSS.escape(viewerId)}"]`);
         const cell = row?.querySelector('.roster__player');
         if (cell) {
+            // The bar at the row's start, as on the player list.
+            row.classList.add('is-you');
             const label = document.createElement('span');
             label.className = 'your-team-label';
             label.textContent = this.youValue;
-            cell.append(' ', label);
+            // After the callsign and its tags, before the phone's line of country and last visit.
+            const meta = cell.querySelector('.row-meta');
+            if (meta) {
+                meta.before(label, ' ');
+            } else {
+                cell.append(' ', label);
+            }
         }
     }
 }

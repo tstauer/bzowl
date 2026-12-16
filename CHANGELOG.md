@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- On a team's page your own row in the roster has the orange bar, and "You" stands right after
+  your callsign; on phones it no longer drops below the country.
 - The page that asks before inviting a player keeps to the narrow column of the other pages
   that ask first.
 - In the Daylight theme "What happens" is as large as a card's title, and the trail above a

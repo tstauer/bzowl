@@ -278,6 +278,7 @@ one part at a time: every part is agreed with the user before it goes in.
 | Data | The proposal's eight members, with its `player1` as this mockup's `player`. The team now has 8 members on its page too, as in the team list. |
 | Viewer | `team` is seen by the member `player`, as in the proposal, so the header shows the inbox and the avatar. |
 | Heading | Above the box, like About and Statistics on this page (the proposal puts it inside). |
+| For the app | Since 2026-12-16 the own row wears the bar (`is-you`, as on the player list) and "You" stands after the callsign and its tags; before, it came at the end of the cell, on phones under the country line. The page is the same for everyone; `team_viewer_controller.js` marks the row once the actions frame says who is looking. Check: `team_show.spec.ts`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` |
 
