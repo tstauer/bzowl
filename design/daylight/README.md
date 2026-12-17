@@ -2757,3 +2757,12 @@ they have read: the message pages now correct it.
 | What | In the app's Daylight, fields are 48 px high on phones and 50 px where the text grows, with 10 px corners, as here; the player picker has the same corners. Before, they were 53 and 55 px high with 12 px corners ("Not taken" in "Forms: fields look as in the app"). |
 | Agreed | By the user on 2026-12-17, after a comparison in real CSS. |
 | For the app | `themes/_daylight.scss` (`.form-input`, `.form-select`, `.form-textarea`, `.form-multiselect`; `--picker-radius`). Checks: `tests/e2e/daylight_pages.spec.ts`. |
+
+## Forms: 16 px under a section heading (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | A form section's heading ("Team", "Team 1") stands 16 px above its first field, as in the app; before, 24 px here. |
+| Why | 24 px is the space between two fields: the heading would stand as far from its fields as they stand from each other. Closer, it reads as their head. |
+| Agreed | By the user on 2026-12-17, the app's way over the reference's. |
+| Checks | `design/_tools/test_forms.mjs` |

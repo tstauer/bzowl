@@ -101,3 +101,19 @@ for (const width of [375, 1280]) {
         await page.close();
     });
 }
+
+// A section heading stands 16 px above its first field, closer than the
+// 24 px between fields, as in the app (the user, 2026-12-17).
+for (const width of [375, 1280]) {
+    test(`at ${width} px a section heading stands 16 px above its first field`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/team-edit.html`, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        const gap = await page.evaluate(() => {
+            const section = document.querySelector('fieldset.form-section');
+            return Math.round(section.querySelector('label').getBoundingClientRect().top - section.querySelector('legend').getBoundingClientRect().bottom);
+        });
+        assert.equal(gap, 16);
+        await page.close();
+    });
+}
