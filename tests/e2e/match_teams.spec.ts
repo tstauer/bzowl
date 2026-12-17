@@ -160,3 +160,23 @@ test('A match of three teams is entered, corrected to two, and deleted', async (
   await page.getByRole('button', { name: /^Delete match/ }).click();
   await expect(page).toHaveURL(/\/matches\?_hash=/);
 });
+
+// The teams stand side by side and need more room than a form of one column
+// (design/daylight .form, .field--score).
+test('on a wide screen the form is 60rem wide with room for the score', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await loginAs(page, 'referee1');
+  await page.goto('/matches/create');
+  const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  expect((await page.locator('form.sectioned-form').boundingBox())!.width / rem).toBeCloseTo(60, 1);
+  expect((await page.locator('.form-row--number > .form-group:last-child').first().boundingBox())!.width / rem).toBeCloseTo(7, 1);
+});
+
+test('a team without its Remove button ends like the other sections', async ({ page }) => {
+  await loginAs(page, 'referee1');
+  await page.goto('/matches/create');
+  const last = sides(page).first().locator('> .form-group').last();
+  await expect(last).toHaveCSS('margin-bottom', '0px');
+  await page.getByRole('button', { name: 'Add a team' }).click();
+  await expect(last).not.toHaveCSS('margin-bottom', '0px');
+});

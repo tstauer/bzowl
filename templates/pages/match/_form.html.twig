@@ -13,7 +13,7 @@
 {%- set min = teams.attr['data-collection-min-value'] -%}
 {%- set max = teams.attr['data-collection-max-value'] ?? null -%}
 {%- set controller = {
-    class: 'sectioned-form',
+    class: 'sectioned-form match-form',
     'data-controller': 'collection',
     'data-collection-prototype-value': '' ~ include('pages/match/_side.html.twig', {side: teams.prototype, number: ''}, with_context = false),
     'data-collection-min-value': min,

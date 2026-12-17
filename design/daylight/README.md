@@ -2808,3 +2808,12 @@ they have read: the message pages now correct it.
 | Themes | Text size and theme select: Daylight only. The "×": every theme. |
 | For the app | `.page-lede`, `.match-list-intro` and `.theme-switcher` in `themes/_daylight.scss`; the arrow in `utilities/_chevron.scss`, shared with `.form-select`; `components/_picker.scss`. |
 | Checks | `TeamReactivateTeamPageTest`, `TeamDeactivatedListPageTest`, `tests/e2e/daylight_pages.spec.ts`, `tests/e2e/theme_contrast.spec.ts` |
+
+## Match form: width in the app (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | The app's match form is 60rem wide at most and Score 7rem, as on `match-create` (before: 48rem and 5.5rem). A team card without "Remove team N" ends at the same distance as the other sections. Every theme. |
+| Why | Two teams stand side by side there; at 48rem the team names and the colours had too little room. |
+| For the app | `.match-form` in `pages/match.scss`, `.form-row--number` in `components/_forms.scss`. Other forms keep 48rem. |
+| Checks | `tests/e2e/match_teams.spec.ts` |
