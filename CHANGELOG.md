@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A red action (Delete, Deactivate) that wraps onto a line of its own on a phone starts at
+  the left edge instead of standing indented; on one line it keeps its extra distance.
 - In the Daylight theme form fields are 48 px high on phones with 10 px corners, as on the
   reference.
 - A new team's name field starts empty; "think of a good name" is only its placeholder, so

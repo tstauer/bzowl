@@ -342,3 +342,23 @@ test('the line that opens a search has the colour of a link', async () => {
     const colour = (selector) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).color);
     assert.equal(await colour('.search-fold__toggle'), await colour('main a[href]:not(.btn)'));
 });
+
+// The red action keeps its extra distance on one line; wrapped onto its own
+// line it starts at the row's left edge (the user's expert panel, 2026-12-17).
+for (const [width, wrapped] of [[320, true], [1280, false]]) {
+    test(`player-admin at ${width} px: Delete ${wrapped ? 'starts at the left edge' : 'stands 24 px apart'}`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/player-admin.html`, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        const got = await page.locator('.page-head__actions').first().evaluate((row) => {
+            const kids = [...row.children].map((k) => k.getBoundingClientRect());
+            const red = row.querySelector('.btn--danger').getBoundingClientRect();
+            const before = kids[kids.length - 2];
+            return { wrapped: red.top > before.bottom - 1, indent: Math.round(red.left - kids[0].left), gap: Math.round(red.left - before.right) };
+        });
+        assert.equal(got.wrapped, wrapped);
+        if (wrapped) assert.equal(got.indent, 0);
+        else assert.equal(got.gap, 24);
+        await page.close();
+    });
+}

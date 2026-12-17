@@ -2766,3 +2766,14 @@ they have read: the message pages now correct it.
 | Why | 24 px is the space between two fields: the heading would stand as far from its fields as they stand from each other. Closer, it reads as their head. |
 | Agreed | By the user on 2026-12-17, the app's way over the reference's. |
 | Checks | `design/_tools/test_forms.mjs` |
+
+## Actions: the red one's distance when the row wraps (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | On one line the red action (Delete, Deactivate) stands 24 px from the button before it, the others 12 px apart, at every width. When the row wraps and the red action starts a line of its own, it starts at the left edge. Before, it kept a 12 px indent there: the extra space was its own start margin, which moves with it onto the new line. Now the space ends the button before it (`:has(+ .btn--danger)`), the same in the app. |
+| Players | AI-played experts, not real people, in three rounds. The indent is a defect (four of four). On phones a red action on its own line needs no extra space: colour, label, the bin and the page that asks first set it apart (three of four; one would always give it its own line). On wide screens the 24 px stay (three of four): a cue that does not rest on colour, since orange and red come close for protanomaly and Deactivate has no icon; one found it adds little for a mouse. Pushing it to the far end was refused by all. |
+| Agreed | By the user on 2026-12-17. |
+| Open | Deactivate has no icon; two rounds of experts noted it. |
+| For the app | `components/_page-actions.scss`. Checks: `tests/e2e/daylight_pages.spec.ts`. |
+| Checks | `design/_tools/test_players.mjs` |

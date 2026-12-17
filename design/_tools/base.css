@@ -639,7 +639,8 @@ th[aria-sort] .sort { text-decoration: none; }
 /* ---- The team page for its captain, as on the website (2026-10-25) ------ */
 .data-table .col-action { text-align: end; white-space: nowrap; }
 /* Deactivate keeps its distance from the other actions (components/_page-actions.scss). */
-.page-head__actions > :not(.btn--danger) + .btn--danger { margin-inline-start: 0.75rem; }
+/* The space ends the button before it, so a red action that wraps starts at the left edge. */
+.page-head__actions > :has(+ .btn--danger) { margin-inline-end: 0.75rem; }
 .invitation form { margin: 0; }
 
 /* ---- Match page: result by place, players per team (2026-10-27) ---------- */

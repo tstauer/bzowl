@@ -27,7 +27,9 @@
         margin: 0;
     }
 
-    > :not(.btn--danger) + .btn--danger {
-        margin-inline-start: var(--space-3);
+    // The red action stands apart on one line. The space ends the button
+    // before it, so a red action that wraps starts at the left edge.
+    > :has(+ .btn--danger) {
+        margin-inline-end: var(--space-3);
     }
 }

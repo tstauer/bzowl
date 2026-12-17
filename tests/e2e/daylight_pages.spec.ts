@@ -298,3 +298,23 @@ test('form fields are 48 px high with 10 px corners', async ({ page }) => {
   await page.goto('/matches/create');
   expect(await css(page.locator('.ts-control'), 'border-top-left-radius')).toBe(10);
 });
+
+// The red action keeps its extra distance on one line (24 px, the others
+// 12 px); wrapped onto its own line it starts at the row's left edge
+// (the user's expert panel, 2026-12-17).
+test('a wrapped red action starts at the left edge, on one line it stands apart', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const [width, wrapped] of [[320, true], [375, true], [1280, false]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/users/4/show');
+    const got = await page.locator('.page-actions').first().evaluate((row) => {
+      const kids = [...row.children].map((k) => k.getBoundingClientRect());
+      const red = row.querySelector('.btn--danger')!.getBoundingClientRect();
+      const before = kids[kids.length - 2];
+      return { wrapped: red.top > before.bottom - 1, indent: Math.round(red.left - kids[0].left), gap: Math.round(red.left - before.right) };
+    });
+    expect(got.wrapped, `at ${width}`).toBe(wrapped);
+    if (wrapped) expect(got.indent, `indent at ${width}`).toBe(0);
+    else expect(got.gap, `gap at ${width}`).toBe(24);
+  }
+});
