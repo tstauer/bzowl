@@ -2749,3 +2749,11 @@ they have read: the message pages now correct it.
 | Agreed | By the user on 2026-12-16 ("Symfony spelling in the GUI"). |
 | For the app | Since 2026-12-16: the `zone_name` filter (`DateTimeExtension::zoneName`) on the player page, `zoneName` in `assets/lib/local_time.js` for the footer. Checks: `DateTimeExtensionTest`, `UserShowPageTest`, `tests/e2e/local_time.spec.ts`. |
 | Checks | `design/_tools/test_pages.py` |
+
+## Forms in the app: field height and corners (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | In the app's Daylight, fields are 48 px high on phones and 50 px where the text grows, with 10 px corners, as here; the player picker has the same corners. Before, they were 53 and 55 px high with 12 px corners ("Not taken" in "Forms: fields look as in the app"). |
+| Agreed | By the user on 2026-12-17, after a comparison in real CSS. |
+| For the app | `themes/_daylight.scss` (`.form-input`, `.form-select`, `.form-textarea`, `.form-multiselect`; `--picker-radius`). Checks: `tests/e2e/daylight_pages.spec.ts`. |

@@ -271,6 +271,7 @@
 
     // Picker (docs/design/daylight.md#pickers): chips and the highlighted
     // suggestion are a selection, so they get the sky tint.
+    --picker-radius: 10px;
     --picker-chip-bg: #e6eaff;
     --picker-chip-border: #c5cdfb;
     --picker-active-bg: #e6eaff;
@@ -350,6 +351,17 @@
 
     .card__header + .card__body {
         padding-block-start: 0.75rem;
+    }
+
+    // Fields as the reference (design/daylight css/base.css): 48 px high on
+    // phones, 50 px where the text grows, with 10 px corners.
+    .form-input,
+    .form-select,
+    .form-textarea,
+    .form-multiselect {
+        min-height: 48px;
+        padding-block: 0.6rem;
+        border-radius: 10px;
     }
 
     // The player card alone keeps a line between its head (name and actions)

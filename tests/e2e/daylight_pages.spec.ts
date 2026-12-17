@@ -280,3 +280,21 @@ test('the player card divides its head from its facts by a line', async ({ page 
     expect(Math.abs(got.below - 20), `below the line at ${width}: ${got.below}`).toBeLessThanOrEqual(3);
   }
 });
+
+// Fields as the reference (the user, 2026-12-17): 48 px high on phones,
+// 50 px where the text grows, with 10 px corners.
+test('form fields are 48 px high with 10 px corners', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const [width, height] of [[375, 48], [1280, 50]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/teams/11/edit');
+    for (const field of ['input[name$="[name]"]', 'select[name$="[owner]"]']) {
+      const box = page.locator(field).first();
+      expect(Math.round((await box.boundingBox())!.height), `${field} at ${width}`).toBe(height);
+      expect(await css(box, 'border-top-left-radius'), `${field} at ${width}`).toBe(10);
+    }
+  }
+  // The player picker is a field too.
+  await page.goto('/matches/create');
+  expect(await css(page.locator('.ts-control'), 'border-top-left-radius')).toBe(10);
+});

@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- In the Daylight theme form fields are 48 px high on phones with 10 px corners, as on the
+  reference.
 - A new team's name field starts empty; "think of a good name" is only its placeholder, so
   nobody founds a team of that name by accident.
 - Time zones are written as the time zone field lists them, "America / New York", on the
