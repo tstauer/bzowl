@@ -300,8 +300,6 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
-- "Deactivate" on a team page carries a slashed power symbol, as "Delete" carries its bin,
-  so its warning does not rest on red alone.
 - A red action (Delete, Deactivate) that wraps onto a line of its own on a phone starts at
   the left edge instead of standing indented; on one line it keeps its extra distance.
 - In the Daylight theme form fields are 48 px high on phones with 10 px corners, as on the

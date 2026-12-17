@@ -2787,3 +2787,14 @@ they have read: the message pages now correct it.
 | Agreed | By the user on 2026-12-17. |
 | For the app | `pages/team/_actions.html.twig`, `assets/icons/lucide/power-off.svg` (`ux:icons:import`). Checks: `TeamDeactivatePageTest`. |
 | Checks | `design/_tools/test_pages.py` (`DangerActionIconTest`) |
+
+## Actions: Deactivate text only again (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | "Deactivate" is text only again; the icon of "Actions: Deactivate with an icon" is taken back the same day. The rule "Symbols sparingly" now says that red does not imply an icon: the bin is for final deletion only. "Reactivate" stays text only too. |
+| Why | Its premise did not hold. The red (#c42b2b, relative luminance 0.14) is far darker than the orange primary (0.40), with white text on it against dark text, filled against the outlines, last in the row and 24 px apart, so protanomaly and deuteranomaly tell it apart without the hue. What was left was "every red button gets an icon", more of the same that the site owner saw as a tell of a mistake, once a panel began to put the plain power symbol on Reactivate. |
+| Players | AI-played experts, not real people, in a fresh review: a mistake for four of five (designer, accessibility, writer, design-system maintainer); the league admin would have kept it to avoid churn. On Reactivate an earlier panel split 3 to 2 for the icon on the team page and 4 to 1 against it on the submit button. |
+| Kept | The icon files `assets/icons/lucide/power-off.svg` and `design/_tools/icons/power-off.svg` stay. |
+| Agreed | By the user on 2026-12-17. |
+| Checks | `TeamDeactivatePageTest`; `design/_tools/test_pages.py` (`DangerActionIconTest`) |

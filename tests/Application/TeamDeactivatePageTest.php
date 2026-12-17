@@ -42,10 +42,10 @@ final class TeamDeactivatePageTest extends WebTestCase
     }
 
     /**
-     * Deactivate carries the slashed power symbol, as Delete carries its bin,
-     * so its warning does not rest on red alone (the user, 2026-12-17).
+     * Deactivate is text only: red does not imply an icon, and the bin is
+     * for final deletion alone (the user, 2026-12-17, after a review).
      */
-    public function testTheTeamPageOffersDeactivateWithTheSwitchedOffSymbol(): void
+    public function testTheTeamPageOffersDeactivateAsTextOnly(): void
     {
         [, $team] = $this->deactivatePage();
 
@@ -54,10 +54,7 @@ final class TeamDeactivatePageTest extends WebTestCase
 
         self::assertCount(1, $button);
         self::assertSame('Deactivate', trim($button->text()));
-        $icon = $button->filter('svg');
-        self::assertCount(1, $icon);
-        self::assertSame('true', $icon->attr('aria-hidden'));
-        self::assertStringContainsString('M2 2l20 20', $button->html(), 'the slash of power-off');
+        self::assertCount(0, $button->filter('svg'));
     }
 
     public function testTheBreadcrumbLeadsBackToTheTeamsAndTheTeam(): void

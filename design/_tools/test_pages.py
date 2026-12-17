@@ -6126,18 +6126,14 @@ class MatchFormTeamsTest(unittest.TestCase):
 
 
 class DangerActionIconTest(unittest.TestCase):
-    """Every red action carries an icon, so its warning does not rest on
-    red alone: Delete the bin, Deactivate the slashed power symbol (the
-    user, 2026-12-17)."""
+    """Red does not imply an icon: the bin only for final deletion, so
+    Deactivate is text only (the user, 2026-12-17, after a review)."""
 
-    def test_deactivate_carries_the_switched_off_symbol(self):
+    def test_deactivate_is_text_only(self):
         for name in ('team-captain', 'team-admin'):
             with self.subTest(page=name):
                 button = next(a for a in load(name).find_all('a', 'btn--danger') if a.text() == 'Deactivate')
-                icon = button.find('svg')
-                self.assertIsNotNone(icon)
-                self.assertEqual(icon.attrs.get('aria-hidden'), 'true')
-                self.assertIn('lucide-power-off', (build.TOOLS / 'icons' / 'power-off.svg').read_text())
+                self.assertIsNone(button.find('svg'))
 
 
 if __name__ == '__main__':
