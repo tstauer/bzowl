@@ -64,6 +64,9 @@ main:focus { outline: none; }
 }
 .site-main { flex: 1; padding-block: var(--space-6, 2rem) var(--space-8, 4rem); }
 .site-main > * + * { margin-block-start: var(--flow, 2rem); }
+/* Breadcrumb, title and what the title names stand close, as in the app. */
+.site-main > .breadcrumb + *,
+.site-main > .breadcrumb + .page-head:not(:has(.page-head__lede)) + :is(.form, .deactivate, .quoted) { margin-block-start: 1rem; }
 
 .site-header__inner {
     display: flex; align-items: center; gap: var(--space-3, 0.75rem); min-height: var(--header-h, 4rem);

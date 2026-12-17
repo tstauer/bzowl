@@ -2817,3 +2817,13 @@ they have read: the message pages now correct it.
 | Why | Two teams stand side by side there; at 48rem the team names and the colours had too little room. |
 | For the app | `.match-form` in `pages/match.scss`, `.form-row--number` in `components/_forms.scss`. Other forms keep 48rem. |
 | Checks | `tests/e2e/match_teams.spec.ts` |
+
+## Page titles: 16 px above and below, as in the app (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | The reference takes the app's distances: 16 px between breadcrumb and what follows it, and 16 px between a title and the form, the cards or the quoted message under it, at every width (before: 32 px, 40 px on wide screens). After a sentence under the title and before a section with its own heading the distance between parts stays. The app does not change. |
+| Considered | The reference's 32/40 px on both sides, and 16 px above with 32/40 px below. |
+| Players | AI-played experts, not real people: 16 px above and more room below for phones (three of five), split on wide screens; the referee wanted 16/16, fields and buttons first. |
+| Agreed | By the user on 2026-12-17: 16/16. |
+| Checks | `design/_tools/test_forms.mjs`, `tests/e2e/daylight_pages.spec.ts` |

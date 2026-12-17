@@ -350,3 +350,21 @@ test('an empty picker shows no mark to clear it', async ({ page }) => {
   }));
   expect(shown).toEqual([false, true]);
 });
+
+// docs/design/daylight.md, "A title stands close" (the user, 2026-12-17).
+test('a page title has 16 px above and below at every width', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/matches/create', '/messages/create', '/users/4/edit', '/teams/11/deactivate']) {
+      await page.goto(path);
+      const gaps = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const title = document.querySelector('main h1')!;
+        return [box(title).top - box(document.querySelector('main nav[aria-label="Breadcrumb"]')!).bottom,
+          box(title.closest('.page-header')!.nextElementSibling!).top - box(title).bottom].map(Math.round);
+      });
+      expect(gaps, `${path} at ${width}`).toEqual([16, 16]);
+    }
+  }
+});

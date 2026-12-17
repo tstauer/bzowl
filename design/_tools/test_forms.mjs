@@ -117,3 +117,23 @@ for (const width of [375, 1280]) {
         await page.close();
     });
 }
+
+// The title stands 16 px under the breadcrumb and 16 px above the form at
+// every width, as in the app (the user, 2026-12-17).
+for (const width of [320, 375, 1280]) {
+    test(`at ${width} px a page title has 16 px above and below`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        for (const name of ['match-create', 'message-compose', 'player-edit', 'team-deactivate', 'match-delete', 'message-reply']) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+            await page.evaluate(() => document.fonts.ready);
+            const got = await page.evaluate(() => {
+                const box = (el) => el.getBoundingClientRect();
+                const title = document.querySelector('main h1');
+                return [box(title).top - box(document.querySelector('main .breadcrumb')).bottom,
+                    box(title.closest('.page-head').nextElementSibling).top - box(title).bottom].map(Math.round);
+            });
+            assert.deepEqual(got, [16, 16], name);
+        }
+        await page.close();
+    });
+}
