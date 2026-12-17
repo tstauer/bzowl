@@ -2827,3 +2827,11 @@ they have read: the message pages now correct it.
 | Players | AI-played experts, not real people: 16 px above and more room below for phones (three of five), split on wide screens; the referee wanted 16/16, fields and buttons first. |
 | Agreed | By the user on 2026-12-17: 16/16. |
 | Checks | `design/_tools/test_forms.mjs`, `tests/e2e/daylight_pages.spec.ts` |
+
+## Kicker and sentence belong to the title, in the app (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | In the app the sentence under a title stands 8 px below it on every page, and the kicker ("Community", "League table") 8 px above it, as here. Before, "Matches" had 8 px and the others 16 px, and the kicker touched the title's line. Every theme. |
+| For the app | `.page-kicker`, `.page-lede` in `components/_page-section.scss`. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

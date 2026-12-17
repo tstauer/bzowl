@@ -368,3 +368,16 @@ test('a page title has 16 px above and below at every width', async ({ page }) =
     }
   }
 });
+
+// Kicker, title and sentence are one head (design/daylight .page-head).
+test('the sentence stands 8 px under the title, the kicker 8 px above it', async ({ page }) => {
+  for (const path of ['/matches', '/users', '/teams/deactivated']) {
+    await page.goto(path);
+    const title = (await page.locator('main h1').boundingBox())!;
+    const lede = (await page.locator('main .page-lede, main .match-list-intro').first().boundingBox())!;
+    expect(Math.round(lede.y - title.y - title.height), path).toBe(8);
+  }
+  await page.goto('/users');
+  const kicker = (await page.locator('.page-kicker').boundingBox())!;
+  expect(Math.round((await page.locator('main h1').boundingBox())!.y - kicker.y - kicker.height)).toBe(8);
+});

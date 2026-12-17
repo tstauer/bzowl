@@ -47,13 +47,14 @@
 // The head of a list page: what it belongs to, above the title, and what it
 // is for, under it.
 .page-kicker {
-    margin: 0;
+    margin: 0 0 var(--space-2);
     font-weight: var(--font-bold);
     color: var(--link-on-background-color, var(--link-color));
 }
 
 .page-lede {
     max-width: 60ch;
-    margin: var(--space-2) 0 var(--space-5);
+    // 8 px under the title, whose own margin is 16 px.
+    margin: calc(-1 * var(--space-2)) 0 var(--space-5);
     color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 }
