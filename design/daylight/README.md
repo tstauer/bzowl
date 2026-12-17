@@ -2835,3 +2835,10 @@ they have read: the message pages now correct it.
 | What | In the app the sentence under a title stands 8 px below it on every page, and the kicker ("Community", "League table") 8 px above it, as here. Before, "Matches" had 8 px and the others 16 px, and the kicker touched the title's line. Every theme. |
 | For the app | `.page-kicker`, `.page-lede` in `components/_page-section.scss`. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Team page in the app: the rating and the description (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| For the app | The rating in a team's head is large, bold and in ink, as `.rating--large` here (before: small print), and a line parts the team's description from the facts above it. Daylight only (`themes/_daylight.scss`). |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

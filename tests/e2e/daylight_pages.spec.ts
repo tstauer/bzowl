@@ -381,3 +381,17 @@ test('the sentence stands 8 px under the title, the kicker 8 px above it', async
   const kicker = (await page.locator('.page-kicker').boundingBox())!;
   expect(Math.round((await page.locator('main h1').boundingBox())!.y - kicker.y - kicker.height)).toBe(8);
 });
+
+// design/daylight page team: the rating is the head's second line, and a
+// line parts the team's own text from the facts.
+test('the team page shows its rating large and parts the description', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/teams/11/show');
+    const rating = page.locator('.team-head__meta .rating__num');
+    await expect(rating).toHaveCSS('font-size', '24px');
+    await expect(rating).toHaveCSS('font-weight', '700');
+    await expect(rating).toHaveCSS('color', 'rgb(23, 26, 43)');
+    await expect(page.locator('.team-about__description')).toHaveCSS('border-top-width', '1px');
+  }
+});

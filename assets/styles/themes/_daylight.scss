@@ -388,6 +388,25 @@
         }
     }
 
+    // The rating is the second line of a team's head, not small print
+    // (design/daylight .rating--large).
+    .team-head__meta {
+        align-items: center;
+
+        .rating__num {
+            font-size: 1.5rem;
+            font-weight: var(--font-bold);
+            color: #171a2b;
+        }
+    }
+
+    // The team's own text is parted from the facts above it.
+    .team-about__description {
+        margin-block-start: var(--space-5);
+        padding-block-start: var(--space-5);
+        border-block-start: 1px solid #dde1ee;
+    }
+
     // The player card alone keeps a line between its head (name and actions)
     // and its facts (design/daylight page player).
     .player-card > .card__header {
