@@ -30,7 +30,11 @@
             <a class="btn {{ canJoin or team.canEdit ? 'btn--secondary' : 'btn--primary' }}" href="{{ path('app_message_create', {team: team.id}) }}">{{ 'message.action.message_team'|trans }}</a>
         {% endif %}
         {% if team.hasMatches and team.canDeactivate %}
-            <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">{{ 'common.action.deactivate'|trans }}</a>
+            {#- The slashed power symbol, as Delete has its bin: the warning does not rest on red alone. -#}
+            <a class="btn btn--danger" href="{{ path('app_team_deactivate', {id: team.id}) }}">
+                {{- ux_icon('lucide:power-off', {'aria-hidden': 'true', height: '18', width: '18'}) -}}
+                <span>{{ 'common.action.deactivate'|trans }}</span>
+            </a>
         {% elseif not team.hasMatches and team.canDelete %}
             {{ include('components/delete_button.html.twig', {url: path('app_team_delete', {id: team.id})}) }}
         {% endif %}

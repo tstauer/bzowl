@@ -1665,7 +1665,7 @@ def page_team(s, *, filename: str = 'team.html', viewer: str = 'member', sort: s
               'Removed by mistake? Invite them again.</p></div></div>') if removed else ''
 
     actions = ('<div class="page-head__actions">'
-               + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])
+               + ''.join(f'<a class="btn btn--{kind}" href="{href}">{icon("power-off", "btn__icon") + f"<span>{label}</span>" if kind == "danger" else label}</a>' for kind, label, href in v['actions'])
                + '</div>') if v['actions'] else ''
     if actions_failed:
         actions = ('<div class="page-head__actions"><p class="failed-line">Could not load what you can do here. '
@@ -1722,7 +1722,7 @@ def page_team_new(s):
     active = [t[1] for _, t in ranked_teams()]
     rank = f'rank {1 + sum(1 for rating in active if rating > n["start"])} of {len(active) + 1}'
     actions = ('<div class="page-head__actions">'
-               + ''.join(f'<a class="btn btn--{kind}" href="{href}">{label}</a>' for kind, label, href in v['actions'])
+               + ''.join(f'<a class="btn btn--{kind}" href="{href}">{icon("power-off", "btn__icon") + f"<span>{label}</span>" if kind == "danger" else label}</a>' for kind, label, href in v['actions'])
                + '</div>')
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><span aria-current="page">{e(team)}</span></li></ol></nav>

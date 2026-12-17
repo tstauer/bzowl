@@ -2777,3 +2777,13 @@ they have read: the message pages now correct it.
 | Open | Deactivate has no icon; two rounds of experts noted it. |
 | For the app | `components/_page-actions.scss`. Checks: `tests/e2e/daylight_pages.spec.ts`. |
 | Checks | `design/_tools/test_players.mjs` |
+
+## Actions: Deactivate with an icon (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | "Deactivate" carries Lucide's `power-off` (a power symbol with a slash), as "Delete" carries the bin. Before, it was the only red action without an icon, so for protanomaly and deuteranomaly its warning rested on red beside orange. |
+| Players | AI-played experts, not real people: power-off 2 (the word "deactivate"; Lucide tags it "deactivated"), power 1 (the clearest shape at 18 px), archive 1 (the league admin: "kept, not destroyed"). None for ban (player bans; "forbidden") or for no icon. Seen at 18 px on a phone, the slash makes power-off busier than power; the user chose power-off. |
+| Agreed | By the user on 2026-12-17. |
+| For the app | `pages/team/_actions.html.twig`, `assets/icons/lucide/power-off.svg` (`ux:icons:import`). Checks: `TeamDeactivatePageTest`. |
+| Checks | `design/_tools/test_pages.py` (`DangerActionIconTest`) |

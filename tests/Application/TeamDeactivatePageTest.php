@@ -41,6 +41,25 @@ final class TeamDeactivatePageTest extends WebTestCase
         parent::tearDown();
     }
 
+    /**
+     * Deactivate carries the slashed power symbol, as Delete carries its bin,
+     * so its warning does not rest on red alone (the user, 2026-12-17).
+     */
+    public function testTheTeamPageOffersDeactivateWithTheSwitchedOffSymbol(): void
+    {
+        [, $team] = $this->deactivatePage();
+
+        $crawler = $this->client->request('GET', sprintf('/teams/%d/actions', $team->id));
+        $button = $crawler->filter(sprintf('.page-actions a.btn--danger[href="/teams/%d/deactivate"]', $team->id));
+
+        self::assertCount(1, $button);
+        self::assertSame('Deactivate', trim($button->text()));
+        $icon = $button->filter('svg');
+        self::assertCount(1, $icon);
+        self::assertSame('true', $icon->attr('aria-hidden'));
+        self::assertStringContainsString('M2 2l20 20', $button->html(), 'the slash of power-off');
+    }
+
     public function testTheBreadcrumbLeadsBackToTheTeamsAndTheTeam(): void
     {
         [$crawler, $team] = $this->deactivatePage();

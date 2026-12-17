@@ -6125,5 +6125,21 @@ class MatchFormTeamsTest(unittest.TestCase):
                          [(x['team'], x['score'], x['color']) for x in build.d.MATCH3['sides']])
 
 
+class DangerActionIconTest(unittest.TestCase):
+    """Every red action carries an icon, so its warning does not rest on
+    red alone: Delete the bin, Deactivate the slashed power symbol (the
+    user, 2026-12-17)."""
+
+    def test_deactivate_carries_the_switched_off_symbol(self):
+        for name in ('team-captain', 'team-admin'):
+            with self.subTest(page=name):
+                button = next(a for a in load(name).find_all('a', 'btn--danger') if a.text() == 'Deactivate')
+                icon = button.find('svg')
+                self.assertIsNotNone(icon)
+                self.assertEqual(icon.attrs.get('aria-hidden'), 'true')
+                self.assertIn('lucide-power-off', (build.TOOLS / 'icons' / 'power-off.svg').read_text())
+
+
 if __name__ == '__main__':
     unittest.main()
+
