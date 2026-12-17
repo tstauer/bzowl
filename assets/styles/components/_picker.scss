@@ -109,6 +109,11 @@ select[data-picker] {
     color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
 }
 
+// Nothing chosen, nothing to clear.
+.ts-wrapper:not(.has-items) .clear-button {
+    display: none;
+}
+
 // The × looks small but reaches 44 px through its ::after.
 .ts-control .remove {
     position: relative;

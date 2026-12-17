@@ -2798,3 +2798,13 @@ they have read: the message pages now correct it.
 | Kept | The icon files `assets/icons/lucide/power-off.svg` and `design/_tools/icons/power-off.svg` stay. |
 | Agreed | By the user on 2026-12-17. |
 | Checks | `TeamDeactivatePageTest`; `design/_tools/test_pages.py` (`DangerActionIconTest`) |
+
+## Intro text, theme select and the empty picker in the app (2026-12-17)
+
+| Point | Decision |
+|---|---|
+| What | The app follows the reference in three places. The sentence under a page's title is 1.15rem in slate, at most 60ch wide, on every page that has one; "Deactivated teams" and "Reactivate {team}" showed it as plain text. The theme select in the footer looks as every other select (own arrow, 10 px corners), its label in the normal weight. A picker for one player shows "×" only once a player is chosen. |
+| Why | The same thing looks the same on every page. "×" on an empty field offers to clear nothing. |
+| Themes | Text size and theme select: Daylight only. The "×": every theme. |
+| For the app | `.page-lede`, `.match-list-intro` and `.theme-switcher` in `themes/_daylight.scss`; the arrow in `utilities/_chevron.scss`, shared with `.form-select`; `components/_picker.scss`. |
+| Checks | `TeamReactivateTeamPageTest`, `TeamDeactivatedListPageTest`, `tests/e2e/daylight_pages.spec.ts`, `tests/e2e/theme_contrast.spec.ts` |

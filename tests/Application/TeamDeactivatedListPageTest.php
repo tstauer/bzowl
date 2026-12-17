@@ -57,6 +57,13 @@ final class TeamDeactivatedListPageTest extends WebTestCase
         self::assertCount(0, $this->client->request('GET', '/teams')->filter('main p.page-foot'), 'only under the Inactive tab');
     }
 
+    public function testTheSentenceUnderTheTitleLooksAsOnEveryPage(): void
+    {
+        $crawler = $this->client->request('GET', '/teams/deactivated');
+
+        self::assertCount(1, $crawler->filter('.page-header p.page-lede'));
+    }
+
     public function testNoLinkWithoutDeactivatedTeams(): void
     {
         $crawler = $this->client->request('GET', '/teams/inactive');

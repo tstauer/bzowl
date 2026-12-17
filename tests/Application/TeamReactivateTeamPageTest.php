@@ -48,6 +48,7 @@ final class TeamReactivateTeamPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(['Teams', $team->name], $crawler->filter('nav[aria-label="Breadcrumb"] a')->each(static fn(Crawler $a): string => trim($a->text())));
+        self::assertCount(1, $crawler->filter('.page-header p.page-lede'), 'the sentence under the title looks as on every page');
         self::assertSame('Reactivate', trim($crawler->filter('nav[aria-label="Breadcrumb"] [aria-current="page"]')->text()));
         self::assertSame(sprintf('Reactivate %s', $team->name), trim($crawler->filter('h1')->text()));
         self::assertSame('A team needs a captain. Choose a player without a team; they become its first member, the others join or are invited as usual.', trim($crawler->filter('.page-header p')->text()));

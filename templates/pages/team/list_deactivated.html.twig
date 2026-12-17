@@ -15,7 +15,7 @@
 
     <header class="page-header">
         <h1>{{ 'team.title.deactivated_teams'|trans }}</h1>
-        <p>{{ (teams ? 'team.message.deactivated_teams_lede' : 'team.message.deactivated_teams_none')|trans }}</p>
+        <p class="page-lede">{{ (teams ? 'team.message.deactivated_teams_lede' : 'team.message.deactivated_teams_none')|trans }}</p>
     </header>
 
     {% if teams %}

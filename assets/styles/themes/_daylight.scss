@@ -1,4 +1,5 @@
 @use "../utilities/_breakpoints.scss" as bp;
+@use "../utilities/_chevron.scss" as chevron;
 
 // Atkinson Hyperlegible Next + Mono (Braille Institute, SIL OFL 1.1 — license
 // texts in assets/fonts/). Self-hosted, so the strict CSP (default-src 'self')
@@ -362,6 +363,29 @@
         min-height: 48px;
         padding-block: 0.6rem;
         border-radius: 10px;
+    }
+
+    // The sentence under a page's title (design/daylight .page-head__lede).
+    .page-lede,
+    .match-list-intro {
+        max-width: 60ch;
+        font-size: 1.15rem;
+    }
+
+    // The theme select as every other select (design/daylight .theme-picker).
+    .theme-switcher {
+        gap: var(--space-2);
+
+        label {
+            font-size: inherit;
+            font-weight: var(--font-normal);
+        }
+
+        select {
+            @include chevron.select;
+            font-size: inherit;
+            border-radius: 10px;
+        }
     }
 
     // The player card alone keeps a line between its head (name and actions)

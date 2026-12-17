@@ -318,3 +318,35 @@ test('a wrapped red action starts at the left edge, on one line it stands apart'
     else expect(got.gap, `gap at ${width}`).toBe(24);
   }
 });
+
+// The sentence under a page's title (design/daylight .page-head__lede).
+test('the sentence under a page title is larger than the text, in slate', async ({ page }) => {
+  for (const path of ['/matches', '/users', '/teams/deactivated']) {
+    await page.goto(path);
+    const lede = page.locator('main .page-lede, main .match-list-intro').first();
+    expect(await css(lede, 'font-size'), path).toBeCloseTo(18.4, 1);
+    await expect(lede, path).toHaveCSS('color', 'rgb(78, 84, 112)');
+  }
+});
+
+// The theme select looks like every other select (design/daylight .theme-picker).
+test('the theme select looks like the other selects', async ({ page }) => {
+  await page.goto('/matches');
+  const select = page.locator('#theme-switcher');
+  await expect(select).toHaveCSS('appearance', 'none');
+  await expect(select).toHaveCSS('background-image', /svg/);
+  expect(await css(select, 'border-top-left-radius')).toBe(10);
+  expect(await css(page.locator('label[for="theme-switcher"]'), 'font-weight')).toBe(400);
+});
+
+// The picker's "clear" mark, with tom-select's own markup: no page of the
+// demo data has a picker for one player.
+test('an empty picker shows no mark to clear it', async ({ page }) => {
+  await page.goto('/matches');
+  const shown = await page.evaluate(() => ['', ' has-items'].map((items) => {
+    document.querySelector('main')!.insertAdjacentHTML('beforeend',
+      `<div class="ts-wrapper single plugin-clear_button${items}"><div class="ts-control"><input><div class="clear-button">×</div></div></div>`);
+    return getComputedStyle(document.querySelector('main > .ts-wrapper:last-child .clear-button')!).display !== 'none';
+  }));
+  expect(shown).toEqual([false, true]);
+});
