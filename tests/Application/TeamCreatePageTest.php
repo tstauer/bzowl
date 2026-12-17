@@ -70,6 +70,19 @@ final class TeamCreatePageTest extends WebTestCase
         self::assertSame($hint === null ? [] : [$hint], $crawler->filter(sprintf('#%s_help', $id))->each(static fn(Crawler $h): string => trim($h->text())));
     }
 
+    /**
+     * The name starts empty, so nobody founds "think of a good name" by
+     * accident; the old default stays as the field's placeholder (the user,
+     * 2026-12-17).
+     */
+    public function testTheNameStartsEmptyWithItsPlaceholder(): void
+    {
+        $name = $this->page()->filter('#team_create_name');
+
+        self::assertSame('', (string) $name->attr('value'));
+        self::assertSame('think of a good name', $name->attr('placeholder'));
+    }
+
     /** Pictures stay on this site, as when editing (the user, 2026-10-25). */
     public function testThereIsNoLogoLink(): void
     {

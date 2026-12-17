@@ -300,6 +300,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A new team's name field starts empty; "think of a good name" is only its placeholder, so
+  nobody founds a team of that name by accident.
 - Time zones are written as the time zone field lists them, "America / New York", on the
   player page and in the footer too.
 - The unread count at the envelope stays in place while you move from page to page; before,

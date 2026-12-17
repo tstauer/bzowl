@@ -24,7 +24,8 @@ class TeamEntity
     public ?int $id = null;
 
     #[ORM\Column(type: Types::STRING, length: self::NAME_MAX_LENGTH, unique: true)]
-    public string $name = 'think of a good name';
+    // Empty, so a new team's form starts empty; the old default is its placeholder (TeamNameType).
+    public string $name = '';
 
     #[ORM\OneToOne(targetEntity: UserEntity::class)]
     #[ORM\JoinColumn(name: 'owner_id', referencedColumnName: 'id', nullable: true)]

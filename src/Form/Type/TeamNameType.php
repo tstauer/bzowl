@@ -83,7 +83,7 @@ final class TeamNameType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'attr' => ['maxlength' => TeamEntity::NAME_MAX_LENGTH],
+            'attr' => ['maxlength' => TeamEntity::NAME_MAX_LENGTH, 'placeholder' => 'think of a good name'],
             'help' => sprintf('Up to %d characters. It appears in the table and in every result.', TeamEntity::NAME_MAX_LENGTH),
             // An empty name reaches the checks as '' instead of null, which the team cannot hold.
             'empty_data' => '',
