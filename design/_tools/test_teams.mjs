@@ -281,3 +281,14 @@ for (const [width, under] of [[320, true], [375, true], [1280, false]]) {
         await page.close();
     });
 }
+
+// A long name breaks rather than hide the numbers beside it at 320 px.
+test('team-deactivate at 320 px: the longest name leaves rating and members in view', async () => {
+    const page = await rosterAt('team-deactivate', 320);
+    const over = await page.locator('.deactivate .table-wrap').evaluate((box) => {
+        box.querySelector('tbody th').textContent = 'Cummerata, Jaskolski and Schinner of the Far North';
+        return box.scrollWidth - box.clientWidth;
+    });
+    assert.equal(over, 0);
+    await page.close();
+});

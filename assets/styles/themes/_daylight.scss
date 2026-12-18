@@ -524,25 +524,43 @@
         padding: 1.1rem 1.25rem;
     }
 
-    // The cells stand close; only the table's own edges keep more room.
-    .table-wrapper > .table :is(th, td) {
-        &:first-child {
-            padding-inline-start: 0.75rem;
+    // The card is the table's frame, and the lines end before its edge. The room
+    // is the table's margin, not the card's padding: the shadow strips of a wide
+    // table reach the edge, and the column queries still measure the whole card.
+    // A ledger already stands in a card with padding.
+    .table-wrapper:has(> .table:not(.ledger)) {
+        padding-block: 0.25rem;
+        background-color: #ffffff;
+    }
+
+    .table-wrapper > .table:not(.ledger) {
+        --table-inset: 1rem;
+
+        width: calc(100% - 2 * var(--table-inset));
+        margin-inline: var(--table-inset);
+    }
+
+    // The narrowest phones: less room around, so names keep their words whole.
+    @container (width < 20rem) {
+        .table-wrapper > .table:not(.ledger) {
+            --table-inset: 0.5rem;
         }
 
-        &:last-child {
-            padding-inline-end: 0.75rem;
+        .table--ranking .col-rank {
+            padding-inline-end: 0;
         }
+    }
 
-        @include bp.md {
-            &:first-child {
-                padding-inline-start: 1rem;
-            }
+    // In a row only the name it is about is bold.
+    .table tbody th {
+        font-weight: var(--font-normal);
+        color: var(--color-on-surface);
+    }
 
-            &:last-child {
-                padding-inline-end: 1rem;
-            }
-        }
+    .table tbody .col-name > a,
+    .table tbody .col-player a,
+    .roster .player-cell__name {
+        font-weight: var(--font-bold);
     }
 
     // Numbers people compare (ratings, scores) use the Mono sister:

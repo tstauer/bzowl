@@ -196,7 +196,9 @@ main:focus { outline: none; }
 /* ---- Tables ----------------------------------------------------------- */
 
 /* Positioned, as the app's .table-wrapper: hidden captions and headers stay in the scroll box. */
-.table-wrap { position: relative; overflow-x: auto; overflow-y: hidden; }
+.table-wrap { position: relative; overflow-x: auto; overflow-y: hidden; --table-inset: 1rem; }
+/* The narrowest phones: less room around, so names keep their words whole. */
+@media (max-width: 22em) { .table-wrap { --table-inset: 0.5rem; } }
 /* A wide table (scroll_region_controller.js in the app): shadow strips stick
    to the frame's sides over the table; .has-more-start/-end turn them on. */
 .table-wrap.is-wide { display: flex; }
@@ -205,7 +207,7 @@ main:focus { outline: none; }
    Its width leaves room for that margin, or a table that was wide once would
    stay 2rem too wide and never fit again (2026-10-31). */
 .table-wrap.is-wide { padding-inline: 0; }
-.table-wrap.is-wide > table { margin-inline: 1rem; width: calc(100% - 2rem); }
+.table-wrap.is-wide > table { margin-inline: var(--table-inset); width: calc(100% - 2 * var(--table-inset)); }
 .table-wrap.is-wide::before, .table-wrap.is-wide::after { content: ""; flex: 0 0 1.5rem; position: sticky; z-index: 1; pointer-events: none; opacity: 0; }
 .table-wrap.is-wide::before { order: -1; inset-inline-start: 0; margin-inline-end: -1.5rem; background: linear-gradient(to right, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent); }
 .table-wrap.is-wide::after { inset-inline-end: 0; margin-inline-start: -1.5rem; background: linear-gradient(to left, var(--table-edge-shadow, rgb(0 0 0 / 0.16)), transparent); }
@@ -774,6 +776,7 @@ th[aria-sort] .sort { text-decoration: none; }
 /* What the page is about, with a line that belongs to it (2026-12-14). */
 .confirm__about { display: grid; gap: 0.5rem; }
 .confirm__about p { margin: 0; }
+.deactivate .data-table tbody th { overflow-wrap: anywhere; }
 .confirm__why { color: var(--c-muted); max-width: 65ch; }
 .empty { max-width: 60ch; margin: 0; }
 

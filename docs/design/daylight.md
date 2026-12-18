@@ -461,6 +461,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 ## Wide tables
 
+- A table's lines end 16 px before the edge of its card, 8 px in cards under 20rem. The
+  shadow of a wide table still reaches the edge.
+- In a row only the name it is about is bold; other links in it are not.
 - A table wider than its box scrolls sideways inside its frame, never up and down.
 - While it is wider (by more than a pixel), the frame is a tab stop named by the table's
   caption (`role="region"`), so the arrow keys scroll it, also where rows have no links.

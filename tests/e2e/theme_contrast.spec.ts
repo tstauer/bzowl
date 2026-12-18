@@ -150,7 +150,7 @@ for (const theme of themes) {
         });
 
         // axe leaves text over a gradient undecided (42, blossom): what stands
-        // on the page band takes the band's ink or, in Daylight, its slate.
+        // on the page band takes an ink of the band: the sentence's or the title's.
         test('the line under a team\'s name takes an ink of the page band', async ({ page }) => {
             await useTheme(page, theme);
             await page.goto('/teams', { waitUntil: 'networkidle' });
@@ -159,9 +159,9 @@ for (const theme of themes) {
                 const probe = document.createElement('p');
                 probe.className = 'tab-lede';
                 meta.after(probe);
-                const band = getComputedStyle(probe).color;
+                const band = [probe, document.querySelector('main h1')!].map((el) => getComputedStyle(el).color);
                 probe.remove();
-                return [...new Set([meta, ...meta.querySelectorAll('.rating__num')].map((el) => getComputedStyle(el).color))].filter((ink) => ink !== band);
+                return [...new Set([meta, ...meta.querySelectorAll('.rating__num')].map((el) => getComputedStyle(el).color))].filter((ink) => !band.includes(ink));
             });
             expect(inks).toEqual([]);
         });

@@ -411,9 +411,11 @@ fieldset.form-group > legend {
     }
 }
 
-// A long name takes a second line, so the numbers beside it stay in view.
+// A long name takes a second line, so the numbers beside it stay in view; a
+// word breaks only where it does not fit.
 .confirm .table tbody th {
     white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .confirm__question {

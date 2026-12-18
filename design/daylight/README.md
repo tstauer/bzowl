@@ -2842,3 +2842,15 @@ they have read: the message pages now correct it.
 |---|---|
 | For the app | The rating in a team's head is large, bold and in ink, as `.rating--large` here (before: small print), and a line parts the team's description from the facts above it. Daylight only (`themes/_daylight.scss`). |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Tables in the app: inset lines and bold names (2026-12-18)
+
+| Point | Decision |
+|---|---|
+| What | The app's tables follow the reference: the lines end 16 px before the edge of the card (before: at the edge, except in the match list), and the name a row is about is bold in the lists of teams and players, the roster and the season's two tables. |
+| On the narrowest phones | Cards under 20rem keep 8 px, here too: with 16 px, names broke within a word at 320 px. |
+| Long names | A long team name on "Deactivate {team}" breaks, so rating and members stay in view at 320 px, here too. Callsigns in the season's player table break at their seams, as in the roster. |
+| Cost | On phones some lines under a name wrap once more; the opponents table scrolls sideways up to 460 px (before: 440 px). |
+| Agreed | By the user on 2026-12-18, with screenshots of both. |
+| For the app | `themes/_daylight.scss`, Daylight only; the long name in `components/_forms.scss` and the season's callsigns in every theme. The room is the table's margin, not the card's padding, so the column queries still measure the whole card. A ledger already stands in a card with padding. |
+| Checks | `design/_tools/test_teams.mjs`, `tests/e2e/daylight_pages.spec.ts`, `tests/e2e/min_width.spec.ts` |

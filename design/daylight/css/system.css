@@ -274,7 +274,8 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 }
 .online, .widget, .side-form, .form-section, .message, .thread, .news-item, .cms-text, .legend { padding: 1.25rem; }
 @media (min-width: 48em) { .online, .widget, .side-form, .form-section, .message, .thread, .news-item, .cms-text { padding: 1.75rem; } }
-.table-wrap, .message-list { padding: 0.25rem 1rem; }
+.message-list { padding: 0.25rem 1rem; }
+.table-wrap { padding: 0.25rem var(--table-inset); }
 .message-item__link { padding-inline: 0.75rem; }
 .cms-text { max-width: none; }
 .cms-text > * { max-width: 65ch; }

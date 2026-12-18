@@ -395,3 +395,68 @@ test('the team page shows its rating large and parts the description', async ({ 
     await expect(page.locator('.team-about__description')).toHaveCSS('border-top-width', '1px');
   }
 });
+
+// design/daylight .table-wrap: the card is the frame, the lines belong to the table.
+// Cards under 20rem keep 8 px, so names keep their words whole.
+test('the lines of a table end 16 px before the edge of its card, 8 px on the narrowest phones', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const [width, inset] of [[320, 8], [375, 16], [1280, 16]]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/teams', '/teams/inactive', '/users', '/teams/11/show', '/users/5/show', '/seasons', '/teams/11/deactivate']) {
+      await page.goto(path);
+      const boxes = await page.locator('main .table-wrapper:not(.is-wide, .match-table-wrapper) > .table:not(.ledger)').evaluateAll((tables) => tables.map((table) => {
+        const card = table.parentElement!.getBoundingClientRect();
+        const own = table.getBoundingClientRect();
+        const cells = [...(table as HTMLTableElement).tBodies[0].rows[0].cells].filter((cell) => cell.offsetWidth > 2);
+        return [own.left - card.left, card.right - own.right, parseFloat(getComputedStyle(cells[0]).paddingLeft), parseFloat(getComputedStyle(cells.at(-1)!).paddingRight)].map(Math.round);
+      }));
+      expect(boxes.length, `${path} at ${width}`).toBeGreaterThan(0);
+      // And the card's own line.
+      for (const box of boxes) {
+        expect(box, `${path} at ${width}`).toEqual([inset + 1, inset + 1, 8, 8]);
+      }
+    }
+  }
+});
+
+// The shadow strips reach the card's edge, so only the table keeps the room.
+test('a table that scrolls keeps the 16 px before its first and after its last column', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/teams/11/show');
+  const card = page.locator('.table-wrapper.is-wide', { has: page.locator('.team-opponents') });
+  const gaps = await card.evaluate((box) => {
+    const edge = box.getBoundingClientRect();
+    const table = box.querySelector('table')!;
+    const start = table.getBoundingClientRect().left - edge.left;
+    box.scrollLeft = box.scrollWidth;
+    return [start, edge.right - table.getBoundingClientRect().right].map(Math.round);
+  });
+  expect(gaps).toEqual([17, 17]);
+});
+
+// The name a row is about is bold; other links in the row are not.
+test('the name of a row is bold in the lists of teams and players', async ({ page }) => {
+  for (const [path, names] of [['/teams', '.col-name > a'], ['/teams/inactive', '.col-name > a'], ['/users', '.col-player a'], ['/teams/11/show', '.player-cell__name'], ['/seasons', '.col-name > a']]) {
+    await page.goto(path);
+    expect(await css(page.locator(`main tbody ${names}`), 'font-weight'), path).toBe(700);
+  }
+  await page.goto('/teams/11/show');
+  expect(await css(page.locator('.team-opponents tbody th a'), 'font-weight')).toBe(400);
+});
+
+// A callsign may break at its seams (<wbr>), so each piece is a word.
+test('names in the lists of players and the season keep their words whole at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  for (const path of ['/users', '/seasons']) {
+    await page.goto(path);
+    const broken = await page.locator('main .table tbody th a').evaluateAll((links) => links.flatMap((link) => [...link.childNodes]
+      .filter((piece) => piece.nodeType === Node.TEXT_NODE)
+      .flatMap((piece) => [...piece.textContent!.matchAll(/[^\s-]+/g)].filter((word) => {
+        const range = document.createRange();
+        range.setStart(piece, word.index);
+        range.setEnd(piece, word.index + word[0].length);
+        return range.getClientRects().length > 1;
+      }).map((word) => word[0]))));
+    expect(broken, path).toEqual([]);
+  }
+});

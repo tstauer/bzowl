@@ -121,7 +121,7 @@
                             <tr>
                                 <td class="col-rank">{{ player.position }}</td>
                                 <th scope="row" class="col-name">
-                                    <a href="{{ path('app_user_show', {id: player.userId}) }}">{{ player.username }}</a>
+                                    <a href="{{ path('app_user_show', {id: player.userId}) }}">{{ player.username|callsign }}</a>
                                     <span class="row-meta">{{ 'season.label.player_matches'|trans({official: player.officialMatches, fun: player.funMatches}) }}</span>
                                 </th>
                                 <td class="col-num col-wide">{{ player.officialMatches }}</td>

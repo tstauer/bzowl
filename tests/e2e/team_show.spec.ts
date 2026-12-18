@@ -93,7 +93,8 @@ test.describe('a long callsign on a 375 px phone', () => {
 
 // The viewer's own row: "You" after the callsign and its tags, and the
 // tangerine bar at the row's start, as on the player list (design/daylight
-// README "Team page: the roster").
+// README "Team page: the roster"). On a phone "You" may take the line under the
+// name and "Captain", above country and last visit.
 for (const width of [375, 1280]) {
     test(`at ${width} px the own row says "You" beside the name and wears the bar`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -106,7 +107,11 @@ for (const width of [375, 1280]) {
         const label = own.locator('.your-team-label');
         await expect(label).toHaveText('You');
         const top = (selector: string) => own.locator(selector).first().evaluate((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2));
-        expect(Math.abs((await top('.your-team-label')) - (await top('.player-cell__name'))), 'on the line of the name').toBeLessThanOrEqual(4);
+        if (width === 375) {
+            expect(await top('.your-team-label'), 'above country and last visit').toBeLessThan(await top('.row-meta'));
+        } else {
+            expect(Math.abs((await top('.your-team-label')) - (await top('.player-cell__name'))), 'on the line of the name').toBeLessThanOrEqual(4);
+        }
         const bar = await own.locator(':scope > :first-child').evaluate((cell) => getComputedStyle(cell).boxShadow + ' ' + getComputedStyle(cell).borderInlineStartWidth);
         expect(bar).not.toBe('none 0px');
     });
