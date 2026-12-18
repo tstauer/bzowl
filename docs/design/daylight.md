@@ -420,7 +420,8 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   page of every active player who is not on the viewer's own team, as "Send message" is.
 - The invited player answers on the inviting team's page: right under its head a notice,
   only for them, with its own heading "Invitation" (`id="invitation"`, the message links
-  there): who invited and until when, Accept (tangerine) and Decline. It is there on load,
+  there): who invited and until when, Accept (tangerine) and Decline. An invitation ends to
+  the minute, so it names day, time and zone, on one line. It is there on load,
   so no live region and no focus move. The buttons name the team ("Accept the invitation
   from Treutel-Olson"). Accept stacks over Decline on phones, 0.75rem apart.
 - Accept and Decline each open a page that asks first, as deactivating a team does: what
@@ -439,7 +440,7 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - The overview "Team invitations" lists the invitations a player received: Team, Invited
   by, Sent, Expires, newest first, no buttons; each team leads to its notice. On phones
   Invited by, Sent and Expires leave below 48em for a muted line under the team ("invited by
-  Løkke · expires 4 Oct"). Dates never wrap; names may. With none, the sentence "You have
+  Løkke · expires 11 Oct"). Dates never wrap; names may. With none, the sentence "You have
   no pending team invitations." alone. It is reached from the account menu.
 - Where a team sees its pending invitations, an invited player on another team has that team
   on a line of its own under the name ("on Leffler-Stark"), above "invited by …".
@@ -449,7 +450,7 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   minute. This notice changes once it is sent."), with a spinner in the icon's place (the
   send icon with reduced motion, never both; in forced colours, as every spinner, a grey
   track with a dark arc); then the green "blinkfast was invited to Leffler-Stark"
-  with the expiry date (when a teammate had invited them a moment earlier: "Mirabelle
+  with the day and time it expires (when a teammate had invited them a moment earlier: "Mirabelle
   invited blinkfast earlier", no message link). The page checks by itself; after 2 minutes an amber "The invitation
   has not gone out yet" with "Check again", still checking every 30 seconds up to 15 minutes.
   A refusal is red, "The invitation could not be sent", with the reason (the team was

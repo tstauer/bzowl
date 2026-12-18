@@ -26,6 +26,17 @@
     white-space: nowrap;
 }
 
+// In a notice a date stays on one line while it fits; with a long zone
+// ("UTC+5:30") it does not at 320 px, and breaks rather than run out of the box.
+.alert .when {
+    white-space: nowrap;
+}
+
+.alert .when__trigger {
+    max-width: calc(100% - 0.5em);
+    white-space: normal;
+}
+
 // Part of the button (or link) text for screen readers only; sighted users get
 // the same UTC time in the tooltip.
 .when__utc {

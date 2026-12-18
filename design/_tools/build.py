@@ -1806,7 +1806,7 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
     <legend class="form-section__legend">Joining</legend>
     <div class="choice-cards">
       <label class="choice-card"><input type="radio" name="joining"><span class="choice-card__title">Public</span><span class="choice-card__text">Any player without a team can join right away.</span></label>
-      <label class="choice-card"><input type="radio" name="joining" checked><span class="choice-card__title">Invite only</span><span class="choice-card__text">Players join when you invite them. Invitations expire after 7 days.</span></label>
+      <label class="choice-card"><input type="radio" name="joining" checked><span class="choice-card__title">Invite only</span><span class="choice-card__text">Players join when you invite them. Invitations expire after {d.INVITATION_DAYS} days.</span></label>
     </div>
   </fieldset>
   <fieldset class="form-section">
@@ -2045,7 +2045,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
                   + (f'<p>{e(invited_by)} invited {e(name)} earlier. ' if invited_by else
                      f'<p>We sent {e(name)} a <a href="message.html">private message</a> from you. ')
                   + 'The invitation expires on '
-                  f'<time datetime="{expires.date().isoformat()}">{expires:%a} {expires.day} {expires:%b}</time>; '
+                  f'{expiry(expires.strftime("%Y-%m-%dT%H:%MZ"))}; '
                   'until then your team sees it under Pending invitations.</p></div></div>')
     if on_its_way:
         notice = '\n' + invite_on_its_way(on_its_way, name, invited or own_team)
@@ -3292,7 +3292,7 @@ def page_message_invitation(s):
     here (the user, 2026-11-07)."""
     m = {'subject': 'candido.herzog invited you to Treutel-Olson', 'from': 'candido.herzog',
          'to_users': ['blinkfast'], 'to_teams': [], 'sent': 'Fri, 25 Sep 2026, 21:10 UTC', 'thread': [],
-         'body': ['candido.herzog invited you to Treutel-Olson. The invitation expires on Fri, 2 Oct 2026, 23:10 UTC+2.',
+         'body': ['candido.herzog invited you to Treutel-Olson. The invitation expires on Fri, 9 Oct 2026, 23:10 UTC+2.',
                   'To accept or decline, open the team page:', f'{SITE}/teams/12/show#invitation']}
     return page_message(s, filename='message-invitation.html', m=m, persona='blinkfast')
 
@@ -3305,7 +3305,7 @@ def page_message_invitation_ended(s):
     2026-12-12)."""
     m = {'league': True, 'subject': 'Your invitation to blinkfast expired', 'from': d.LEAGUE,
          'to_users': ['Løkke'], 'to_teams': [], 'sent': 'Sun, 27 Sep 2026, 20:00 UTC', 'thread': [],
-         'body': [f'Your invitation to {player_link("blinkfast")} for {team_link("Leffler-Stark")} expired after 7 days '
+         'body': [f'Your invitation to {player_link("blinkfast")} for {team_link("Leffler-Stark")} expired after {d.INVITATION_DAYS} days '
                   'without an answer. You can invite them again from their page.']}
     return page_message(s, filename='message-invitation-ended.html', m=m, persona='Løkke')
 
@@ -3831,10 +3831,10 @@ def page_matches_deleted_unrated(s):
     return page_matches(s, 'matches-match-deleted-unrated.html', (17, '2026-09-21T18:30:00Z', False))
 
 
-def day(iso: str) -> str:
-    """A bare date for running text: "Fri 2 Oct", the ISO date in datetime."""
-    t = parse_iso(iso)
-    return f'<time class="nobr" datetime="{t.date().isoformat()}">{t:%a} {t.day} {t:%b}</time>'
+def expiry(iso: str) -> str:
+    """When an invitation ends, on one line: "Fri 9 Oct, 21:10 UTC". It ends
+    to the minute, so the day alone would promise more (the user, 2026-12-19)."""
+    return f'<span class="nobr">{when(iso)}</span>'
 
 
 def way_out(role: str, team: str, *, has_matches: bool = False, link_allowed: bool = True) -> str:
@@ -3866,7 +3866,7 @@ def invitation_ended(reason: str, inviter: str, expires: str) -> str:
     """Why an invitation from an old link is no longer open (the user,
     2026-11-06): expired, withdrawn, or declined. No status role: it is
     there on load, so it would not be read out (the user, 2026-11-07)."""
-    text = {'expired': f'This invitation expired on {day(expires)}.',
+    text = {'expired': f'This invitation expired on {expiry(expires)}.',
             'withdrawn': f'{player_link(inviter)} withdrew this invitation.',
             'declined': 'You declined this invitation.'}[reason]
     return f'<p>{text}</p>'
@@ -3888,7 +3888,7 @@ def invitation_notice(persona: str, state: str) -> str:
                                 f'aria-label="Accept the invitation from {e(team)}">Accept</a>')
         decline = (f'<a class="btn btn--secondary" href="team-invitation-decline.html" '
                    f'aria-label="Decline the invitation from {e(team)}">Decline</a>')
-        text = (f'<p>{player_link(inviter)} invited you to this team. It expires on {day(expires)}.</p>'
+        text = (f'<p>{player_link(inviter)} invited you to this team. It expires on {expiry(expires)}.</p>'
                 + (way_out('member', on) if on else '')
                 + f'<div class="invitation-actions">{accept}{decline}</div>')
     elif state == 'accepted':

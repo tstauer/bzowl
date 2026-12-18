@@ -325,26 +325,26 @@ TEAM_ROSTER_MORE = [
 # first as the website lists them: (player, invited by, sent, expires).
 # Løkke is on Leffler-Stark: anyone may be invited (the user, 2026-10-31).
 # Not Mirabelle, whom team-roster-17 lists on Treutel-Olson.
-TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z'),
-                    ('Løkke', 'candido.herzog', '2026-09-24T17:00Z', '2026-10-01T17:00Z')]
+TEAM_INVITATIONS = [('blinkfast', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-09T21:10Z'),
+                    ('Løkke', 'candido.herzog', '2026-09-24T17:00Z', '2026-10-08T17:00Z')]
 # The invitations a player received, newest first (TeamInvitationRepository::
 # findPendingInvitationsForUser): (team, invited by, sent, expires). blinkfast
 # has none, player is a member, candido.herzog the captain of Treutel-Olson,
 # quokka the only member of Quokka Squad,
 # vhackett a member of Treutel-Olson without an invitation.
 RECEIVED_INVITATIONS = {
-    'blinkfast': [('Leffler-Stark', 'Løkke', '2026-09-27T19:40Z', '2026-10-04T19:40Z'),
-                  ('Treutel-Olson', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-02T21:10Z')],
-    'player': [('Leffler-Stark', 'Løkke', '2026-09-26T18:00Z', '2026-10-03T18:00Z'),
-               ('Corwin Ltd', 'Ştefan.P', '2026-09-24T12:00Z', '2026-10-01T12:00Z')],
-    'candido.herzog': [('Leffler-Stark', 'Løkke', '2026-09-26T18:30Z', '2026-10-03T18:30Z')],
-    'quokka': [('Halvorson-Gulgowski', 'randi.borer', '2026-09-27T09:15Z', '2026-10-04T09:15Z')],
+    'blinkfast': [('Leffler-Stark', 'Løkke', '2026-09-27T19:40Z', '2026-10-11T19:40Z'),
+                  ('Treutel-Olson', 'candido.herzog', '2026-09-25T21:10Z', '2026-10-09T21:10Z')],
+    'player': [('Leffler-Stark', 'Løkke', '2026-09-26T18:00Z', '2026-10-10T18:00Z'),
+               ('Corwin Ltd', 'Ştefan.P', '2026-09-24T12:00Z', '2026-10-08T12:00Z')],
+    'candido.herzog': [('Leffler-Stark', 'Løkke', '2026-09-26T18:30Z', '2026-10-10T18:30Z')],
+    'quokka': [('Halvorson-Gulgowski', 'randi.borer', '2026-09-27T09:15Z', '2026-10-11T09:15Z')],
     'vhackett': [],
 }
 # A team of one: its captain founded it two days ago, nobody joined, no match yet.
 SOLO_TEAM = {'team': 'Quokka Squad', 'captain': 'quokka', 'has_matches': False}
 # An invitation expires after this many days (TeamInvitationEntity).
-INVITATION_DAYS = 7
+INVITATION_DAYS = 14
 PLAYER_PICTURES = {'candido.herzog': 'candido-herzog.png', 'ripcord': 'ripcord.png', 'player': 'player.png',
                    'Løkke': 'lokke.png', 'Zoë_K': 'zoe-k.png', 'Mirabelle': 'mirabelle.png'}
 

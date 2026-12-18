@@ -411,7 +411,7 @@ final class DemoDataStory extends Story
         $this->entityManager->flush();
     }
 
-    /** An open invitation from the team's captain; it expires a week after the load. */
+    /** An open invitation from the team's captain; it expires two weeks after the load. */
     private function invite(TeamEntity $team, UserEntity $player): TeamInvitationEntity
     {
         $invitation = new TeamInvitationEntity();

@@ -368,7 +368,7 @@ final class UserShowPageTest extends WebTestCase
         $lines = $crawler->filter('main ul li')->each(static fn ($li): string => preg_replace('/\s+/', ' ', trim($li->text())));
         self::assertSame(sprintf('%s gets a private message from you and can accept or decline.', $name), $lines[0]);
         self::assertSame(sprintf('If %s accepts, they join %s right away.', $name, $team), $lines[1]);
-        self::assertMatchesRegularExpression('/^The invitation expires after 7 days, on [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( \d{4})?\.$/', $lines[2]);
+        self::assertMatchesRegularExpression('/^The invitation expires after 14 days, on [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( \d{4})?\.$/', $lines[2]);
         self::assertSame(sprintf('Until %s answers or it expires, your team sees it under Pending invitations, with your name. Only the captain or an admin can revoke it.', $name), $lines[3]);
 
         $form = $crawler->filter(sprintf('main form[method="post"][action="/users/%d/invite"]', $player->id));

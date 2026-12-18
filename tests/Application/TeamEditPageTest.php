@@ -137,7 +137,7 @@ final class TeamEditPageTest extends WebTestCase
         $cards = $section->filter('label.choice-card');
         self::assertSame(['Public', 'Invite only'], $cards->each(static fn(Crawler $c): string => trim($c->filter('.choice-card__title')->text())));
         self::assertSame(
-            ['Any player without a team can join right away.', 'Players join when you invite them. Invitations expire after 7 days.'],
+            ['Any player without a team can join right away.', 'Players join when you invite them. Invitations expire after 14 days.'],
             $cards->each(static fn(Crawler $c): string => trim($c->filter('.choice-card__text')->text())),
         );
         self::assertSame(['radio', 'radio'], $cards->each(static fn(Crawler $c): ?string => $c->filter('input')->attr('type')));

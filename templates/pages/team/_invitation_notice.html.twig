@@ -15,6 +15,8 @@
     {% if invitation %}
         {% set team = invitation.team.name %}
         {% set inviter = '<a href="' ~ path('app_user_show', {id: invitation.inviter.id}) ~ '">' ~ invitation.inviter.username|e ~ '</a>' %}
+        {# To the minute, as it ends then. #}
+        {% set expires = time_tag(invitation.expiresAt, 'datetime') %}
         {# Accepted is green and names no team, so it never needs one that is gone. #}
         {% set accepted = ended == 'accepted' %}
         <section class="alert {{ accepted ? 'alert--success' : 'alert--info' }} invitation" aria-labelledby="invitation-title">
@@ -25,9 +27,9 @@
                     <p>{{ 'team.message.invitation_accepted'|trans }}</p>
                 {% elseif ended %}
                     {# |raw for the link and the <time> tag; the names are escaped first. #}
-                    <p>{{ ('team.message.invitation_' ~ ended)|trans({inviter: inviter, expires: time_tag(invitation.expiresAt, 'datetime')})|raw }}</p>
+                    <p>{{ ('team.message.invitation_' ~ ended)|trans({inviter: inviter, expires: expires})|raw }}</p>
                 {% else %}
-                    <p>{{ 'team.message.invitation_open'|trans({inviter: inviter, expires: time_tag(invitation.expiresAt, 'datetime')})|raw }}</p>
+                    <p>{{ 'team.message.invitation_open'|trans({inviter: inviter, expires: expires})|raw }}</p>
                     {% if hint %}
                         {% set way = hint.way.value %}
                         {% set teamName = hint.teamName|team_name %}

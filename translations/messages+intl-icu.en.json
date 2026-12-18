@@ -179,7 +179,7 @@
     "team.joining.public": "Public",
     "team.joining.public_text": "Any player without a team can join right away.",
     "team.joining.invite": "Invite only",
-    "team.joining.invite_text": "Players join when you invite them. Invitations expire after 7 days.",
+    "team.joining.invite_text": "Players join when you invite them. Invitations expire after 14 days.",
     "common.label.activity": "Activity",
     "common.action.join": "Join",
     "team.message.join_confirm": "Are you sure you want to join this team?",

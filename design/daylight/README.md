@@ -2924,5 +2924,16 @@ they have read: the message pages now correct it.
 | Match page, every theme | 24 px between result, players and the entry line, which starts with the cards; 32 px above the other matches (before: 32 twice, and 64). The number of teams is a tag as "Official" is. The dot of a team's colour is 0.95em (before 0.75em). |
 | Match page, Daylight | Only the time is dark in the line above the headline; the team colours are those of the reference. |
 | Corrected here | The notice "Invitation" had its text on the right half of a wide page and its title at 27 px: since 2026-12-16 it shared the class `.invitation` with the rows of "Pending invitations" (now `.person--invitation`), and a notice's title as a heading was not set back to the text's size. The heading of the other matches touched its table; now 12 px, as every section. |
-| Open | The notice in the app says "expires on Fri 25 Dec, 23:11 UTC", with the time of day; here only the day. |
 | Checks | `TeamInvitationAnswerPageTest`, `TeamNameExtensionTest`, `MatchShowPageTest`, `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_teams.mjs`, `design/_tools/test_match.mjs` |
+
+## Invitations: 14 days, and until when to the minute (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| How long | 14 days instead of 7 (the user), in the app and here. Invitations already sent keep their date; the league's message "expired after … days" counts the days of that invitation. The old website had 7 days too. |
+| Until when | The notice on the team's page, the one after sending and "This invitation expired on …" name day, time and zone, "Fri 9 Oct, 21:10 UTC", on one line (the user; before, here only the day). An invitation ends to the minute: "Fri 9 Oct" sounds like the whole Friday and may be over at 00:11. And a day is only true in one time zone, which only a clock time names. |
+| Elsewhere | The page that asks before inviting keeps the day: the invitation is made a little later, so a minute would be wrong. "Pending invitations" stays relative ("expires in 12 days"), the overview keeps day and time, on phones the day. |
+| On phones | In a notice the date stays on one line while it fits; with a long zone ("UTC+5:30") it breaks at 320 px rather than run out of the box. |
+| How long, asked too | Eight AI-played people, knowing the user leaned to 14: 30 days 4.3 of 5, 14 days 3.9, no end 3.1, 7 days 2.1; first choices 3, 3, 2, 0. No common number: [GitHub](https://docs.github.com/en/organizations/managing-membership-in-your-organization/inviting-users-to-join-your-organization) 7 days, [Slack](https://slack.com/help/articles/360060363633-Manage-pending-invitations-and-invite-links-for-your-workspace) and [Google Groups](https://support.google.com/groups/answer/2465464?hl=en) 30, by e-mail or link. Here the player logs in to accept, so the end tidies up and protects nothing. |
+| Players | AI-played, not real people. Nine: day and time 3.9 of 5 (five first choices), "in 5 days" 3.2, the day alone 3.0; with the day alone six thought they had until Friday night. Four experts (UX, accessibility, Symfony, frontend): day and time, all four; they knew the user leaned that way. |
+| Checks | `TeamInvitationNotificationSubscriberTest`, `TeamInvitationNoticeTest`, `design/_tools/test_pages.py` |

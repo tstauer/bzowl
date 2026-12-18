@@ -631,3 +631,33 @@ test('a long team name breaks on the pages that ask first', async ({ page }) => 
     expect(edge).toBeLessThanOrEqual(card.x + card.width);
   }
 });
+
+// The dev data has no open invitation for long, so the notice is written into
+// the page; the date's controller runs on it as on the real one.
+for (const [zone, date, lines] of [
+  ['Europe/Berlin', '2026-12-25T23:11:00+00:00', 1],
+  ['UTC', '2026-12-25T23:11:00+00:00', 1],
+  ['Asia/Kolkata', '2199-12-27T23:11:00+00:00', 2],
+] as const) {
+  test.describe(`until when, in ${zone}, ${date.slice(0, 4)}`, () => {
+    test.use({ timezoneId: zone });
+    test(`stands on ${lines} line(s) inside the notice at 320 px`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto('/teams');
+      await page.evaluate((iso) => {
+        const time = `<time class="when" datetime="${iso}" data-controller="when" data-when-style-value="datetime">x</time>`;
+        document.querySelector('main')!.insertAdjacentHTML('afterbegin', `<section class="alert alert--info invitation"><svg class="alert__icon" width="24" height="24"></svg><div class="alert__body"><p>vhackett invited you to this team. It expires on ${time}.</p></div></section>`);
+      }, date);
+      const time = page.locator('.invitation time');
+      await expect(time).toHaveAttribute('data-when-zone', /./); // a browser may use a zone's older name
+      const size = await time.evaluate((element) => {
+        const shown = element.querySelector('.when__trigger') ?? element;
+        const tops = new Set([...shown.getClientRects()].map((r) => Math.round(r.top)));
+        const height = shown.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight);
+        return { lines: Math.max(tops.size, Math.round(height)), past: shown.getBoundingClientRect().right - element.closest('.alert__body')!.getBoundingClientRect().right };
+      });
+      expect(size.past).toBeLessThanOrEqual(0);
+      expect(size.lines).toBe(lines);
+    });
+  });
+}

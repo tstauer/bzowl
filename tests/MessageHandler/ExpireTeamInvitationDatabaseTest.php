@@ -44,7 +44,7 @@ final class ExpireTeamInvitationDatabaseTest extends KernelTestCase
 
     public function testANewInvitationSendsTheWorkerAMessageForWhenItExpired(): void
     {
-        $invitation = $this->invitation('+7 days');
+        $invitation = $this->invitation('+14 days');
 
         self::getContainer()->get(EventDispatcherInterface::class)->dispatch(new TeamInvitationCreatedEvent($invitation));
 

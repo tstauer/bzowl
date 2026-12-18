@@ -47,7 +47,7 @@ class TeamInvitationEntity
     public ?DateTimeImmutable $respondedAt = null;
 
     /** How long an invitation waits for an answer; the page that asks names it. */
-    public const int VALID_DAYS = 7;
+    public const int VALID_DAYS = 14;
 
     public function __construct()
     {

@@ -48,6 +48,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         $invitation->team = $team;
         $invitation->invitedUser = $invitedUser;
         $invitation->inviter = $owner;
+        $invitation->createdAt = new DateTimeImmutable('2026-09-12T23:30:00Z');
         $invitation->expiresAt = new DateTimeImmutable('2026-09-26T23:30:00Z');
 
         return $invitation;
@@ -162,9 +163,21 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
         $this->assertSame([$invitation->inviter], $message->addressedUsers->toArray());
         $this->assertSame('Your invitation to newbie expired', $message->subject);
         $this->assertSame(
-            "Your invitation to newbie for Test Team expired after 7 days without an answer.\n\nYou can invite them again from their page:\nhttps://league.test/users/2/show",
+            "Your invitation to newbie for Test Team expired after 14 days without an answer.\n\nYou can invite them again from their page:\nhttps://league.test/users/2/show",
             $message->content,
         );
+    }
+
+    /** An invitation keeps the days it was sent with when the rule changes. */
+    public function testTheMessageNamesTheDaysThisInvitationWasOpen(): void
+    {
+        $invitation = $this->makeInvitation();
+        $invitation->createdAt = new DateTimeImmutable('2026-09-19T23:30:00Z');
+        $messages = $this->recordingMessages();
+
+        $this->subscriber($messages['service'])->onInvitationExpired(new TeamInvitationExpiredEvent($invitation));
+
+        $this->assertStringContainsString('expired after 7 days without an answer', $messages['all']()[0]->content);
     }
 
     /** The captain hears of it too; who left the team cannot invite for it again. */
@@ -182,10 +195,10 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
 
         [$toInviter, $toCaptain] = $messages['all']();
         $this->assertSame([$member], $toInviter->addressedUsers->toArray());
-        $this->assertSame('Your invitation to newbie for Test Team expired after 7 days without an answer.', $toInviter->content);
+        $this->assertSame('Your invitation to newbie for Test Team expired after 14 days without an answer.', $toInviter->content);
         $this->assertSame([$invitation->team->owner], $toCaptain->addressedUsers->toArray());
         $this->assertSame("member's invitation to newbie expired", $toCaptain->subject);
-        $this->assertStringStartsWith("member's invitation to newbie for Test Team expired after 7 days without an answer.\n\nYou can invite them again", $toCaptain->content);
+        $this->assertStringStartsWith("member's invitation to newbie for Test Team expired after 14 days without an answer.\n\nYou can invite them again", $toCaptain->content);
     }
 
     /** A player whose account was disabled meanwhile cannot be invited (TeamInvitationGuard). */

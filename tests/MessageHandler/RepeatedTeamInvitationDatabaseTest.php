@@ -59,7 +59,7 @@ final class RepeatedTeamInvitationDatabaseTest extends KernelTestCase
     }
 
     /**
-     * Nobody answered within the 7 days, so the invitation no longer counts
+     * Nobody answered in time, so the invitation no longer counts
      * as open, and the captain may invite the player again.
      */
     public function testInvitingAgainAfterAnInvitationExpiredUnanswered(): void

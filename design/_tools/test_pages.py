@@ -187,7 +187,7 @@ class TeamInvitationsTest(unittest.TestCase):
         self.assertEqual([n.text() for n in self.box().find_all(cls='person__name')], ['blinkfast', 'Løkke'])
 
     def test_an_invitation_says_who_invited_and_when_it_expires(self):
-        self.assertEqual(self.box().find(cls='person__also').text(), 'invited by candido.herzog 2 days ago; expires in 5 days')
+        self.assertEqual(self.box().find(cls='person__also').text(), 'invited by candido.herzog 2 days ago; expires in 12 days')
 
     def test_an_invited_player_on_another_team_shows_that_team_on_its_own_line(self):
         # Anyone may be invited; the team sees why the answer may take a while (the user, 2026-10-31),
@@ -195,7 +195,7 @@ class TeamInvitationsTest(unittest.TestCase):
         # Løkke, not a roster member: team-roster-17 lists Mirabelle on Treutel-Olson.
         invited = self.box().find_all('li')[1]
         lines = [n.text() for n in invited.find_all(cls='person__also')]
-        self.assertEqual(lines, ['on Leffler-Stark', 'invited by candido.herzog 3 days ago; expires in 4 days'])
+        self.assertEqual(lines, ['on Leffler-Stark', 'invited by candido.herzog 3 days ago; expires in 11 days'])
 
     def test_a_callsign_never_breaks_in_the_line(self):
         self.assertEqual(self.box().find(cls='person__also').find('span', 'nobr').text(), 'candido.herzog')
@@ -948,14 +948,14 @@ class PlayerInviteTest(unittest.TestCase):
         self.assertEqual(lines, [
             'blinkfast gets a private message from you and can accept or decline.',
             'If blinkfast accepts, they join Leffler-Stark right away.',
-            'The invitation expires after 7 days, on Sun 4 Oct.',
+            'The invitation expires after 14 days, on Sun 11 Oct.',
             # Joining another team no longer ends it: anyone may be invited (the user, 2026-10-31).
             'Until blinkfast answers or it expires, your team sees it under Pending invitations, '
             'with your name. Only the captain or an admin can revoke it.',
         ])
 
     def test_the_expiry_is_a_date(self):
-        self.assertEqual(self.page().find('ul', 'confirm__list').find('time').attrs['datetime'], '2026-10-04')
+        self.assertEqual(self.page().find('ul', 'confirm__list').find('time').attrs['datetime'], '2026-10-11')
 
     def test_names_are_links_on_first_mention(self):
         # Shows that a callsign is a name, whatever it reads like (player panel; the user, 2026-11-06).
@@ -1000,7 +1000,7 @@ class PlayerInvitedTest(unittest.TestCase):
         self.assertEqual(notice.attrs.get('role'), 'status')
         self.assertEqual(notice.find(cls='alert__title').text(), 'blinkfast was invited to Leffler-Stark')
         self.assertEqual(notice.find_all('p')[1].text(),
-                         'We sent blinkfast a private message from you. The invitation expires on Sun 4 Oct; '
+                         'We sent blinkfast a private message from you. The invitation expires on Sun 11 Oct, 20:00 UTC; '
                          'until then your team sees it under Pending invitations.')
 
     def test_the_notice_links_no_name_of_this_page(self):
@@ -1040,7 +1040,7 @@ class PlayerInvitedByTeammateTest(unittest.TestCase):
         self.assertEqual(notice.attrs.get('role'), 'status')
         self.assertEqual(notice.find(cls='alert__title').text(), 'blinkfast was invited to Leffler-Stark')
         self.assertEqual(notice.find_all('p')[1].text(),
-                         'Mirabelle invited blinkfast earlier. The invitation expires on Sun 4 Oct; '
+                         'Mirabelle invited blinkfast earlier. The invitation expires on Sun 11 Oct, 20:00 UTC; '
                          'until then your team sees it under Pending invitations.')
 
     def test_no_message_is_linked(self):
@@ -1278,7 +1278,7 @@ class MessageInvitationEndedTest(unittest.TestCase):
 
     def test_the_text_links_the_player(self):
         body = self.article().find(cls='message__body')
-        self.assertEqual(body.text(), 'Your invitation to blinkfast for Leffler-Stark expired after 7 days without an answer. You can invite them again from their page.')
+        self.assertEqual(body.text(), 'Your invitation to blinkfast for Leffler-Stark expired after 14 days without an answer. You can invite them again from their page.')
         self.assertEqual(links(body), [('blinkfast', 'player-new.html'), ('Leffler-Stark', '#team')])
 
     def test_no_reply_and_it_says_so(self):
@@ -5436,7 +5436,7 @@ class PlayerInviteOnTeamTest(unittest.TestCase):
             # "Then" read as if leaving alone made player join (the designer; the user, 2026-11-05).
             'player is on Treutel-Olson and can accept only after leaving it; once they accept, '
             'they join Leffler-Stark right away.',
-            'The invitation expires after 7 days, on Sun 4 Oct.',
+            'The invitation expires after 14 days, on Sun 11 Oct.',
             'Until player answers or it expires, your team sees it under Pending invitations, '
             'with your name. Only the captain or an admin can revoke it.',
         ])
@@ -5490,9 +5490,9 @@ class InvitationsTest(unittest.TestCase):
 
     def test_phones_get_who_invited_and_the_expiry_under_the_team(self):
         row = self.rows()[0]
-        self.assertEqual(row.find('th').find(cls='row-meta').text(), 'invited by Løkke · expires 4 Oct')
+        self.assertEqual(row.find('th').find(cls='row-meta').text(), 'invited by Løkke · expires 11 Oct')
         # Dates never wrap (the designer review, 2026-11-07).
-        self.assertEqual(row.find('th').find(cls='row-meta').find(cls='nobr').text(), 'expires 4 Oct')
+        self.assertEqual(row.find('th').find(cls='row-meta').find(cls='nobr').text(), 'expires 11 Oct')
         self.assertEqual([('col-wide' in c.classes) for c in row.find_all('td')], [True, True, True])
 
     def test_no_sent_invitations(self):
@@ -5548,12 +5548,12 @@ class TeamInvitedTest(unittest.TestCase):
         self.assertEqual([n for n in self.notice().find_all() if n.attrs.get('role') or n.attrs.get('aria-live')], [])
 
     def test_who_invited_and_until_when(self):
-        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Fri 2 Oct.')
-        self.assertEqual(self.notice().find('p').find('time').attrs['datetime'], '2026-10-02')
+        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Fri 9 Oct, 21:10 UTC.')
+        self.assertEqual(self.notice().find('p').find('time').attrs['datetime'], '2026-10-09T21:10Z')
 
     def test_the_date_never_wraps(self):
         # "Thu 1 / Oct" broke at 320 px (the designer review, 2026-11-07).
-        self.assertIn('nobr', self.notice().find('p').find('time').classes)
+        self.assertRegex(self.notice().find('p').find(cls='nobr').text(), r'^\w{3} \d Oct, \d\d:\d\d UTC$')
 
     def test_accept_and_decline_open_their_pages(self):
         buttons = self.notice().find(cls='invitation-actions').find_all('a')
@@ -5586,7 +5586,7 @@ class TeamInvitedOnTeamTest(TeamInvitedTest):
     page_name = 'team-invited-on-team'
 
     def test_who_invited_and_until_when(self):
-        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Thu 1 Oct.')
+        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Thu 8 Oct, 17:00 UTC.')
 
     def test_the_way_out(self):
         why = self.notice().find_all('p')[1]
@@ -5670,7 +5670,7 @@ class TeamInvitationEndedTest(unittest.TestCase):
         self.assertIsNone(self.notice().find(cls='invitation-actions'))
 
     def test_the_other_reasons(self):
-        for reason, text in (('expired', 'This invitation expired on Fri 2 Oct.'),
+        for reason, text in (('expired', 'This invitation expired on Fri 2 Oct, 21:10 UTC.'),
                              ('declined', 'You declined this invitation.')):
             with self.subTest(reason=reason):
                 self.assertEqual(parse(build.invitation_ended(reason, 'candido.herzog', '2026-10-02T21:10Z')).text(), text)

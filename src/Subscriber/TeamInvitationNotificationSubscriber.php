@@ -97,7 +97,8 @@ final readonly class TeamInvitationNotificationSubscriber
             '%s for %s expired after %d days without an answer.',
             $what,
             $invitation->team->name,
-            TeamInvitationEntity::VALID_DAYS,
+            // Its own span: VALID_DAYS may have changed since it was sent.
+            $invitation->createdAt->diff($invitation->expiresAt)->days,
         );
         // Only to who still can: on the team, and the player's account is active.
         if ($recipient->team === $invitation->team && $player->status === UserStatusEnum::ACTIVE) {

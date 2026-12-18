@@ -47,6 +47,8 @@ final class TeamInvitationNoticeTest extends WebTestCase
         $notice = $this->noticeFor($invitation->invitedUser, $invitation->team);
 
         self::assertSame('Invitation', $notice->filter('h2')->text());
+        // It ends to the minute, so day, time and zone (design/daylight README).
+        self::assertMatchesRegularExpression('/^\w{3} \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC$/', $notice->filter('p time')->text());
         self::assertStringStartsWith($invitation->inviter->username . ' invited you to this team. It expires on ', $notice->filter('p')->first()->text());
         self::assertSame(
             [

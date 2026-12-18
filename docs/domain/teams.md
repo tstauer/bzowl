@@ -36,7 +36,7 @@ context, spanning team lifecycle, invitation workflow, and async message process
 | token        | string(64), unique                | Generated via `bin2hex(random_bytes(32))`     |
 | status       | InvitationStatusEnum              | PENDING, ACCEPTED, DECLINED, REVOKED          |
 | createdAt    | DateTimeImmutable                 | Set in constructor                            |
-| expiresAt    | DateTimeImmutable                 | +7 days from creation                         |
+| expiresAt    | DateTimeImmutable                 | +14 days from creation                        |
 | respondedAt  | DateTimeImmutable, nullable       |                                               |
 
 The only unique key is `token`. A team can invite the same player many times, and the player
@@ -113,7 +113,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   members it removed (`deactivatedAt`, `deactivatedBy`, `deactivatedByCaptain`,
   `deactivatedMemberCount`); reactivating clears them. Teams deactivated before 2026-12-10
   have no record.
-- Invitations expire after 7 days. When nobody answered by then, the league tells the inviter,
+- Invitations expire after 14 days. When nobody answered by then, the league tells the inviter,
   and the captain too when someone else invited ([messaging.md](messaging.md)); who is still on
   the team also reads how to invite the player again, if the player's account is active.
 - A team has at most one open invitation per player. Once it expired, was declined, was
