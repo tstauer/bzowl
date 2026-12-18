@@ -540,3 +540,56 @@ test('the search stands 16 px under the sentence, the page numbers 16 px under t
     }
   }
 });
+
+// design/daylight .form-section, .message, .news-item: one padding for every
+// white box, as the match page's cards.
+test('forms, messages and news have the padding of every card', async ({ page }) => {
+  for (const [width, padding] of [[375, 20], [1280, 28]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await loginAs(page, 'inbox1');
+    await openFirst(page, '/messages', '.message-list a[href$="/show"]');
+    expect(await css(page.locator('.message-view'), 'padding-left'), `message at ${width}`).toBe(padding);
+    expect(await css(page.locator('.message-view__subject'), 'font-size')).toBe(width === 375 ? 28 : 40);
+    await page.goto('/news');
+    expect(await css(page.locator('.news-feed--page .news-entry'), 'padding-left'), `news at ${width}`).toBe(padding);
+    await loginAs(page, 'player1');
+    await page.goto('/users/5/edit');
+    expect(await css(page.locator('.form-section'), 'padding-left'), `form at ${width}`).toBe(padding);
+  }
+});
+
+// design/daylight pages team-edit and player-edit.
+test('a form\'s headings, box to tick, picture and long text as the reference', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/teams/11/edit');
+    await expect(page.locator('.form-section__legend').first()).toHaveCSS('font-weight', '800');
+    expect((await page.locator('textarea[name$="[rawDescription]"]').boundingBox())!.height, `at ${width}`).toBeGreaterThan(300);
+    // What is typed and what is chosen start at the same edge.
+    for (const field of ['.form-input', '.form-select', '.form-textarea']) {
+      expect(await css(page.locator(`main ${field}`), 'padding-left'), field).toBeCloseTo(12.8, 1);
+    }
+    const box = (await page.locator('.form-checkbox').first().boundingBox())!;
+    const label = page.locator('.form-check label').first();
+    const text = (await label.boundingBox())!;
+    expect(Math.round(box.width)).toBe(19);
+    expect(Math.abs(box.y + box.height / 2 - text.y - text.height / 2), 'on one line').toBeLessThanOrEqual(1);
+    expect(text.height, 'easy to hit').toBeGreaterThanOrEqual(44);
+    await expect(label).toHaveCSS('font-weight', '400');
+    expect(await css(label, 'font-size')).toBe(width === 375 ? 17 : 18);
+  }
+  await page.goto('/users/4/edit');
+  const picture = (await page.locator('.picture-field .avatar').boundingBox())!;
+  expect([picture.width, picture.height]).toEqual([64, 64]);
+});
+
+test('the heading of the last matches under "Your team" starts with the table', async ({ page }) => {
+  await loginAs(page, 'captain1');
+  await page.goto('/');
+  await page.locator('.home-your-team').scrollIntoViewIfNeeded();
+  const caption = page.locator('.your-team .ledger__caption');
+  await expect(caption).toBeVisible();
+  expect(await css(caption, 'padding-left')).toBe(0);
+  await expect(caption).toHaveCSS('border-bottom-width', '0px');
+});

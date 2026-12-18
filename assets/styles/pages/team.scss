@@ -76,6 +76,13 @@
     gap: var(--space-4);
     margin-block-end: var(--space-3);
 
+    // A player's initial as large as a picture.
+    .avatar {
+        width: 4rem;
+        height: 4rem;
+        font-size: 1.4rem;
+    }
+
     .form-help {
         margin: 0;
     }

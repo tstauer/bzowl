@@ -2902,3 +2902,15 @@ they have read: the message pages now correct it.
 | Why | The search belongs to the head, the numbers to the list. |
 | For the app | `components/_search-fold.scss`, `components/_pagination.scss`. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Forms, messages and cards in the app: sizes as here (2026-12-18)
+
+| Point | Decision |
+|---|---|
+| Cards | Form sections, a message and the news have the padding of every card: 20 px on phones, 28 px from 48rem on (before: 24 and 32 px). |
+| Forms | Section headings as bold as the page's, a box to tick of 1.2rem with its words in the text's size on one line, 44 px high to hit, and all fields start their text at the same edge. A team's description has 12 lines (before, on phones: two and a half for up to 5,000 characters). A player's initial is as large as a picture, 64 px (before: 36 px). |
+| Message | The subject heads its card, 28 px on phones and 40 px on wide screens (before: as large as a page's title). |
+| Your team | The heading of the last matches starts where the card's text does, without a line of its own. |
+| Themes | Daylight only, but the 12 lines and the initial: every theme. |
+| For the app | `themes/_daylight.scss`, `.picture-field` in `pages/team.scss`, `rows` in `TeamEditType` and `TeamCreateType`. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

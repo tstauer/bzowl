@@ -61,7 +61,7 @@ final class TeamCreateType extends AbstractType
             ->add('isPubliclyJoinable', TeamJoiningType::class)
             ->add('rawDescription', TextareaType::class, [
                 'label' => 'About the team',
-                'attr' => ['maxlength' => 5000],
+                'attr' => ['maxlength' => 5000, 'rows' => 12],
                 'required' => false,
                 'empty_data' => '',
                 // As the reference's team edit page; no pictures (app.team_description drops them).

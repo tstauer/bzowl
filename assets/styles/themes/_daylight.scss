@@ -365,6 +365,57 @@
         border-radius: 10px;
     }
 
+    .form-input,
+    .form-textarea {
+        padding-inline: 0.8rem;
+    }
+
+    .form-select {
+        padding-inline-start: 0.8rem;
+    }
+
+    .form-section > .form-section__legend {
+        font-weight: 800;
+    }
+
+    // A box to tick reads as text, and the whole line can be hit.
+    .form-checkbox,
+    .form-radio {
+        width: 1.2rem;
+        height: 1.2rem;
+    }
+
+    .form-check > .form-label {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin: 0;
+        font-size: inherit;
+        font-weight: var(--font-normal);
+    }
+
+    // Their height keeps the choices apart.
+    .ban-lengths {
+        gap: 0;
+    }
+
+    // Every white box has the padding of the cards.
+    .form-section,
+    .message-view,
+    .news-feed--page > .news-entry,
+    .news-entry--page {
+        padding: 1.25rem;
+
+        @include bp.md {
+            padding: 1.75rem;
+        }
+    }
+
+    // The subject heads its card, not the page.
+    .message-view .message-view__subject {
+        font-size: clamp(1.75rem, 5.5vw, 2.5rem);
+    }
+
     // The sentence under a page's title (design/daylight .page-head__lede).
     .page-lede,
     .match-list-intro {
@@ -507,6 +558,12 @@
     .ledger .ledger__match,
     .team-matches__table .team-matches__match {
         color: var(--color-on-surface);
+    }
+
+    // Part of its card: no line, and the heading starts where the card's text does.
+    .ledger .ledger__caption {
+        padding-inline: 0;
+        border-bottom: 0;
     }
 
     // The note of a late entry: amber edge and clock, as in "Latest results".
