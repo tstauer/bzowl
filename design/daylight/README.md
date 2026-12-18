@@ -2893,3 +2893,12 @@ they have read: the message pages now correct it.
 | Why | The text explains the table, so it stays close to it; the title touched the tabs. |
 | Agreed | By the user on 2026-12-18, with screenshots of both. |
 | Checks | `design/_tools/test_teams.mjs`, `tests/e2e/daylight_pages.spec.ts` |
+
+## Players and matches in the app: search and page numbers (2026-12-18)
+
+| Point | Decision |
+|---|---|
+| What | As here: "Search players" and "Search matches" stand 16 px under the sentence above them (before: 24 px), and page numbers 16 px under their list (before: 32 px), under every list that has them. Every theme. |
+| Why | The search belongs to the head, the numbers to the list. |
+| For the app | `components/_search-fold.scss`, `components/_pagination.scss`. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

@@ -15,6 +15,12 @@
     margin-block-start: var(--space-4);
 }
 
+// The numbers belong to the list above: their own distance counts, not the
+// wider one a list keeps to the next part.
+main :has(+ .pagination) {
+    margin-block-end: 0;
+}
+
 .pagination__status {
     margin: 0;
     color: var(--color-on-background);

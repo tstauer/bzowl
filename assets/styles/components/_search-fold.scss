@@ -6,6 +6,11 @@
     margin-block: var(--space-4) var(--space-6);
 }
 
+// The same distance to the sentence above.
+.page-header:has(+ .search-fold) > .page-lede {
+    margin-block-end: 0;
+}
+
 .search-fold__toggle {
     display: inline-flex;
     align-items: center;

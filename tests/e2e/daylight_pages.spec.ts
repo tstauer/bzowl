@@ -522,3 +522,21 @@ test('date and author of a news entry stand right under its title', async ({ pag
     expect(await css(entry.locator('.news-entry__title'), 'line-height') / await css(entry.locator('.news-entry__title'), 'font-size')).toBeCloseTo(1.15, 2);
   }
 });
+
+// design/daylight pages players and matches: the search belongs to the head,
+// the page numbers to their list.
+test('the search stands 16 px under the sentence, the page numbers 16 px under their list', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/users', '/matches', '/news']) {
+      await page.goto(path);
+      const pager = page.locator('main .pagination').first();
+      expect(await pager.evaluate((el) => Math.round(el.getBoundingClientRect().top - el.previousElementSibling!.getBoundingClientRect().bottom)), `${path} at ${width}`).toBe(16);
+    }
+    for (const path of ['/users', '/matches']) {
+      await page.goto(path);
+      const lede = (await page.locator('main .page-lede, main .match-list-intro').first().boundingBox())!;
+      expect(Math.round((await page.locator('main .search-fold').boundingBox())!.y - lede.y - lede.height), `${path} at ${width}`).toBe(16);
+    }
+  }
+});
