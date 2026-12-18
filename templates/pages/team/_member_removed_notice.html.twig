@@ -13,8 +13,7 @@
 #}
 <turbo-frame id="{{ frameId }}" target="_top">
     {% if member %}
-        {# A team name never breaks inside (design/daylight). #}
-        {% set teamName = '<span class="nobr">' ~ team.name|e ~ '</span>' %}
+        {% set teamName = team.name|team_name %}
         {% set player = '<a href="' ~ path('app_user_show', {id: member.id}) ~ '">' ~ member.username|e ~ '</a>' %}
         {% set messageText = 'team.label.private_message'|trans %}
         {% set messageLink = messageLinked ? '<a href="' ~ path('app_message_show', {id: message.id}) ~ '">' ~ messageText ~ '</a>' : messageText %}

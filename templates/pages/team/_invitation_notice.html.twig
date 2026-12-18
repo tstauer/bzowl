@@ -30,8 +30,7 @@
                     <p>{{ 'team.message.invitation_open'|trans({inviter: inviter, expires: time_tag(invitation.expiresAt, 'datetime')})|raw }}</p>
                     {% if hint %}
                         {% set way = hint.way.value %}
-                        {# A team name never breaks inside (design/daylight). #}
-                        {% set teamName = '<span class="nobr">' ~ hint.teamName|e ~ '</span>' %}
+                        {% set teamName = hint.teamName|team_name %}
                         {% set ownTeam = '<a href="' ~ path('app_team_show', {id: hint.teamId}) ~ '">' ~ teamName ~ '</a>' %}
                         {% set wayText = ('team.action.accept_hint.' ~ way)|trans({team: teamName}) %}
                         {% set wayHref = {

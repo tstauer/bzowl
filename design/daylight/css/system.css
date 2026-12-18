@@ -728,8 +728,8 @@ body { padding-block-end: calc(61px + env(safe-area-inset-bottom)); }
 .person__also { font-size: var(--text-sm); color: var(--c-muted); }
 /* As in the app (the user, 2026-12-16): the text keeps at least 10rem; where
    Revoke does not fit beside it, it goes under the text, at the row's start. */
-.invitation { display: flex; flex-wrap: wrap; justify-content: space-between; }
-.invitation .person__text { flex: 1 1 10rem; }
+.person--invitation { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.person--invitation .person__text { flex: 1 1 10rem; }
 /* Team invitations: the overview is a list without buttons; the invitation
    itself is a notice on the inviting team's page (2026-11-06). Dates never
    wrap; names may. Below 48em Invited by, Sent and Expires leave for a muted

@@ -593,3 +593,41 @@ test('the heading of the last matches under "Your team" starts with the table', 
   expect(await css(caption, 'padding-left')).toBe(0);
   await expect(caption).toHaveCSS('border-bottom-width', '0px');
 });
+
+// design/daylight pages match and match-3.
+test('the match page: one distance between its parts, quiet length, dots one can tell apart', async ({ page }) => {
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openFirst(page, '/matches', '.match-table a[href*="/matches/"]');
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+    const [result, players, note] = [await box('.match-result'), await box('main section.card:nth-of-type(2)'), await box('.match-note')];
+    expect(Math.round(players.y - result.y - result.height), `between the cards at ${width}`).toBe(24);
+    expect(Math.round(note.y - players.y - players.height), `above the entry line at ${width}`).toBe(24);
+    expect(Math.round(note.x), 'the entry line starts with the cards').toBe(Math.round(result.x));
+    await expect(page.locator('.match-head__meta > span').last()).toHaveCSS('color', 'rgb(78, 84, 112)');
+    await expect(page.locator('.match-head__meta time')).toHaveCSS('color', 'rgb(23, 26, 43)');
+    expect((await box('.standing .team-dot')).width, 'the dot').toBeCloseTo(14.25, 1);
+  }
+});
+
+// 50 characters are allowed, without a space or hyphen too; the server writes
+// such a name as plain text (the filter team_name).
+test('a long team name breaks on the pages that ask first', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await loginAs(page, 'captain1');
+  await page.goto('/users/5/invite');
+  const card = (await page.locator('.confirm .card__body').boundingBox())!;
+  const right = await page.evaluate(() => {
+    const name = 'W'.repeat(50);
+    const parts = [document.querySelector('main h1')!, document.querySelector('.confirm__list li')!];
+    return parts.map((part) => {
+      part.textContent = `You join ${name}; now?`;
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      return range.getBoundingClientRect().right;
+    });
+  });
+  for (const edge of right) {
+    expect(edge).toBeLessThanOrEqual(card.x + card.width);
+  }
+});

@@ -324,6 +324,24 @@
         line-height: 1.15;
     }
 
+    // The time is what one looks for; the length and the rest step back.
+    .match-head__meta {
+        color: #4e5470;
+
+        time {
+            color: #171a2b;
+        }
+    }
+
+    // The team colours of the reference (design/daylight css/system.css).
+    .team-dot {
+        &[data-color="red"] { background-color: #d7263d; }
+        &[data-color="green"] { background-color: #1f9d55; }
+        &[data-color="blue"] { background-color: #2d6be4; }
+        &[data-color="purple"] { background-color: #8b3fd1; }
+        &[data-color="rogue"] { background-color: #f2c200; }
+    }
+
     .match-head .match-head__headline {
         font-size: clamp(1.9rem, 6.5vw, 3rem);
     }

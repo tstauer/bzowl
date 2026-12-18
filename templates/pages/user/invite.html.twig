@@ -28,11 +28,11 @@
                 <h2 class="confirm__title" id="what-happens">{{ 'team.title.what_happens'|trans }}</h2>
                 {#- Names are escaped before they go into the sentences around the links. -#}
                 {% set playerLink %}<a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.username }}</a>{% endset %}
-                {% set teamLink %}<a href="{{ path('app_team_show', {id: team.id}) }}"><span class="nobr">{{ team.name }}</span></a>{% endset %}
+                {% set teamLink %}<a href="{{ path('app_team_show', {id: team.id}) }}">{{ team.name|team_name }}</a>{% endset %}
                 <ul class="confirm__list">
                     <li>{{ 'player.message.invite_effect.message'|trans({player: playerLink})|raw }}</li>
                     {% if player.team %}
-                        {% set otherLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}"><span class="nobr">{{ player.team.name }}</span></a>{% endset %}
+                        {% set otherLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}">{{ player.team.name|team_name }}</a>{% endset %}
                         <li>{{ 'player.message.invite_effect.join_after_leaving'|trans({name: player.username|e, other: otherLink, team: teamLink})|raw }}</li>
                     {% else %}
                         <li>{{ 'player.message.invite_effect.join'|trans({name: player.username|e, team: teamLink})|raw }}</li>

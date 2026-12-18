@@ -5,7 +5,7 @@
 <ul class="confirm__list">
     <li>{{ 'ban.message.effect.lineup'|trans({player: playerLink})|raw }}</li>
     {% if player.isCaptainOfActiveTeam() %}
-        {% set teamLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}"><span class="nobr">{{ player.team.name }}</span></a>{% endset %}
+        {% set teamLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}">{{ player.team.name|team_name }}</a>{% endset %}
         <li>{{ 'ban.message.effect.captain'|trans({team: teamLink})|raw }}</li>
     {% else %}
         <li>{{ 'ban.message.effect.stays'|trans }}</li>

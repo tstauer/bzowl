@@ -434,6 +434,7 @@ fieldset.form-group > legend {
     display: grid;
     gap: var(--space-2);
     max-width: 65ch;
+    overflow-wrap: anywhere;
     padding-inline-start: 1.25em;
     list-style: disc;
 }

@@ -270,9 +270,9 @@ for (const [width, under] of [[320, true], [375, true], [1280, false]]) {
     test(`team-captain at ${width} px: Revoke ${under ? 'under' : 'beside'} the invitation`, async () => {
         const page = await rosterAt('team-captain', width);
         const r = await page.evaluate(() => {
-            for (let e = document.querySelector('.invitation'); e; e = e.parentElement) e.hidden = false;
+            for (let e = document.querySelector('.person--invitation'); e; e = e.parentElement) e.hidden = false;
             const box = (e) => e.getBoundingClientRect();
-            const li = document.querySelector('.invitation');
+            const li = document.querySelector('.person--invitation');
             const [text, btn, avatar] = ['.person__text', 'button', '.avatar'].map((s) => box(li.querySelector(s)));
             return { under: btn.top >= text.bottom, start: Math.round(btn.left - avatar.left) };
         });
@@ -307,4 +307,21 @@ for (const file of ['teams', 'teams-inactive']) {
             await page.close();
         });
     }
+}
+
+// The notice shares nothing with the rows of "Pending invitations".
+for (const width of [1280, 375, 320]) {
+    test(`team-invited at ${width} px: the notice's text stands beside its icon, its title in the text's size`, async () => {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/team-invited.html`);
+        const m = await page.evaluate(() => {
+            const r = (s) => document.querySelector(s).getBoundingClientRect();
+            const size = (s) => getComputedStyle(document.querySelector(s)).fontSize;
+            return { gap: r('.alert__body').left - r('.alert__icon').right, top: r('.alert__title').top - r('.alert__icon').bottom, title: size('.alert__title'), text: size('.alert__body p') };
+        });
+        assert.equal(Math.round(m.gap), 12);
+        assert.ok(m.top < 0, 'on one line');
+        assert.equal(m.title, m.text);
+        await page.close();
+    });
 }

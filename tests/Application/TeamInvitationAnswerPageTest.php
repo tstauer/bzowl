@@ -74,6 +74,21 @@ final class TeamInvitationAnswerPageTest extends WebTestCase
         self::assertSame(InvitationStatusEnum::DECLINED, $this->freshInvitation($invitation)->status);
     }
 
+    /** As every page that asks first (FormPagesLayoutTest): the question heads the page, the form stands in a narrow column. */
+    public function testThePagesLookLikeTheOthersThatAskFirst(): void
+    {
+        $invitation = $this->persistInvitation();
+        $this->logInAs($invitation->invitedUser);
+
+        foreach (['accept', 'decline'] as $action) {
+            $crawler = $this->client->request('GET', sprintf('/teams/invitations/%d/%s', $invitation->id, $action));
+
+            self::assertCount(1, $crawler->filter('header.page-header > h1'), $action);
+            self::assertCount(0, $crawler->filter('.card h1'), $action);
+            self::assertSame('What happens', $crawler->filter('.confirm > section.card > .card__body > h2')->text(), $action);
+        }
+    }
+
     public function testWhatHappensOnAccept(): void
     {
         $invitation = $this->persistInvitation();

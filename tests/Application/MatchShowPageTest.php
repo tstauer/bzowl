@@ -123,6 +123,8 @@ class MatchShowPageTest extends WebTestCase
         // Type, then the teams counted from three on, time, length (page match-3).
         $this->assertSame('Official 4 teams Wed, 15 Jul 2026, 17:01 UTC 1h 5m', trim($crawler->filter('.match-head__meta')->text()));
 
+        $this->assertSame(['Official', '4 teams'], $crawler->filter('.match-head__meta .badge')->each(static fn (Crawler $tag): string => trim($tag->text())));
+
         $rows = $crawler->filter('.standing__row');
         $this->assertSame(
             ['1st shared', '1st shared', '3rd', '4th'],

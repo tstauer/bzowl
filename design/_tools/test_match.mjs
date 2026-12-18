@@ -162,3 +162,13 @@ for (const width of [320, 375, 1280]) {
         await page.close();
     });
 }
+
+test('the heading of the other matches keeps its distance from the table', async () => {
+    for (const name of ['match', 'match-3']) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`);
+        const gap = await page.evaluate(() => document.querySelector('.more-results .table-wrap').getBoundingClientRect().top - document.querySelector('.more-results h2').getBoundingClientRect().bottom);
+        assert.equal(Math.round(gap), 12, name);
+        await page.close();
+    }
+});

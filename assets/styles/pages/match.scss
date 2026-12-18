@@ -305,8 +305,8 @@
 // team palette; unknown/free-text colours fall back to a neutral dot.
 .team-dot {
     display: inline-block;
-    width: 0.75em;
-    height: 0.75em;
+    width: 0.95em;
+    height: 0.95em;
     margin-inline-end: var(--space-2);
     vertical-align: -0.02em;
     border-radius: 50%;
@@ -344,6 +344,12 @@
 
 .match-late {
     margin-block-start: var(--space-5);
+}
+
+// The parts of one match stand closer than the sections of a page.
+.match-result,
+.match-players {
+    margin-block-end: var(--space-5);
 }
 
 // "Result": one row per team by place, for any number of teams (design/daylight
@@ -581,7 +587,7 @@
 // Below the match: the other matches of its teams. A team name in the
 // heading stays whole while it fits its line, as in the headline.
 .more-results {
-    margin-block-start: var(--space-8);
+    margin-block-start: var(--space-6);
 
     .section-head__title .nobr {
         display: inline-block;
@@ -596,7 +602,7 @@
 // text instead of competing with the when/duration facts. Like the match head it
 // renders on the page band, so both the text and its user links need band-safe ink.
 .match-note {
-    margin: var(--space-2) var(--space-1) 0;
+    margin: var(--space-5) 0 0;
     font-size: var(--text-sm);
     color: var(--color-on-background, var(--color-on-surface-variant));
 

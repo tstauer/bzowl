@@ -21,7 +21,7 @@
                 (design/daylight pages match and match-3). -#}
             <p class="match-head__meta">
                 <span class="badge badge--info badge--{{ match.type.value }}">{{ ('match.tag.' ~ match.type.value)|trans }}</span>
-                {% if teamCount >= 3 %}<span>{{ 'match.label.team_count'|trans({count: teamCount}) }}</span>{% endif %}
+                {% if teamCount >= 3 %}<span class="badge badge--info">{{ 'match.label.team_count'|trans({count: teamCount}) }}</span>{% endif %}
                 {{ time_tag(match.timestamp, 'full') }}
                 <span>
                     {%- if match.duration.h > 0 -%}

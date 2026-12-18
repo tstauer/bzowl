@@ -2914,3 +2914,15 @@ they have read: the message pages now correct it.
 | Themes | Daylight only, but the 12 lines and the initial: every theme. |
 | For the app | `themes/_daylight.scss`, `.picture-field` in `pages/team.scss`, `rows` in `TeamEditType` and `TeamCreateType`. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Invitations and the match page in the app (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| Accept and Decline | As every page that asks first since 2026-12-12: the question heads the page, "What happens" and the buttons stand in the `.confirm` column (before: everything in one card over the full width). |
+| A team's name in a sentence | It breaks at its spaces, not at a hyphen, as `team_name()` here (the filter `team_name`). A hyphenated word over 15 letters may break at its hyphen; before, a name of 50 characters ran out of the card at 320 px on the invite page. |
+| Match page, every theme | 24 px between result, players and the entry line, which starts with the cards; 32 px above the other matches (before: 32 twice, and 64). The number of teams is a tag as "Official" is. The dot of a team's colour is 0.95em (before 0.75em). |
+| Match page, Daylight | Only the time is dark in the line above the headline; the team colours are those of the reference. |
+| Corrected here | The notice "Invitation" had its text on the right half of a wide page and its title at 27 px: since 2026-12-16 it shared the class `.invitation` with the rows of "Pending invitations" (now `.person--invitation`), and a notice's title as a heading was not set back to the text's size. The heading of the other matches touched its table; now 12 px, as every section. |
+| Open | The notice in the app says "expires on Fri 25 Dec, 23:11 UTC", with the time of day; here only the day. |
+| Checks | `TeamInvitationAnswerPageTest`, `TeamNameExtensionTest`, `MatchShowPageTest`, `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_teams.mjs`, `design/_tools/test_match.mjs` |

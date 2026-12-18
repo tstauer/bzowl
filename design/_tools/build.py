@@ -1549,7 +1549,7 @@ def invitations_block(revoke: bool = False, invitations: list | None = None, tea
                 + submit_button('Revoke', 'Revoking…', 'secondary', cls='btn--small',
                                 attrs=f' aria-label="Revoke the invitation to {e(player)}"')
                 + send_lines('Revoking…', fields=False) + '</form>') if revoke else ''
-    items = ''.join(f'''<li class="person invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
+    items = ''.join(f'''<li class="person person--invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
   <span class="person__name"><a href="#u">{e(player)}</a></span>
   {on_team(player)}<span class="person__also">invited by <span class="nobr">{e(inviter)}</span> {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
 </li>''' for player, inviter, sent, expires in invitations)

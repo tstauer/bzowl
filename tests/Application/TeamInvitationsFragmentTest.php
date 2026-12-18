@@ -43,6 +43,7 @@ final class TeamInvitationsFragmentTest extends WebTestCase
     {
         $invitation = $this->persistInvitation();
         $otherTeam = $this->persistTeam($this->persistUser());
+        $otherTeam->name = 'Whole-Name';
         $this->join($invitation->invitedUser, $otherTeam);
 
         $item = $this->itemFor($invitation);

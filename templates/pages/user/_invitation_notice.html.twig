@@ -19,8 +19,8 @@
 <turbo-frame id="{{ frameId }}" target="_top">
     <div data-state="{{ state }}">
         {%- if state != 'none' %}
-            {# A team name never breaks inside (design/daylight); |raw below for it and the links, the names are escaped first. #}
-            {% set teamName = '<span class="nobr">' ~ team.name|e ~ '</span>' %}
+            {# |raw below for the name's span and the links; the names are escaped first. #}
+            {% set teamName = team.name|team_name %}
             {% set playerName = player.username|e %}
             {% if state == 'sending' %}
                 <div class="alert alert--info">
