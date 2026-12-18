@@ -2884,3 +2884,12 @@ they have read: the message pages now correct it.
 | Not taken | The fold "What do the rank images mean?" stays one line in the app (here 86 px high), so the list stays close to what follows. The player card's head keeps the padding of every card in the app. |
 | For the app | `themes/_daylight.scss`, Daylight only. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Team list: 16 px around the tabs, as in the app (2026-12-18)
+
+| Point | Decision |
+|---|---|
+| What | Title, tabs, the text under them and the table stand 16 px apart at every width, here too (before: 4, 32 and 32 px on phones, 4, 40 and 40 px on wide screens). The app does not change. |
+| Why | The text explains the table, so it stays close to it; the title touched the tabs. |
+| Agreed | By the user on 2026-12-18, with screenshots of both. |
+| Checks | `design/_tools/test_teams.mjs`, `tests/e2e/daylight_pages.spec.ts` |

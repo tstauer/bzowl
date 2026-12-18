@@ -292,3 +292,19 @@ test('team-deactivate at 320 px: the longest name leaves rating and members in v
     assert.equal(over, 0);
     await page.close();
 });
+
+// Title, tabs, what the tab shows, and the table stand close, as in the app
+// (the user, 2026-12-18).
+for (const file of ['teams', 'teams-inactive']) {
+    for (const width of [375, 1280]) {
+        test(`${file} at ${width} px: 16 px around the tabs and their text`, async () => {
+            const page = await rosterAt(file, width);
+            const gaps = await page.evaluate(() => {
+                const boxes = ['.page-head', '.team-tabs', '.tab-lede', '.table-wrap'].map((part) => document.querySelector(part).getBoundingClientRect());
+                return boxes.slice(1).map((box, i) => Math.round(box.top - boxes[i].bottom));
+            });
+            assert.deepEqual(gaps, [16, 16, 16]);
+            await page.close();
+        });
+    }
+}

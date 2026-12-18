@@ -781,7 +781,8 @@ th[aria-sort] .sort { text-decoration: none; }
 .empty { max-width: 60ch; margin: 0; }
 
 /* ---- Teams: Active and Inactive tabs (2026-10-25) ------------------------ */
-.team-tabs { margin-block-start: 0.25rem; }
+/* Title, tabs, their text and the table it explains stand close, as in the app. */
+.team-tabs, .tab-lede, .tab-lede + .table-wrap { margin-block-start: 1rem; }
 .tab-lede { max-width: 70ch; }
 
 /* ---- Player page: head and facts in one card, as on the website (2026-10-25) */

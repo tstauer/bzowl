@@ -110,11 +110,19 @@ test('the numbers of a team stay inside their card', async ({ page }) => {
   }
 });
 
-test('the text under the tabs of the team list keeps its distance', async ({ page }) => {
-  await page.goto('/teams');
-  const tabs = (await page.locator('.folder-tabs').boundingBox())!;
-  const text = (await page.locator('.tab-lede').boundingBox())!;
-  expect(text.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12);
+// docs/design/daylight.md, "A title stands close" (the user, 2026-12-18).
+test('title, tabs, their text and the table of the team list stand 16 px apart', async ({ page }) => {
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/teams', '/teams/inactive']) {
+      await page.goto(path);
+      const gaps = await page.evaluate(() => {
+        const boxes = ['h1', '.folder-tabs', '.tab-lede', '.table-wrapper'].map((part) => document.querySelector(`main ${part}`)!.getBoundingClientRect());
+        return boxes.slice(1).map((box, i) => Math.round(box.top - boxes[i].bottom));
+      });
+      expect(gaps, `${path} at ${width}`).toEqual([16, 16, 16]);
+    }
+  }
 });
 
 test('the sorted heading has its arrow, the other one the line of a link', async ({ page }) => {
