@@ -2937,3 +2937,12 @@ they have read: the message pages now correct it.
 | How long, asked too | Eight AI-played people, knowing the user leaned to 14: 30 days 4.3 of 5, 14 days 3.9, no end 3.1, 7 days 2.1; first choices 3, 3, 2, 0. No common number: [GitHub](https://docs.github.com/en/organizations/managing-membership-in-your-organization/inviting-users-to-join-your-organization) 7 days, [Slack](https://slack.com/help/articles/360060363633-Manage-pending-invitations-and-invite-links-for-your-workspace) and [Google Groups](https://support.google.com/groups/answer/2465464?hl=en) 30, by e-mail or link. Here the player logs in to accept, so the end tidies up and protects nothing. |
 | Players | AI-played, not real people. Nine: day and time 3.9 of 5 (five first choices), "in 5 days" 3.2, the day alone 3.0; with the day alone six thought they had until Friday night. Four experts (UX, accessibility, Symfony, frontend): day and time, all four; they knew the user leaned that way. |
 | Checks | `TeamInvitationNotificationSubscriberTest`, `TeamInvitationNoticeTest`, `design/_tools/test_pages.py` |
+
+## Online now, pages that ask first, recent matches: the app as here (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| Online now | The names are links to the eye too, blue and underlined, and the whole card leads to the player, as decided on 2026-10-26 ("Names as links"); in the app they stood in plain ink and only the name could be hit. The box has the padding of every card. The larger target: every theme. |
+| Pages that ask first | The buttons stand 20 px under the last sentence (before: 32). After a list, a form that starts with a field keeps its room. |
+| Recent matches | The sentence above the table starts with the table's lines. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

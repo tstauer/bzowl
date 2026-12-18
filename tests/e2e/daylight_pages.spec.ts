@@ -661,3 +661,51 @@ for (const [zone, date, lines] of [
     });
   });
 }
+
+// design/daylight README "Players: 'Online now', each player once": six of
+// seven did not see that the cards lead anywhere.
+test('"Online now" shows its names as links, and the whole card leads to the player', async ({ page }) => {
+  await loginAs(page, 'player1');
+  for (const [width, padding] of [[375, 20], [1280, 28]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/users');
+    const card = page.locator('.online-players .online-player').first();
+    await expect(card).toBeVisible();
+    const name = card.locator('a.online-player__name');
+    await expect(name).toHaveCSS('color', 'rgb(45, 62, 201)');
+    await expect(name).toHaveCSS('text-decoration-line', 'underline');
+    expect(await css(page.locator('.online-players'), 'padding-left'), `at ${width}`).toBe(padding);
+    const leads = await card.evaluate((element) => {
+      const r = element.getBoundingClientRect();
+      const link = element.querySelector('a')!;
+      return [[r.left + 4, r.top + r.height / 2], [r.right - 4, r.top + r.height / 2], [r.left + r.width / 2, r.bottom - 3]].every(([x, y]) => document.elementFromPoint(x, y) === link);
+    });
+    expect(leads, 'the whole card').toBe(true);
+  }
+});
+
+test('the sentence above the recent matches starts with the table\'s lines', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/users/9/show');
+  const note = page.locator('.team-matches__caption').first();
+  await note.waitFor();
+  expect(await css(note, 'padding-left')).toBe(0);
+  const ink = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).color);
+  expect(await ink('.team-matches__caption span')).toBe('rgb(78, 84, 112)');
+  expect(await ink('.team-matches__caption strong'), 'what it is sorted by').toBe('rgb(23, 26, 43)');
+});
+
+// design/daylight .confirm: the buttons belong to what stands above them.
+test('a page that asks first has its buttons 20 px under the last sentence', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const path of ['/teams/11/deactivate', '/matches/500/delete', '/users/5/delete']) {
+    await page.goto(path);
+    const form = page.locator('.confirm form .form-actions');
+    const gap = await form.evaluate((actions) => {
+      const button = actions.querySelector('button')!.getBoundingClientRect();
+      const above = actions.closest('.card__body')!.querySelectorAll(':scope > p, :scope > ul');
+      return Math.round(button.top - above[above.length - 1].getBoundingClientRect().bottom);
+    });
+    expect(gap, path).toBe(20);
+  }
+});

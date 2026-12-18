@@ -364,6 +364,15 @@
         font-size: 1.4rem;
     }
 
+    // The buttons belong to what stands above them; a field keeps its room.
+    .confirm__list + form:not(:has(.form-group)) {
+        margin-block-start: 0;
+    }
+
+    .confirm form > .form-actions {
+        margin-block-start: 1.25rem;
+    }
+
     .card__body {
         padding: 1.25rem;
     }
@@ -421,7 +430,8 @@
     .form-section,
     .message-view,
     .news-feed--page > .news-entry,
-    .news-entry--page {
+    .news-entry--page,
+    .online-players {
         padding: 1.25rem;
 
         @include bp.md {
@@ -567,6 +577,10 @@
     .home-results__help,
     .match-list-intro {
         color: #4e5470;
+    }
+
+    .team-matches__table .team-matches__caption {
+        padding-inline: 0;
     }
 
     .team-matches__caption span {
@@ -850,12 +864,7 @@
     // on the page tint with a neutral sky avatar (see the design proposal).
 
     .online-players {
-        padding: var(--space-5);
         border-color: #bfe6cd;
-
-        @include bp.md {
-            padding: var(--space-6);
-        }
     }
 
     .online-players__title {
@@ -886,13 +895,10 @@
         background-color: #e6eaff;
     }
 
-    .online-player__name {
-        color: #171a2b;
-        text-decoration: none;
-
-        &:hover {
-            color: #1f2c99;
-            text-decoration: underline;
+    @include bp.hover-capable {
+        .online-player:not(.online-player--guest):hover {
+            border-color: #2d3ec9;
+            background-color: #e6eaff;
         }
     }
 
