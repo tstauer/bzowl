@@ -2854,3 +2854,12 @@ they have read: the message pages now correct it.
 | Agreed | By the user on 2026-12-18, with screenshots of both. |
 | For the app | `themes/_daylight.scss`, Daylight only; the long name in `components/_forms.scss` and the season's callsigns in every theme. The room is the table's margin, not the card's padding, so the column queries still measure the whole card. A ledger already stands in a card with padding. |
 | Checks | `design/_tools/test_teams.mjs`, `tests/e2e/daylight_pages.spec.ts`, `tests/e2e/min_width.spec.ts` |
+
+## Team list in the app: rank, rating and close lines (2026-12-18)
+
+| Point | Decision |
+|---|---|
+| What | As here: in the team lists (active, inactive, deactivated) the rating is bold and 1.15rem. In every ranking, the season's too, the rank is bold, in slate and starts at the left. In every table the headings are bold with a 2 px line under them, a name on two lines stands close, and so does the line under it. |
+| On the narrowest phones | Cards under 20rem keep 4 px before a ranking's numbers, so "Oberbrunner" stays whole in the season's table at 320 px. |
+| For the app | `themes/_daylight.scss`, Daylight only; `.col-rating` in the team lists' templates. The season's ratings stay regular: its points decide. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

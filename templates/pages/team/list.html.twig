@@ -80,7 +80,7 @@
                                 {% endset %}
                                 {% if join is not empty %}<span class="row-action">{{ join }}</span>{% endif %}
                             </th>
-                            <td class="col-num">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
+                            <td class="col-num col-rating">{{ include('components/rating.html.twig', {score: team.score}) }}</td>
                             <td class="col-num col-wide">{{ team.activity|format_number({decimal_always_shown:true, max_fraction_digit:2, min_fraction_digit: 2}) }}</td>
                             <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                             <td class="col-num col-wide">{{ team.memberCount }}</td>
@@ -125,7 +125,7 @@
                                 {%- endif -%}
                             </span>
                         </th>
-                        <td class="col-num">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
+                        <td class="col-num col-rating">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
                         <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                         <td class="col-num col-wide">{{ entry.team.memberCount }}</td>
                     </tr>

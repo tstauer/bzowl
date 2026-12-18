@@ -460,3 +460,35 @@ test('names in the lists of players and the season keep their words whole at 320
     expect(broken, path).toEqual([]);
   }
 });
+
+// design/daylight page teams: rank and rating are what the list is read for,
+// and a row's second line belongs to its name.
+test('in the team list rank and rating are bold, and the line under the name stands close', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/teams', '/teams/inactive']) {
+      await page.goto(path);
+      const rating = page.locator('main tbody .col-rating .rating__num').first();
+      await expect(rating).toHaveCSS('font-weight', '700');
+      await expect(rating).toHaveCSS('font-size', '18.4px');
+    }
+    await page.goto('/teams');
+    const rank = page.locator('main tbody .col-rank').first();
+    await expect(rank).toHaveCSS('font-weight', '700');
+    await expect(rank).toHaveCSS('color', 'rgb(78, 84, 112)');
+    await expect(rank).toHaveCSS('text-align', 'start');
+    await expect(page.locator('main thead th').nth(1)).toHaveCSS('font-weight', '700');
+    // Or the line under the headings is drawn 3 px thick instead of 2.
+    await expect(rank).toHaveCSS('border-top-width', '0px');
+  }
+  await page.setViewportSize({ width: 375, height: 900 });
+  for (const path of ['/teams', '/users', '/teams/11/show']) {
+    await page.goto(path);
+    const row = page.locator('main tbody tr', { has: page.locator('.row-meta') }).first();
+    await expect(row.locator('.row-meta')).toHaveCSS('font-size', '14px');
+    await expect(row.locator('.row-meta')).toHaveCSS('margin-top', '0px');
+    // Of the cell: a link's own line height does not bring two lines closer.
+    const name = row.locator('th').first();
+    expect(await css(name, 'line-height') / await css(name, 'font-size'), path).toBeCloseTo(1.3, 1);
+  }
+});

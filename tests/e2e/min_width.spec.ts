@@ -285,11 +285,11 @@ test('the match lists fit at 320 px, with the change under the match', async ({ 
     await expect(line).toBeVisible();
     await expect(line).toContainText(/(([+−]\d+|±0)|not rated).* · entered .+ by /);
 
-    // Wide: the columns instead, and one unbroken line above every row.
+    // Wide: the columns instead, and one unbroken line between the rows.
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(line).toBeHidden();
     await expect(table.locator('td.team-matches__change').first()).toBeVisible();
-    const lines = await table.locator('tbody tr').first().evaluate((row) => [...row.children].map((cell) => getComputedStyle(cell).borderTopWidth));
+    const lines = await table.locator('tbody tr').nth(1).evaluate((row) => [...row.children].map((cell) => getComputedStyle(cell).borderTopWidth));
     expect(new Set(lines), list).toEqual(new Set(['1px']));
     await page.setViewportSize({ width: 320, height: 800 });
   }
