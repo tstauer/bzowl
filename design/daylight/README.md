@@ -2473,7 +2473,7 @@ Only the Daylight theme, unless it says otherwise.
 | Design system | The rule is now written down in `docs/design/daylight.md` ("Cards only for things"); the pages here already showed it. |
 | Details | Since the same day: small labels in slate beside the facts and a bold rating, the order of the match list in bold with its explanation beside it, "Won", "Lost" or "1st of 3" in bold (on the home page's list too), a late entry in amber, "Captain" on sky, and country and last visit under the callsign on phones. |
 | Late entries, flags | The note "Entered 12 days after the match" has its frame and clock in the match list and in the list of rating changes (`components/late_tag.html.twig`), the roster's line on phones its flag. |
-| Only in the app | Who has no team sees "Join" in the team list. On phones it stands under the team's line, so the names keep their words whole (before, "Cummer-ata," at 320 px). |
+| Only in the app | Who has no team sees "Join" in the team list. On phones it stands under the team's line, so the names keep their words whole (before, "Cummer-ata," at 320 px). Gone since 2026-12-18, see "Team list: nothing about joining". |
 | Found on the way | The contrast test never opened these two pages. The line under a team's name was too faint in 42 and Sky Blue, the sort headings in Cream, Fabulous and Simple Orange; both fixed. The sorted heading now has only its arrow, the other one the line of a link, as here. |
 | Checks | `SectionSurfacesPageTest`, `UserShowPageTest`, `theme_contrast.spec.ts` (with both pages now), `daylight_pages.spec.ts`. |
 
@@ -2863,3 +2863,15 @@ they have read: the message pages now correct it.
 | On the narrowest phones | Cards under 20rem keep 4 px before a ranking's numbers, so "Oberbrunner" stays whole in the season's table at 320 px. |
 | For the app | `themes/_daylight.scss`, Daylight only; `.col-rating` in the team lists' templates. The season's ratings stay regular: its points decide. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Team list: nothing about joining (2026-12-18)
+
+| Point | Decision |
+|---|---|
+| What | The app's team list has no "Join" any more, as here (before: a green button per row for players without a team). Joining is on the team's page only: the button "Join team" and the line "Joining" in words. |
+| Why | The list is read for the ranking, and its table is the same for every viewer, which caching needs. Nobody joins before seeing the team's page. |
+| Considered | (1 to 5, with few and with nearly all teams open) a link "Join" for players without a team 3.6 and 2.1; a tag "Open" 2.8 and 1.6; nothing 3.0 and 3.7; "Open to join" or "Invite only" in words 3.6 and 3.1. |
+| Players | Nine AI-played people, not real ones, each asked before seeing the pictures too. All nine expect to join on the team's page, and all nine read "Open" alone as unclear ("open for matches", "recruiting"). Four picked nothing (both captains, the phone player, the league admin), four the words (the new player, the returning one, the two with low colour vision), the screen reader user "Open to join" for players without a team only. |
+| Cost | Who looks for a team learns on its page whether it takes everybody. If many ask, the words "Open to join" and "Invite only" for everybody are the next step. |
+| Agreed | By the user on 2026-12-18, with screenshots of the four. |
+| Checks | `TeamListTabsPageTest`, `tests/e2e/daylight_pages.spec.ts` |

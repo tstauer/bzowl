@@ -76,6 +76,27 @@ final class TeamListTabsPageTest extends WebTestCase
      * A shared rank repeats its number, "6" on each team, never "=6"
      * (docs/design/daylight.md "A shared rank or place").
      */
+    /**
+     * Joining belongs to the team's page, where its members and its way of
+     * joining stand; the list reads the same for everybody.
+     */
+    public function testTheListOffersNoJoiningToAPlayerWithoutATeam(): void
+    {
+        $team = $this->team('Open', founded: '-2 days');
+        self::assertTrue($team->isPubliclyJoinable);
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player1']);
+        self::assertInstanceOf(UserEntity::class, $player);
+        self::assertNull($player->team);
+        $this->client->loginUser($player);
+
+        $crawler = $this->client->request('GET', '/teams');
+
+        self::assertResponseIsSuccessful();
+        self::assertContains($team->name, $this->names($crawler));
+        self::assertCount(0, $crawler->filter('main a[href$="/join"]'));
+        self::assertCount(6, $crawler->filter('main thead th'), 'no column for actions');
+    }
+
     public function testASharedRankRepeatsItsNumber(): void
     {
         $crawler = $this->client->request('GET', '/teams');

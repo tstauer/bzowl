@@ -94,8 +94,6 @@ final class TeamController extends AbstractController
     /** The Active or the Inactive tab; deactivated teams have their own list (listDeactivated()). */
     private function renderTeamList(TeamStatusEnum $tab): Response
     {
-        $currentUser = $this->getUser();
-
         return $this->render('pages/team/list.html.twig', [
             'tab' => $tab->value,
             'teams' => $this->teamService->getListViewData(),
@@ -104,7 +102,6 @@ final class TeamController extends AbstractController
             'canCreateTeam' => $this->isGranted(PermissionEnum::TEAM_CREATE->value),
             // Linked under the Inactive tab only.
             'deactivatedCount' => $tab === TeamStatusEnum::INACTIVE ? $this->teamService->countDeactivatedTeams() : 0,
-            'isTeamless' => $currentUser instanceof UserEntity && !$currentUser->team,
         ]);
     }
 

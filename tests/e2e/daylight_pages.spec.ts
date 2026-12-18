@@ -152,7 +152,7 @@ test('the headers of the team list share one typeface, the numbers keep theirs',
   expect((await fonts('tbody .col-num'))[0]).toContain('Mono');
 });
 
-test('on phones a team name keeps its words whole, with "Join" under it', async ({ page }) => {
+test('a team name keeps its words whole', async ({ page }) => {
   await loginAs(page, 'player1');
   for (const width of [320, 375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -167,8 +167,6 @@ test('on phones a team name keeps its words whole, with "Join" under it', async 
       }).map((word) => word[0]);
     }));
     expect(broken, `at ${width}`).toEqual([]);
-    const row = page.locator('.table--ranking tbody tr', { has: page.locator('.btn') }).first();
-    await expect(row.getByRole('link', { name: /^Join/ })).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });
