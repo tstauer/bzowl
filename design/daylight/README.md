@@ -2859,9 +2859,9 @@ they have read: the message pages now correct it.
 
 | Point | Decision |
 |---|---|
-| What | As here: in the team lists (active, inactive, deactivated) the rating is bold and 1.15rem. In every ranking, the season's too, the rank is bold, in slate and starts at the left. In every table the headings are bold with a 2 px line under them, a name on two lines stands close, and so does the line under it. |
+| What | As here: in the ranking of the active teams the rating is bold and 1.15rem; inactive and deactivated teams are not ranked, theirs stays regular. In every ranking, the season's too, the rank is bold, in slate and starts at the left. In every table the headings are bold with a 2 px line under them, a name on two lines stands close, and so does the line under it. |
 | On the narrowest phones | Cards under 20rem keep 4 px before a ranking's numbers, so "Oberbrunner" stays whole in the season's table at 320 px. |
-| For the app | `themes/_daylight.scss`, Daylight only; `.col-rating` in the team lists' templates. The season's ratings stay regular: its points decide. |
+| For the app | `themes/_daylight.scss`, Daylight only; `.col-rating` in the ranking's template. The season's ratings stay regular: its points decide. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
 
 ## Team list: nothing about joining (2026-12-18)
@@ -2875,3 +2875,12 @@ they have read: the message pages now correct it.
 | Cost | Who looks for a team learns on its page whether it takes everybody. If many ask, the words "Open to join" and "Invite only" for everybody are the next step. |
 | Agreed | By the user on 2026-12-18, with screenshots of the four. |
 | Checks | `TeamListTabsPageTest`, `tests/e2e/daylight_pages.spec.ts` |
+
+## News and messages in the app: small sizes (2026-12-18)
+
+| Point | Decision |
+|---|---|
+| What | As here: on the news page date and author stand right under an entry's title, whose lines stand close; "New" in the message list is 12 px with 6 px corners (before: a larger pill). |
+| Not taken | The fold "What do the rank images mean?" stays one line in the app (here 86 px high), so the list stays close to what follows. The player card's head keeps the padding of every card in the app. |
+| For the app | `themes/_daylight.scss`, Daylight only. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

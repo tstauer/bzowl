@@ -464,13 +464,13 @@ test('names in the lists of players and the season keep their words whole at 320
 test('in the team list rank and rating are bold, and the line under the name stands close', async ({ page }) => {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/teams', '/teams/inactive']) {
-      await page.goto(path);
-      const rating = page.locator('main tbody .col-rating .rating__num').first();
-      await expect(rating).toHaveCSS('font-weight', '700');
-      await expect(rating).toHaveCSS('font-size', '18.4px');
-    }
+    // Inactive teams are not ranked, so their last rating stays quiet.
+    await page.goto('/teams/inactive');
+    await expect(page.locator('main tbody .rating__num').first()).toHaveCSS('font-weight', '400');
     await page.goto('/teams');
+    const rating = page.locator('main tbody .rating__num').first();
+    await expect(rating).toHaveCSS('font-weight', '700');
+    await expect(rating).toHaveCSS('font-size', '18.4px');
     const rank = page.locator('main tbody .col-rank').first();
     await expect(rank).toHaveCSS('font-weight', '700');
     await expect(rank).toHaveCSS('color', 'rgb(78, 84, 112)');
@@ -488,5 +488,29 @@ test('in the team list rank and rating are bold, and the line under the name sta
     // Of the cell: a link's own line height does not bring two lines closer.
     const name = row.locator('th').first();
     expect(await css(name, 'line-height') / await css(name, 'font-size'), path).toBeCloseTo(1.3, 1);
+  }
+});
+
+test('"New" in the message list is a small tag, as the other tags', async ({ page }) => {
+  await loginAs(page, 'inbox1');
+  await page.goto('/messages');
+  const tag = page.locator('.message-list .badge').first();
+  await expect(tag).toHaveText('New');
+  await expect(tag).toHaveCSS('border-radius', '6px');
+  await expect(tag).toHaveCSS('font-size', '12px');
+  expect((await tag.boundingBox())!.height).toBeLessThanOrEqual(18.5);
+});
+
+test('date and author of a news entry stand right under its title', async ({ page }) => {
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/news');
+    const entry = page.locator('.news-feed--page .news-entry').first();
+    const title = (await entry.locator('.news-entry__title').boundingBox())!;
+    const meta = (await entry.locator('.news-entry__meta').boundingBox())!;
+    const text = (await entry.locator('.news-entry__text').boundingBox())!;
+    expect(Math.round(meta.y - title.y - title.height), `at ${width}`).toBe(0);
+    expect(Math.round(text.y - meta.y - meta.height), `at ${width}`).toBe(8);
+    expect(await css(entry.locator('.news-entry__title'), 'line-height') / await css(entry.locator('.news-entry__title'), 'font-size')).toBeCloseTo(1.15, 2);
   }
 });

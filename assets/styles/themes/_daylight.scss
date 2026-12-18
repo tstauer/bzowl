@@ -584,7 +584,7 @@
         line-height: 1.6;
     }
 
-    // A team list is read for rank and rating.
+    // The ranking of the teams is read for rank and rating.
     .table--ranking tbody .col-rank {
         font-weight: var(--font-bold);
         color: #4e5470;
@@ -696,6 +696,26 @@
 
     .news-entry__title {
         font-weight: 800;
+    }
+
+    // On the news page date and author belong to the title.
+    .news-feed--page {
+        .news-entry__title {
+            line-height: 1.15;
+        }
+
+        .news-entry__meta {
+            margin-block-start: calc(-1 * var(--space-2));
+        }
+    }
+
+    // "New" in the message list: as small and square as the other tags.
+    .message-list .badge--primary {
+        padding: 0 0.4rem;
+        font-size: 0.75rem;
+        font-weight: 800;
+        line-height: 1.5;
+        border-radius: 6px;
     }
 
     .match-note,

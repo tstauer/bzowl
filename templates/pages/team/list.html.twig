@@ -109,7 +109,7 @@
                                 {%- endif -%}
                             </span>
                         </th>
-                        <td class="col-num col-rating">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
+                        <td class="col-num">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
                         <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                         <td class="col-num col-wide">{{ entry.team.memberCount }}</td>
                     </tr>
