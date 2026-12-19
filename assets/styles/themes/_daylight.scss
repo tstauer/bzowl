@@ -589,6 +589,11 @@
         color: #4e5470;
     }
 
+    .stats .stats__item--total {
+        padding-inline-start: 0;
+        border-inline-start: 0;
+    }
+
     .team-matches__table .team-matches__caption {
         padding-inline: 0;
     }

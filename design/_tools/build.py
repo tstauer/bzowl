@@ -916,7 +916,7 @@ def page_teams_inactive(s, *, filename: str = 'teams-inactive.html', teams: list
         meta_last = f'last match {when(last, "short")}' if last else 'no match yet'
         rows += f'''<tr>
   <th scope="row" class="col-team"><span class="team-cell"><span class="team-cell__text"><a class="team-cell__name" href="#team">{e(name)}</a><span class="row-meta">{meta_last} · {members_label(members)}</span></span></span></th>
-  <td class="col-rating">{rating_with_rank(rating)}</td>
+  <td class="col-num col-rating">{rating_with_rank(rating)}</td>
   <td class="col-wide col-date">{last_match_cell(last, founded)}</td>
   <td class="col-num col-wide">{members}</td>
 </tr>'''
@@ -927,7 +927,7 @@ def page_teams_inactive(s, *, filename: str = 'teams-inactive.html', teams: list
 <div class="table-wrap">
 <table class="data-table standings standings--inactive">
   <caption class="visually-hidden">Inactive teams, most recent match first</caption>
-  <thead><tr><th scope="col" class="col-team">Team</th><th scope="col" class="col-rating">Last rating</th>
+  <thead><tr><th scope="col" class="col-team">Team</th><th scope="col" class="col-num col-rating">Last rating</th>
     <th scope="col" class="col-wide">Last match</th><th scope="col" class="col-num col-wide">Members</th></tr></thead>
   <tbody>
 {rows}
@@ -953,7 +953,7 @@ def page_teams_deactivated(s):
         href = 'team-deactivated.html' if name == d.NIGHT_SHIFT['team'] else '#team'
         rows += f'''<tr>
   <th scope="row" class="col-team"><span class="team-cell"><span class="team-cell__text"><a class="team-cell__name" href="{href}">{e(name)}</a><span class="row-meta">deactivated {when(gone, "short")} · {meta_last}</span></span></span></th>
-  <td class="col-rating">{rating_with_rank(rating)}</td>
+  <td class="col-num col-rating">{rating_with_rank(rating)}</td>
   <td class="col-wide col-date">{last_match_cell(last, founded)}</td>
   <td class="col-wide">{when(gone, "short")}</td>
 </tr>'''
@@ -966,7 +966,7 @@ def page_teams_deactivated(s):
 <div class="table-wrap">
 <table class="data-table standings standings--inactive">
   <caption class="visually-hidden">Deactivated teams, most recent match first</caption>
-  <thead><tr><th scope="col" class="col-team">Team</th><th scope="col" class="col-rating">Last rating</th>
+  <thead><tr><th scope="col" class="col-team">Team</th><th scope="col" class="col-num col-rating">Last rating</th>
     <th scope="col" class="col-wide">Last match</th><th scope="col" class="col-wide">Deactivated</th></tr></thead>
   <tbody>
 {rows}

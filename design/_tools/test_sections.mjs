@@ -32,3 +32,15 @@ for (const width of [375, 1280]) {
         await page.close();
     });
 }
+
+test('the sentence under a heading stands 12 px below it', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    for (const name of ['players', 'player-many-matches']) {
+        await page.goto(`${pages}${name}.html`);
+        const found = await page.locator('main :is(.section-title, .section-head) + .section-lede').evaluateAll((all) => all.map((lede) =>
+            Math.round(lede.getBoundingClientRect().top - lede.previousElementSibling.getBoundingClientRect().bottom)));
+        assert.ok(found.length, name);
+        assert.deepEqual([...new Set(found)], [12], name);
+    }
+    await page.close();
+});

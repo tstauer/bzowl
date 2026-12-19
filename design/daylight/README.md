@@ -2964,3 +2964,13 @@ they have read: the message pages now correct it.
 | Considered | 40 px on wide screens, on every page. |
 | Agreed | By the user on 2026-12-19, after a draft with both at 1280 px. |
 | Checks | `design/_tools/test_sections.mjs` |
+
+## Lists and records: small differences settled (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| Last rating | On the Inactive tab and in the deactivated teams the reference had the ratings at the left of their column; they end at the right edge as every number does ("Rating and Members are right-aligned as in every Daylight table"). The app was right. |
+| All players | The sentence stands 12 px under its heading, as under "Recent matches"; here it touched the heading. The app was right. |
+| Never played | "none · founded …" in the app is the muted grey of every empty value, in every theme. |
+| Official matches | In Daylight the total of a record stands beside Won, Drawn and Lost without a line before it, as here. The other themes keep the line. |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_teams.mjs`, `design/_tools/test_sections.mjs` |

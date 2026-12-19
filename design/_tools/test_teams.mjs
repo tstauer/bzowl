@@ -325,3 +325,14 @@ for (const width of [1280, 375, 320]) {
         await page.close();
     });
 }
+
+// Numbers stand at the right edge of their column, as in every table (the
+// user, 2026-10-09).
+for (const file of ['teams', 'teams-inactive', 'teams-deactivated']) {
+    test(`${file}: the rating ends where its heading ends`, async () => {
+        const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}.html`, { waitUntil: 'load' });
+        const aligned = await page.locator('table.standings .col-rating').evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell).textAlign))]);
+        assert.deepEqual(aligned, ['end']);
+    });
+}

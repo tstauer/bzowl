@@ -738,3 +738,25 @@ test('every button has the size of the reference', async ({ page }) => {
     expect(Math.round(cancel.height)).toBe(44);
   }
 });
+
+// design/daylight last_match_cell: a missing match is the muted grey, like
+// every empty value; and the numbers of a record stand without a line.
+test('a team that never played says so in the muted grey', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/teams/inactive');
+  const cell = page.locator('td').filter({ hasText: 'none · founded' }).first();
+  const inks = await cell.evaluate((td) => [...td.querySelectorAll('*')].map((element) => getComputedStyle(element).color));
+  expect(inks.length).toBeGreaterThan(1);
+  expect([...new Set(inks)]).toEqual(['rgb(78, 84, 112)']);
+});
+
+test('the total of a record stands beside the others without a line', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of ['/teams/11/show', '/users/9/show']) {
+    await page.goto(path);
+    const total = page.locator('.stats__item--total').first();
+    await total.waitFor();
+    expect(await css(total, 'border-left-width'), path).toBe(0);
+    expect(await css(total, 'padding-left'), path).toBe(0);
+  }
+});

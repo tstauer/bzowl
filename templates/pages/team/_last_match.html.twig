@@ -3,5 +3,5 @@
 {%- if entry.lastMatchAt -%}
     {{ include('components/date_with_age.html.twig', {date: entry.lastMatchAt}, with_context = false) }}
 {%- else -%}
-    {{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}
+    <span class="no-value">{{ 'team.label.never_played_founded'|trans({date: time_tag(entry.foundedAt, 'short')})|raw }}</span>
 {%- endif -%}
