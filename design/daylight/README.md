@@ -3016,7 +3016,7 @@ they have read: the message pages now correct it.
 | Point | Decision |
 |---|---|
 | Replying | In the app "Replying to …" has the sender's picture or initial, as here, and stands 32 px above the form (before: 24 px), in every theme. In both, the arrow stands beside the text; with a long subject on a phone it took a line of its own. |
-| Admin's fields | The sentence "Only admins see and change these fields." is muted in the app too, in every theme, and stands 24 px above the first field (before: 16 px there, 36 px here). |
+| Admin's fields | The sentence "Only admins see and change these fields." is muted in the app too, in every theme, and stands 24 px above the first field (before: 16 px there, 36 px here). The sentence above the fields of a server follows the same rule. |
 | Match type | Its hint stands 8 px under the choices, as every hint; here it was 24 px. |
 | Player list | The ratings end at the right edge, as every number; here they stood at the left of their column. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs`, `design/_tools/test_teams.mjs`, `design/_tools/test_pages.py` |
