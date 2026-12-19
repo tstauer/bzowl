@@ -30,7 +30,7 @@
     // A wide table is a tab stop (scroll_region_controller.js): the same ring
     // as links and buttons says "this box scrolls, use the arrow keys".
     &[tabindex]:focus-visible {
-        outline: 2px solid var(--focus-color, var(--primary-color));
+        outline: var(--focus-width, 2px) solid var(--focus-color, var(--primary-color));
         outline-offset: 2px;
     }
 

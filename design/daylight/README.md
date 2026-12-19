@@ -2982,3 +2982,15 @@ they have read: the message pages now correct it.
 | Tab bar | Its words are 14 px, the floor for small print (before: 12 px, left open under "Fallback" as a point of its own), and the bar is 65 px high (before: 61). They fit at 320 px. The app has had both. |
 | Breadcrumb | A link in it is a target 40 px high (before: 35), so the title stands 5 px lower, as in the app. |
 | Checks | `design/_tools/test_sections.mjs` |
+
+## The focus frame: one for everything (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| What | In Daylight the app shows the reference's frame on whatever has the focus, fields, choices, buttons, and links: 3 px, ultramarine deep, 2 px off. A field keeps its own line, grey or red with an error. Before, fields had a thin blue line with a pale glow, choices the glow alone, buttons and links a frame of 2 px. The other themes keep theirs. |
+| Why | The glow has a contrast of 1.4:1 where 3:1 is asked ([WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)), and on a choice it was the only sign. Forced colours drop a shadow and keep an outline. |
+| Considered | The app's frame, and a thick frame at the field's edge without a gap. Played by AI: a designer gave them 2 and 3.5 of 5 and the reference 4, an accessibility specialist 2, 4, and 5, eight players 2.5, 3.75, and 4.4. With an error, red and blue run into each other without the gap. |
+| Against it | The frame shows on every click into a text field too; two of the eight players found that loud around a large one. |
+| Open | The frame around a round choice has square corners. |
+| Agreed | By the user on 2026-12-19. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

@@ -760,3 +760,43 @@ test('the total of a record stands beside the others without a line', async ({ p
     expect(await css(total, 'padding-left'), path).toBe(0);
   }
 });
+
+// design/daylight :focus-visible: one frame for whatever has the focus, dark
+// enough on every ground (the user, 2026-12-19).
+test('whatever has the focus shows the same frame', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  const frame = (locator: Locator) => locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset, style.boxShadow].join(' ');
+  });
+  const expected = 'solid 3px rgb(31, 44, 153) 2px none';
+  for (const [path, targets] of Object.entries({
+    '/teams/11/edit': ['main input[type=text]', 'main select', 'main input[type=radio]:checked', 'main textarea', '.form-actions button', '.breadcrumb a', '.form-actions a'],
+    '/messages/create': ['.ts-control input', 'main input.form-input:visible', 'main textarea'],
+    '/teams': ['main th a', 'main summary', 'footer select'],
+  })) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    for (const target of targets) {
+      const element = page.locator(target).first();
+      await page.keyboard.press('Tab');
+      await element.focus();
+      const framed = target.startsWith('.ts-control') ? page.locator('.ts-control').first() : element;
+      await expect.poll(() => frame(framed), { message: `${path} ${target}` }).toBe(expected);
+    }
+  }
+});
+
+test('a field keeps its own line while it has the focus, red with an error', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.goto('/teams/11/edit');
+  const name = page.locator('main input[type=text]').first();
+  const line = () => name.evaluate((element) => getComputedStyle(element).borderTopColor);
+  const before = await line();
+  await name.focus();
+  await page.waitForTimeout(300);
+  expect(await line()).toBe(before);
+  await name.evaluate((element) => element.setAttribute('aria-invalid', 'true'));
+  await expect.poll(line).toBe('rgb(196, 43, 43)');
+  await expect(name).toHaveCSS('outline-color', 'rgb(31, 44, 153)');
+  await expect(name).toHaveCSS('box-shadow', 'none');
+});

@@ -137,6 +137,7 @@
     --color-border: #dde1ee;
     --color-outline: #1f2c99;
     --focus-color: #1f2c99;
+    --focus-width: 3px;
 
     // Legacy fallbacks some components still read
     --primary-color: #2d3ec9;
@@ -259,10 +260,10 @@
     --input-bg: #ffffff;
     --input-text-color: #171a2b;
     --input-border-color: #6b7190;
-    --input-focus-border-color: #1f2c99;
-    --input-focus-ring-color: rgb(45 62 201 / 0.22);
+    // The frame alone says where the focus is; the field's line stays, so the
+    // red of an error does too.
+    --input-focus-border-color: var(--input-border-color);
     --input-error-border-color: #c42b2b;
-    --input-error-ring-color: rgb(196 43 43 / 0.2);
     --input-disabled-bg: #e4e7f0;
     --input-placeholder-color: #6b7190;
 
@@ -547,6 +548,30 @@
     .badge.badge--fun:hover {
         color: #6b4600;
         background-color: #fff1d6;
+    }
+
+    // One frame for whatever has the focus. An outline, since forced colours
+    // drop a shadow.
+    .form-input,
+    .form-textarea,
+    .form-multiselect,
+    .form-select,
+    .form-checkbox,
+    .form-radio {
+        &:focus {
+            box-shadow: none;
+        }
+
+        &:focus-visible {
+            outline: var(--focus-width) solid var(--focus-color);
+            outline-offset: 2px;
+        }
+    }
+
+    .ts-wrapper.focus .ts-control {
+        outline: var(--focus-width) solid var(--focus-color);
+        outline-offset: 2px;
+        box-shadow: none;
     }
 
     .btn {
@@ -1507,6 +1532,13 @@
             }
         }
     }
+}
+
+// Whatever has no frame of its own gets it too; :where() leaves a component's
+// own :focus rule the last word.
+:where(:root[data-theme="daylight"]) :focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: 2px;
 }
 
 // The record pie (components/_record-pie.scss): won and lost are the rating gain and

@@ -87,6 +87,12 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   unscaled; it is narrower. Measure again with `design/_tools/fallback_metrics.mjs`
   when the font changes.
 
+## Focus
+
+- Whatever has the focus shows one frame: 3 px, ultramarine deep (white on the header
+  band), 2 px off, always an `outline`, never a shadow alone. A field keeps its own line
+  under it, red with an error (the user, 2026-12-19).
+
 ## Width
 
 - The content column is 1216 px wide at most (80 rem with its gutters), the same as the app's
