@@ -1,16 +1,17 @@
 {#
+    section: how the route names of the entry's pages start, so each of them
+             marks it, also the ones that ask first.
     icon:    optional Lucide icon name; hidden by default, themes that show
              icons (e.g. daylight's tab bar) reveal .nav__icon.
     primary: marks the entries a compact navigation (daylight's mobile tab
              bar) keeps visible; the rest lives behind the menu toggle.
 #}
-{% macro menu_item(label, route_name, permission = null, active_routes = [], icon = null, primary = false) %}
+{% macro menu_item(label, route_name, permission = null, section = null, icon = null, primary = false) %}
     {# Check if we should show this item #}
     {% if permission is null or is_granted(permission) %}
-        {# Check if this is the current page or a related page #}
         {% set current_route = app.request.attributes.get('_route') %}
         {% set is_exact_match = current_route == route_name %}
-        {% set is_active = is_exact_match or current_route in active_routes %}
+        {% set is_active = is_exact_match or (section and current_route starts with section) %}
 
         <li{% if primary %} class="nav__item--primary"{% endif %}>
             <a class="nav--item {{ is_active ? 'is-active' : '' }}" href="{{ path(route_name) }}" {{ is_exact_match ? 'aria-current="page"' : '' }}>
