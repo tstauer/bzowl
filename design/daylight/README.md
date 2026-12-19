@@ -2974,3 +2974,11 @@ they have read: the message pages now correct it.
 | Never played | "none · founded …" in the app is the muted grey of every empty value, in every theme. |
 | Official matches | In Daylight the total of a record stands beside Won, Drawn and Lost without a line before it, as here. The other themes keep the line. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_teams.mjs`, `design/_tools/test_sections.mjs` |
+
+## Tab bar and breadcrumb: the sizes of the app (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| Tab bar | Its words are 14 px, the floor for small print (before: 12 px, left open under "Fallback" as a point of its own), and the bar is 65 px high (before: 61). They fit at 320 px. The app has had both. |
+| Breadcrumb | A link in it is a target 40 px high (before: 35), so the title stands 5 px lower, as in the app. |
+| Checks | `design/_tools/test_sections.mjs` |

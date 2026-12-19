@@ -44,3 +44,19 @@ test('the sentence under a heading stands 12 px below it', async () => {
     }
     await page.close();
 });
+
+// Small print has 14 px at least, the tab bar's words too; and the way back is
+// as tall a target as in the app.
+test('the tab bar has words of 14 px that fit, and the breadcrumb 40 px links', async () => {
+    for (const width of [320, 375]) {
+        const page = await browser.newPage({ viewport: { width, height: 800 } });
+        await page.goto(`${pages}player-many-matches.html`);
+        const words = await page.locator('.site-nav__item--primary .site-nav__link, .site-nav__toggle').evaluateAll((all) => all.filter((link) => link.offsetWidth).map((link) => ({
+            size: getComputedStyle(link).fontSize, fits: link.scrollWidth <= link.clientWidth, lines: Math.round(link.getBoundingClientRect().height),
+        })));
+        assert.equal(words.length, 5);
+        for (const word of words) assert.deepEqual(word, { size: '14px', fits: true, lines: 64 }, `at ${width} px`);
+        assert.equal(await page.locator('.breadcrumb a').first().evaluate((link) => link.getBoundingClientRect().height), 40);
+        await page.close();
+    }
+});

@@ -110,7 +110,7 @@ main:focus { outline: none; }
 .breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; }
 .breadcrumb li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .breadcrumb li + li::before { content: "/"; content: "/" / ""; color: var(--c-muted); }
-.breadcrumb a { display: inline-block; padding-block: 0.35rem; }
+.breadcrumb a { display: inline-block; padding-block: 0.5rem; }
 .breadcrumb [aria-current] { overflow-wrap: anywhere; }
 
 /* Management actions (edit, delete) in a detail page's head: below the
