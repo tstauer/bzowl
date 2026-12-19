@@ -97,3 +97,25 @@ test('a red action on a line of its own starts at the left edge', async () => {
     }
     await page.close();
 });
+
+test('a hint stands 8 px under its choices, a sentence 24 px above the first field', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    const gap = (above, below) => page.evaluate(([a, b]) => Math.round(document.querySelector(b).getBoundingClientRect().top - document.querySelector(a).getBoundingClientRect().bottom), [above, below]);
+    await page.goto(`${pages}match-create.html`);
+    assert.equal(await gap('.choice-cards', '.choice-cards + .field__hint'), 8);
+    await page.goto(`${pages}player-edit-admin.html`);
+    assert.equal(await gap('.form-section > .section-lede', '.section-lede + .field'), 24);
+    await page.close();
+});
+
+test('the arrow of the quoted message stands beside its text, however long the subject', async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    await page.goto(`${pages}message-reply.html`);
+    const beside = await page.locator('.quoted__summary').evaluate((summary) => {
+        summary.querySelector('.quoted__subject').textContent = 'A subject so long that it takes more than one line on a phone';
+        const [box, arrow, subject] = [summary, summary.querySelector('.quoted__toggle'), summary.querySelector('.quoted__subject')].map((el) => el.getBoundingClientRect());
+        return [Math.round((arrow.top + arrow.bottom) / 2 - (box.top + box.bottom) / 2), subject.right <= arrow.left, Math.round(box.right - arrow.right)];
+    });
+    assert.deepEqual(beside, [0, true, 20]);
+    await page.close();
+});

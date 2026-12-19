@@ -3010,3 +3010,13 @@ they have read: the message pages now correct it.
 | Menu | In the app every page marks its section: inviting, banning, lifting a ban, the team invitations with their answers, and removing a member did not. |
 | Breadcrumb, record | In the app's Daylight the page's own name is bold, and a record starts at its card's padding (before: 12 px lower), with the note 12 px under it. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `tests/Application/MenuSectionTest.php`, `design/_tools/test_sections.mjs` |
+
+## Replying, the admin's fields, and the player list: small differences settled (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| Replying | In the app "Replying to …" has the sender's picture or initial, as here, and stands 32 px above the form (before: 24 px), in every theme. In both, the arrow stands beside the text; with a long subject on a phone it took a line of its own. |
+| Admin's fields | The sentence "Only admins see and change these fields." is muted in the app too, in every theme, and stands 24 px above the first field (before: 16 px there, 36 px here). |
+| Match type | Its hint stands 8 px under the choices, as every hint; here it was 24 px. |
+| Player list | The ratings end at the right edge, as every number; here they stood at the left of their column. |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs`, `design/_tools/test_teams.mjs`, `design/_tools/test_pages.py` |

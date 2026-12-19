@@ -380,6 +380,9 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 legend.field__label { margin-block-end: 0.5rem; }
 .field { gap: 0.5rem; }
 .form-section > :not(legend) + * { margin-block-start: 0.75rem; }
+/* The grid's own gap is 12 px: 8 to a hint, 24 to the first field. */
+.form-section > .choice-cards + .field__hint { margin-block-start: -0.25rem; }
+.form-section > .section-lede { margin-block-end: 0; }
 .field__hint { font-size: var(--text-sm); color: var(--c-muted); }
 .input:hover, .select:hover { border-color: var(--c-ink); }
 .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7190' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1.2rem; padding-inline-end: 2.5rem; }
@@ -464,12 +467,13 @@ legend.field__label { margin-block-end: 0.5rem; }
 .compose .input--area { max-width: 100%; }
 .quoted { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
 .quoted__summary {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem;
-    min-height: 48px; padding: 0.6rem 1.25rem; cursor: pointer;
+    position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem;
+    min-height: 48px; padding: 0.6rem 3.25rem 0.6rem 1.25rem; cursor: pointer;
 }
 .quoted__summary { list-style: none; }
 .quoted__summary::-webkit-details-marker { display: none; }
-.quoted__toggle { margin-inline-start: auto; width: 1.25rem; height: 1.25rem; color: var(--c-blue); transition: rotate 0.15s; }
+/* Beside the text, however many lines the subject takes. */
+.quoted__toggle { position: absolute; inset-block: 0; inset-inline-end: 1.25rem; margin-block: auto; width: 1.25rem; height: 1.25rem; color: var(--c-blue); transition: rotate 0.15s; }
 .quoted[open] .quoted__toggle { rotate: 180deg; }
 .quoted__label { color: var(--c-muted); font-size: var(--text-sm); font-weight: 700; }
 .quoted__from { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }

@@ -461,6 +461,10 @@
         font-weight: var(--font-medium);
     }
 
+    .quoted {
+        --quoted-padding: 1.25rem;
+    }
+
     .message-view .message-view__meta {
         background-color: #f4f6fc;
         border-radius: 0.875rem;

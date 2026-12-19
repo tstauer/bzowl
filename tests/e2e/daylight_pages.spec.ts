@@ -887,3 +887,31 @@ test('the buttons under a message stand 12 px apart, Delete 24 px', async ({ pag
   const [first, , last] = await footer.locator('.btn').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().left));
   expect(last, 'Delete on a line of its own').toBe(first);
 });
+
+test('the sentence above the admin\'s fields is muted, 24 px above them', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.goto('/users/5/edit');
+  const lede = page.locator('.form-section > .section-lede').first();
+  await expect(lede).toHaveCSS('color', 'rgb(78, 84, 112)');
+  expect(await gap(lede, page.locator('.section-lede + .form-group').first())).toBe(24);
+});
+
+// design/daylight message-reply.
+test('a reply shows whom it answers with their picture, the arrow beside a long subject', async ({ page }) => {
+  await loginAs(page, 'player2');
+  await page.goto('/messages');
+  const links = await page.locator('main a[href*="/messages/"][href*="/show"]').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
+  for (const link of links) {
+    if ((await page.goto(link.replace('/show', '/reply')))!.ok()) break;
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  const quoted = page.locator('.quoted');
+  await expect(quoted.locator('.quoted__from .avatar')).toBeVisible();
+  expect(await gap(quoted, page.locator('main form').first())).toBe(32);
+  const beside = await quoted.locator('.quoted__summary').evaluate((summary) => {
+    summary.querySelector('.quoted__subject')!.textContent = 'A subject so long that it takes more than one line on a phone';
+    const [box, arrow, subject] = ['', '.quoted__toggle', '.quoted__subject'].map((part) => (part ? summary.querySelector(part)! : summary).getBoundingClientRect());
+    return [Math.round((arrow.top + arrow.bottom) / 2 - (box.top + box.bottom) / 2), subject.right <= arrow.left, Math.round(box.right - arrow.right)];
+  });
+  expect(beside).toEqual([0, true, 20]);
+});

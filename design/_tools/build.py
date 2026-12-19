@@ -2668,14 +2668,14 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
   <th scope="row" class="col-player"><span class="player-cell">{avatar_with_picture(n)}<span class="player-cell__text"><span><a class="player-cell__name" href="#u">{callsign(n)}</a>{you_tag(n == viewer)}</span>{bzid(n)}<span class="row-meta">{e(t) if t else "No team"} · {e(d.COUNTRIES[c])}</span></span></span></th>
   <td class="col-wide col-team">{f'<a href="#team">{e(t)}</a>' if t else '<span class="no-value">no team</span>'}</td>
   <td class="col-wide col-country">{nation(c)}</td>
-  <td class="col-wide col-rating">{rating_with_rank(d.PLAYER_RATINGS[n])}</td>
+  <td class="col-num col-wide col-rating">{rating_with_rank(d.PLAYER_RATINGS[n])}</td>
   <td class="col-wide col-num col-activity">{d.PLAYER_ACTIVITY[n]:.2f}</td>
   <td class="col-wide col-joined">{j}</td>
   <td class="col-seen">{ago(seen[n])}</td>
 </tr>''' for n, t, c, j, *_ in sorted(sorted(listed, key=lambda p: p[0].lower()), key=lambda p: seen[p[0]], reverse=True))
     heads = ''.join(sort_head(column, label, cls, 'seen-desc', first=first) for column, label, cls, first in (
         ('callsign', 'Callsign', 'col-player', 'asc'), ('team', 'Team', 'col-wide col-team', 'asc'),
-        ('country', 'Country', 'col-wide col-country', 'asc'), ('rating', 'Rating', 'col-wide col-rating', 'desc'),
+        ('country', 'Country', 'col-wide col-country', 'asc'), ('rating', 'Rating', 'col-num col-wide col-rating', 'desc'),
         ('activity', 'Activity', 'col-wide col-activity', 'desc'), ('joined', 'Joined', 'col-wide col-joined', 'desc'),
         ('seen', 'Last seen', 'col-seen', 'desc')))
     title = search_title(*search, len(listed)) if search else 'All players'

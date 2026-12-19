@@ -205,6 +205,11 @@ fieldset.form-group > legend {
     > .form-group:last-child {
         margin-block-end: 0;
     }
+
+    > .section-lede {
+        margin: 0 0 var(--space-5);
+        color: var(--color-on-surface-variant, #475569);
+    }
 }
 
 // What is stored now, above the field that changes it.

@@ -2671,7 +2671,7 @@ class PlayersTableTest(unittest.TestCase):
         for row, (name, *_) in zip(self.rows(), build.d.PLAYERS):
             with self.subTest(player=name):
                 cell = row.find_all('td')[2]
-                self.assertEqual(cell.classes, ['col-wide', 'col-rating'])
+                self.assertEqual(cell.classes, ['col-num', 'col-wide', 'col-rating'])
                 self.assertIsNotNone(cell.find(cls='rank'))
                 self.assertEqual(cell.find(cls='rating__num').text(), str(build.d.PLAYER_RATINGS[name]))
 

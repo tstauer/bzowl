@@ -27,7 +27,7 @@
         <details class="quoted">
             <summary class="quoted__summary">
                 <span class="quoted__label">{{ 'message.label.replying_to'|trans }}</span>
-                <span class="quoted__from">{{ original.sender.username ?? '' }}</span>
+                <span class="quoted__from">{{ include('components/avatar.html.twig', {user: original.sender}, with_context = false) }}{{ original.sender.username }}</span>
                 <span class="quoted__subject">{{ original.subject }}</span>
                 {{ ux_icon('lucide:chevron-down', {class: 'quoted__toggle', 'aria-hidden': 'true'}) }}
             </summary>
