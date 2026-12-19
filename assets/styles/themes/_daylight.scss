@@ -223,6 +223,8 @@
     --rating-down-color: #8e2c74; // 7.6:1 on white, 6.4:1 on the hover tint
 
     // Buttons: tangerine acts (with ink and a darker edge), ultramarine outlines
+    // With the line below 44 px, so min-height sets one height for all.
+    --btn-padding: 0.55rem 1.1rem;
     --btn-primary-bg: #ff8c24;
     --btn-primary-text: #171a2b;
     --btn-primary-border: #b35400;
@@ -551,6 +553,14 @@
         min-height: 44px;
         border-width: 2px;
         font-weight: var(--font-bold);
+    }
+
+    .btn--small {
+        padding-inline: 0.8rem;
+    }
+
+    .form-actions:has(> .btn--quiet) {
+        column-gap: 1.5rem;
     }
 
     .pagination__link {

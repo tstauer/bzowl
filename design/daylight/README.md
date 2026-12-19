@@ -2946,3 +2946,12 @@ they have read: the message pages now correct it.
 | Pages that ask first | The buttons stand 20 px under the last sentence (before: 32). After a list, a form that starts with a field keeps its room. |
 | Recent matches | The sentence above the table starts with the table's lines. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Buttons: one height, the size of the reference (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| What | In the app every button in a page is 44 px high and has 1.1rem at its sides; "Cancel" stands 24 px after the button before it. Before, they were 45 to 50 px high, depending on the label, and 13 px wider; "Cancel" stood 32 px away. Small buttons have 0.8rem at their sides. |
+| Not changed | The search's button is as high as the fields beside it. The other themes keep their size. |
+| Agreed | By the user on 2026-12-19, after a draft with both side by side. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

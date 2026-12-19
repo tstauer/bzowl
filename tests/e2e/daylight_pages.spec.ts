@@ -709,3 +709,32 @@ test('a page that asks first has its buttons 20 px under the last sentence', asy
     expect(gap, path).toBe(20);
   }
 });
+
+// design/daylight .btn: one height for every button, also with a long label or
+// a symbol, and Cancel 24 px after its button (the user, 2026-12-19).
+test('every button has the size of the reference', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/users/9/show', '/teams/11/edit', '/teams/11/deactivate', '/matches/500/delete', '/teams']) {
+      await page.goto(path);
+      const buttons = await page.locator('main .btn:not(.btn--sm, .btn--small, .btn--quiet):visible').evaluateAll((all) => all.map((button) => {
+        const style = getComputedStyle(button);
+        return { name: button.textContent!.trim(), height: button.getBoundingClientRect().height, start: parseFloat(style.paddingLeft) };
+      }));
+      expect(buttons.length, path).toBeGreaterThan(0);
+      for (const button of buttons) {
+        expect(button.height, `${button.name} at ${width}`).toBe(44);
+        expect(button.start, `${button.name} at ${width}`).toBeCloseTo(17.6, 1);
+      }
+    }
+    await page.goto('/teams/11/edit');
+    const small = await page.locator('.btn--small').evaluateAll((all) => all.map((button) => getComputedStyle(button).paddingLeft));
+    expect([...new Set(small)], 'small buttons').toEqual(['12.8px']);
+    await page.goto('/matches/500/delete');
+    const cancel = (await page.getByRole('link', { name: 'Cancel' }).boundingBox())!;
+    const button = (await page.locator('.form-actions button').boundingBox())!;
+    expect(Math.round(cancel.x - button.x - button.width), 'Cancel').toBe(24);
+    expect(Math.round(cancel.height)).toBe(44);
+  }
+});
