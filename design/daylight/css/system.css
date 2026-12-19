@@ -388,6 +388,10 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 .choice-card__text { color: var(--c-muted); font-size: var(--text-sm); }
 .color-choice { border: 2px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface); }
 .color-choice:has(input:checked) { border-color: var(--c-blue); background: var(--c-sky); font-weight: 700; }
+/* The frame goes around the card: a click hits all of it, and browsers draw
+   square corners around a round button. */
+:is(.choice-card, .color-choice):has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+:is(.choice-card, .color-choice) input:focus-visible { outline: none; }
 .form-actions { padding-block: 0.5rem; }
 /* Two sides of different height: keep each side's fields at the top. */
 .side-form { align-content: start; }

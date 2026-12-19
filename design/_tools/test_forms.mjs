@@ -137,3 +137,20 @@ for (const width of [320, 375, 1280]) {
         await page.close();
     });
 }
+
+// Browsers draw square corners around a round button, and the whole card is
+// what a click hits (the user, 2026-12-19).
+test('match-create: a choice has the focus frame around its whole card', async () => {
+    const page = await (await browser.newContext({ viewport: { width: 320, height: 800 } })).newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/match-create.html`, { waitUntil: 'load' });
+    for (const card of ['.choice-card', '.color-choice']) {
+        await page.keyboard.press('Tab');
+        await page.locator(`${card} input`).first().focus();
+        const [frame, own] = await page.locator(card).first().evaluate((label) => [label, label.querySelector('input')].map((element) => {
+            const style = getComputedStyle(element);
+            return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`;
+        }));
+        assert.equal(frame, 'solid 3px 2px', card);
+        assert.match(own, /^none/, card);
+    }
+});

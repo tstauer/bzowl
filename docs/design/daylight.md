@@ -92,6 +92,7 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - Whatever has the focus shows one frame: 3 px, ultramarine deep (white on the header
   band), 2 px off, always an `outline`, never a shadow alone. A field keeps its own line
   under it, red with an error (the user, 2026-12-19).
+- A choice on a card has the frame around the whole card (the user, 2026-12-19).
 
 ## Width
 

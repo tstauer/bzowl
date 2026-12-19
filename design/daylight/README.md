@@ -2991,6 +2991,7 @@ they have read: the message pages now correct it.
 | Why | The glow has a contrast of 1.4:1 where 3:1 is asked ([WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)), and on a choice it was the only sign. Forced colours drop a shadow and keep an outline. |
 | Considered | The app's frame, and a thick frame at the field's edge without a gap. Played by AI: a designer gave them 2 and 3.5 of 5 and the reference 4, an accessibility specialist 2, 4, and 5, eight players 2.5, 3.75, and 4.4. With an error, red and blue run into each other without the gap. |
 | Against it | The frame shows on every click into a text field too; two of the eight players found that loud around a large one. |
-| Open | The frame around a round choice has square corners. |
+| Choices on cards | The frame goes around the whole card, here and in the app (the user, the same day): a click hits all of it, and Chrome and Firefox draw square corners around a round button. Considered: round buttons of our own, which would need every state drawn again. |
+| Open | The lengths on the ban page are round buttons without a card, so the frame around them has square corners in Chrome and Firefox. |
 | Agreed | By the user on 2026-12-19. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |

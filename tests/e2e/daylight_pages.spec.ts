@@ -771,7 +771,7 @@ test('whatever has the focus shows the same frame', async ({ page }) => {
   });
   const expected = 'solid 3px rgb(31, 44, 153) 2px none';
   for (const [path, targets] of Object.entries({
-    '/teams/11/edit': ['main input[type=text]', 'main select', 'main input[type=radio]:checked', 'main textarea', '.form-actions button', '.breadcrumb a', '.form-actions a'],
+    '/teams/11/edit': ['main input[type=text]', 'main select', 'main textarea', '.form-actions button', '.breadcrumb a', '.form-actions a'],
     '/messages/create': ['.ts-control input', 'main input.form-input:visible', 'main textarea'],
     '/teams': ['main th a', 'main summary', 'footer select'],
   })) {
@@ -799,4 +799,24 @@ test('a field keeps its own line while it has the focus, red with an error', asy
   await expect.poll(line).toBe('rgb(196, 43, 43)');
   await expect(name).toHaveCSS('outline-color', 'rgb(31, 44, 153)');
   await expect(name).toHaveCSS('box-shadow', 'none');
+});
+
+// Browsers draw square corners around a round button, and the whole card is
+// what a click hits (the user, 2026-12-19).
+test('a choice on a card has the focus frame around the whole card', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const card of ['.choice-card', '.color-choice']) {
+    await page.goto('/matches/create', { waitUntil: 'networkidle' });
+    const first = page.locator(card).first();
+    await page.keyboard.press('Tab');
+    await first.locator('input').focus();
+    await expect(first, card).toHaveCSS('outline', 'rgb(31, 44, 153) solid 3px');
+    await expect(first, card).toHaveCSS('outline-offset', '2px');
+    await expect(first.locator('input'), card).toHaveCSS('outline-style', 'none');
+    await expect(first.locator('input'), card).toHaveCSS('box-shadow', 'none');
+    // A click chooses; it needs no frame.
+    await page.locator(card).nth(1).click();
+    await expect(page.locator(card).nth(1), card).toHaveCSS('outline-style', 'none');
+  }
 });

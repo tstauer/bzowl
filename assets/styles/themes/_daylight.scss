@@ -574,6 +574,20 @@
         box-shadow: none;
     }
 
+    // The frame goes around the card: a click hits all of it, and browsers
+    // draw square corners around a round button.
+    .choice-card,
+    .color-choice {
+        &:has(input:focus-visible) {
+            outline: var(--focus-width) solid var(--focus-color);
+            outline-offset: 2px;
+        }
+
+        .form-radio:focus-visible {
+            outline: none;
+        }
+    }
+
     .btn {
         min-height: 44px;
         border-width: 2px;
