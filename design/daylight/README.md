@@ -2955,3 +2955,12 @@ they have read: the message pages now correct it.
 | Not changed | The search's button is as high as the fields beside it. The other themes keep their size. |
 | Agreed | By the user on 2026-12-19, after a draft with both side by side. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## The parts of a page: 32 px apart (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| What | The parts of a page stand 32 px apart, on every page and at every width. Before, the reference had 40 px on wide screens, but 32 px between the lower parts of a team page and 24 px on a player page; the app had 32 px. The app does not change. |
+| Considered | 40 px on wide screens, on every page. |
+| Agreed | By the user on 2026-12-19, after a draft with both at 1280 px. |
+| Checks | `design/_tools/test_sections.mjs` |

@@ -101,7 +101,7 @@
 
     --input-bg: var(--c-surface); --input-fg: var(--c-ink); --input-border: var(--c-control); --input-border-w: 1px; --input-radius: var(--r-sm);
 }
-@media (min-width: 48em) { :root[data-theme="daylight"] { --gutter: 2rem; --text-base: 1.125rem; --header-h: 4.75rem; --flow: 2.5rem; } }
+@media (min-width: 48em) { :root[data-theme="daylight"] { --gutter: 2rem; --text-base: 1.125rem; --header-h: 4.75rem; } }
 
 .num, .col-num, .count, .delta, .mini-standing__rating, .input--num,
 .ds-numbers { font-family: var(--font-mono); font-variant-numeric: normal; }
