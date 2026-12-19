@@ -3251,7 +3251,7 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
     m = d.MESSAGE if m is None else m
     league = m.get('league', False)
     to = ''.join(f'<li><a class="recipient" href="#u">{avatar(u)}{callsign(u)}</a></li>' for u in m['to_users'])
-    to += ''.join(f'<li><a class="recipient recipient--team" href="#team">{icon("users", "recipient__icon")}{e(t)} <span class="recipient__kind">team</span></a></li>' for t in m['to_teams'])
+    to += ''.join(f'<li><a class="recipient recipient--team" href="#team">{icon("users", "recipient__icon")}<span>{e(t)} <span class="recipient__kind">team</span></span></a></li>' for t in m['to_teams'])
     thread = ''.join(f'''<li class="thread-item"><a class="thread-item__link" href="#m">
       <span class="thread-item__from">{avatar(f)}{e(f)}</span><span class="thread-item__subject">{e(subj)}</span><time class="thread-item__time">{when}</time>
       <span class="thread-item__snippet">{e(txt)}</span></a></li>''' for f, subj, when, txt in m['thread'])

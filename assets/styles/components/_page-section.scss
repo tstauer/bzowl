@@ -55,6 +55,6 @@
 .page-lede {
     max-width: 60ch;
     // 8 px under the title, whose own margin is 16 px.
-    margin: calc(-1 * var(--space-2)) 0 var(--space-5);
+    margin: calc(-1 * var(--space-2)) 0 var(--space-6);
     color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 }

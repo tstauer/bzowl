@@ -244,8 +244,12 @@
     &__footer {
         display: flex;
         flex-wrap: wrap;
+        gap: var(--space-3);
+
         // Delete keeps its distance from the reply, as in a detail page's head.
-        gap: var(--space-3) var(--space-6);
+        > :has(+ .btn--danger) {
+            margin-inline-end: var(--space-3);
+        }
     }
 }
 

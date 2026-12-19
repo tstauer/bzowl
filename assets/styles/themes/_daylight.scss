@@ -442,6 +442,30 @@
         }
     }
 
+    .breadcrumb__current {
+        font-weight: var(--font-bold);
+    }
+
+    // The card's own padding is room enough above the pie.
+    .record {
+        margin-block-start: 0;
+    }
+
+    .record + .stats__note {
+        margin-block-start: var(--space-3);
+    }
+
+    // As every field's label; the bands of other themes need them bold.
+    .player-search .form-label,
+    .match-search .form-label {
+        font-weight: var(--font-medium);
+    }
+
+    .message-view .message-view__meta {
+        background-color: #f4f6fc;
+        border-radius: 0.875rem;
+    }
+
     // The subject heads its card, not the page.
     .message-view .message-view__subject {
         font-size: clamp(1.75rem, 5.5vw, 2.5rem);

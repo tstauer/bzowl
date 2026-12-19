@@ -117,7 +117,7 @@ main:focus { outline: none; }
    title on phones, beside it from tablet width on. Delete keeps extra
    distance from edit (0.75rem gap + 0.75rem). */
 .match__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-block-start: 1rem; }
-.match__actions > .btn--danger { margin-inline-start: 0.75rem; }
+.match__actions > :has(+ .btn--danger) { margin-inline-end: 0.75rem; }
 @media (min-width: 48em) {
     .match__head--with-actions { display: grid; grid-template-columns: 1fr auto; column-gap: 2rem; }
     .match__head--with-actions > :not(.match__actions) { grid-column: 1; }
@@ -336,15 +336,16 @@ legend { padding: 0; }
 .unread-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; flex: none; background: var(--c-unread); }
 .message { display: grid; gap: var(--space-5, 1.5rem); max-width: 48rem; }
 .message__meta { display: grid; gap: 0.5rem; }
-.message__meta > div { display: grid; grid-template-columns: 4rem 1fr; gap: 0.75rem; align-items: center; }
+.message__meta > div { display: grid; grid-template-columns: 3rem 1fr; gap: 0.75rem; align-items: center; }
 .message__meta dd { margin: 0; }
+.message__subject + .message__meta { margin-block-start: 0.75rem; }
 .recipient-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .recipient { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; overflow-wrap: anywhere; }
 .message__body { max-width: 65ch; }
 .message__body > * + * { margin-block-start: 1em; }
 .message__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 /* Delete keeps its distance from the replies, as in a detail page's head. */
-.message__actions > .btn--danger { margin-inline-start: 0.75rem; }
+.message__actions > :has(+ .btn--danger) { margin-inline-end: 0.75rem; }
 .thread { max-width: 48rem; }
 .thread__list { display: grid; }
 .thread-item__link { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding-block: 0.75rem; text-decoration: none; color: inherit; }
@@ -705,7 +706,6 @@ th[aria-sort] .sort { text-decoration: none; }
 /* Phones: the two teams, then When and the button on one line, at 320 px too;
    wide screens: all four on one line. */
 .match-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 0.5rem; max-width: 60rem; margin-block: 0.25rem 0; }
-.match-search label { font-weight: 600; }
 .match-search .field__optional { font-weight: 400; color: var(--c-muted); }
 .match-search__team, .match-search__against, .match-search .send-lines { grid-column: 1 / -1; }
 /* The button keeps room for "Searching…": below 24em "September 2026" and
@@ -719,21 +719,20 @@ th[aria-sort] .sort { text-decoration: none; }
     .match-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 12rem auto; }
     .match-search__team, .match-search__against { grid-column: auto; }
 }
-.match-search__found { margin: 0.25rem 0 0.75rem; overflow-wrap: anywhere; }
+.match-search__found { margin: 0.75rem 0; overflow-wrap: anywhere; }
 .match-search__months ul { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .match-search__months a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.5rem; }
 
 /* ---- Player list: the search (2026-12-14) -------------------------------- */
 /* Phones: the field, then the choice and the button on one line, at 320 px too. */
 .player-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 0.5rem; max-width: 44rem; margin-block: 1.25rem 1.75rem; }
-.player-search label { font-weight: 600; }
 .player-search__text, .player-search .send-lines { grid-column: 1 / -1; }
 .player-search .btn { min-height: 52px; padding-inline: 1rem; }
 @media (min-width: 48em) {
     .player-search { grid-template-columns: minmax(0, 1fr) 11rem auto; }
     .player-search__text { grid-column: auto; }
 }
-.player-search__found { margin: 0.25rem 0 0.75rem; overflow-wrap: anywhere; }
+.player-search__found { margin: 0.75rem 0; overflow-wrap: anywhere; }
 .players-table .player-cell__bzid { font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }
 
 /* ---- Player list: Activity and Joined (2026-10-26) ------------------------ */
@@ -776,6 +775,10 @@ th[aria-sort] .sort { text-decoration: none; }
 .deactivate { max-width: 48rem; display: grid; gap: 1.5rem; }
 .confirm__list[class] { list-style: disc; padding-inline-start: 1.25em; display: grid; gap: 0.5rem; max-width: 65ch; }
 /* What the page is about, with a line that belongs to it (2026-12-14). */
+/* A field after the list, and the buttons after it, keep the distances of every form. */
+.confirm__list + form:has(> .field) { margin-block-start: 1.25rem; }
+.confirm form > .field + .form-actions { margin-block-start: 1rem; }
+.confirm .input--area { min-height: 0; }
 .confirm__about { display: grid; gap: 0.5rem; }
 .confirm__about p { margin: 0; }
 .deactivate .data-table tbody th { overflow-wrap: anywhere; }

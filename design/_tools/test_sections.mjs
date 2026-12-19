@@ -60,3 +60,40 @@ test('the tab bar has words of 14 px that fit, and the breadcrumb 40 px links', 
         await page.close();
     }
 });
+
+// What the app had right (2026-12-19).
+test('search labels, notes, and choices keep the distances of every form', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    const gap = (above, below) => page.evaluate(([a, b]) => Math.round(document.querySelector(b).getBoundingClientRect().top - document.querySelector(a).getBoundingClientRect().bottom), [above, below]);
+    for (const name of ['matches-search-none', 'players-search-none']) {
+        await page.goto(`${pages}${name}.html`);
+        const label = await page.locator('main form label').first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]);
+        assert.deepEqual(label, ['15px', '500'], name);
+        assert.equal(await gap('main h2', 'main h2 + p'), 12, name);
+    }
+    await page.goto(`${pages}player-invite.html`);
+    assert.equal(await gap('.confirm__list', 'label[for=note]'), 32);
+    assert.equal(await gap('#note-hint', 'main button[type=submit]'), 24);
+    assert.ok(await page.locator('#note').evaluate((el) => el.offsetHeight) < 110, 'three lines');
+    await page.goto(`${pages}match-create.html`);
+    assert.equal(await gap('.choice-row legend', '.choice-row .color-choices'), 8);
+    await page.goto(`${pages}message.html`);
+    assert.equal(await gap('.message__subject', '.message__meta'), 12);
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert.ok(await page.locator('.recipient__kind').first().evaluate((el) => el.offsetHeight) < 30, '"team" stays one word at 320 px');
+    await page.close();
+});
+
+// README "Actions: the red one's distance when the row wraps" (2026-12-17).
+test('a red action on a line of its own starts at the left edge', async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    for (const [name, row] of [['message', '.message__actions'], ['match-admin', '.match__actions']]) {
+        await page.goto(`${pages}${name}.html`);
+        const [indent, gap] = await page.locator(row).evaluate((actions) => {
+            const red = actions.querySelector('.btn--danger');
+            return [parseFloat(getComputedStyle(red).marginInlineStart), parseFloat(getComputedStyle(red.previousElementSibling).marginInlineEnd)];
+        });
+        assert.deepEqual([indent, gap], [0, 12], name);
+    }
+    await page.close();
+});

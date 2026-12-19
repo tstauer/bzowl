@@ -820,3 +820,70 @@ test('a choice on a card has the focus frame around the whole card', async ({ pa
     await expect(page.locator(card).nth(1), card).toHaveCSS('outline-style', 'none');
   }
 });
+
+const gap = (above: Locator, below: Locator): Promise<number> => Promise.all([above.boundingBox(), below.boundingBox()])
+  .then(([a, b]) => Math.round(b!.y - a!.y - a!.height));
+
+test('the page a sub page is on stands bold at the end of its breadcrumb', async ({ page }) => {
+  await page.goto('/teams/11/show');
+  await expect(page.locator('.breadcrumb [aria-current]')).toHaveCSS('font-weight', '700');
+});
+
+test('a record starts at its card\'s padding, the note 12 px under it', async ({ page }) => {
+  await page.goto('/teams/11/show');
+  const record = page.locator('.record').first();
+  await record.waitFor();
+  const card = page.locator('.card, .team-stats').filter({ has: page.locator('.record') }).last();
+  const [outer, inner] = [(await card.boundingBox())!, (await record.boundingBox())!];
+  expect(Math.round(inner.y - outer.y)).toBe(Math.round(await css(card, 'padding-top') + 1));
+  expect(await gap(record, page.locator('.stats__note').first())).toBe(12);
+});
+
+test('what follows the sentence under a title stands 32 px below it', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/email-notifications');
+  expect(await gap(page.locator('.page-lede'), page.locator('main form').first())).toBe(32);
+});
+
+test('the sentence under "No matches …" stands 12 px below it, as on the player list', async ({ page }) => {
+  for (const path of ['/matches?team=zzzz', '/users?q=zzzz']) {
+    await page.goto(path);
+    expect(await gap(page.locator('main h2').first(), page.locator('.match-search__found, .player-search__found').first()), path).toBe(12);
+  }
+});
+
+test('the labels of a search are those of every field', async ({ page }) => {
+  for (const path of ['/matches?team=zzzz', '/users?q=zzzz']) {
+    await page.goto(path);
+    const label = page.locator('main form .form-label').first();
+    await expect(label, path).toHaveCSS('font-size', '15px');
+    await expect(label, path).toHaveCSS('font-weight', '500');
+  }
+});
+
+test('who a message is from and to stands on the page\'s tint', async ({ page }) => {
+  await loginAs(page, 'inbox1');
+  await page.goto('/messages');
+  await page.locator('main a[href*="/show"][href*="/messages/"]').first().click();
+  const facts = page.locator('.message-view__meta');
+  await expect(facts).toHaveCSS('background-color', 'rgb(244, 246, 252)');
+  await expect(facts).toHaveCSS('border-radius', '14px');
+});
+
+// design/daylight README "Actions: the red one's distance when the row wraps".
+test('the buttons under a message stand 12 px apart, Delete 24 px', async ({ page }) => {
+  await loginAs(page, 'inbox1');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/messages');
+  await page.locator('main a[href*="/show"][href*="/messages/"]').first().click();
+  const footer = page.locator('.message-view__footer');
+  await footer.evaluate((row) => {
+    row.innerHTML = '<a class="btn btn--primary">Reply</a><a class="btn btn--secondary">Reply to all</a><a class="btn btn--danger">Delete</a>';
+  });
+  const [reply, all, remove] = await footer.locator('.btn').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
+  expect(Math.round(all.left - reply.right)).toBe(12);
+  expect(Math.round(remove.left - all.right)).toBe(24);
+  await page.setViewportSize({ width: 320, height: 900 });
+  const [first, , last] = await footer.locator('.btn').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().left));
+  expect(last, 'Delete on a line of its own').toBe(first);
+});

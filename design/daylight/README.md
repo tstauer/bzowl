@@ -2995,3 +2995,18 @@ they have read: the message pages now correct it.
 | Open | The lengths on the ban page are round buttons without a card, so the frame around them has square corners in Chrome and Firefox. |
 | Agreed | By the user on 2026-12-19. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## Searches, messages, and the invitation: small differences settled (2026-12-19)
+
+| Point | Decision |
+|---|---|
+| Labels of a search | Those of every field: 15 px in medium weight. Here they were 17 px and semibold, in the app bold. The other themes keep them bold, as they stand on the page's band. |
+| "No matches …" | The sentence stands 12 px under it, as under every heading (before: 4 px here, and on the app's match list). |
+| A title's sentence | What follows it stands 32 px below, in the app too (before: 24 px), in every theme: e-mail notifications, deactivated teams, reactivating a team. |
+| A message | Its facts stand on the page's tint with the corners of a small card, 12 px under the subject, in a label column of 48 px. Here they touched the subject, and at 320 px the word "team" after a team's name was cut into letters. |
+| The invitation | "Note to …" is three lines high, 32 px under the list, and 24 px above the buttons, as in the app (here: 192 px high, 12 and 8 px). |
+| Team color | The choices stand 8 px under their label, as every field; here they touched it. |
+| Red action | Under a message and a match it starts at the left edge when it wraps, here too; under a message in the app the buttons stand 12 px apart and Delete 24 px, as everywhere (before: 32 px). |
+| Menu | In the app every page marks its section: inviting, banning, lifting a ban, the team invitations with their answers, and removing a member did not. |
+| Breadcrumb, record | In the app's Daylight the page's own name is bold, and a record starts at its card's padding (before: 12 px lower), with the note 12 px under it. |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `tests/Application/MenuSectionTest.php`, `design/_tools/test_sections.mjs` |

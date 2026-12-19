@@ -375,7 +375,9 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 .form-section__legend + *, .side-form__legend + * { clear: both; }
 /* As in the app (the user, 2026-12-16): labels at the hint's size, so the
    values stand out; 8 px to the field and its hint, 24 px to the next field. */
-.field__label { font-size: var(--text-sm); font-weight: 500; }
+.field__label, .match-search label, .player-search label { font-size: var(--text-sm); font-weight: 500; }
+/* A grid leaves no gap under a legend. */
+legend.field__label { margin-block-end: 0.5rem; }
 .field { gap: 0.5rem; }
 .form-section > :not(legend) + * { margin-block-start: 0.75rem; }
 .field__hint { font-size: var(--text-sm); color: var(--c-muted); }
