@@ -915,3 +915,12 @@ test('a reply shows whom it answers with their picture, the arrow beside a long 
   });
   expect(beside).toEqual([0, true, 20]);
 });
+
+// design/daylight players-search, matches-search: the form 4 px under its fold's line.
+for (const [url, form] of [['/users?show=without', '.player-search'], ['/matches?team=captain', '.match-search']]) {
+  test(`${form} stands 4 px under the line that opens it`, async ({ page }) => {
+    await loginAs(page, 'player1');
+    await page.goto(url);
+    expect(await gap(page.locator('.search-fold__toggle').first(), page.locator(form).first())).toBe(4);
+  });
+}

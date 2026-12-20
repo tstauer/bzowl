@@ -3019,5 +3019,5 @@ they have read: the message pages now correct it.
 | Admin's fields | The sentence "Only admins see and change these fields." is muted in the app too, in every theme, and stands 24 px above the first field (before: 16 px there, 36 px here). The sentence above the fields of a server follows the same rule. |
 | Match type | Its hint stands 8 px under the choices, as every hint; here it was 24 px. |
 | Player list | The ratings end at the right edge, as every number; here they stood at the left of their column. |
-| Searches | Fields and button are one height, 52 px, as in the app; here the fields were 48 px (50 px on desktop). |
+| Searches | Fields and button are one height, 52 px, as in the app; here the fields were 48 px (50 px on desktop). In the app the form stands 4 px under "Search players" and "Search matches", as here (before: 8 px), in every theme. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs`, `design/_tools/test_teams.mjs`, `design/_tools/test_pages.py` |
