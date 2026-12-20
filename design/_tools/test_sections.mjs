@@ -119,3 +119,15 @@ test('the arrow of the quoted message stands beside its text, however long the s
     assert.deepEqual(beside, [0, true, 20]);
     await page.close();
 });
+
+test('a search\'s fields are as tall as its button, as in the app', async () => {
+    for (const width of [320, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 800 } });
+        for (const name of ['players-search', 'matches-search-team']) {
+            await page.goto(`${pages}${name}.html`);
+            const heights = await page.locator(':is(.player-search, .match-search) :is(.input, .select, .btn)').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().height)));
+            assert.deepEqual([...new Set(heights)], [52], `${name} at ${width}`);
+        }
+        await page.close();
+    }
+});

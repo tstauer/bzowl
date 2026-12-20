@@ -714,7 +714,9 @@ th[aria-sort] .sort { text-decoration: none; }
     .match-search__when { grid-column: 1 / -1; }
     .match-search .btn { justify-self: start; }
 }
-.match-search .btn { min-height: 52px; padding-inline: 1rem; }
+/* One height for fields and button, as in the app. */
+.match-search :is(.input, .select, .btn) { block-size: 3.25rem; }
+.match-search .btn { padding-inline: 1rem; }
 @media (min-width: 60em) {
     .match-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 12rem auto; }
     .match-search__team, .match-search__against { grid-column: auto; }
@@ -727,7 +729,8 @@ th[aria-sort] .sort { text-decoration: none; }
 /* Phones: the field, then the choice and the button on one line, at 320 px too. */
 .player-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 0.5rem; max-width: 44rem; margin-block: 1.25rem 1.75rem; }
 .player-search__text, .player-search .send-lines { grid-column: 1 / -1; }
-.player-search .btn { min-height: 52px; padding-inline: 1rem; }
+.player-search :is(.input, .select, .btn) { block-size: 3.25rem; }
+.player-search .btn { padding-inline: 1rem; }
 @media (min-width: 48em) {
     .player-search { grid-template-columns: minmax(0, 1fr) 11rem auto; }
     .player-search__text { grid-column: auto; }
