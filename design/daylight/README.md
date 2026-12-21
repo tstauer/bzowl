@@ -3041,7 +3041,8 @@ team, no removed member, and no server with players.
 ## Loading, offline and error states: small differences settled (2026-12-21)
 
 Compared: "Your team", "Online now", the actions and invitations of a team, and the unread count
-when they load or fail, a refused match and team form, deactivating a team, and sending a message.
+when they load or fail, a refused match and team form, deactivating a team, sending a message,
+and the five notices on a player's page after "Send invitation".
 
 | Point | Decision |
 |---|---|
@@ -3050,4 +3051,6 @@ when they load or fail, a refused match and team form, deactivating a team, and 
 | Nobody online | The app has the sentence decided on 2026-10-27, with the link to the list; "Nobody else is online right now." when the viewer is alone, added by the browser, as the list is the same for everybody. |
 | Grey dot | In Daylight it has its ring in the app too. |
 | Long names | A name without a space breaks in the breadcrumb's links, here and in the app; before, the page got wider than a phone. |
+| Notices | In the app a red notice stands 32 px above what follows, as the other kinds (before: 24 px), with its symbol at their height, in every theme. |
+| Initials | In the app a player's initial is 16 px in a disc of 36 px, as here (before: 18 px in a table, 22 px in a title; 32 px discs in "Online now"), in every theme. |
 | Checks | `tests/Form/FormThemeTest.php`, `tests/Application/TeamEditPageTest.php`, `tests/Application/UserFormPageTest.php`, `tests/Application/OnlineNowServersTest.php`, `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |

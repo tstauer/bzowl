@@ -5,7 +5,7 @@
 // a theme sets --alert-info-bg/-border and --alert-success-bg/-border.
 // Only these notices: the error pages keep their plain "alert" boxes.
 
-.alert:is(.alert--info, .alert--success, .alert--warning) {
+.alert:is(.alert--info, .alert--success, .alert--warning, .alert--error) {
     display: flex;
     gap: var(--space-3);
     align-items: flex-start;
@@ -142,15 +142,9 @@ body:has(#invitation-sending [data-state]:not([data-state="none"])) .player-invi
 // boxes. Themes tint it with --alert-error-bg and --alert-error-border; without
 // them it is a card framed in the error red, which forced colours keep as a border.
 .alert--error {
-    display: flex;
-    gap: var(--space-3);
-    align-items: flex-start;
-    margin-block-end: var(--space-5);
-    padding: var(--space-4);
-    color: var(--color-on-surface);
+    --alert-edge: var(--alert-error-border, var(--error-text-color, #dc2626));
+
     background-color: var(--alert-error-bg, var(--color-surface));
-    border: 1px solid var(--alert-error-border, var(--error-text-color, #dc2626));
-    border-radius: var(--radius-md);
 
     // It takes the focus after a refused send; the browser shows the ring
     // after a keyboard send. The standard ring, with a fallback that exists
@@ -165,21 +159,7 @@ body:has(#invitation-sending [data-state]:not([data-state="none"])) .player-invi
     }
 
     .alert__icon {
-        flex: none;
-        inline-size: 1.25em;
-        block-size: 1.25em;
-        margin-block-start: 0.2em;
         color: var(--error-text-color, #dc2626);
-    }
-
-    .alert__body {
-        display: grid;
-        gap: var(--space-1);
-        min-inline-size: 0;
-
-        > p {
-            margin: 0;
-        }
     }
 
     .alert__title {

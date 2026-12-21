@@ -9,6 +9,8 @@
     height: 2.25rem;
     border-radius: 50%;
     color: var(--avatar-color, var(--color-on-primary, #ffffff));
+    // The initial is as large in a table as in a title.
+    font-size: 1rem;
     font-weight: var(--font-bold);
     line-height: 1;
     background: var(--avatar-bg, var(--color-primary, #3b82f6));

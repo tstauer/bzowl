@@ -1054,3 +1054,25 @@ test('the grey dot of "Online now" has a ring too', async ({ page }) => {
   await expect(page.locator('.online-players').getByRole('button', { name: /Try again/ })).toBeVisible();
   await expect(page.locator('.online-players__dot')).toHaveCSS('box-shadow', 'rgb(221, 225, 238) 0px 0px 0px 3px');
 });
+
+// design/daylight player-invite-refused: the four kinds stand alike.
+test('every kind of notice has 32 px below it and its symbol at the same height', async ({ page }) => {
+  await page.goto('/teams');
+  const looks = await page.locator('main').evaluate((main, html) => {
+    main.insertAdjacentHTML('afterbegin', html);
+    return [...main.querySelectorAll('.alert')].map((notice) => [
+      getComputedStyle(notice).marginBottom,
+      Math.round(notice.querySelector('svg')!.getBoundingClientRect().top - notice.getBoundingClientRect().top),
+    ]);
+  }, NOTICES);
+  expect(looks).toEqual(Array(4).fill(['32px', 17]));
+});
+
+test('the initial of a player is 16 px in a 36 px disc everywhere', async ({ page }) => {
+  await loginAs(page, 'player1');
+  for (const [path, disc] of [['/users', '.players-table .avatar'], ['/users', '.online-player__avatar'], ['/users/5/show', '.card__title .avatar'], ['/users', '.account__user .avatar']]) {
+    await page.goto(path);
+    await expect(page.locator(disc).first()).toHaveCSS('font-size', '16px');
+    await expect(page.locator(disc).first()).toHaveCSS('width', '36px');
+  }
+});
