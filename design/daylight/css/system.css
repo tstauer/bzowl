@@ -218,6 +218,8 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
     .site-nav__link:focus-visible { outline-color: #fff; }
     .nav-open .site-header::after { display: none; }
 }
+/* Six entries and the account on one line, as in the app. */
+@media (min-width: 64em) and (max-width: 79.99em) { .site-nav .site-nav__link { padding-inline: 0.5rem; } }
 @media (min-width: 64em) and (hover: hover) { .site-nav .site-nav__link:hover { background: var(--c-blue-deep); } }
 
 /* ---- Footer ---------------------------------------------------------- */
@@ -600,6 +602,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .news-item { display: grid; gap: 0.5rem; }
 .news-list { max-width: none; }
 .news-item .user-content { max-width: 65ch; }
+.news-item .user-content > * + * { margin-block-start: 0.75em; }
 .player-chip--more { font-weight: 700; color: var(--c-blue); padding-inline: 0.9rem; }
 .pagination__link { border-radius: var(--r-sm); font-weight: 700; text-decoration: none; }
 .pagination__link[aria-current="page"] { background: var(--c-blue); color: #fff; }

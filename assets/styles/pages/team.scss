@@ -74,7 +74,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    margin-block-end: var(--space-3);
+    margin-block-end: var(--space-5);
 
     // A player's initial as large as a picture.
     .avatar {
@@ -188,9 +188,13 @@
     overflow-wrap: anywhere;
 }
 
-.team-invitations__team,
-.team-invitations__meta,
 .team-invitations__none {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+}
+
+.team-invitations__team,
+.team-invitations__meta {
     margin: 0;
     font-size: var(--text-sm);
     color: var(--color-on-surface-variant);
@@ -229,10 +233,12 @@
 
 .team-matches__table {
     width: 100%;
+    // Five columns fit a tablet only a little smaller than the text around.
+    font-size: 0.95rem;
 
-    th,
-    td {
-        vertical-align: baseline;
+    // A date can take two lines, and its button stands on the last one.
+    tbody > tr > * {
+        vertical-align: top;
     }
 }
 
@@ -250,12 +256,12 @@
 }
 
 .team-matches__no,
-.team-matches__played,
-.team-matches__entered {
+.team-matches__played {
     white-space: nowrap;
 }
 
 .team-matches__table .team-matches__match {
+    min-width: 10rem;
     font-weight: var(--font-normal);
     text-align: start;
     white-space: normal;

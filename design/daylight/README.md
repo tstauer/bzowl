@@ -3064,3 +3064,18 @@ filtered match lists, empty lists, and a match with as many teams as allowed.
 | No matches yet | Here it stands in a box on the player's page too, as on the team's and in the app. |
 | Search matches | "(optional)" is muted in the app too, in Daylight; other themes keep their full ink, as their page's ground can be dark. |
 | Checks | `tests/Form/FormThemeTest.php`, `tests/Application/TeamEditPageTest.php`, `tests/Application/UserFormPageTest.php`, `tests/Application/OnlineNowServersTest.php`, `tests/Application/HomePageTest.php`, `tests/Application/TeamInvitationListPageTest.php`, `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |
+
+## Tablets: small differences settled (2026-12-21)
+
+Compared at 768 and 1024 px: the home page, lists, team, player, match, news, and the forms.
+
+| Point | Decision |
+|---|---|
+| Recent matches | In the app the table is 0.95rem, as here, and the entry's date may take two lines (before: 17 to 18 px, one line). At 768 px a player's table no longer scrolls sideways, and team names keep their words. All columns start on the same line. Every theme. |
+| Header | In Daylight it is 76 px high from 768 px on and 64 px on phones, as here (before: 76 px only from 1024 px, and 60 px for visitors). |
+| Home, latest results | The label stands as far from the date as in the match list (before: 4 px). Every theme. |
+| Forms with a picture | 24 px under the picture, as before every field (before: 12 px in the app). Every theme. |
+| Pending invitations | "No pending invitations." is as large as the other sentences in place of a list. Every theme. |
+| Menu, here | Between 1024 and 1280 px its entries stand closer, as in the app; "Server Tracker" took two lines. |
+| News, here | A gap between the paragraphs of an entry, as on the home page and in the app. |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |

@@ -134,7 +134,7 @@
     // Trailing margins, so a label that wraps starts flush under the date.
     .match-table__date-row a,
     .match-table__date-row .badge,
-    .match-table__date-row > .when,
+    .match-table__date-row th > .when,
     .match-table__note {
         display: inline-block;
         margin-inline: 0 var(--space-2);

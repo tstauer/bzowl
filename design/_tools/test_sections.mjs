@@ -47,6 +47,35 @@ test('the sentence under a heading stands 12 px below it', async () => {
 
 // Small print has 14 px at least, the tab bar's words too; and the way back is
 // as tall a target as in the app.
+test('the paragraphs of a news entry stand apart', async () => {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 800 } });
+    try {
+        await page.goto(`${pages}news.html`);
+        const gaps = await page.locator('.news-item .user-content > * + *').evaluateAll((parts) => parts.map((part) => parseFloat(getComputedStyle(part).marginBlockStart)));
+        assert.ok(gaps.length > 0);
+        assert.deepEqual(gaps.filter((gap) => gap < 12), []);
+    } finally {
+        await page.close();
+    }
+});
+
+test('at 1024 px every entry of the menu stays on one line', async () => {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 800 } });
+    try {
+        await page.goto(`${pages}players.html`);
+        const lines = await page.locator('.site-nav__link').evaluateAll((links) => links.filter((link) => link.offsetWidth).map((link) => {
+            const range = document.createRange();
+            range.selectNodeContents(link.lastChild);
+            return range.getClientRects().length;
+        }));
+        assert.equal(lines.length, 6);
+        assert.deepEqual(lines, lines.map(() => 1));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1024);
+    } finally {
+        await page.close();
+    }
+});
+
 test('the buttons of a form stand 32 px under its last part', async () => {
     const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
     try {

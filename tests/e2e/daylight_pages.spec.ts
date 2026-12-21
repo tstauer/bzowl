@@ -171,7 +171,7 @@ test('a team name keeps its words whole', async ({ page }) => {
         const range = document.createRange();
         range.setStart(text, word.index);
         range.setEnd(text, word.index + word[0].length);
-        return range.getClientRects().length > 1;
+        return [...range.getClientRects()].filter((box) => box.width > 0).length > 1;
       }).map((word) => word[0]);
     }));
     expect(broken, `at ${width}`).toEqual([]);
@@ -461,7 +461,7 @@ test('names in the lists of players and the season keep their words whole at 320
         const range = document.createRange();
         range.setStart(piece, word.index);
         range.setEnd(piece, word.index + word[0].length);
-        return range.getClientRects().length > 1;
+        return [...range.getClientRects()].filter((box) => box.width > 0).length > 1;
       }).map((word) => word[0]))));
     expect(broken, path).toEqual([]);
   }
@@ -517,7 +517,7 @@ test('date and author of a news entry stand right under its title', async ({ pag
     const title = (await entry.locator('.news-entry__title').boundingBox())!;
     const meta = (await entry.locator('.news-entry__meta').boundingBox())!;
     const text = (await entry.locator('.news-entry__text').boundingBox())!;
-    expect(Math.round(meta.y - title.y - title.height), `at ${width}`).toBe(0);
+    expect(Math.abs(Math.round(meta.y - title.y - title.height)), `at ${width}`).toBe(0);
     expect(Math.round(text.y - meta.y - meta.height), `at ${width}`).toBe(8);
     expect(await css(entry.locator('.news-entry__title'), 'line-height') / await css(entry.locator('.news-entry__title'), 'font-size')).toBeCloseTo(1.15, 2);
   }
@@ -811,7 +811,9 @@ test('a choice on a card has the focus frame around the whole card', async ({ pa
     const first = page.locator(card).first();
     await page.keyboard.press('Tab');
     await first.locator('input').focus();
-    await expect(first, card).toHaveCSS('outline', 'rgb(31, 44, 153) solid 3px');
+    await expect(first, card).toHaveCSS('outline-color', 'rgb(31, 44, 153)');
+    await expect(first, card).toHaveCSS('outline-style', 'solid');
+    await expect(first, card).toHaveCSS('outline-width', '3px');
     await expect(first, card).toHaveCSS('outline-offset', '2px');
     await expect(first.locator('input'), card).toHaveCSS('outline-style', 'none');
     await expect(first.locator('input'), card).toHaveCSS('box-shadow', 'none');
@@ -911,7 +913,7 @@ test('a reply shows whom it answers with their picture, the arrow beside a long 
   const beside = await quoted.locator('.quoted__summary').evaluate((summary) => {
     summary.querySelector('.quoted__subject')!.textContent = 'A subject so long that it takes more than one line on a phone';
     const [box, arrow, subject] = ['', '.quoted__toggle', '.quoted__subject'].map((part) => (part ? summary.querySelector(part)! : summary).getBoundingClientRect());
-    return [Math.round((arrow.top + arrow.bottom) / 2 - (box.top + box.bottom) / 2), subject.right <= arrow.left, Math.round(box.right - arrow.right)];
+    return [Math.abs(Math.round((arrow.top + arrow.bottom) / 2 - (box.top + box.bottom) / 2)), subject.right <= arrow.left, Math.round(box.right - arrow.right)];
   });
   expect(beside).toEqual([0, true, 20]);
 });
@@ -1108,4 +1110,62 @@ test('the account menu, the kinds of e-mails and an online group look as the ref
     '<section class="online-group"><h3 class="online-group__title">Owl CTF <span class="online-group__count">3</span></h3></section>'));
   await expect(page.locator('.online-group__title')).toHaveCSS('font-size', '16px');
   await expect(page.locator('.online-group__count')).toHaveCSS('font-size', '13.6px');
+});
+
+// design/daylight team and player at 768 px: the names keep their words, nothing scrolls.
+test('"Recent matches" fits its box on a tablet and breaks no word', async ({ page }) => {
+  await loginAs(page, 'player2');
+  for (const [path, width] of [['/teams/11/show', 768], ['/users/5/show', 768], ['/users/5/show', 1024]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const table = page.locator('.team-matches__table').first();
+    const at = `${path} at ${width}`;
+    expect(await css(table, 'font-size'), at).toBeCloseTo(15.2, 1);
+    expect(await table.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth), at).toBe(0);
+    // Every column starts on the same line, also beside a date on two lines.
+    expect(await table.locator('tbody tr').evaluateAll((rows) => (rows as HTMLTableRowElement[]).filter((row) => {
+      const firsts = [...row.cells].map((cell) => {
+        const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, (text) => (/\S/.test((text as Text).data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP));
+        const text = texts.nextNode() as Text;
+        const range = document.createRange();
+        range.setStart(text, text.data.search(/\S/));
+        range.setEnd(text, range.startOffset + 1);
+        return range.getBoundingClientRect().bottom;
+      });
+      return Math.max(...firsts) - Math.min(...firsts) > 1.5;
+    }).length), at).toBe(0);
+    expect(await table.locator('.team-matches__match a').evaluateAll((links) => links.flatMap((link) => {
+      const text = link.firstChild as Text;
+      return [...text.data.matchAll(/[^\s-]+/g)].filter((word) => {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        return [...range.getClientRects()].filter((box) => box.width > 0).length > 1;
+      }).map((word) => word[0]);
+    })), at).toEqual([]);
+  }
+});
+
+test('on tablets the band is as high as on desktops', async ({ page }) => {
+  for (const [width, height] of [[767, 64], [768, 76], [1024, 76]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/teams');
+    expect((await page.locator('.site-header').boundingBox())!.height, `at ${width}`).toBe(height);
+  }
+});
+
+test('on the home page a match\'s label stands as far from its date as in the match list', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const label = page.locator('.match-table__date-row .badge').first();
+  expect(await label.evaluate((badge) => Math.round(badge.getBoundingClientRect().left - badge.previousElementSibling!.getBoundingClientRect().right))).toBeGreaterThanOrEqual(11);
+});
+
+test('24 px under the picture, and an empty list of invitations is as large as other sentences', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.goto('/teams/11/edit');
+  expect(await gap(page.locator('.picture-field'), page.locator('.picture-field + *'))).toBe(24);
+  await page.goto('/teams/11/show');
+  await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', '<p class="team-invitations__none">No pending invitations.</p>'));
+  expect(await page.locator('.team-invitations__none').first().evaluate((el) => getComputedStyle(el).fontSize === getComputedStyle(document.body).fontSize)).toBe(true);
 });

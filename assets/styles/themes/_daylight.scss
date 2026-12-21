@@ -749,6 +749,11 @@
         color: var(--color-on-surface);
     }
 
+    // The match stands on the same line as its number and dates.
+    .table tbody .team-matches__match {
+        line-height: inherit;
+    }
+
     .table tbody .col-name > a,
     .table tbody .col-player a,
     .roster .player-cell__name {
@@ -1198,8 +1203,12 @@
 
     .site-header__inner {
         flex-wrap: nowrap;
-        min-height: 3.75rem;
+        min-height: 4rem;
         padding-block: var(--space-2);
+
+        @include bp.md {
+            min-height: 4.75rem;
+        }
 
         .nav {
             order: 4;
