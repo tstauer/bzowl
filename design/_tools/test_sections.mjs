@@ -47,6 +47,19 @@ test('the sentence under a heading stands 12 px below it', async () => {
 
 // Small print has 14 px at least, the tab bar's words too; and the way back is
 // as tall a target as in the app.
+test('the buttons of a form stand 32 px under its last part', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    try {
+        for (const name of ['message-compose', 'team-edit', 'email-notifications-off', 'email-notifications-sent']) {
+            await page.goto(`${pages}${name}.html`);
+            assert.equal(await page.locator('main .form-actions').evaluate((actions) => Math.round(
+                actions.firstElementChild.getBoundingClientRect().top - actions.previousElementSibling.getBoundingClientRect().bottom)), 32, name);
+        }
+    } finally {
+        await page.close();
+    }
+});
+
 test('the teams of the match form stand 32 px apart, as every part of a page', async () => {
     const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
     try {

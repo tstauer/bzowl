@@ -1021,8 +1021,18 @@
         color: #171a2b;
     }
 
+    .online-group__title {
+        font-size: 1rem;
+    }
+
+    .form-option__title {
+        font-weight: var(--font-semibold);
+    }
+
     // A tally of other people, like the heading count: neutral blue.
     .online-group__count {
+        padding-inline: 0.4rem;
+        font-size: 0.85em;
         color: #2d3ec9;
         background-color: #e6eaff;
     }
@@ -1162,6 +1172,7 @@
         color: #171a2b;
         background: #ffffff;
         border-color: #dde1ee;
+        border-radius: 0.75rem;
         box-shadow: 0 10px 30px rgb(23 26 43 / 0.18);
 
         a {

@@ -3056,6 +3056,9 @@ filtered match lists, empty lists, and a match with as many teams as allowed.
 | Initials | In the app a player's initial is 16 px in a disc of 36 px, as here (before: 18 px in a table, 22 px in a title; 32 px discs in "Online now"), in every theme. |
 | Match form | "Remove team N" stands 16 px under the hint above it in the app too (before: 40 px), in every theme. Here the teams stand 32 px apart, as every part of a page (before: 24 px). |
 | Match deleted | In the app the notice stands 32 px under the title's sentence, as here (before: 16 px), in every theme. |
+| Form buttons | Here they stand 32 px under the form's last part, as every part of a page and as in the app (before: 40 px). |
+| Account menu, e-mail kinds | In Daylight the menu's corners are 12 px (before: rounder), and the kinds of e-mails are as bold as here. |
+| Online groups | In Daylight the server's name is 16 px and its count smaller, as here (before: 17 and 15 px). |
 | No news yet | The app has it now too, as decided on 2026-10-27; before, the whole part was missing. |
 | No invitations | In the app the sentence stands on the page, as here (before: in a card). |
 | No matches yet | Here it stands in a box on the player's page too, as on the team's and in the app. |

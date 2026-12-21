@@ -1097,3 +1097,15 @@ test('the notice after deleting a match stands 32 px under the sentence', async 
     '<turbo-frame id="match-deleted" target="_top" role="status"><div class="alert alert--success"><p>Match #20 was deleted</p></div></turbo-frame>'));
   expect(await gap(page.locator('.match-list-intro'), page.locator('.alert--success'))).toBe(32);
 });
+
+// design/daylight home-account-open, email-notifications-off, players-server-silent.
+test('the account menu, the kinds of e-mails and an online group look as the reference', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/email-notifications');
+  await expect(page.locator('.account-menu')).toHaveCSS('border-radius', '12px');
+  await expect(page.locator('.form-option__title').first()).toHaveCSS('font-weight', '600');
+  await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin',
+    '<section class="online-group"><h3 class="online-group__title">Owl CTF <span class="online-group__count">3</span></h3></section>'));
+  await expect(page.locator('.online-group__title')).toHaveCSS('font-size', '16px');
+  await expect(page.locator('.online-group__count')).toHaveCSS('font-size', '13.6px');
+});
