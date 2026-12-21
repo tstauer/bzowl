@@ -91,6 +91,9 @@ services:
       - .:/var/www/html
     working_dir: /var/www/html
     command: sleep infinity
+    # `sleep` never cleans up the browsers' ended processes; an init does.
+    # https://playwright.dev/docs/docker
+    init: true
     depends_on:
       - nginx
     networks:
