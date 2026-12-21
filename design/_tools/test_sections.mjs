@@ -47,6 +47,18 @@ test('the sentence under a heading stands 12 px below it', async () => {
 
 // Small print has 14 px at least, the tab bar's words too; and the way back is
 // as tall a target as in the app.
+test('the zone of the times is a small line in the footer, its link blue', async () => {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 800 } });
+    try {
+        await page.goto(`${pages}players.html`);
+        const zone = page.locator('.footer-meta__zone');
+        assert.equal(await zone.evaluate((line) => getComputedStyle(line).fontSize), '15px');
+        assert.equal(await zone.locator('a').evaluate((link) => getComputedStyle(link).color), 'rgb(45, 62, 201)');
+    } finally {
+        await page.close();
+    }
+});
+
 test('the paragraphs of a news entry stand apart', async () => {
     const page = await browser.newPage({ viewport: { width: 1024, height: 800 } });
     try {

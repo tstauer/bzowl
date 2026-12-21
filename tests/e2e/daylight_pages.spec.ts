@@ -1169,3 +1169,11 @@ test('24 px under the picture, and an empty list of invitations is as large as o
   await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', '<p class="team-invitations__none">No pending invitations.</p>'));
   expect(await page.locator('.team-invitations__none').first().evaluate((el) => getComputedStyle(el).fontSize === getComputedStyle(document.body).fontSize)).toBe(true);
 });
+
+test('"Change" in the footer is a link like any other, in a small line', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/teams');
+  const line = page.locator('.site-footer__timezone');
+  await expect(line).toHaveCSS('font-size', '15px');
+  await expect(line.getByRole('link', { name: 'Change' })).toHaveCSS('color', 'rgb(45, 62, 201)');
+});

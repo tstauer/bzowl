@@ -115,6 +115,7 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - The footer starts with the zone every time on the page is shown in, "Times in
   Europe / Berlin (UTC+2)", and, for who is signed in, "· Change" to the profile (the user,
   2026-12-16). The browser fills in the zone, so the page stays the same for everyone.
+  The line is small (15 px), its link blue as any other (the user, 2026-12-21).
 - A time zone is written as the time zone field lists it, "America / New York" for
   `America/New_York`, wherever it shows (the user, 2026-12-16).
 - The inbox shows the unread count in a tangerine badge, none while nothing is unread.

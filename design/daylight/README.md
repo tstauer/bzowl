@@ -3079,3 +3079,14 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Menu, here | Between 1024 and 1280 px its entries stand closer, as in the app; "Server Tracker" took two lines. |
 | News, here | A gap between the paragraphs of an entry, as on the home page and in the app. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |
+
+## Footer: the zone is a small line with a blue link (2026-12-21)
+
+| Point | Decision |
+|---|---|
+| What | "Times in Europe / Berlin (UTC+2) · Change" is 15 px (`--text-sm`), and "Change" is blue as any other link. Before, the reference had body size, and the app a dark link. |
+| Why | 15 px is the size for side notes, and the line stays on one line at 320 px. On the white band a link needs no look of its own. |
+| Asked | Three AI-played experts (design, accessibility, frontend): all for the blue link; two for body size, one for 15 px. No option fails WCAG 2.2, by the accessibility role's account. |
+| Agreed | By the user on 2026-12-21: small, link blue. |
+| Other themes | The link keeps the ink of the page band: its link colour is not sure to be readable there. |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |

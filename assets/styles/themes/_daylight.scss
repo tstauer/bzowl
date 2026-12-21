@@ -1605,6 +1605,11 @@
         background: #ffffff;
         border-top: 1px solid #dde1ee;
 
+        // On the white band the link colour holds.
+        .site-footer__timezone a {
+            color: var(--link-color);
+        }
+
         // The time zone at the start, the theme at the end.
         @include bp.md {
             > .container {
