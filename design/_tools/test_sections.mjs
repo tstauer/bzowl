@@ -47,6 +47,16 @@ test('the sentence under a heading stands 12 px below it', async () => {
 
 // Small print has 14 px at least, the tab bar's words too; and the way back is
 // as tall a target as in the app.
+test('the teams of the match form stand 32 px apart, as every part of a page', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    try {
+        await page.goto(`${pages}match-edit-limit.html`);
+        assert.equal(await page.locator('.side-form').evaluateAll(([a, b]) => Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom)), 32);
+    } finally {
+        await page.close();
+    }
+});
+
 test('a long name without a space breaks in the breadcrumb at 320 px', async () => {
     const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
     try {

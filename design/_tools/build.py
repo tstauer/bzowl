@@ -1305,7 +1305,7 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
         # As the team page says it (the user, 2026-10-28).
         return '''<section class="team-section player-matches" aria-labelledby="player-matches-title">
   <header class="section-head"><h2 class="section-head__title" id="player-matches-title">Recent matches</h2></header>
-  <p class="empty">No matches yet. A match shows up here as soon as its result is recorded.</p>
+  <div class="team-panel"><p class="empty">No matches yet. A match shows up here as soon as its result is recorded.</p></div>
 </section>'''
     after = player_rating_after(pl)
     pages = match_pages(len(matches), sort)

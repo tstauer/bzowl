@@ -83,6 +83,26 @@ final class HomePageTest extends WebTestCase
         self::assertSame(sprintf('All %d news', $total), trim($crawler->filter('.news-strip .section-head__more')->text()));
     }
 
+    public function testBeforeTheFirstNewsTheStripSaysSo(): void
+    {
+        $client = static::createClient();
+        // One kernel, so the rolled-back transaction keeps the entries for other tests.
+        $client->disableReboot();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager->beginTransaction();
+        try {
+            $entityManager->createQuery('DELETE FROM ' . NewsEntity::class . ' n')->execute();
+            $strip = $client->request('GET', '/')->filter('.news-strip');
+
+            self::assertSame('News', trim($strip->filter('h2')->text()));
+            self::assertSame('All news', trim($strip->filter('.section-head__more')->text()));
+            self::assertSame('No news yet.', trim($strip->filter('.section-lede')->text()));
+            self::assertCount(0, $strip->filter('.news-feed'));
+        } finally {
+            $entityManager->rollback();
+        }
+    }
+
     public function testEntryWithoutTextShowsOnlyTitleAndMeta(): void
     {
         $newestAt = $this->newestNews()[0]->createdAt;

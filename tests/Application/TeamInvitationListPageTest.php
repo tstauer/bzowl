@@ -130,7 +130,7 @@ final class TeamInvitationListPageTest extends WebTestCase
         $this->client->request('GET', '/teams/invitations');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.card__body', 'You have no pending team invitations.');
+        self::assertSelectorTextSame('.page-section > .section-lede', 'You have no pending team invitations.');
     }
 
     /**
@@ -164,7 +164,7 @@ final class TeamInvitationListPageTest extends WebTestCase
         $this->client->request('GET', '/teams/invitations');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.card__body', 'You have no pending team invitations.');
+        self::assertSelectorTextSame('.page-section > .section-lede', 'You have no pending team invitations.');
         $invitations = static::getContainer()->get(TeamInvitationRepository::class);
         self::assertNull($invitations->find($openId), 'the open invitation is gone');
         self::assertNotNull($invitations->find($revokedId), 'an answered invitation stays');

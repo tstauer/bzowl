@@ -3042,7 +3042,8 @@ team, no removed member, and no server with players.
 
 Compared: "Your team", "Online now", the actions and invitations of a team, and the unread count
 when they load or fail, a refused match and team form, deactivating a team, sending a message,
-and the five notices on a player's page after "Send invitation".
+the five notices on a player's page after "Send invitation", and the views of referees and admins,
+filtered match lists, empty lists, and a match with as many teams as allowed.
 
 | Point | Decision |
 |---|---|
@@ -3053,4 +3054,10 @@ and the five notices on a player's page after "Send invitation".
 | Long names | A name without a space breaks in the breadcrumb's links, here and in the app; before, the page got wider than a phone. |
 | Notices | In the app a red notice stands 32 px above what follows, as the other kinds (before: 24 px), with its symbol at their height, in every theme. |
 | Initials | In the app a player's initial is 16 px in a disc of 36 px, as here (before: 18 px in a table, 22 px in a title; 32 px discs in "Online now"), in every theme. |
-| Checks | `tests/Form/FormThemeTest.php`, `tests/Application/TeamEditPageTest.php`, `tests/Application/UserFormPageTest.php`, `tests/Application/OnlineNowServersTest.php`, `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |
+| Match form | "Remove team N" stands 16 px under the hint above it in the app too (before: 40 px), in every theme. Here the teams stand 32 px apart, as every part of a page (before: 24 px). |
+| Match deleted | In the app the notice stands 32 px under the title's sentence, as here (before: 16 px), in every theme. |
+| No news yet | The app has it now too, as decided on 2026-10-27; before, the whole part was missing. |
+| No invitations | In the app the sentence stands on the page, as here (before: in a card). |
+| No matches yet | Here it stands in a box on the player's page too, as on the team's and in the app. |
+| Search matches | "(optional)" is muted in the app too, in Daylight; other themes keep their full ink, as their page's ground can be dark. |
+| Checks | `tests/Form/FormThemeTest.php`, `tests/Application/TeamEditPageTest.php`, `tests/Application/UserFormPageTest.php`, `tests/Application/OnlineNowServersTest.php`, `tests/Application/HomePageTest.php`, `tests/Application/TeamInvitationListPageTest.php`, `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |

@@ -462,6 +462,10 @@
         font-weight: var(--font-medium);
     }
 
+    .match-search .form-label__optional {
+        color: var(--help-text-color);
+    }
+
     .quoted {
         --quoted-padding: 1.25rem;
     }

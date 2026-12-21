@@ -14,9 +14,7 @@
         </p>
     </section>
 
-    {% if news is not empty %}
-        {{ include('pages/home/_news_strip.html.twig', {news: news, newsTotal: newsTotal}) }}
-    {% endif %}
+    {{ include('pages/home/_news_strip.html.twig', {news: news, newsTotal: newsTotal}) }}
 
     {# Two columns from lg when "Your team" is there; your_team_controller.js
        marks the viewer's team in "Latest results" once the frame has loaded. #}

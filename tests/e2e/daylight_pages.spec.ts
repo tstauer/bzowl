@@ -1076,3 +1076,24 @@ test('the initial of a player is 16 px in a 36 px disc everywhere', async ({ pag
     await expect(page.locator(disc).first()).toHaveCSS('width', '36px');
   }
 });
+
+test('"(optional)" is muted in the match search too', async ({ page }) => {
+  await page.goto('/matches?team=captain');
+  await expect(page.locator('.match-search .form-label__optional').first()).toHaveCSS('color', 'rgb(78, 84, 112)');
+});
+
+// design/daylight match-edit-limit and matches-match-deleted.
+test('"Remove team" stands 16 px under its team\'s last field', async ({ page }) => {
+  await loginAs(page, 'referee1');
+  await page.goto('/matches/create');
+  await page.getByRole('button', { name: 'Add a team' }).click();
+  const team = page.locator('.match-side').first();
+  expect(await gap(team.locator('.form-group').last(), team.getByRole('button', { name: /^Remove team/ }))).toBe(16);
+});
+
+test('the notice after deleting a match stands 32 px under the sentence', async ({ page }) => {
+  await page.goto('/matches');
+  await page.locator('.match-list-intro').evaluate((intro) => intro.insertAdjacentHTML('afterend',
+    '<turbo-frame id="match-deleted" target="_top" role="status"><div class="alert alert--success"><p>Match #20 was deleted</p></div></turbo-frame>'));
+  expect(await gap(page.locator('.match-list-intro'), page.locator('.alert--success'))).toBe(32);
+});

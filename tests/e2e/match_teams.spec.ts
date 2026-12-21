@@ -177,6 +177,4 @@ test('a team without its Remove button ends like the other sections', async ({ p
   await page.goto('/matches/create');
   const last = sides(page).first().locator('> .form-group').last();
   await expect(last).toHaveCSS('margin-bottom', '0px');
-  await page.getByRole('button', { name: 'Add a team' }).click();
-  await expect(last).not.toHaveCSS('margin-bottom', '0px');
 });

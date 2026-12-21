@@ -17,6 +17,11 @@
 .match-list-intro {
     margin-block: calc(-1 * var(--space-2)) var(--space-4);
     color: var(--color-on-background, var(--text-color));
+
+    // After a deletion the notice is a part of its own, not of the title.
+    + turbo-frame > .alert {
+        margin-block-start: var(--space-6);
+    }
 }
 
 // The app's table card (query container, border, radius, shadow), plus the
@@ -634,8 +639,8 @@
     margin-block-start: var(--space-4);
 }
 
-// The hidden "Remove team N" leaves no gap under the last field.
-.match-side > .form-group:has(+ [hidden]) {
+// Shown or hidden, the button keeps the last field's own margin away.
+.match-side > .form-group:has(+ .btn--small) {
     margin-block-end: 0;
 }
 

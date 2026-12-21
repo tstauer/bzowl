@@ -4,14 +4,15 @@
 .page-section {
     min-width: 0;
     margin-block-start: var(--space-6);
+}
 
-    // On the page itself, so with the page's ink.
-    > .section-lede,
-    turbo-frame > .section-lede {
-        max-width: 65ch;
-        margin: 0 0 var(--space-3);
-        color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
-    }
+// On the page itself, so with the page's ink.
+.page-section > .section-lede,
+.page-section turbo-frame > .section-lede,
+.news-strip > .section-lede {
+    max-width: 65ch;
+    margin: 0 0 var(--space-3);
+    color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 }
 
 // Four numbers would stand far apart on the full width.
