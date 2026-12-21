@@ -83,6 +83,18 @@ final class OnlineNowServersTest extends WebTestCase
         self::assertSame('0', $note->attr('data-updated-minutes'), 'the browser counts on from it when the connection is lost');
     }
 
+    public function testWithNobodyOnlineASentenceLeadsToTheListBelow(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
+
+        $sentence = $this->fragment($client)->filter('.online-players__empty');
+
+        self::assertSame('Nobody is online right now. The player list below shows when each player was last seen.', $this->squash($sentence->text()));
+        self::assertSame('#all-players-title', $sentence->filter('a')->attr('href'));
+        self::assertCount(1, $client->request('GET', '/users')->filter('h2#all-players-title'));
+    }
+
     public function testACountWithoutNamesIsNotNobodyPlaying(): void
     {
         $client = static::createClient();

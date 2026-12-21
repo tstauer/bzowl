@@ -986,3 +986,71 @@ test('a card in "Online now" is 44 px high to hit, on one line too', async ({ pa
   await expect(card).toBeVisible();
   expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
+
+test('a long name without a space breaks in the breadcrumb at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/teams/11/show');
+  const wide = await page.locator('.breadcrumb__list').evaluate((list) => {
+    list.insertAdjacentHTML('beforeend', `<li class="breadcrumb__item"><a class="breadcrumb__link" href="#x">${'x'.repeat(50)}</a></li>`);
+    return document.documentElement.scrollWidth;
+  });
+  expect(wide).toBe(320);
+});
+
+// design/daylight team-edit-error: "A field with an error keeps its 3 px red border."
+test('a field with an error has a thick red line, its message a symbol', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  await page.locator('main input[name*="subject"]').fill('Test');
+  await page.locator('main textarea').fill('Test');
+  // The website, not the browser, refuses it: without a recipient nothing is sent.
+  await page.locator('form[name="message_edit"]').evaluate((form: HTMLFormElement) => {
+    form.noValidate = true;
+  });
+  await page.getByRole('button', { name: 'Send' }).click();
+  const error = page.locator('.form-error');
+  await expect(error).toBeVisible();
+  await expect(error).toHaveCSS('font-weight', '600');
+  await expect(error.locator('svg')).toBeVisible();
+  for (const property of ['border-top-width', 'border-bottom-width']) {
+    await expect(page.locator('.ts-control').first()).toHaveCSS(property, '3px');
+  }
+  await expect(page.locator('.ts-control').first()).toHaveCSS('background-color', 'rgb(255, 248, 248)');
+  const field = page.locator('main input[name*="subject"]');
+  await field.evaluate((input) => input.setAttribute('aria-invalid', 'true'));
+  await expect(field).toHaveCSS('border-top-width', '3px');
+  await expect(field).toHaveCSS('background-color', 'rgb(255, 248, 248)');
+});
+
+// design/daylight README "Players: nobody online": "Only you".
+for (const [others, sentence] of [[0, 1], [1, 0]]) {
+  test(`with ${others} others online, "Nobody else is online" shows ${sentence} time(s)`, async ({ page }) => {
+    await loginAs(page, 'player1');
+    await page.goto('/teams');
+    const me = await page.locator('[data-viewer-id]').first().getAttribute('data-viewer-id');
+    const card = (id: string): string => `<li class="online-player" data-user-id="${id}" data-team-id=""><span class="online-player__text"><a class="online-player__name" href="/users/${id}/show">p${id}</a> <span class="online-player__meta"><span class="online-player__team">no team</span></span></span></li>`;
+    await page.route('**/users/online', (route) => route.fulfill({
+      contentType: 'text/html',
+      body: `<turbo-frame id="online-now"><ul class="online-players__list">${card(me!)}${others ? card('999') : ''}</ul></turbo-frame>`,
+    }));
+    await page.goto('/users');
+    await expect(page.locator('.online-player.is-you')).toBeVisible();
+    const note = page.locator('.online-players__empty');
+    await expect(note).toHaveCount(sentence);
+    if (sentence) {
+      await expect(note).toHaveText('Nobody else is online right now. The player list below shows when each player was last seen.');
+      await note.getByRole('link').click();
+      await expect(page).toHaveURL(/\/users#all-players-title$/);
+      await expect(page.locator('#all-players-title')).toBeInViewport();
+      await expect(page.locator('.online-players__dot')).toHaveCSS('background-color', 'rgb(31, 157, 85)');
+    }
+  });
+}
+
+test('the grey dot of "Online now" has a ring too', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.route('**/users/online', (route) => route.fulfill({ status: 500, body: 'error' }));
+  await page.goto('/users');
+  await expect(page.locator('.online-players').getByRole('button', { name: /Try again/ })).toBeVisible();
+  await expect(page.locator('.online-players__dot')).toHaveCSS('box-shadow', 'rgb(221, 225, 238) 0px 0px 0px 3px');
+});

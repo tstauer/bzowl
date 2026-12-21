@@ -1,0 +1,7 @@
+{#
+    "Nobody is online right now. The player list below …" in "Online now"
+    (design/daylight README "Players: nobody online"). Expects:
+      else  true for "Nobody else": the viewer alone is online
+#}
+{% set list %}<a href="#all-players-title">{{ 'player.label.list_below'|trans }}</a>{% endset %}
+<p class="online-players__empty">{{ 'player.message.nobody_online'|trans({else: else ? 'yes' : 'no', list: list})|raw }}</p>

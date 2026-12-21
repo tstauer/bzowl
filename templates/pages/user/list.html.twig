@@ -51,6 +51,8 @@
                 <button class="btn btn--secondary btn--small" type="button" data-action="live-frame#retry"
                         aria-label="{{ retry ~ 'player.action.retry_online_what'|trans }}">{{ retry }}</button>
             </p>
+            {#- The list is the same for everybody, so the browser finds out that the viewer is alone. -#}
+            <template data-online-marks-target="onlyYou">{{ include('components/nobody_online.html.twig', {else: true}, with_context = false) }}</template>
             <turbo-frame id="online-now" src="{{ path('app_user_online') }}" target="_top" data-live-frame-target="frame">
                 {{ include('components/live_part_loading.html.twig', {text: 'player.state.online_loading'|trans}) }}
             </turbo-frame>

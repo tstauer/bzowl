@@ -252,6 +252,8 @@ final class UserController extends AbstractController
         #[CurrentUser] UserEntity $editorUser,
         AvatarManager $avatarManager,
     ): Response {
+        // The form writes a refused name onto the player too; the breadcrumb keeps theirs.
+        $username = $editedUser->username;
         $form = $this->createForm(UserEditType::class, $editedUser);
 
         $form->handleRequest($request);
@@ -272,6 +274,7 @@ final class UserController extends AbstractController
 
         return $this->render('pages/user/edit.html.twig', [
             'form' => $form,
+            'username' => $username,
             'user' => $editedUser,
         ]);
     }

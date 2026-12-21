@@ -120,6 +120,16 @@ final class FormThemeTest extends KernelTestCase
         ));
     }
 
+    public function testAFieldsErrorHasTheSymbolOfTheSummary(): void
+    {
+        $form = $this->submittedForm();
+        $form->get('nick')->addError(new FormError('Choose another nick.'));
+        $error = $this->render($form)->filter('li.form-error');
+
+        self::assertSame('Choose another nick.', trim($error->text()));
+        self::assertCount(1, $error->filter('svg.form-error__icon[aria-hidden="true"]'));
+    }
+
     /**
      * Each field error is a link to its control, named by the field's label;
      * a field without a label gives its message alone.

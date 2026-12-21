@@ -111,7 +111,7 @@ main:focus { outline: none; }
 .breadcrumb li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .breadcrumb li + li::before { content: "/"; content: "/" / ""; color: var(--c-muted); }
 .breadcrumb a { display: inline-block; padding-block: 0.5rem; }
-.breadcrumb [aria-current] { overflow-wrap: anywhere; }
+.breadcrumb :is(a, [aria-current]) { overflow-wrap: anywhere; }
 
 /* Management actions (edit, delete) in a detail page's head: below the
    title on phones, beside it from tablet width on. Delete keeps extra

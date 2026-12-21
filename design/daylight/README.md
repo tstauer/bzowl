@@ -3037,3 +3037,17 @@ team, no removed member, and no server with players.
 | Your team | In Daylight the card has the padding of the news beside it. Here "Leave {team}" is as wide as its words, 12 px under the sentence, as in the app (before: as wide as the card, 24 px). |
 | Lists | A sentence in place of a list ends at 60 characters in the app too, in every theme. Here "Last rating" stays on one line on phones. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `tests/Application/MatchShowPageTest.php`, `design/_tools/test_sections.mjs` |
+
+## Loading, offline and error states: small differences settled (2026-12-21)
+
+Compared: "Your team", "Online now", the actions and invitations of a team, and the unread count
+when they load or fail, a refused match and team form, deactivating a team, and sending a message.
+
+| Point | Decision |
+|---|---|
+| Field with an error | In the app its line is 3 px, as here (before: 1 px), and the message has the symbol, the size and the weight it has here, in every theme. In Daylight the field has the pale red ground. |
+| Refused name | The title and the breadcrumb keep the name the team or player has. In the app they showed the refused one: "Edit Leffler-Stark" for another team's name. The field keeps what was typed. |
+| Nobody online | The app has the sentence decided on 2026-10-27, with the link to the list; "Nobody else is online right now." when the viewer is alone, added by the browser, as the list is the same for everybody. |
+| Grey dot | In Daylight it has its ring in the app too. |
+| Long names | A name without a space breaks in the breadcrumb's links, here and in the app; before, the page got wider than a phone. |
+| Checks | `tests/Form/FormThemeTest.php`, `tests/Application/TeamEditPageTest.php`, `tests/Application/UserFormPageTest.php`, `tests/Application/OnlineNowServersTest.php`, `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |

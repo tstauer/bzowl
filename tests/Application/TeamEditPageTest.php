@@ -199,6 +199,22 @@ final class TeamEditPageTest extends WebTestCase
         self::assertSame('#team_edit_name', $links->attr('href'));
     }
 
+    public function testARefusedNameStaysInItsFieldAndThePageKeepsTheTeamsOwn(): void
+    {
+        $taken = $this->otherTeam()->name;
+        $form = $this->editPage()->filter('form[name="team_edit"]')->form();
+        $form['team_edit[name]'] = $taken;
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        $own = $this->entityManager->getConnection()->fetchOne('SELECT name FROM bzowl_team WHERE id = ?', [$this->team()->id]);
+        self::assertNotSame($taken, $own);
+        self::assertSame('Edit ' . $own, trim($crawler->filter('h1')->text()));
+        self::assertStringContainsString('Edit ' . $own, $crawler->filter('title')->text());
+        self::assertSame($own, trim($crawler->filter('nav.breadcrumb li')->eq(1)->text()));
+        self::assertSame($taken, $crawler->filter('#team_edit_name')->attr('value'));
+    }
+
     public function testAFormRefusedAsAWholeSaysSoOnTop(): void
     {
         // The check that the form comes from this website refuses a send from elsewhere.

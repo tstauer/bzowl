@@ -52,7 +52,9 @@ select[data-picker] {
     // Red only for the picker's own error (assets/picker.js copies the mark to
     // its input), not for an error of a group it sits in, e.g. the teams of a match.
     &:has(> input[aria-invalid="true"]) {
+        background-color: var(--input-error-bg, var(--input-bg, var(--color-surface, white)));
         border-color: var(--input-error-border-color, #dc2626);
+        border-width: 3px;
     }
 
     // The typing field, as wide as what is left of the row.

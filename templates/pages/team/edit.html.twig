@@ -19,19 +19,19 @@
     {{- block('base_form_row') -}}
 {% endblock %}
 
-{% block title %}{{ 'team.title.edit'|trans({team: team.name}) }}{% endblock %}
+{% block title %}{{ 'team.title.edit'|trans({team: name}) }}{% endblock %}
 
 {% block content %}
     {% include 'components/breadcrumb.html.twig' with {
         items: [
             {label: 'team.title.list'|trans, url: path('app_team_list')},
-            {label: team.name, url: path('app_team_show', {id: team.id})},
+            {label: name, url: path('app_team_show', {id: team.id})},
         ],
         current: 'common.action.edit'|trans,
     } only %}
 
     <header class="page-header">
-        <h1>{{ 'team.title.edit'|trans({team: team.name}) }}</h1>
+        <h1>{{ 'team.title.edit'|trans({team: name}) }}</h1>
     </header>
 
     {#- Four sections, each in its own box, as the reference's team-edit. -#}

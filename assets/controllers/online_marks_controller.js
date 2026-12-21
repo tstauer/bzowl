@@ -6,7 +6,8 @@ import { Controller } from '@hotwired/stimulus';
  * everybody, each card with data-user-id and data-team-id; the account in the
  * header names the viewer and their team. The viewer's card says "You" in
  * place of the team, a teammate's card "Your team" after it. Visitors have no
- * account, so nothing is marked.
+ * account, so nothing is marked. A viewer alone online reads "Nobody else is
+ * online right now" on top.
  *
  * On a busy evening every group is closed behind a button in its heading
  * ("Online now: a busy evening"): the button opens and closes the list, a
@@ -20,6 +21,8 @@ import { Controller } from '@hotwired/stimulus';
  * stays on its card or button, or goes to the heading when that is gone.
  */
 export default class extends Controller {
+    static targets = ['onlyYou'];
+
     static values = { you: String, yourTeam: String, groupMates: String, groupYouAndMates: String, groupYou: String };
 
     connect() {
@@ -87,6 +90,13 @@ export default class extends Controller {
         const teamId = account?.dataset.viewerTeamId;
         if (!viewerId) {
             return;
+        }
+
+        // A server that counts players without naming them has a section too.
+        const cards = list.querySelectorAll('.online-player');
+        if (cards.length === 1 && cards[0].dataset.userId === viewerId
+            && !list.querySelector('.online-group[aria-labelledby^="online-server-"], .online-players__empty')) {
+            list.prepend(this.onlyYouTarget.content.cloneNode(true));
         }
 
         list.querySelectorAll('.online-player[data-user-id]').forEach((card) => {

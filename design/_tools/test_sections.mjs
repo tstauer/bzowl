@@ -47,6 +47,19 @@ test('the sentence under a heading stands 12 px below it', async () => {
 
 // Small print has 14 px at least, the tab bar's words too; and the way back is
 // as tall a target as in the app.
+test('a long name without a space breaks in the breadcrumb at 320 px', async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    try {
+        await page.goto(`${pages}team-edit.html`);
+        assert.equal(await page.locator('.breadcrumb a').last().evaluate((link) => {
+            link.textContent = 'x'.repeat(50);
+            return document.documentElement.scrollWidth;
+        }), 320);
+    } finally {
+        await page.close();
+    }
+});
+
 test('the tab bar has words of 14 px that fit, and the breadcrumb 40 px links', async () => {
     for (const width of [320, 375]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });

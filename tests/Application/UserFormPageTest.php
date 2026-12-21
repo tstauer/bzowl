@@ -69,6 +69,20 @@ final class UserFormPageTest extends WebTestCase
         self::assertSame(sprintf('/users/%d/show', $referee->id), $cancelLink->attr('href'));
     }
 
+    public function testARefusedNameStaysInItsFieldAndTheBreadcrumbKeepsThePlayers(): void
+    {
+        $this->logInAsFixturePersona('admin1');
+        $player = $this->fixturePersona('referee1');
+        $form = $this->client->request('GET', '/users/' . $player->id . '/edit')->filter('form[name="user_edit"]')->form();
+        $form['user_edit[username]'] = 'renamed-player';
+
+        // Refused as a whole: it does not come from this website.
+        $crawler = $this->client->submit($form, [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('referee1', trim($crawler->filter('nav.breadcrumb li')->eq(1)->text()));
+    }
+
     private function fixturePersona(string $username): UserEntity
     {
         $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => $username]);

@@ -54,6 +54,10 @@
 .online-players__empty {
     margin: 0;
     color: var(--color-on-surface);
+
+    + .online-players__list {
+        margin-block-start: var(--space-3);
+    }
 }
 
 .online-players__list {

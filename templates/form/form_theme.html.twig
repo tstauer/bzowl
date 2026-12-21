@@ -204,7 +204,9 @@
     {%- elseif errors|length > 0 -%}
         <ul>
             {%- for error in errors -%}
-                <li id="{{ id }}_error{{ loop.index }}" class="form-error">{{ error.message }}</li>
+                <li id="{{ id }}_error{{ loop.index }}" class="form-error">
+                    {{- ux_icon('lucide:circle-alert', {class: 'form-error__icon', 'aria-hidden': 'true'}) -}}
+                    <span>{{ error.message }}</span></li>
             {%- endfor -%}
         </ul>
     {%- endif -%}

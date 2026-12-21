@@ -47,7 +47,7 @@
 {% set websiteOnly = onlineNow.websiteOnly %}
 {% set nobody = websiteOnly is empty and servers|filter(s => s.count > 0) is empty %}
 {% if nobody %}
-    <p class="online-players__empty">{{ 'player.message.nobody_online'|trans }}</p>
+    {{ include('components/nobody_online.html.twig', {else: false}, with_context = false) }}
 {% endif %}
 {% if servers is empty %}
     {% if not nobody %}

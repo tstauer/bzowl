@@ -373,6 +373,8 @@ final class TeamController extends AbstractController
 
         // the form maps a new captain onto the team, remember the current one
         $previousCaptain = $teamEntity->owner;
+        // and a refused name: the title and the breadcrumb keep the team's own
+        $name = $teamEntity->name;
 
         $form = $this->createForm(TeamEditType::class, $teamEntity);
         $form->handleRequest($request);
@@ -393,6 +395,7 @@ final class TeamController extends AbstractController
 
         return $this->render('pages/team/edit.html.twig', [
             'form' => $form,
+            'name' => $name,
             // With the members: each says whether this viewer may remove them.
             'team' => $this->teamService->getViewData($teamEntity, true),
         ]);

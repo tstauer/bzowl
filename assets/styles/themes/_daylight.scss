@@ -264,6 +264,7 @@
     // red of an error does too.
     --input-focus-border-color: var(--input-border-color);
     --input-error-border-color: #c42b2b;
+    --input-error-bg: #fff8f8;
     --input-disabled-bg: #e4e7f0;
     --input-placeholder-color: #6b7190;
 
@@ -966,6 +967,10 @@
     .online-players__count {
         color: #2d3ec9;
         background-color: #e6eaff;
+    }
+
+    .online-players__dot {
+        box-shadow: 0 0 0 3px #dde1ee;
     }
 
     .online-players:has(.online-players__list):not(:has(.online-players__stale:not([hidden]))) .online-players__dot {
