@@ -17,6 +17,8 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 #[ORM\Table(name: 'bzowl_user')]
 class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
+    public const int USERNAME_MAX_LENGTH = 180;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -26,7 +28,7 @@ class UserEntity implements UserInterface, PasswordAuthenticatedUserInterface, E
     public ?string $bzbbId = null;
 
     // this is a "call sign" of a player
-    #[ORM\Column(name: 'username', type: Types::STRING, length: 180, unique: true)]
+    #[ORM\Column(name: 'username', type: Types::STRING, length: self::USERNAME_MAX_LENGTH, unique: true)]
     public ?string $username = null;
 
     #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]

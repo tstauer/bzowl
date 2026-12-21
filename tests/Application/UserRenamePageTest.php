@@ -7,6 +7,7 @@ namespace App\Tests\Application;
 use App\Entity\UserEntity;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -18,6 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class UserRenamePageTest extends WebTestCase
 {
     private const string USERNAME_FIELD = 'user_edit[username]';
+    private const string TOO_LONG = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
 
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
@@ -91,6 +93,26 @@ final class UserRenamePageTest extends WebTestCase
         self::assertResponseRedirects(sprintf('/users/%d/show', $player->id));
         $this->entityManager->clear();
         self::assertSame('player1-renamed', $this->entityManager->find(UserEntity::class, $player->id)?->username);
+    }
+
+    /** The database holds none of these: without a check the page would break. */
+    #[TestWith(['', 'A player needs a username.'])]
+    #[TestWith(['player2', '"player2" is already taken. Choose another name.'])]
+    #[TestWith([self::TOO_LONG, 'A username can have at most 180 characters (this one has 181).'])]
+    public function testANameThatCannotBeStoredIsRefusedAtItsField(string $name, string $message): void
+    {
+        $player = $this->fixturePersona('player1');
+        $this->logInAsFixturePersona('admin1');
+        $form = $this->client->request('GET', sprintf('/users/%d/edit', $player->id))->filter('form[name="user_edit"]')->form();
+        $form[self::USERNAME_FIELD] = $name;
+
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($message, trim($crawler->filter('#user_edit_username_error1')->text()));
+        self::assertSame(1, $crawler->filter('.form-error')->count());
+        $this->entityManager->clear();
+        self::assertSame('player1', $this->entityManager->find(UserEntity::class, $player->id)?->username);
     }
 
     private function fixturePersona(string $username): UserEntity

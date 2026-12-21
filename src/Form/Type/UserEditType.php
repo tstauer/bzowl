@@ -8,6 +8,7 @@ use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
 use LogicException;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -20,6 +21,8 @@ use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class UserEditType extends AbstractType
 {
@@ -32,6 +35,10 @@ final class UserEditType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => UserEntity::class,
+            'constraints' => [
+                // Deleted players keep their name, so it is taken too.
+                new UniqueEntity(fields: ['username'], message: '{{ value }} is already taken. Choose another name.'),
+            ],
         ]);
     }
 
@@ -47,6 +54,16 @@ final class UserEditType extends AbstractType
             $builder->add('username', TextType::class, [
                 'label' => 'profile.label.username',
                 'help' => 'profile.help.username',
+                'attr' => ['maxlength' => UserEntity::USERNAME_MAX_LENGTH],
+                // An empty name reaches the checks, not the database.
+                'empty_data' => '',
+                'constraints' => [
+                    new NotBlank(message: 'A player needs a username.'),
+                    new Length(
+                        max: UserEntity::USERNAME_MAX_LENGTH,
+                        maxMessage: 'A username can have at most {{ limit }} characters (this one has {{ value_length }}).',
+                    ),
+                ],
             ]);
         }
 
