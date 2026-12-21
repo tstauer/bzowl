@@ -240,6 +240,8 @@ main:focus { outline: none; }
 .player-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; text-decoration: none; color: inherit; }
 .player-chip__team { display: none; }
 .online-group { display: grid; gap: 0.35rem; padding-block: 0.75rem; }
+/* The box's own gap would stand above each line only. */
+.online-group + .online-group { margin-block-start: -1rem; }
 .online-group .online__subtitle { margin: 0; }
 .online-group__host { margin: 0 0 0.25rem; overflow-wrap: anywhere; }
 .online-group--empty { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; margin: 0; }

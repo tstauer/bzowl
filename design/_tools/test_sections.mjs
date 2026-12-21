@@ -131,3 +131,36 @@ test('a search\'s fields are as tall as its button, as in the app', async () => 
         await page.close();
     }
 });
+
+test('the way off a deactivated team is as wide as its words, 12 px under them', async () => {
+    for (const width of [320, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 800 } });
+        await page.goto(`${pages}home-team-deactivated.html`);
+        const [gap, narrower] = await page.locator('.your-team--deactivated').evaluate((box) => {
+            const [text, button] = [box.querySelector('p'), box.querySelector('.btn')].map((el) => el.getBoundingClientRect());
+            return [Math.round(button.top - text.bottom), button.width < text.width];
+        });
+        assert.deepEqual([gap, narrower], [12, true], `at ${width}`);
+        await page.close();
+    }
+});
+
+test('the column "Last rating" keeps its name on one line', async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    await page.goto(`${pages}teams-deactivated.html`);
+    const [lines, wide] = await page.locator('th.col-rating').evaluate((th) => {
+        const range = document.createRange();
+        range.selectNodeContents(th);
+        return [range.getClientRects().length, document.documentElement.scrollWidth];
+    });
+    assert.deepEqual([lines, wide], [1, 320]);
+    await page.close();
+});
+
+test('the groups of "Online now" have as much room above their line as below', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    await page.goto(`${pages}players.html`);
+    const rooms = await page.locator('.online-group').evaluateAll((groups) => groups.slice(1).map((group, i) => Math.round(group.getBoundingClientRect().top - groups[i].getBoundingClientRect().bottom)));
+    assert.deepEqual([...new Set(rooms)], [0]);
+    await page.close();
+});

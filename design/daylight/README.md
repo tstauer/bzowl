@@ -3021,3 +3021,19 @@ they have read: the message pages now correct it.
 | Player list | The ratings end at the right edge, as every number; here they stood at the left of their column. |
 | Searches | Fields and button are one height, 52 px, as in the app; here the fields were 48 px (50 px on desktop). In the app the form stands 4 px under "Search players" and "Search matches", as here (before: 8 px), in every theme. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs`, `design/_tools/test_teams.mjs`, `design/_tools/test_pages.py` |
+
+## Notices, "Online now" with servers, and deactivated teams: small differences settled (2026-12-21)
+
+Compared with pages rendered from the test database, as the development data has no deactivated
+team, no removed member, and no server with players.
+
+| Point | Decision |
+|---|---|
+| Notices | In the app no notice showed its edge, in any theme: a stronger rule made it transparent. Now each kind has its theme's edge; the symbol is as large as its text needs, 1.25em (before: 24 px), in every theme; in Daylight the corners are 14 px, as here. |
+| Match entered late | The note on the match page has the clock of its tag in the app too. |
+| "Deactivated" | In Daylight the framed tag has the shape and weight of the other tags (before: rounder). |
+| Online now | In the app the team stands beside the name, as here (before: on a line of its own), so a card has one or two lines; a card stays at least 44 px high. No line above "Updated …", and the green dot is as large as here. In every theme. In Daylight "nobody playing" and "no answer for 18 min" are muted. |
+| Online now, here | The groups have as much room above their line as below, as in the app (before: 16 px more above). |
+| Your team | In Daylight the card has the padding of the news beside it. Here "Leave {team}" is as wide as its words, 12 px under the sentence, as in the app (before: as wide as the card, 24 px). |
+| Lists | A sentence in place of a list ends at 60 characters in the app too, in every theme. Here "Last rating" stays on one line on phones. |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `tests/Application/MatchShowPageTest.php`, `design/_tools/test_sections.mjs` |

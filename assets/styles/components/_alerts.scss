@@ -13,14 +13,17 @@
     padding: var(--space-4);
     // Its own ink: the page's can be white, for a dark page band.
     color: var(--color-on-surface, var(--text-color));
-    border: 1px solid transparent;
+    // Each kind sets its colour below; as a variable, since this rule is the
+    // stronger one and hid the edge of every notice.
+    border: 1px solid var(--alert-edge);
     border-radius: var(--radius-md);
 }
 
+// As large as the spinner that can stand in its place.
 .alert__icon {
     flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.25em;
+    height: 1.25em;
 }
 
 .alert__body {
@@ -50,7 +53,7 @@
 
 .alert--info {
     background: var(--alert-info-bg, var(--color-surface-variant, #eef1fb));
-    border-color: var(--alert-info-border, var(--color-border, #dde1ee));
+    --alert-edge: var(--alert-info-border, var(--color-border, #dde1ee));
 
     .alert__icon {
         color: var(--color-primary, #2d3ec9);
@@ -60,7 +63,7 @@
 // Something went through, such as an accepted invitation.
 .alert--success {
     background: var(--alert-success-bg, var(--color-surface-variant, #eef1fb));
-    border-color: var(--alert-success-border, var(--color-border, #dde1ee));
+    --alert-edge: var(--alert-success-border, var(--color-border, #dde1ee));
 
     .alert__icon {
         color: var(--color-success, #1f7a3d);
@@ -72,7 +75,7 @@
 // symbol is in each theme's own amber, as on a failed send (_send-lines.scss).
 .alert--warning {
     background: var(--alert-warning-bg, var(--color-surface-variant, #eef1fb));
-    border-color: var(--alert-warning-border, var(--color-border, #dde1ee));
+    --alert-edge: var(--alert-warning-border, var(--color-border, #dde1ee));
 
     .alert__icon {
         color: var(--send-line-icon-color, #8a5a00);

@@ -924,3 +924,65 @@ for (const [url, form] of [['/users?show=without', '.player-search'], ['/matches
     expect(await gap(page.locator('.search-fold__toggle').first(), page.locator(form).first())).toBe(4);
   });
 }
+
+// design/daylight team-deactivated, team-member-removed, home-team-deactivated.
+const NOTICES = ['info', 'success', 'warning', 'error'].map((kind) => `<div class="alert alert--${kind}"><svg class="alert__icon"></svg><div class="alert__body"><p>Text</p></div></div>`).join('');
+test('a notice has the edge of its kind', async ({ page }) => {
+  await page.goto('/teams');
+  const looks = await page.locator('main').evaluate((main, html) => {
+    main.insertAdjacentHTML('afterbegin', html);
+    return [...main.querySelectorAll('.alert')].map((notice) => {
+      const { borderTopColor, borderTopLeftRadius } = getComputedStyle(notice);
+      return [borderTopColor, borderTopLeftRadius, Math.round(notice.querySelector('svg')!.getBoundingClientRect().width / parseFloat(getComputedStyle(notice).fontSize) * 100) / 100];
+    });
+  }, NOTICES);
+  expect(looks).toEqual([['rgb(197, 205, 251)', '14px', 1.25], ['rgb(191, 230, 205)', '14px', 1.25], ['rgb(245, 214, 154)', '14px', 1.25], ['rgb(243, 185, 185)', '14px', 1.25]]);
+});
+
+test('the frame of "Deactivated" has the corners of the other tags', async ({ page }) => {
+  await page.goto('/teams');
+  await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', '<span class="badge badge--quiet">Deactivated</span>'));
+  await expect(page.locator('.badge--quiet')).toHaveCSS('border-radius', '8px');
+  await expect(page.locator('.badge--quiet')).toHaveCSS('font-weight', '700');
+});
+
+test('"Your team" has the padding of the news beside it', async ({ page }) => {
+  await loginAs(page, 'player1');
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.locator('.your-team')).toHaveCSS('padding', '17.6px 20px');
+  }
+});
+
+test('a player online has the team beside the name, a server without players is muted', async ({ page }) => {
+  await page.goto('/teams');
+  const [apart, colour, noteLine] = await page.locator('main').evaluate((main) => {
+    main.insertAdjacentHTML('afterbegin', `<div class="online-players"><ul class="online-players__list"><li class="online-player"><span class="online-player__text">
+      <a class="online-player__name" href="#u">ab</a> <span class="online-player__meta"><span class="online-player__team">no team</span></span> <span class="online-player__where">also on this website</span></span></li></ul>
+      <p class="online-group online-group--empty"><span>nobody playing</span></p><p class="online-players__note">Updated just now</p></div>`);
+    const box = (part: string) => main.querySelector(part)!.getBoundingClientRect();
+    return [
+      [box('.online-player__team').left > box('.online-player__name').right, box('.online-player__team').top < box('.online-player__name').bottom - 5, box('.online-player__where').top >= box('.online-player__name').bottom - 2],
+      getComputedStyle(main.querySelector('.online-group--empty span')!).color,
+      getComputedStyle(main.querySelector('.online-players__note')!).borderTopWidth,
+    ];
+  });
+  expect(apart).toEqual([true, true, true]);
+  expect(colour).toBe('rgb(78, 84, 112)');
+  expect(noteLine).toBe('0px');
+});
+
+test('a sentence in place of a list ends at 60 characters', async ({ page }) => {
+  await page.goto('/teams');
+  await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', `<p class="team-empty">${'word '.repeat(60)}</p>`));
+  expect(await page.locator('.team-empty').evaluate((text) => text.getBoundingClientRect().width / parseFloat(getComputedStyle(text).fontSize))).toBeLessThan(41);
+});
+
+test('a card in "Online now" is 44 px high to hit, on one line too', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/users');
+  const card = page.locator('.online-player').first();
+  await expect(card).toBeVisible();
+  expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});

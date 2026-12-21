@@ -458,6 +458,7 @@ class MatchShowPageTest extends WebTestCase
 
         $this->assertSame('Entered 12 days after the match', trim($crawler->filter('.match-head .late-tag')->text()));
         $note = $crawler->filter('.match-late');
+        $this->assertCount(1, $note->filter('svg.alert__icon[aria-hidden="true"]'), 'the clock of its tag');
         $this->assertCount(1, $note);
         $this->assertStringContainsString('alert--warning', (string) $note->attr('class'));
         $this->assertSame('Entered 12 days after the match', trim($note->filter('.alert__title')->text()));

@@ -289,6 +289,7 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 .data-table tbody th, .data-table td { padding: 0.75rem 0.5rem; border-block-end: 1px solid var(--c-line); font-weight: 400; }
 .data-table tbody tr:last-child > * { border-block-end: 0; }
 .standings .col-rank { width: 2.25rem; font-family: var(--font-mono); font-weight: 700; color: var(--c-muted); }
+.standings th.col-rating { white-space: nowrap; }
 .standings td.col-rating { font-weight: 700; font-size: 1.15rem; }
 .team-cell__name, .player-cell__name { font-weight: 700; line-height: 1.3; }
 @media (hover: hover) { .data-table tbody tr:hover > * { background: #f7f8fd; } }
@@ -583,7 +584,8 @@ legend.field__label { margin-block-end: 0.5rem; }
 .your-team__rank { font-size: var(--text-sm); color: var(--c-muted); }
 .your-team__more a { display: inline-block; padding-block: 0.75rem; font-weight: 700; }
 /* A deactivated team: the sentence breaks a long name, the button takes as many lines as it needs (.btn--wrap). */
-.your-team__none { margin: 0 0 0.75rem; }
+.your-team__none { margin: 0; }
+.your-team > .btn { justify-self: start; }
 .your-team--deactivated .your-team__none { overflow-wrap: anywhere; }
 .stats__item dt { font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); }
 .stats__num { font-family: var(--font-mono); font-size: 1.75rem; font-weight: 700; line-height: 1.1; }

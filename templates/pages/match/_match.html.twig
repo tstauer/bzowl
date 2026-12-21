@@ -103,6 +103,7 @@
     {% set movedRatings = match.rated and match.matchResults|filter(r => r.ratingChange is not null) is not empty %}
     {% set enterer = '<a href="' ~ path('app_message_create', {user: match.createdBy.id}) ~ '">' ~ 'match.late.write_to'|trans({name: match.createdBy.name|e}) ~ '</a>.' %}
     <div class="alert alert--warning match-late" role="note">
+        {{ ux_icon('lucide:clock', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
         <div class="alert__body">
             <p class="alert__title">{{ 'match.label.entered_late'|trans({days: match.daysEnteredLate}) }}</p>
             <p>

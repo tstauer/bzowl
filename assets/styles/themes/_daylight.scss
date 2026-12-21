@@ -465,6 +465,10 @@
         --quoted-padding: 1.25rem;
     }
 
+    .alert:is(.alert--info, .alert--success, .alert--warning, .alert--error) {
+        border-radius: 0.875rem;
+    }
+
     .message-view .message-view__meta {
         background-color: #f4f6fc;
         border-radius: 0.875rem;
@@ -568,6 +572,13 @@
         color: #1f2c99;
         background-color: #e6eaff;
         border: 0;
+        border-radius: 8px;
+        font-weight: var(--font-bold);
+    }
+
+    // "Deactivated": framed, in the shape of the others.
+    .badge--quiet {
+        padding: 0.3rem 0.55rem;
         border-radius: 8px;
         font-weight: var(--font-bold);
     }
@@ -906,15 +917,12 @@
     // viewer's rows in "Latest results" get the tangerine label and bar
     // ("you / here / act"). Ink on tangerine is 7.4:1.
 
+    // The padding of the news.
     .your-team {
-        padding: var(--space-4);
+        padding: 1.1rem 1.25rem;
         background: #ffffff;
         border-color: #dde1ee;
         border-radius: var(--radius-lg);
-
-        @include bp.md {
-            padding: var(--space-5);
-        }
     }
 
     .your-team__name {
@@ -992,9 +1000,16 @@
         color: #4e5470;
     }
 
-    .online-group,
-    .online-players__note {
+    .online-group {
         border-color: #dde1ee;
+    }
+
+    .online-group--empty {
+        color: #4e5470;
+    }
+
+    .online-group__name {
+        color: #171a2b;
     }
 
     // A tally of other people, like the heading count: neutral blue.
