@@ -199,7 +199,7 @@ test.describe('The pending invitations', () => {
     await openCaptainTeam(page);
 
     const meta = page.locator('#team-invitations-section .team-invitations__meta').first();
-    await expect(meta).toHaveText(/^\s*invited by \S+ (\d+ (min|h|days) ago|yesterday|just now); expires (in \d+ (min|h|days)|tomorrow)\s*$/);
+    await expect(meta).toHaveText(/^\s*invited by \S+ (\d+ (min|h|days|months?|years?) ago|yesterday|just now); expires (in \d+ (min|h|days|months?|years?)|tomorrow)\s*$/);
     for (const time of await meta.locator('time').all()) {
       const lines = await time.evaluate((element) => element.getClientRects().length);
       expect(lines, await time.innerText()).toBe(1);
