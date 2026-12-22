@@ -267,6 +267,16 @@ final class UserBanPageTest extends WebTestCase
         self::assertCount(0, $crawler->selectLink('Ban player'));
     }
 
+    public function testEachLengthIsAButtonWithItsTextInOneLine(): void
+    {
+        $this->logInAs($this->persistAdmin());
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/ban', $this->persistPlayer()->id));
+
+        // The focus frame goes around this line (tests/e2e/daylight_pages.spec.ts).
+        self::assertCount(6, $crawler->filter('.ban-lengths > .form-check > .form-radio + .form-label'));
+    }
+
     public function testAnAdminCanBanFromThePlayerPage(): void
     {
         $player = $this->persistPlayer();

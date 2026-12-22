@@ -823,6 +823,38 @@ test('a choice on a card has the focus frame around the whole card', async ({ pa
   }
 });
 
+// Without a card a click hits the button and its text (the user, 2026-12-23).
+// No test account may ban, so the lengths of the ban page stand in here;
+// UserBanPageTest keeps their markup.
+test('a choice without a card has the focus frame around its button and text', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/teams/11/edit', { waitUntil: 'networkidle' });
+    await page.locator('main form').first().evaluate((form) => form.insertAdjacentHTML('afterbegin', `<div class="ban-lengths">${
+      ['1 week', '2 weeks', 'Until a date'].map((text, i) => `<div class="form-check"><input type="radio" id="length_${i}" name="length" class="form-radio"><label class="form-label" for="length_${i}">${text}</label></div>`).join('')
+    }</div>`));
+    const choice = page.locator('.ban-lengths .form-check').nth(1);
+    await page.keyboard.press('Tab');
+    await choice.locator('input').focus();
+    await expect(choice).toHaveCSS('outline-color', 'rgb(31, 44, 153)');
+    await expect(choice).toHaveCSS('outline-style', 'solid');
+    await expect(choice).toHaveCSS('outline-width', '3px');
+    await expect(choice).toHaveCSS('outline-offset', '2px');
+    await expect(choice).toHaveCSS('border-top-left-radius', '8px');
+    await expect(choice.locator('input')).toHaveCSS('outline-style', 'none');
+    // It ends with the text, not with the page.
+    const [frame, text] = await Promise.all([choice.boundingBox(), choice.locator('label').boundingBox()]);
+    expect(Math.round(frame!.x + frame!.width)).toBe(Math.round(text!.x + text!.width));
+    expect(frame!.width).toBeLessThan(140);
+    // A click chooses; it needs no frame.
+    const last = page.locator('.ban-lengths .form-check').nth(2);
+    await last.locator('label').click();
+    await expect(last.locator('input')).toBeChecked();
+    await expect(last).toHaveCSS('outline-style', 'none');
+  }
+});
+
 const gap = (above: Locator, below: Locator): Promise<number> => Promise.all([above.boundingBox(), below.boundingBox()])
   .then(([a, b]) => Math.round(b!.y - a!.y - a!.height));
 

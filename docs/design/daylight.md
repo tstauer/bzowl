@@ -93,6 +93,8 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   band), 2 px off, always an `outline`, never a shadow alone. A field keeps its own line
   under it, red with an error (the user, 2026-12-19).
 - A choice on a card has the frame around the whole card (the user, 2026-12-19).
+  Without a card it goes around the button and its text, as far as a click hits (the
+  user, 2026-12-23).
 
 ## Width
 

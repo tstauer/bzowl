@@ -632,6 +632,25 @@
         }
     }
 
+    // Without a card a click hits the button and its text, no more.
+    .form-check:has(> .form-radio) {
+        width: fit-content;
+        border-radius: 8px;
+
+        > .form-label {
+            padding-inline-end: 0.5rem;
+        }
+
+        &:has(> :focus-visible) {
+            outline: var(--focus-width) solid var(--focus-color);
+            outline-offset: 2px;
+        }
+
+        > .form-radio:focus-visible {
+            outline: none;
+        }
+    }
+
     .btn {
         min-height: 44px;
         border-width: 2px;

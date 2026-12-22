@@ -2992,7 +2992,7 @@ they have read: the message pages now correct it.
 | Considered | The app's frame, and a thick frame at the field's edge without a gap. Played by AI: a designer gave them 2 and 3.5 of 5 and the reference 4, an accessibility specialist 2, 4, and 5, eight players 2.5, 3.75, and 4.4. With an error, red and blue run into each other without the gap. |
 | Against it | The frame shows on every click into a text field too; two of the eight players found that loud around a large one. |
 | Choices on cards | The frame goes around the whole card, here and in the app (the user, the same day): a click hits all of it, and Chrome and Firefox draw square corners around a round button. Considered: round buttons of our own, which would need every state drawn again. |
-| Open | The lengths on the ban page are round buttons without a card, so the frame around them has square corners in Chrome and Firefox. |
+| Choices without a card | The lengths on the ban page: see [below](#the-lengths-of-a-ban-buttons-with-a-frame-around-button-and-text-2026-12-23). |
 | Agreed | By the user on 2026-12-19. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
 
@@ -3090,3 +3090,14 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Agreed | By the user on 2026-12-21: small, link blue. |
 | Other themes | The link keeps the ink of the page band: its link colour is not sure to be readable there. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |
+
+## The lengths of a ban: buttons with a frame around button and text (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| What | In Daylight the focus frame goes around the round button and its text, with round corners. Before, it had square corners around the button alone. It ends with the text, as far as a click hits. |
+| Considered | The frame as before, and one around the whole line: on a desktop that is over 1100 px long, most of it nothing to click. |
+| A dropdown instead | No, the six buttons stay. Three AI-played roles, asked apart (form design, accessibility, a league admin), all chose them on phone and desktop: a ban is rare, public, and cannot be changed, only lifted, so every length and the choice should be in view. For the dropdown: the page is 200 to 300 px shorter on a phone. |
+| Sources | None has a rule for six choices. [GOV.UK](https://design-system.service.gov.uk/components/select/) calls a dropdown a last resort; the [Nielsen Norman Group](https://www.nngroup.com/articles/listbox-dropdown/) has round buttons for up to 5 choices, and a dropdown or a list from there on. |
+| Agreed | By the user on 2026-12-23. |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `tests/Application/UserBanPageTest.php` |
