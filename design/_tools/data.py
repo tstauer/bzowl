@@ -692,3 +692,20 @@ MATCH_LIST = [
 
 # Member counts shown as meta line in the team picker.
 TEAM_SIZES = {t[0]: t[3] for t in TEAMS}
+
+# Bans from league matches, newest first (player-ban*, player-banned*, bans).
+# The first is the one those pages place, show and lift.
+BANS = [
+    {'player': 'player', 'by': 'admin', 'from': NOW_ISO, 'ends': '2026-10-11T20:00:00Z', 'lifted': None,
+     'reason': 'Insulted players of the other team during and after a match.'},
+    {'player': 'xX_NightmarePaintballTank_Xx', 'by': 'admin', 'from': '2026-08-12T18:30:00Z', 'ends': None, 'lifted': None,
+     'reason': 'Second account to get around an earlier ban.'},
+    {'player': 'grimjaw', 'by': 'admin', 'from': '2026-06-03T21:00:00Z', 'ends': '2026-07-03T21:00:00Z',
+     'lifted': '2026-06-12T19:00:00Z', 'reason': 'Left two official matches before the end.'},
+    {'player': 'dustdevil', 'by': 'admin', 'from': '2026-03-02T20:00:00Z', 'ends': '2026-03-09T20:00:00Z', 'lifted': None,
+     'reason': 'Shared the league password in public chat.'},
+]
+# Taken over from the old website: read-only, title and text as they were.
+BAN_ANNOUNCEMENTS = [
+    ('Ban: n00bslayer', '2019-06-14T20:00:00Z', '<p>n00bslayer is banned from all league matches until 14 July 2019.</p>'),
+]

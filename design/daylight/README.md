@@ -3156,3 +3156,15 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | What | The rule is from the start ("small print not below 14 px"); some words missed it. In the app: "Entered 85 days after the match" (was 12.8 px, Daylight only) and "1200 → 1225" on the match page (13.6 px, every theme). Here also the tags, "You", "Your team", a player's team and place under "Online now", "team" beside a name, the change under a match on phones, and "2 h ago" in the team list; the app had these at 14 or 15 px. |
 | Not words to read | The initial of a picture, a number in a pill, and "New" in the message list, which is 12 px by [an earlier decision](#news-and-messages-in-the-app-small-sizes-2026-12-18). |
 | Checks | `design/_tools/test_cards.mjs` (every page here), `tests/e2e/daylight_pages.spec.ts` |
+
+## The ban pages (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| What | The pages of the app now stand here too: banning (`player-ban`, sent empty `player-ban-error`), the banned player's page for everyone (`player-banned`), for themself (`player-banned-self`) and for the admin right after (`player-ban-placed`), a second ban (`player-ban-already`), lifting (`player-ban-lift`, `player-ban-lifted`), and the list (`bans`, `bans-none`). An admin's view of any player has "Bans" below the admin comments (`player-admin`). |
+| Words | The app's, unchanged. One is only in the app: for a captain, "They are the captain of … and stay captain." replaces "They stay on their team …". |
+| Form | As the other pages here, not measured from the app: a ban is asked for in a box of 48rem like deactivating a team, the state is a tag as "Official" is, the list looks like the news. |
+| The app differs | The ban form and the boxes for admins on a player's page are as wide as the page. The tags are 12.8 px and round. A chosen length has the browser's blue. The sentence under "Bans" is not the lede of "Players". A card in the list has 16 px too much below its text; "Last day" stands close under "Choose how long." |
+| Footer | "Bans" in the group "League" leads to the list. |
+| Agreed | That the pages come here as the app has them: by the user on 2026-12-23. |
+| Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs` |

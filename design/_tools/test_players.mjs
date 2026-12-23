@@ -362,3 +362,37 @@ for (const [width, wrapped] of [[320, true], [1280, false]]) {
         await page.close();
     });
 }
+
+// The ban pages: one width for every form, and room between its parts.
+for (const width of [320, 1280]) {
+    test(`at ${width} px the ban pages fit and keep their distances`, async () => {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        for (const name of ['player-ban', 'player-ban-error', 'player-ban-lift', 'player-ban-already', 'player-ban-placed', 'player-banned-self', 'bans', 'bans-none']) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${name} fits`);
+            const box = page.locator('main .confirm');
+            if (await box.count()) assert.equal(Math.round((await box.boundingBox()).width), Math.min(width - 32, 768), name);
+        }
+        for (const [name, first] of [['bans', '.news-list'], ['bans-none', '.empty']]) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+            const gap = await page.evaluate((q) => document.querySelector(`main > ${q}`).getBoundingClientRect().top
+                - document.querySelector('main .page-head').getBoundingClientRect().bottom, first);
+            assert.equal(Math.round(gap), 32, `${name}: under the lede`);
+        }
+        for (const name of ['player-ban', 'player-ban-error']) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+            const gaps = await page.evaluate(() => {
+                const edge = (q, side) => document.querySelector(q).getBoundingClientRect()[side];
+                return [edge('fieldset', 'top') - edge('#reason-hint', 'bottom'),
+                    edge('label[for="last-day"]', 'top') - edge(document.querySelector('#length-error') ? '#length-error' : '.ban-lengths', 'bottom'),
+                    edge('.confirm .form-actions .btn', 'top') - edge('fieldset', 'bottom')].map(Math.round);
+            });
+            assert.equal(gaps[0], 24, `${name}: between the two questions`);
+            assert.equal(gaps[1], 20, `${name}: above "Last day"`);
+            assert.equal(gaps[2], 24, `${name}: above the button`);
+            const rows = await page.locator('.ban-lengths .check').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+            assert.ok(rows.length === 6 && rows.every((h) => h >= 44), `${name}: every length can be hit`);
+        }
+        await page.close();
+    });
+}

@@ -235,7 +235,7 @@ def more_panel(persona: str | None) -> str:
         <div class="more-panel__group more-panel__group--servers"><h2 class="more-panel__title">Play</h2><ul>
           <li><a href="players.html#servers">{icon("server", "more-panel__icon")}Servers <span class="more-panel__meta">4 playing</span></a></li></ul></div>
         <div class="more-panel__group"><h2 class="more-panel__title">League</h2><ul>
-          <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li></ul></div>
+          <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="bans.html">Bans</a></li></ul></div>
         <div class="more-panel__group"><h2 class="more-panel__title">Community</h2><ul>
           <li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li>
           <li>{external_link('https://forums.bzflag.org/', 'BZFlag forum', 'more-panel__ext')}</li></ul></div>
@@ -356,7 +356,7 @@ def footer(persona: str | None, system: dict) -> str:
     if 'priority_nav' in FEAT:
         links = f'''<nav class="footer-links footer-links--groups" aria-label="Footer">
       <div class="footer-links__group"><h2 class="footer-links__title">League</h2>
-        <ul><li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li></ul></div>
+        <ul><li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="bans.html">Bans</a></li></ul></div>
       <div class="footer-links__group"><h2 class="footer-links__title">Community</h2>
         <ul><li><a href="players.html#servers">Server tracker</a></li><li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li><li>{external_link('https://forums.bzflag.org/', 'BZFlag forum')}</li></ul></div>
     </nav>'''
@@ -368,7 +368,7 @@ def footer(persona: str | None, system: dict) -> str:
     <nav class="footer-links" aria-label="League"{' hidden' if links else ''}>
       <h2 class="footer-links__title">League</h2>
       <ul>
-        <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="#bans">Bans</a></li>
+        <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="bans.html">Bans</a></li>
         <li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li>
       </ul>
     </nav>
@@ -1109,10 +1109,12 @@ def avatar_with_picture(name: str, size: int = 36) -> str:
 def when(iso: str, style: str = 'datetime') -> str:
     """A time as a viewer in UTC sees it (time_tag with the when controller):
     'datetime' "Sat 26 Sep, 19:30 UTC", 'short' "26 Sep"; this year's dates
-    drop the year."""
+    drop the year. 'full' keeps it: "Sun, 11 Oct 2026, 20:00 UTC"."""
     t = parse_iso(iso)
     year = '' if t.year == 2026 else f' {t.year}'
     text = f'{t:%a} {t.day} {t:%b}{year}, {t:%H:%M} UTC' if style == 'datetime' else f'{t.day} {t:%b}{year}'
+    if style == 'full':
+        text = f'{t:%a}, {t.day} {t:%b} {t.year}, {t:%H:%M} UTC'
     return f'<time datetime="{iso}">{text}</time>'
 
 
@@ -2013,7 +2015,8 @@ PLAYER_VIEWERS = {
 
 
 def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', player: dict | None = None,
-                invited: str | None = None, on_its_way: str | None = None, invited_by: str | None = None):
+                invited: str | None = None, on_its_way: str | None = None, invited_by: str | None = None,
+                ban: str | None = None):
     """A player's page: the head in a card with the facts, as on the website
     (templates/pages/user/show.html.twig), plus the local time, when last
     seen, and when joined, as in the player list; below it the statistics,
@@ -2028,7 +2031,9 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
     2026-10-31). With on_its_way ('sending', 'late' or 'refused'), back
     before the invitation exists: it is made in the background (2026-11-14).
     With invited_by, a teammate had invited them a moment earlier: the notice
-    names them and links no message, none was sent from you (2026-11-26)."""
+    names them and links no message, none was sent from you (2026-11-26).
+    With ban ('running', 'placed' or 'lifted'), the notice of a ban from
+    league matches, and what an admin reads right after (2026-12-23)."""
     v = PLAYER_VIEWERS[viewer]
     pl = d.PLAYER_PAGE if player is None else player
     name, code, team = pl['name'], pl['country'], pl['team']
@@ -2049,6 +2054,8 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
                   'until then your team sees it under Pending invitations.</p></div></div>')
     if on_its_way:
         notice = '\n' + invite_on_its_way(on_its_way, name, invited or own_team)
+    if ban:
+        notice = '\n' + ban_notice(ban, name, own=v['you'])
     actions = ''.join(
         f'<a class="btn btn--{kind}" href="{href}">{icon("trash-2", "btn__icon") if kind == "danger" else ""}'
         f'{f"<span>{label}</span>" if kind == "danger" else label}</a>' for kind, label, href in v['actions'] + invite)
@@ -2068,6 +2075,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
   <header class="section-head"><h2 class="section-head__title" id="player-admin-title">Admin comments</h2></header>
   <div class="team-panel"><p class="section-lede">Visible to admins only.</p><p class="pre-wrap">{e(pl["admin_comments"])}</p></div>
 </section>
+{ban_history(ban)}
 ''' if v['admin'] else ''
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><span aria-current="page">{e(name)}</span></li></ol></nav>{notice}
@@ -2646,7 +2654,7 @@ def search_title(q: str, show: str, found: int) -> str:
 
 
 # The way to the list of bans, as "Deactivated teams" under the inactive teams.
-BANS_LINK = '<p class="page-foot"><a href="#bans">Bans</a></p>'
+BANS_LINK = '<p class="page-foot"><a href="bans.html">Bans</a></p>'
 
 
 def page_players(s, *, filename: str = 'players.html', nobody: bool = False, only_you: bool = False,
@@ -4009,7 +4017,202 @@ def page_invitations_none(s):
     return page_invitations(s, filename='invitations-none.html', persona='vhackett')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
+# --------------------------------------------------------------------------
+# Bans from league matches (docs/design/daylight.md "Bans")
+# --------------------------------------------------------------------------
+COUNCIL = 'League Council'
+BAN_LENGTHS = ['1 week', '2 weeks', '1 month', '3 months', 'No end', 'Until a date']
+
+
+def ban_notice(ban: str, name: str, own: bool) -> str:
+    """Above the card of a banned player, the same for everyone; only the
+    player alone also reads how to answer. Right after banning or lifting,
+    the admin reads that it went through."""
+    done = {'placed': ('The ban is in place', f'We sent {e(name)} a private message from you with the reason and the end.'),
+            'lifted': ('The ban is lifted', f'{e(name)} can play league matches again.')}
+    boxes = []
+    if ban in done:
+        title, text = done[ban]
+        boxes.append(f'<div class="alert alert--success" role="status">{icon("circle-check", "alert__icon")}<div class="alert__body">'
+                     f'<p class="alert__title">{title}</p><p>{text}</p></div></div>')
+    if ban != 'lifted':
+        b = d.BANS[0]
+        answer = '<p>You can <a href="messages.html">answer the message</a> about your ban.</p>' if own else ''
+        boxes.append(f'<div class="alert alert--warning">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
+                     f'<p class="alert__title">{e(name)} is banned from league matches until {when(b["ends"], "full")}</p>'
+                     f'<p class="pre-wrap">{e(b["reason"])}</p>'
+                     f'<p><span class="muted">Banned by the {COUNCIL}.</span> <a class="nobr" href="bans.html">All bans</a></p>{answer}</div></div>')
+    return '\n'.join(boxes)
+
+
+def ban_history(ban: str | None) -> str:
+    """Every ban of the player with the admins' names, for admins only: "Ban
+    player" while none runs, "Lift ban" at the running one."""
+    b, lifted = d.BANS[0], ban == 'lifted'
+    running = ban is not None and not lifted
+    by = f'<a href="#u">{e(b["by"])}</a>'
+    start = '' if running else '<p><a class="btn btn--secondary" href="player-ban.html">Ban player</a></p>'
+    end = f'; lifted on {when(d.NOW_ISO, "short")}' if lifted else ''
+    entry = f'''<ul class="ban-history"><li>
+    <p><strong>{"Lifted early" if lifted else "Running"}</strong> until {when(b["ends"], "full")}{end}</p>
+    <p class="pre-wrap">{e(b["reason"])}</p>
+    <p class="muted">Banned by {by} on {when(b["from"], "short")}{f"; lifted by {by}" if lifted else ""}</p>
+    {'<p><a class="btn btn--secondary" href="player-ban-lift.html">Lift ban</a></p>' if running else ''}
+  </li></ul>''' if ban else ''
+    return f'''<section class="admin-note" aria-labelledby="player-bans-title">
+  <header class="section-head"><h2 class="section-head__title" id="player-bans-title">Bans</h2></header>
+  <div class="team-panel"><p class="section-lede">The history is visible to admins only. A banned player cannot be in the line-up of a league match; they can still log in.</p>
+  {start}{entry}</div>
+</section>'''
+
+
+def page_player_banned(s):
+    return page_player(s, filename='player-banned.html', ban='running')
+
+
+def page_player_banned_self(s):
+    return page_player(s, filename='player-banned-self.html', viewer='self', ban='running')
+
+
+def page_player_ban_placed(s):
+    return page_player(s, filename='player-ban-placed.html', viewer='admin', ban='placed')
+
+
+def page_player_ban_lifted(s):
+    return page_player(s, filename='player-ban-lifted.html', viewer='admin', ban='lifted')
+
+
+def ban_page(s, filename: str, title: str, crumb: str, back: str, box: str) -> tuple[str, str]:
+    """The frame of the ban pages: they ask first, as deactivating a team does."""
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><a href="{back}">{e(d.BANS[0]["player"])}</a></li><li><span aria-current="page">{crumb}</span></li></ol></nav>
+<header class="page-head"><h1 class="page-head__title">{title}</h1></header>
+<div class="deactivate">
+{box}
+</div>'''
+    return page(s, filename, html.unescape(title), body, active='players', persona='admin')
+
+
+def page_player_ban(s, *, filename: str = 'player-ban.html', error: bool = False):
+    """Banning a player, filled in: the reason, two weeks, and the sentence
+    that names the end. With error, sent empty. The captain of a team reads
+    instead of "They stay on their team …" that they stay its captain."""
+    name = d.BANS[0]['player']
+
+    def problem(fid: str, text: str) -> str:
+        return f'<p class="field__error" id="{fid}-error">{icon("circle-alert", "field__error-icon")}{text}</p>' if error else ''
+
+    def checked(length: str) -> str:
+        return ' checked' if length == '2 weeks' and not error else ''
+
+    invalid = ' aria-invalid="true"' if error else ''
+    lengths = ''.join(f'<label class="check"><input type="radio" name="length"{" id=" + chr(34) + "length" + chr(34) if n == 0 else ""}{invalid}{checked(text)}> {text}</label>'
+                      for n, text in enumerate(BAN_LENGTHS))
+    summary = field_error_summary([('reason', 'Reason: Give a reason.'), ('length', 'How long: Choose how long.')]) if error else ''
+    ends = '' if error else f'<p class="ban-end">The ban ends <strong>{when(d.BANS[0]["ends"], "full")}</strong>.</p>'
+    has_error = ' has-error' if error else ''
+    box = f'''<section class="widget confirm" aria-labelledby="what">
+  <h2 class="widget__title" id="what">What happens</h2>
+  <ul class="confirm__list">
+    <li>A game server of the league does not start a match with {player_link(name)} in the line-up, and tells everyone there why.</li>
+    <li>They stay on their team and can still log in.</li>
+    <li>They get a private message from you with the reason and the end, and can answer it.</li>
+    <li>The reason and the end are public, signed by the {COUNCIL}: on their page while the ban runs, and in the list of bans until 12 months after it ends.</li>
+  </ul>
+  <form action="#" method="post" novalidate>
+    {summary}
+    <div class="field{has_error}"><label class="field__label" for="reason">Reason</label>
+      <textarea class="input input--area" id="reason" rows="3" maxlength="500" required{invalid} aria-describedby="{'reason-error ' if error else ''}reason-hint">{'' if error else e(d.BANS[0]["reason"])}</textarea>
+      {problem('reason', 'Give a reason.')}<p class="field__hint" id="reason-hint">Everyone can read it: on their page, in the list of bans, and in the game. Notes for admins only belong in the admin comments. Up to 500 characters.</p></div>
+    <fieldset class="field"{' aria-describedby="length-error"' if error else ''}><legend class="field__label">How long</legend>
+      <div class="ban-lengths">{lengths}</div>
+      {problem('length', 'Choose how long.')}
+      <div class="field"><label class="field__label" for="last-day">Last day</label>
+        <input class="input" id="last-day" type="date" min="{d.NOW_ISO[:10]}" aria-describedby="last-day-hint">
+        <p class="field__hint" id="last-day-hint">Only with “Until a date”. The ban ends when this day is over, in UTC. The other lengths count from now.</p></div>
+      {ends}
+    </fieldset>
+    <div class="form-actions">
+      {submit_button('Ban player', 'Banning…', 'danger')}
+      <a class="btn btn--quiet" href="player-admin.html">Cancel</a>
+    </div>
+    {send_lines('Banning…')}
+  </form>
+</section>'''
+    return ban_page(s, filename, f'Ban {e(name)} from league matches?', 'Ban', 'player-admin.html', box)
+
+
+def page_player_ban_error(s):
+    return page_player_ban(s, filename='player-ban-error.html', error=True)
+
+
+def running_ban_line() -> str:
+    b = d.BANS[0]
+    return f'<p>{player_link(b["player"])} is banned from league matches until {when(b["ends"], "full")}: “{e(b["reason"])}”</p>'
+
+
+def page_player_ban_lift(s):
+    """Lifting a ban early is the main action, not red: it undoes."""
+    box = f'''<section class="widget confirm">
+  {running_ban_line()}
+  <p>Once lifted, they can play league matches again right away. The ban stays in the list of bans for 12 months, marked “Lifted early”, and in their history with your name.</p>
+  <form action="#" method="post">
+    <div class="form-actions">
+      {submit_button('Lift ban', 'Lifting…')}
+      <a class="btn btn--quiet" href="player-ban-placed.html">Cancel</a>
+    </div>
+    {send_lines('Lifting…', fields=False)}
+  </form>
+</section>'''
+    return ban_page(s, 'player-ban-lift.html', f'Lift the ban of {e(d.BANS[0]["player"])}?', 'Lift ban', 'player-ban-placed.html', box)
+
+
+def page_player_ban_already(s):
+    """Asked to ban a player whose ban runs already: another admin was faster."""
+    box = f'''<section class="widget confirm">
+  {running_ban_line()}
+  <p>A player has one ban at a time. To change it, lift it and ban them again.</p>
+  <div class="form-actions"><a class="btn btn--secondary" href="player-ban-lift.html">Lift ban</a><a class="btn btn--quiet" href="player-ban-placed.html">Cancel</a></div>
+</section>'''
+    return ban_page(s, 'player-ban-already.html', f'Ban {e(d.BANS[0]["player"])} from league matches?', 'Ban', 'player-ban-placed.html', box)
+
+
+def page_bans(s, *, filename: str = 'bans.html', nobody: bool = False):
+    """Who is banned from league matches, and why: like the news, each with
+    its state in words, then the old website's announcements."""
+    def state(b: dict) -> tuple[str, str]:
+        if b['lifted']:
+            return 'Lifted early', f'lifted early on {when(b["lifted"], "short")}'
+        if b['ends'] is None:
+            return 'Running', 'without an end'
+        if b['ends'] > d.NOW_ISO:
+            return 'Running', f'until {when(b["ends"], "full")}'
+        return 'Ended', f'ended on {when(b["ends"], "short")}'
+
+    def entry(b: dict) -> str:
+        word, line = state(b)
+        kind = 'running' if word == 'Running' else 'quiet'
+        href = 'player-banned.html' if b is d.BANS[0] else '#u'
+        return f'''<article class="news-item">
+  <header><h2 class="news-item__title"><a href="{href}">{callsign(b["player"])}</a> <span class="tag tag--{kind}">{word}</span></h2><p class="news-item__meta">{when(b["from"], "short")} · by the {COUNCIL} · {line}</p></header>
+  <p class="user-content pre-wrap">{e(b["reason"])}</p>
+</article>'''
+
+    old = ''.join(f'''<article class="news-item">
+  <header><h2 class="news-item__title">{e(title)}</h2><p class="news-item__meta">{when(iso, "short")} · by the {COUNCIL} · from the old league website</p></header>
+  <div class="user-content">{shift_headings(text, 2)}</div>
+</article>''' for title, iso, text in d.BAN_ANNOUNCEMENTS)
+    listed = ('<p class="empty">Nobody is banned, and no ban ended in the last 12 months.</p>' if nobody else
+              f'<div class="news-list">{"".join(entry(b) for b in d.BANS)}{old}</div>')
+    body = page_head('Bans', lede='Who is banned from league matches, and why. A ban stays here until 12 months after it ends.') + listed
+    return page(s, filename, 'Bans', body)
+
+
+def page_bans_none(s):
+    return page_bans(s, filename='bans-none.html', nobody=True)
+
+
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-page-4': 'Matches, page 4 of 56: the page links', 'matches-page-5': 'Matches, page 5 of 56: the page links', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-search-none': 'Matches: a search finds none',
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
@@ -4019,6 +4222,7 @@ PAGE_TITLES = {
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'email-notifications-start': 'E-mail notifications: off, no address yet', 'email-notifications-sent': 'E-mail notifications: the link is on its way',
     'email-notifications': 'E-mail notifications: on', 'email-notifications-off': 'E-mail notifications: off, the address is kept',
+    'player-ban': 'Ban a player from league matches (admin): 2 weeks chosen, the end named', 'player-ban-error': 'Ban a player: sent empty', 'player-ban-placed': 'A player page right after the admin banned them', 'player-banned': 'The page of a banned player, seen by another player', 'player-banned-self': 'The page of a banned player, seen by themself', 'player-ban-already': 'Ban a player whose ban runs already', 'player-ban-lift': 'Lift a ban: the page that asks first', 'player-ban-lifted': 'A player page right after the admin lifted the ban', 'bans': 'Bans: running, lifted early, ended, and one from the old website', 'bans-none': 'Bans when nobody is banned',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',
     'match-late': 'A match entered late (tag under the headline, note above the entry line)',

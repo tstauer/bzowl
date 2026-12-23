@@ -2362,13 +2362,179 @@ class PlayerAdminTest(unittest.TestCase):
 
     def test_admin_comments_follow_the_card_before_the_statistics(self):
         heads = [h.text() for h in self.page().find('main').find_all('h2')]
-        self.assertEqual(heads, ['Admin comments', 'Statistics', 'Recent matches (3)', 'Rating'])
+        self.assertEqual(heads, ['Admin comments', 'Bans', 'Statistics', 'Recent matches (3)', 'Rating'])
 
     def test_no_one_else_sees_admin_comments(self):
         for name in ('player', 'player-self'):
             with self.subTest(page=name):
                 self.assertIsNone(by_id(load(name), 'player-admin-title'))
                 self.assertNotIn('pl4yer', load(name).find('main').text())
+
+
+class BanPageTest(unittest.TestCase):
+    """Banning a player from league matches as an admin (player-ban), lifting
+    it (player-ban-lift), and asking for a second ban (player-ban-already):
+    the pages of the website (the user, 2026-12-23)."""
+    PAGES = {'player-ban': ('Ban player from league matches?', 'Ban', 'player-admin.html'),
+             'player-ban-error': ('Ban player from league matches?', 'Ban', 'player-admin.html'),
+             'player-ban-lift': ('Lift the ban of player?', 'Lift ban', 'player-ban-placed.html'),
+             'player-ban-already': ('Ban player from league matches?', 'Ban', 'player-ban-placed.html')}
+    REASON = 'Insulted players of the other team during and after a match.'
+
+    def form(self, name: str = 'player-ban') -> Node:
+        return load(name).find('section', 'confirm').find('form')
+
+    def test_title_breadcrumb_and_cancel_lead_back_to_the_player(self):
+        for name, (title, crumb, back) in self.PAGES.items():
+            with self.subTest(page=name):
+                page = load(name)
+                crumbs = page.find('nav', 'breadcrumb')
+                self.assertEqual(page.find('h1').text(), title)
+                self.assertEqual([li.text() for li in crumbs.find_all('li')], ['Players', 'player', crumb])
+                self.assertEqual([a.attrs['href'] for a in crumbs.find_all('a')], ['players.html', back])
+                self.assertEqual(links(page.find('main').find(cls='form-actions'))[-1], ('Cancel', back))
+                self.assertEqual(page.find(cls='account__name').text(), 'admin')
+
+    def test_what_happens_stands_above_the_form(self):
+        self.assertEqual(load('player-ban').find('section', 'confirm').find('h2').text(), 'What happens')
+        self.assertEqual([li.text() for li in load('player-ban').find('ul', 'confirm__list').find_all('li')], [
+            'A game server of the league does not start a match with player in the line-up, and tells everyone there why.',
+            'They stay on their team and can still log in.',
+            'They get a private message from you with the reason and the end, and can answer it.',
+            'The reason and the end are public, signed by the League Council: on their page while the ban runs, '
+            'and in the list of bans until 12 months after it ends.'])
+
+    def test_reason_first_then_how_long(self):
+        self.assertEqual([c.attrs['id'] for c in self.form().find_all() if c.tag in ('input', 'textarea') and 'id' in c.attrs],
+                         ['reason', 'length', 'last-day'])
+        self.assertEqual(self.form().find('textarea').text(), self.REASON)
+
+    def test_six_lengths_one_under_the_other_two_weeks_chosen(self):
+        group = self.form().find('fieldset')
+        self.assertEqual(group.find('legend').text(), 'How long')
+        checks = group.find_all('label', 'check')
+        self.assertEqual([l.text() for l in checks], ['1 week', '2 weeks', '1 month', '3 months', 'No end', 'Until a date'])
+        self.assertEqual([l.text() for l in checks if 'checked' in l.find('input').attrs], ['2 weeks'])
+
+    def test_last_day_belongs_to_the_group_and_is_not_marked_optional(self):
+        group = self.form().find('fieldset')
+        day = by_id(group, 'last-day')
+        self.assertEqual((day.attrs['type'], day.attrs['min']), ('date', '2026-09-27'))
+        self.assertNotIn('optional', group.text())
+        self.assertEqual(by_id(group, day.attrs['aria-describedby']).text(),
+                         'Only with “Until a date”. The ban ends when this day is over, in UTC. The other lengths count from now.')
+
+    def test_a_sentence_says_when_the_ban_will_end(self):
+        self.assertEqual(self.form().find('p', 'ban-end').text(), 'The ban ends Sun, 11 Oct 2026, 20:00 UTC.')
+        self.assertIsNone(self.form('player-ban-error').find('p', 'ban-end'), 'no length, no sentence')
+
+    def test_banning_is_red_and_lifting_is_not(self):
+        kinds = {'player-ban': ('Ban player', 'btn--danger'), 'player-ban-lift': ('Lift ban', 'btn--primary')}
+        for name, (label, kind) in kinds.items():
+            button = submit_buttons(load(name))[0]
+            self.assertEqual((button.label(), kind in button.classes), (label, True), name)
+
+    def test_the_empty_form_names_both_problems(self):
+        form = self.form('player-ban-error')
+        self.assertEqual(links(form.find(cls='alert--error')), [('Reason: Give a reason.', '#reason'), ('How long: Choose how long.', '#length')])
+        self.assertEqual([p.text() for p in form.find_all('p', 'field__error')], ['Give a reason.', 'Choose how long.'])
+
+    def test_lifting_and_a_second_ban_say_which_ban_runs(self):
+        line = f'player is banned from league matches until Sun, 11 Oct 2026, 20:00 UTC: “{self.REASON}”'
+        for name, more in (('player-ban-lift', 'Once lifted, they can play league matches again right away. The ban stays in the list '
+                                               'of bans for 12 months, marked “Lifted early”, and in their history with your name.'),
+                           ('player-ban-already', 'A player has one ban at a time. To change it, lift it and ban them again.')):
+            box = load(name).find('section', 'confirm')
+            self.assertEqual([p.text() for p in box.find_all('p')][:2], [line, more], name)
+
+    def test_a_second_ban_offers_to_lift_the_first(self):
+        actions = load('player-ban-already').find('section', 'confirm').find(cls='form-actions')
+        self.assertEqual(links(actions), [('Lift ban', 'player-ban-lift.html'), ('Cancel', 'player-ban-placed.html')])
+
+
+class BannedPlayerTest(unittest.TestCase):
+    """The page of a banned player: the notice for everyone, the way to answer
+    for the player alone, the history for admins (the user, 2026-12-23)."""
+
+    def notice(self, name: str) -> list[str]:
+        return [p.text() for p in load(name).find('main').find(cls='alert--warning').find_all('p')]
+
+    def test_everyone_reads_until_when_and_why(self):
+        for name in ('player-banned', 'player-ban-placed'):
+            self.assertEqual(self.notice(name), ['player is banned from league matches until Sun, 11 Oct 2026, 20:00 UTC',
+                                                 BanPageTest.REASON, 'Banned by the League Council. All bans'], name)
+
+    def test_only_the_player_reads_about_the_message(self):
+        self.assertEqual(self.notice('player-banned-self')[3:], ['You can answer the message about your ban.'])
+
+    def test_the_notice_stands_above_the_card_and_leads_to_the_list(self):
+        main = load('player-banned').find('main')
+        blocks = [c.classes for c in main.children if isinstance(c, Node)]
+        self.assertLess(next(i for i, c in enumerate(blocks) if 'alert--warning' in c), next(i for i, c in enumerate(blocks) if 'player-card' in c))
+        self.assertEqual(links(main.find(cls='alert--warning')), [('All bans', 'bans.html')])
+
+    def test_the_admin_reads_that_it_went_through(self):
+        done = {'player-ban-placed': ['The ban is in place', 'We sent player a private message from you with the reason and the end.'],
+                'player-ban-lifted': ['The ban is lifted', 'player can play league matches again.']}
+        for name, words in done.items():
+            box = load(name).find('main').find(cls='alert--success')
+            self.assertEqual((box.attrs.get('role'), [p.text() for p in box.find_all('p')]), ('status', words), name)
+        self.assertIsNone(load('player-ban-lifted').find('main').find(cls='alert--warning'), 'no notice once it is lifted')
+
+    def history(self, name: str) -> Node | None:
+        head = by_id(load(name), 'player-bans-title')
+        return head and head.parent.parent
+
+    def test_the_history_offers_what_can_be_done_now(self):
+        for name, way in (('player-admin', ('Ban player', 'player-ban.html')), ('player-ban-lifted', ('Ban player', 'player-ban.html')),
+                          ('player-ban-placed', ('Lift ban', 'player-ban-lift.html'))):
+            buttons = [(b.text(), b.attrs['href']) for b in self.history(name).find_all(cls='btn')]
+            self.assertEqual(buttons, [way], name)
+
+    def test_the_history_names_the_admins(self):
+        self.assertEqual([p.text() for p in self.history('player-ban-placed').find('li').find_all('p')][:3], [
+            'Running until Sun, 11 Oct 2026, 20:00 UTC', BanPageTest.REASON, 'Banned by admin on 27 Sep'])
+        self.assertEqual([p.text() for p in self.history('player-ban-lifted').find('li').find_all('p')], [
+            'Lifted early until Sun, 11 Oct 2026, 20:00 UTC; lifted on 27 Sep', BanPageTest.REASON,
+            'Banned by admin on 27 Sep; lifted by admin'])
+
+    def test_only_admins_see_the_history(self):
+        for name in ('player', 'player-self', 'player-banned', 'player-banned-self'):
+            self.assertIsNone(self.history(name), name)
+
+
+class BanListTest(unittest.TestCase):
+    """The list of bans (bans): like the news, each with its state in words,
+    then the old website's announcements (the user, 2026-12-23)."""
+
+    def entries(self) -> list[Node]:
+        return load('bans').find('main').find_all('article')
+
+    def test_title_and_what_it_lists(self):
+        for name in ('bans', 'bans-none'):
+            head = load(name).find('header', 'page-head')
+            self.assertEqual((head.find('h1').text(), head.find('p').text()),
+                             ('Bans', 'Who is banned from league matches, and why. A ban stays here until 12 months after it ends.'), name)
+
+    def test_every_state_is_a_word(self):
+        self.assertEqual([a.find(cls='tag').text() for a in self.entries() if a.find(cls='tag')], ['Running', 'Running', 'Lifted early', 'Ended'])
+
+    def test_the_line_below_says_since_when_who_and_how_it_ends(self):
+        self.assertEqual([a.find(cls='news-item__meta').text() for a in self.entries()], [
+            '27 Sep · by the League Council · until Sun, 11 Oct 2026, 20:00 UTC',
+            '12 Aug · by the League Council · without an end',
+            '3 Jun · by the League Council · lifted early on 12 Jun',
+            '2 Mar · by the League Council · ended on 9 Mar',
+            '14 Jun 2019 · by the League Council · from the old league website'])
+
+    def test_the_banned_player_is_a_link_an_old_announcement_is_not(self):
+        self.assertEqual(links(self.entries()[0].find('h2')), [('player', 'player-banned.html')])
+        self.assertEqual(links(self.entries()[-1].find('h2')), [])
+
+    def test_nobody_banned_is_a_sentence(self):
+        main = load('bans-none').find('main')
+        self.assertEqual(main.find_all('article'), [])
+        self.assertEqual(main.find(cls='empty').text(), 'Nobody is banned, and no ban ended in the last 12 months.')
 
 
 class PlayerEditTest(unittest.TestCase):
@@ -2598,7 +2764,7 @@ class PlayersTableTest(unittest.TestCase):
     def test_a_link_below_the_players_leads_to_the_bans(self):
         for name in ('players', 'players-search', 'players-search-none'):
             link = load(name).find(cls='page-foot').find('a')
-            self.assertEqual((link.text(), link.attrs['href']), ('Bans', '#bans'), name)
+            self.assertEqual((link.text(), link.attrs['href']), ('Bans', 'bans.html'), name)
 
     def test_country_shows_flag_and_name(self):
         for row, (name, _, code, *_) in zip(self.rows(), build.d.PLAYERS):
@@ -5895,7 +6061,7 @@ BUSY_WORDS = {
     'Search': 'Searching…', 'Send confirmation link': 'Sending…', 'Send the link again': 'Sending…', 'Remove address': 'Removing…',
     'Turn off e-mails': 'Saving…', 'Turn on e-mails': 'Saving…',
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
-    'Save result': 'Saving…', 'Save changes': 'Saving…', 'Reactivate': 'Reactivating…', 'Send invitation': 'Inviting…',
+    'Save result': 'Saving…', 'Save changes': 'Saving…', 'Reactivate': 'Reactivating…', 'Ban player': 'Banning…', 'Lift ban': 'Lifting…', 'Send invitation': 'Inviting…',
     'Revoke': 'Revoking…', 'Accept invitation': 'Accepting…', 'Decline invitation': 'Declining…',
     'Delete match #20': 'Deleting…', 'Delete match #8': 'Deleting…', 'Delete match #390': 'Deleting…',
 }

@@ -784,11 +784,18 @@ th[aria-sort] .sort { text-decoration: none; }
 .confirm__list + form:has(> .field) { margin-block-start: 1.25rem; }
 .confirm form > .field + .form-actions { margin-block-start: 1rem; }
 .confirm .input--area { min-height: 0; }
+/* Bans: the questions keep the distance of every form; "Last day" and the end stand inside "How long". */
+.confirm form > :is(.field, .alert) + .field { margin-block-start: 1.5rem; }
+.ban-lengths ~ :is(.field, .ban-end) { margin-block-start: 0.75rem; }
+.ban-history { display: grid; gap: 1rem; margin-block-start: 1rem; }
+.ban-history > li { display: grid; gap: 0.25rem; padding-block-start: 1rem; border-block-start: 1px solid var(--c-line); }
+.ban-history p { margin: 0; }
 .confirm__about { display: grid; gap: 0.5rem; }
 .confirm__about p { margin: 0; }
 .deactivate .data-table tbody th { overflow-wrap: anywhere; }
 .confirm__why { color: var(--c-muted); max-width: 65ch; }
 .empty { max-width: 60ch; margin: 0; }
+.site-main > .empty { margin-block-start: var(--flow, 2rem); }
 
 /* ---- Teams: Active and Inactive tabs (2026-10-25) ------------------------ */
 /* Title, tabs, their text and the table it explains stand close, as in the app. */

@@ -234,6 +234,9 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 .btn--quiet { text-decoration-thickness: 1px; }
 .tag { border-radius: 8px; padding: 0.1rem 0.55rem; font-size: 0.875rem; font-weight: 700; background: var(--c-sky); color: var(--c-blue-deep); }
 .tag--fun { background: #fff1d6; color: #6b4600; }
+/* A running ban, in the amber of its notice; its state is the word. */
+.tag--running { background: #fff1d6; color: var(--c-ink); }
+.news-item__title .tag { vertical-align: 0.15em; }
 .tag--small { font-size: 0.75rem; padding: 0 0.4rem; }
 .count { border-radius: 0.7rem; background: var(--c-tangerine); color: var(--c-ink); padding: 0 0.4rem; font-size: 0.85em; font-weight: 700; }
 /* Tangerine counts concern "you" (unread); other tallies stay neutral. */

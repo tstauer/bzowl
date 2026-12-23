@@ -575,7 +575,7 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   2026-12-23).
 - `/bans` reads like the news. Each ban carries its state in words, as a tag: "Running"
   (amber), "Lifted early", "Ended". Colour is never the only sign.
-- The design reference does not have these pages yet.
+- Pages: `player-ban*`, `player-banned*`, `bans*`. Decisions: `design/daylight/README.md`, "The ban pages".
 
 ## A button while its form is on its way
 
