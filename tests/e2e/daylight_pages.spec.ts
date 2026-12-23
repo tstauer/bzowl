@@ -582,6 +582,7 @@ test('a link on the page itself gets darker under the mouse, as every link', asy
     await expect(first, link).toHaveCSS('color', 'rgb(45, 62, 201)');
     await first.hover();
     await expect(first, link).toHaveCSS('color', 'rgb(31, 44, 153)');
+    await expect(first, link).toHaveCSS('text-decoration-thickness', '1px');
   }
 });
 

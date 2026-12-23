@@ -83,3 +83,18 @@ test('a red button keeps its white text under the mouse', async () => {
     }
     await page.close();
 });
+
+// The user, 2026-12-23: a link gets darker under the mouse and keeps its thin line.
+test('a link keeps its thin underline under the mouse, the trail and Cancel do not', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    for (const [name, link, line] of [
+        ['teams', 'main tbody a', '1px'], ['news', 'main h2 a', '1px'], ['home', 'footer a', '1px'],
+        ['team', '.breadcrumb a', '2px'], ['message-compose', 'main .btn--quiet', '2px'],
+    ]) {
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`);
+        const first = page.locator(link).filter({ visible: true }).first();
+        await first.hover();
+        assert.deepEqual(await first.evaluate((el) => [getComputedStyle(el).textDecorationLine, getComputedStyle(el).textDecorationThickness]), ['underline', line], `${name}: ${link}`);
+    }
+    await page.close();
+});

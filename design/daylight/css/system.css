@@ -117,7 +117,7 @@ h1, h2, h3, .page-head__title, .section-title, .cms-hero__title, .match__headlin
 h3 { font-size: 1.15rem; }
 
 a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-@media (hover: hover) { a:hover { color: var(--c-blue-deep); text-decoration-thickness: 2px; } }
+@media (hover: hover) { a:hover { color: var(--c-blue-deep); } .breadcrumb a:hover { text-decoration-thickness: 2px; } }
 .muted, .row-meta { color: var(--c-muted); }
 
 /* ---- Header band ----------------------------------------------------- */

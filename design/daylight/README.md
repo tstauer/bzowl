@@ -3143,6 +3143,7 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Point | Decision |
 |---|---|
 | Links on the page itself | In the app they get darker under the mouse, as every link. Six places had their own colour and had lost it: "All news", "Bans" and "Deactivated teams" below a list, "Show all" of the two searches, the months of a year, and who entered a match. Themes with a colour of their own for links on the page (Sky Blue, 42, 6x7) keep it under the mouse. |
+| Their underline | It stays 1 px thick under the mouse, as in the app (here: 2 px before). Of four AI-played roles three preferred 2 px, each with medium certainty (interface design, accessibility, a captain with deuteranomaly: a sign that needs no colour), a veteran hardly cared (1 px is calmer in lists). The user kept the app's on 2026-12-23. The trail and buttons without a frame ("Cancel") do get 2 px, in both. |
 | Red button | Here a red button that is a link kept its white text only until the mouse came, then it was blue on red. The app was right. |
 | Match form | "Players" stands 16 px under the colours in the app, as the other fields of a team (before: 24 px). Every theme. |
 | Team description | It ends with its text in the app; the last paragraph added 8 px to the card's padding. Every theme. |
