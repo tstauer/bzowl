@@ -105,6 +105,7 @@ fieldset.form-group > legend {
     background-color: var(--checkbox-bg, white);
     border: 1px solid var(--checkbox-border-color, var(--border-color, #d1d5db));
     border-radius: var(--radius-sm);
+    accent-color: var(--color-primary, #2d3ec9);
     cursor: pointer;
 
     &:focus {

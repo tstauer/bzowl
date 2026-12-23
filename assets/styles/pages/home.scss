@@ -95,6 +95,8 @@
 // The entry text is user HTML (Markdown): keep it inside the card.
 .news-entry__text {
     max-width: 65ch;
+    // A plain text is the paragraph itself (the list of bans).
+    margin: 0;
     overflow-wrap: anywhere;
 
     > :first-child {

@@ -4,7 +4,11 @@
 .ban-lengths {
     display: grid;
     gap: 0.5rem;
-    margin-block-end: 1rem;
+}
+
+// "Last day", also under a problem with the length.
+.ban-lengths ~ .form-group {
+    margin-block-start: 1.25rem;
 }
 
 .ban-end p {
@@ -34,14 +38,16 @@
 .ban-tag {
     display: inline-block;
     vertical-align: middle;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 700;
     padding: 0.1rem 0.5rem;
     border-radius: 999px;
     background: var(--color-surface-variant, #eef1fb);
-    color: var(--color-text, #3a3f58);
+    color: var(--color-on-surface-variant, #3a3f58);
 }
 
 .ban-tag--running {
+    // Light in every theme, so the ink is dark in every theme.
     background: var(--alert-warning-bg, #fff1d6);
+    color: #171a2b;
 }

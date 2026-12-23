@@ -588,6 +588,17 @@
         font-weight: var(--font-bold);
     }
 
+    // A ban that is over is framed like "Deactivated"; amber is for a running one.
+    .ban-tag {
+        border-radius: 8px;
+    }
+
+    .ban-tag:not(.ban-tag--running) {
+        color: var(--help-text-color);
+        background-color: var(--color-surface);
+        border: 1px solid var(--input-border-color);
+    }
+
     .badge.badge--fun,
     .badge.badge--fun:hover {
         color: #6b4600;

@@ -93,6 +93,7 @@ final class BanListPageTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/bans');
 
+        self::assertStringStartsWith('Who is banned', $crawler->filter('.page-header > .page-lede')->text(), 'the lede of a list page');
         self::assertSame('Nobody is banned, and no ban ended in the last 12 months.', $crawler->filter('main .empty-state')->text());
     }
 

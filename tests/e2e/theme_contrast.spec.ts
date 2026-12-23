@@ -291,6 +291,17 @@ for (const theme of themes) {
             }
         });
 
+        // No ban runs in the test data, so the markup stands in (BanListPageTest keeps it).
+        test('the state of a ban is readable', async ({ page }) => {
+            await useTheme(page, theme);
+            await page.goto('/bans', { waitUntil: 'networkidle' });
+            await page.locator('main').evaluate((main) => main.insertAdjacentHTML('beforeend', '<article class="news-entry ban-entry"><h2 class="news-entry__title"><span class="ban-tag ban-tag--running">Running</span> <span class="ban-tag">Ended</span></h2></article>'));
+            for (const tag of await page.locator('.ban-tag').all()) {
+                const [ink, behind] = await tag.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+                expect.soft(contrast(ink, behind), `${await tag.textContent()}: ${ink} on ${behind}`).toBeGreaterThanOrEqual(4.5);
+            }
+        });
+
         // The warning symbol of a failed send is amber in every theme, a light
         // amber on dark ones, and stands out from what is behind it (3:1 for
         // a symbol; the words beside it say the same).

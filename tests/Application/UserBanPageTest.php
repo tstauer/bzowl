@@ -279,6 +279,7 @@ final class UserBanPageTest extends WebTestCase
         self::assertStringContainsString('From the old website; lifted by ' . $admin->username, $history->eq(1)->text());
         // One ban at a time: no "Ban player" while one runs.
         self::assertCount(0, $crawler->selectLink('Ban player'));
+        self::assertCount(1, $crawler->filter('.page-section--text > * > #player-bans-title'), 'text, so no wider than a text');
     }
 
     public function testEachLengthIsAButtonWithItsTextInOneLine(): void
@@ -289,6 +290,15 @@ final class UserBanPageTest extends WebTestCase
 
         // The focus frame goes around this line (tests/e2e/daylight_pages.spec.ts).
         self::assertCount(6, $crawler->filter('.ban-lengths > .form-check > .form-radio + .form-label'));
+    }
+
+    public function testTheFormIsAsWideAsLiftingTheBan(): void
+    {
+        $this->logInAs($this->persistAdmin());
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/ban', $this->persistPlayer()->id));
+
+        self::assertCount(1, $crawler->filter('main > .confirm > .card form[name="user_ban"]'));
     }
 
     public function testASentenceForTheEndWaitsForTheBrowser(): void

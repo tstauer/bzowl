@@ -591,7 +591,7 @@ for (const width of [375, 1280]) {
   test(`at ${width} px no words are smaller than 14 px`, async ({ page }) => {
     await loginAs(page, 'captain1');
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/news', '/teams', '/teams/11/show', '/matches', '/matches/517/show', '/users', '/users/5/show', '/messages', '/seasons']) {
+    for (const path of ['/', '/news', '/teams', '/teams/11/show', '/matches', '/matches/517/show', '/users', '/users/5/show', '/messages', '/seasons', '/bans']) {
       await page.goto(path, { waitUntil: 'networkidle' });
       const small = await page.locator('main *').evaluateAll((all) => [...new Set(all
         .filter((el) => el.getClientRects().length && !el.closest('.visually-hidden, svg, [popover], .when__utc, .avatar, .unread-dot')
@@ -918,6 +918,39 @@ test('a choice without a card has the focus frame around its button and text', a
     await expect(last.locator('input')).toBeChecked();
     await expect(last).toHaveCSS('outline-style', 'none');
   }
+});
+
+// No test account may ban and no ban runs here, so the markup stands in;
+// UserBanPageTest and BanListPageTest keep it.
+test('the list of bans has the padding of the news and tags like the others', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/bans', { waitUntil: 'networkidle' });
+    await page.locator('main').evaluate((main) => main.insertAdjacentHTML('beforeend', `<div class="news-feed news-feed--page">${
+      [['Running', ' ban-tag--running'], ['Ended', '']].map(([word, more]) => `<article class="news-entry ban-entry"><h2 class="news-entry__title"><a class="ban-entry__player" href="#">grimjaw</a> <span class="ban-tag${more}">${word}</span></h2><p class="news-entry__meta">2 Mar</p><p class="news-entry__text pre-wrap">Left two matches early.</p></article>`).join('')
+    }</div>`));
+    const entry = page.locator('.ban-entry').first();
+    const below = await entry.evaluate((el) => el.getBoundingClientRect().bottom - el.lastElementChild!.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el).paddingBottom));
+    expect(Math.round(below), `nothing more below the text at ${width} px`).toBeLessThanOrEqual(1);
+    for (const tag of await page.locator('.ban-tag').all()) {
+      await expect(tag).toHaveCSS('font-size', '14px');
+      await expect(tag).toHaveCSS('border-top-left-radius', '8px');
+    }
+    await expect(page.locator('.ban-tag').first()).toHaveCSS('background-color', 'rgb(255, 241, 214)');
+    await expect(page.locator('.ban-tag').last(), 'framed as "Deactivated"').toHaveCSS('border-top-width', '1px');
+  }
+});
+
+test('a chosen button is blue as the links, and "Last day" keeps its distance to a problem above', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.goto('/teams/11/edit', { waitUntil: 'networkidle' });
+  await page.locator('main form').first().evaluate((form) => form.insertAdjacentHTML('afterbegin', ['', '<ul><li class="form-error"><span>Choose how long.</span></li></ul>'].map((problem) => `<fieldset class="form-group ban-group">
+    <div class="ban-lengths"><div class="form-check"><input type="radio" class="form-radio" id="l"><label class="form-label" for="l">1 week</label></div></div>${problem}
+    <div class="form-group"><label class="form-label">Last day</label><input type="date" class="form-input"></div></fieldset>`).join('')));
+  await expect(page.locator('.ban-group .form-radio').first()).toHaveCSS('accent-color', 'rgb(45, 62, 201)');
+  const [plain, refused] = await page.locator('.ban-group').all();
+  expect(await gap(plain.locator('.ban-lengths'), plain.locator('.form-group'))).toBe(20);
+  expect(await gap(refused.locator('.form-error'), refused.locator('.form-group'))).toBe(20);
 });
 
 const gap = (above: Locator, below: Locator): Promise<number> => Promise.all([above.boundingBox(), below.boundingBox()])

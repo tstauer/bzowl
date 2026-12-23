@@ -109,7 +109,7 @@
 
     {#- Private, so in a box that says so. UserController fills it for admins only. -#}
     {% if user.adminComments %}
-        <section class="page-section" aria-labelledby="player-admin-title">
+        <section class="page-section page-section--text" aria-labelledby="player-admin-title">
             <header class="section-head"><h2 class="section-head__title" id="player-admin-title">{{ 'common.label.admin_comments'|trans }}</h2></header>
             <div class="card card__body">
                 <p class="section-lede">{{ 'player.message.admin_comments_lede'|trans }}</p>
