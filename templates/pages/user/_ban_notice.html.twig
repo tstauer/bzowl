@@ -33,7 +33,7 @@
                 {%- endif -%}
             </p>
             <p class="pre-wrap">{{ runningBan.reason }}</p>
-            <p class="no-value">{{ 'ban.message.signed'|trans({council: 'ban.label.council'|trans}) }}</p>
+            <p><span class="no-value">{{ 'ban.message.signed'|trans({council: 'ban.label.council'|trans}) }}</span> <a class="nobr" href="{{ path('app_ban_list') }}">{{ 'ban.action.all'|trans }}</a></p>
             <p hidden data-controller="you-label" data-you-label-user-id-value="{{ user.id }}">
                 {{- 'ban.message.answer'|trans({link: '<a href="' ~ path('app_message_list') ~ '">', end: '</a>'})|raw -}}
             </p>

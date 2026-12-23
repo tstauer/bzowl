@@ -236,6 +236,7 @@ final class UserBanPageTest extends WebTestCase
         self::assertStringContainsString('Left three official matches early.', $notice->text());
         self::assertStringContainsString('Banned by the League Council.', $notice->text());
         self::assertStringNotContainsString($admin->username, $notice->text());
+        self::assertSame('/bans', $notice->filter('a.nobr:contains("All bans")')->attr('href'), 'in one piece on a phone');
         // The reader's zone is applied in the browser, with the offset of the end day.
         self::assertSame('2026-10-26T00:00:00+00:00', $notice->filter('time')->attr('datetime'));
         // The line for the player alone is there for everyone, hidden; the browser shows it.

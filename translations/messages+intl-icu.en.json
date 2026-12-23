@@ -787,6 +787,7 @@
     "ban.title.lift": "Lift the ban of {name}?",
     "ban.action.ban": "Ban player",
     "ban.action.lift": "Lift ban",
+    "ban.action.all": "All bans",
     "ban.busy.banning": "Banning…",
     "ban.busy.lifting": "Lifting…",
     "ban.label.reason": "Reason",

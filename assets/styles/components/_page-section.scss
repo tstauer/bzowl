@@ -59,3 +59,8 @@
     margin: calc(-1 * var(--space-2)) 0 var(--space-6);
     color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 }
+
+// A link below the list of a page, on the page background too.
+.page-foot a {
+    color: var(--link-on-background-color, var(--link-color));
+}

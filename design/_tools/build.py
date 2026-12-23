@@ -2645,6 +2645,10 @@ def search_title(q: str, show: str, found: int) -> str:
     return f'Players{group}' + (f' matching “{e(q)}”' if q else '')
 
 
+# The way to the list of bans, as "Deactivated teams" under the inactive teams.
+BANS_LINK = '<p class="page-foot"><a href="#bans">Bans</a></p>'
+
+
 def page_players(s, *, filename: str = 'players.html', nobody: bool = False, only_you: bool = False,
                  loading: bool = False, failed: bool = False, offline: bool = False,
                  stale: bool = False, silent: tuple | None = None, guests: dict | None = None,
@@ -2697,7 +2701,8 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
   <h2 class="section-title" id="all-players" tabindex="-1" aria-describedby="players-found">{title}</h2>
   <p class="player-search__found" id="players-found">{count} <a href="players.html">Show all players</a></p>
   {order + table if listed else ''}
-</section>'''
+</section>
+{BANS_LINK}'''
         return page(s, filename, html.unescape(title), body, active='players', persona=viewer, page_class='players')
     body = f'''
 {page_head("Players", kicker="Community", lede=PLAYERS_LEDE)}
@@ -2708,7 +2713,8 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
   <p class="section-lede">Most recently seen first; players never seen are at the end.</p>
   {table}
   {pager(1, 7, 'Players 1 to 16 of 112', 'Player pages', lambda p: f'#p{p}')}
-</section>'''
+</section>
+{BANS_LINK}'''
     return page(s, filename, 'Players', body, active='players', persona=viewer)
 
 

@@ -79,6 +79,12 @@
     --nav-link-active-color: #fffaf0;
 }
 
+// A notice has the same tint as the match surfaces, so its links take the
+// darker step too.
+:root[data-theme="cream"] .alert {
+    --link-color: var(--link-hover-color);
+}
+
 // The record pie (components/_record-pie.scss): a cool grey for drawn, because a warm
 // one looks like the green to deuteranopia. Each slice reaches 3:1 on the card
 // (#fffaf0) and the three stay apart for colour vision deficiency

@@ -300,6 +300,19 @@ final class UserListPageTest extends WebTestCase
         self::assertStringContainsString('sort=callsign-asc', (string) $crawler->filter('.pagination a[rel="next"]')->attr('href'));
     }
 
+    public function testTheBansAreOneLinkBelowTheList(): void
+    {
+        $client = static::createClient();
+
+        // Also after a search without a hit: the list of bans belongs to the page.
+        foreach (['/users', '/users?page=2', '/users?q=nobody-at-all'] as $address) {
+            $link = $client->request('GET', $address)->filter('main > p.page-foot:last-child a');
+
+            self::assertSame(['Bans'], $link->extract(['_text']), $address);
+            self::assertSame('/bans', $link->attr('href'), $address);
+        }
+    }
+
     public function testAnUnknownOrderIsTheFirstOne(): void
     {
         static::createClient()->request('GET', '/users?sort=shoe-size');

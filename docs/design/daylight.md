@@ -567,6 +567,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   Council." The player alone also reads "You can answer the message about your ban."
 - Admins see "Bans" below the admin comments: the history with the names, "Ban player"
   while none runs, "Lift ban" at the running one.
+- Two links lead to `/bans`: "Bans" below the list of players, as "Deactivated teams" on the
+  team list, and "All bans" in the amber notice. None in the menu or the footer (the user,
+  2026-12-23).
 - `/bans` reads like the news. Each ban carries its state in words, as a tag: "Running"
   (amber), "Lifted early", "Ended". Colour is never the only sign.
 - The design reference does not have these pages yet.

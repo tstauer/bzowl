@@ -2487,7 +2487,7 @@ Only the Daylight theme, unless it says otherwise.
 | Team invitations | Breadcrumb, heading on the page, and the table as the one surface; in sentence case. |
 | Header | The envelope, the brand and the menu keep readable colours under the mouse in every theme (the user saw the envelope vanish in Daylight). |
 | Footer | The time zone stands at its start, the theme at its end, named in words ("Simple orange") and 44 px high. |
-| Open | The footer's groups (Rules, FAQ, Bans, Links, Contact) wait for those pages. |
+| Open | The footer's groups (Rules, FAQ, Links, Contact) wait for those pages. The list of bans exists since 2026-12-15: see [below](#the-way-to-the-bans-from-the-players-2026-12-23). |
 | Checks | `daylight_pages.spec.ts`, `theme_contrast.spec.ts`, `UserListPageTest`, `TeamInvitationListPageTest`. |
 
 ## Players: every column sorts (2026-12-12)
@@ -3102,3 +3102,15 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Sources | None has a rule for six choices. [GOV.UK](https://design-system.service.gov.uk/components/select/) calls a dropdown a last resort; the [Nielsen Norman Group](https://www.nngroup.com/articles/listbox-dropdown/) has round buttons for up to 5 choices, and a dropdown or a list from there on. |
 | Agreed | By the user on 2026-12-23. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `tests/Application/UserBanPageTest.php` |
+
+## The way to the bans: from the players (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| What | "Bans" stands below the list of players, on every page of it and under a search, as "Deactivated teams" does on the team list. In the app the amber notice of a banned player ends with "All bans". Every theme. Before, nothing led to `/bans`. |
+| Asked | AI-played roles: a designer for navigation, an accessibility expert, and three league people played by one AI (an admin, a team captain, a newcomer). None wanted it in the main menu, since the list is often empty. For the players' page: the designer, the accessibility expert, the admin. For the notice: the accessibility expert, the captain, the newcomer. |
+| Where on the page | The roles named the top, below the search or the introduction; they did not see the place below the list. The user chose it. |
+| Not in the footer | A lone "Bans" beside the time zone moves with the zone's name and stands next to "Change". Under the heading "League" it would be the only link. To be looked at again with the pages Rules or FAQ; the footer here keeps its groups as the aim. |
+| Readable in every theme | Links in a notice take the darker brown in "Cream" (6:1; before 4.2:1). A link below a list has the colour for links on the page, also "Deactivated teams"; the card's blue was too dark there in "Sky Blue", "42" and "6x7" (2.1 to 3.4:1). |
+| Agreed | By the user on 2026-12-23. |
+| Checks | `design/_tools/test_pages.py` (`PlayersTableTest`), `UserListPageTest`, `UserBanPageTest`, `tests/e2e/theme_contrast.spec.ts` |

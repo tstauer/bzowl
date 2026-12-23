@@ -144,9 +144,12 @@ for (const theme of themes) {
             expect(contrast(await colour('.page-kicker'), background), 'the word above the title').toBeGreaterThanOrEqual(4.5);
             expect(contrast(await colour('.player-search__found a'), background), 'the link').toBeGreaterThanOrEqual(4.5);
             expect(contrast(await colour('.search-fold__toggle'), background), 'the line that opens the search').toBeGreaterThanOrEqual(4.5);
-            await page.locator('.player-search__found a').hover();
-            await page.waitForTimeout(400);
-            expect(contrast(await colour('.player-search__found a'), background), 'the link under the mouse').toBeGreaterThanOrEqual(4.5);
+            expect(contrast(await colour('.page-foot a'), background), 'the link below the list').toBeGreaterThanOrEqual(4.5);
+            for (const link of ['.player-search__found a', '.page-foot a']) {
+                await page.locator(link).hover();
+                await page.waitForTimeout(400);
+                expect(contrast(await colour(link), background), `${link} under the mouse`).toBeGreaterThanOrEqual(4.5);
+            }
         });
 
         // axe leaves text over a gradient undecided (42, blossom): what stands
@@ -266,6 +269,25 @@ for (const theme of themes) {
                     return [window.getComputedStyle(el).color, node ? window.getComputedStyle(node).backgroundColor : 'rgb(255, 255, 255)'];
                 });
                 expect(contrast(ink, behind), `${await link.textContent()}: ${ink} on ${behind}`).toBeGreaterThanOrEqual(4.5);
+            }
+        });
+
+        // A notice has a ground of its own, so the link colour of the page is
+        // not sure to be readable there. No page shows every kind.
+        test('a link in a notice is readable', async ({ page }) => {
+            await useTheme(page, theme);
+            await page.goto('/teams', { waitUntil: 'networkidle' });
+            for (const kind of ['info', 'success', 'warning', 'error']) {
+                const link = await page.locator('main').evaluateHandle((main, kind) => {
+                    main.insertAdjacentHTML('afterbegin', `<div class="alert alert--${kind}"><div class="alert__body"><p>Text <a href="/bans">All bans</a></p></div></div>`);
+                    return main.querySelector(`.alert--${kind} a`)!;
+                }, kind);
+                const [ink, behind] = await link.evaluate((el) => {
+                    let node: Element | null = el.closest('.alert');
+                    while (node && /rgba\(.*, 0(\.\d+)?\)/.test(window.getComputedStyle(node).backgroundColor)) node = node.parentElement;
+                    return [window.getComputedStyle(el).color, node ? window.getComputedStyle(node).backgroundColor : 'rgb(255, 255, 255)'];
+                });
+                expect.soft(contrast(ink, behind), `${kind}: ${ink} on ${behind}`).toBeGreaterThanOrEqual(4.5);
             }
         });
 

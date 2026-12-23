@@ -2595,6 +2595,11 @@ class PlayersTableTest(unittest.TestCase):
                    for r in load('players').find('table', 'players-table').find('tbody').find_all('tr')}
         return [by_name[name] for name, *_ in build.d.PLAYERS]
 
+    def test_a_link_below_the_players_leads_to_the_bans(self):
+        for name in ('players', 'players-search', 'players-search-none'):
+            link = load(name).find(cls='page-foot').find('a')
+            self.assertEqual((link.text(), link.attrs['href']), ('Bans', '#bans'), name)
+
     def test_country_shows_flag_and_name(self):
         for row, (name, _, code, *_) in zip(self.rows(), build.d.PLAYERS):
             with self.subTest(player=name):
