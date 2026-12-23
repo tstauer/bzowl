@@ -87,8 +87,13 @@ final class ServerListPageTest extends WebTestCase
             'server' => $server->toArray(),
         ]);
 
-        // The fifth column of the one server row is "Last update".
-        $this->assertLastUpdate($crawler->filter('table.table tbody tr td')->eq(4));
+        // The row of the list: on phones the rest stands under the name.
+        $this->assertLastUpdate($crawler->filter('tbody td.col-seen'));
+        self::assertSame(
+            'admin · league.bzflag.example:5154 · Sat 26 Sep 2026, 23:30 UTC',
+            $crawler->filter('table.server-list tbody th[scope="row"] .row-meta')->text(),
+        );
+        self::assertCount(1, $crawler->filter('tbody td.col-num:not(.col-wide)'), 'the players stay in view');
     }
 
     private function assertLastUpdate(Crawler $cell): void

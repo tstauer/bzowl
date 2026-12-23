@@ -3177,3 +3177,11 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Empty lists | As `.empty` here: one muted sentence on the page, no box. In the app "Bans" and "Messages" had a grey box with the sentence in its middle, "News", "Matches" and "Server Tracker" plain dark text. "Messages" has no empty page here and follows the others. Every theme (`.page-empty`). The season page mutes its two sentences on a card. |
 | Words | Buttons and headings are written like sentences: "Save changes", "Create match", "Delete message", "Leave team". The first is from here; most of the app's buttons were already ("Delete player", "Add server"). "Leave Team" was in capitals here too. The page names "Server Tracker" and "Home" keep theirs. |
 | Checks | `EmptyListPageTest`, `SentenceCaseTest`, `tests/e2e/daylight_pages.spec.ts` ("a list with nothing in it says so without a box"), `design/_tools/test_pages.py` |
+
+## The server before it is deleted (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| What | "Delete server from the list" shows the row of the server list: on phones owner, address and last update stand under the name, the number of players beside it. Before, five columns ran 337 px out of view at 320 px, so an admin deleted without seeing who plays there. Every theme. |
+| Also looked at | Pages without a page here, by the written rules: join, leave, remove a member, edit a server, and the e-mail pages behind a link (confirm, change address, turn off, link ended). Nothing to change. |
+| Checks | `ServerListPageTest`, `tests/e2e/min_width.spec.ts` ("a long server name leaves the players in view at 320 px") |

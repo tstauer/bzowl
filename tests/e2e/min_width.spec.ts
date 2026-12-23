@@ -377,15 +377,19 @@ test('a long server name leaves the players in view at 320 px', async ({ page })
     await page.getByRole('button', { name: 'Add server' }).click();
     const row = page.locator('tbody tr').filter({ hasText: name });
     await expect(row).toBeVisible();
+    const hidden = (): Promise<number> => page.locator('main .table-wrapper').evaluate((el) => el.scrollWidth - el.clientWidth);
+    let hiddenOnDelete: number;
     try {
-        expect(await page.locator('main .table-wrapper').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        expect(await hidden()).toBeLessThanOrEqual(0);
         await expect(row.locator('.row-meta')).toContainText('E2E suite · a-long-host-name.e2e.example.org:');
         await expect(row.locator('.row-action').getByRole('link', { name: 'Edit' })).toBeVisible();
     } finally {
         await page.goto((await row.locator('a[href*="/delete"]').first().getAttribute('href'))!);
+        hiddenOnDelete = await hidden();
         await page.getByRole('button', { name: 'Delete server' }).click();
         await expect(page.locator('tbody tr').filter({ hasText: name })).toHaveCount(0);
     }
+    expect(hiddenOnDelete, 'on the page that asks before deleting').toBeLessThanOrEqual(0);
 });
 
 // No fixture name is this long, so the page gets one here.
