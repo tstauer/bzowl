@@ -1,19 +1,5 @@
 @use "../utilities/_breakpoints.scss" as bp;
 
-// Empty State
-.empty-state {
-    padding: var(--space-8) var(--space-4);
-    text-align: center;
-    color: var(--color-on-surface-variant);
-    background-color: var(--color-surface-variant);
-    border-radius: var(--radius-md);
-
-    p {
-        margin: 0;
-        font-size: var(--text-base);
-    }
-}
-
 // The messages of a folder: one surface with rows (design/daylight page
 // messages); clipped, so an unread row's tint and bar follow its round corners.
 .message-list {

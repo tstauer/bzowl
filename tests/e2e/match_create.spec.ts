@@ -53,7 +53,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await loginAs(page, 'admin1');
   await page.goto(`/matches/${matchId}/edit`);
   await page.fill('#match_edit_results_1_score', '3');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.locator('h1')).toHaveText(/ 7–3$/);
   await expect(note).toHaveText(/^Entered .+ by referee1 · last edited .+ by admin1$/);
   await expect(note.locator('time').first()).toHaveAttribute('datetime', enteredAt ?? '');

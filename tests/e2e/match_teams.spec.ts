@@ -151,7 +151,7 @@ test('A match of three teams is entered, corrected to two, and deleted', async (
   await page.goto(`/matches/${matchId}/edit`);
   await expect(officialText(page)).toHaveText(MORE);
   await page.getByRole('button', { name: 'Remove team 3' }).click();
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(new RegExp(`/matches/${matchId}/show$`));
   await expect(page.locator('h1')).toHaveText(/ 5–3$/);
 

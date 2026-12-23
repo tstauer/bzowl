@@ -12,7 +12,7 @@
 
     {% set council = 'ban.label.by_council'|trans({council: 'ban.label.council'|trans}) %}
     {% if bans is empty and announcements is empty %}
-        <p class="empty-state">{{ 'ban.message.list_empty'|trans }}</p>
+        <p class="page-empty">{{ 'ban.message.list_empty'|trans }}</p>
     {% else %}
         <div class="news-feed news-feed--page">
             {% for ban in bans %}

@@ -1598,7 +1598,7 @@ def roster_block(viewer: str | None, roster: list | None = None,
 # header persona, the head actions, the invitations (and Revoke), whose row
 # says "You". Removing members is under Edit.
 TEAM_VIEWERS = {
-    'member': {'persona': 'player', 'actions': [('secondary', 'Leave Team', '#leave'), ('primary', 'Message the team', 'message-compose.html')],
+    'member': {'persona': 'player', 'actions': [('secondary', 'Leave team', '#leave'), ('primary', 'Message the team', 'message-compose.html')],
                'invitations': True, 'manage': False},
     'visitor': {'persona': None, 'actions': [], 'invitations': False, 'manage': False},
     # A player invited to the team, who is not on it (the user, 2026-11-06).

@@ -523,6 +523,22 @@ test('date and author of a news entry stand right under its title', async ({ pag
   }
 });
 
+// design/daylight page bans-none: one quiet sentence, no box.
+test('a list with nothing in it says so without a box', async ({ page }) => {
+  await loginAs(page, 'player1');
+  // Without a lede it stands where the list would.
+  for (const [path, gap] of [['/bans', 32], ['/servers', 16]] as const) {
+    await page.goto(path);
+    const line = page.locator('main .page-empty');
+    await expect(line, path).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(line, path).toHaveCSS('color', 'rgb(78, 84, 112)');
+    await expect(line, path).toHaveCSS('text-align', 'start');
+    expect(await css(line, 'padding-top'), path).toBe(0);
+    const above = await line.evaluate((el) => el.previousElementSibling!.lastElementChild!.getBoundingClientRect().bottom);
+    expect(Math.round((await line.boundingBox())!.y - above), path).toBe(gap);
+  }
+});
+
 // design/daylight pages players and matches: the search belongs to the head,
 // the page numbers to their list.
 test('the search stands 16 px under the sentence, the page numbers 16 px under their list', async ({ page }) => {

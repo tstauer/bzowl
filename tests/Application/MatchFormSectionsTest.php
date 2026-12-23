@@ -179,7 +179,7 @@ final class MatchFormSectionsTest extends WebTestCase
         ));
         $render = static fn(MatchEntity $match): Crawler => new Crawler($container->get('twig')->render('pages/match/_form.html.twig', [
             'form' => $factory->create(MatchEditType::class, $match, ['csrf_protection' => false])->createView(),
-            'label' => 'Save Changes',
+            'label' => 'Save changes',
             'cancel' => '/matches',
         ]));
 

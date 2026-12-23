@@ -77,7 +77,7 @@ test('A delayed delete names its button Deleting…, keeps its width and focus, 
   await expect(button.locator('.btn__busy')).toBeVisible();
   await expect(button.locator('.btn__busy')).toHaveText('Deleting…');
   // The name stays the label; a status line says the word once.
-  await expect(button).toHaveAccessibleName('Delete Message');
+  await expect(button).toHaveAccessibleName('Delete message');
   await expect(page.getByRole('status').filter({ hasText: 'Deleting…' })).toHaveCount(1);
   await expect(button).not.toHaveAttribute('disabled');
   await expect(button).toBeFocused();

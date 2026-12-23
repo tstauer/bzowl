@@ -14,7 +14,7 @@
     {% endif %}
 
     {% if entries|length < 1 %}
-        <p>{{ 'news.message.not_found'|trans }}</p>
+        <p class="page-empty">{{ 'news.message.not_found'|trans }}</p>
     {% else %}
         <div class="news-feed news-feed--page">
             {% for entry in entries %}

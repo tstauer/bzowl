@@ -69,6 +69,6 @@
 
         {{ include('components/pagination.html.twig', {pagination: pagination, route: 'app_match_list', label: 'match.label.pages'|trans, items: 'match.label.matches'|trans, routeParams: pageParams|default({})}) }}
     {% else %}
-        <p>{{ 'match.message.not_found'|trans }}</p>
+        <p class="page-empty">{{ 'match.message.not_found'|trans }}</p>
     {% endif %}
 {% endblock %}

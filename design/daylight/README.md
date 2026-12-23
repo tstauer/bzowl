@@ -3168,3 +3168,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Footer | "Bans" in the group "League" leads to the list. |
 | Agreed | That the pages come here as the app has them: by the user on 2026-12-23. |
 | Checks | `design/_tools/test_pages.py`, `design/_tools/test_players.mjs`; for the app `tests/e2e/daylight_pages.spec.ts`, `tests/e2e/theme_contrast.spec.ts`, `UserBanPageTest`, `BanListPageTest` |
+
+## One quiet sentence on an empty list, and buttons in sentence case (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| Why | Found while looking at the app's pages without a page here (news entry, season, servers, the pages that ask first, the error pages). They keep the rules on widths and font sizes. |
+| Empty lists | As `.empty` here: one muted sentence on the page, no box. In the app "Bans" and "Messages" had a grey box with the sentence in its middle, "News", "Matches" and "Server Tracker" plain dark text. "Messages" has no empty page here and follows the others. Every theme (`.page-empty`). The season page mutes its two sentences on a card. |
+| Words | Buttons and headings are written like sentences: "Save changes", "Create match", "Delete message", "Leave team". The first is from here; most of the app's buttons were already ("Delete player", "Add server"). "Leave Team" was in capitals here too. The page names "Server Tracker" and "Home" keep theirs. |
+| Checks | `EmptyListPageTest`, `SentenceCaseTest`, `tests/e2e/daylight_pages.spec.ts` ("a list with nothing in it says so without a box"), `design/_tools/test_pages.py` |

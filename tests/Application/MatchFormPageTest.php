@@ -78,7 +78,7 @@ final class MatchFormPageTest extends WebTestCase
         $match = $this->persistMatch($first, $second);
         $this->logInAs('referee1');
 
-        $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save Changes')->form();
+        $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save changes')->form();
         $form['match_edit[results][1][team]']->select((string) $first->id);
         $crawler = $this->client->submit($form);
 
@@ -178,7 +178,7 @@ final class MatchFormPageTest extends WebTestCase
         $this->entityManager->flush();
         $this->logInAs('referee1');
 
-        $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save Changes')->form();
+        $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save changes')->form();
         self::assertFalse($form->has('match_edit[submissionKey]'));
         $form['match_edit[results][0][score]'] = '5';
         $this->client->submit($form);

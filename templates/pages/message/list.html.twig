@@ -32,8 +32,6 @@
             {% endfor %}
         </ul>
     {% else %}
-        <div class="empty-state">
-            <p>{{ 'message.message.empty'|trans }}</p>
-        </div>
+        <p class="page-empty">{{ 'message.message.empty'|trans }}</p>
     {% endif %}
 {% endblock %}

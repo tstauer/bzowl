@@ -470,7 +470,7 @@ class TeamHeadTest(unittest.TestCase):
     def test_a_member_may_leave_or_message_the_team(self):
         actions = self.head().find(cls='page-head__actions')
         kinds = [(next(c for c in b.classes if c.startswith('btn--')), b.text()) for b in actions.find_all(cls='btn')]
-        self.assertEqual(kinds, [('btn--secondary', 'Leave Team'), ('btn--primary', 'Message the team')])
+        self.assertEqual(kinds, [('btn--secondary', 'Leave team'), ('btn--primary', 'Message the team')])
 
     def test_head_has_no_kicker_and_no_your_team_tag(self):
         self.assertIsNone(self.head().find(cls='page-head__kicker'))

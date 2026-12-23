@@ -14,7 +14,7 @@
     {% endif %}
 
     {% if stats|length < 1 %}
-        <p>{{ 'server.message.not_found'|trans }}</p>
+        <p class="page-empty">{{ 'server.message.not_found'|trans }}</p>
     {% else %}
         {#- A row stays a row on phones; what does not fit moves under the name (.row-meta). -#}
         <div class="table-wrapper" data-controller="scroll-region">

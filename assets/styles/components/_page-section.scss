@@ -67,6 +67,13 @@
     color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 }
 
+// A list with nothing in it (design/daylight .empty): one quiet sentence on the page.
+.page-empty {
+    max-width: 60ch;
+    margin: 0;
+    color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
+}
+
 // A link below the list of a page, on the page background too.
 .page-foot a {
     @include links.on-page;

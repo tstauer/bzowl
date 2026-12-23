@@ -56,7 +56,7 @@ final class MatchEditMoreTeamsTest extends WebTestCase
 
         $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id));
         self::assertCount($teams, $crawler->filter('.match-side'));
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save changes')->form();
         $form['match_edit[results][2][score]'] = '7';
         $crawler = $this->client->submit($form);
 
@@ -239,7 +239,7 @@ final class MatchEditMoreTeamsTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id));
         self::assertResponseIsSuccessful();
 
-        return $crawler->selectButton('Save Changes')->form()->getPhpValues();
+        return $crawler->selectButton('Save changes')->form()->getPhpValues();
     }
 
     /**

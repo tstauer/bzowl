@@ -28,7 +28,7 @@
     <section class="page-section season-standings" aria-labelledby="season-standings-title">
         <div class="section-head"><h2 class="section-head__title" id="season-standings-title">{{ 'season.title.standings'|trans }}</h2></div>
         {% if season.standings is empty %}
-            <div class="card card__body"><p>{{ 'season.message.no_official_matches'|trans }}</p></div>
+            <div class="card card__body"><p class="team-empty">{{ 'season.message.no_official_matches'|trans }}</p></div>
         {% else %}
             <p class="section-lede">{{ (season.isRunning ? 'season.help.rating_now' : 'season.help.rating_at_end')|trans }}</p>
             <div class="table-wrapper" data-controller="scroll-region">
@@ -102,7 +102,7 @@
         <div class="section-head"><h2 class="section-head__title" id="season-leaderboard-title">{{ 'season.title.leaderboard'|trans }}</h2></div>
         <p class="section-lede">{{ 'season.help.leaderboard'|trans }}</p>
         {% if season.players is empty %}
-            <div class="card card__body"><p>{{ 'season.message.no_players'|trans }}</p></div>
+            <div class="card card__body"><p class="team-empty">{{ 'season.message.no_players'|trans }}</p></div>
         {% else %}
             <div class="table-wrapper" data-controller="scroll-region">
                 <table class="table table--ranking leaderboard">

@@ -76,10 +76,10 @@ final class MessageDeletePageTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/messages/%d/delete', $message->id));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Delete Message');
+        self::assertSelectorTextContains('h1', 'Delete message');
         self::assertSelectorTextContains('.confirm .message-list-item', 'Message delete page test');
         self::assertCount(1, $crawler->filter('form input[type="hidden"][name="message_delete[_token]"]'));
-        self::assertSame('Delete Message', trim($crawler->filter('.form-actions button.btn--danger .btn__label')->text()));
+        self::assertSame('Delete message', trim($crawler->filter('.form-actions button.btn--danger .btn__label')->text()));
         self::assertSame(
             sprintf('/messages/%d/show', $message->id),
             $crawler->filter('.form-actions a.btn--quiet')->attr('href'),
@@ -105,7 +105,7 @@ final class MessageDeletePageTest extends WebTestCase
 
         $this->logInAsFixturePersona('player1');
         $crawler = $this->client->request('GET', sprintf('/messages/%d/delete', $message->id));
-        $this->client->submit($crawler->selectButton('Delete Message')->form());
+        $this->client->submit($crawler->selectButton('Delete message')->form());
 
         self::assertResponseRedirects(sprintf('/messages/folder/%s', $folder->value));
 

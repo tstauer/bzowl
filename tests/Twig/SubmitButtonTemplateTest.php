@@ -33,13 +33,13 @@ final class SubmitButtonTemplateTest extends KernelTestCase
 
     public function testTheLabelAndTheBusyWordShareTheButton(): void
     {
-        $crawler = $this->render(['label' => 'Delete Message', 'busy' => 'Deleting…', 'variant' => 'danger']);
+        $crawler = $this->render(['label' => 'Delete message', 'busy' => 'Deleting…', 'variant' => 'danger']);
 
         $button = $crawler->filter('button');
         self::assertCount(1, $button);
         self::assertSame('submit', $button->attr('type'));
         self::assertSame('btn btn--danger', $button->attr('class'));
-        self::assertSame('Delete Message', $button->filter('.btn__text > .btn__label')->text());
+        self::assertSame('Delete message', $button->filter('.btn__text > .btn__label')->text());
         self::assertSame('Deleting…', $button->filter('.btn__text > .btn__busy')->text());
         // The busy word is not read out: the button keeps its name.
         self::assertSame('true', $button->filter('.btn__busy')->attr('aria-hidden'));
@@ -67,7 +67,7 @@ final class SubmitButtonTemplateTest extends KernelTestCase
 
     public function testTheLinesFollowTheButtonEmptyWithTheirTexts(): void
     {
-        $crawler = $this->render(['label' => 'Delete Message', 'busy' => 'Deleting…']);
+        $crawler = $this->render(['label' => 'Delete message', 'busy' => 'Deleting…']);
 
         $lines = $crawler->filter('button + .send-lines');
         self::assertCount(1, $lines);
