@@ -41,7 +41,7 @@
                         {%- endfor %}
                     </div>
                     {{ form_errors(form.length) }}
-                    {{ form_row(form.lastDay) }}
+                    {{ form_row(form.lastDay, {mark_optional: false}) }}
                 </fieldset>
                 {{ form_rest(form) }}
                 <div class="form-actions">

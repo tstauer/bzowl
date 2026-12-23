@@ -59,10 +59,12 @@
 {%- endblock form_label -%}
 
 {#- "optional" in words after the label of a field that may stay empty
-    (Daylight: "Optional in words"). Not on a tick box: unticked is an answer. -#}
+    (Daylight: "Optional in words"). Not on a tick box: unticked is an answer.
+    form_row(field, {mark_optional: false}) leaves it out where another answer
+    decides whether the field counts; its hint says so. -#}
 {%- block form_label_content -%}
     {{- parent() -}}
-    {%- if not required and (not compound or expanded|default(false)) and 'checkbox' not in block_prefixes and 'radio' not in block_prefixes %} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span>{% endif -%}
+    {%- if not required and (mark_optional ?? true) and (not compound or expanded|default(false)) and 'checkbox' not in block_prefixes and 'radio' not in block_prefixes %} <span class="form-label__optional">{{ 'common.label.optional'|trans }}</span>{% endif -%}
 {%- endblock form_label_content -%}
 
 {%- block form_widget_simple -%}

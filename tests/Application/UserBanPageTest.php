@@ -117,6 +117,19 @@ final class UserBanPageTest extends WebTestCase
         self::assertNull($this->runningBanOrNull($player));
     }
 
+    public function testTheLastDayIsNotCalledOptional(): void
+    {
+        $this->logInAs($this->persistAdmin());
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/ban', $this->persistPlayer()->id));
+
+        // "Until a date" needs it, so the words under the field say when it counts.
+        self::assertSame('Last day', $crawler->filter('label[for="user_ban_lastDay"]')->text());
+        $field = $crawler->filter('#user_ban_lastDay');
+        self::assertNull($field->attr('required'));
+        self::assertStringStartsWith('Only with “Until a date”.', $crawler->filter('#' . $field->attr('aria-describedby'))->text());
+    }
+
     public function testAPresetIgnoresADateThatWasTypedToo(): void
     {
         $player = $this->persistPlayer();
