@@ -82,7 +82,8 @@ final class MatchFormSectionsTest extends WebTestCase
             ['When', 'Type', 'Team 1', 'Team 2'],
             self::texts($crawler->filter('form[name="match_edit"] .form-section > legend')),
         );
-        self::assertCount(1, $crawler->filter('.form-section')->eq(0)->filter('#match_edit_timestamp'));
+        // A text field would open no calendar, and no date picker on a phone.
+        self::assertCount(1, $crawler->filter('.form-section')->eq(0)->filter('input[type="datetime-local"]#match_edit_timestamp'));
         self::assertCount(1, $crawler->filter('.form-section')->eq(0)->filter('#match_edit_duration'));
         foreach ([0, 1] as $row) {
             self::assertCount(1, $crawler->filter('.form-section')->eq(2 + $row)->filter(sprintf('#match_edit_results_%d_score', $row)));
