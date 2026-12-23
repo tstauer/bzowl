@@ -1,4 +1,5 @@
 @use "../utilities/_breakpoints.scss" as bp;
+@use "../utilities/_page-links.scss" as links;
 
 // ---------------------------------------------------------------------------
 // Match table (templates/pages/match/_table.html.twig, on the match list and
@@ -612,7 +613,7 @@
     color: var(--color-on-background, var(--color-on-surface-variant));
 
     a {
-        color: var(--link-on-background-color, var(--link-color));
+        @include links.on-page;
     }
 }
 
@@ -637,6 +638,11 @@
 // in the form").
 .match-side > .btn--small {
     margin-block-start: var(--space-4);
+}
+
+// The fields of a team stand as close as Team and Score do on a phone.
+.match-side > .form-group {
+    margin-block-end: var(--space-4);
 }
 
 // Shown or hidden, the button keeps the last field's own margin away.

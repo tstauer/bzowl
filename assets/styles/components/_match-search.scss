@@ -1,3 +1,5 @@
+@use "../utilities/_page-links.scss" as links;
+
 // The search of the match list (pages/match/_search.html.twig). It stands on
 // the page itself, so its labels take the page's ink. Phones: the two teams,
 // then When and the button on one line; wide screens: all four on one line.
@@ -85,7 +87,7 @@
     overflow-wrap: anywhere;
 
     a {
-        color: var(--link-on-background-color, var(--link-color));
+        @include links.on-page;
     }
 }
 
@@ -103,5 +105,5 @@
     align-items: center;
     min-block-size: 44px;
     padding-inline: var(--space-2);
-    color: var(--link-on-background-color, var(--link-color));
+    @include links.on-page;
 }

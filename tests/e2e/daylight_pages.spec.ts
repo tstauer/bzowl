@@ -571,6 +571,34 @@ test('the match list has bold headings and the winner stands out, as the referen
   }
 });
 
+// A rule for the colour of these links on the page itself had taken their hover away.
+test('a link on the page itself gets darker under the mouse, as every link', async ({ page }) => {
+  for (const [path, link] of [
+    ['/', '.section-head__more'], ['/users', '.page-foot a'], 
+    ['/users?q=e&show=without', '.player-search__found a'], ['/matches?team=e&when=2026', '.match-search__months a'], ['/matches/517/show', '.match-note a'],
+  ]) {
+    await page.goto(path);
+    const first = page.locator(link).first();
+    await expect(first, link).toHaveCSS('color', 'rgb(45, 62, 201)');
+    await first.hover();
+    await expect(first, link).toHaveCSS('color', 'rgb(31, 44, 153)');
+  }
+});
+
+test('the fields of a team in the match form stand 16 px apart', async ({ page }) => {
+  await loginAs(page, 'referee1');
+  await page.goto('/matches/create');
+  const colours = page.locator('.match-side').first().locator('.form-group:has(.color-choices)');
+  const players = page.locator('.match-side').first().locator('.form-group').filter({ hasText: 'Players' });
+  await expect(colours).toBeVisible();
+  expect(await gap(colours, players)).toBe(16);
+});
+
+test('a team\'s description ends with its text', async ({ page }) => {
+  await page.goto('/teams/11/show');
+  await expect(page.locator('.team-about__description > :last-child')).toHaveCSS('margin-bottom', '0px');
+});
+
 test('the fold with the rank images has the blue of a link', async ({ page }) => {
   for (const path of ['/teams', '/teams/inactive']) {
     await page.goto(path);

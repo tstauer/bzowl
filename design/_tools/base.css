@@ -147,7 +147,7 @@ main:focus { outline: none; }
     .btn--primary:not([aria-disabled="true"]):hover { background: var(--btn-primary-hover-bg); color: var(--btn-primary-hover-fg, var(--btn-primary-fg)); border-color: var(--btn-primary-hover-border, var(--btn-primary-hover-bg)); }
     .btn--secondary:not([aria-disabled="true"]):hover { background: var(--btn-secondary-hover-bg); color: var(--btn-secondary-hover-fg, var(--btn-secondary-fg)); border-color: var(--btn-secondary-hover-border, var(--btn-secondary-border)); }
     .btn--cta:not([aria-disabled="true"]):hover { background: var(--btn-cta-hover-bg); color: var(--btn-cta-hover-fg, var(--btn-cta-fg)); border-color: var(--btn-cta-hover-border, var(--btn-cta-hover-bg)); }
-    .btn--danger:not([aria-disabled="true"]):hover { background: var(--btn-danger-hover-bg); border-color: var(--btn-danger-hover-bg); }
+    .btn--danger:not([aria-disabled="true"]):hover { background: var(--btn-danger-hover-bg); color: var(--btn-danger-fg); border-color: var(--btn-danger-hover-bg); }
     .btn--quiet:not([aria-disabled="true"]):hover { text-decoration-thickness: 2px; }
 }
 

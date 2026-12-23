@@ -1,3 +1,5 @@
+@use "../utilities/_page-links.scss" as links;
+
 // The search on top of the player list (pages/user/_search.html.twig). It
 // stands on the page itself, so its labels take the page's ink.
 // Phones: the field, then the choice and the button on one line, at 320 px too.
@@ -55,7 +57,7 @@
     color: var(--color-on-background, var(--text-color));
 
     a {
-        color: var(--link-on-background-color, var(--link-color));
+        @include links.on-page;
     }
 }
 

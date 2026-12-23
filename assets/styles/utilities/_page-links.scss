@@ -1,0 +1,9 @@
+// A link on the page itself, not on a card. Where a theme's link colour is too
+// close to its page, its own colour for that place holds under the mouse too.
+@mixin on-page {
+    color: var(--link-on-background-color, var(--link-color));
+
+    &:hover {
+        color: var(--link-on-background-color, var(--link-hover-color, var(--link-color)));
+    }
+}

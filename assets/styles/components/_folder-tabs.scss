@@ -1,3 +1,5 @@
+@use "../utilities/_page-links.scss" as links;
+
 // Folder tabs: a few views of one list, each its own page (design/daylight
 // pages teams, teams-inactive). The current one carries aria-current="page".
 .folder-tabs {
@@ -49,6 +51,6 @@
     color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 
     a {
-        color: var(--link-on-background-color, var(--link-color));
+        @include links.on-page;
     }
 }

@@ -71,3 +71,15 @@ for (const width of [320, 375]) {
         await page.close();
     });
 }
+
+// A red button that is a link kept its white text only until the mouse came.
+test('a red button keeps its white text under the mouse', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    for (const [name, text] of [['team-admin', 'Deactivate'], ['match-admin', 'Delete']]) {
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`);
+        const button = page.locator('main .btn--danger', { hasText: text }).first();
+        await button.hover();
+        assert.equal(await button.evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 255)', name);
+    }
+    await page.close();
+});

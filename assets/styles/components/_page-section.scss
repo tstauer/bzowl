@@ -1,3 +1,5 @@
+@use "../utilities/_page-links.scss" as links;
+
 // A part of a page: its heading on the page, its content on one surface under
 // it, a card or a table (docs/design/daylight.md "Lists and tables are one
 // surface with rows").
@@ -42,7 +44,7 @@
     font-weight: 700;
     font-size: var(--text-sm);
     // The link sits on the page background, not on a card.
-    color: var(--link-on-background-color, var(--link-color));
+    @include links.on-page;
 }
 
 // The head of a list page: what it belongs to, above the title, and what it
@@ -62,5 +64,5 @@
 
 // A link below the list of a page, on the page background too.
 .page-foot a {
-    color: var(--link-on-background-color, var(--link-color));
+    @include links.on-page;
 }
