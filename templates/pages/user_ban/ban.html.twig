@@ -30,7 +30,7 @@
                 {%- set length_described_by -%}
                     {%- for error in form.length.vars.errors %} {{ form.length.vars.id ~ '_error' ~ loop.index }}{% endfor -%}
                 {%- endset -%}
-                <fieldset class="form-group"{% if length_described_by|trim is not empty %} aria-describedby="{{ length_described_by|trim }}"{% endif %}>
+                <fieldset class="form-group" data-controller="ban-end" data-action="input->ban-end#choose"{% if length_described_by|trim is not empty %} aria-describedby="{{ length_described_by|trim }}"{% endif %}>
                     {{ form_label(form.length, null, {element: 'legend', label_attr: {class: 'form-label'}}) }}
                     <div class="ban-lengths" id="{{ form.length.vars.id }}">
                         {%- for child in form.length %}
@@ -42,6 +42,15 @@
                     </div>
                     {{ form_errors(form.length) }}
                     {{ form_row(form.lastDay, {mark_optional: false}) }}
+                    {#- When the ban will end, filled in by the browser (ban_end_controller.js). Screen
+                        readers get the status line, which waits for a pause in choosing. -#}
+                    <div class="ban-end" aria-hidden="true">
+                        <p hidden data-ban-end-target="ends">
+                            {{- 'ban.message.ends'|trans({end: '<strong data-ban-end-target="end"></strong>'})|raw -}}
+                        </p>
+                        <p hidden data-ban-end-target="noEnd">{{ 'ban.message.ends_never'|trans }}</p>
+                    </div>
+                    <p class="visually-hidden" role="status" data-ban-end-target="status"></p>
                 </fieldset>
                 {{ form_rest(form) }}
                 <div class="form-actions">

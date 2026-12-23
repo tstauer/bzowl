@@ -82,6 +82,8 @@ team, and stays captain. `LOGIN_DISABLED` is for the website.
   switches a ban off; it is worked out against the clock. `endsAt` is the first moment
   after the ban: "Until a date" ends when that day is over in UTC; 1 week, 2 weeks,
   1 month (a calendar month), and 3 months count from the moment of the ban.
+  The ban page says the end before it is sent (`ban_end_controller.js`, which counts as
+  `BanLengthEnum::endsAt()` does).
 - **One at a time**: `UserBanService::ban()` locks the player's row while it checks, so two
   admins at once still make one ban. To change a ban, lift it and ban again. A second lift
   counts as done.

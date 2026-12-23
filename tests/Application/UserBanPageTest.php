@@ -291,6 +291,23 @@ final class UserBanPageTest extends WebTestCase
         self::assertCount(6, $crawler->filter('.ban-lengths > .form-check > .form-radio + .form-label'));
     }
 
+    public function testASentenceForTheEndWaitsForTheBrowser(): void
+    {
+        $this->logInAs($this->persistAdmin());
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/ban', $this->persistPlayer()->id));
+
+        // The browser fills it in (tests/e2e/ban_end.spec.ts has the same markup).
+        $group = $crawler->filter('fieldset[data-controller="ban-end"][data-action="input->ban-end#choose"]');
+        self::assertCount(6, $group->filter('input[type="radio"]'));
+        self::assertCount(1, $group->filter('input[type="date"][min="2026-09-27"]'));
+        $sentences = $group->filter('.ban-end[aria-hidden="true"] > p[hidden]');
+        self::assertSame(['The ban ends .', 'The ban has no end.'], $sentences->each(static fn(Crawler $line): string => $line->text()));
+        self::assertCount(1, $sentences->eq(0)->filter('[data-ban-end-target="ends"] > strong[data-ban-end-target="end"]'));
+        self::assertSame('noEnd', $sentences->eq(1)->attr('data-ban-end-target'));
+        self::assertSame('', $group->filter('.visually-hidden[role="status"][data-ban-end-target="status"]')->text());
+    }
+
     public function testAnAdminCanBanFromThePlayerPage(): void
     {
         $player = $this->persistPlayer();

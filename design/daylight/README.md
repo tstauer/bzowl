@@ -3114,3 +3114,17 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Readable in every theme | Links in a notice take the darker brown in "Cream" (6:1; before 4.2:1). A link below a list has the colour for links on the page, also "Deactivated teams"; the card's blue was too dark there in "Sky Blue", "42" and "6x7" (2.1 to 3.4:1). |
 | Agreed | By the user on 2026-12-23. |
 | Checks | `design/_tools/test_pages.py` (`PlayersTableTest`), `UserListPageTest`, `UserBanPageTest`, `tests/e2e/theme_contrast.spec.ts` |
+
+## The end of a ban: said before it is sent (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| What | On the app's ban page a sentence above the buttons names the end of the chosen length: "The ban ends **Wed, 6 Jan 2027, 19:08 UTC+1**.", or "The ban has no end." It is in the viewer's zone and changes with the choice and the day. Every theme. The reference has no ban page yet. |
+| Considered | The end day beside every length ("2 weeks until 6 Jan 2027"), and nothing, as before. |
+| Asked | Three AI-played roles, asked apart. Form design and accessibility preferred the days beside the lengths, both with medium certainty: in view while choosing, no script. The league admin was sure of the sentence. |
+| Why the sentence | A day alone misleads: "1 month until 23 Jan" looks as if it covered a match that evening, but ends at the time of sending. And only the sentence says that a ban until 31 January ends on 1 February at 01:00 in Berlin. |
+| Nothing to say | Without a length, with "Until a date" without a day, with a half-typed year or a day before today, no sentence stands there. |
+| Screen readers | They hear the sentence half a second after the last choice, so arrow keys do not read out every length. The time moves on every minute without being said again. |
+| Price | A small script; without JavaScript the sentence is missing. The words under "Last day" stay for that. The months are counted in the browser too, as on the server; tests hold both to the same ends. |
+| Agreed | By the user on 2026-12-23. |
+| Checks | `tests/e2e/ban_end.spec.ts`, `tests/Application/UserBanPageTest.php`, `tests/Enum/BanLengthEnumTest.php` |

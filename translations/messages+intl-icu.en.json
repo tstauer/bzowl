@@ -801,6 +801,8 @@
     "ban.length.date": "Until a date",
     "ban.label.last_day": "Last day",
     "ban.help.last_day": "Only with “Until a date”. The ban ends when this day is over, in UTC. The other lengths count from now.",
+    "ban.message.ends": "The ban ends {end}.",
+    "ban.message.ends_never": "The ban has no end.",
     "ban.message.effect.lineup": "A game server of the league does not start a match with {player} in the line-up, and tells everyone there why.",
     "ban.message.effect.stays": "They stay on their team and can still log in.",
     "ban.message.effect.captain": "They are the captain of {team} and stay captain. You can choose another captain on the team page.",

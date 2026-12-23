@@ -562,6 +562,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   the message, what is public. Reason first, then "How long" as radios, one under the other
   (1 week, 2 weeks, 1 month, 3 months, No end, Until a date); "Last day" stands inside that
   group, as it belongs to "Until a date". "Lift ban" is a main action, not red: it undoes.
+- Before the button one sentence says when the ban will end, for the chosen length, in the
+  viewer's zone: "The ban ends Wed, 6 Jan 2027, 19:08 UTC+1." or "The ban has no end."
+  Nothing stands there without a length or a valid day (the user, 2026-12-23).
 - The player page shows a running ban to everyone in an amber notice above the card: name,
   end in the viewer's zone (with the offset of the end day), reason, "Banned by the League
   Council." The player alone also reads "You can answer the message about your ban."

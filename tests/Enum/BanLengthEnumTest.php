@@ -27,6 +27,15 @@ final class BanLengthEnumTest extends TestCase
         self::assertEquals(new DateTimeImmutable($expected . ' UTC'), BanLengthEnum::from($length)->endsAt($now, null));
     }
 
+    // A day the month does not have runs on into the next one, as the browser counts
+    // (assets/controllers/ban_end_controller.js).
+    public function testAMonthFromThe31stRunsIntoTheNextMonth(): void
+    {
+        $endsAt = BanLengthEnum::ONE_MONTH->endsAt(new DateTimeImmutable('2027-01-31 18:30:00 UTC'), null);
+
+        self::assertEquals(new DateTimeImmutable('2027-03-03 18:30:00 UTC'), $endsAt);
+    }
+
     public function testNoEndHasNone(): void
     {
         self::assertNull(BanLengthEnum::NO_END->endsAt(new DateTimeImmutable('2026-09-27 UTC'), null));
