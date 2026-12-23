@@ -835,6 +835,20 @@
         color: #171a2b;
     }
 
+    // Headings as in every table; the winner's name is the heaviest word of a match.
+    .match-table thead th {
+        font-weight: var(--font-bold);
+    }
+
+    .match-table .is-winner .match-table__team {
+        font-weight: 800;
+    }
+
+    // It opens something, so it has the blue of a link.
+    .legend__summary {
+        color: var(--link-color);
+    }
+
     // The winner's score in the match list: ink on tangerine with the darker
     // edge (7.4:1), like the "Winner" badge on the match page.
     .match-table .is-winner .score-tile {

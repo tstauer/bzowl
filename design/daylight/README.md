@@ -3128,3 +3128,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Price | A small script; without JavaScript the sentence is missing. The words under "Last day" stay for that. The months are counted in the browser too, as on the server; tests hold both to the same ends. |
 | Agreed | By the user on 2026-12-23. |
 | Checks | `tests/e2e/ban_end.spec.ts`, `tests/Application/UserBanPageTest.php`, `tests/Enum/BanLengthEnumTest.php` |
+
+## Match list in the app: bold headings and winner (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| What | As here: the headings of the match list are bold like those of every table (agreed on 2026-12-18; this list was left out), and the winner's name is extra bold. The fold "What do the rank images mean?" has the blue of a link (before: a darker one). |
+| Cost | At 320 px a few long winners' names wrap once more; from 375 px on the list keeps its length. |
+| For the app | `themes/_daylight.scss`, Daylight only. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |

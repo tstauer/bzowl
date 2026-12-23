@@ -559,6 +559,25 @@ test('forms, messages and news have the padding of every card', async ({ page })
 });
 
 // design/daylight pages team-edit and player-edit.
+test('the match list has bold headings and the winner stands out, as the reference', async ({ page }) => {
+  for (const [width, path] of [[375, '/matches'], [1280, '/matches'], [1280, '/']] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    const list = page.locator('.match-table').first();
+    await expect(list.locator('thead th').first(), path).toHaveCSS('font-weight', '700');
+    await expect(list.locator('.is-winner .match-table__team a').first(), path).toHaveCSS('font-weight', '800');
+    await expect(list.locator('.is-winner .match-table__score').first(), path).toHaveCSS('font-weight', '700');
+    await expect(list.locator('tr:not(.is-winner) > .match-table__team a').first(), path).toHaveCSS('font-weight', '400');
+  }
+});
+
+test('the fold with the rank images has the blue of a link', async ({ page }) => {
+  for (const path of ['/teams', '/teams/inactive']) {
+    await page.goto(path);
+    await expect(page.locator('.legend__summary'), path).toHaveCSS('color', 'rgb(45, 62, 201)');
+  }
+});
+
 test('a form\'s headings, box to tick, picture and long text as the reference', async ({ page }) => {
   await loginAs(page, 'admin1');
   for (const width of [375, 1280]) {
