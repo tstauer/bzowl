@@ -232,13 +232,15 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 
 .btn { box-shadow: none; }
 .btn--quiet { text-decoration-thickness: 1px; }
-.tag { border-radius: 8px; padding: 0.1rem 0.55rem; font-size: 0.85rem; font-weight: 700; background: var(--c-sky); color: var(--c-blue-deep); }
+.tag { border-radius: 8px; padding: 0.1rem 0.55rem; font-size: 0.875rem; font-weight: 700; background: var(--c-sky); color: var(--c-blue-deep); }
 .tag--fun { background: #fff1d6; color: #6b4600; }
 .tag--small { font-size: 0.75rem; padding: 0 0.4rem; }
 .count { border-radius: 0.7rem; background: var(--c-tangerine); color: var(--c-ink); padding: 0 0.4rem; font-size: 0.85em; font-weight: 700; }
 /* Tangerine counts concern "you" (unread); other tallies stay neutral. */
 .count--neutral { background: var(--c-sky); color: var(--c-blue); }
 .delta { font-weight: 700; font-size: 0.95em; }
+/* In small print a smaller change would fall below 14 px. */
+:is(.mt__meta, .lineup__rating) .delta { font-size: 1em; }
 .delta--up { color: var(--c-success); }
 .delta--down { color: var(--c-fall); }
 .delta--zero { color: var(--c-muted); }
@@ -310,12 +312,12 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 /* A card without a league account has nothing to open, so it does not light up. */
 @media (hover: hover) { .player-chip:not(.player-chip--guest):hover { border-color: var(--c-blue); background: var(--c-sky); } }
 .avatar--guest { background: var(--c-line); color: var(--c-muted); }
-.online .player-chip__team { font-size: 0.85rem; color: var(--c-muted); }
+.online .player-chip__team { font-size: var(--text-sm); color: var(--c-muted); }
 .online-group { border-block-start: 1px solid var(--c-line); }
 .online-group__what, .online-group__host { font-size: var(--text-sm); color: var(--c-muted); font-weight: 400; }
 .online-group--empty { color: var(--c-muted); }
 .online-group__name { font-weight: 700; color: var(--c-ink); }
-.player-chip__where { font-size: 0.8rem; color: var(--c-muted); }
+.player-chip__where { font-size: 0.875rem; color: var(--c-muted); }
 /* A busy evening (the user after the nine, 2026-11-04): a closed group's whole
    first line is its button; the arrow turns down while the group is open, so
    the state shows in shape, not colour. The address below stays text. */
@@ -362,7 +364,7 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 .standing__colour { font-size: var(--text-sm); color: var(--c-muted); }
 .standing__num { font-size: 1.35rem; font-weight: 700; }
 .standing__delta { font-size: 0.95rem; }
-.standing__rating { font-family: var(--font-mono); font-size: 0.85rem; color: var(--c-muted); }
+.standing__rating { font-family: var(--font-mono); font-size: 0.875rem; color: var(--c-muted); }
 .standing-note, .lineups-note { font-size: var(--text-sm); color: var(--c-muted); }
 .lineup__title { font-size: 0.95rem; color: var(--c-muted); }
 .lineup__player { border-block-end: 1px solid var(--c-line); }
@@ -437,7 +439,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .item .avatar { --avatar: 1.75rem; font-size: 0.85rem; background: var(--c-surface); }
 .item .picker__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .picker__team-icon { width: 1.15rem; height: 1.15rem; margin-inline-start: 0.4rem; color: var(--c-blue); }
-.picker__kind { font-weight: 400; color: var(--c-muted); font-size: 0.85rem; }
+.picker__kind { font-weight: 400; color: var(--c-muted); font-size: 0.875rem; }
 /* The remove button looks small but reaches 44 px through its ::after. */
 .item .remove {
     position: relative; display: grid; place-items: center; flex: none;
@@ -536,7 +538,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .recipient .avatar { --avatar: 1.7rem; font-size: 0.85rem; }
 .recipient--team { padding-inline-start: 0.5rem; }
 .recipient__icon { color: var(--c-blue); }
-.recipient__kind { font-weight: 400; color: var(--c-muted); font-size: 0.85rem; }
+.recipient__kind { font-weight: 400; color: var(--c-muted); font-size: 0.875rem; }
 .message__body { font-size: 1.125rem; }
 /* Addresses people write are links (the user, 2026-11-07); a long one wraps
    anywhere so it never widens the page. Another site's link gets the symbol. */
@@ -597,7 +599,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .ledger thead th { font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); border-block-end: 2px solid var(--c-line); }
 .ledger tbody tr + tr { border-block-start: 1px solid var(--c-line); }
 .ledger__none { font-size: var(--text-sm); color: var(--c-muted); }
-.your-team-label { font-size: 0.8rem; font-weight: 700; color: var(--c-ink); background: var(--c-tangerine); border-color: var(--c-tangerine-edge); border-radius: 6px; }
+.your-team-label { font-size: 0.875rem; font-weight: 700; color: var(--c-ink); background: var(--c-tangerine); border-color: var(--c-tangerine-edge); border-radius: 6px; }
 .match-table tr.is-your-team > td:first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .news-teaser__meta, .news-item__meta { font-size: var(--text-sm); color: var(--c-muted); }
 .news-item { display: grid; gap: 0.5rem; }
@@ -631,7 +633,7 @@ legend.field__label { margin-block-end: 0.5rem; }
     padding: 1.25rem var(--gutter) 1rem; display: grid; gap: 1rem;
 }
 .more-panel[hidden] { display: none; }
-.more-panel__title { font-size: 0.85rem; font-weight: 700; color: var(--c-muted); margin-block-end: 0.25rem; }
+.more-panel__title { font-size: 0.875rem; font-weight: 700; color: var(--c-muted); margin-block-end: 0.25rem; }
 .more-panel ul { list-style: none; padding: 0; }
 .more-panel a { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; color: var(--c-ink); font-weight: 700; text-decoration: none; border-block-end: 1px solid var(--c-line); }
 .more-panel li:last-child a { border: 0; }
@@ -734,7 +736,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .you-tag {
     display: inline-block; margin-inline-start: 0.4rem; padding: 0 0.4rem; vertical-align: 0.1em;
     background: var(--c-tangerine); color: var(--c-ink); border: 1px solid var(--c-tangerine-edge);
-    border-radius: 6px; font-size: 0.75rem; font-weight: 800; line-height: 1.5; white-space: nowrap;
+    border-radius: 6px; font-size: 0.875rem; font-weight: 800; line-height: 1.5; white-space: nowrap;
 }
 .no-value { color: var(--c-muted); font-weight: 400; font-style: normal; }
 .nation .flag { width: 20px; height: 15px; object-fit: cover; }
@@ -789,7 +791,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 th[aria-sort] .sort { color: var(--c-ink); }
 /* A late entry: the row in Daylight's warning tint, and a tag that says by how much. */
 .matches-table tr.is-late > * { background: #fff1d6; }
-.late-tag { background: #fff1d6; border: 1px solid #8a5a00; border-radius: 6px; color: var(--c-ink); font-size: 0.8rem; font-weight: 700; line-height: 1.5; }
+.late-tag { background: #fff1d6; border: 1px solid #8a5a00; border-radius: 6px; color: var(--c-ink); font-size: 0.875rem; font-weight: 700; line-height: 1.5; }
 .late-tag__icon { color: #8a5a00; }
 
 /* ---- Rating on the team page (2026-10-25) ------------------------------- */
@@ -826,7 +828,7 @@ th[aria-sort] .sort { color: var(--c-ink); }
 /* ---- Teams: Active and Inactive tabs (from daylight-data-2, 2026-10-25) -- */
 .tab-lede { color: var(--c-muted); }
 .standings--inactive td.col-rating { font-weight: 400; font-size: 1rem; }
-.standings .col-date .ago { display: block; font-size: 0.85rem; }
+.standings .col-date .ago { display: block; font-size: var(--text-sm); }
 
 /* ---- Player page: the website's card (2026-10-25) ----------------------- */
 .card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }

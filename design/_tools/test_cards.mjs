@@ -98,3 +98,24 @@ test('a link keeps its thin underline under the mouse, the trail and Cancel do n
     }
     await page.close();
 });
+
+// docs/design/daylight.md "Legibility before style". Not words to read: the
+// initial of a picture, a number in a pill, and "New" (12 px, 2026-12-18).
+const tooSmall = () => [...new Set([...document.querySelectorAll('body *')]
+    .filter((el) => el.getClientRects().length && !el.closest('.visually-hidden, svg, .avatar, .count, .account__count, .unread-dot')
+        && [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+        && parseFloat(getComputedStyle(el).fontSize) < 14)
+    .map((el) => `${el.tagName}.${el.className} ${getComputedStyle(el).fontSize}`))];
+
+for (const width of [375, 1280]) {
+    test(`at ${width} px no words are smaller than 14 px`, async () => {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const bad = new Set();
+        for (const file of pages) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}`);
+            for (const el of await page.evaluate(tooSmall)) bad.add(el);
+        }
+        assert.deepEqual([...bad], []);
+        await page.close();
+    });
+}

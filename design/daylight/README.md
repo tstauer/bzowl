@@ -3148,3 +3148,11 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Match form | "Players" stands 16 px under the colours in the app, as the other fields of a team (before: 24 px). Every theme. |
 | Team description | It ends with its text in the app; the last paragraph added 8 px to the card's padding. Every theme. |
 | Checks | `tests/e2e/daylight_pages.spec.ts`, `tests/e2e/theme_contrast.spec.ts`, `design/_tools/test_cards.mjs` |
+
+## No words below 14 px (2026-12-23)
+
+| Point | Decision |
+|---|---|
+| What | The rule is from the start ("small print not below 14 px"); some words missed it. In the app: "Entered 85 days after the match" (was 12.8 px, Daylight only) and "1200 → 1225" on the match page (13.6 px, every theme). Here also the tags, "You", "Your team", a player's team and place under "Online now", "team" beside a name, the change under a match on phones, and "2 h ago" in the team list; the app had these at 14 or 15 px. |
+| Not words to read | The initial of a picture, a number in a pill, and "New" in the message list, which is 12 px by [an earlier decision](#news-and-messages-in-the-app-small-sizes-2026-12-18). |
+| Checks | `design/_tools/test_cards.mjs` (every page here), `tests/e2e/daylight_pages.spec.ts` |
