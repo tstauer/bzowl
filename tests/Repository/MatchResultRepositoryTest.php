@@ -14,6 +14,7 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -224,6 +225,42 @@ class MatchResultRepositoryTest extends KernelTestCase
 
         $this->assertSame(1150, $ratings[$team->id]);
         $this->assertArrayNotHasKey($laterTeam->id, $ratings);
+    }
+
+    /** Two matches at the same time: the one recorded later counts, today and in a past season. */
+    #[TestWith([null])]
+    #[TestWith(['2999-02-01T00:00:00Z'])]
+    public function testFindLatestRatingsPerTeamTakesTheLaterRecordedOfTwoMatchesAtTheSameTime(?string $before): void
+    {
+        $team = $this->createTeam();
+        $this->recordResult($team, '2999-01-10T12:00:00Z', 1190);
+        $this->recordResult($team, '2999-01-10T12:00:00Z', 1175);
+        // Recorded last, but played first.
+        $this->recordResult($team, '2999-01-09T12:00:00Z', 1150);
+
+        $ratings = $this->repository->findLatestRatingsPerTeam($before === null ? null : new DateTimeImmutable($before));
+
+        $this->assertSame(1175, $ratings[$team->id]);
+    }
+
+    /**
+     * A subquery that runs again for every result makes the team pages slower
+     * with the square of the number of matches: 4000 matches took 1.5 seconds.
+     */
+    #[TestWith([null])]
+    #[TestWith(['2999-02-01T00:00:00Z'])]
+    public function testFindLatestRatingsPerTeamDoesNotSearchAgainForEveryResult(?string $before): void
+    {
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+        $queries->reset();
+        $this->repository->findLatestRatingsPerTeam($before === null ? null : new DateTimeImmutable($before));
+        $executed = $queries->getData()['default'];
+
+        $this->assertCount(1, $executed);
+        $plan = $this->entityManager->getConnection()
+            ->executeQuery('EXPLAIN QUERY PLAN ' . $executed[0]['sql'], array_values($executed[0]['params']), array_values($executed[0]['types']))
+            ->fetchAllAssociative();
+        $this->assertStringNotContainsString('CORRELATED', implode("\n", array_column($plan, 'detail')));
     }
 
     public function testFindTeamHistoryIsInPlayedOrderWithEveryResultOfEachMatch(): void

@@ -104,50 +104,48 @@ class MatchResultRepository extends ServiceEntityRepository
      * Latest rating per team in a single query: team ID => newRating of the team's
      * most recent official match. Teams without rated matches are absent (callers
      * fall back to the default rating). Feeds the score column on the team pages.
-     * Fun matches are filtered in the correlated subquery as well, so a recent
-     * fun match cannot shadow the team's last rated rating. The same goes for
-     * an official match that was not rated, in both places.
+     * Fun matches and official matches that were not rated are left out, so
+     * they cannot hide the team's last rating. Of two matches at the same
+     * time, the one recorded later counts.
      *
      * With $before, only matches played before that moment count: a past season
      * shows the rating each team had when the season ended.
+     *
+     * Plain SQL, because DQL has no window functions: each result is read
+     * once, so the time grows with the number of matches, not with its square.
      *
      * @return array<int, int>
      */
     public function findLatestRatingsPerTeam(?DateTimeImmutable $before = null): array
     {
-        $beforeCondition = $before !== null ? 'AND m2.timestamp < :before' : '';
-        $queryBuilder = $this->createQueryBuilder('r')
-            ->select('IDENTITY(r.team) AS teamId', 'r.newRating', 'r.id AS resultId')
-            ->join('r.match', 'm')
-            ->where('m.type = :ratedType')
-            ->andWhere('r.newRating IS NOT NULL')
-            ->andWhere(sprintf('m.timestamp = (
-                SELECT MAX(m2.timestamp)
-                FROM App\Entity\MatchResultEntity r2
-                JOIN r2.match m2
-                WHERE IDENTITY(r2.team) = IDENTITY(r.team)
-                AND m2.type = :ratedType
-                AND r2.newRating IS NOT NULL
-                %s
-            )', $beforeCondition))
-            ->setParameter('ratedType', MatchTypeEnum::OFFICIAL->value);
-
+        $beforeCondition = '';
+        $parameters = ['ratedType' => MatchTypeEnum::OFFICIAL->value];
+        $types = [];
         if ($before !== null) {
-            $queryBuilder->setParameter('before', $before, Types::DATETIME_UTC_IMMUTABLE);
+            $beforeCondition = 'AND m.timestamp < :before';
+            $parameters['before'] = $before;
+            $types['before'] = Types::DATETIME_UTC_IMMUTABLE;
         }
 
-        $rows = $queryBuilder->getQuery()->getResult();
+        $ratings = $this->getEntityManager()->getConnection()->executeQuery(
+            <<<SQL
+                SELECT team_id, new_rating
+                FROM (
+                    SELECT r.team_id, r.new_rating,
+                        ROW_NUMBER() OVER (PARTITION BY r.team_id ORDER BY m.timestamp DESC, r.id DESC) AS recency
+                    FROM bzowl_match_result r
+                    JOIN bzowl_match m ON m.id = r.match_id
+                    WHERE m.type = :ratedType
+                    AND r.new_rating IS NOT NULL
+                    $beforeCondition
+                ) rated
+                WHERE recency = 1
+                SQL,
+            $parameters,
+            $types,
+        )->fetchAllKeyValue();
 
-        $ratings = [];
-        foreach ($rows as $row) {
-            $teamId = (int) $row['teamId'];
-            // Two matches can share a timestamp; the later-recorded result wins.
-            if (!isset($ratings[$teamId]) || $row['resultId'] > $ratings[$teamId]['resultId']) {
-                $ratings[$teamId] = ['resultId' => $row['resultId'], 'newRating' => (int) $row['newRating']];
-            }
-        }
-
-        return array_map(static fn(array $row): int => $row['newRating'], $ratings);
+        return array_map(intval(...), $ratings);
     }
 
     /**
