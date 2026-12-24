@@ -3294,3 +3294,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 |---|---|
 | What | On wide screens it ends with the page's content, as here. An empty box after it took the room of a gap, so it stood 16 to 24 px too far left. Daylight only; phones and tablets were right. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("a guest's Login button ends with the page's content") |
+
+## A fun match's tag (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | Only "Fun match", as in the app (the user, 2026-12-24). Here it said "Fun match · unrated". |
+| Why | On a phone the long tag took a line of its own, so every fun match was taller. |
+| Price | The tag no longer says why the rating is empty; only the form for a match does ("ratings stay untouched"). |
+| Checks | `design/_tools/test_pages.py` (`FunMatchTagTest`) |

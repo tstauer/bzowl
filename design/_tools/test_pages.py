@@ -6335,6 +6335,19 @@ class DangerActionIconTest(unittest.TestCase):
                 self.assertIsNone(button.find('svg'))
 
 
+class FunMatchTagTest(unittest.TestCase):
+    """The short tag stays beside the date on a phone (the user, 2026-12-24)."""
+
+    def test_a_fun_match_says_only_that(self):
+        seen = 0
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            for tag in load(path.stem).find_all('span', 'tag--fun'):
+                seen += 1
+                with self.subTest(page=path.stem):
+                    self.assertEqual(tag.text(), 'Fun match')
+        self.assertGreater(seen, 0)
+
+
 if __name__ == '__main__':
     unittest.main()
 

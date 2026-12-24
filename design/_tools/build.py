@@ -189,7 +189,7 @@ def swatch(color: str, label: str) -> str:
 
 def type_tag(kind: str) -> str:
     if kind == 'fun':
-        return '<span class="tag tag--fun">Fun match · unrated</span>'
+        return '<span class="tag tag--fun">Fun match</span>'
     return '<span class="tag tag--official">Official</span>'
 
 
