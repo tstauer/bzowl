@@ -103,3 +103,27 @@ test.describe('the team list on a phone', () => {
         expectNoVerticalScroll([wrapper]);
     });
 });
+
+for (const theme of ['daylight', 'skyblue']) {
+    test(`the heading of a number column stands over its numbers: ${theme}`, async ({ page }) => {
+        await page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx' }]);
+        await page.goto('/matches');
+        const match = await page.locator('main tbody a[href*="/matches/"]').first().getAttribute('href');
+        await page.goto(match!);
+        const player = await page.locator('main a[href*="/users/"]').first().getAttribute('href');
+        for (const path of ['/teams', '/users', match!, player!, null]) {
+            if (path) await page.goto(path); else await openActiveTeam1(page);
+            const columns = await page.locator('main table').evaluateAll((tables) => tables.flatMap((table) => {
+                const heads = [...table.querySelectorAll('thead tr:last-child > th')];
+                const row = [...table.querySelectorAll('tbody tr')].find((tr) => tr.children.length === heads.length);
+                return heads.flatMap((head, i) => {
+                    if (!row || !(head as HTMLElement).checkVisibility()) return [];
+                    const side = getComputedStyle(row.children[i]).textAlign;
+                    return side === 'end' ? [`${head.textContent!.trim()}: ${getComputedStyle(head).textAlign}`] : [];
+                });
+            }));
+            expect(columns.filter((column) => !column.endsWith(': end')), path ?? 'Active Team1').toEqual([]);
+            if (!path) expect(columns).toContain('Rating after: end');
+        }
+    });
+}

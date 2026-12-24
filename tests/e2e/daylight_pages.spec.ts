@@ -715,6 +715,9 @@ test('the heading of the last matches under "Your team" starts with the table', 
   await expect(caption).toBeVisible();
   expect(await css(caption, 'padding-left')).toBe(0);
   await expect(caption).toHaveCSS('border-bottom-width', '0px');
+  // As large as its rows, on phones too.
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await css(caption, 'font-size')).toBe(await css(page.locator('.your-team .ledger__match').first(), 'font-size'));
 });
 
 // design/daylight pages match and match-3.
@@ -1521,3 +1524,18 @@ for (const path of ['/users', '/teams']) {
         expect(split).toEqual([]);
     });
 }
+
+test('the days a rating line runs over stay on one line', async ({ page }) => {
+    await page.goto('/teams');
+    await openFirst(page, '/teams', 'main tbody a[href*="/teams/"]');
+    const note = page.locator('.team-rating .rline__note');
+    const split: number[] = [];
+    for (let width = 320; width <= 480; width += 10) {
+        await page.setViewportSize({ width, height: 800 });
+        // Both dates at one height: the range did not wrap.
+        const tops = await note.locator('time').evaluateAll((times) => times.map((time) => Math.round(time.getBoundingClientRect().top)));
+        expect(tops.length).toBe(2);
+        if (tops[0] !== tops[1]) split.push(width);
+    }
+    expect(split).toEqual([]);
+});

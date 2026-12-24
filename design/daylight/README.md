@@ -3319,3 +3319,13 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Changed | "30-minute" in the sentence about Activity stays on one line, here and in the app (every theme). |
 | Unchanged | The menu's narrower gap between 1024 and 1280 px in the app (16 px, here 24): with an account at its end it keeps every entry in one row. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("30-minute" stays on one line) |
+
+## Headings of number columns stand over their numbers (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| Problem | In the app the headings of "Record against each opponent", of the list under the rating line, and of "Rating" in the lists of matches stood at the left of their column, 6 to 45 px from the numbers at its right. The rule for every table head was stronger than the column's own. |
+| Now | They end where the numbers end, as here. Every theme. |
+| Here | "Rating" in the matches of a team and "Their rating" on a player's page stood at the left with their values; they end at the right edge as every number does. |
+| The rating line in the app | The days it runs over stay on one line ("7 Apr to 9 Dec", every theme), and the heading of its list is as large as the rows on phones too (Daylight). Both as here. |
+| Checks | `tests/e2e/table_wrapper.spec.ts` ("the heading of a number column stands over its numbers"), `tests/e2e/daylight_pages.spec.ts` ("the days a rating line runs over"), `design/_tools/test_sections.mjs` |

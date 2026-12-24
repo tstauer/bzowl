@@ -349,3 +349,13 @@ test('a callsign of 31 characters without a space stays inside its card on the n
     }
     await page.close();
 });
+
+test('the rating a match led to ends at the right edge of its column, under its heading', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    for (const name of ['team', 'player-many-matches']) {
+        await page.goto(`${pages}${name}.html`);
+        const sides = await page.locator('.matches-table .col-change').evaluateAll((all) => [...new Set(all.map((cell) => getComputedStyle(cell).textAlign))]);
+        assert.deepEqual(sides, ['end'], name);
+    }
+    await page.close();
+});

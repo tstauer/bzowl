@@ -741,6 +741,7 @@
     // Part of its card: no line, and the heading starts where the card's text does.
     .ledger .ledger__caption {
         padding-inline: 0;
+        font-size: inherit;
         border-bottom: 0;
     }
 

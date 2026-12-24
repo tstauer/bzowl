@@ -333,7 +333,7 @@
     "team.label.not_counted_more": "and {count} more",
     "team.label.your_team": "Your team",
     "rating_line.title": "Rating after each rated match",
-    "rating_line.note": "one step per match, in played order, {first} to {last}",
+    "rating_line.note": "one step per match, in played order, <span class=\"nobr\">{first} to {last}</span>",
     "rating_line.now": "now",
     "rating_line.start": "start",
     "rating_line.summary": "From {start} at the start to {now} now ({diff}) over {count, plural, one {# rated match} other {# rated matches}}; the lowest was {lowest}.",

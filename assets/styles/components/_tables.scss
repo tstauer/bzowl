@@ -277,6 +277,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+// The heading of a number column stands over its numbers; `.table th` alone
+// would put it at the start.
+.table :is(.team-matches__change, .team-opponents__num, .ledger__change, .ledger__after) {
+    text-align: end;
+}
+
 // A month and year ("May 2008") and a time ago ("12 min ago") stay on one line.
 .table .col-joined,
 .table .col-seen {

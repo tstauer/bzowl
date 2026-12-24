@@ -593,6 +593,7 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .matches-table thead th { vertical-align: middle; padding-block: 0.15rem; }
 .matches-table .col-no { white-space: nowrap; }
 .matches-table .col-played, .matches-table .col-change { white-space: nowrap; }
+.matches-table .col-change { text-align: end; }
 .mt__match { font-weight: 400; min-width: 10rem; }
 .mt__meta { display: block; margin-block-start: 0.15rem; }
 .mt__by { display: block; }
