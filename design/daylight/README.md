@@ -3196,3 +3196,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Code | A long line wraps in the app; on phones a card cut it off, and in the news it ran out of view. |
 | Quotes | A quote (`>` in Markdown) has a line of 4 px at its side, here and in the app; before, it looked like any other paragraph. The line is 55 % of the text's colour, at least 3:1 in every theme. A tinted box was turned down: less contrast, harder to read (the user, 2026-12-24). |
 | Checks | `StaticPageTest`, `tests/e2e/daylight_pages.spec.ts` ("in written text a list keeps its distance to what follows, and its marks stay inside"), `tests/e2e/theme_contrast.spec.ts` ("a quote has a visible line at its side"), `design/_tools/test_sections.mjs` |
+
+## Headings in the boxes of the dark themes with white cards (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | In 6x7 and 42 the title of a news entry on its own page and before it is deleted, the headings in its text, and "Members" under "Edit team" were white on white. A box now sets the colour of its headings, not only of its text. |
+| The preview of a description | In both themes a black box on the white card, its note and the words about a picture hardly readable; in Skyblue the note had 4.4:1. Now a light shade of the card it stands on; Daylight keeps its own. In Daylight the text of the preview stood 32 px below the note and had 24 px of room above; now 8 and 16 px as here. |
+| Also looked at | Every heading on 27 pages of the app in both themes. |
+| Checks | `tests/e2e/theme_contrast.spec.ts` ("a heading in a box is readable"), `tests/e2e/daylight_pages.spec.ts` |

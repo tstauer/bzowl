@@ -184,6 +184,7 @@ fieldset.form-group > legend {
     padding: var(--space-5);
     // Its own ink: the page's can be white, for a dark page band.
     color: var(--color-on-surface, var(--text-color));
+    --heading-color: var(--card-heading-color, var(--color-on-surface, var(--text-color)));
     background-color: var(--card-bg, var(--color-surface, white));
     border: 1px solid var(--card-border-color, var(--color-border, #e5e7eb));
     border-radius: var(--radius-lg);

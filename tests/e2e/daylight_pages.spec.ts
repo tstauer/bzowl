@@ -1353,3 +1353,12 @@ test('in written text a list keeps its distance to what follows, and its marks s
     expect(loose, 'loose text').toBeGreaterThanOrEqual(12);
   }
 });
+
+test('the preview of a description stands 8 px below its note, with the same room on every side', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.goto('/teams/11/edit');
+  const body = page.locator('.preview__body');
+  await expect(body).toBeVisible();
+  expect(await gap(page.locator('.preview__note'), body)).toBe(8);
+  await expect(body).toHaveCSS('padding-top', '16px');
+});

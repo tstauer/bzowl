@@ -46,7 +46,9 @@
     display: grid;
     gap: var(--space-2);
     padding: var(--space-4) var(--space-5);
+    // Its own ink: the page's headings can be white, for a dark page.
     color: var(--color-on-surface);
+    --heading-color: var(--card-heading-color, var(--color-on-surface, var(--text-color)));
     background-color: var(--card-bg, var(--color-surface));
     border: 1px solid var(--card-border-color, var(--color-border));
     border-radius: var(--radius-lg);

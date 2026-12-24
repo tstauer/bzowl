@@ -133,6 +133,49 @@ for (const theme of themes) {
             });
         }
 
+        // A dark page with white boxes (42, 6x7): the page's white headings are lost in a box.
+        test('a heading in a box is readable', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'admin1');
+            const readable = async (heading: Locator, box: string): Promise<void> => {
+                const [ink, ground] = await heading.evaluate((el, of) => {
+                    // As painted: a box can be a shade of the one around it.
+                    const pixel = document.createElement('canvas').getContext('2d')!;
+                    const painted = (colours: string[]): string => {
+                        for (const colour of colours) {
+                            pixel.fillStyle = colour;
+                            pixel.fillRect(0, 0, 1, 1);
+                        }
+                        return `rgb(${[...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`;
+                    };
+                    const boxes: string[] = [];
+                    for (let part: Element | null = el.closest(of); part; part = part.parentElement) {
+                        boxes.unshift(getComputedStyle(part).backgroundColor);
+                    }
+                    return [painted([getComputedStyle(el).color]), painted(boxes)];
+                }, box);
+                expect(contrast(ink, ground), `${box}: ${await heading.textContent()}`).toBeGreaterThanOrEqual(4.5);
+            };
+
+            await page.goto('/news');
+            await page.locator('.news-entry__title a').first().click();
+            await page.waitForURL(/\/news\/\d+$/);
+            await readable(page.locator('h1.news-entry__title'), '.news-entry');
+            await page.locator('.news-entry__text').evaluate((text) => text.insertAdjacentHTML('beforeend', '<h2>Rules</h2>'));
+            await readable(page.locator('.news-entry__text h2').last(), '.news-entry');
+
+            await page.goto('/teams/11/edit');
+            await readable(page.locator('.members h2'), '.form-section');
+            // A box in the box.
+            await expect(page.locator('.preview')).toBeVisible();
+            await page.locator('.preview').evaluate((box) => box.insertAdjacentHTML('beforeend', '<p class="preview-blocked"><span>A picture</span></p>'));
+            for (const words of ['.preview__title', '.preview__note', '.preview-blocked']) {
+                await readable(page.locator(words).last(), '.preview');
+            }
+            await page.locator('.preview__body').evaluate((text) => text.insertAdjacentHTML('beforeend', '<h2>Rules</h2>'));
+            await readable(page.locator('.preview__body h2').last(), '.preview__body');
+        });
+
         // The line is all that tells a quote from the text around it.
         test('a quote has a visible line at its side', async ({ page }) => {
             await useTheme(page, theme);

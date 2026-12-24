@@ -191,6 +191,7 @@
     --card-header-border-color: #dde1ee;
     --card-header-color: #171a2b;
     --card-heading-color: #171a2b;
+    --preview-bg: var(--color-background);
     --card-footer-bg: #f7f8fd;
 
     // Tables: one white surface, rows separated by hairlines — no stripes
@@ -519,8 +520,8 @@
         }
     }
 
-    // The team's own text is parted from the facts above it.
-    .team-about__description {
+    // The team's own text is parted from the facts above it; its preview has none.
+    .team-about__description:not(.preview__body) {
         margin-block-start: var(--space-5);
         padding-block-start: var(--space-5);
         border-block-start: 1px solid #dde1ee;
