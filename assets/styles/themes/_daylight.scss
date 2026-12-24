@@ -1538,7 +1538,8 @@
 
         // The band's own Login entry stands in for the button; the envelope and
         // the account menu stay at the far end.
-        .site-header__login {
+        // Hidden with its box: an empty one would still take a gap.
+        .site-header__actions--guest {
             display: none;
         }
 

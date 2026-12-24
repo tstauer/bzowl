@@ -3287,3 +3287,10 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Message list | As here: the lines between read messages end 16 px before the list's edges, as in the tables; the tint and bar of an unread message still reach them. Pictures and text stand 4 px further in. Before, every line ran to the edge. Daylight only. |
 | Sort arrow | As here: an icon of 16 px, 3 px after the word (before: a thin character from the font). In every theme. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("the lines between read messages"), `tests/e2e/team_sort.spec.ts` (the arrow's direction and place). |
+
+## A guest's Login button in the app (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | On wide screens it ends with the page's content, as here. An empty box after it took the room of a gap, so it stood 16 to 24 px too far left. Daylight only; phones and tablets were right. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("a guest's Login button ends with the page's content") |

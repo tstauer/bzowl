@@ -1472,3 +1472,13 @@ test('the lines between read messages end 16 px before the edges of the list, an
     expect(places[0]).toEqual({ left: 1, right: 1, picture: 29 });
     for (const read of places.slice(1)) expect(read).toEqual({ left: 17, right: 17, picture: 29 });
 });
+
+for (const width of [375, 800, 1100, 1280]) {
+    test(`a guest's Login button ends with the page's content at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto('/matches');
+        const button = (await page.locator('.site-header').getByRole('link', { name: 'Login' }).boundingBox())!;
+        const content = (await page.locator('main').boundingBox())!;
+        expect(Math.round(button.x + button.width)).toBe(Math.round(content.x + content.width));
+    });
+}

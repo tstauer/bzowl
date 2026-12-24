@@ -74,7 +74,7 @@
             </nav>
             {% endblock %}
 
-            <div class="site-header__actions">
+            <div class="site-header__actions{{ app.user ? '' : ' site-header__actions--guest' }}">
                 {% if app.user %}
                     {% if is_granted(enum('App\\Enum\\PermissionEnum').MESSAGE_VIEW.value) %}
                         {# Only the message pages know the count ("unreadInbox"); see the component. #}
