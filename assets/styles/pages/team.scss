@@ -205,6 +205,14 @@
     color: var(--color-on-surface-variant);
 }
 
+// The inviter's callsign stays whole while it fits a line.
+.team-invitations__meta .nobr {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 // "in 2 days" on one line: times never wrap, names may.
 .team-invitations__meta time {
     white-space: nowrap;

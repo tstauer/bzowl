@@ -401,3 +401,28 @@ test('a long name of who entered a match wraps on its delete page', async ({ pag
 
     expect(await overflow(page)).toEqual({ by: 0, culprits: [] });
 });
+
+// A callsign may have 31 characters without a space; no fixture has one.
+for (const [path, name] of [
+    ['/users/{user}/show', '.card__title > span:not(.avatar, .your-team-label)'],
+    ['/users', '.online-player__name'],
+    ['/teams/{team}/show', '.team-invitations__meta .nobr'],
+]) {
+    test(`a long callsign stays inside its card: ${path} ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await loginAs(page, 'admin1');
+        await page.goto(await resolve(page, path));
+        const place = page.locator(name).first();
+        await place.waitFor();
+        const past = await place.evaluate((el) => {
+            const text = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+            text[0].textContent = 'W'.repeat(31);
+            const card = el.closest('.online-player, .card')!;
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return Math.round(range.getBoundingClientRect().right - card.getBoundingClientRect().right + parseFloat(getComputedStyle(card).paddingRight));
+        });
+        expect(past, 'past the edge').toBeLessThanOrEqual(0);
+        expect(await overflow(page)).toEqual({ by: 0, culprits: [] });
+    });
+}

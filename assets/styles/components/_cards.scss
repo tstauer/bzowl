@@ -33,6 +33,8 @@
     font-size: var(--text-xl);
     font-weight: var(--font-semibold);
     margin: 0;
+    // A callsign may have 31 characters without a space.
+    overflow-wrap: anywhere;
 }
 
 .card__body {

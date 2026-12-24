@@ -756,6 +756,8 @@ legend.field__label { margin-block-end: 0.5rem; }
 .team-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
 .person__name { font-weight: 700; }
 .person__also { font-size: var(--text-sm); color: var(--c-muted); }
+/* The inviter's callsign stays whole while it fits a line. */
+.person__also .nobr { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 /* As in the app (the user, 2026-12-16): the text keeps at least 10rem; where
    Revoke does not fit beside it, it goes under the text, at the row's start. */
 .person--invitation { display: flex; flex-wrap: wrap; justify-content: space-between; }

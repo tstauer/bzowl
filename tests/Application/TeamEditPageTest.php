@@ -215,6 +215,19 @@ final class TeamEditPageTest extends WebTestCase
         self::assertSame($taken, $crawler->filter('#team_edit_name')->attr('value'));
     }
 
+    public function testARefusedNameLeavesTheTeamsOwnInitialsInThePictureBox(): void
+    {
+        $crawler = $this->editPage();
+        $initials = trim($crawler->filter('.picture-field .team-avatar')->text());
+        self::assertNotSame('', $initials);
+        $form = $crawler->filter('form[name="team_edit"]')->form();
+        $form['team_edit[name]'] = '';
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($initials, trim($crawler->filter('.picture-field .team-avatar')->text()));
+    }
+
     public function testAFormRefusedAsAWholeSaysSoOnTop(): void
     {
         // The check that the form comes from this website refuses a send from elsewhere.

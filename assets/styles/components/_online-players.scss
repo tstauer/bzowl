@@ -101,6 +101,7 @@
 
 .online-player__name {
     font-weight: var(--font-bold);
+    overflow-wrap: anywhere;
 }
 
 // The name is the link, and the whole card its target.

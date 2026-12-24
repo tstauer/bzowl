@@ -333,3 +333,19 @@ test('a list in written text has the same marks on every page, also where the en
     }
     await page.close();
 });
+
+test('a callsign of 31 characters without a space stays inside its card on the narrowest phone', async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    for (const [name, place] of [['player', '.card__title > span'], ['team', '.person--invitation .person__also .nobr'], ['players', '.player-chip__name']]) {
+        await page.goto(`${pages}${name}.html`);
+        const past = await page.locator(place).first().evaluate((el) => {
+            [...el.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()).textContent = 'W'.repeat(31);
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const card = el.closest('.player-chip, .card, .team-panel');
+            return Math.round(range.getBoundingClientRect().right - card.getBoundingClientRect().right + parseFloat(getComputedStyle(card).paddingRight));
+        });
+        assert.ok(past <= 0, `${name}: ${past} px past the edge`);
+    }
+    await page.close();
+});

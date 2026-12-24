@@ -34,9 +34,9 @@
                             <span class="team-invitations__team">{{ 'team.label.invited_player_on_team'|trans({team: playerTeam.name|team_name})|raw }}</span>
                         {% endif %}
                         <span class="team-invitations__meta">
-                            {# |raw for the <time> tags; the name is escaped first. #}
+                            {# |raw for the tags; callsign escapes the name. #}
                             {{ 'team.label.invitation_meta'|trans({
-                                inviter: invitation.inviter.username|e,
+                                inviter: '<span class="nobr">' ~ invitation.inviter.username|callsign ~ '</span>',
                                 sent: time_tag(invitation.createdAt, 'age'),
                                 expires: time_tag(invitation.expiresAt, 'age'),
                             })|raw }}

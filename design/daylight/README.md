@@ -3268,3 +3268,14 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Considered | The buttons below as soon as the name does not fit on one line: between about 850 and 940 px "Captain Team" then keeps one line, but the longest name has its buttons below on wide screens too. The user kept the layout of this reference. |
 | The app | 8 px between name and buttons as here (before: 32 px), so at 900 px rank and members stay on one line. Daylight only. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("rank and members stay on one line") |
+
+## A long callsign in a player's card and an invitation (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| Problem | A callsign can have 31 characters without a space. In the head of a player's page and after "invited by" it did not break: at 320 px the card cut "xX_ThunderPyramidTeleporter_Xx" off, here and in the app. In the app's "Online now" a piece that did not fit a card made the page scroll sideways. |
+| What | The rule of the roster ("Roster: 17 members and a long callsign") in these places too: the seams first, the middle of a word only when a piece does not fit. The inviter's callsign stays whole while it fits a line of its own. |
+| Unchanged | A chosen player in a form ("To", "Players") is cut with "…", as before. |
+| The app | The same, in every theme. |
+| Found while checking | After a refused empty name, the picture box of the app's Edit page had no initials; it now keeps those of the stored name. |
+| Checks | `tests/e2e/min_width.spec.ts` ("a long callsign stays inside its card"), `design/_tools/test_sections.mjs` ("a callsign of 31 characters"), `tests/Application/TeamEditPageTest.php`. |

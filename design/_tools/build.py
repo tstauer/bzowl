@@ -1570,7 +1570,7 @@ def invitations_block(revoke: bool = False, invitations: list | None = None, tea
                 + send_lines('Revoking…', fields=False) + '</form>') if revoke else ''
     items = ''.join(f'''<li class="person person--invitation" data-player="{e(player)}">{avatar(player)}<span class="person__text">
   <span class="person__name"><a href="#u">{e(player)}</a></span>
-  {on_team(player)}<span class="person__also">invited by <span class="nobr">{e(inviter)}</span> {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
+  {on_team(player)}<span class="person__also">invited by <span class="nobr">{callsign(inviter)}</span> {ago(sent)}; expires {ago(expires)}</span></span>{button(player)}
 </li>''' for player, inviter, sent, expires in invitations)
     return f'''<section aria-labelledby="team-invitations-title">
     <header class="section-head"><h2 class="section-head__title" id="team-invitations-title">Pending invitations</h2></header>
@@ -2098,7 +2098,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="players.html">Players</a></li><li><span aria-current="page">{e(name)}</span></li></ol></nav>{notice}
 <div class="card player-card">
   <header class="card__header">
-    <h1 class="card__title">{avatar_with_picture(name)}{e(name)} <img class="flag" src="../img/flags/{code.lower()}.svg" alt="{e(country)}" title="{e(country)}" width="28" height="21">{you}</h1>
+    <h1 class="card__title">{avatar_with_picture(name)}<span>{callsign(name)}</span> <img class="flag" src="../img/flags/{code.lower()}.svg" alt="{e(country)}" title="{e(country)}" width="28" height="21">{you}</h1>
     <div class="page-head__actions">{actions}</div>
   </header>
   <div class="card__body">
