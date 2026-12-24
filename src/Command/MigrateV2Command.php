@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Controller\BanController;
 use App\Entity\NewsEntity;
 use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
 use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
+use App\Service\HomePageService;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -147,6 +149,20 @@ final class MigrateV2Command
         return '/' . ltrim($oldPath, '/');
     }
 
+    /**
+     * The old website stored the path of the page an entry was written on, as
+     * typed in the address: "News/", but also "news/". The lists here ask for
+     * one exact name each.
+     */
+    private function newsPage(string $oldPath): string
+    {
+        return match (strtolower($oldPath)) {
+            'news/' => HomePageService::NEWS_PAGE,
+            'bans/' => BanController::OLD_PAGE,
+            default => $oldPath,
+        };
+    }
+
     private function migrateNews(SymfonyStyle $io): void
     {
         $query = 'SELECT * FROM newssystem';
@@ -160,7 +176,7 @@ final class MigrateV2Command
             $news->title = $row['title'];
             $news->content = $row['msg'];
             $news->rawContent = $row['raw_msg'];
-            $news->page = $row['page'];
+            $news->page = $this->newsPage($row['page']);
             $news->createdAt = new DateTimeImmutable($row['timestamp']);
 
             // resolve the legacy author string to a user where possible

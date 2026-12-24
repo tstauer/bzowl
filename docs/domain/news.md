@@ -83,9 +83,16 @@ resolving the legacy `author` string to a `UserEntity` by username where possibl
 `rawContent` (legacy BBCode) through the Markdown pipeline, replacing the legacy
 pre-rendered HTML.
 
+The legacy `page` column holds the path of the page an entry was written on, as typed in
+the address. `News/` (in any case) becomes `news`, the name `/news` and the home page ask
+for. `Bans/` (in any case) becomes `Bans/`: these entries are in the list of bans only
+(see [users.md](users.md)). Any other page name is copied unchanged, and its entries are
+in no list.
+
 ## Tests and fixtures
 
 - `tests/EntityListener/NewsEntityListenerTest.php`
+- `tests/Command/MigrateV2CommandTest.php` (which list a legacy entry is in)
 - `tests/Application/NewsAddPageTest.php` (the same form sent twice)
 - `/news` covered by `tests/Application/SmokeTest.php`, `tests/Application/NewsPageTest.php`
 - Pagination: `tests/Application/NewsListPageTest.php`, `tests/e2e/news_list.spec.ts`

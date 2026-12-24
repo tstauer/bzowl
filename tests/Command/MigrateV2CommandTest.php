@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Command;
 
+use App\Entity\NewsEntity;
 use App\Entity\PathEntity;
 use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
@@ -124,6 +125,38 @@ final class MigrateV2CommandTest extends WebTestCase
         self::assertSame([], $paths);
     }
 
+    /** The old website stored the path as the visitor typed it, the table's default is "news". */
+    #[TestWith(['News/'])]
+    #[TestWith(['news/'])]
+    #[TestWith(['news'])]
+    public function testAnOldNewsEntryIsInTheNews(string $oldPage): void
+    {
+        $this->insertOldNews($oldPage, 'Season opens');
+
+        $this->tester->execute([]);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertContains('Season opens', $this->titlesOn('/news'));
+        self::assertStringContainsString('Season opens', $this->client->request('GET', '/')->filter('main')->text());
+        self::assertNotContains('Season opens', $this->titlesOn('/bans'));
+    }
+
+    #[TestWith(['Bans/'])]
+    #[TestWith(['bans/'])]
+    public function testAnOldBanAnnouncementIsInTheListOfBansOnly(string $oldPage): void
+    {
+        $this->insertOldNews($oldPage, 'Somebody is banned');
+
+        $this->tester->execute([]);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertContains('Somebody is banned', $this->titlesOn('/bans'));
+        self::assertNotContains('Somebody is banned', $this->titlesOn('/news'));
+        $entry = $this->entityManager->getRepository(NewsEntity::class)->findOneBy(['title' => 'Somebody is banned']);
+        $this->client->request('GET', '/news/' . $entry?->id);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testStopsAtAStatusItDoesNotKnowAndNamesTheAccount(): void
     {
         $this->entityManager->getConnection()->insert('users', [
@@ -149,6 +182,30 @@ final class MigrateV2CommandTest extends WebTestCase
             'raw_content' => $html,
             'last_modified' => '2013-01-01 12:00:00',
         ]);
+    }
+
+    private function insertOldNews(string $page, string $title): void
+    {
+        // Only this entry, so it is on the first page of its list.
+        $this->entityManager->createQuery('DELETE FROM ' . NewsEntity::class)->execute();
+        $this->entityManager->createQuery('DELETE FROM ' . UserBanEntity::class)->execute();
+        $this->entityManager->getConnection()->insert('newssystem', [
+            'title' => $title,
+            'timestamp' => '2013-01-01 12:00:00',
+            'author' => 'old-admin',
+            'msg' => '<p>Old text.</p>',
+            'raw_msg' => 'Old text.',
+            'page' => $page,
+        ]);
+    }
+
+    /** @return list<string> */
+    private function titlesOn(string $address): array
+    {
+        $crawler = $this->client->request('GET', $address);
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('.news-entry__title')->each(static fn ($title): string => trim($title->text()));
     }
 
     /** The columns the command reads, as in bz-owl.sql. */
