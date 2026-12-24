@@ -1382,3 +1382,9 @@ test('the corners go with the size: 12 px for a box, 10 px beside fields, 8 px f
     }
   }
 });
+
+test('the state of the e-mails stands 24 px above the first field, as every sentence', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/email-notifications');
+  expect(await gap(page.locator('.form-section__state'), page.locator('.form-section__state + *'))).toBe(24);
+});

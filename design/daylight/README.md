@@ -3224,3 +3224,11 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | What | Here as in the app (the user, 2026-12-24): the players' pictures start under the heading (before: 10 px further in), on phones "Captain" stands right under the name (before: 6 px further in), and the sentence has 16 px above and 8 px below (before: 28 and 32 px, the sum of two rules that nobody had chosen). |
 | The app | Unchanged. |
 | Checks | `design/_tools/test_sections.mjs` ("under \"Members\" pictures stand below the heading") |
+
+## E-mail notifications: the sentence above the address (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | "Off. Enter your address, …" stands 24 px above the field, as every sentence above a field (see "Admin's fields"; before: 16 px in the app). Every theme. |
+| Also looked at | "Team invitations" and "New message", beside their pages here at 375 and 1100 px: nothing to change on the forms and lists. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("the state of the e-mails stands 24 px above the first field") |
