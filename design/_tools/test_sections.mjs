@@ -322,3 +322,14 @@ for (const width of [375, 1280]) {
         }
     });
 }
+
+test('a list in written text has the same marks on every page, also where the entries are a list themselves', async () => {
+    const page = await browser.newPage();
+    for (const name of ['home', 'news']) {
+        await page.goto(`${pages}${name}.html`);
+        const marks = await page.locator('main .user-content ul').evaluateAll((lists) => lists.map((list) => getComputedStyle(list).listStyleType));
+        assert.ok(marks.length, name);
+        assert.deepEqual([...new Set(marks)], ['disc'], name);
+    }
+    await page.close();
+});

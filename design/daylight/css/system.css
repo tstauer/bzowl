@@ -613,6 +613,8 @@ legend.field__label { margin-block-end: 0.5rem; }
 .news-item .user-content > * + * { margin-block-start: 0.75em; }
 .news-item .user-content :is(ul, ol) { padding-inline-start: 1.25em; }
 /* What is quoted stands apart without a tint, so its contrast stays that of the text. */
+/* Entries may be a list themselves; the marks in their text stay the same. */
+.user-content ul { list-style-type: disc; }
 .user-content blockquote { margin-inline: 0; padding-inline-start: 1rem; border-inline-start: 4px solid color-mix(in srgb, currentColor 55%, transparent); }
 .user-content blockquote > * + * { margin-block-start: 0.75em; }
 .player-chip--more { font-weight: 700; color: var(--c-blue); padding-inline: 0.9rem; }

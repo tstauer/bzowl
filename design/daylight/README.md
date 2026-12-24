@@ -3251,3 +3251,11 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Unchanged | Phones, and windows from 1280 px on. Forms and running text keep their own maximum. |
 | Followed | The matches on a player's or team's page show their five columns from 688 px of room on (before: 640), as they need about 680. No page had such a width before. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("use the width up to 1216 px", "fit their box at every width") |
+
+## The marks of a list in a news entry (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | On the home page here the lists in the news had hollow marks: the entries are a list themselves, and a browser gives an inner list another mark. Now filled, as on the news page and in the app. |
+| The app | Unchanged. |
+| Checks | `design/_tools/test_sections.mjs` ("a list in written text has the same marks on every page") |
