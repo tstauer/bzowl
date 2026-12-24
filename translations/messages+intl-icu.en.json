@@ -488,7 +488,7 @@
     "team.label.deactivated_not_recorded": "not recorded",
     "team.message.deactivated_teams_none": "No team is deactivated right now.",
     "team.label.members_then_last_match": "{members} · {played, select, yes {last match {date}} other {no match yet}}",
-    "team.message.activity_explained": "Activity counts the match minutes of the last {days} days, divided by {minutes}: one 30-minute match makes {example, number, ::.00}.",
+    "team.message.activity_explained": "Activity counts the match minutes of the last {days} days, divided by {minutes}: one <span class=\"nobr\">30-minute</span> match makes {example, number, ::.00}.",
     "common.legend.rank_title": "What do the rank images mean?",
     "common.legend.rank_top": "Rating {from}+",
     "common.legend.rank_step": "Rating {from}–{to}",

@@ -1500,3 +1500,24 @@ for (const width of [375, 1280]) {
         expect(line[0]).toBe(line[1]);
     });
 }
+
+for (const path of ['/users', '/teams']) {
+    test(`"30-minute" stays on one line at every width: ${path}`, async ({ page }) => {
+        await page.goto(path);
+        const split: number[] = [];
+        for (let width = 640; width <= 1280; width += 20) {
+            await page.setViewportSize({ width, height: 700 });
+            const lines = await page.locator('.wide-only', { hasText: '30-minute' }).evaluate((sentence) => {
+                const walker = document.createTreeWalker(sentence, NodeFilter.SHOW_TEXT);
+                while (!walker.nextNode()!.textContent!.includes('30-minute'));
+                const start = walker.currentNode.textContent!.indexOf('30-minute');
+                const range = document.createRange();
+                range.setStart(walker.currentNode, start);
+                range.setEnd(walker.currentNode, start + '30-minute'.length);
+                return range.getClientRects().length;
+            });
+            if (lines > 1) split.push(width);
+        }
+        expect(split).toEqual([]);
+    });
+}

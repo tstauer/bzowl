@@ -13,7 +13,7 @@
         <p class="page-kicker">{{ 'player.label.community'|trans }}</p>
         <h1>{{ 'player.label.players'|trans }}</h1>
         {#- The last sentence only where the Activity column shows (.wide-only, components/_tables.scss). -#}
-        {% if not search.active %}<p class="page-lede">{{ 'player.message.list_lede'|trans({count: pagination.total}) }}<span class="wide-only"> {{ 'team.message.activity_explained'|trans({days: activityDays, minutes: activityMinutes, example: 30 / activityMinutes}) }}</span> {{ 'player.help.last_seen'|trans }}</p>{% endif %}
+        {% if not search.active %}<p class="page-lede">{{ 'player.message.list_lede'|trans({count: pagination.total}) }}<span class="wide-only"> {{ 'team.message.activity_explained'|trans({days: activityDays, minutes: activityMinutes, example: 30 / activityMinutes})|raw }}</span> {{ 'player.help.last_seen'|trans }}</p>{% endif %}
     </header>
 
     {{ include('pages/user/_search.html.twig') }}

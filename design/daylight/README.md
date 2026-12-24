@@ -3310,3 +3310,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 |---|---|
 | What | As here: a message's text is 18 px on every width (before: 17 px on phones), and "An automatic message from the league; …" has the size of the page's text, not the small one. Daylight only. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("a message is read at 18 px") |
+
+## The states of the reference compared with the app (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | The states without data in the development database were compared too, from the pages the PHP tests make: matches of three and four teams, a match without results, invitations and their notices, bans, e-mail notifications, a silent server. |
+| Changed | "30-minute" in the sentence about Activity stays on one line, here and in the app (every theme). |
+| Unchanged | The menu's narrower gap between 1024 and 1280 px in the app (16 px, here 24): with an account at its end it keeps every entry in one row. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("30-minute" stays on one line) |

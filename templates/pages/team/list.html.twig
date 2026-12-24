@@ -35,7 +35,7 @@
             inactive: '<a href="' ~ path('app_team_list_inactive') ~ '">' ~ ('team.tab.inactive'|trans|e) ~ '</a>',
         })|raw }}
             {#- Only where the Activity column shows (.wide-only, components/_tables.scss). -#}
-            {%- if teams.active %}<span class="wide-only"> {{ 'team.message.activity_explained'|trans({days: activityDays, minutes: activityMinutes, example: 30 / activityMinutes}) }}</span>{% endif %}</p>
+            {%- if teams.active %}<span class="wide-only"> {{ 'team.message.activity_explained'|trans({days: activityDays, minutes: activityMinutes, example: 30 / activityMinutes})|raw }}</span>{% endif %}</p>
 
         {% if teams.active %}
             {#- Actions, joining too, live on the team's page: the list reads the same for everybody. -#}
