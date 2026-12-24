@@ -97,6 +97,20 @@ for (const theme of ['daylight', 'dark']) {
   });
 }
 
+// design/daylight team-admin: the room between name and buttons is the name's.
+test('beside its buttons a team\'s rank and members stay on one line at 900 px', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.setViewportSize({ width: 900, height: 900 });
+  await openFirst(page, '/teams', '.table--ranking .col-name a:text-is("Captain Team")');
+  await page.locator('.team-head .page-actions').waitFor();
+  // The reference's three buttons; an admin without a team has "Join team" too.
+  await page.locator('.team-head .page-actions').evaluate((el) => [...el.children].slice(0, -3).forEach((button) => button.remove()));
+  const [head, first, last, buttons] = await Promise.all(['.team-head__id', '.team-head__meta > :first-child', '.team-head__meta > :last-child', '.team-head .page-actions']
+    .map(async (part) => (await page.locator(part).boundingBox())!));
+  expect(buttons.x - head.x - head.width).toBeCloseTo(8, 0);
+  expect(last.y).toBeLessThan(first.y + first.height / 2);
+});
+
 test('the matches of a player or a team fit their box at every width', async ({ page }) => {
   await loginAs(page, 'admin1');
   for (const path of ['/users/5/show', '/teams/11/show']) {

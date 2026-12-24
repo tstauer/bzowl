@@ -504,6 +504,11 @@
         }
     }
 
+    // The room between name and buttons is the name's (design/daylight .page-head).
+    .team-head.has-page-actions {
+        column-gap: var(--space-2);
+    }
+
     // The rating is the second line of a team's head, not small print
     // (design/daylight .rating--large).
     .team-head__meta {

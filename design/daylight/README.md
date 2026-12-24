@@ -3259,3 +3259,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | What | On the home page here the lists in the news had hollow marks: the entries are a list themselves, and a browser gives an inner list another mark. Now filled, as on the news page and in the app. |
 | The app | Unchanged. |
 | Checks | `design/_tools/test_sections.mjs` ("a list in written text has the same marks on every page") |
+
+## A team's name beside its buttons (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | The buttons stay beside the name while 20 rem are left for it, as here; a longer name wraps there (the user, 2026-12-24). |
+| Considered | The buttons below as soon as the name does not fit on one line: between about 850 and 940 px "Captain Team" then keeps one line, but the longest name has its buttons below on wide screens too. The user kept the layout of this reference. |
+| The app | 8 px between name and buttons as here (before: 32 px), so at 900 px rank and members stay on one line. Daylight only. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("rank and members stay on one line") |
