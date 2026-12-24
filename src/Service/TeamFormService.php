@@ -253,15 +253,15 @@ final readonly class TeamFormService
      */
     private function memberRatings(TeamEntity $team): array
     {
-        $ratings = [];
+        $memberIds = [];
         foreach ($team->members as $member) {
             if ($member->id !== null) {
-                $ratings[$member->id] = $this->participationRepository->findLatestRatingForUser($member->id)
-                    ?? $this->eloCalculator->getDefaultRating();
+                $memberIds[] = $member->id;
             }
         }
+        $ratings = $this->participationRepository->findLatestRatingsForUsers($memberIds);
 
-        return $ratings;
+        return array_replace(array_fill_keys($memberIds, $this->eloCalculator->getDefaultRating()), $ratings);
     }
 
     /** The matches the record counts: official, between exactly two teams (the ones that move the rating). */

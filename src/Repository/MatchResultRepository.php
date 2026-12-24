@@ -44,6 +44,30 @@ class MatchResultRepository extends ServiceEntityRepository
     }
 
     /**
+     * How long each match of each team lasted since a moment, any match type:
+     * the activity of all teams on the team list in one query.
+     *
+     * @return array<int, list<DateInterval>> team id => one duration per match; teams without one are absent
+     */
+    public function findDurationsPerTeamSince(DateTimeImmutable $since): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('IDENTITY(r.team) AS teamId', 'm.duration')
+            ->join('r.match', 'm')
+            ->where('m.timestamp > :since')
+            ->setParameter('since', $since, Types::DATETIME_UTC_IMMUTABLE)
+            ->getQuery()
+            ->getArrayResult();
+
+        $durations = [];
+        foreach ($rows as $row) {
+            $durations[(int) $row['teamId']][] = $row['duration'];
+        }
+
+        return $durations;
+    }
+
+    /**
      * The team's rating after its most recent official match — optionally only
      * counting matches played before a given point in time. Null when the team
      * has no rated matches (callers fall back to the default rating). Fun

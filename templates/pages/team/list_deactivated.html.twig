@@ -32,14 +32,14 @@
                 </thead>
                 <tbody>
                 {% for entry in teams %}
-                    {% set record = entry.team.deactivation %}
+                    {% set deactivated_at = entry.team.deactivatedAt %}
                     <tr>
                         <th scope="row" class="col-name">
                             <a href="{{ path('app_team_show', {'id': entry.team.id}) }}">{{ entry.team.name }}</a>
                             {#- time_tag is safe HTML; the sentence around it is ours. -#}
                             <span class="row-meta">{{ 'team.label.deactivated_row_meta'|trans({
-                                recorded: record ? 'yes' : 'no',
-                                deactivated: record ? time_tag(record.at, 'short') : '',
+                                recorded: deactivated_at ? 'yes' : 'no',
+                                deactivated: deactivated_at ? time_tag(deactivated_at, 'short') : '',
                                 played: entry.lastMatchAt ? 'yes' : 'no',
                                 match: entry.lastMatchAt ? time_tag(entry.lastMatchAt, 'short') : '',
                             })|raw }}</span>
@@ -47,8 +47,8 @@
                         <td class="col-num">{{ include('components/rating.html.twig', {score: entry.team.score}) }}</td>
                         <td class="col-wide">{{ include('pages/team/_last_match.html.twig', {entry: entry}, with_context = false) }}</td>
                         <td class="col-wide">
-                            {%- if record -%}
-                                {{ time_tag(record.at, 'short') }}
+                            {%- if deactivated_at -%}
+                                {{ time_tag(deactivated_at, 'short') }}
                             {%- else -%}
                                 {{ 'team.label.deactivated_not_recorded'|trans }}
                             {%- endif -%}

@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Dto\InvitationAcceptHintViewData;
 use App\Dto\TeamDeactivationRecordViewData;
 use App\Dto\TeamListEntryViewData;
+use App\Dto\TeamListTeamViewData;
 use App\Dto\TeamListViewData;
 use App\Dto\TeamMemberViewData;
 use App\Dto\TeamViewData;
@@ -378,12 +379,20 @@ final readonly class TeamService
         $teams = $this->repository->findAllNotDeactivated();
         $ratings = $this->matchResultRepository->findLatestRatingsPerTeam();
         $lastMatches = $this->matchResultRepository->findLastMatchTimesPerTeam();
+        $durations = $this->matchResultRepository->findDurationsPerTeamSince($this->activityScore->recentSince($now));
+        $memberCounts = $this->repository->countMembersPerTeam();
 
         $active = [];
         $inactive = [];
         foreach ($teams as $team) {
             $entry = new TeamListEntryViewData(
-                $this->buildViewData($team, null, $ratings[$team->id] ?? null),
+                new TeamListTeamViewData(
+                    $team->id,
+                    $team->name,
+                    $ratings[$team->id] ?? $this->eloCalculator->getDefaultRating(),
+                    $this->activityScore->totalFor($durations[$team->id] ?? []),
+                    $memberCounts[$team->id] ?? 0,
+                ),
                 $lastMatches[$team->id] ?? null,
                 $team->created,
             );
@@ -418,7 +427,12 @@ final readonly class TeamService
         $lastMatches = $this->matchResultRepository->findLastMatchTimesPerTeam();
         $entries = array_map(
             fn(TeamEntity $team): TeamListEntryViewData => new TeamListEntryViewData(
-                $this->buildViewData($team, null, $ratings[$team->id] ?? null),
+                new TeamListTeamViewData(
+                    $team->id,
+                    $team->name,
+                    $ratings[$team->id] ?? $this->eloCalculator->getDefaultRating(),
+                    deactivatedAt: $team->deactivatedAt,
+                ),
                 $lastMatches[$team->id] ?? null,
                 $team->created,
             ),

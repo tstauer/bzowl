@@ -591,6 +591,23 @@ class TeamServiceTest extends TestCase
         $this->assertSame([1, 2, 2, 4], array_map(static fn($entry): ?int => $entry->rank, $list->active), 'equal ratings share a place');
     }
 
+    /** Both come for all teams at once; a team missing there has no recent match, or no member. */
+    public function testGetListViewDataShowsEachTeamsActivityAndMemberCount(): void
+    {
+        $teamRepository = $this->createStub(TeamRepository::class);
+        $teamRepository->method('findAllNotDeactivated')->willReturn([$this->buildTeam(1, 'Alpha'), $this->buildTeam(2, 'Bravo')]);
+        $teamRepository->method('countMembersPerTeam')->willReturn([1 => 4]);
+        $matchResultRepository = $this->createStub(MatchResultRepository::class);
+        $matchResultRepository->method('findDurationsPerTeamSince')->willReturn([1 => [new \DateInterval('PT30M'), new \DateInterval('PT1H')]]);
+
+        $list = $this->buildService($teamRepository, $matchResultRepository)->getListViewData();
+
+        $this->assertSame(
+            [['Alpha', 6.0, 4], ['Bravo', 0.0, 0]],
+            array_map(static fn($entry): array => [$entry->team->name, $entry->team->activity, $entry->team->memberCount], $list->active),
+        );
+    }
+
     public function testGetListViewDataPutsTeamsWithoutRecentPlayInactiveMostRecentFirst(): void
     {
         $now = new \DateTimeImmutable('2026-12-10 12:00:00');

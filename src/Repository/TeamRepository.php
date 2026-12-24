@@ -41,6 +41,25 @@ class TeamRepository extends ServiceEntityRepository
     }
 
     /**
+     * How many members each team has, for the team list, in one query.
+     *
+     * @return array<int, int> team id => number of members; teams without members are absent
+     */
+    public function countMembersPerTeam(): array
+    {
+        return array_map(intval(...), array_column(
+            $this->createQueryBuilder('t')
+                ->select('t.id', 'COUNT(u.id) AS memberCount')
+                ->join('t.members', 'u')
+                ->groupBy('t.id')
+                ->getQuery()
+                ->getArrayResult(),
+            'memberCount',
+            'id',
+        ));
+    }
+
+    /**
      * Teams a message can go to: not deactivated, and with at least one
      * member (a team without members would reach nobody).
      */

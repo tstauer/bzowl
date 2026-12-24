@@ -92,6 +92,25 @@ class MatchResultRepositoryTest extends KernelTestCase
         $this->assertSame([1150], array_map(static fn(MatchResultEntity $r): ?int => $r->newRating, $results));
     }
 
+    /** The team list's activity: any match type counts, once per match, up to exactly the given moment. */
+    public function testFindDurationsPerTeamSinceListsEachRecentMatchOfEachTeam(): void
+    {
+        $alpha = $this->createTeam();
+        $bravo = $this->createTeam();
+        $idle = $this->createTeam();
+        $this->recordResult($alpha, '2999-01-10T12:00:00Z', 1150);
+        $this->recordMatch('2999-01-11T12:00:00Z', [[$alpha, 3], [$bravo, 1]], MatchTypeEnum::FUN);
+        // 13:00 at +01:00 is 12:00 UTC, the moment itself: no longer recent.
+        $this->recordResult($idle, '2999-01-09T12:00:00Z', 1150);
+
+        $durations = $this->repository->findDurationsPerTeamSince(new DateTimeImmutable('2999-01-09T13:00:00+01:00'));
+
+        $this->assertCount(2, $durations[$alpha->id]);
+        $this->assertCount(1, $durations[$bravo->id]);
+        $this->assertContainsOnlyInstancesOf(DateInterval::class, $durations[$alpha->id]);
+        $this->assertArrayNotHasKey($idle->id, $durations);
+    }
+
     public function testFindLatestRatingForTeamReturnsNullWithoutMatches(): void
     {
         $team = $this->createTeam();

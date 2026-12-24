@@ -10,7 +10,7 @@ use DateTimeImmutable;
 final readonly class TeamListEntryViewData
 {
     public function __construct(
-        public TeamViewData $team,
+        public TeamListTeamViewData $team,
         /** Its latest match of any type; null if it never played. */
         public ?DateTimeImmutable $lastMatchAt,
         public ?DateTimeImmutable $foundedAt,
