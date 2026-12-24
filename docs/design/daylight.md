@@ -99,10 +99,11 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 ## Corners
 
 - The corners go with the size of a thing (the user, 2026-12-24): 22 px for a card that
-  stands on the page; 12 px for a box in it and for what is as tall as a button (choice
-  cards, the bar of tabs, the preview, buttons, page numbers); 10 px for fields and what
-  stands beside them (color choices, a team's initials, the text in the preview); 8 px for
-  tags and the chosen tab.
+  stands on the page; 12 px for a smaller box and for what is as tall as a button
+  (notices, choice cards, the bar of tabs, the preview, the facts of a message, line-ups,
+  players online, menus, buttons, page numbers); 10 px for fields and what stands beside
+  them (color choices, a team's initials, the text in the preview); 8 px for tags and the
+  chosen tab.
 
 ## Width
 

@@ -1015,7 +1015,7 @@ test('who a message is from and to stands on the page\'s tint', async ({ page })
   await page.locator('main a[href*="/show"][href*="/messages/"]').first().click();
   const facts = page.locator('.message-view__meta');
   await expect(facts).toHaveCSS('background-color', 'rgb(244, 246, 252)');
-  await expect(facts).toHaveCSS('border-radius', '14px');
+  await expect(facts).toHaveCSS('border-radius', '12px');
 });
 
 // design/daylight README "Actions: the red one's distance when the row wraps".
@@ -1084,7 +1084,7 @@ test('a notice has the edge of its kind', async ({ page }) => {
       return [borderTopColor, borderTopLeftRadius, Math.round(notice.querySelector('svg')!.getBoundingClientRect().width / parseFloat(getComputedStyle(notice).fontSize) * 100) / 100];
     });
   }, NOTICES);
-  expect(looks).toEqual([['rgb(197, 205, 251)', '14px', 1.25], ['rgb(191, 230, 205)', '14px', 1.25], ['rgb(245, 214, 154)', '14px', 1.25], ['rgb(243, 185, 185)', '14px', 1.25]]);
+  expect(looks).toEqual([['rgb(197, 205, 251)', '12px', 1.25], ['rgb(191, 230, 205)', '12px', 1.25], ['rgb(245, 214, 154)', '12px', 1.25], ['rgb(243, 185, 185)', '12px', 1.25]]);
 });
 
 test('the frame of "Deactivated" has the corners of the other tags', async ({ page }) => {
@@ -1256,6 +1256,8 @@ test('the account menu, the kinds of e-mails and an online group look as the ref
     '<section class="online-group"><h3 class="online-group__title">Owl CTF <span class="online-group__count">3</span></h3></section>'));
   await expect(page.locator('.online-group__title')).toHaveCSS('font-size', '16px');
   await expect(page.locator('.online-group__count')).toHaveCSS('font-size', '13.6px');
+  await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', '<div class="online-player">grimjaw</div>'));
+  await expect(page.locator('main > .online-player').first()).toHaveCSS('border-radius', '12px');
 });
 
 // design/daylight team and player at 768 px: the names keep their words, nothing scrolls.

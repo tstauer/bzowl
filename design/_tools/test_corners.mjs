@@ -18,6 +18,10 @@ const corners = {
     'match-create': { '.color-choice': 10 },
     'teams': { '.folder-tabs': 12, '.folder-tab': 8 },
     'team-new': { '.team-avatar': 10 },
+    'match': { '.lineup': 12 },
+    'message': { '.message__meta': 12 },
+    'players-crowd': { '.player-chip': 12 },
+    'team-member-removed': { '.alert': 12 },
     'matches': { '.pagination__link': 12 },
 };
 

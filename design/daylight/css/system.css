@@ -87,9 +87,7 @@
     --container: 80rem;
     --header-h: 4rem;
     --flow: 2rem;
-    --r-sm: 10px; --r-md: 14px; --r-lg: 22px;
-    /* A box in a card: as round as the buttons (the user, 2026-12-24). */
-    --r-box: 12px;
+    --r-sm: 10px; --r-md: 12px; --r-lg: 22px; /* docs/design/daylight.md, Corners */
 
     --btn-radius: 12px; --btn-border-w: 2px; --btn-weight: 700;
     --btn-primary-bg: var(--c-tangerine); --btn-primary-fg: var(--c-ink); --btn-primary-border: var(--c-tangerine-edge);
@@ -398,7 +396,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .input:hover, .select:hover { border-color: var(--c-ink); }
 .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7190' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1.2rem; padding-inline-end: 2.5rem; }
 .has-error .input, .has-error .select { border-width: 3px; background-color: #fff8f8; }
-.choice-card { border: 2px solid var(--c-line); border-radius: var(--r-box); background: var(--c-surface); }
+.choice-card { border: 2px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); }
 .choice-card:has(input:checked) { border-color: var(--c-blue); background: var(--c-sky); }
 .choice-card__title { font-weight: 800; }
 .choice-card__text { color: var(--c-muted); font-size: var(--text-sm); }
@@ -508,7 +506,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 
 /* ---- Messages -------------------------------------------------------- */
 
-.folder-tabs { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-box); padding: 0.3rem; justify-self: start; width: fit-content; }
+.folder-tabs { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: 0.3rem; justify-self: start; width: fit-content; }
 .folder-tab { border-radius: 8px; color: var(--c-ink); font-weight: 700; }
 .folder-tab[aria-current="page"] { background: var(--c-sky); color: var(--c-blue-deep); }
 .message-item { border-block-end: 1px solid var(--c-line); }
@@ -616,7 +614,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .user-content blockquote { margin-inline: 0; padding-inline-start: 1rem; border-inline-start: 4px solid color-mix(in srgb, currentColor 55%, transparent); }
 .user-content blockquote > * + * { margin-block-start: 0.75em; }
 .player-chip--more { font-weight: 700; color: var(--c-blue); padding-inline: 0.9rem; }
-.pagination__link { border-radius: var(--r-box); font-weight: 700; text-decoration: none; }
+.pagination__link { border-radius: var(--r-md); font-weight: 700; text-decoration: none; }
 .pagination__link[aria-current="page"] { background: var(--c-blue); color: #fff; }
 @media (hover: hover) { a.pagination__link:not([aria-current]):hover { background: var(--c-sky); } }
 .news-item__title { font-size: 1.5rem; }
@@ -828,7 +826,7 @@ th[aria-sort] .sort { color: var(--c-ink); }
 /* The player's picture beside its hint, as large as a team's. */
 .picture-field .avatar { --avatar: 4rem; font-size: 1.4rem; }
 @media (max-width: 22.5em) { .picture-field .avatar { --avatar: 3rem; } }
-.preview { background: var(--c-page); border: 1px solid var(--c-line); border-radius: var(--r-box); }
+.preview { background: var(--c-page); border: 1px solid var(--c-line); border-radius: var(--r-md); }
 .preview__title { font-size: 1.05rem; font-weight: 800; }
 .preview__note { font-size: var(--text-sm); color: var(--c-muted); }
 .preview .preview__body { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); }

@@ -471,13 +471,9 @@
         --quoted-padding: 1.25rem;
     }
 
-    .alert:is(.alert--info, .alert--success, .alert--warning, .alert--error) {
-        border-radius: 0.875rem;
-    }
-
     .message-view .message-view__meta {
         background-color: #f4f6fc;
-        border-radius: 0.875rem;
+        border-radius: var(--radius-md);
     }
 
     // The subject heads its card, not the page.
@@ -1043,7 +1039,7 @@
         padding-inline-end: var(--space-4);
         background-color: #f4f6fc;
         border-color: #dde1ee;
-        border-radius: 0.875rem;
+        border-radius: var(--radius-md);
     }
 
     .online-player__avatar {
