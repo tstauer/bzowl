@@ -304,6 +304,13 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- The team list and the team page load faster, most of all in a league with many matches:
+  the current ratings are read in one pass, and the number of database queries no longer
+  grows with the number of teams or members. The home page and the seasons use the same
+  ratings.
+- The bundled Nginx sends pages, styles, and scripts compressed, and browsers keep the
+  files under `/assets/` for a year. A server of your own needs the same settings
+  (`docker/nginx/nginx.conf`).
 - A red action (Delete, Deactivate) that wraps onto a line of its own on a phone starts at
   the left edge instead of standing indented; on one line it keeps its extra distance.
 - In the Daylight theme form fields are 48 px high on phones with 10 px corners, as on the

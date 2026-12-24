@@ -169,6 +169,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
 ### TeamService (`src/Service/TeamService.php`)
 
 - `getListViewData()` -- `TeamListViewData`: teams that are not deactivated, split into the active tab (sorted by current rating, derived from match history; equal ratings fall back to alphabetical) and the inactive tab (latest match first, never played last)
+  - Everything per team (rating, latest match, activity, and member count) comes from one query for all teams, so the number of queries does not grow with the league; `tests/Application/TeamPagesQueryCountTest.php` checks it for the three team lists and the team page's members. An entry carries only what the tables show (`TeamListTeamViewData`), nothing that depends on the viewer
 - `getViewData(TeamEntity, bool)` -- team detail view data; `score` is the team's latest match rating (default 1200 without matches), not the `bzowl_team.score` column
 - `activity` (list and detail) -- activity score of the last 45 days, computed by `src/Service/ActivityScore.php`, the rule the season's most active players share (see [seasons.md](seasons.md))
 - `createTeam(UserEntity $owner, TeamEntity)` -- creates team, assigns owner and membership

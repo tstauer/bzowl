@@ -117,6 +117,10 @@ public function getListViewData(): array
 }
 ```
 
+A list must not run a query per item: load what the items need for all of them at once
+(`TeamService::getListViewData()`), and check it with a test like
+`tests/Application/TeamPagesQueryCountTest.php`.
+
 ### 5. Create the view DTO (if needed)
 
 ```php

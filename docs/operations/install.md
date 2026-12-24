@@ -239,8 +239,9 @@ here so operators don't waste time looking for what isn't there.
 - **No automated backup workflow** for the MySQL volume or the `var/share/`
   upload directory.
 - **No CDN integration** for static assets. Asset Mapper outputs versioned
-  files under `public/assets/` after `asset-map:compile`; serve them with a
-  long cache TTL from your reverse proxy or a CDN of your choice.
+  files under `public/assets/` after `asset-map:compile`. The bundled Nginx
+  sends them compressed and with a cache time of one year; with your own server
+  or a CDN, do the same.
 - **No first-class HTTPS configuration** inside the repo. Terminate TLS in
   your proxy.
 - **The legacy `web/` directory** is preserved during transition. It should

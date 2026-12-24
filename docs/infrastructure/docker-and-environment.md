@@ -41,7 +41,9 @@ The project uses Docker Compose (`compose.yml`) with the following services on a
 ### Nginx
 
 - Exposed on port 80
-- Configuration: `docker/nginx/nginx.conf`
+- Configuration: `docker/nginx/nginx.conf`; after a change: `docker compose restart nginx`
+- Sends pages, styles, and scripts compressed (gzip), and lets browsers keep `/assets/`
+  for a year: the file names change with the content. `tests/e2e/web_server.spec.ts` checks both
 
 ### Playwright
 
