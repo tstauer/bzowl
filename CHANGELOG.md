@@ -31,6 +31,9 @@ read-only under `web/` during the transition.
   admin group, so admins log in again once after the update.
 - The migration takes over the old statuses "login disabled" (login disabled) and
   "banned" (an active account with a ban without an end); before, they stopped it.
+- The migrated pages of the old website (rules, FAQ) open at their old addresses; before,
+  they were "not found", and the old home text replaced the new home page. The old lists
+  `/Teams/`, `/Matches/`, `/News/`, `/PM/`, and `/Online/` lead to the new ones.
 - The match list can be searched: a part of a team's name, optionally a second team it played
   against (in a match of any number of teams), and when: the last 12 months, a year with
   links to its months, or a month as the old website's addresses wrote it (`?when=2013-01`).

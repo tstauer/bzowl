@@ -49,10 +49,28 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
 
 - The `author` field stores a user ID as an integer, not a Doctrine relation (legacy design).
 - Content is stored in dual format: `rawContent` (BBCode source) and `content` (rendered HTML).
-- Path matching adds a trailing slash for consistency with the legacy system.
+- Path matching adds a trailing slash for consistency with the legacy system. Both tables store
+  the path with a slash at each end (`/Rules/`).
 - The dynamic page route has `priority: -1` so it acts as a catch-all after all other routes.
 - Only users with the `EDIT_STATIC_PAGES` permission can manage pages (admin-only).
 - The home page (`/`) checks for a CMS path entry before falling back to the default template.
+
+## Pages of the old website
+
+`app:migrate_v2` (`src/Command/MigrateV2Command.php`) takes over the pages an admin wrote
+(add-on `staticPageEditor`):
+
+- The old tables store `Rules/`; the command puts the slash in front, so the page opens at its
+  old address `/Rules/`.
+- Rows of other add-ons (`Teams/`, `PM/`, `Config/`) do not come over. They named parts of the
+  old website, and would be empty pages here.
+- The row `/` does not come over either, so the new home page stays. Its text is kept in
+  `bzowl_static_pages` with the page `/`; nothing shows it yet.
+
+`src/Controller/OldAddressController.php` leads the old lists to the new ones with a permanent
+redirect: `/Teams/` to `/teams`, `/Matches/` to `/matches`, `/News/` to `/news`, `/PM/` to
+`/messages`, and `/Online/` to `/users`. `/Bans/` leads to `/bans` (`BanController`).
+`/Config/`, `/Pages/`, and `/Logout/` answer "not found".
 
 ## Service layer
 
@@ -92,6 +110,8 @@ Static pages use a simple permission check rather than a dedicated voter:
 - `src/Entity/PathEntity.php`
 - `src/Service/StaticPagesService.php`
 - `src/Controller/DynamicPageController.php`
+- `src/Controller/OldAddressController.php`
+- `src/Command/MigrateV2Command.php`
 - `src/Enum/PermissionEnum.php` (EDIT_STATIC_PAGES)
 - `src/Repository/StaticPagesRepository.php`
 - `src/Repository/PathRepository.php`

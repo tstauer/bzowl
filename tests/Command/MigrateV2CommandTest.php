@@ -11,26 +11,29 @@ use App\Enum\UserStatusEnum;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * app:migrate_v2 reads the tables of the old website. One account it cannot
  * take over would stop the whole migration.
  */
-final class MigrateV2CommandTest extends KernelTestCase
+final class MigrateV2CommandTest extends WebTestCase
 {
+    private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
     private CommandTester $tester;
 
     protected function setUp(): void
     {
-        $kernel = self::bootKernel();
+        $this->client = static::createClient();
+        $this->client->disableReboot();
         $this->entityManager = static::getContainer()->get('doctrine')->getManager();
         // The rollback on teardown removes the old tables, too.
         $this->entityManager->beginTransaction();
         $this->createOldTables();
-        $this->tester = new CommandTester((new Application($kernel))->find('app:migrate_v2'));
+        $this->tester = new CommandTester((new Application(static::$kernel))->find('app:migrate_v2'));
     }
 
     protected function tearDown(): void
@@ -76,17 +79,49 @@ final class MigrateV2CommandTest extends KernelTestCase
         self::assertNull($bans[0]->createdBy);
     }
 
-    public function testTheOldPageBansIsNoStaticPage(): void
+    public function testAMigratedPageOpensAtItsOldAddress(): void
     {
-        // The list of bans has its own route; /Bans/ leads there.
-        $connection = $this->entityManager->getConnection();
-        $connection->insert('cms_paths', ['request_path' => 'Rules/', 'title' => 'Rules', 'addon' => 'staticPageEditor']);
-        $connection->insert('cms_paths', ['request_path' => 'Bans/', 'title' => 'Bans', 'addon' => 'newsSystem']);
+        // The old website stored its paths without the slash in front.
+        $this->insertOldPage('Rules/', 'Rules', '<p>Be kind.</p>');
+
+        $this->tester->execute([]);
+        $this->client->request('GET', '/Rules/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Rules');
+        self::assertSelectorTextSame('main .user-content', 'Be kind.');
+    }
+
+    public function testTheOldHomeTextDoesNotReplaceTheNewHomePage(): void
+    {
+        $this->insertOldPage('/', 'Home', '<p>Old welcome.</p>');
+
+        $this->tester->execute([]);
+        $this->client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.home-intro');
+        self::assertSelectorTextNotContains('main', 'Old welcome.');
+    }
+
+    #[TestWith(['PM/', 'pmSystem'])]
+    #[TestWith(['News/', 'newsSystem'])]
+    #[TestWith(['Bans/', 'newsSystem'])]
+    #[TestWith(['Config/', 'configSystem'])]
+    #[TestWith(['Teams/', 'teamSystem'])]
+    #[TestWith(['Pages/', 'pageSystem'])]
+    #[TestWith(['Logout/', 'logoutSystem'])]
+    #[TestWith(['Online/', 'onlineUserSystem'])]
+    #[TestWith(['Matches/', 'matchServices'])]
+    public function testAnOldPageOfAnotherAddOnDoesNotBecomeAnEmptyPage(string $path, string $addon): void
+    {
+        $this->entityManager->getConnection()->insert('cms_paths', ['request_path' => $path, 'title' => 'Old', 'addon' => $addon]);
 
         $this->tester->execute([]);
 
-        $paths = $this->entityManager->getRepository(PathEntity::class)->findBy(['requestPath' => ['Rules/', 'Bans/']]);
-        self::assertSame(['Rules/'], array_map(static fn(PathEntity $path): string => $path->getRequestPath(), $paths));
+        $this->tester->assertCommandIsSuccessful();
+        $paths = $this->entityManager->getRepository(PathEntity::class)->findBy(['requestPath' => [$path, '/' . $path]]);
+        self::assertSame([], $paths);
     }
 
     public function testStopsAtAStatusItDoesNotKnowAndNamesTheAccount(): void
@@ -101,6 +136,19 @@ final class MigrateV2CommandTest extends KernelTestCase
         $this->expectExceptionMessage('"odd-status"');
 
         $this->tester->execute([]);
+    }
+
+    private function insertOldPage(string $path, string $title, string $html): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->insert('cms_paths', ['request_path' => $path, 'title' => $title, 'addon' => 'staticPageEditor']);
+        $connection->insert('static_pages', [
+            'author' => 1,
+            'page' => $path,
+            'content' => $html,
+            'raw_content' => $html,
+            'last_modified' => '2013-01-01 12:00:00',
+        ]);
     }
 
     /** The columns the command reads, as in bz-owl.sql. */

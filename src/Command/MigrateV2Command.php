@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Controller\BanController;
 use App\Entity\NewsEntity;
 use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
@@ -109,7 +108,7 @@ final class MigrateV2Command
             $io->text('Migrating static page ' . $row['page']);
             $staticPage = new StaticPagesEntity();
             $staticPage->setAuthor($row['author']);
-            $staticPage->setPage($row['page']);
+            $staticPage->setPage($this->address($row['page']));
             $staticPage->setContent($row['content']);
             $staticPage->setRawContent($row['raw_content']);
             $staticPage->setLastModified(new DateTimeImmutable($row['last_modified']));
@@ -119,27 +118,33 @@ final class MigrateV2Command
         $this->entityManager->flush();
     }
 
+    /**
+     * Only pages an admin wrote (rules, FAQ) come over: the other rows of the
+     * table named parts of the old website, such as the teams, which have
+     * their own routes here. The home page has one, too; its old text comes
+     * over with the texts of the pages.
+     */
     private function migrateCmsPaths(SymfonyStyle $io): void
     {
-        $query = 'SELECT * FROM cms_paths';
+        $query = "SELECT * FROM cms_paths WHERE addon = 'staticPageEditor' AND request_path <> '/'";
         $stmt = $this->entityManager->getConnection()->executeQuery($query);
 
         while ($row = $stmt->fetchAssociative()) {
-            // The list of bans has its own route (BanController), which /Bans/ leads to.
-            if ($row['request_path'] === BanController::OLD_PAGE) {
-                continue;
-            }
-
             $io->text('Migrating path ' . $row['request_path']);
-            $staticPage = new PathEntity();
-            $staticPage->setRequestPath($row['request_path']);
-            $staticPage->setTitle($row['title']);
-            $staticPage->setAddon('staticPageEditor');
-            $this->entityManager->persist($staticPage);
+            $path = new PathEntity();
+            $path->setRequestPath($this->address($row['request_path']));
+            $path->setTitle($row['title']);
+            $path->setAddon('staticPageEditor');
+            $this->entityManager->persist($path);
         }
 
         $this->entityManager->flush();
+    }
 
+    /** The old website stored "Rules/", a request here asks for "/Rules/". */
+    private function address(string $oldPath): string
+    {
+        return '/' . ltrim($oldPath, '/');
     }
 
     private function migrateNews(SymfonyStyle $io): void
