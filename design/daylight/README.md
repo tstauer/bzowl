@@ -3303,3 +3303,10 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Why | On a phone the long tag took a line of its own, so every fun match was taller. |
 | Price | The tag no longer says why the rating is empty; only the form for a match does ("ratings stay untouched"). |
 | Checks | `design/_tools/test_pages.py` (`FunMatchTagTest`) |
+
+## The text of a message in the app (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | As here: a message's text is 18 px on every width (before: 17 px on phones), and "An automatic message from the league; …" has the size of the page's text, not the small one. Daylight only. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("a message is read at 18 px") |

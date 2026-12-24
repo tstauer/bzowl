@@ -1482,3 +1482,21 @@ for (const width of [375, 800, 1100, 1280]) {
         expect(Math.round(button.x + button.width)).toBe(Math.round(content.x + content.width));
     });
 }
+
+for (const width of [375, 1280]) {
+    test(`a message is read at 18 px, and what stands under it in the size of the page, at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await loginAs(page, 'player1');
+        await openFirst(page, '/messages', '.message-list a[href$="/show"]');
+        const body = page.locator('.message-view__body');
+        await expect(body).toHaveCSS('font-size', '18px');
+        // Only a message from the league has the line; no fixture is one.
+        const line = await body.evaluate((el) => {
+            const note = document.createElement('p');
+            note.className = 'message-view__automatic';
+            el.after(note);
+            return [getComputedStyle(note).fontSize, getComputedStyle(document.body).fontSize];
+        });
+        expect(line[0]).toBe(line[1]);
+    });
+}
