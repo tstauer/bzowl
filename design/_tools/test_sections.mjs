@@ -87,6 +87,20 @@ test('a list in written text has one indent on every page', async () => {
     }
 });
 
+test('a quote in a news entry has a line at its side', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    try {
+        await page.goto(`${pages}news.html`);
+        const quote = page.locator('.news-item .user-content blockquote').first();
+        assert.deepEqual(await quote.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return [style.borderInlineStartWidth, style.paddingInlineStart, style.marginInlineStart];
+        }), ['4px', '16px', '0px']);
+    } finally {
+        await page.close();
+    }
+});
+
 test('at 1024 px every entry of the menu stays on one line', async () => {
     const page = await browser.newPage({ viewport: { width: 1024, height: 800 } });
     try {

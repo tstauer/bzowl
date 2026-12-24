@@ -133,6 +133,32 @@ for (const theme of themes) {
             });
         }
 
+        // The line is all that tells a quote from the text around it.
+        test('a quote has a visible line at its side', async ({ page }) => {
+            await useTheme(page, theme);
+            await page.goto('/news');
+            await page.locator('.news-entry__text').first().evaluate((text) => {
+                text.innerHTML = '<p>Before.</p><blockquote><p>One.</p><p>Two.</p></blockquote><p>After.</p>';
+            });
+            const quote = page.locator('.news-entry__text blockquote');
+            await expect(quote).toHaveCSS('border-inline-start-width', '4px');
+            await expect(quote).toHaveCSS('padding-inline-start', '16px');
+            await expect(quote.locator('p').last()).toHaveCSS('margin-block-end', '0px');
+            const [line, ground] = await quote.evaluate((el) => {
+                // As painted: the line is a share of the ink.
+                const pixel = document.createElement('canvas').getContext('2d')!;
+                const box = getComputedStyle(el.closest('.news-entry')!).backgroundColor;
+                return [[box, getComputedStyle(el).borderInlineStartColor], [box]].map((colours) => {
+                    for (const colour of colours) {
+                        pixel.fillStyle = colour;
+                        pixel.fillRect(0, 0, 1, 1);
+                    }
+                    return `rgb(${[...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`;
+                });
+            });
+            expect(contrast(line, ground)).toBeGreaterThanOrEqual(3);
+        });
+
         // axe cannot judge text on a patterned page (42, 6x7): links there
         // need a colour of their own, the cards' is too dark.
         test('a link on the page itself is readable', async ({ page }) => {

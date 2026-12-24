@@ -3194,5 +3194,5 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Written text | In the app a list stood right against the paragraph after it (0 px), and its marks hung out of the text. Now 0.75em between all parts and an indent of 1.25em, as here. News, team descriptions, reasons of bans, pages from the database; every theme. |
 | Here | "News" had the browser's own indent (40 px), and so had numbered lists in a team's description; now 1.25em everywhere. |
 | Code | A long line wraps in the app; on phones a card cut it off, and in the news it ran out of view. |
-| Open | A quote (`>` in Markdown) looks like any other paragraph, here and in the app. |
-| Checks | `StaticPageTest`, `tests/e2e/daylight_pages.spec.ts` ("in written text a list keeps its distance to what follows, and its marks stay inside"), `design/_tools/test_sections.mjs` |
+| Quotes | A quote (`>` in Markdown) has a line of 4 px at its side, here and in the app; before, it looked like any other paragraph. The line is 55 % of the text's colour, at least 3:1 in every theme. A tinted box was turned down: less contrast, harder to read (the user, 2026-12-24). |
+| Checks | `StaticPageTest`, `tests/e2e/daylight_pages.spec.ts` ("in written text a list keeps its distance to what follows, and its marks stay inside"), `tests/e2e/theme_contrast.spec.ts` ("a quote has a visible line at its side"), `design/_tools/test_sections.mjs` |

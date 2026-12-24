@@ -228,7 +228,8 @@ NEWS = [
     ('New server: Practice', '18 Sep', '2026-09-18T17:30:00Z', 'Løkke',
      '<p>A practice server is online for warm-ups and try-outs. It does <em>not</em> count towards the rating.</p>'),
     ('Ratings now count match length', '12 Sep', '2026-09-12T16:00:00Z', 'admin',
-     '<p>A 45-minute match moves the rating 1.5 times as much as a 30-minute one. Short matches count less.</p>'),
+     '<p>The rule now reads:</p><blockquote><p>A 45-minute match moves the rating 1.5 times as much as a 30-minute one.</p></blockquote>'
+     '<p>Short matches count less.</p>'),
 ]
 
 # The news page lists every entry, the stale ones too.
