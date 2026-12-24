@@ -1297,6 +1297,11 @@ class MessageInvitationEndedTest(unittest.TestCase):
         buttons = [b.text() for b in load('message').find(cls='message__actions').find_all(cls='btn')]
         self.assertEqual(buttons, ['Reply', 'Reply to all', 'Delete'])
 
+    def test_a_message_to_one_player_has_no_reply_to_all(self):
+        # "Reply to all" shows only when someone else took part (the user, 2026-12-12).
+        buttons = [b.text() for b in load('message-invitation').find(cls='message__actions').find_all(cls='btn')]
+        self.assertEqual(buttons, ['Reply', 'Delete'])
+
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/message-invitation-ended.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 

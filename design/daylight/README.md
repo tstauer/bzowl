@@ -3329,3 +3329,11 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Here | "Rating" in the matches of a team and "Their rating" on a player's page stood at the left with their values; they end at the right edge as every number does. |
 | The rating line in the app | The days it runs over stay on one line ("7 Apr to 9 Dec", every theme), and the heading of its list is as large as the rows on phones too (Daylight). Both as here. |
 | Checks | `tests/e2e/table_wrapper.spec.ts` ("the heading of a number column stands over its numbers"), `tests/e2e/daylight_pages.spec.ts` ("the days a rating line runs over"), `design/_tools/test_sections.mjs` |
+
+## The bin on Delete; Reply to all (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| Bin | In the app it is as large as its text needs, 1.25em, as here (before: 18 px beside 17 to 18 px text). Every theme. The text sets a button's height, not the symbol, so Delete is as high as Edit beside it (before, 2 px higher in the other themes; here 0.09 px). |
+| Reply to all, here | The invitation as a message had the button though only one player got it; it shows only when someone else took part. The app was right. The team page's address stands on the line after its sentence, as the app writes it. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("the bin on Delete"), `design/_tools/test_pages.py` |

@@ -136,6 +136,8 @@ main:focus { outline: none; }
 }
 /* A label with a team's name in it: up to 50 characters, so it takes as
    many lines as it needs. */
+/* The text sets a button's height, not its symbol. */
+.btn > .btn__icon { margin-block: -0.125em; }
 .btn--wrap { max-width: 100%; text-align: center; text-wrap: balance; white-space: normal; overflow-wrap: anywhere; }
 .btn--primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border-color: var(--btn-primary-border, var(--btn-primary-bg)); }
 .btn--secondary { background: var(--btn-secondary-bg, transparent); color: var(--btn-secondary-fg); border-color: var(--btn-secondary-border); }

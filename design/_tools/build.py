@@ -3286,11 +3286,13 @@ def page_message(s, *, filename: str = 'message.html', m: dict | None = None, pe
     thread = ''.join(f'''<li class="thread-item"><a class="thread-item__link" href="#m">
       <span class="thread-item__from">{avatar(f)}{e(f)}</span><span class="thread-item__subject">{e(subj)}</span><time class="thread-item__time">{when}</time>
       <span class="thread-item__snippet">{e(txt)}</span></a></li>''' for f, subj, when, txt in m['thread'])
-    paras = ''.join(f'<p>{p if league else user_text(p)}</p>' for p in m['body'])
+    paras = ''.join('<p>' + (p if league else user_text(p).replace('\n', '<br>')) + '</p>' for p in m['body'])
     sender = (f'<span class="recipient"><img class="avatar avatar--img" src="../img/owl-favicon.svg" alt="" width="36" height="36">{e(m["from"])}</span>'
               if league else f'<a class="recipient" href="#u">{avatar(m["from"])}{callsign(m["from"])}</a>')
-    replies = ('' if league else '<a class="btn btn--primary" href="message-reply.html">Reply</a>\n    '
-               '<a class="btn btn--secondary" href="message-reply.html">Reply to all</a>\n    ')
+    replies = '' if league else '<a class="btn btn--primary" href="message-reply.html">Reply</a>\n    '
+    # Only when someone else took part (the user, 2026-12-12).
+    if not league and (m['to_teams'] or len(m['to_users']) > 1):
+        replies += '<a class="btn btn--secondary" href="message-reply.html">Reply to all</a>\n    '
     automatic = ('<p class="message__automatic muted">An automatic message from the league; replies are not possible.</p>\n  '
                  if league else '')
     thread_section = f'''
@@ -3324,7 +3326,7 @@ def page_message_invitation(s):
     m = {'subject': 'candido.herzog invited you to Treutel-Olson', 'from': 'candido.herzog',
          'to_users': ['blinkfast'], 'to_teams': [], 'sent': 'Fri, 25 Sep 2026, 21:10 UTC', 'thread': [],
          'body': ['candido.herzog invited you to Treutel-Olson. The invitation expires on Fri, 9 Oct 2026, 23:10 UTC+2.',
-                  'To accept or decline, open the team page:', f'{SITE}/teams/12/show#invitation']}
+                  f'To accept or decline, open the team page:\n{SITE}/teams/12/show#invitation']}
     return page_message(s, filename='message-invitation.html', m=m, persona='blinkfast')
 
 

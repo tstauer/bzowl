@@ -1539,3 +1539,20 @@ test('the days a rating line runs over stay on one line', async ({ page }) => {
     }
     expect(split).toEqual([]);
 });
+
+test('the bin on Delete is as large as its text needs', async ({ page }) => {
+    await loginAs(page, 'admin1');
+    await openFirst(page, '/matches', 'main tbody a[href*="/matches/"]');
+    const button = page.locator('main .btn', { hasText: 'Delete' });
+    for (const width of [375, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const [icon, text] = await button.evaluate((el) => [el.querySelector('svg')!.getBoundingClientRect().width, parseFloat(getComputedStyle(el).fontSize)]);
+        expect(icon, `${width} px`).toBeCloseTo(text * 1.25, 1);
+    }
+    // It never makes its button higher than the ones beside it.
+    for (const theme of ['daylight', 'skyblue']) {
+        await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+        const height = async (name: string) => (await page.locator('main .btn', { hasText: new RegExp(`^\\s*${name}\\s*$`) }).boundingBox())!.height;
+        await expect.poll(async () => await height('Delete') - await height('Edit'), theme).toBe(0);
+    }
+});

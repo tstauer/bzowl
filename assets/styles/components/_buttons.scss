@@ -25,6 +25,12 @@
         opacity: 0.5;
         cursor: not-allowed;
     }
+
+    // A symbol is larger than the text, but the text sets the height, so
+    // buttons in a row stay equal.
+    > svg {
+        margin-block: -0.125em;
+    }
 }
 
 .btn--primary {
