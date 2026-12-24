@@ -374,7 +374,7 @@
         margin-block-start: 0;
     }
 
-    .confirm form > .form-actions {
+    .confirm :is(form, .card__body) > .form-actions {
         margin-block-start: 1.25rem;
     }
 
@@ -436,6 +436,7 @@
     .message-view,
     .news-feed--page > .news-entry,
     .news-entry--page,
+    .confirm > .news-entry,
     .online-players {
         padding: 1.25rem;
 

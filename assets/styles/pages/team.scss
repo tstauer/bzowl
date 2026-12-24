@@ -408,10 +408,6 @@ th.team-matches__change {
         font-weight: var(--font-bold);
     }
 
-    abbr {
-        text-decoration: none;
-    }
-
     @container (width < 36rem) {
         .team-opponents__wide {
             display: none;

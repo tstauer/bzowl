@@ -269,6 +269,12 @@
     }
 }
 
+// A dotted line says "there is more here" (_time.scss); a short heading has
+// nothing to open.
+.table th abbr[title] {
+    text-decoration: none;
+}
+
 // Numbers people compare stand on the right, so their digits line up
 // (design/daylight: every table; ranking tables add their own widths).
 .table .col-num {

@@ -824,11 +824,12 @@ test('the sentence above the recent matches starts with the table\'s lines', asy
 // design/daylight .confirm: the buttons belong to what stands above them.
 test('a page that asks first has its buttons 20 px under the last sentence', async ({ page }) => {
   await loginAs(page, 'admin1');
-  for (const path of ['/teams/11/deactivate', '/matches/500/delete', '/users/5/delete']) {
+  // The last is a captain's page: it says why not, with Cancel alone.
+  for (const path of ['/teams/11/deactivate', '/matches/500/delete', '/users/5/delete', '/users/9/delete']) {
     await page.goto(path);
-    const form = page.locator('.confirm form .form-actions');
+    const form = page.locator('.confirm .form-actions');
     const gap = await form.evaluate((actions) => {
-      const button = actions.querySelector('button')!.getBoundingClientRect();
+      const button = actions.querySelector('button, .btn')!.getBoundingClientRect();
       const above = actions.closest('.card__body')!.querySelectorAll(':scope > p, :scope > ul');
       return Math.round(button.top - above[above.length - 1].getBoundingClientRect().bottom);
     });
@@ -1554,5 +1555,27 @@ test('the bin on Delete is as large as its text needs', async ({ page }) => {
         await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
         const height = async (name: string) => (await page.locator('main .btn', { hasText: new RegExp(`^\\s*${name}\\s*$`) }).boundingBox())!.height;
         await expect.poll(async () => await height('Delete') - await height('Edit'), theme).toBe(0);
+    }
+});
+
+// A dotted line says "there is more here" (components/_time.scss); a heading
+// has nothing to open.
+test('short headings such as # and W stand without a line', async ({ page }) => {
+    for (const path of ['/teams', '/seasons', '/teams/11/show']) {
+        await page.goto(path);
+        const lines = await page.locator('main th abbr[title]').evaluateAll((all) => all.map((abbr) => getComputedStyle(abbr).textDecorationLine));
+        expect(lines.length, path).toBeGreaterThan(0);
+        expect([...new Set(lines)], path).toEqual(['none']);
+    }
+});
+
+test('the news entry to delete has the padding of the box under it', async ({ page }) => {
+    await loginAs(page, 'admin1');
+    await openFirst(page, '/news', '.news-entry__title a');
+    await page.goto(page.url().replace(/\/?$/, '/delete'));
+    for (const width of [375, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await css(page.locator('.confirm .news-entry'), 'padding-left'), `${width} px`).toBe(await css(page.locator('.confirm .card__body'), 'padding-left'));
+        expect(await css(page.locator('.confirm .news-entry'), 'padding-top'), `${width} px`).toBe(await css(page.locator('.confirm .card__body'), 'padding-top'));
     }
 });

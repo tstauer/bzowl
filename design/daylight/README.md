@@ -32,9 +32,9 @@ README records how they came about.
 
 Implemented in `assets/styles/themes/_daylight.scss`, with optional layout hooks (logo,
 header actions, nav icons, primary entries; described in
-`docs/patterns/add-scss-theme.md`). Not in the app yet: the result as a sentence, the form
-improvements, the footer groups (as of the first version; the sections below say what has followed). ("Online now", the pagination of the player list and
-the rank images are in by now.)
+`docs/patterns/add-scss-theme.md`). The result as a sentence, the
+forms, "Online now", the pages of the player list and the rank images are in the app; the
+footer groups wait for the pages they lead to.
 
 The rank images replace the earlier letter badges (A–D, N). They are the league's own
 images, redrawn as SVG (`assets/images/ranks/*.svg`, from the proposal
@@ -3337,3 +3337,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Bin | In the app it is as large as its text needs, 1.25em, as here (before: 18 px beside 17 to 18 px text). Every theme. The text sets a button's height, not the symbol, so Delete is as high as Edit beside it (before, 2 px higher in the other themes; here 0.09 px). |
 | Reply to all, here | The invitation as a message had the button though only one player got it; it shows only when someone else took part. The app was right. The team page's address stands on the line after its sentence, as the app writes it. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("the bin on Delete"), `design/_tools/test_pages.py` |
+
+## App pages without a page here (2026-12-25)
+
+| Point | Decision |
+|---|---|
+| What | Seasons, Server Tracker, News (one entry, add, edit, delete), deleting a player and entering a team were checked against the rules, since no page here shows them. |
+| Headings | Short headings with a title ("#", "W") have no dotted line, as here (every theme). The line belongs to times, where a tap shows UTC. |
+| Page that asks first | Where only Cancel is left (a captain cannot be deleted), it stands 20 px under the sentence as every button there (before: 32 px). The news entry above the question has the padding of the box under it (before: 16 px and 24 px). Daylight. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` |
