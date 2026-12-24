@@ -41,6 +41,17 @@ main {
     container-type: inline-size;
 }
 
+// The room above the footer is the footer's alone: what comes last on a page,
+// however deep, adds none of its own.
+main > :last-child,
+main > :last-child > :last-child,
+main > :last-child > :last-child > :last-child,
+main > :last-child > :last-child > :last-child > :last-child {
+    &:is(.card, .table-wrapper, .page-foot, .section-lede, .match-search__found) {
+        margin-block-end: 0;
+    }
+}
+
 // Flexbox utilities
 .flex {
     display: flex;

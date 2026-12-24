@@ -224,7 +224,7 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 
 /* ---- Footer ---------------------------------------------------------- */
 
-.site-footer { background: var(--c-surface); border-block-start: 1px solid var(--c-line); margin-block-start: 2rem; }
+.site-footer { background: var(--c-surface); border-block-start: 1px solid var(--c-line); }
 .footer-meta__zone { font-size: var(--text-sm); }
 .footer-links__title { font-size: 1.1rem; margin-block-end: 0.25rem; }
 
@@ -407,6 +407,8 @@ legend.field__label { margin-block-end: 0.5rem; }
 :is(.choice-card, .color-choice):has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 :is(.choice-card, .color-choice) input:focus-visible { outline: none; }
 .form-actions { padding-block: 0.5rem; }
+/* With nothing to say below, the room above the footer is the page's alone. */
+.form-actions:has(+ .send-lines > .send-line:empty + .send-line:empty) { padding-block-end: 0; }
 :is(.form-section, .alert) + .form-actions { padding-block-start: 0; }
 /* Two sides of different height: keep each side's fields at the top. */
 .side-form { align-content: start; }

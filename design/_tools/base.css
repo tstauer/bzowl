@@ -730,6 +730,7 @@ th[aria-sort] .sort { text-decoration: none; }
     .match-search__team, .match-search__against { grid-column: auto; }
 }
 .match-search__found { margin: 0.75rem 0; overflow-wrap: anywhere; }
+.match-search__found:last-child { margin-block-end: 0; }
 .match-search__months ul { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .match-search__months a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.5rem; }
 

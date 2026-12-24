@@ -1388,3 +1388,28 @@ test('the state of the e-mails stands 24 px above the first field, as every sent
   await page.goto('/email-notifications');
   expect(await gap(page.locator('.form-section__state'), page.locator('.form-section__state + *'))).toBe(24);
 });
+
+// docs/design/daylight.md "Room above the footer". The window is low, so no
+// page is shorter than it; a link's line is up to 3 px higher than its letters.
+for (const width of [375, 1280]) {
+  test(`the footer stands 64 px under the page, whatever comes last, at ${width} px`, async ({ page }) => {
+    test.slow(); // twenty pages
+    await page.setViewportSize({ width, height: 300 });
+    await loginAs(page, 'admin1');
+    const room = () => page.evaluate(() => {
+      const main = document.querySelector('main')!;
+      const last = Math.max(...[...main.querySelectorAll('*')].filter((el) => {
+        const { position, borderBottomWidth, backgroundColor } = getComputedStyle(el);
+        return el.checkVisibility({ visibilityProperty: true }) && !['absolute', 'fixed'].includes(position) && !el.closest('.visually-hidden')
+          && !el.parentElement!.closest('.table-wrapper, .table-wrap') && (!el.children.length || borderBottomWidth !== '0px' || backgroundColor !== 'rgba(0, 0, 0, 0)');
+      }).map((el) => el.getBoundingClientRect().bottom));
+      return Math.round(document.querySelector('.site-footer')!.getBoundingClientRect().top - last);
+    });
+    for (const path of ['/', '/news', '/teams', '/teams/11/show', '/teams/11/edit', '/teams/11/deactivate', '/users', '/users/5/show', '/users/5/edit',
+      '/matches', '/matches/500/show', '/matches/create', '/messages', '/messages/create', '/bans', '/seasons', '/servers', '/email-notifications',
+      '/teams/invitations', '/matches?team=zzzz']) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      expect.soft(Math.abs(await room() - 64), `${path}: ${await room()} px`).toBeLessThanOrEqual(3);
+    }
+  });
+}

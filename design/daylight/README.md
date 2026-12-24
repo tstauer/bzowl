@@ -3232,3 +3232,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | What | "Off. Enter your address, …" stands 24 px above the field, as every sentence above a field (see "Admin's fields"; before: 16 px in the app). Every theme. |
 | Also looked at | "Team invitations" and "New message", beside their pages here at 375 and 1100 px: nothing to change on the forms and lists. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("the state of the e-mails stands 24 px above the first field") |
+
+## The room above the footer (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | 64 px between the last thing on a page and the footer, here and in the app, in every theme. In the app it was 32 px under forms and most lists, 51 under the players, 64 where a card or a table came last: that one's own distance was added. Here it was 96 px, and 104 under forms. |
+| Why | 64 px is twice the distance between two parts, so the footer stands clearly apart; 96 px is mostly more to scroll on a phone (the user chose it from pictures of 32, 64 and 96 px). |
+| Exception | While a form says something under its buttons ("Sending…"), 8 px more here. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` and `design/_tools/test_sections.mjs` ("the footer stands 64 px under the page") |

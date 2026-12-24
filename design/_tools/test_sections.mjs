@@ -293,3 +293,32 @@ test('under "Members" pictures stand below the heading, "Captain" below the name
         }
     }
 });
+
+// The window is low, so no page is shorter than it; a link's line is up to
+// 3 px higher than its letters.
+for (const width of [375, 1280]) {
+    test(`the footer stands 64 px under the page, whatever comes last, at ${width} px`, async () => {
+        const page = await browser.newPage({ viewport: { width, height: 300 } });
+        try {
+            const off = [];
+            for (const name of ['home', 'news', 'teams', 'team', 'team-edit', 'team-deactivate', 'players', 'player-admin', 'player-edit-admin', 'matches', 'match',
+                'match-create', 'match-delete', 'messages', 'message', 'message-compose', 'bans', 'bans-none', 'invitations', 'email-notifications-start',
+                'invitations-none', 'matches-search-none']) {
+                await page.goto(`${pages}${name}.html`);
+                const room = await page.evaluate(() => {
+                    const main = document.querySelector('main');
+                    const last = Math.max(...[...main.querySelectorAll('*')].filter((el) => {
+                      const { position, borderBottomWidth, backgroundColor } = getComputedStyle(el);
+                      return el.checkVisibility({ visibilityProperty: true }) && !['absolute', 'fixed'].includes(position) && !el.closest('.visually-hidden')
+                        && !el.parentElement.closest('.table-wrapper, .table-wrap') && (!el.children.length || borderBottomWidth !== '0px' || backgroundColor !== 'rgba(0, 0, 0, 0)');
+                    }).map((el) => el.getBoundingClientRect().bottom));
+                    return Math.round(document.querySelector('.site-footer').getBoundingClientRect().top - last);
+                });
+                if (Math.abs(room - 64) > 3) off.push(`${name}: ${room}`);
+            }
+            assert.deepEqual(off, []);
+        } finally {
+            await page.close();
+        }
+    });
+}
