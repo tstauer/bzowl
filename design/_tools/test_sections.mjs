@@ -271,3 +271,25 @@ test('the groups of "Online now" have as much room above their line as below', a
     assert.deepEqual([...new Set(rooms)], [0]);
     await page.close();
 });
+
+test('under "Members" pictures stand below the heading, "Captain" below the name', async () => {
+    for (const width of [375, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        try {
+            await page.goto(`${pages}team-edit.html`);
+            const found = await page.locator('.members').evaluate((box) => {
+                const at = (part) => box.querySelector(part).getBoundingClientRect();
+                return {
+                    indent: Math.round(at('.avatar').left - at('h2').left),
+                    captain: Math.round(at('.tag--captain').left - at('.person__name').left),
+                    note: Math.round(at('.members__note').top - at('h2').bottom),
+                    list: Math.round(at('.people').top - at('.members__note').bottom),
+                };
+            });
+            if (width > 375) delete found.captain; // at the end of the line there
+            assert.deepEqual(found, { indent: 0, ...(width > 375 ? {} : { captain: 0 }), note: 16, list: 8 }, `${width} px`);
+        } finally {
+            await page.close();
+        }
+    }
+});

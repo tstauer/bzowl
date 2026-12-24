@@ -772,6 +772,11 @@ legend.field__label { margin-block-end: 0.5rem; }
 }
 /* Members under Edit: removing lives here only (the user, 2026-10-28). */
 .members__note { margin: 0 0 0.5rem; font-size: var(--text-sm); color: var(--c-muted); }
+/* The margins alone part heading, note and list; rows start under the heading. */
+.members { row-gap: 0; }
+.members > .people { margin-block-start: 0; }
+.members .person { padding-inline-start: 0; }
+.members .tag--captain { margin-inline-start: 0; }
 .members .person + .person { border-block-start: 1px solid var(--c-line); }
 /* On phones the button goes under the name, so the names keep their room. */
 @media (max-width: 47.99em) {
