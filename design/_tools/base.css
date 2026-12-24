@@ -382,7 +382,13 @@ legend { padding: 0; }
 /* The shipped home (templates/pages/home.html.twig, assets/styles/pages/home.scss):
  * a short welcome, the news in one column, then "Your team" and "Latest results". */
 .home-intro { display: grid; gap: 0.5rem; padding-block: 1rem 1.5rem; }
-.home-intro__text { max-width: 55ch; }
+.home-intro__text { max-width: 55ch; overflow-wrap: anywhere; }
+/* A text the league wrote, in place of the sentence. */
+.home-intro__text.user-content { max-width: 65ch; }
+.home-intro__text.user-content > * + * { margin-block-start: 0.75em; }
+.home-intro__text.user-content :is(ul, ol) { padding-inline-start: 1.25em; }
+.home-intro__text.user-content :is(h2, h3) { font-size: 1.25rem; color: var(--c-ink); }
+.home-intro__text.user-content :is(h2, h3):not(:first-child) { margin-block-start: 1.5rem; }
 .home-intro__actions { margin-block-start: 0.5rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-block-end: 0.75rem; }
 .section-head__more { display: inline-block; padding-block: 0.75rem; }

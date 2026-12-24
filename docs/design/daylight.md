@@ -282,6 +282,12 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - A short welcome (title and one sentence, from `home.intro.*`) and a "Browse teams"
   button, the way in for first-time visitors; then the data. No decorative hero: the
   brand circles went, the news and results are the page.
+- A text the league wrote for its home page, such as the one taken over from its old
+  website, takes the place of the sentence; title and button stay. It is shown whole, up
+  to 65 characters wide, in the muted colour of the sentence. Its headings have the ink of
+  the others, start at `<h2>`, and are smaller than "News" and "Latest results" (20 px).
+  A long text pushes the news down; that is accepted, the league shortens it. Pictures are
+  removed, as in the news. An empty text counts as none.
 - News: the newest entry always, then the next ones only while they are at most 14 days
   old, three at most (`HomePageService::keepFresh()`, `NEWS_FRESH_DAYS`); "All N news"
   counts every entry. No news, no section.

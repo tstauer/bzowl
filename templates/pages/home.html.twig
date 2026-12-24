@@ -7,7 +7,15 @@
        lives in translations, so it can change without touching the template. #}
     <section class="home-intro" aria-labelledby="home-intro-title">
         <h1 class="home-intro__title" id="home-intro-title">{{ 'home.intro.title'|trans }}</h1>
-        <p class="home-intro__text">{{ 'home.intro.text'|trans }}</p>
+        {# The league's own text, such as the one of its old website, takes the
+           place of the sentence. Cleaned like a news entry: it was typed as HTML,
+           and one open tag would swallow the rest of the page. #}
+        {% set ownText = introText|sanitize_html('app.news_content') %}
+        {% if ownText|striptags|trim is empty %}
+            <p class="home-intro__text">{{ 'home.intro.text'|trans }}</p>
+        {% else %}
+            <div class="home-intro__text user-content">{{ ownText|headings_below(1) }}</div>
+        {% endif %}
         {# The way in for first-time visitors: the teams to join or play against. #}
         <p class="home-intro__actions">
             <a class="btn btn--secondary" href="{{ path('app_team_list') }}">{{ 'home.action.browse_teams'|trans }}</a>

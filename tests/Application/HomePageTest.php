@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Application;
 
 use App\Entity\NewsEntity;
+use App\Entity\StaticPagesEntity;
 use App\Repository\MatchRepository;
 use App\Repository\NewsRepository;
 use App\Service\HomePageService;
 use App\Story\DemoDataStory;
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
@@ -22,6 +25,8 @@ final class HomePageTest extends WebTestCase
 {
     use ClockSensitiveTrait;
 
+    private const string INTRO = 'A league website for BZFlag teams: find a team, arrange your matches, and keep score.';
+
     public function testVisitorSeesShortWelcomeInsteadOfHero(): void
     {
         $client = static::createClient();
@@ -29,8 +34,45 @@ final class HomePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1.home-intro__title', 'Welcome to BZOWL');
+        self::assertSelectorTextSame('p.home-intro__text', self::INTRO);
         self::assertCount(0, $crawler->filter('.home-hero'));
         self::assertSame('/teams', $crawler->filter('.home-intro__actions a')->attr('href'));
+    }
+
+    public function testATextOfTheLeagueTakesThePlaceOfTheSentence(): void
+    {
+        $crawler = $this->homePageWithText('<h1>How to play</h1><p>Read the <a href="/Rules/">rules</a>.</p>');
+
+        self::assertSelectorTextSame('h1', 'Welcome to BZOWL');
+        // Its own headings go below the title.
+        self::assertSame(
+            '<h2>How to play</h2><p>Read the <a href="/Rules/">rules</a>.</p>',
+            trim($crawler->filter('.home-intro .home-intro__text.user-content')->html()),
+        );
+        self::assertSelectorTextNotContains('.home-intro', self::INTRO);
+        self::assertSelectorTextSame('.home-intro__actions a', 'Browse teams');
+        self::assertSelectorExists('.news-strip');
+    }
+
+    public function testAnOpenTagInTheTextDoesNotSwallowThePage(): void
+    {
+        $crawler = $this->homePageWithText('<div><table><tr><td>Old <b>text<script>alert(1)</script>');
+
+        self::assertCount(0, $crawler->filter('.home-intro__text script'));
+        self::assertCount(0, $crawler->filter('.home-intro__text .home-intro__actions'));
+        self::assertCount(0, $crawler->filter('.home-intro .news-strip'));
+    }
+
+    #[TestWith([''])]
+    #[TestWith(["<p> </p>\n<br>"])]
+    // Pictures are removed, as in the news.
+    #[TestWith(['<p><img src="/banner.png" alt="Banner"></p>'])]
+    public function testAnEmptyTextOfTheLeagueLeavesTheSentence(string $text): void
+    {
+        $this->homePageWithText($text);
+
+        self::assertSelectorTextSame('p.home-intro__text', self::INTRO);
+        self::assertSelectorNotExists('.home-intro .user-content');
     }
 
     public function testNewestEntryComesFirstWithItsFormatting(): void
@@ -218,6 +260,27 @@ final class HomePageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('.match-table__note--late'));
         self::assertStringNotContainsString('Captain Team', $crawler->filter('.match-table tbody')->first()->text());
+    }
+
+    private function homePageWithText(string $html): Crawler
+    {
+        $client = static::createClient();
+        // One kernel, so the rolled-back transaction keeps the text away from other tests.
+        $client->disableReboot();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager->beginTransaction();
+        try {
+            $page = new StaticPagesEntity();
+            $page->setPage('/');
+            $page->setContent($html);
+            $page->setLastModified(new DateTimeImmutable());
+            $entityManager->persist($page);
+            $entityManager->flush();
+
+            return $client->request('GET', '/');
+        } finally {
+            $entityManager->rollback();
+        }
     }
 
     /** @return list<NewsEntity> the three newest entries of the news page, in home page order */

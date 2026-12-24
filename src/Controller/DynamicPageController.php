@@ -39,6 +39,7 @@ class DynamicPageController extends AbstractController
 
         return $this->render('pages/home.html.twig', [
             'title' => 'Home',
+            'introText' => $this->staticPagesService->getContent('/'),
             'news' => $news['items'],
             'newsTotal' => $news['total'],
             // Same rule as the match list: no results for viewers who may not see matches.

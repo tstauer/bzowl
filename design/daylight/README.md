@@ -48,7 +48,7 @@ On the [review](REVIEW.md):
 | Point | Decision |
 |---|---|
 | Duplicate news, meta sentence in the hero, "8 players" vs. 6 chips, "Create a team" for logged-out visitors, "· 30 min" line break | Fixed (mockup). |
-| Hero text | Fixed: "Welcome to …" plus one sentence about the league. In the app it comes from translations (`home.hero.*`); it becomes editable in a CMS only with CMS blocks. |
+| Hero text | Fixed: "Welcome to …" plus one sentence about the league. In the app it comes from translations (`home.intro.*`). A text the league wrote, such as the one of its old website, takes the place of the sentence (`home-own-text`; the user, 2026-12-24). |
 | Decorative circles | Stay for now (the brand colours as "the owl's eyes"), purely decorative and never behind text. |
 | Active state | Tangerine everywhere. The rule, stated precisely: **ultramarine orients, tangerine means "you / here / act".** |
 | Negative score (−7) | Team scores are never negative in BZFlag (player scores can be). Mockup data corrected; in the app the form now validates `>= 0`, and the fixtures no longer create negative scores. |

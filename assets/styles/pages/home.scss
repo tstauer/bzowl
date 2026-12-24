@@ -1,4 +1,5 @@
 @use "../utilities/_breakpoints.scss" as bp;
+@use "../utilities/_page-links.scss" as links;
 
 // Home page (templates/pages/home.html.twig): a short welcome, then the data.
 // Plain and variable-based so every theme works; themes add their own
@@ -6,6 +7,7 @@
 
 .home-intro {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     padding-block: var(--space-4) var(--space-5);
 }
@@ -20,6 +22,30 @@
     margin: 0;
     font-size: var(--text-lg);
     color: var(--color-on-background);
+}
+
+// A text the league wrote, in place of the sentence.
+.home-intro__text.user-content {
+    max-width: 65ch;
+    overflow-wrap: anywhere;
+
+    // Smaller than "News" and "Latest results" below.
+    :is(h2, h3) {
+        font-size: var(--text-xl);
+
+        &:not(:first-child) {
+            margin-block-start: var(--space-5);
+        }
+    }
+
+    a {
+        @include links.on-page;
+    }
+
+    // Old texts give tables a fixed width, which would push a phone's page sideways.
+    table {
+        max-width: 100%;
+    }
 }
 
 .home-intro__actions {

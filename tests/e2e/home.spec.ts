@@ -16,6 +16,27 @@ test('Home page: the newest news shows its paragraph and list', async ({ page })
   await expect(first.locator('.news-entry__text ul li')).toHaveText(['Register your team', 'Schedule your matches']);
 });
 
+// The demo data has no text of a league, so the test puts one in the place of
+// the sentence, with what old texts have: a fixed table and a long address.
+test("Home page: the league's own text fits a phone and stays below the page's titles", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  // Skyblue's link blue is too light on its page.
+  await page.context().addCookies([{ name: 'theme', value: 'skyblue', url: 'http://nginx', sameSite: 'Lax' }]);
+  await page.goto('/');
+  await page.locator('.home-intro__text').evaluate((sentence) => {
+    const text = document.createElement('div');
+    text.className = 'home-intro__text user-content';
+    text.innerHTML = `<p>Read the <a href="/Rules/">rules</a>.</p><h2>How to play</h2><p>https://forum.example.org/${'viewtopic'.repeat(12)}</p>`
+      + '<table width="800"><tr><td>One</td><td>Two</td></tr></table>';
+    sentence.replaceWith(text);
+  });
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'no sideways scrolling').toBeLessThanOrEqual(0);
+  const size = (selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size('.home-intro__text h2')).toBeLessThan(await size('.section-head__title'));
+  await expect(page.locator('.home-intro__text a')).toHaveCSS('color', 'rgb(12, 74, 110)');
+});
+
 test.describe('Home page: Your team', () => {
   test('loads lazily and marks the team in Latest results', async ({ page }) => {
     await loginAs(page, 'captain1');

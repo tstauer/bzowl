@@ -64,8 +64,14 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
   old address `/Rules/`.
 - Rows of other add-ons (`Teams/`, `PM/`, `Config/`) do not come over. They named parts of the
   old website, and would be empty pages here.
-- The row `/` does not come over either, so the new home page stays. Its text is kept in
-  `bzowl_static_pages` with the page `/`; nothing shows it yet.
+- The row `/` does not come over either, so the new home page stays. Its text does, to
+  `bzowl_static_pages` with the page `/`: the home page shows it at the top, in place of the
+  sentence `home.intro.text`. Without a text, the sentence stays.
+
+To adapt the home text after the migration, change `content` (HTML) of that row; there is no
+page for it yet. `raw_content` is not shown. An empty `content` brings the sentence back. The
+home page cleans the text like a news entry (`app.news_content`): open tags are closed, and
+scripts and pictures are removed.
 
 `src/Controller/OldAddressController.php` leads the old lists to the new ones with a permanent
 redirect: `/Teams/` to `/teams`, `/Matches/` to `/matches`, `/News/` to `/news`, `/PM/` to

@@ -93,7 +93,7 @@ final class MigrateV2CommandTest extends WebTestCase
         self::assertSelectorTextSame('main .user-content', 'Be kind.');
     }
 
-    public function testTheOldHomeTextDoesNotReplaceTheNewHomePage(): void
+    public function testTheNewHomePageShowsTheOldHomeText(): void
     {
         $this->insertOldPage('/', 'Home', '<p>Old welcome.</p>');
 
@@ -101,8 +101,9 @@ final class MigrateV2CommandTest extends WebTestCase
         $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.home-intro');
-        self::assertSelectorTextNotContains('main', 'Old welcome.');
+        self::assertSelectorTextSame('h1', 'Welcome to BZOWL');
+        self::assertSelectorTextSame('.home-intro__text', 'Old welcome.');
+        self::assertSelectorExists('.news-strip');
     }
 
     #[TestWith(['PM/', 'pmSystem'])]

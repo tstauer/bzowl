@@ -4599,6 +4599,34 @@ class HomeNoNewsTest(unittest.TestCase):
         self.assertIn('href="pages/home-no-news.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class HomeOwnTextTest(unittest.TestCase):
+    """The home page with a text the league wrote, such as the one of its old
+    website: it takes the place of the fixed sentence (the user, 2026-12-24)."""
+
+    def intro(self, name: str) -> Node:
+        return by_id(load(name), 'home-intro-title').parent
+
+    def test_the_text_takes_the_place_of_the_sentence(self):
+        intro = self.intro('home-own-text')
+        self.assertIn('user-content', intro.find(cls='home-intro__text').classes)
+        self.assertNotIn('A league website for BZFlag teams', intro.text())
+        # The title and the way in stay.
+        self.assertEqual(intro.find('h1').text(), self.intro('home').find('h1').text())
+        self.assertEqual(intro.find(cls='home-intro__actions').text(), 'Browse teams')
+
+    def test_its_headings_go_below_the_title(self):
+        intro = self.intro('home-own-text')
+        self.assertEqual(len(intro.find_all('h1')), 1)
+        self.assertEqual(intro.find('h2').text(), 'How to play')
+
+    def test_without_a_text_the_sentence_stays(self):
+        self.assertEqual(self.intro('home').find('p', 'home-intro__text').text(),
+                         'A league website for BZFlag teams: find a team, arrange your matches, and keep score.')
+
+    def test_the_specimen_lists_it(self):
+        self.assertIn('href="pages/home-own-text.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
 class TeamNewPageTest(unittest.TestCase):
     """A new team without an official match (team-new, the captain's view):
     a sentence instead of 0/0/0/0, and a rating sentence without an empty
