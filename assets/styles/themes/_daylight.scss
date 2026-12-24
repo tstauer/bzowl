@@ -630,6 +630,13 @@
         box-shadow: none;
     }
 
+    // As round as the fields they stand beside.
+    .color-choice,
+    .preview .preview__body,
+    .team-avatar {
+        border-radius: 10px;
+    }
+
     // The frame goes around the card: a click hits all of it, and browsers
     // draw square corners around a round button.
     .choice-card,

@@ -1362,3 +1362,21 @@ test('the preview of a description stands 8 px below its note, with the same roo
   expect(await gap(page.locator('.preview__note'), body)).toBe(8);
   await expect(body).toHaveCSS('padding-top', '16px');
 });
+
+// docs/design/daylight.md "Corners".
+test('the corners go with the size: 12 px for a box, 10 px beside fields, 8 px for the chosen tab', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  const corners: Record<string, Record<string, number>> = {
+    '/teams/11/edit': { '.choice-card': 12, '.preview': 12, '.preview__body': 10, '.team-avatar': 10, '.form-input': 10, 'main .btn': 12 },
+    '/matches/create': { '.color-choice': 10, '.form-input': 10 },
+    '/teams': { '.folder-tabs': 12, '.folder-tab': 8 },
+    '/teams/11/show': { '.team-avatar': 10 },
+    '/matches': { '.pagination__link': 12 },
+  };
+  for (const [path, parts] of Object.entries(corners)) {
+    await page.goto(path);
+    for (const [part, corner] of Object.entries(parts)) {
+      expect(await css(page.locator(part), 'border-top-left-radius'), `${part} on ${path}`).toBe(corner);
+    }
+  }
+});

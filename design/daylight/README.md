@@ -3207,3 +3207,12 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Also looked at | Every heading on 27 pages of the app in both themes. |
 | Every text | On 28 pages in all twelve themes nothing else is below 4.5:1 (3:1 for large text), text right on a patterned page included. |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("a heading in a box is readable"), `tests/e2e/daylight_pages.spec.ts` |
+
+## Corners (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | Four steps: 22, 12, 10 and 8 px (`docs/design/daylight.md`, "Corners"). In the app the color choices, a team's initials and the text in the preview went from 8 to 10 px: beside the fields they looked slightly sharper. Here choice cards, the bar of tabs and the preview went from 14 to 12 px, page numbers from 10 to 12 and the chosen tab from 10 to 8. |
+| Considered | The app's corners as before, and this reference's as before (14 and 10 px). Four AI-played experts (visual design, design systems, frontend, accessibility), each asked alone with neutral pictures, found the reference slightly more coherent, for the color choices beside the fields; three saw no difference in how natural it looks, and all called it of little weight for users. Each sketched a mix without 14 px, which is one more step close to the 12 px of the buttons. The user chose the mix. |
+| Not touched | Notices, the facts of a message and the players online have 14 px, here and in the app. A team's own picture has the 22 px of the head. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("the corners go with the size"), `design/_tools/test_corners.mjs` |
