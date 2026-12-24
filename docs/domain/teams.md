@@ -92,7 +92,8 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
   name. A team that already has such a name keeps it until someone saves its edit form,
   which then asks for another name.
 - Teams WITH match history are deactivated (soft delete via `isDeactivated`), not hard-deleted.
-- Teams WITHOUT match history are permanently hard-deleted.
+- Teams WITHOUT match history are permanently hard-deleted, and their uploaded picture with
+  them. A deactivated team keeps its picture.
 - A team is in exactly one of three states: active, inactive, or deactivated.
   `TeamStatusEnum` names them. It does not work them out: deactivated is the stored
   `isDeactivated`, and active or inactive follows from the team's last match.

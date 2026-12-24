@@ -459,6 +459,7 @@ final class TeamController extends AbstractController
         Request $request,
         TeamEntity $teamEntity,
         #[CurrentUser] UserEntity $user,
+        AvatarManager $avatarManager,
     ): Response {
         if ($teamEntity->isDeactivated) {
             throw $this->createNotFoundException('Team not found.');
@@ -473,6 +474,8 @@ final class TeamController extends AbstractController
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $this->teamService->deleteTeam($user, $teamEntity);
+            // Only once the team is gone: a refused deletion keeps its picture.
+            $avatarManager->removeAvatar($teamEntity);
 
             return $this->redirectToRoute('app_team_list');
         }

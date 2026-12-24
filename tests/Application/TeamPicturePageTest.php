@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use League\Flysystem\FilesystemOperator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -94,6 +95,28 @@ final class TeamPicturePageTest extends WebTestCase
 
         self::assertSame('NS', $field->filter('.team-avatar.team-avatar--large')->text());
         self::assertCount(0, $field->filter('img'));
+    }
+
+    public function testDeletingATeamDeletesItsPictureFile(): void
+    {
+        $storage = static::getContainer()->get('avatar.storage');
+        self::assertInstanceOf(FilesystemOperator::class, $storage);
+        $picture = 'team-test-' . bin2hex(random_bytes(6)) . '.png';
+        $storage->write($picture, 'picture');
+
+        try {
+            $team = $this->persistTeam('Picture team ' . bin2hex(random_bytes(3)), $picture);
+            $this->logInAs('teamleader1');
+
+            $this->client->request('GET', sprintf('/teams/%d/delete', $team->id));
+            self::assertTrue($storage->fileExists($picture), 'asking first deletes nothing');
+
+            $this->client->submitForm('Delete');
+            self::assertResponseRedirects('/teams');
+            self::assertFalse($storage->fileExists($picture));
+        } finally {
+            $storage->delete($picture);
+        }
     }
 
     private function pictureField(TeamEntity $team): Crawler
