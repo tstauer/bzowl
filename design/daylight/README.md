@@ -3203,5 +3203,7 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 |---|---|
 | What | In 6x7 and 42 the title of a news entry on its own page and before it is deleted, the headings in its text, and "Members" under "Edit team" were white on white. A box now sets the colour of its headings, not only of its text. |
 | The preview of a description | In both themes a black box on the white card, its note and the words about a picture hardly readable; in Skyblue the note had 4.4:1. Now a light shade of the card it stands on; Daylight keeps its own. In Daylight the text of the preview stood 32 px below the note and had 24 px of room above; now 8 and 16 px as here. |
+| Error pages | "Return to Home" stands right on the page and was too dark there in 6x7 (2.1:1), 42 (2.5:1) and Skyblue (3.4:1); it takes the colour such links have elsewhere. |
 | Also looked at | Every heading on 27 pages of the app in both themes. |
+| Every text | On 28 pages in all twelve themes nothing else is below 4.5:1 (3:1 for large text), text right on a patterned page included. |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("a heading in a box is readable"), `tests/e2e/daylight_pages.spec.ts` |

@@ -219,6 +219,12 @@ for (const theme of themes) {
                 await page.waitForTimeout(400);
                 expect(contrast(await colour(link), background), `${link} under the mouse`).toBeGreaterThanOrEqual(4.5);
             }
+
+            for (const status of [401, 403, 404, 500]) {
+                await page.goto(`/_error/${status}`, { waitUntil: 'networkidle' });
+                const home = page.locator('main > p a, main .page-foot a').last();
+                expect(contrast(await home.evaluate((link) => getComputedStyle(link).color), background), `the way out of a ${status}`).toBeGreaterThanOrEqual(4.5);
+            }
         });
 
         // axe leaves text over a gradient undecided (42, blossom): what stands
