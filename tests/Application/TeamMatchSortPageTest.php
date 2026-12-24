@@ -67,7 +67,6 @@ final class TeamMatchSortPageTest extends WebTestCase
             'url' => $show . '?sort=played-desc',
             'column' => 'played',
             'ariaSort' => 'descending',
-            'arrow' => ' ↓',
             'lead' => 'Most recently played first.',
             'line' => self::PLAYED_LINE,
             'status' => 'Sorted: most recently played first.',
@@ -80,7 +79,6 @@ final class TeamMatchSortPageTest extends WebTestCase
             'Sorted: earliest played first.',
         ], array_column($orders, 'status'));
         self::assertSame(['descending', 'ascending', 'descending', 'ascending'], array_column($orders, 'ariaSort'));
-        self::assertSame([' ↓', ' ↑', ' ↓', ' ↑'], array_column($orders, 'arrow'));
         foreach ($orders as $sort => $order) {
             self::assertSame($show . '?sort=' . $sort, $order['url']);
             self::assertSame($this->text($this->teamPage($sort)->filter('turbo-frame#team-matches caption')), $order['lead'] . ' ' . $order['line']);
@@ -117,7 +115,7 @@ final class TeamMatchSortPageTest extends WebTestCase
             static fn (Crawler $a): ?string => $a->attr('data-action'),
         ));
         self::assertCount(1, $frame->filter('[data-sortable-list-target="arrow"]'));
-        self::assertCount(1, $frame->filter('th[data-column="played"] [data-sortable-list-target="arrow"]'));
+        self::assertCount(1, $frame->filter('th[data-column="played"] svg[data-sortable-list-target="arrow"][aria-hidden="true"]'));
         self::assertSame('Most recently played first.', $frame->filter('caption > strong[data-sortable-list-target="lead"]')->text());
         self::assertSame(self::PLAYED_LINE, $frame->filter('caption > span[data-sortable-list-target="line"]')->text());
         $actions = (string) $frame->attr('data-action');
@@ -149,7 +147,7 @@ final class TeamMatchSortPageTest extends WebTestCase
         self::assertNull($heading('no')->attr('aria-sort'));
         self::assertSame($show . '?sort=played-asc', $heading('played')->filter('a')->attr('href'));
         self::assertSame($show . '?sort=no-desc', $heading('no')->filter('a')->attr('href'));
-        self::assertSame('Played ↓', $this->text($heading('played')));
+        self::assertSame('Played', $this->text($heading('played')));
         self::assertSame('No.', $this->text($heading('no')));
     }
 

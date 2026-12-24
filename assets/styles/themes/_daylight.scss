@@ -955,6 +955,38 @@
     }
 
     // "New" in the message list: as small and square as the other tags.
+    // The lines end before the edges, as in tables; an unread row's tint and
+    // bar reach them. The pictures stand in one line either way.
+    .message-list {
+        padding: var(--space-1) var(--space-4);
+    }
+
+    .message-list-item:not(.message-list-item--unread) {
+        border-inline-start: 0;
+
+        .message-list-item__link {
+            padding-inline: var(--space-3);
+        }
+    }
+
+    .message-list-item--unread {
+        margin-inline: calc(-1 * var(--space-4));
+
+        &:first-child {
+            margin-block-start: calc(-1 * var(--space-1));
+            padding-block-start: var(--space-1);
+        }
+
+        &:last-child {
+            margin-block-end: calc(-1 * var(--space-1));
+            padding-block-end: var(--space-1);
+        }
+
+        .message-list-item__link {
+            padding-inline: calc(1.75rem - 4px) 1.75rem;
+        }
+    }
+
     .message-list .badge--primary {
         padding: 0 0.4rem;
         font-size: 0.75rem;

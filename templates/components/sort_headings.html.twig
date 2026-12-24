@@ -13,11 +13,6 @@
     data-order="…"); a line above the rows names it (line()).
 #}
 
-{# The arrow of the sorted column, for sight only. #}
-{% macro arrow(sort) -%}
-    {{ sort.descending ? ' ↓' : ' ↑' }}
-{%- endmacro %}
-
 {% macro aria_sort(sort) -%}
     {{ sort.descending ? 'descending' : 'ascending' }}
 {%- endmacro %}
@@ -33,7 +28,8 @@
         <a class="sort-link" data-turbo-frame="{{ frame }}" data-action="sortable-list#sort"
            href="{{ path(route, routeParams|merge({sort: sort.toggle(column).value})) }}">
             {{- label -}}
-            {%- if active %}<span aria-hidden="true" data-sortable-list-target="arrow">{{ _self.arrow(sort) }}</span>{% endif -%}
+            {#- For sight only; it turns with aria-sort (components/_tables.scss). -#}
+            {%- if active %}{{ ux_icon('lucide:arrow-down', {class: 'sort-link__icon', 'aria-hidden': 'true', 'data-sortable-list-target': 'arrow'}) }}{% endif -%}
         </a>
     </th>
 {%- endmacro %}
@@ -61,7 +57,6 @@
             url: path(route, routeParams|merge({sort: order.value})),
             column: order.column,
             ariaSort: '' ~ _self.aria_sort(order),
-            arrow: '' ~ _self.arrow(order),
             lead: order.lead|trans,
             line: order.line is defined ? order.line|trans : '',
             status: order.announcement|trans,

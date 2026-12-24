@@ -3279,3 +3279,11 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | The app | The same, in every theme. |
 | Found while checking | After a refused empty name, the picture box of the app's Edit page had no initials; it now keeps those of the stored name. |
 | Checks | `tests/e2e/min_width.spec.ts` ("a long callsign stays inside its card"), `design/_tools/test_sections.mjs` ("a callsign of 31 characters"), `tests/Application/TeamEditPageTest.php`. |
+
+## The message list's lines and the sort arrow in the app (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| Message list | As here: the lines between read messages end 16 px before the list's edges, as in the tables; the tint and bar of an unread message still reach them. Pictures and text stand 4 px further in. Before, every line ran to the edge. Daylight only. |
+| Sort arrow | As here: an icon of 16 px, 3 px after the word (before: a thin character from the font). In every theme. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("the lines between read messages"), `tests/e2e/team_sort.spec.ts` (the arrow's direction and place). |

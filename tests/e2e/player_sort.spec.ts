@@ -11,8 +11,8 @@ const callsigns = (page: Page): Promise<string[]> => list(page).locator('tbody t
 const arrived = expect.configure({ timeout: 20_000 });
 
 for (const [label, width, shown] of [
-    ['phone', 320, ['Callsign', 'Last seen ↓']],
-    ['desktop', 1280, ['Callsign', 'Team', 'Country', 'Rating', 'Activity', 'Joined', 'Last seen ↓']],
+    ['phone', 320, ['Callsign', 'Last seen']],
+    ['desktop', 1280, ['Callsign', 'Team', 'Country', 'Rating', 'Activity', 'Joined', 'Last seen']],
 ] as const) {
     test(`on a ${label}, a tap on Callsign sorts the list and keeps the rest of the page`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1600 });

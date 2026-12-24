@@ -321,6 +321,18 @@
     text-decoration: none;
 }
 
+.sort-link__icon {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: 0.2rem;
+    vertical-align: -0.2em;
+
+    [aria-sort='ascending'] & {
+        rotate: 180deg;
+    }
+}
+
 // While the tapped order loads, beside the arrow (sortable_list_controller.js).
 // Out of the flow: the column may have no room for it, and nothing in the
 // heading row may move when it goes.

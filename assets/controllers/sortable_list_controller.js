@@ -30,9 +30,9 @@ import { Controller } from '@hotwired/stimulus';
  *   restored from Turbo's cache, which may have been saved right after a tap.
  *
  * The map (orders value) comes from the server, one entry per order: its
- * url, the column and aria-sort of its heading, the arrow, the line
- * (its start in bold is the lead), the announcement, and the order a tap on each column asks for next. So the
- * toggle rule and the words stay in PHP and the translations.
+ * url, the column and aria-sort of its heading, the line (its start in bold
+ * is the lead), the announcement, and the order a tap on each column asks for
+ * next. So the toggle rule and the words stay in PHP and the translations.
  */
 const DOUBLE_TAP_MS = 500;
 
@@ -189,7 +189,6 @@ export default class extends Controller {
             heading.setAttribute('aria-sort', state.ariaSort);
             const link = heading.querySelector('a');
             if (this.hasArrowTarget && link) {
-                this.arrowTarget.textContent = state.arrow;
                 link.append(this.arrowTarget);
             }
             if (busy && link) {

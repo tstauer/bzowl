@@ -27,6 +27,21 @@ const openLeagueTeam = async (page: Page): Promise<void> => {
 
 const frame = (page: Page): Locator => page.locator('turbo-frame#team-matches');
 const heading = (page: Page, column: 'no' | 'played'): Locator => frame(page).locator(`th[data-column="${column}"]`);
+// One icon, turned by the order (aria-sort).
+const expectArrow = async (page: Page, column: 'no' | 'played', points: 'up' | 'down'): Promise<void> => {
+    await expect(frame(page).locator('.sort-link__icon')).toHaveCount(1);
+    const icon = heading(page, column).locator('.sort-link__icon');
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveCSS('rotate', points === 'up' ? '180deg' : 'none');
+    const beside = await icon.evaluate((svg) => {
+        const label = document.createRange();
+        label.selectNodeContents(svg.parentElement!.firstChild!);
+        const [word, arrow] = [label.getBoundingClientRect(), svg.getBoundingClientRect()];
+        return { gap: Math.round(arrow.left - word.right), off: Math.abs(arrow.top + arrow.height / 2 - word.top - word.height / 2) };
+    });
+    expect(beside.gap, 'right after the word').toBe(3);
+    expect(beside.off, 'on its line').toBeLessThanOrEqual(1.5);
+};
 const tap = (page: Page, column: 'no' | 'played'): Promise<void> => heading(page, column).getByRole('link').click();
 const numbers = (page: Page): Promise<string[]> => frame(page).locator('tbody td.team-matches__no').allTextContents();
 const caption = (page: Page): Locator => frame(page).locator('caption');
@@ -105,7 +120,7 @@ test.describe('sorting the match list', () => {
 
         await expect(heading(page, 'played')).toHaveAttribute('aria-sort', 'descending');
         await expect(heading(page, 'no')).not.toHaveAttribute('aria-sort');
-        await expect(heading(page, 'played')).toHaveText('Played ↓');
+        await expectArrow(page, 'played', 'down');
         await expect(heading(page, 'no')).toHaveText('No.');
         await expect(caption(page)).toHaveText(/^Most recently played first\./);
         await expect(heading(page, 'played').locator('.spinner')).toBeVisible();
@@ -120,7 +135,7 @@ test.describe('sorting the match list', () => {
         // Focus came back for the keyboard; a mouse tap shows no ring.
         expect(await heading(page, 'played').getByRole('link').evaluate((link) => link.matches(':focus-visible'))).toBe(false);
         expect(await numbers(page)).not.toEqual(before);
-        await expect(heading(page, 'played')).toHaveText('Played ↓');
+        await expectArrow(page, 'played', 'down');
         await expect(page).toHaveURL(/[?&]sort=played-desc$/);
     });
 
@@ -146,7 +161,7 @@ test.describe('sorting the match list', () => {
 
         await arrived(statusLine(page)).toHaveText('Sorted: earliest played first.');
         await expect(heading(page, 'played')).toHaveAttribute('aria-sort', 'ascending');
-        await expect(heading(page, 'played')).toHaveText('Played ↑');
+        await expectArrow(page, 'played', 'up');
         await expect(frame(page).locator('table')).toHaveAttribute('data-order', 'played-asc');
         await expect(page).toHaveURL(/[?&]sort=played-asc$/);
     });
@@ -195,7 +210,7 @@ test.describe('sorting the match list', () => {
         await expect(frame(page).locator('table')).toHaveAttribute('data-order', 'no-desc');
         expect(await numbers(page)).toEqual(before);
         await expect(heading(page, 'played')).toHaveAttribute('aria-sort', 'ascending');
-        await expect(heading(page, 'played')).toHaveText('Played ↑');
+        await expectArrow(page, 'played', 'up');
         await expect(caption(page)).toHaveText(/^Earliest played first\./);
         await expect(heading(page, 'played').locator('.spinner')).toBeVisible();
         await expect(statusLine(page)).toHaveText('');
@@ -291,7 +306,7 @@ test.describe('sorting the match list', () => {
 
         await expect(heading(page, 'no')).toHaveAttribute('aria-sort', 'descending');
         await expect(heading(page, 'played')).not.toHaveAttribute('aria-sort');
-        await expect(heading(page, 'no')).toHaveText('No. ↓');
+        await expectArrow(page, 'no', 'down');
         await expect(caption(page)).toHaveText(/^Newest entry first\./);
         await expect(spinner(page)).toHaveCount(0);
         expect(await numbers(page)).toEqual(before);

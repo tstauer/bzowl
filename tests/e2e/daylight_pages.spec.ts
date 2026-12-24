@@ -1455,3 +1455,20 @@ for (const width of [375, 1280]) {
     }
   });
 }
+
+test('the lines between read messages end 16 px before the edges of the list, an unread one reaches them', async ({ page }) => {
+    await loginAs(page, 'player1');
+    await page.goto('/messages');
+    // Which ones are read depends on what was opened before: the first is unread here, the others read.
+    const places = await page.locator('.message-list').evaluate((list) => {
+        const edge = list.getBoundingClientRect();
+        return [...list.children].map((row, at) => {
+            row.classList.toggle('message-list-item--unread', at === 0);
+            const box = row.getBoundingClientRect();
+            return { left: box.left - edge.left, right: edge.right - box.right, picture: row.querySelector('.avatar')!.getBoundingClientRect().left - edge.left };
+        });
+    });
+    expect(places.length).toBeGreaterThan(1);
+    expect(places[0]).toEqual({ left: 1, right: 1, picture: 29 });
+    for (const read of places.slice(1)) expect(read).toEqual({ left: 17, right: 17, picture: 29 });
+});
