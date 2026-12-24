@@ -27,11 +27,9 @@
 // step/below pair partition the viewport range exactly, with no shared
 // boundary pixel.
 
-// Viewport steps — the numbers pair with the --container-sm/md/lg/xl widths
-// in base/_variables.scss (a related but separate system: `var()` is invalid
-// inside `@media`, so container widths cannot double as breakpoints).
+// Viewport steps
 @mixin sm { @media (width >= 640px) { @content; } }
-@mixin md { @media (width >= 768px) { @content; } } // iPad portrait counts as desktop: full row nav, container-md, md: utilities
+@mixin md { @media (width >= 768px) { @content; } } // iPad portrait counts as desktop: full row nav, wide gutters, md: utilities
 @mixin lg { @media (width >= 1024px) { @content; } }
 @mixin xl { @media (width >= 1280px) { @content; } }
 
@@ -49,7 +47,7 @@
 @mixin hover-capable { @media (hover: hover) { @content; } }
 
 // Scope: these mixins answer VIEWPORT questions only (page chrome —
-// container steps, the nav, the iPad-portrait policy). Component-space
+// gutters, the nav, the iPad-portrait policy). Component-space
 // questions ("how much room does this component have?") use container
 // queries against the layout region the component sits in (`main`, `.card`,
 // `.table-wrapper`) — see components/_tables.scss, components/_cards.scss,

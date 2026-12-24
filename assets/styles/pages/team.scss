@@ -298,7 +298,7 @@ th.team-matches__change {
 
 // Narrow boxes: only No. and Match stay; the played date, the rating change,
 // and the entry stand under the match instead. Wider boxes show the columns
-// and hide the copies.
+// and hide the copies: the five need about 680 px.
 .team-matches__when,
 .team-matches__meta {
     display: block;
@@ -306,7 +306,7 @@ th.team-matches__change {
     color: var(--color-on-surface-variant);
 }
 
-@container (width < 40rem) {
+@container (width < 43rem) {
     .team-matches__played,
     .team-matches__change,
     .team-matches__entered {
@@ -314,7 +314,7 @@ th.team-matches__change {
     }
 }
 
-@container (width >= 40rem) {
+@container (width >= 43rem) {
     .team-matches__when,
     .team-matches__meta {
         display: none;

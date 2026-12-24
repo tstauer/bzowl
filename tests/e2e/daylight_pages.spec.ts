@@ -80,6 +80,34 @@ test('table cells stand 8 px apart from their edges, as on the reference', async
   }
 });
 
+// docs/design/daylight.md "Width"; every theme, so one other stands for them.
+for (const theme of ['daylight', 'dark']) {
+  test(`header, content and footer use the width up to 1216 px in ${theme}`, async ({ page, context }) => {
+    await context.addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
+    await page.goto('/matches');
+    for (const [width, gutter] of [[375, 16], [700, 16], [767, 16], [768, 32], [1000, 32], [1240, 32], [1280, 32], [1600, 192]]) {
+      await page.setViewportSize({ width, height: 900 });
+      const gutters = await page.evaluate(() => [...document.querySelectorAll('.container')].map((el) => {
+        const box = el.getBoundingClientRect();
+        const { paddingLeft, paddingRight } = getComputedStyle(el);
+        return [box.left + parseFloat(paddingLeft), document.documentElement.clientWidth - box.right + parseFloat(paddingRight)];
+      }));
+      expect.soft(gutters, `${width} px`).toEqual(Array(3).fill([gutter, gutter]));
+    }
+  });
+}
+
+test('the matches of a player or a team fit their box at every width', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const path of ['/users/5/show', '/teams/11/show']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    for (let width = 660; width <= 800; width += 10) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await page.locator('.team-matches').first().evaluate((el) => el.scrollWidth - el.clientWidth), `${path} at ${width} px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
 test('the content column is 1216 px wide at most, and the menu keeps its row beside a long callsign', async ({ page }) => {
   await loginAs(page, 'admin1');
   await page.setViewportSize({ width: 1920, height: 900 });

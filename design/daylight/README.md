@@ -3241,3 +3241,13 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Why | 64 px is twice the distance between two parts, so the footer stands clearly apart; 96 px is mostly more to scroll on a phone (the user chose it from pictures of 32, 64 and 96 px). |
 | Exception | While a form says something under its buttons ("Sending…"), 8 px more here. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` and `design/_tools/test_sections.mjs` ("the footer stands 64 px under the page") |
+
+## The page uses the width it has (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| What | The app as here, in every theme (the user, 2026-12-24): header, content and footer grow with the window up to 1216 px, with 16 px free on each side and 32 px from 768 px on. The app stepped through fixed widths before and left up to 148 px empty on each side: at 1240 px the content had 960 px, now 1176; at 1000 px 704, now 936; at 740 px 608, now 708. |
+| Gain | At 740 px the match list has room for "Rating after" and "Change". |
+| Unchanged | Phones, and windows from 1280 px on. Forms and running text keep their own maximum. |
+| Followed | The matches on a player's or team's page show their five columns from 688 px of room on (before: 640), as they need about 680. No page had such a width before. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("use the width up to 1216 px", "fit their box at every width") |

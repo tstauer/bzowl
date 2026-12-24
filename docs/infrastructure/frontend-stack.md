@@ -79,10 +79,10 @@ media state a future native alias would be, so the later switch to
 }
 ```
 
-- Steps `sm` (640), `md` (768), `lg` (1024), `xl` (1280) pair with the
-  `--container-*` widths. `md` means iPad portrait (exactly 768px) gets the
-  desktop layout -- the full row nav, not the burger. (`var()` is invalid inside
-  `@media`, so container widths cannot double as breakpoints.)
+- Steps `sm` (640), `md` (768), `lg` (1024), `xl` (1280). `md` means iPad
+  portrait (exactly 768px) gets the desktop layout -- the full row nav, not the
+  burger. The page container has no steps: it takes the whole width up to
+  `--container-xl`, and only its gutters grow at `md`.
 - Theme exception: `daylight` keeps its bottom tab bar up to `lg`, because its
   header row (wordmark, icons, six entries, user) does not fit below `lg`; tablets get
   the tab bar instead of a wrapped header (`assets/styles/themes/_daylight.scss`).

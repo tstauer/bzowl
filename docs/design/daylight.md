@@ -110,6 +110,8 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 
 - The content column is 1216 px wide at most (80 rem with its gutters), the same as the app's
   other themes (the user, 2026-12-12).
+- Up to there header, content and footer use the whole window: 16 px stay free on each side,
+  from 768 px on 32 px. No steps between, in every theme (the user, 2026-12-24).
 
 ## Mobile
 

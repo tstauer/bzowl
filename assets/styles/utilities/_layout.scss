@@ -1,26 +1,14 @@
 @use "_breakpoints.scss" as bp;
 
-// Container
+// Container: the whole width up to its maximum, without steps between
 .container {
     width: 100%;
+    max-width: var(--container-xl);
     margin-inline: auto;
     padding-inline: var(--space-4);
 
-    @include bp.sm {
-        max-width: var(--container-sm);
-    }
-
     @include bp.md {
-        max-width: var(--container-md);
         padding-inline: var(--space-6);
-    }
-
-    @include bp.lg {
-        max-width: var(--container-lg);
-    }
-
-    @include bp.xl {
-        max-width: var(--container-xl);
     }
 }
 
