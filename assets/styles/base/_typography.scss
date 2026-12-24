@@ -80,8 +80,34 @@ code {
 
 .user-content {
     line-height: var(--leading-snug);
+
+    // One distance between the parts, whatever the author wrote; a list has none of its own.
+    > * {
+        margin-block-end: 0;
+    }
+
+    > * + * {
+        margin-block-start: 0.75em;
+    }
+
+    // Loose text may follow: old texts have line breaks instead of paragraphs.
+    > :is(p, ul, ol):not(:last-child) {
+        margin-block-end: 0.75em;
+    }
+
+    // Also on a card, which sets its own distance between paragraphs.
+    > :last-child {
+        margin-block-end: 0;
+    }
+
+    pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    // Room for the marks, so they do not hang out of the text.
     ul, ol {
-        margin-left: 1rem;
+        padding-inline-start: 1.25em;
     }
 
     ul {

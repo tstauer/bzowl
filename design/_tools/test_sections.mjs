@@ -71,6 +71,22 @@ test('the paragraphs of a news entry stand apart', async () => {
     }
 });
 
+test('a list in written text has one indent on every page', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    try {
+        for (const [name, text] of [['home', '.news-entry__text'], ['news', '.news-item .user-content'], ['team-captain', '.description']]) {
+            await page.goto(`${pages}${name}.html`);
+            const indents = await page.locator(text).first().evaluate((el) => {
+                el.innerHTML = '<ul><li>One</li></ul><ol><li>One</li></ol>';
+                return [...el.children].map((list) => parseFloat(getComputedStyle(list).paddingInlineStart) / parseFloat(getComputedStyle(list).fontSize));
+            });
+            assert.deepEqual(indents, [1.25, 1.25], name);
+        }
+    } finally {
+        await page.close();
+    }
+});
+
 test('at 1024 px every entry of the menu stays on one line', async () => {
     const page = await browser.newPage({ viewport: { width: 1024, height: 800 } });
     try {

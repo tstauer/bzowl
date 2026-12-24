@@ -17,8 +17,8 @@ final class NewsExtension extends AbstractExtension
     public function getFilters(): array
     {
         return [
-            // Safe: the text is NewsEntity::$content, which NewsEntityListener has
-            // run through the app.news_content sanitizer.
+            // Safe: a news text went through the app.news_content sanitizer
+            // (NewsEntityListener); only EDIT_STATIC_PAGES may write a static page.
             new TwigFilter('headings_below', HomePageService::shiftHeadings(...), ['is_safe' => ['html']]),
         ];
     }

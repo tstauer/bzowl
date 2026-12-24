@@ -609,6 +609,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .news-list { max-width: none; }
 .news-item .user-content { max-width: 65ch; }
 .news-item .user-content > * + * { margin-block-start: 0.75em; }
+.news-item .user-content :is(ul, ol) { padding-inline-start: 1.25em; }
 .player-chip--more { font-weight: 700; color: var(--c-blue); padding-inline: 0.9rem; }
 .pagination__link { border-radius: var(--r-sm); font-weight: 700; text-decoration: none; }
 .pagination__link[aria-current="page"] { background: var(--c-blue); color: #fff; }

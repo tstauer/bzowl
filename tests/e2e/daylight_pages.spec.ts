@@ -1323,3 +1323,33 @@ test('"Change" in the footer is a link like any other, in a small line', async (
   await expect(line).toHaveCSS('font-size', '15px');
   await expect(line.getByRole('link', { name: 'Change' })).toHaveCSS('color', 'rgb(45, 62, 201)');
 });
+
+test('in written text a list keeps its distance to what follows, and its marks stay inside', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/news', { waitUntil: 'networkidle' });
+  // A news entry, a team's description, and a page with nothing but its text.
+  await page.locator('main').evaluate((main) => {
+    const text = '<p>First.</p><ul><li>One</li><li>Two</li></ul><p>Second.</p><ol><li>One</li></ol><pre><code>/say one long line of code that does not fit on a phone, whatever its width</code></pre><p>Last.</p>';
+    main.innerHTML = ['news-entry__text ', 'team-about__description ', ''].map((of) => `<div class="card card__body"><div class="${of}user-content" data-text>${text}</div></div>`).join('');
+  });
+  for (const text of await page.locator('[data-text]').all()) {
+    const parts = await text.locator('> *').all();
+    const gaps = await Promise.all(parts.slice(1).map((part, i) => gap(parts[i], part)));
+    expect(new Set(gaps).size, `one distance everywhere: ${gaps}`).toBe(1);
+    expect(gaps[0]).toBeGreaterThanOrEqual(12);
+    for (const list of await text.locator('ul, ol').all()) {
+      expect(await list.evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineStart) / parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(1.25, 2);
+    }
+    expect(await text.evaluate((el) => el.scrollWidth - el.clientWidth), 'a line of code wraps').toBe(0);
+    // Old texts go on after a paragraph without one of their own.
+    const loose = await text.evaluate((el) => {
+      el.innerHTML = '<p>First.</p>Loose<br>text';
+      const line = document.createRange();
+      line.selectNodeContents(el.childNodes[1]);
+      const block = document.createRange();
+      block.selectNodeContents(el.firstChild!);
+      return line.getBoundingClientRect().top - block.getBoundingClientRect().bottom;
+    });
+    expect(loose, 'loose text').toBeGreaterThanOrEqual(12);
+  }
+});

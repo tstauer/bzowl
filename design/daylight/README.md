@@ -3185,3 +3185,14 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | What | "Delete server from the list" shows the row of the server list: on phones owner, address and last update stand under the name, the number of players beside it. Before, five columns ran 337 px out of view at 320 px, so an admin deleted without seeing who plays there. Every theme. |
 | Also looked at | Pages without a page here, by the written rules: join, leave, remove a member, edit a server, and the e-mail pages behind a link (confirm, change address, turn off, link ended). Nothing to change. |
 | Checks | `ServerListPageTest`, `tests/e2e/min_width.spec.ts` ("a long server name leaves the players in view at 320 px") |
+
+## Pages from the database, and written text (2026-12-24)
+
+| Point | Decision |
+|---|---|
+| Pages from the database | Rules, FAQ, Links and Contact come from the old website's page editor. In the app such a page had no title, was called "static" in the browser, and its text stood unformatted on the page. Now: its title, then its text on a card, as `.cms-text` here; without a text, "Nothing on this page yet." The text's own headings go below the title, as in the news. |
+| Written text | In the app a list stood right against the paragraph after it (0 px), and its marks hung out of the text. Now 0.75em between all parts and an indent of 1.25em, as here. News, team descriptions, reasons of bans, pages from the database; every theme. |
+| Here | "News" had the browser's own indent (40 px), and so had numbered lists in a team's description; now 1.25em everywhere. |
+| Code | A long line wraps in the app; on phones a card cut it off, and in the news it ran out of view. |
+| Open | A quote (`>` in Markdown) looks like any other paragraph, here and in the app. |
+| Checks | `StaticPageTest`, `tests/e2e/daylight_pages.spec.ts` ("in written text a list keeps its distance to what follows, and its marks stay inside"), `design/_tools/test_sections.mjs` |

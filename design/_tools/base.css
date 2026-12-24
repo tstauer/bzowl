@@ -574,7 +574,7 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .datalist__item:has(> dd .avatar--img) { align-items: center; }
 .description { margin-block-start: 1.25rem; padding-block-start: 1.25rem; max-width: 65ch; }
 .description > * + * { margin-block-start: 0.75em; }
-.description ul { padding-inline-start: 1.25em; list-style: disc; }
+.description :is(ul, ol) { padding-inline-start: 1.25em; }
 /* The top row: About the team wider than Statistics and the invitations. */
 .team-cols { display: grid; gap: 2rem; min-width: 0; }
 @media (min-width: 64em) { .team-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }

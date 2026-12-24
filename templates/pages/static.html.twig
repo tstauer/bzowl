@@ -1,7 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'common.label.static'|trans }}{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-    {{ content|raw }}
+    <h1>{{ title }}</h1>
+    {% if content is empty %}
+        <p class="page-empty">{{ 'static_page.message.empty'|trans }}</p>
+    {% else %}
+        <div class="card card__body">
+            <div class="user-content">{{ content|headings_below(1) }}</div>
+        </div>
+    {% endif %}
 {% endblock %}

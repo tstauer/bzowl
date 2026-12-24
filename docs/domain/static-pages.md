@@ -38,7 +38,7 @@ Maps incoming request paths to CMS addon handlers.
 Indexed on `request_path` column (`idx_request_path`).
 
 Supported addon values and their handlers (as wired in `DynamicPageController::handleLegacyAddon()`):
-- `staticPageEditor` -- renders via `StaticPagesService`
+- `staticPageEditor` -- the title as `<h1>` and the text from `StaticPagesService` on a card (`pages/static.html.twig`)
 - `newsSystem` -- forwards to `App\Controller\NewsController::index`, which renders the news list (see [news.md](news.md))
 - `pmSystem` -- renders PM index template
 - `onlineUserSystem` -- renders online users template
