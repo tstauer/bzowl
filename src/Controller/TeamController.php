@@ -489,6 +489,7 @@ final class TeamController extends AbstractController
         return $this->render('pages/team/delete.html.twig', [
             'form' => $form,
             'team' => $teamView,
+            'effects' => $this->teamDeactivationService->getViewData($teamEntity),
         ]);
     }
 

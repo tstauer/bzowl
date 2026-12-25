@@ -20,8 +20,14 @@
 
         {{ include('components/confirm_form.html.twig', {
             form,
-            message: 'team.message.leave_confirm'|trans,
-            label: 'team.action.confirm_leave'|trans,
+            effects: team.isDeactivated
+                ? ['team.message.leave_effect.other_team'|trans, 'team.message.leave_effect.ratings'|trans]
+                : [
+                    'team.message.leave_effect.roster'|trans,
+                    'team.message.leave_effect.ratings'|trans,
+                    (team.isPubliclyJoinable ? 'team.message.leave_effect.join_again' : 'team.message.leave_effect.invitation')|trans,
+                ],
+            label: 'team.action.leave'|trans,
             busy: 'common.busy.leaving'|trans,
             cancel: team.isDeactivated ? path('app_home') : path('app_team_show', {id: team.id}),
         }, with_context = false) }}

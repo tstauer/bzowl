@@ -9,6 +9,7 @@ use App\Enum\PermissionEnum;
 use App\Form\Type\ServerDeleteType;
 use App\Form\Type\ServerEditType;
 use App\Repository\ServerRepository;
+use App\Service\ServerApiTokenService;
 use App\Service\ServerListService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -90,6 +91,7 @@ final class ServerController extends AbstractController
         EntityManagerInterface $entityManager,
         Request $request,
         ServerRepository $serverRepository,
+        ServerApiTokenService $serverApiTokenService,
         int $id
     ): Response {
         $server = $serverRepository->find($id);
@@ -109,6 +111,7 @@ final class ServerController extends AbstractController
         return $this->render('pages/server/delete.html.twig', [
             'form' => $form,
             'server' => $server->toArray(),
+            'reportsMatches' => $serverApiTokenService->hasToken($server),
         ]);
     }
 }

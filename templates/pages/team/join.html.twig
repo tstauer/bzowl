@@ -20,8 +20,8 @@
 
         {{ include('components/confirm_form.html.twig', {
             form,
-            message: 'team.message.join_confirm'|trans,
-            label: 'team.action.confirm_join'|trans,
+            effects: ['team.message.join_effect.roster'|trans, 'team.message.join_effect.one_team'|trans],
+            label: 'team.action.join'|trans,
             busy: 'common.busy.joining'|trans,
             cancel: path('app_team_show', {id: team.id}),
         }, with_context = false) }}

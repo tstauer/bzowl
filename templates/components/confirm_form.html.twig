@@ -1,15 +1,30 @@
 {#
     The box of a page that asks before it does something (design/daylight page
-    team-deactivate): the question, the button that does it, a quiet Cancel.
+    team-deactivate): what happens, the button that does it, a quiet Cancel.
     Stands in a .confirm column, below what it is about.
 
     Parameters:
-      form, message, label, busy, cancel (URL)
+      form, label, busy, cancel (URL)
+      effects – list of what the action does, only what is true in this case
+      final   – last line of that list, in bold: what cannot be undone
+      message – one sentence instead of the list
       variant – of the button, e.g. 'danger'; default: the main action
 #}
-<section class="card">
+<section class="card"{% if effects is defined %} aria-labelledby="what-happens"{% endif %}>
     <div class="card__body">
-        <p class="confirm__question">{{ message }}</p>
+        {% if effects is defined %}
+            <h2 class="confirm__title" id="what-happens">{{ 'team.title.what_happens'|trans }}</h2>
+            <ul class="confirm__list">
+                {% for effect in effects %}
+                    <li>{{ effect }}</li>
+                {% endfor %}
+                {% if final is defined %}
+                    <li><strong>{{ final }}</strong></li>
+                {% endif %}
+            </ul>
+        {% else %}
+            <p class="confirm__question">{{ message }}</p>
+        {% endif %}
         {{ form_start(form) }}
             {{ form_widget(form) }}
             <div class="form-actions">

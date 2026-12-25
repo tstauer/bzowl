@@ -314,6 +314,7 @@ Known gaps:
 | app_team_invitation_revoke      | POST     | /teams/invitations/{id}/revoke     | TEAM_INVITATION_REVOKE (subject)|
 
 The deactivate route redirects to delete when the team has no matches, and vice versa.
+Join, leave, and delete say "What happens" first, only what is true for this team.
 The member remove route answers 404 when the member is the captain, not on this team, or
 the team is deactivated; after removing, it redirects to the team page with `?removed=<id>`.
 

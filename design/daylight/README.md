@@ -3359,3 +3359,15 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Asked | Independent design, Symfony, and frontend reviewers approved the plan and its pictures before the code. |
 | Pages here | `pages`, `rules`, `rules-admin`, `rules-edit`, `rules-edit-first`, `rules-edit-conflict`, `home-admin`, `home-text-edit` |
 | Checks | `tests/e2e/static_page_edit.spec.ts`, `min_width.spec.ts`, `theme_contrast.spec.ts`, `design/_tools/test_pages.py` |
+
+## Every page that asks says what happens (2026-12-25)
+
+| Point | Decision |
+|---|---|
+| For the app | Joining, leaving, and deleting a team, deleting a server and a news entry say "What happens" as `team-deactivate` does; before, "Are you sure …? This action cannot be undone." (the user, after a picture of both). |
+| Heading, button | The heading is the question ("Leave Owlbears?"), the button says what it does ("Leave team"; before, "Confirm leave"). |
+| Only what is true | Coming back needs an invitation only where the team is not open to everyone; a server loses the match reports only if it has a token; a team's members and open invitations are named only if there are any. |
+| Last line | What cannot be undone stands last, in bold, as on `match-delete`. |
+| Unchanged | Deleting a player or a message and removing a member already say it in a sentence or two. |
+| Shared | `components/confirm_form.html.twig` (`effects`, `final`). |
+| Checks | `FormPagesLayoutTest` |

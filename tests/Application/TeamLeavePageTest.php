@@ -52,7 +52,7 @@ final class TeamLeavePageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('/', $crawler->filter('.form-actions a')->attr('href'), 'Cancel leads home, the team page answers "not found"');
 
-        $this->client->submit($crawler->selectButton('Confirm leave')->form());
+        $this->client->submit($crawler->selectButton('Leave team')->form());
 
         self::assertResponseRedirects('/teams');
         $fresh = static::getContainer()->get(UserRepository::class)->find($player->id);

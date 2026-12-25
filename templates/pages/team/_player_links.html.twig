@@ -1,0 +1,9 @@
+{#-
+    Players as links, comma-separated. For a sentence that takes the list with
+    |raw: the names are escaped here.
+
+    Parameters: players – list of {id, name}
+-#}
+{%- for player in players -%}
+    <a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.name }}</a>{% if not loop.last %}, {% endif %}
+{%- endfor -%}

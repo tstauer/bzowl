@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'server.action.delete'|trans }}{% endblock %}
+{% block title %}{{ 'server.title.delete'|trans({server: server.name}) }}{% endblock %}
 
 {% block content %}
     {% include 'components/breadcrumb.html.twig' with {
@@ -11,7 +11,7 @@
     } only %}
 
     <header class="page-header">
-        <h1>{{ 'server.action.delete_from_list'|trans }}</h1>
+        <h1>{{ 'server.title.delete'|trans({server: server.name}) }}</h1>
     </header>
 
     <div class="confirm">
@@ -46,7 +46,8 @@
 
         {{ include('components/confirm_form.html.twig', {
             form,
-            message: 'server.message.delete_confirm'|trans,
+            effects: ['server.message.delete_effect.tracker'|trans]|merge(reportsMatches ? ['server.message.delete_effect.reports'|trans] : []),
+            final: 'server.message.delete_effect.final'|trans,
             label: 'server.action.delete'|trans,
             busy: 'common.busy.deleting'|trans,
             variant: 'danger',

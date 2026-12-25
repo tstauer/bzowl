@@ -267,7 +267,7 @@ test('Removing a member fills the status line under the team head', async ({ pag
     await loginAs(memberPage, 'player2');
     await memberPage.goto(`/teams/${teamId}/join`);
     await memberPage.waitForLoadState('networkidle');
-    await memberPage.getByRole('button', { name: 'Confirm join' }).click();
+    await memberPage.getByRole('button', { name: 'Join team' }).click();
     await expect(memberPage.locator('h1')).toContainText(teamName);
   } finally {
     await member.close();

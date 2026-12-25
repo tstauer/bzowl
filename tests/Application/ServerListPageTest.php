@@ -85,6 +85,7 @@ final class ServerListPageTest extends WebTestCase
         $crawler = $this->render('pages/server/delete.html.twig', 'app_server_list_delete', [
             'form' => $form->createView(),
             'server' => $server->toArray(),
+            'reportsMatches' => false,
         ]);
 
         // The row of the list: on phones the rest stands under the name.

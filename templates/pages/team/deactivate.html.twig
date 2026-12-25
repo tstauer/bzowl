@@ -1,13 +1,5 @@
 {% extends 'base.html.twig' %}
 
-{#- The players as links, comma-separated as in the reference. |raw where
-    the list goes into a sentence: the names are escaped here. -#}
-{%- macro players(list) -%}
-    {%- for player in list -%}
-        <a href="{{ path('app_user_show', {id: player.id}) }}">{{ player.name }}</a>{% if not loop.last %}, {% endif %}
-    {%- endfor -%}
-{%- endmacro -%}
-
 {% block title %}{{ 'team.title.deactivate'|trans({team: team.name}) }}{% endblock %}
 
 {#- As the reference's team-deactivate: the question as the title, the team in
@@ -34,7 +26,7 @@
                 {#- Only what deactivating does in the app (TeamDeactivationService). -#}
             <ul class="confirm__list">
                     {% if effects.members is not empty %}
-                        <li>{{ 'team.message.deactivate_effect.members'|trans({count: effects.members|length, names: _self.players(effects.members)})|raw }}</li>
+                        <li>{{ 'team.message.deactivate_effect.members'|trans({count: effects.members|length, names: include('pages/team/_player_links.html.twig', {players: effects.members}, with_context = false)})|raw }}</li>
                     {% endif %}
                     {% if effects.captainName %}
                         <li>{{ 'team.message.deactivate_effect.captain'|trans({captain: effects.captainName}) }}</li>
@@ -42,7 +34,7 @@
                     <li>{{ 'team.message.deactivate_effect.list'|trans }}</li>
                     <li>{{ 'team.message.deactivate_effect.matches'|trans({count: effects.matchCount}) }}</li>
                     {% if effects.invited is not empty %}
-                        <li>{{ 'team.message.deactivate_effect.invitations'|trans({count: effects.invited|length, names: _self.players(effects.invited)})|raw }}</li>
+                        <li>{{ 'team.message.deactivate_effect.invitations'|trans({count: effects.invited|length, names: include('pages/team/_player_links.html.twig', {players: effects.invited}, with_context = false)})|raw }}</li>
                     {% endif %}
                     <li>{{ 'team.message.deactivate_effect.reactivate'|trans }}</li>
                 </ul>
