@@ -6,6 +6,11 @@ doctrine:
         # either here or in the DATABASE_URL env var (see .env file)
         #server_version: '16'
 
+        # New tables in generated migrations; without this they follow DATABASE_URL.
+        default_table_options:
+            charset: utf8mb4
+            collation: utf8mb4_general_ci
+
         profiling_collect_backtrace: '%kernel.debug%'
         mapping_types:
             enum: string

@@ -6,12 +6,13 @@ import { chips, pick } from './helpers/picker';
 // spec pins the full send/read round trip between two fixture personas, so a
 // regression here fails the suite instead of silently stranding players.
 test('A player can send a private message and the recipient can read it', async ({ page }) => {
-  const subject = `E2E test message ${Date.now()}`;
+  // The emoji need utf8mb4 in the tables and in DATABASE_URL; without it, sending ends in an error 500.
+  const subject = `E2E test message 🦉 ${Date.now()}`;
   // Two lines: the body renders typed whitespace via `white-space: pre-wrap`,
   // so the spec pins exactly one rendered break per typed newline - free of
   // template indent around the tag and of the doubled breaks that a `nl2br`
   // regression would add on top of pre-wrap.
-  const content = 'Written by the Playwright E2E suite.\nWith a second line rendered as typed.';
+  const content = 'Written by the Playwright E2E suite. 🎉\nWith a second line rendered as typed.';
 
   // Sender: compose and send the message.
   await loginAs(page, 'player1');

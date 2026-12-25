@@ -79,7 +79,7 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
     (Unicode's Default_Ignorable_Code_Point) are refused: they look different on every
     phone, are read out as words, do not show in the game, or make two names look the
     same. So are characters above U+FFFF (bold maths letters such as "𝐍", rare Chinese
-    characters): the `utf8mb3` column cannot store them. Look-alike letters from other
+    characters), which not every device shows. Look-alike letters from other
     alphabets (a Cyrillic "і" in "Nіght") are still accepted.
   - Another team's name is taken, a deactivated team's too (the column is unique). On
     MySQL names are compared without case or accents; the tests run on SQLite, which

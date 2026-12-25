@@ -305,7 +305,7 @@ final readonly class MatchApiRequestParser
             new Assert\Type('string'),
             new Assert\NotBlank(),
             new Assert\Length(max: $maxLength),
-            // The tables hold characters of up to three bytes; a longer one would fail when the match is stored.
+            // Names from the game: no emoji (docs/infrastructure/match-api.md).
             new Assert\Regex(pattern: '/^[\x{0000}-\x{FFFF}]*\z/u', message: 'This value has a character that cannot be stored.'),
         ]);
     }

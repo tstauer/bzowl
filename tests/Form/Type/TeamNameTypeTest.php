@@ -205,7 +205,7 @@ final class TeamNameTypeTest extends KernelTestCase
     /**
      * Emoji and pictures differ from phone to phone, are read out as words
      * ("owl"), and cannot show in the game; invisible characters make two
-     * names look the same. The database cannot store emoji either.
+     * names look the same.
      *
      * @return iterable<string, array{string}>
      */
@@ -220,7 +220,7 @@ final class TeamNameTypeTest extends KernelTestCase
         yield 'invisible filler that counts as a letter' => ["Night\u{3164}Shift"];
         yield 'only an invisible filler' => ["\u{3164}"];
         yield 'accent without a letter' => ["\u{0301}Night"];
-        // The name column stores up to three bytes per character; these need four.
+        // Characters above U+FFFF.
         yield 'bold maths letter' => ["\u{1D40D}ight Shift"];
         yield 'bold maths digit' => ["Team \u{1D7CE}"];
         yield 'rare Chinese character' => ["\u{20000} Team"];

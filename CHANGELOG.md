@@ -311,6 +311,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Every text can hold an emoji: messages, news, team descriptions, comments, reasons for a
+  ban, and server names. Before, saving one ended in an error 500 on MySQL. Team names still
+  refuse emoji. Run the database migrations with this update, and check that `DATABASE_URL`
+  says `charset=utf8mb4`; with `charset=utf8` the error stays.
 - The team list and the team page load faster, most of all in a league with many matches:
   the current ratings are read in one pass, and the number of database queries no longer
   grows with the number of teams or members. The home page and the seasons use the same

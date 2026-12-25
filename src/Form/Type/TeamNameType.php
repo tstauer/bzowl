@@ -44,8 +44,8 @@ final class TeamNameType extends AbstractType
      * and pictures (★), control characters, and anything Unicode marks as
      * invisible (\p{DI}), such as zero-width spaces and fillers that count as
      * letters but show nothing. Also refused: characters above U+FFFF, such as
-     * bold maths letters ("𝐍"), because the name column stores at most three
-     * bytes per character.
+     * bold maths letters ("𝐍"): two names look the same, and not every device
+     * shows them.
      */
     private const string ALLOWED_CHARACTERS = '/^(?!.*[\p{DI}\x{10000}-\x{10FFFF}])(?:\p{L}\p{M}*|[\p{N}\p{P}\p{Sm}\p{Sc}^` ])+$/u';
 

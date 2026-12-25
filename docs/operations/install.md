@@ -80,6 +80,8 @@ DEFAULT_URI=https://league.example.com
 SYMFONY_TRUSTED_HOSTS='^league\.example\.com$'
 ```
 
+Keep `charset=utf8mb4` in `DATABASE_URL`: with `charset=utf8`, saving a text with an
+emoji ends in an error 500.
 `DEFAULT_URI` is the canonical public address: links in private messages and
 e-mail are built from it (`src/Service/SiteUrlGenerator.php`).
 `MAILER_FROM` is who e-mails to players come from. The mail server has to allow

@@ -10,6 +10,9 @@ Configuration lives in `config/packages/doctrine.yaml`.
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
+        default_table_options:
+            charset: utf8mb4
+            collation: utf8mb4_general_ci
     orm:
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         auto_mapping: true
@@ -25,6 +28,8 @@ Key choices:
 - **Database:** MySQL 8.0 preferred
 - **Mapping type:** PHP attributes (`#[ORM\...]`), not XML or YAML
 - **Naming strategy:** `underscore_number_aware` (e.g., `matchResult` becomes `match_result`)
+- **Character set:** `utf8mb4` with the collation `utf8mb4_general_ci` for every table, so
+  every text can hold an emoji; see [Text and Emoji](#text-and-emoji)
 
 ## Entity Conventions
 
@@ -78,6 +83,25 @@ public DateTimeImmutable $createdAt;
   [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times)).
   Form input stays in UTC and says so.
 - Guarded by `tests/Entity/DateTimeMappingTest.php`.
+
+### Text and Emoji
+
+MySQL's `utf8mb3` (its old name is `utf8`) cannot store an emoji: saving one is an
+error 500. Two things have to be `utf8mb4`:
+
+- **The tables.** `default_table_options` puts `utf8mb4` and `utf8mb4_general_ci` into every
+  `CREATE TABLE` that `doctrine:migrations:diff` writes, and a new column takes the character
+  set of its table. Name the same two in SQL written by hand. The collation matters too:
+  MySQL refuses to compare two columns whose collations differ.
+- **The connection:** `charset=utf8mb4` in `DATABASE_URL`.
+
+`bzowl_static_pages.page` is the one exception, because an index over 1,000 `utf8mb4`
+characters is longer than MySQL allows. `utf8mb4_general_ci` compares without case or
+accents, and all emoji count as equal: two unique names cannot differ in an emoji only.
+
+The tests run on SQLite, which stores everything. So
+`tests/Migrations/TextCharsetTest.php` reads the migrations and fails when a table or a new
+column names another character set; `tests/e2e/messages.spec.ts` sends an emoji through MySQL.
 
 ### Collections
 
@@ -159,7 +183,8 @@ confirmation.
    This compares the current entity metadata against the database schema and
    generates a migration class with the required SQL.
 3. **Review the migration** -- Always inspect the generated file in `migrations/`
-   before applying. Verify column types, nullable settings, and foreign keys.
+   before applying. Verify column types, nullable settings, foreign keys, and
+   [the character set](#text-and-emoji).
 4. **Ask for approval to apply the migration.** Then run:
    ```bash
    bin/console doctrine:migrations:migrate
