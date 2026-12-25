@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use App\Enum\FixedPageEnum;
 use App\Service\StaticPagesService;
 use DateTimeImmutable;
 
@@ -24,5 +25,11 @@ final readonly class StaticPageListEntryViewData
     public function isHome(): bool
     {
         return $this->address === StaticPagesService::HOME;
+    }
+
+    /** "Rules" and "FAQ" keep their address and cannot be deleted. */
+    public function isFixed(): bool
+    {
+        return FixedPageEnum::tryFromAddress($this->address) !== null;
     }
 }

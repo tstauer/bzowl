@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\StaticPageOlderVersionViewData;
 use App\Dto\StaticPageVersionViewData;
 use App\Entity\StaticPageVersionEntity;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -52,6 +53,29 @@ class StaticPageVersionRepository extends ServiceEntityRepository
             ->where('v.number = (SELECT MAX(w.number) FROM ' . StaticPageVersionEntity::class . ' w WHERE LOWER(w.page) = LOWER(v.page))')
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * The versions with a text, the newest first. Their texts are not loaded.
+     *
+     * @return list<StaticPageOlderVersionViewData>
+     */
+    public function findAllWithText(string $address): array
+    {
+        $rows = $this->createQueryBuilder('v')
+            ->select("v.number, v.createdAt, a.username, CASE WHEN v.rawContent = '' THEN 1 ELSE 0 END AS isOldText")
+            ->leftJoin('v.author', 'a')
+            ->where('LOWER(v.page) = :page')
+            ->andWhere("v.content <> ''")
+            ->setParameter('page', mb_strtolower($address))
+            ->orderBy('v.number', 'DESC')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map(
+            static fn(array $row): StaticPageOlderVersionViewData => new StaticPageOlderVersionViewData($row['number'], $row['createdAt'], $row['username'], (bool) $row['isOldText']),
+            $rows,
+        );
     }
 
     private function createViewQueryBuilder(): QueryBuilder

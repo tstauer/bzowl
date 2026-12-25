@@ -5,7 +5,8 @@
 The league writes some texts itself: the welcome text on the home page, "Rules", "FAQ", and
 the pages that came over from the old website. Admins edit them in the app, in Markdown, near
 where they read them: "Edit" on the page, "Edit welcome text" on the home page, and an
-overview at `/pages` ("Pages" in the account menu). There is no admin area.
+overview at `/pages` ("Pages" in the account menu). There they also add, rename, and delete
+pages. There is no admin area.
 
 ## Key entities
 
@@ -65,11 +66,20 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
 
 ## Business rules
 
-- **Who:** only holders of `EDIT_STATIC_PAGES` (admins) edit. Everybody reads.
+- **Who:** only holders of `EDIT_STATIC_PAGES` (admins) edit, add, rename, and delete. Everybody reads.
 - **Which pages:** the rows of `bzowl_cms_paths` with the add-on `staticPageEditor`, and always
   "Rules" (`/Rules/`) and "FAQ" (`/FAQ/`), also without a row (`src/Enum/FixedPageEnum.php`).
-  Adding, renaming, and deleting pages is not built yet.
-- **Addresses** have a slash at each end and are found whatever their case.
+- **Addresses** have a slash at each end and are found whatever their case. A new one has
+  letters from A to Z, digits, and hyphens, 100 characters at most. It must not be another
+  page's, nor hide a part of the website: the form asks the router, and
+  `StaticPageAddressChecker` lists the few addresses the router does not know. An address of the
+  old website may have other characters and stays valid while it is unchanged.
+- **Renaming** changes the name, the address, or both. The text and its versions move along, in
+  one transaction. The old address answers "not found"; the form says so before.
+- **"Rules" and "FAQ"** can get another name (which adds their row to `bzowl_cms_paths`), but
+  keep their address and cannot be deleted. The home page has "Edit" only.
+- **Deleting** is final: the page, its text, and all its versions. The page that asks names the
+  way that keeps them, an empty text.
 - **An empty text:** the home page shows its standard sentence (`home.intro.text`); another
   page says "Nothing on this page yet." and leaves the visitors' footer.
 - **Footer:** every page links the pages with a text, "Rules" and "FAQ" first. Admins also see
@@ -82,7 +92,14 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
   text with the lines that are new and gone, and a second press replaces it on purpose. There is
   no lock: a phone put away would keep the page locked.
 - **Unchanged text:** saving it writes nothing.
-- **Versions** are only stored so far; there is no page to read or bring back one.
+- **Older versions** are listed under the edit form, without empty ones and the text visitors
+  see now. Each opens in the same form (`?version=3`) in a new tab, with the current text and
+  the lines that differ beside it. Saving brings it back as a new version, so nothing is lost.
+  A version of the old website has no Markdown: it can only be read and copied from.
+- **Known and accepted:** an edit form that is open while the page is renamed or deleted answers
+  "not found" when it is saved. Two admins who add the same address at the same moment make two
+  rows; the first one counts, and deleting the page removes both. A save at the same moment as a
+  delete can leave a text without a page; "Add page" with that address brings it to light.
 
 ## Texts of the old website
 
@@ -125,8 +142,14 @@ redirect: `/Teams/` to `/teams`, `/Matches/` to `/matches`, `/News/` to `/news`,
 - `save()` -- writes the text and its version in one transaction; throws `StaticPageChangedException`
   when another admin saved first
 - `conflict()` -- what the other admin saved, for that page
+- `add()`, `rename()`, `delete()` -- a page with its text and versions
+- `olderVersions()`, `findVersion()` -- what an admin can read again or bring back
 - `links()` -- the footer's links in one query, without the texts (Twig: `static_page_links()`)
 - `list()` -- the rows of the overview
+
+### StaticPageAddressChecker (`src/Service/StaticPageAddressChecker.php`)
+
+`isTaken()` -- whether a page may have an address (see "Addresses" above).
 
 ### StaticPageRenderer (`src/Service/StaticPageRenderer.php`)
 
@@ -143,7 +166,10 @@ All need `EDIT_STATIC_PAGES`. Visitors go to the login, other players get 403.
 | Route name              | Method    | Path                    | Notes                                    |
 |-------------------------|-----------|-------------------------|------------------------------------------|
 | app_static_page_list    | GET       | /pages                  | Overview: page, last change, by whom     |
-| app_static_page_edit    | GET, POST | /pages/edit/{address}   | `/pages/edit/Rules/`; without an address the welcome text |
+| app_static_page_add     | GET, POST | /pages/add              | Name and address, then on to the edit form |
+| app_static_page_rename  | GET, POST | /pages/rename/{address} | Not found for the home page              |
+| app_static_page_delete  | GET, POST | /pages/delete/{address} | Asks first; not found for the home page, "Rules", and "FAQ" |
+| app_static_page_edit    | GET, POST | /pages/edit/{address}   | `/pages/edit/Rules/`; without an address the welcome text; `?version=3` for an older version |
 | app_static_page_preview | POST      | /pages/preview          | The preview's HTML; saves nothing        |
 
 ### DynamicPageController (`src/Controller/DynamicPageController.php`)
@@ -160,9 +186,9 @@ each addon type to the appropriate template or controller forward.
 
 - `src/Entity/StaticPagesEntity.php`, `src/Entity/StaticPageVersionEntity.php`, `src/Entity/PathEntity.php`
 - `src/Repository/StaticPagesRepository.php`, `src/Repository/StaticPageVersionRepository.php`, `src/Repository/PathRepository.php`
-- `src/Service/StaticPagesService.php`, `src/Service/StaticPageRenderer.php`
+- `src/Service/StaticPagesService.php`, `src/Service/StaticPageAddressChecker.php`, `src/Service/StaticPageRenderer.php`
 - `src/Controller/StaticPageController.php`, `src/Controller/DynamicPageController.php`, `src/Controller/OldAddressController.php`
-- `src/Form/Type/StaticPageEditType.php`
+- `src/Form/Type/StaticPageEditType.php`, `src/Form/Type/StaticPageNameType.php`
 - `src/Command/MigrateV2Command.php`
 - `src/Enum/PermissionEnum.php` (EDIT_STATIC_PAGES)
 - `assets/controllers/description_preview_controller.js` (the preview, shared with the team's edit page)

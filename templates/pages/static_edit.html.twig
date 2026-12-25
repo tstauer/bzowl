@@ -1,12 +1,24 @@
 {% extends 'base.html.twig' %}
 
-{#- page (StaticPageViewData), form.
+{#- page (StaticPageViewData), form, text (StaticPageEditViewData).
     oldText: the cleaned HTML of a text without Markdown, else null.
-    conflict (StaticPageConflictViewData): another admin saved first, else null. -#}
-{% set title = page.isHome ? 'static_page.title.edit_home'|trans : 'static_page.title.edit'|trans({title: page.title}) %}
+    conflict (StaticPageConflictViewData): another admin saved first, else null.
+    older (StaticPageVersionViewData): the version to bring back, else null.
+    olderOldText: its cleaned HTML when it has no Markdown and is only read, else null.
+    differences: the lines only one of the two texts has, by their label.
+    olderVersions: list of StaticPageOlderVersionViewData. -#}
+{% set editTitle = page.isHome ? 'static_page.title.edit_home'|trans : 'static_page.title.edit'|trans({title: page.title}) %}
+{% set olderTitle = page.isHome ? 'static_page.title.older_home'|trans : 'static_page.title.older'|trans({title: page.title}) %}
+{% set title = older ? olderTitle : editTitle %}
 {% set pageUrl = page.isHome ? path('app_home') : path('app_dynamic_page', {path: page.address|slice(1)}) %}
+{% set editUrl = path('app_static_page_edit', {address: page.address|slice(1)}) %}
+{% set editCrumb = page.isHome ? editTitle : 'common.action.edit'|trans %}
 {% set fieldId = form.rawContent.vars.id %}
 {% set author = conflict ? (conflict.authorName ?? 'static_page.label.someone'|trans) : null %}
+{#- What stands in the field decides its label and the button. -#}
+{% set field = conflict ? 'yours' : (older and olderOldText is null ? 'older' : (older and oldText is null ? 'current' : 'text')) %}
+{#- One box at most stands beside the field, the first that is true. -#}
+{% set beside = conflict ? 'conflict' : (olderOldText is not null ? 'older_old' : (oldText is not null ? 'old' : (older ? 'current' : null))) %}
 
 {% block title %}{{ title }}{% endblock %}
 
@@ -15,8 +27,8 @@
         items: [
             {label: 'static_page.title.list'|trans, url: path('app_static_page_list')},
             {label: page.title, url: pageUrl},
-        ],
-        current: page.isHome ? title : 'common.action.edit'|trans,
+        ]|merge(older ? [{label: editCrumb, url: editUrl}] : []),
+        current: older ? 'static_page.label.older'|trans : editCrumb,
     } only %}
 
     <header class="page-header">
@@ -29,6 +41,21 @@
             <div class="alert__body" role="alert">
                 <p class="alert__title">{{ 'static_page.title.not_saved'|trans }}</p>
                 <p>{{ 'static_page.message.conflict'|trans({name: author|e, open: '<a href="#beside-title">', close: '</a>'})|raw }}</p>
+            </div>
+        </div>
+    {% elseif older %}
+        <div class="alert alert--info">
+            {{- ux_icon('lucide:circle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+            <div class="alert__body">
+                {% if olderOldText is not null %}
+                    <p>{{ 'static_page.message.older_old_text'|trans({open: '<a href="#beside-title">', close: '</a>'})|raw }}{% if field == 'current' %} {{ 'static_page.message.older_old_text_copy'|trans }}{% endif %}</p>
+                {% else %}
+                    <p>
+                        {{ 'static_page.message.older_saved'|trans({date: time_tag(older.savedAt, 'datetime'), known: older.authorName ? 'yes' : 'no', name: older.authorName|e})|raw }}
+                        {% if text.content is not empty %}{{ 'static_page.message.older_compare'|trans({open: '<a href="#beside-title">', close: '</a>'})|raw }}{% endif %}
+                        {{ 'static_page.message.older_change'|trans }}
+                    </p>
+                {% endif %}
             </div>
         </div>
     {% elseif oldText is not null %}
@@ -49,14 +76,15 @@
             {{ form_errors(form) }}
             <div class="form-section">
                 {{ form_row(form.rawContent, {
-                    label: conflict ? 'static_page.label.your_text' : 'static_page.label.text',
-                    mark_optional: not conflict,
+                    label: {yours: 'static_page.label.your_text', older: 'static_page.label.older', current: 'static_page.title.current_text', text: 'static_page.label.text'}[field],
+                    mark_optional: field in ['text', 'current'],
+                    help: field == 'older' ? 'static_page.help.markdown' : form.rawContent.vars.help,
                     attr: form.rawContent.vars.attr|merge({'data-description-preview-target': 'input', 'data-action': 'description-preview#schedule'}),
                 }) }}
             </div>
             {{ form_rest(form) }}
             <div class="form-actions">
-                {{ include('components/submit_button.html.twig', {label: (conflict ? 'static_page.action.replace' : 'common.action.save_changes')|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
+                {{ include('components/submit_button.html.twig', {label: ({yours: 'static_page.action.replace', older: 'static_page.action.bring_back'}[field] ?? 'common.action.save_changes')|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
                 <a href="{{ pageUrl }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
             </div>
         {{ form_end(form) }}
@@ -71,19 +99,26 @@
                 {% elseif conflict.isCompared and conflict.newLines is empty and conflict.goneLines is empty %}
                     <p>{{ 'static_page.message.only_order_changed'|trans }}</p>
                 {% endif %}
-                {% if conflict.newLines or conflict.goneLines %}
-                    <dl class="text-edit__changes">
-                        {% for label, lines in {'static_page.label.new_lines': conflict.newLines, 'static_page.label.gone_lines': conflict.goneLines} %}
-                            {% if lines %}
-                                <dt>{{ label|trans }}</dt>
-                                {% for line in lines %}<dd>{{ line }}</dd>{% endfor %}
-                            {% endif %}
-                        {% endfor %}
-                    </dl>
-                {% endif %}
+                {{ include('pages/_static_differences.html.twig', {differences: {'static_page.label.new_lines': conflict.newLines, 'static_page.label.gone_lines': conflict.goneLines}}, with_context = false) }}
                 {% if conflict.markdown is not empty %}
                     <textarea class="form-input form-textarea text-edit__now" rows="{{ page.isHome ? 8 : 20 }}" readonly aria-label="{{ 'static_page.label.their_whole_text'|trans }}">
 {{ conflict.markdown }}</textarea>
+                {% endif %}
+            </div>
+        {% elseif beside == 'current' %}
+            <div class="preview text-edit__beside">
+                <h2 class="preview__title" id="beside-title">{{ 'static_page.title.current_text'|trans }}</h2>
+                <p class="preview__note">{{ (text.content is empty ? 'static_page.message.current_empty' : 'static_page.message.current_note')|trans }}</p>
+                <p class="text-edit__back"><a href="#{{ fieldId }}">{{ 'static_page.action.back_to_older'|trans }}</a></p>
+                {% if text.content is not empty %}
+                    {% if older.markdown == text.markdown %}
+                        <p>{{ 'static_page.message.same_text'|trans }}</p>
+                    {% elseif differences|filter(lines => lines is not empty) is empty %}
+                        <p>{{ 'static_page.message.only_order_changed'|trans }}</p>
+                    {% endif %}
+                    {{ include('pages/_static_differences.html.twig', {differences}, with_context = false) }}
+                    <textarea class="form-input form-textarea text-edit__now" rows="{{ page.isHome ? 8 : 20 }}" readonly aria-label="{{ 'static_page.label.whole_current_text'|trans }}">
+{{ text.markdown }}</textarea>
                 {% endif %}
             </div>
         {% endif %}
@@ -92,7 +127,7 @@
             typing. The body is the box that scrolls, and the script replaces
             only its inside, so its focus and position stay. The box around it is no
             named section: two landmarks would have the same name. -#}
-        <div class="preview{{ not conflict and oldText is null ? ' text-edit__beside' }}" data-description-preview-target="box" hidden>
+        <div class="preview{{ beside is null ? ' text-edit__beside' }}" data-description-preview-target="box" hidden>
             <h2 class="preview__title" id="preview-title">{{ 'static_page.title.preview'|trans }}</h2>
             <p class="preview__note">{{ 'static_page.message.preview_note'|trans }}</p>
             <div class="preview__body user-content league-text" role="region" aria-labelledby="preview-title" tabindex="0" data-description-preview-target="body"></div>
@@ -101,13 +136,32 @@
             </p>
         </div>
 
-        {% if oldText is not null %}
+        {% if beside == 'older_old' or beside == 'old' %}
+            {% set isOlder = beside == 'older_old' %}
             <div class="preview text-edit__beside">
-                <h2 class="preview__title" id="beside-title">{{ 'static_page.title.old_text'|trans }}</h2>
-                <p class="preview__note">{{ 'static_page.message.old_text_note'|trans }}</p>
-                <p class="text-edit__back"><a href="#{{ fieldId }}">{{ 'static_page.action.back_to_text'|trans }}</a></p>
-                <div class="preview__body user-content league-text" role="region" aria-labelledby="beside-title" tabindex="0">{{ oldText|headings_below(2) }}</div>
+                <h2 class="preview__title" id="beside-title">{{ (isOlder ? 'static_page.label.older' : (older ? 'static_page.title.current_text' : 'static_page.title.old_text'))|trans }}</h2>
+                <p class="preview__note">{{ isOlder ? 'static_page.message.older_old_text_note'|trans({date: time_tag(older.savedAt, 'datetime')})|raw : 'static_page.message.old_text_note'|trans }}</p>
+                <p class="text-edit__back"><a href="#{{ fieldId }}">{{ {older: 'static_page.action.back_to_older', current: 'static_page.action.back_to_current', text: 'static_page.action.back_to_text'}[field]|trans }}</a></p>
+                <div class="preview__body user-content league-text" role="region" aria-labelledby="beside-title" tabindex="0">{{ (isOlder ? olderOldText : oldText)|headings_below(2) }}</div>
             </div>
         {% endif %}
     </div>
+
+    {% if olderVersions %}
+        <details class="search-fold text-edit__versions">
+            <summary class="search-fold__toggle">
+                <span>{{ 'static_page.title.older_versions'|trans({count: olderVersions|length}) }}</span>
+                {{ ux_icon('lucide:chevron-down', {class: 'search-fold__chevron', 'aria-hidden': 'true'}) }}
+            </summary>
+            <div class="card card__body">
+                <p>{{ 'static_page.message.older_versions'|trans }}</p>
+                <ul>
+                    {% for version in olderVersions %}
+                        {% set by = version.isOldText ? 'static_page.label.old_website'|trans : version.authorName %}
+                        <li><a href="{{ path('app_static_page_edit', {address: page.address|slice(1), version: version.number}) }}" target="_blank" rel="noopener">{{ time_tag(version.savedAt, 'datetime') }}</a>{% if by %} · {{ by }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </details>
+    {% endif %}
 {% endblock %}

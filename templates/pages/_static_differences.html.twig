@@ -1,0 +1,9 @@
+{#- The lines only one of two texts has. differences: label (translation key) => list of lines. -#}
+{% if differences|filter(lines => lines is not empty) %}
+    <dl class="text-edit__changes">
+        {% for label, lines in differences|filter(lines => lines is not empty) %}
+            <dt>{{ label|trans }}</dt>
+            {% for line in lines %}<dd>{{ line }}</dd>{% endfor %}
+        {% endfor %}
+    </dl>
+{% endif %}

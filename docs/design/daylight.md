@@ -213,6 +213,16 @@ Admins edit them where they read them, as on the old bzowl; no admin area (the u
 - A text of the old website, or the text another admin saved first, takes the place on the
   right; the preview then stands below the field. On phones a link leads to it, and one back.
 - Boxes with a text scroll on their own (38 rem at most) and are named tab stops.
+- "Pages" has "Add page" (tangerine) in its head, and Edit, Rename, and Delete in each row, on
+  phones under the name. Home has Edit only, "Rules" and "FAQ" have no Delete.
+- A page has a name and an address, two fields as on the old bzowl. "Rules" and "FAQ" keep
+  their address and show no field for it. Changing an address breaks old links; the hint says
+  so (the user, 2026-12-25).
+- Delete is final, versions included. Its page says so. For a page with a text written here it
+  names the way that keeps them: empty the text (the user, 2026-12-25).
+- "Older versions" is folded under the form. A version opens in a new tab, in the same form,
+  with the current text beside it; saving brings it back. One of the old website can only be
+  read and copied from (the user, 2026-12-25).
 
 ## Pictures from other sites
 

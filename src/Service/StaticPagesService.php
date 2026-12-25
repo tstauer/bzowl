@@ -8,8 +8,10 @@ use App\Dto\StaticPageConflictViewData;
 use App\Dto\StaticPageEditViewData;
 use App\Dto\StaticPageLinkViewData;
 use App\Dto\StaticPageListEntryViewData;
+use App\Dto\StaticPageOlderVersionViewData;
 use App\Dto\StaticPageVersionViewData;
 use App\Dto\StaticPageViewData;
+use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
 use App\Entity\StaticPageVersionEntity;
 use App\Entity\UserEntity;
@@ -18,6 +20,7 @@ use App\Exception\StaticPageChangedException;
 use App\Repository\PathRepository;
 use App\Repository\StaticPagesRepository;
 use App\Repository\StaticPageVersionRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
@@ -110,7 +113,8 @@ final readonly class StaticPagesService
             return;
         }
         $number = $latest->number ?? 0;
-        if ($number !== $openedNumber) {
+        // Without a version there is no other admin's text: the page was deleted and added again.
+        if ($latest !== null && $number !== $openedNumber) {
             throw new StaticPageChangedException();
         }
 
@@ -139,6 +143,61 @@ final readonly class StaticPagesService
                 throw new StaticPageChangedException(previous: $exception);
             }
         }
+    }
+
+    public function add(string $address, string $title): void
+    {
+        $this->entityManager->persist((new PathEntity())->setRequestPath($address)->setTitle($title)->setAddon(self::ADDON));
+        $this->entityManager->flush();
+    }
+
+    /** The new address may be the old one, for a new title. App\Service\StaticPageAddressChecker says which are free. */
+    public function rename(string $address, string $newAddress, string $title): void
+    {
+        $hasRow = $this->pathRepository->findByRequestPath($address) !== null;
+
+        $this->entityManager->getConnection()->transactional(static function (Connection $connection) use ($address, $newAddress, $title, $hasRow): void {
+            $values = ['new' => $newAddress, 'old' => mb_strtolower($address)];
+            if ($hasRow) {
+                $connection->executeStatement('UPDATE bzowl_cms_paths SET request_path = :new, title = :title WHERE LOWER(request_path) = :old', [...$values, 'title' => $title]);
+            } else {
+                // "Rules" and "FAQ" exist without one.
+                $connection->insert('bzowl_cms_paths', ['request_path' => $newAddress, 'title' => $title, 'addon' => self::ADDON]);
+            }
+            $connection->executeStatement('UPDATE bzowl_static_pages SET page = :new WHERE LOWER(page) = :old', $values);
+            $connection->executeStatement('UPDATE bzowl_static_page_version SET page = :new WHERE LOWER(page) = :old', $values);
+        });
+    }
+
+    /** With its text and all versions, for good. */
+    public function delete(string $address): void
+    {
+        $this->entityManager->getConnection()->transactional(static function (Connection $connection) use ($address): void {
+            $values = ['address' => mb_strtolower($address)];
+            $connection->executeStatement('DELETE FROM bzowl_cms_paths WHERE LOWER(request_path) = :address', $values);
+            $connection->executeStatement('DELETE FROM bzowl_static_pages WHERE LOWER(page) = :address', $values);
+            $connection->executeStatement('DELETE FROM bzowl_static_page_version WHERE LOWER(page) = :address', $values);
+        });
+    }
+
+    /**
+     * The saved texts visitors do not see now, the newest first.
+     *
+     * @return list<StaticPageOlderVersionViewData>
+     */
+    public function olderVersions(string $address, StaticPageEditViewData $current): array
+    {
+        $showsLatest = $current->content !== '' && !$current->isOldText;
+
+        return array_values(array_filter(
+            $this->versionRepository->findAllWithText($address),
+            static fn(StaticPageOlderVersionViewData $version): bool => !$showsLatest || $version->number !== $current->number,
+        ));
+    }
+
+    public function findVersion(string $address, int $number): ?StaticPageVersionViewData
+    {
+        return $this->versionRepository->findByNumber($address, $number);
     }
 
     /** What to show an admin whose save was refused. */
@@ -242,7 +301,7 @@ final readonly class StaticPagesService
     }
 
     /** @return list<string> without blank lines */
-    private static function linesOnlyIn(string $text, string $other): array
+    public static function linesOnlyIn(string $text, string $other): array
     {
         return array_values(array_filter(
             array_diff(explode("\n", $text), explode("\n", $other)),

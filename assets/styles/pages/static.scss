@@ -26,6 +26,7 @@
         min-height: 44px;
         color: inherit;
         text-decoration: underline;
+        overflow-wrap: anywhere;
     }
 }
 
@@ -119,7 +120,13 @@
     color: var(--color-on-background);
 }
 
-.text-edit__back a {
+.text-edit__versions ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+:is(.text-edit__back, .text-edit__versions) a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;

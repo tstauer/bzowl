@@ -289,6 +289,156 @@ final class StaticPageEditPageTest extends WebTestCase
         self::assertSame('/pages/preview?home=1', $crawler->filter('[data-description-preview-url-value]')->attr('data-description-preview-url-value'));
     }
 
+    public function testAnOlderVersionIsComparedAndBroughtBack(): void
+    {
+        $this->save('/Rules/', "Be kind.\n\nBe fair.", 'referee1', 0);
+        $this->save('/Rules/', "Be kind.\n\nBe <quick>.", 'admin1', 1);
+        $this->logInAs('admin1');
+
+        $crawler = $this->client->request('GET', '/pages/edit/Rules/');
+        $links = $crawler->filter('details.text-edit__versions a');
+        self::assertSame('Older versions (1)', trim($crawler->filter('details.text-edit__versions summary')->text()));
+        self::assertSame(['/pages/edit/Rules/?version=1', '_blank', 'noopener'], [$links->attr('href'), $links->attr('target'), $links->attr('rel')]);
+        self::assertStringContainsString('referee1', $crawler->filter('details.text-edit__versions li')->text());
+
+        $crawler = $this->client->request('GET', '/pages/edit/Rules/?version=1');
+
+        self::assertPageTitleSame('Older version of Rules');
+        self::assertSame(['Pages', 'Rules', 'Edit', 'Older version'], $this->texts($crawler, 'nav.breadcrumb li'));
+        self::assertStringContainsString('by referee1. Compare it with the current text.', $crawler->filter('.alert--info')->text());
+        self::assertSame('Older version', trim($crawler->filter('label[for="static_page_edit_rawContent"]')->text()));
+        self::assertSame("Be kind.\n\nBe fair.", $this->form($crawler)->form()['static_page_edit[rawContent]']->getValue());
+        $current = $this->theBoxBeside($crawler);
+        self::assertSame('Current text', $current->filter('h2')->text());
+        self::assertSame(['Only in the older version', 'Only in the current text'], $this->texts($current, 'dt'));
+        self::assertSame(['Be fair.', 'Be <quick>.'], $this->texts($current, 'dd'));
+        self::assertSame("Be kind.\n\nBe <quick>.", $current->filter('textarea[readonly]')->text(normalizeWhitespace: false));
+        self::assertCount(0, $crawler->filter('details.text-edit__versions'));
+        self::assertStringContainsString('Bring this text back', $this->button($crawler));
+
+        $this->client->submit($this->form($crawler)->form());
+
+        self::assertResponseRedirects('/Rules/');
+        self::assertSame("<p>Be kind.</p>\n<p>Be fair.</p>", static::getContainer()->get(StaticPagesService::class)->getContent('/Rules/'));
+        self::assertSame(3, $this->countVersions());
+    }
+
+    public function testAnotherAdminsSaveWhileAnOlderVersionIsOpenIsAConflict(): void
+    {
+        $this->save('/Rules/', 'Be kind.', 'admin1', 0);
+        $this->save('/Rules/', 'Be fair.', 'admin1', 1);
+        $this->logInAs('admin1');
+        $opened = $this->client->request('GET', '/pages/edit/Rules/?version=1');
+        $this->save('/Rules/', 'Be quick.', 'referee1', 2);
+
+        $crawler = $this->client->submit($this->form($opened)->form());
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSelectorTextSame('h1', 'Edit Rules');
+        self::assertSame('Their text', $this->theBoxBeside($crawler)->filter('h2')->text());
+        self::assertStringContainsString('Replace their text', $this->button($crawler));
+        self::assertSame('Be kind.', $this->form($crawler)->form()['static_page_edit[rawContent]']->getValue());
+    }
+
+    public function testATextComesBackToAnEmptiedPage(): void
+    {
+        $this->save('/Rules/', 'Be kind.', 'admin1', 0);
+        $this->save('/Rules/', '', 'admin1', 1);
+        $this->logInAs('admin1');
+
+        $crawler = $this->client->request('GET', '/pages/edit/Rules/?version=1');
+
+        $current = $this->theBoxBeside($crawler);
+        self::assertStringContainsString('The page has no text now.', $current->text());
+        self::assertCount(0, $current->filter('dl, textarea'));
+        self::assertStringNotContainsString('Compare it', $crawler->filter('.alert--info')->text());
+    }
+
+    public function testAnOlderVersionWithTheSameTextSaysSo(): void
+    {
+        $this->save('/Rules/', 'Be kind.', 'admin1', 0);
+        $this->save('/Rules/', 'Be fair.', 'admin1', 1);
+        $this->save('/Rules/', 'Be kind.', 'admin1', 2);
+        $this->logInAs('admin1');
+
+        $current = $this->theBoxBeside($this->client->request('GET', '/pages/edit/Rules/?version=1'));
+
+        self::assertStringContainsString('Both texts are the same.', $current->text());
+        self::assertCount(0, $current->filter('dl'));
+    }
+
+    public function testAVersionOfTheOldWebsiteIsOnlyRead(): void
+    {
+        $this->persistOldText('/Rules/', '<p>Be <b>kind</b>. <a href="/bans">Bans</a></p><script>alert(1)</script><img src=x onerror=alert(1)>');
+        $this->save('/Rules/', 'Be fair.', 'admin1', 0);
+        $this->logInAs('admin1');
+        self::assertStringContainsString('old website', $this->client->request('GET', '/pages/edit/Rules/')->filter('details.text-edit__versions li')->text());
+
+        $crawler = $this->client->request('GET', '/pages/edit/Rules/?version=1');
+
+        self::assertSelectorTextSame('h1', 'Older version of Rules');
+        self::assertStringContainsString('cannot be brought back. Copy what you need from it into the current text.', $crawler->filter('.alert--info')->text());
+        self::assertStringStartsWith('Current text', trim($crawler->filter('label[for="static_page_edit_rawContent"]')->text()));
+        self::assertSame('Be fair.', $this->form($crawler)->form()['static_page_edit[rawContent]']->getValue());
+        self::assertStringContainsString('Save changes', $this->button($crawler));
+        $old = $this->theBoxBeside($crawler);
+        self::assertSame('Older version', $old->filter('h2')->text());
+        self::assertSame('Be kind. Bans', $old->filter('[role="region"]')->text());
+        self::assertSame('_blank', $old->filter('[role="region"] a')->attr('target'));
+        self::assertCount(0, $old->filter('script, img, [onerror]'));
+    }
+
+    /** Written on the old website, replaced here, and changed in the database since. */
+    public function testVersionsBesideACurrentTextThatIsAnOldOne(): void
+    {
+        $this->persistOldText('/Rules/', '<p>First.</p>');
+        $this->save('/Rules/', 'Second.', 'admin1', 0);
+        $this->entityManager->getConnection()->update('bzowl_static_pages', ['content' => '<p>Third.</p>'], ['page' => '/Rules/']);
+        $this->entityManager->clear();
+        $this->logInAs('admin1');
+
+        $crawler = $this->client->request('GET', '/pages/edit/Rules/?version=1');
+        self::assertSame('First.', $this->theBoxBeside($crawler)->filter('[role="region"]')->text());
+        self::assertSame('Text', trim($crawler->filter('label[for="static_page_edit_rawContent"]')->text()));
+        self::assertStringNotContainsString('Copy what you need', $crawler->filter('.alert--info')->text());
+
+        $crawler = $this->client->request('GET', '/pages/edit/Rules/?version=2');
+        self::assertSelectorTextSame('h1', 'Older version of Rules');
+        self::assertSame('Third.', $this->theBoxBeside($crawler)->filter('[role="region"]')->text());
+        self::assertSame('Older version', trim($crawler->filter('label[for="static_page_edit_rawContent"]')->text()));
+        self::assertSame('Second.', $this->form($crawler)->form()['static_page_edit[rawContent]']->getValue());
+        self::assertStringContainsString('Bring this text back', $this->button($crawler));
+
+        $this->client->submit($this->form($crawler)->form());
+
+        self::assertResponseRedirects('/Rules/');
+        self::assertSame('<p>Second.</p>', static::getContainer()->get(StaticPagesService::class)->getContent('/Rules/'));
+    }
+
+    public function testAnOlderVersionOfTheHomeText(): void
+    {
+        $this->save('/', 'We play.', 'admin1', 0);
+        $this->save('/', 'We play on.', 'admin1', 1);
+        $this->logInAs('admin1');
+
+        $crawler = $this->client->request('GET', '/pages/edit?version=1');
+
+        self::assertSelectorTextSame('h1', 'Older version of the welcome text');
+        self::assertSame(['Pages', 'Home', 'Edit welcome text', 'Older version'], $this->texts($crawler, 'nav.breadcrumb li'));
+    }
+
+    public function testAVersionThatDoesNotExistIsNotFound(): void
+    {
+        $this->save('/Rules/', 'Be kind.', 'admin1', 0);
+        $this->logInAs('admin1');
+
+        foreach (['7', 'x', ''] as $number) {
+            $this->client->request('GET', '/pages/edit/Rules/?version=' . $number);
+            self::assertResponseStatusCodeSame(404, $number);
+        }
+        self::assertCount(0, $this->client->request('GET', '/pages/edit/Rules/')->filter('details.text-edit__versions'));
+    }
+
     private function submit(Crawler $page, string $markdown): Crawler
     {
         $form = $this->form($page)->form();
@@ -300,6 +450,21 @@ final class StaticPageEditPageTest extends WebTestCase
     private function form(Crawler $page): Crawler
     {
         return $page->filter('form[name="static_page_edit"]');
+    }
+
+    /** One only: a second would lie on top of it, with the same id. */
+    private function theBoxBeside(Crawler $page): Crawler
+    {
+        self::assertCount(1, $page->filter('#beside-title'));
+        $box = $page->filter('.text-edit > .text-edit__beside');
+        self::assertCount(1, $box);
+
+        return $box;
+    }
+
+    private function button(Crawler $page): string
+    {
+        return $page->filter('form[name="static_page_edit"] button[type="submit"]')->text();
     }
 
     /** @return list<string> */

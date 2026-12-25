@@ -4272,26 +4272,110 @@ MARKDOWN_HINT = 'Markdown works: # heading, **bold**, *italic*, - list, [link te
 
 
 def page_league_pages(s):
-    """Every page with a text of the league: Home, Rules, and FAQ first."""
+    """Every page with a text of the league: Home, Rules, and FAQ first. Home
+    keeps its name, and Home, Rules, and FAQ cannot be deleted. On phones the
+    buttons stand under the name, as in the app's server list."""
     rows = ''
-    for title, href, edit, label, state, changed, author in [
-            ('Home', 'home-admin.html', 'home-text-edit.html', 'Edit welcome text', 'Welcome text', '2026-10-02T18:00:00+00:00', 'candido.herzog'),
-            ('Rules', 'rules-admin.html', 'rules-edit.html', 'Edit Rules', '', '2026-10-05T18:00:00+00:00', 'blinkfast'),
-            ('FAQ', '#faq', '#edit', 'Edit FAQ', 'Empty: only admins see the link', None, None),
-            ('Contact', '#contact', 'rules-edit-first.html', 'Edit Contact', 'Text from the old website', '2014-03-03T12:00:00+00:00', None),
-            ('Links', '#links', '#edit', 'Edit Links', 'Text from the old website', '2011-08-17T12:00:00+00:00', None)]:
+    for title, href, edit, label, state, changed, author, rename, delete in [
+            ('Home', 'home-admin.html', 'home-text-edit.html', 'Edit welcome text', 'Welcome text', '2026-10-02T18:00:00+00:00', 'candido.herzog', None, None),
+            ('Rules', 'rules-admin.html', 'rules-edit.html', 'Edit Rules', '', '2026-10-05T18:00:00+00:00', 'blinkfast', 'rules-rename.html', None),
+            ('FAQ', '#faq', '#edit', 'Edit FAQ', 'Empty: only admins see the link', None, None, '#rename', None),
+            ('Contact', '#contact', 'rules-edit-first.html', 'Edit Contact', 'Text from the old website', '2014-03-03T12:00:00+00:00', None, '#rename', '#delete'),
+            ('Map list', '#map-list', '#edit', 'Edit Map list', '', '2026-09-03T12:00:00+00:00', 'vhackett', 'page-rename.html', '#delete'),
+            ('Winter cup', '#winter-cup', '#edit', 'Edit Winter cup', '', '2026-01-18T12:00:00+00:00', 'candido.herzog', '#rename', 'page-delete.html')]:
         date = when(changed, 'short') if changed else ''
         small = f'<span class="league-pages__state">{state}</span>' if state else ''
         if date:
             small += f'<span class="row-meta">{date}{f" · {e(author)}" if author else ""}</span>'
-        rows += (f'<tr><th scope="row"><a href="{href}">{title}</a>{small}</th><td class="col-wide">{date or "Never"}</td>'
-                 f'<td class="col-wide">{e(author) if author else "–"}</td>'
-                 f'<td class="col-action"><a class="btn btn--secondary btn--small" href="{edit}" aria-label="{label}">Edit</a></td></tr>')
-    body = page_head('Pages') + f'''<div class="table-wrap"><table class="data-table league-pages">
+        buttons = f'<a class="btn btn--secondary btn--small" href="{edit}" aria-label="{label}">Edit</a>'
+        if rename:
+            buttons += f'<a class="btn btn--secondary btn--small" href="{rename}" aria-label="Rename {title}">Rename</a>'
+        if delete:
+            buttons += f'<a class="btn btn--danger btn--small" href="{delete}" aria-label="Delete {title}">Delete</a>'
+        rows += (f'<tr><th scope="row"><a href="{href}">{title}</a>{small}<span class="row-action league-pages__actions">{buttons}</span></th>'
+                 f'<td class="col-wide">{date or "Never"}</td><td class="col-wide">{e(author) if author else "–"}</td>'
+                 f'<td class="col-wide"><span class="league-pages__actions">{buttons}</span></td></tr>')
+    body = page_head('Pages', actions='<a class="btn btn--primary" href="page-add.html">Add page</a>') + f'''<div class="table-wrap"><table class="data-table league-pages">
   <caption class="visually-hidden">Pages</caption>
-  <thead><tr><th scope="col">Page</th><th scope="col" class="col-wide">Last change</th><th scope="col" class="col-wide">By</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <thead><tr><th scope="col">Page</th><th scope="col" class="col-wide">Last change</th><th scope="col" class="col-wide">By</th><th scope="col" class="col-wide"><span class="visually-hidden">Actions</span></th></tr></thead>
   <tbody>{rows}</tbody></table></div>'''
     return page(s, 'pages.html', 'Pages', body, persona='admin')
+
+
+def page_name_form(s, *, filename: str, title: str, crumb: tuple[str, str] | None, name: str, address: str | None,
+                   address_hint: str = '', error: str = '', button: str = 'Save changes', busy: str = 'Saving…'):
+    """Name and address of a page, for adding and renaming (two fields, as in
+    the old bzowl; the user, 2026-12-25). Without an address, the hint says it stays."""
+    hint = 'The heading of the page and its link in the footer.' + ('' if address else ' The address stays /Rules/.')
+    fields = (f'<div class="field"><label class="field__label" for="name">Name</label><input class="input" id="name" value="{name}" required aria-describedby="name-hint">'
+              f'<p class="field__hint" id="name-hint">{hint}</p></div>')
+    if address:
+        invalid = ' aria-invalid="true"' if error else ''
+        fields += (f'<div class="field"><label class="field__label" for="address">Address</label><input class="input" id="address" value="{address}" required{invalid} aria-describedby="{"address-error " if error else ""}address-hint">'
+                   + (f'<p class="field__error" id="address-error">{error}</p>' if error else '')
+                   + f'<p class="field__hint" id="address-hint">Letters from A to Z, digits, and hyphens. {address_hint}</p></div>')
+    summary = (f'<div class="alert alert--error" tabindex="-1" autofocus>{icon("circle-alert", "alert__icon")}<div class="alert__body" role="alert">'
+               f'<p class="alert__title">1 problem needs your attention</p><p><a href="#address">Address: {error}</a></p></div></div>') if error else ''
+    trail = f'<li><a href="{crumb[1]}">{crumb[0]}</a></li>' if crumb else ''
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="pages.html">Pages</a></li>{trail}<li><span aria-current="page">{'Rename' if crumb else title}</span></li></ol></nav>
+{page_head(title)}
+<form class="form" action="#" novalidate autocomplete="off">
+  {summary}
+  <div class="form-section">{fields}</div>
+  <div class="form-actions">{submit_button(button, busy)}<a class="btn btn--quiet" href="pages.html">Cancel</a></div>
+  {send_lines(busy)}
+</form>'''
+    return page(s, filename, title, body, persona='admin')
+
+
+OPENS_AT = '“Map-list” opens at /Map-list/.'
+
+
+def page_page_add(s):
+    return page_name_form(s, filename='page-add.html', title='Add page', crumb=None, name='Map list', address='Map-list',
+                          address_hint=OPENS_AT, button='Add page', busy='Adding…')
+
+
+def page_page_add_taken(s):
+    return page_name_form(s, filename='page-add-taken.html', title='Add page', crumb=None, name='News', address='News',
+                          address_hint=OPENS_AT, button='Add page', busy='Adding…',
+                          error='“News” is already an address of this website. Choose another one.')
+
+
+def page_page_rename(s):
+    return page_name_form(s, filename='page-rename.html', title='Rename Map list', crumb=('Map list', '#map-list'), name='Map list',
+                          address='Map-list', address_hint='If you change it, links to /Map-list/ stop working.')
+
+
+def page_rules_rename(s):
+    return page_name_form(s, filename='rules-rename.html', title='Rename Rules', crumb=('Rules', 'rules-admin.html'), name='League rules', address=None)
+
+
+def page_page_delete(s):
+    """Deleting is final: the text and its versions go too (the user, 2026-12-25)."""
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="pages.html">Pages</a></li><li><a href="#winter-cup">Winter cup</a></li><li><span aria-current="page">Delete</span></li></ol></nav>
+<header class="page-head"><h1 class="page-head__title">Delete Winter cup?</h1></header>
+<div class="deactivate">
+<p>Only hide it from visitors? Empty its text instead: its link leaves the footer, and the older versions stay.</p>
+<section class="widget confirm" aria-labelledby="what">
+  <h2 class="widget__title" id="what">What happens</h2>
+  <ul class="confirm__list">
+    <li>The page, its text, and all older versions are deleted.</li>
+    <li>Links to /Winter-cup/ stop working.</li>
+    <li><strong>This cannot be undone.</strong></li>
+  </ul>
+  <form action="#" method="post">
+    <div class="form-actions">
+      {submit_button('Delete page', 'Deleting…', 'danger')}
+      <a class="btn btn--quiet" href="pages.html">Cancel</a>
+    </div>
+    {send_lines('Deleting…', fields=False)}
+  </form>
+</section>
+</div>'''
+    return page(s, 'page-delete.html', 'Delete Winter cup', body, persona='admin')
 
 
 def page_rules(s, *, filename: str = 'rules.html', admin: bool = False):
@@ -4305,18 +4389,21 @@ def page_rules_admin(s):
     return page_rules(s, filename='rules-admin.html', admin=True)
 
 
-def text_box(title: str, id_: str, note: str, inside: str, *, beside: bool = False, hidden: bool = False, back: bool = False) -> str:
+def text_box(title: str, id_: str, note: str, inside: str, *, beside: bool = False, hidden: bool = False, back: str = '') -> str:
     """A box to look at while writing. It is no named section: the text in it is the landmark."""
-    link = '<p class="text-edit__back"><a href="#text">Back to your text</a></p>' if back else ''
+    link = f'<p class="text-edit__back"><a href="#text">{back}</a></p>' if back else ''
     return (f'<div class="preview{" text-edit__beside" if beside else ""}"{" hidden" if hidden else ""}>'
             f'<h2 class="preview__title" id="{id_}">{title}</h2><p class="preview__note">{note}</p>{link}{inside}</div>')
 
 
 def page_text_edit(s, *, filename: str, title: str, crumb: tuple[str, str], text: str, html: str, hint: str,
-                   rows: int = 20, first: bool = False, conflict: bool = False):
+                   rows: int = 20, first: bool = False, conflict: bool = False, version: str | None = None):
     """The field, and beside it from 64em what to look at while writing: the
     preview; at the first edit of a text from the old website that text
     (`first`); after another admin saved first, their text (`conflict`).
+    An older version opens in the same form: one with Markdown in the field,
+    beside it the current text (`version='markdown'`); one of the old website
+    beside the current text, only to copy from (`version='old'`).
     On phones the preview and the old text stand below Save, so a long text
     does not push the button away."""
     region = 'class="preview__body user-content league-text" role="region" tabindex="0"'
@@ -4330,7 +4417,7 @@ def page_text_edit(s, *, filename: str, title: str, crumb: tuple[str, str], text
                   '<p>Saving replaces the old text, so save only when yours is complete. For a long text, write it in another app first and paste it here.</p></div></div>')
         old = shift_headings(RULES_HTML, 2) * 3
         boxes += text_box('Old text', 'beside-title', 'Visitors see it until you save.',
-                          f'<div {region} aria-labelledby="beside-title">{old}</div>', beside=True, back=True)
+                          f'<div {region} aria-labelledby="beside-title">{old}</div>', beside=True, back='Back to your text')
     if conflict:
         notice = (f'<div class="alert alert--error" tabindex="-1" autofocus>{icon("circle-alert", "alert__icon")}<div class="alert__body" role="alert">'
                   '<p class="alert__title">Your text is not saved yet</p><p>blinkfast saved a newer text while you were writing. '
@@ -4340,22 +4427,55 @@ def page_text_edit(s, *, filename: str, title: str, crumb: tuple[str, str], text
                          f'<dl class="text-edit__changes"><dt>New lines</dt><dd>{line.format("15, 20, or 30 minutes")}</dd>'
                          f'<dt>Lines that are gone</dt><dd>{line.format("20 or 30 minutes")}</dd></dl>'
                          f'<textarea class="input input--area" rows="{rows}" readonly aria-label="Their whole text">{e(RULES.replace("20 or 30", "15, 20, or 30"))}</textarea>',
-                         beside=True, back=True) + preview
-    optional = '' if first or conflict else ' <span class="field__optional">optional</span>'
+                         beside=True, back='Back to your text') + preview
+    if version == 'markdown':
+        saved = when('2026-10-03T19:10:00+00:00')
+        notice = (f'<div class="alert alert--info">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
+                  f'<p>Saved on {saved} by vhackett. Compare it with the <a href="#beside-title">current text</a>. You can change it before you bring it back.</p></div></div>')
+        line = 'An official match lasts **{}**. Both teams agree on the time and the server.'
+        boxes = text_box('Current text', 'beside-title', 'Visitors see it until you bring the older version back.',
+                         f'<dl class="text-edit__changes"><dt>Only in the older version</dt><dd>{line.format("30 minutes")}</dd>'
+                         f'<dt>Only in the current text</dt><dd>{line.format("20 or 30 minutes")}</dd></dl>'
+                         f'<textarea class="input input--area" rows="{rows}" readonly aria-label="The whole current text">{e(RULES)}</textarea>',
+                         beside=True, back='Back to the older version') + preview.replace(' text-edit__beside', '')
+    if version == 'old':
+        notice = (f'<div class="alert alert--info">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
+                  '<p>The <a href="#beside-title">older version</a> is from the old website and cannot be brought back. Copy what you need from it into the current text.</p></div></div>')
+        boxes = preview.replace(' text-edit__beside', '') + text_box(
+            'Older version', 'beside-title', f'Saved on {when("2014-03-03T12:00:00+00:00")} on the old website.',
+            f'<div {region} aria-labelledby="beside-title">{shift_headings(RULES_HTML, 2) * 3}</div>', beside=True, back='Back to the current text')
+    versions = ''
+    if title == 'Edit Rules' and not (first or conflict):
+        links = ''.join(f'<li><a href="{href}" target="_blank" rel="noopener">{when(at)}</a> · {by}</li>' for href, at, by in [
+            ('rules-version.html', '2026-10-03T19:10:00+00:00', 'vhackett'), ('#version', '2026-10-01T16:04:00+00:00', 'blinkfast'),
+            ('rules-version-old.html', '2014-03-03T12:00:00+00:00', 'old website')])
+        versions = (f'<details class="search-fold text-edit__versions"><summary class="search-fold__toggle"><span>Older versions (3)</span>{icon("chevron-down", "search-fold__chevron")}</summary>'
+                    f'<div class="widget"><p>Each opens in a new tab, so what you typed here stays.</p><ul>{links}</ul></div></details>')
+    button, label = 'Save changes', 'Text'
+    if conflict:
+        button, label = 'Replace their text', 'Your text'
+    if version == 'markdown':
+        button, label = 'Bring this text back', 'Older version'
+    if version == 'old':
+        label = 'Current text'
+    optional = '' if first or conflict or version == 'markdown' else ' <span class="field__optional">optional</span>'
+    trail = '<li><a href="rules-edit.html">Edit</a></li>' if version else ''
+    current = 'Older version' if version else title if crumb[0] == 'Home' else 'Edit'
     body = f'''
-<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="pages.html">Pages</a></li><li><a href="{crumb[1]}">{crumb[0]}</a></li><li><span aria-current="page">{title if crumb[0] == "Home" else "Edit"}</span></li></ol></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="pages.html">Pages</a></li><li><a href="{crumb[1]}">{crumb[0]}</a></li>{trail}<li><span aria-current="page">{current}</span></li></ol></nav>
 {page_head(title)}
 {notice}
 <div class="text-edit">
   <form class="form" action="#" novalidate autocomplete="off">
-    <div class="form-section"><div class="field"><label class="field__label" for="text">{"Your text" if conflict else "Text"}{optional}</label>
+    <div class="form-section"><div class="field"><label class="field__label" for="text">{label}{optional}</label>
       <textarea class="input input--area" id="text" rows="{rows}" aria-describedby="text-hint">{e(text)}</textarea>
       <p class="field__hint" id="text-hint">{hint}{MARKDOWN_HINT}</p></div></div>
-    <div class="form-actions">{submit_button('Replace their text' if conflict else 'Save changes', 'Saving…')}<a class="btn btn--quiet" href="{crumb[1]}">Cancel</a></div>
+    <div class="form-actions">{submit_button(button, 'Saving…')}<a class="btn btn--quiet" href="{'rules-edit.html' if version else crumb[1]}">Cancel</a></div>
     {send_lines('Saving…')}
   </form>
   {boxes}
-</div>'''
+</div>
+{versions}'''
     return page(s, filename, title, body, persona='admin')
 
 
@@ -4378,13 +4498,23 @@ def page_rules_edit_conflict(s):
                           html=shift_headings(RULES_HTML, 1).replace('two to twenty', 'two to fifteen'), hint=RULES_HINT, conflict=True)
 
 
+def page_rules_version(s):
+    return page_text_edit(s, filename='rules-version.html', title='Older version of Rules', crumb=('Rules', 'rules-admin.html'),
+                          text=RULES.replace('20 or 30', '30'), html=shift_headings(RULES_HTML, 1).replace('20 or 30', '30'), hint='', version='markdown')
+
+
+def page_rules_version_old(s):
+    return page_text_edit(s, filename='rules-version-old.html', title='Older version of Rules', crumb=('Rules', 'rules-admin.html'),
+                          text=RULES, html=shift_headings(RULES_HTML, 1), hint=RULES_HINT, version='old')
+
+
 def page_home_text_edit(s):
     return page_text_edit(s, filename='home-text-edit.html', title='Edit welcome text', crumb=('Home', 'home-admin.html'),
                           text=HOME_TEXT, rows=8, hint='Leave it empty to show the standard sentence. ',
                           html='<p>We play 2v2 and 3v3 matches all year. Read the <a href="rules.html">rules</a>, find a team, and have fun.</p>')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_admin, page_home_text_edit, page_league_pages, page_rules, page_rules_admin, page_rules_edit, page_rules_edit_first, page_rules_edit_conflict, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_admin, page_home_text_edit, page_league_pages, page_page_add, page_page_add_taken, page_page_rename, page_page_delete, page_rules, page_rules_admin, page_rules_rename, page_rules_edit, page_rules_edit_first, page_rules_edit_conflict, page_rules_version, page_rules_version_old, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-own-text': 'Home page with a text the league wrote', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-page-4': 'Matches, page 4 of 56: the page links', 'matches-page-5': 'Matches, page 5 of 56: the page links', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-search-none': 'Matches: a search finds none',
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
@@ -4399,6 +4529,9 @@ PAGE_TITLES = {
     'pages': 'Pages: the texts the league writes itself (admin)', 'rules': 'A page the league wrote', 'rules-admin': 'A page the league wrote, seen by an admin',
     'rules-edit': 'Edit a page, with its preview', 'rules-edit-first': 'Edit a page for the first time: its text is from the old website',
     'rules-edit-conflict': 'Edit a page: another admin saved first',
+    'rules-version': 'An older version of a page, beside the current text', 'rules-version-old': 'An older version from the old website, only to copy from',
+    'rules-rename': 'Rename Rules or FAQ: the name only', 'page-add': 'Add a page', 'page-add-taken': 'Add a page: the address is taken',
+    'page-rename': 'Rename a page, or change its address', 'page-delete': 'Delete a page: the page that asks first',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',
     'match-late': 'A match entered late (tag under the headline, note above the entry line)',

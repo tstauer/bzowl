@@ -15,6 +15,12 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Admins add, rename, and delete the league's own pages on the overview "Pages". A page has a
+  name and an address; an address that belongs to another page or a part of the website is
+  refused. "Rules" and "FAQ" can be renamed, but keep their address and cannot be deleted.
+  Deleting a page is final and asks first.
+- Admins read older versions of a text under its edit form ("Older versions"), compare them with
+  the current text, and bring one back. A version from the old website can be read and copied from.
 - Admins edit the league's own texts in the app, in Markdown with a preview: the welcome text
   on the home page ("Edit welcome text"), the rules, the FAQ, and the pages of the old website
   ("Edit" on each). "Pages" in the account menu lists them all, with who changed them and when.

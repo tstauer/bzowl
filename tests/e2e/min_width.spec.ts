@@ -17,7 +17,8 @@ const CASES = [
 
 // Every page a visitor can open, with the persona that may see it. New pages
 // belong here. Not covered: leaving a team and removing a member (no
-// read-only persona can open them) and editing a server (no fixture server).
+// read-only persona can open them), editing a server (no fixture server), and
+// deleting a page of the league (static_page_manage.spec.ts makes its own).
 type Entry = { path: string; persona?: string; status?: number };
 
 const PAGES: Entry[] = [
@@ -71,6 +72,8 @@ const PAGES: Entry[] = [
     { path: '/pages', persona: 'admin1' },
     { path: '/pages/edit', persona: 'admin1' },
     { path: '/pages/edit/Rules/', persona: 'admin1' },
+    { path: '/pages/add', persona: 'admin1' },
+    { path: '/pages/rename/Rules/', persona: 'admin1' },
     { path: '/servers', persona: 'admin1' },
     { path: '/servers/add', persona: 'admin1' },
     { path: '/teams/create', persona: 'admin1' },

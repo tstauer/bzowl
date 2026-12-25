@@ -841,6 +841,10 @@ th[aria-sort] .sort { text-decoration: none; }
 /* ---- The league's own pages (2026-12-25) -------------------------------- */
 .home-intro__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .league-pages__state { display: block; }
+/* A row's buttons: under the name on phones, in their own column from 48em. */
+.league-pages__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.row-action.league-pages__actions { margin-block-start: 0.5rem; }
+@media (min-width: 48em) { .row-action.league-pages__actions { display: none; } }
 /* Old HTML can be wider than a phone: the table scrolls, the lines stay readable. */
 .league-text { overflow-wrap: anywhere; overflow-x: auto; }
 .league-text > :not(table) { max-width: 65ch; }
@@ -849,10 +853,11 @@ th[aria-sort] .sort { text-decoration: none; }
 .league-text > :is(h2, h3) + * { margin-block-start: 0.5rem; }
 .league-text > * + :is(h2, h3) { margin-block-start: 1.5rem; }
 .league-text :is(ul, ol) { padding-inline-start: 1.25em; }
-@media (min-width: 48em) { .page--rules-admin .page-head { display: flex; justify-content: space-between; align-items: center; } }
+@media (min-width: 48em) { :is(.page--rules-admin, .page--pages) .page-head { display: flex; justify-content: space-between; align-items: center; } }
 .text-edit > .preview { grid-template-columns: minmax(0, 1fr); margin-block-start: 1.5rem; }
 .alert + .text-edit { margin-block-start: 1rem; }
-.text-edit__back a { display: inline-flex; align-items: center; min-height: 44px; }
+.text-edit__back a, .text-edit__versions a { display: inline-flex; align-items: center; min-height: 44px; }
+.text-edit__versions ul { list-style: none; padding: 0; }
 .text-edit__changes { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
 .text-edit__changes dt { font-weight: 700; }
 .text-edit__changes dd { margin: 0 0 0.5rem; padding-inline-start: 0.75rem; border-inline-start: 3px solid currentColor; }

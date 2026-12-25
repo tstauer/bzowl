@@ -3371,3 +3371,18 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Unchanged | Deleting a player or a message and removing a member already say it in a sentence or two. |
 | Shared | `components/confirm_form.html.twig` (`effects`, `final`). |
 | Checks | `FormPagesLayoutTest` |
+
+## Managing the league's own pages (2026-12-25)
+
+| Point | Decision |
+|---|---|
+| What | On "Pages" admins add, rename, and delete pages; under the edit form they read older versions of a text, compare them, and bring one back. |
+| Name and address | Two fields, as on the old bzowl: the admin decides whether the address changes. The old one then answers "not found", and the hint says so (the user). |
+| "Rules" and "FAQ" | Only their name changes; no Delete. Home has Edit only (the user). |
+| Delete | Final, versions included (the user). Its page tells a page with a text written here from one without: only the first can be emptied instead, so only there the tip shows. |
+| An older version | Opens in the edit form, in a new tab, so nothing typed is lost. The lines that differ and the current text stand beside it, as for two admins at once. |
+| A version of the old website | Can only be read and copied from; the current text stays in the field (the user: bringing it back would be needed a few times at most). |
+| Row buttons | 44 px in every theme, on phones under the name. |
+| Asked | Independent design, Symfony, and frontend reviewers approved the plan and its pictures before the code, then the user. |
+| Pages here | `pages`, `page-add`, `page-add-taken`, `page-rename`, `rules-rename`, `page-delete`, `rules-edit`, `rules-version`, `rules-version-old` |
+| Checks | `tests/e2e/static_page_manage.spec.ts`, `static_page_edit.spec.ts`, `min_width.spec.ts`, `design/_tools/test_pages.py` |

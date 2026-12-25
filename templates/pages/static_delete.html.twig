@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{#- page (StaticPageViewData), form, canBeEmptied. -#}
+{% set title = 'static_page.title.delete'|trans({title: page.title}) %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'static_page.title.list'|trans, url: path('app_static_page_list')},
+            {label: page.title, url: path('app_dynamic_page', {path: page.address|slice(1)})},
+        ],
+        current: 'common.action.delete'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ title }}</h1>
+    </header>
+
+    <div class="confirm">
+        {% if canBeEmptied %}<p>{{ 'static_page.message.empty_instead'|trans }}</p>{% endif %}
+        {{ include('components/confirm_form.html.twig', {
+            form,
+            effects: ['static_page.message.delete_effect.gone'|trans, 'static_page.message.delete_effect.links'|trans({address: page.address})],
+            final: 'static_page.message.delete_effect.final'|trans,
+            label: 'static_page.action.delete'|trans,
+            busy: 'common.busy.deleting'|trans,
+            variant: 'danger',
+            cancel: path('app_static_page_list'),
+        }, with_context = false) }}
+    </div>
+{% endblock %}

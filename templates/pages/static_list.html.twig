@@ -4,8 +4,11 @@
 {% block title %}{{ 'static_page.title.list'|trans }}{% endblock %}
 
 {% block content %}
-    <header class="page-header">
+    <header class="page-header has-page-actions">
         <h1>{{ 'static_page.title.list'|trans }}</h1>
+        <div class="page-actions">
+            <a class="btn btn--primary" href="{{ path('app_static_page_add') }}">{{ 'static_page.action.add'|trans }}</a>
+        </div>
     </header>
 
     {#- A row stays a row on phones; what does not fit moves under the name (.row-meta). -#}
@@ -17,26 +20,36 @@
                     <th scope="col">{{ 'static_page.label.page'|trans }}</th>
                     <th scope="col" class="col-wide">{{ 'static_page.label.last_change'|trans }}</th>
                     <th scope="col" class="col-wide">{{ 'static_page.label.by'|trans }}</th>
-                    <th scope="col"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
+                    <th scope="col" class="col-wide"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
                 </tr>
             </thead>
             <tbody>
                 {% for page in pages %}
                     {% set state = not page.hasText ? (page.isHome ? 'home_empty' : 'empty') : (page.isOldText ? 'old_text' : (page.isHome ? 'home' : null)) %}
+                    {#- Shown twice, one hidden: under the name on phones, else in its own column. -#}
+                    {% set actions %}
+                        {% set address = page.address|slice(1) %}
+                        <a class="btn btn--small btn--secondary" href="{{ path('app_static_page_edit', {address}) }}"
+                           aria-label="{{ page.isHome ? 'static_page.title.edit_home'|trans : 'static_page.title.edit'|trans({title: page.title}) }}">{{ 'common.action.edit'|trans }}</a>
+                        {% if not page.isHome %}
+                            <a class="btn btn--small btn--secondary" href="{{ path('app_static_page_rename', {address}) }}"
+                               aria-label="{{ 'static_page.title.rename'|trans({title: page.title}) }}">{{ 'static_page.action.rename'|trans }}</a>
+                            {% if not page.isFixed %}
+                                <a class="btn btn--small btn--danger" href="{{ path('app_static_page_delete', {address}) }}"
+                                   aria-label="{{ 'static_page.label.delete'|trans({title: page.title}) }}">{{ 'common.action.delete'|trans }}</a>
+                            {% endif %}
+                        {% endif %}
+                    {% endset %}
                     <tr>
                         <th scope="row" class="col-name">
                             <a href="{{ page.isHome ? path('app_home') : path('app_dynamic_page', {path: page.address|slice(1)}) }}">{{ page.title }}</a>
                             {% if state %}<span class="league-pages__state">{{ ('static_page.state.' ~ state)|trans }}</span>{% endif %}
                             {% if page.lastChange %}<span class="row-meta">{{ time_tag(page.lastChange, 'short') }}{% if page.authorName %} · {{ page.authorName }}{% endif %}</span>{% endif %}
+                            <span class="row-action"><span class="table__actions">{{ actions }}</span></span>
                         </th>
                         <td class="col-wide">{{ page.lastChange ? time_tag(page.lastChange, 'short') : 'common.label.never'|trans }}</td>
                         <td class="col-wide">{{ page.authorName ?? '–' }}</td>
-                        <td>
-                            <div class="table__actions">
-                                <a class="btn btn--sm btn--secondary" href="{{ path('app_static_page_edit', {address: page.address|slice(1)}) }}"
-                                   aria-label="{{ page.isHome ? 'static_page.title.edit_home'|trans : 'static_page.title.edit'|trans({title: page.title}) }}">{{ 'common.action.edit'|trans }}</a>
-                            </div>
-                        </td>
+                        <td class="col-wide"><div class="table__actions">{{ actions }}</div></td>
                     </tr>
                 {% endfor %}
             </tbody>

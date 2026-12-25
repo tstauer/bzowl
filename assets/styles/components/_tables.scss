@@ -252,8 +252,8 @@
     }
 }
 
-// The server list: a name of up to 100 characters and a host wrap on phones.
-.server-list tbody th {
+// The server list and the league's pages: a name of up to 100 characters and a host wrap on phones.
+:is(.server-list, .league-pages) tbody th {
     color: var(--color-on-surface, var(--text-color));
     white-space: normal;
     overflow-wrap: anywhere;

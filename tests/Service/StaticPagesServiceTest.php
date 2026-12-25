@@ -6,6 +6,7 @@ namespace App\Tests\Service;
 
 use App\Dto\StaticPageLinkViewData;
 use App\Dto\StaticPageListEntryViewData;
+use App\Dto\StaticPageOlderVersionViewData;
 use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
 use App\Entity\UserEntity;
@@ -13,6 +14,7 @@ use App\Exception\StaticPageChangedException;
 use App\Repository\UserRepository;
 use App\Service\StaticPagesService;
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -322,6 +324,135 @@ final class StaticPagesServiceTest extends KernelTestCase
         $this->changeInTheDatabase('/Rules/', '');
 
         self::assertNull($this->service->list()[1]->authorName);
+    }
+
+    public function testARenameMovesThePageItsTextAndItsVersions(): void
+    {
+        $this->persistPath('/Map-list/', 'Map list');
+        $this->service->save('/Map-list/', 'Two maps.', $this->admin, 0);
+        $this->service->save('/Map-list/', 'Three maps.', $this->admin, 1);
+
+        $this->service->rename('/Map-list/', '/Maps/', 'Our maps');
+        $this->entityManager->clear();
+
+        self::assertNull($this->service->find('/Map-list/'));
+        $page = $this->service->find('/Maps/');
+        self::assertSame(['/Maps/', 'Our maps', '<p>Three maps.</p>'], [$page->address, $page->title, $page->content]);
+        self::assertSame([['/Maps/', 1], ['/Maps/', 2]], array_map(static fn(array $row): array => [$row['page'], $row['number']], $this->versions()));
+        self::assertFalse($this->service->findForEdit('/Maps/')->isOldText);
+    }
+
+    public function testARenameCanChangeOnlyTheCase(): void
+    {
+        $this->persistPath('/map-list/', 'Map list');
+        $this->service->save('/map-list/', 'Two maps.', $this->admin, 0);
+
+        $this->service->rename('/map-list/', '/Map-List/', 'Map list');
+        $this->entityManager->clear();
+
+        self::assertSame('/Map-List/', $this->service->find('/map-list/')->address);
+        self::assertSame(['/Map-List/'], array_column($this->versions(), 'page'));
+    }
+
+    public function testRulesGetTheirRowWhenTheyAreRenamed(): void
+    {
+        $this->service->save('/Rules/', 'Be kind.', $this->admin, 0);
+
+        $this->service->rename('/Rules/', '/Rules/', 'League rules');
+        $this->service->rename('/Rules/', '/Rules/', 'The rules');
+        $this->entityManager->clear();
+
+        self::assertSame('The rules', $this->service->find('/Rules/')->title);
+        self::assertSame('<p>Be kind.</p>', $this->service->getContent('/Rules/'));
+        self::assertSame(1, $this->entityManager->getConnection()->fetchOne("SELECT COUNT(*) FROM bzowl_cms_paths WHERE request_path = '/Rules/'"));
+    }
+
+    /** The last of the three tables refuses, so the other two must not have changed. */
+    public function testARenameThatFailsChangesNothing(): void
+    {
+        $this->persistPath('/Map-list/', 'Map list');
+        $this->service->save('/Map-list/', 'Two maps.', $this->admin, 0);
+        $this->service->save('/Maps/', 'A leftover.', $this->admin, 0);
+
+        try {
+            $this->service->rename('/Map-list/', '/Maps/', 'Our maps');
+            self::fail('Both have a version 1.');
+        } catch (UniqueConstraintViolationException) {
+        }
+        $this->entityManager->clear();
+
+        self::assertSame('Map list', $this->service->find('/Map-list/')->title);
+        self::assertSame('<p>Two maps.</p>', $this->service->getContent('/Map-list/'));
+    }
+
+    public function testDeletingAPageRemovesItsTextAndVersionsInAnyCaseAndNoOthers(): void
+    {
+        $this->persistPath('/Winter-cup/', 'Winter cup');
+        $this->service->save('/winter-cup/', 'Eight teams.', $this->admin, 0);
+        $this->service->save('/Rules/', 'Be kind.', $this->admin, 0);
+
+        $this->service->delete('/Winter-cup/');
+        $this->entityManager->clear();
+
+        self::assertNull($this->service->find('/Winter-cup/'));
+        self::assertSame('', $this->service->getContent('/Winter-cup/'));
+        self::assertSame(['/Rules/'], array_column($this->versions(), 'page'));
+        self::assertSame('<p>Be kind.</p>', $this->service->getContent('/Rules/'));
+    }
+
+    /** The form was open while the page was deleted and added again. */
+    public function testASaveAtAnAddressUsedAgainIsNoConflict(): void
+    {
+        $this->service->save('/Maps/', 'Two maps.', $this->admin, 5);
+
+        self::assertSame('<p>Two maps.</p>', $this->service->getContent('/Maps/'));
+        self::assertSame([1], array_column($this->versions(), 'number'));
+    }
+
+    public function testOlderVersionsLeaveOutTheCurrentTextAndEmptyOnes(): void
+    {
+        $this->persistOldText('/Rules/');
+        $this->service->save('/Rules/', 'Be fair.', $this->admin, 0);
+        self::mockTime('2027-03-02 18:00:00 UTC');
+        $this->service->save('/Rules/', '', $this->admin, 2);
+        $this->service->save('/Rules/', 'Be quick.', $this->admin, 3);
+
+        self::assertSame(
+            [[2, '2027-03-01', 'admin1', false], [1, '2014-03-03', null, true]],
+            $this->olderVersions('/Rules/'),
+        );
+    }
+
+    /** Emptied here or in the database: the text visitors no longer see can come back. */
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testAnEmptiedPageListsItsLastText(bool $inTheDatabase): void
+    {
+        $this->service->save('/Rules/', 'Be kind.', $this->admin, 0);
+        if ($inTheDatabase) {
+            $this->changeInTheDatabase('/Rules/', '');
+        } else {
+            $this->service->save('/Rules/', '', $this->admin, 1);
+        }
+
+        self::assertSame([1], array_column($this->olderVersions('/Rules/'), 0));
+    }
+
+    public function testBesideATextChangedInTheDatabaseTheLastVersionIsAnOlderOne(): void
+    {
+        $this->service->save('/Rules/', 'Be kind.', $this->admin, 0);
+        $this->changeInTheDatabase('/Rules/', '<p>Be quick.</p>');
+
+        self::assertSame([1], array_column($this->olderVersions('/Rules/'), 0));
+    }
+
+    /** @return list<array{int, string, string|null, bool}> */
+    private function olderVersions(string $address): array
+    {
+        return array_map(
+            static fn(StaticPageOlderVersionViewData $version): array => [$version->number, $version->savedAt->format('Y-m-d'), $version->authorName, $version->isOldText],
+            $this->service->olderVersions($address, $this->service->findForEdit($address)),
+        );
     }
 
     /** @return list<array<string, mixed>> */

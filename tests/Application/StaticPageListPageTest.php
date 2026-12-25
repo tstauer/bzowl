@@ -62,13 +62,19 @@ final class StaticPageListPageTest extends WebTestCase
             $row->filter('td')->eq(0)->filter('time')->count() ? substr((string) $row->filter('td time')->attr('datetime'), 0, 10) : trim($row->filter('td')->eq(0)->text()),
             trim($row->filter('td')->eq(1)->text()),
         ]));
-        $links = $crawler->filter('table.league-pages a')->each(static fn(Crawler $link): array => [$link->attr('href'), $link->attr('aria-label') ?? $link->text()]);
-        self::assertSame([
-            ['/', 'Home'], ['/pages/edit', 'Edit welcome text'],
-            ['/Rules/', 'Rules'], ['/pages/edit/Rules/', 'Edit Rules'],
-            ['/FAQ/', 'FAQ'], ['/pages/edit/FAQ/', 'Edit FAQ'],
-            ['/Links/', 'Links'], ['/pages/edit/Links/', 'Edit Links'],
-        ], $links);
+        self::assertSame('/pages/add', $crawler->filter('.page-header a.btn--primary')->attr('href'));
+        // Under the name on phones, in a column of its own where there is room.
+        foreach (['th .row-action', 'td.col-wide .table__actions'] as $place) {
+            self::assertSame([
+                [['/pages/edit', 'Edit welcome text']],
+                [['/pages/edit/Rules/', 'Edit Rules'], ['/pages/rename/Rules/', 'Rename Rules']],
+                [['/pages/edit/FAQ/', 'Edit FAQ'], ['/pages/rename/FAQ/', 'Rename FAQ']],
+                [['/pages/edit/Links/', 'Edit Links'], ['/pages/rename/Links/', 'Rename Links'], ['/pages/delete/Links/', 'Delete Links']],
+            ], $crawler->filter('table.league-pages tbody tr')->each(static fn(Crawler $row): array => $row->filter($place . ' a')->each(
+                static fn(Crawler $link): array => [$link->attr('href'), $link->attr('aria-label')],
+            )), $place);
+        }
+        self::assertSame(['/', '/Rules/', '/FAQ/', '/Links/'], $crawler->filter('table.league-pages th > a')->each(static fn(Crawler $link): string => (string) $link->attr('href')));
     }
 
     public function testMorePagesAskNoMoreQueries(): void

@@ -4654,7 +4654,8 @@ class LeaguePagesTest(unittest.TestCase):
     page, and one overview (the user, 2026-12-25)."""
 
     NAMES = ['pages', 'rules', 'rules-admin', 'rules-edit', 'rules-edit-first', 'rules-edit-conflict',
-             'home-admin', 'home-text-edit']
+             'home-admin', 'home-text-edit', 'page-add', 'page-add-taken', 'page-rename', 'page-delete',
+             'rules-rename', 'rules-version', 'rules-version-old']
 
     def headings(self, name: str) -> list[str]:
         return [h.text() for h in load(name).find('main').find_all('h2') if h.parent.classes[:1] == ['preview']]
@@ -4674,10 +4675,38 @@ class LeaguePagesTest(unittest.TestCase):
 
     def test_the_overview_says_what_each_page_is(self):
         rows = load('pages').find('tbody').find_all('tr')
-        self.assertEqual([r.find('th').find('a').text() for r in rows], ['Home', 'Rules', 'FAQ', 'Contact', 'Links'])
+        self.assertEqual([r.find('th').find('a').text() for r in rows], ['Home', 'Rules', 'FAQ', 'Contact', 'Map list', 'Winter cup'])
         self.assertEqual([r.find(cls='league-pages__state').text() if r.find(cls='league-pages__state') else '' for r in rows],
-                         ['Welcome text', '', 'Empty: only admins see the link', 'Text from the old website', 'Text from the old website'])
+                         ['Welcome text', '', 'Empty: only admins see the link', 'Text from the old website', '', ''])
         self.assertEqual([r.find(cls='btn').attrs['aria-label'] for r in rows][:2], ['Edit welcome text', 'Edit Rules'])
+
+    def test_home_keeps_its_name_and_only_the_other_pages_can_be_deleted(self):
+        main = load('pages').find('main')
+        self.assertEqual(main.find(cls='page-head').find(cls='btn--primary').text(), 'Add page')
+        # Each row has its buttons twice: under the name on phones, else in their own column.
+        for place in ('th', 'td'):
+            self.assertEqual([[a.text() for cell in r.find_all(place) for a in cell.find_all(cls='btn')] for r in main.find('tbody').find_all('tr')],
+                             [['Edit'], ['Edit', 'Rename'], ['Edit', 'Rename']] + [['Edit', 'Rename', 'Delete']] * 3)
+
+    def test_rules_and_faq_keep_their_address(self):
+        self.assertEqual([x.text() for x in load('page-rename').find('form').find_all('label')], ['Name', 'Address'])
+        self.assertEqual([x.text() for x in load('rules-rename').find('form').find_all('label')], ['Name'])
+        self.assertIn('The address stays /Rules/.', by_id(load('rules-rename'), 'name-hint').text())
+        self.assertIn('links to /Map-list/ stop working', by_id(load('page-rename'), 'address-hint').text())
+
+    def test_deleting_says_what_is_lost_and_names_the_other_way(self):
+        main = load('page-delete').find('main')
+        self.assertEqual(main.find('ul', 'confirm__list').find_all('li')[-1].find('strong').text(), 'This cannot be undone.')
+        self.assertIn('Empty its text', main.text())
+
+    def test_an_older_version_is_brought_back_or_only_read(self):
+        self.assertEqual([a.attrs['target'] for a in load('rules-edit').find('details', 'text-edit__versions').find_all('a')], ['_blank'] * 3)
+        self.assertEqual(self.headings('rules-version'), ['Current text', 'Preview'])
+        self.assertEqual(self.headings('rules-version-old'), ['Preview', 'Older version'])
+        self.assertEqual([by_id(load(n), 'text').parent.find('label').text().split(' optional')[0] for n in ('rules-version', 'rules-version-old')],
+                         ['Older version', 'Current text'])
+        self.assertEqual([load(n).find('form').find('button').label() for n in ('rules-version', 'rules-version-old')],
+                         ['Bring this text back', 'Save changes'])
 
     def test_what_stands_beside_the_field(self):
         self.assertEqual(self.headings('rules-edit'), ['Preview'])
@@ -4685,7 +4714,7 @@ class LeaguePagesTest(unittest.TestCase):
         self.assertEqual(self.headings('rules-edit-conflict'), ['Their text', 'Preview'])
 
     def test_every_box_with_a_text_is_a_named_tab_stop(self):
-        for name in ('rules-edit', 'rules-edit-first', 'rules-edit-conflict', 'home-text-edit'):
+        for name in ('rules-edit', 'rules-edit-first', 'rules-edit-conflict', 'rules-version', 'rules-version-old', 'home-text-edit'):
             page = load(name)
             for box in page.find_all(cls='league-text'):
                 with self.subTest(page=name, box=box.attrs.get('aria-labelledby')):
@@ -6165,6 +6194,7 @@ BUSY_WORDS = {
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
     'Save result': 'Saving…', 'Save changes': 'Saving…', 'Replace their text': 'Saving…', 'Reactivate': 'Reactivating…', 'Ban player': 'Banning…', 'Lift ban': 'Lifting…', 'Send invitation': 'Inviting…',
     'Revoke': 'Revoking…', 'Accept invitation': 'Accepting…', 'Decline invitation': 'Declining…',
+    'Add page': 'Adding…', 'Delete page': 'Deleting…', 'Bring this text back': 'Saving…',
     'Delete match #20': 'Deleting…', 'Delete match #8': 'Deleting…', 'Delete match #390': 'Deleting…',
 }
 WAITING = 'Still waiting for the website’s answer…'

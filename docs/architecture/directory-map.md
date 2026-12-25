@@ -70,7 +70,7 @@ Final readonly service classes containing all business logic.
 - `ServerApiTokenService.php` -- issues, checks, and revokes match API tokens
 - `MessageService.php` -- private message sending and retrieval
 - `ServerListService.php` -- BZFlag server list fetching
-- `StaticPagesService.php`, `StaticPageRenderer.php` -- the league's own pages: finding, saving with versions, Markdown
+- `StaticPagesService.php`, `StaticPageAddressChecker.php`, `StaticPageRenderer.php` -- the league's own pages: finding, saving with versions, free addresses, Markdown
 - `DroppedPictureFinder.php` -- names the pictures a preview does not show
 - `TeamDescriptionRenderer.php` -- a team description as its page shows it (Markdown, sanitized), for saving and the Edit preview
 - `TeamService.php` -- team creation, membership, invitations
