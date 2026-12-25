@@ -3396,6 +3396,7 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Footer | 20 px between the links, as here (before: 24 px). |
 | Lines under a name | On "Pages" the state of a page ("Text from the old website") looks like the date under it, here and in the app: 14 px, the same line height (before: 15 px beside 14 px). |
 | Here | These pages follow the rules of the others, as the app did: 16 px under the title (before: 32 px), forms with plain fields 48rem wide (before: 60rem), the name in a row bold, an error with its icon and a red field, the card of a text with the padding of every card. |
+| "Online now" | The number beside a group is 14 px, still smaller than the server's name (before, here and in the app: 13.6 px, missed when the floor of 14 px was applied). |
 | Checks | `design/_tools/test_league_pages.mjs`, `tests/e2e/static_page_manage.spec.ts` ("in Daylight") |
 
 ## Match page: the date in the head (2026-12-25)

@@ -1301,7 +1301,7 @@ test('the account menu, the kinds of e-mails and an online group look as the ref
   await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin',
     '<section class="online-group"><h3 class="online-group__title">Owl CTF <span class="online-group__count">3</span></h3></section>'));
   await expect(page.locator('.online-group__title')).toHaveCSS('font-size', '16px');
-  await expect(page.locator('.online-group__count')).toHaveCSS('font-size', '13.6px');
+  await expect(page.locator('.online-group__count')).toHaveCSS('font-size', '14px');
   await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', '<div class="online-player">grimjaw</div>'));
   await expect(page.locator('main > .online-player').first()).toHaveCSS('border-radius', '12px');
 });

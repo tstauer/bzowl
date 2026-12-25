@@ -320,6 +320,7 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 .online-group__what, .online-group__host { font-size: var(--text-sm); color: var(--c-muted); font-weight: 400; }
 .online-group--empty { color: var(--c-muted); }
 .online-group__name { font-weight: 700; color: var(--c-ink); }
+.online-group .count { font-size: 0.875rem; }
 .player-chip__where { font-size: 0.875rem; color: var(--c-muted); }
 /* A busy evening (the user after the nine, 2026-11-04): a closed group's whole
    first line is its button; the arrow turns down while the group is open, so

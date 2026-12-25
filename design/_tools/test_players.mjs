@@ -396,3 +396,9 @@ for (const width of [320, 1280]) {
         await page.close();
     });
 }
+
+test('the number beside a group under "Online now" is not smaller than 14 px', async () => {
+    const page = await players(1280);
+    const sizes = await page.locator('.online-group .count').evaluateAll((all) => all.map((count) => parseFloat(getComputedStyle(count).fontSize)));
+    assert.ok(sizes.length > 0 && Math.min(...sizes) >= 14, String(sizes));
+});
