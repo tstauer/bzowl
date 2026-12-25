@@ -60,3 +60,28 @@ test('the text stands on a card like every other', async () => {
         assert.equal(await page.locator('.league-page').evaluate((card) => getComputedStyle(card).padding), width < 768 ? '20px' : '28px', name);
     });
 });
+
+test('a heading in the welcome text belongs to what follows it, and the preview looks the same', async () => {
+    const look = (box) => [...box.querySelectorAll('h2')].map((heading) => {
+        const { fontSize, color } = getComputedStyle(heading);
+        const { top, bottom } = heading.getBoundingClientRect();
+        return [fontSize, color, Math.round(top - heading.previousElementSibling.getBoundingClientRect().bottom), Math.round(heading.nextElementSibling.getBoundingClientRect().top - bottom)];
+    });
+    await each(['home-own-text', 'home-admin', 'home-text-edit'], async (page, name) => {
+        const text = page.locator('.home-intro__text').first();
+        assert.equal(await text.evaluate((box) => getComputedStyle(box).color), 'rgb(78, 84, 112)', name);
+        await text.evaluate((box) => { box.innerHTML = '<p>We play all year.</p><h2>How to play</h2><p>Join a team.</p>'; });
+        assert.deepEqual(await text.evaluate(look), [['20px', 'rgb(23, 26, 43)', 24, 8]], name);
+    });
+});
+
+test('the welcome text is as far from the title for an admin as for everybody', async () => {
+    await each(['home-own-text', 'home-admin'], async (page, name, width) => {
+        const [title, button, text] = await page.evaluate(() => ['h1', 'h1 + .btn', '.home-intro__text'].map((part) => document.querySelector(`.home-intro ${part}`)?.getBoundingClientRect()));
+        if (width < 640 && button) {
+            assert.deepEqual([Math.round(button.top - title.bottom), Math.round(text.top - button.bottom)], [12, 16], name);
+        } else {
+            assert.equal(Math.round(text.top - Math.max(title.bottom, button?.bottom ?? 0)), 8, name);
+        }
+    });
+});

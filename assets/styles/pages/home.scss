@@ -36,11 +36,21 @@
         &:not(:first-child) {
             margin-block-start: var(--space-5);
         }
+
+        // A heading belongs to what follows it.
+        + * {
+            margin-block-start: var(--space-2);
+        }
     }
 
-    a {
+    .home-intro & a {
         @include links.on-page;
     }
+}
+
+// The preview stands on a card, not on the page.
+.preview .home-intro__text {
+    color: inherit;
 }
 
 .home-intro__actions {

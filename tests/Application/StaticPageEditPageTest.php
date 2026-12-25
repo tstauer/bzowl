@@ -289,6 +289,17 @@ final class StaticPageEditPageTest extends WebTestCase
         self::assertSame('/pages/preview?home=1', $crawler->filter('[data-description-preview-url-value]')->attr('data-description-preview-url-value'));
     }
 
+    /** The note promises: as the page will show it. */
+    public function testOnlyTheHomeTextIsPreviewedInTheLookOfTheWelcome(): void
+    {
+        $this->logInAs('admin1');
+
+        $this->client->request('GET', '/pages/edit');
+        self::assertSelectorExists('[data-description-preview-target="body"].home-intro__text');
+        $this->client->request('GET', '/pages/edit/Rules/');
+        self::assertSelectorNotExists('.home-intro__text');
+    }
+
     public function testAnOlderVersionIsComparedAndBroughtBack(): void
     {
         $this->save('/Rules/', "Be kind.\n\nBe fair.", 'referee1', 0);

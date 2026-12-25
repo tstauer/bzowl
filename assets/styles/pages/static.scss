@@ -62,8 +62,13 @@
     }
 }
 
+// On phones the button stands between title and text.
 .home-intro > .has-page-actions {
     margin-block-end: var(--space-2);
+
+    @include bp.sm {
+        margin-block-end: 0;
+    }
 }
 
 // Old HTML can be wider than a phone: the table scrolls, the lines stay readable.

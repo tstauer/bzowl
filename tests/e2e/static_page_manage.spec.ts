@@ -169,8 +169,11 @@ test.describe('in every theme', () => {
         expect(themes).toContain('daylight');
         for (const theme of themes) {
             await page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
-            for (const url of [`/pages/edit/${address}/`, `/pages/edit/${address}/?version=1`, `/pages/delete/${address}/`]) {
+            for (const url of [`/pages/edit/${address}/`, `/pages/edit/${address}/?version=1`, `/pages/delete/${address}/`, '/pages/edit']) {
                 await page.goto(url);
+                if (url === '/pages/edit') {
+                    await expect(page.locator('.preview .home-intro__text')).not.toBeEmpty();
+                }
                 await page.locator('.text-edit__versions summary').evaluateAll((folds) => folds.forEach((fold) => (fold as HTMLElement).click()));
                 const { violations } = await new AxeBuilder({ page }).exclude('.sf-toolbar').exclude('.sf-toolbarreset').withRules(['color-contrast']).analyze();
                 expect(violations.flatMap((violation) => violation.nodes.map((node) => String(node.target))), `${theme} ${url}`).toEqual([]);

@@ -20,6 +20,9 @@
 {#- One box at most stands beside the field, the first that is true. -#}
 {% set beside = conflict ? 'conflict' : (olderOldText is not null ? 'older_old' : (oldText is not null ? 'old' : (older ? 'current' : null))) %}
 
+{#- The look the text has on its page. -#}
+{% set textClass = 'preview__body user-content league-text' ~ (page.isHome ? ' home-intro__text') %}
+
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
@@ -130,7 +133,7 @@
         <div class="preview{{ beside is null ? ' text-edit__beside' }}" data-description-preview-target="box" hidden>
             <h2 class="preview__title" id="preview-title">{{ 'static_page.title.preview'|trans }}</h2>
             <p class="preview__note">{{ 'static_page.message.preview_note'|trans }}</p>
-            <div class="preview__body user-content league-text" role="region" aria-labelledby="preview-title" tabindex="0" data-description-preview-target="body"></div>
+            <div class="{{ textClass }}" role="region" aria-labelledby="preview-title" tabindex="0" data-description-preview-target="body"></div>
             <p class="failed-line" data-description-preview-target="failed" hidden>
                 {{- 'team.state.preview_failed'|trans }} <button class="btn btn--secondary btn--small" type="button" aria-label="{{ 'home.action.retry'|trans ~ 'team.action.retry_preview'|trans }}" data-action="description-preview#refresh">{{ 'home.action.retry'|trans }}</button>
             </p>
@@ -142,7 +145,7 @@
                 <h2 class="preview__title" id="beside-title">{{ (isOlder ? 'static_page.label.older' : (older ? 'static_page.title.current_text' : 'static_page.title.old_text'))|trans }}</h2>
                 <p class="preview__note">{{ isOlder ? 'static_page.message.older_old_text_note'|trans({date: time_tag(older.savedAt, 'datetime')})|raw : 'static_page.message.old_text_note'|trans }}</p>
                 <p class="text-edit__back"><a href="#{{ fieldId }}">{{ {older: 'static_page.action.back_to_older', current: 'static_page.action.back_to_current', text: 'static_page.action.back_to_text'}[field]|trans }}</a></p>
-                <div class="preview__body user-content league-text" role="region" aria-labelledby="beside-title" tabindex="0">{{ (isOlder ? olderOldText : oldText)|headings_below(2) }}</div>
+                <div class="{{ textClass }}" role="region" aria-labelledby="beside-title" tabindex="0">{{ (isOlder ? olderOldText : oldText)|headings_below(2) }}</div>
             </div>
         {% endif %}
     </div>

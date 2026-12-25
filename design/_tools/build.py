@@ -4406,7 +4406,9 @@ def page_text_edit(s, *, filename: str, title: str, crumb: tuple[str, str], text
     beside the current text, only to copy from (`version='old'`).
     On phones the preview and the old text stand below Save, so a long text
     does not push the button away."""
-    region = 'class="preview__body user-content league-text" role="region" tabindex="0"'
+    # The welcome text is previewed in the look it has on the home page.
+    look = ' home-intro__text' if crumb[0] == 'Home' else ''
+    region = f'class="preview__body user-content league-text{look}" role="region" tabindex="0"'
     notice = ''
     preview = text_box('Preview', 'preview-title', 'As the page will show it, updated as you write. Nothing is saved until you press the button.',
                        f'<div {region} aria-labelledby="preview-title">{html}</div>', beside=not (first or conflict), hidden=True)
