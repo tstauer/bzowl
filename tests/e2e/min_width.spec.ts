@@ -335,7 +335,10 @@ for (const [kind, name, scale, lines] of [
             document.querySelector<HTMLElement>('.form-actions button')!.style.zoom = String(size);
         }, [name, scale] as const);
 
-        const button = await page.getByRole('button', { name: `Deactivate ${name}` }).evaluate((el) => {
+        const button = await page.getByRole('button', { name: `Deactivate ${name}` }).evaluate(async (el) => {
+            // A button's styles change over 150 ms, the zoom among them: until
+            // then it is smaller and its text takes fewer lines.
+            await Promise.all(el.getAnimations().map((animation) => animation.finished));
             const own = el.getBoundingClientRect();
             const range = document.createRange();
             range.selectNodeContents(el.querySelector('.btn__label')!);
