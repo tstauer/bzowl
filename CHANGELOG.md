@@ -577,6 +577,8 @@ read-only under `web/` during the transition.
   ratings are derived from match history).
 
 ### Security
+- In production, the content security policy no longer blocks the website's own scripts in
+  Chrome and Firefox. Before, none of them ran there; the development setup did not show it.
 - After a logout, or when the login has ended, Back no longer shows the player's last pages
   from the browser's memory, nor the unread count.
 - Links in private messages (late match reports, invitations) are built from `DEFAULT_URI`,

@@ -231,9 +231,15 @@ Nelmio Security Bundle enforces a strict CSP. Key constraints:
 
 - No inline CSS (`style` attributes or `<style>` blocks)
 - No inline JavaScript (`onclick`, `<script>` blocks without nonce)
-- All scripts and styles must come from approved sources
+- All styles must come from approved sources
+- A script runs only with the nonce of the page, or when such a script loads it
+  (`'strict-dynamic'`). Browsers then ignore `'self'` for scripts, so every script tag
+  needs `csp_nonce('script')`. The import map needs this: its entry for an imported
+  stylesheet is an empty `data:` script, and one blocked import stops all scripts.
 
-This is configured in `config/packages/nelmio_security.yaml`.
+This is configured in `config/packages/nelmio_security.yaml`. In development, the
+profiler loosens the policy, so check a change to it in prod mode too.
+`tests/Application/ContentSecurityPolicyTest.php` tests the live policy.
 
 ## Key Files
 

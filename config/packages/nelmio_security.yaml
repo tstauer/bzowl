@@ -28,6 +28,10 @@ nelmio_security:
                 - 'self'
             script-src:
                 - 'self'
+                # The import map stands in for an imported stylesheet with an empty
+                # "data:" script. Without this, browsers block it and with it every script.
+                # https://symfony.com/doc/current/frontend/asset_mapper.html
+                - 'strict-dynamic'
             style-src:
                 - 'self'
                 - "'sha256-WAyOw4V+FqDc35lQPyRADLBWbuNK8ahvYEaQIYF1+Ps='" # Allow Turbo progress bar styles
@@ -39,8 +43,6 @@ when@dev:
     nelmio_security:
         csp:
             enforce:
-                script-src:
-                    - 'strict-dynamic'
                 style-src:
                     - 'strict-dynamic'
 
