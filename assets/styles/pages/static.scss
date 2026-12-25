@@ -8,7 +8,7 @@
 .site-footer__pages {
     display: flex;
     flex-wrap: wrap;
-    column-gap: var(--space-5);
+    column-gap: 1.25rem;
     margin: 0 0 var(--space-2);
     padding: 0;
     list-style: none;
@@ -75,6 +75,27 @@
         max-width: 65ch;
     }
 
+    // A heading belongs to what follows it.
+    > * + :is(h2, h3, h4, h5, h6) {
+        margin-block-start: var(--space-5);
+    }
+
+    > :is(h2, h3, h4, h5, h6) + * {
+        margin-block-start: var(--space-2);
+    }
+
+    > h2 {
+        font-size: 1.5em;
+    }
+
+    > h3 {
+        font-size: 1.2em;
+    }
+
+    > :is(h4, h5, h6) {
+        font-size: 1em;
+    }
+
     // Whole words in a table: broken anywhere, its cells shrink to single letters.
     table {
         overflow-wrap: break-word;
@@ -112,7 +133,7 @@
 
 .text-edit > .preview {
     grid-template-columns: minmax(0, 1fr);
-    margin-block-start: var(--space-6);
+    margin-block-start: var(--space-5);
 }
 
 // On the page's band, not on a card: the muted ink is too pale on sky blue.
@@ -159,7 +180,7 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         grid-template-rows: auto 1fr;
-        gap: var(--space-6);
+        gap: var(--space-5);
         align-items: start;
 
         > .preview {

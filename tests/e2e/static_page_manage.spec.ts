@@ -178,3 +178,33 @@ test.describe('in every theme', () => {
         }
     });
 });
+
+test.describe('in Daylight', () => {
+    test.use({ storageState: { cookies: [{ name: 'theme', value: 'daylight', domain: 'nginx', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' }], origins: [] } });
+
+    // A heading belongs to what follows it (design/daylight: .league-text).
+    test('a heading in the text stands closer to its own part than to the one before', async ({ page }) => {
+        await loginAs(page, 'admin1');
+        await add(page, address);
+        await write(page, '# Teams\n\nTwo to twenty.\n\n# Matches\n\nTwo teams.\n\n## Length\n\n- 20 minutes\n\n### Pause\n\nNone.');
+        for (const [width, [h2, h3, h4]] of [[375, [25.5, 20.4, 17]], [1280, [27, 21.6, 18]]] as const) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await page.locator('main .league-text').evaluate((text) => [...text.querySelectorAll('h2, h3, h4')].map((heading) => {
+                const box = heading.getBoundingClientRect();
+                const before = heading.previousElementSibling?.getBoundingClientRect().bottom;
+                return [heading.tagName, Math.round(parseFloat(getComputedStyle(heading).fontSize) * 10) / 10, before === undefined ? null : Math.round(box.top - before), Math.round(heading.nextElementSibling!.getBoundingClientRect().top - box.bottom)];
+            })), `at ${width} px`).toEqual([['H2', h2, null, 8], ['H2', h2, 24, 8], ['H3', h3, 24, 8], ['H4', h4, 24, 8]]);
+        }
+    });
+
+    test('the lines under the name of a page are alike', async ({ page }) => {
+        await loginAs(page, 'admin1');
+        await add(page, address);
+        await page.goto('/pages');
+        await page.setViewportSize({ width: 375, height: 900 });
+        const look = (line: Element): string[] => ((style) => [style.fontSize, style.lineHeight, style.color])(getComputedStyle(line));
+        const state = await page.locator('.league-pages__state').first().evaluate(look);
+        expect(state).toEqual(await page.locator('.league-pages .row-meta').first().evaluate(look));
+        expect(state.slice(0, 2)).toEqual(['14px', '22.4px']);
+    });
+});

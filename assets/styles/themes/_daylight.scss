@@ -820,7 +820,7 @@
     }
 
     // The line under a name belongs to it.
-    .table .row-meta {
+    .table :is(.row-meta, .league-pages__state) {
         margin-block-start: 0;
         font-size: 0.875rem;
         line-height: 1.6;

@@ -79,7 +79,7 @@
     .desc-split:has(> .preview:not([hidden])) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: var(--space-6);
+        gap: var(--space-5);
         align-items: start;
 
         > .preview {
