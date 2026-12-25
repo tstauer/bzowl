@@ -856,6 +856,11 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .add-team + .form-actions { margin-block-start: 1rem; }
 
 /* ---- The league's own pages (2026-12-25) -------------------------------- */
-.league-page { padding: 1rem 1.25rem; }
-.league-pages__state { font-size: var(--text-sm); font-weight: 400; color: var(--c-muted); }
+.league-page { padding: 1.25rem; }
+@media (min-width: 48em) { .league-page { padding: 1.75rem; } }
+.league-text > h2 { font-size: 1.5em; }
+.league-text > h3 { font-size: 1.2em; }
+.league-text > h4 { font-size: 1em; }
+.league-pages tbody th > a { font-weight: 700; }
+.league-pages__state { font-size: 0.875rem; font-weight: 400; color: var(--c-muted); }
 .text-edit__changes dt { font-size: var(--text-sm); }

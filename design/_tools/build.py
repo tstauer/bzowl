@@ -4311,8 +4311,8 @@ def page_name_form(s, *, filename: str, title: str, crumb: tuple[str, str] | Non
               f'<p class="field__hint" id="name-hint">{hint}</p></div>')
     if address:
         invalid = ' aria-invalid="true"' if error else ''
-        fields += (f'<div class="field"><label class="field__label" for="address">Address</label><input class="input" id="address" value="{address}" required{invalid} aria-describedby="{"address-error " if error else ""}address-hint">'
-                   + (f'<p class="field__error" id="address-error">{error}</p>' if error else '')
+        fields += (f'<div class="field{" has-error" if error else ""}"><label class="field__label" for="address">Address</label><input class="input" id="address" value="{address}" required{invalid} aria-describedby="{"address-error " if error else ""}address-hint">'
+                   + (f'<p class="field__error" id="address-error">{icon("circle-alert", "field__error-icon")}{error}</p>' if error else '')
                    + f'<p class="field__hint" id="address-hint">Letters from A to Z, digits, and hyphens. {address_hint}</p></div>')
     summary = (f'<div class="alert alert--error" tabindex="-1" autofocus>{icon("circle-alert", "alert__icon")}<div class="alert__body" role="alert">'
                f'<p class="alert__title">1 problem needs your attention</p><p><a href="#address">Address: {error}</a></p></div></div>') if error else ''
@@ -4320,7 +4320,7 @@ def page_name_form(s, *, filename: str, title: str, crumb: tuple[str, str] | Non
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="pages.html">Pages</a></li>{trail}<li><span aria-current="page">{'Rename' if crumb else title}</span></li></ol></nav>
 {page_head(title)}
-<form class="form" action="#" novalidate autocomplete="off">
+<form class="form page-form" action="#" novalidate autocomplete="off">
   {summary}
   <div class="form-section">{fields}</div>
   <div class="form-actions">{submit_button(button, busy)}<a class="btn btn--quiet" href="pages.html">Cancel</a></div>

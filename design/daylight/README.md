@@ -3386,3 +3386,14 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Asked | Independent design, Symfony, and frontend reviewers approved the plan and its pictures before the code, then the user. |
 | Pages here | `pages`, `page-add`, `page-add-taken`, `page-rename`, `rules-rename`, `page-delete`, `rules-edit`, `rules-version`, `rules-version-old` |
 | Checks | `tests/e2e/static_page_manage.spec.ts`, `static_page_edit.spec.ts`, `min_width.spec.ts`, `design/_tools/test_pages.py` |
+
+## The league's own pages, compared with the app (2026-12-25)
+
+| Point | Decision |
+|---|---|
+| Headings in a text | In the app as here, in every theme: 24 px above a heading and 8 px below it, so it belongs to what follows (before: 22 px and 13 px). `#` is 1.5 times the size of the text (before: 30 px, on phones almost as large as the title), `##` 1.2 times (here before: 18.4 px beside a text of 18 px), smaller ones as large as the text and bold. |
+| Beside the field | 24 px between a field and the box beside it or, on phones, under it, as here (before: 32 px); on the team's edit page too. |
+| Footer | 20 px between the links, as here (before: 24 px). |
+| Lines under a name | On "Pages" the state of a page ("Text from the old website") looks like the date under it, here and in the app: 14 px, the same line height (before: 15 px beside 14 px). |
+| Here | These pages follow the rules of the others, as the app did: 16 px under the title (before: 32 px), forms with plain fields 48rem wide (before: 60rem), the name in a row bold, an error with its icon and a red field, the card of a text with the padding of every card. |
+| Checks | `design/_tools/test_league_pages.mjs`, `tests/e2e/static_page_manage.spec.ts` ("in Daylight") |
