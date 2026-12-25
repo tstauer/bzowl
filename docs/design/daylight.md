@@ -299,6 +299,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 ## Match page
 
+- The head names type, date, length, and server in one line. Where the content is narrower
+  than 53rem, the date has a line of its own under the others: the viewer's zone makes it
+  longer after the page is there, and nothing may move then.
 - The results table follows the room it has. Phones: one card per team. Tablets: five
   columns (#, Team, Score, Rating, Color), with the players on a second line under the team
   name. From a table width of 56 rem: six columns, the players in the last one.

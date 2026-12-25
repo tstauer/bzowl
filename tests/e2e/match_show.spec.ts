@@ -149,6 +149,38 @@ test('fun fixture: no ratings and no rating note', async ({ page }) => {
   await expect(page.locator('.standing__header span')).toHaveText(['Place', 'Team', 'Score']);
 });
 
+// The server writes the date in UTC and the browser makes it the viewer's, a few
+// characters longer. The date is pinned: whether a line breaks depends on it.
+test.describe('the date in the viewer\'s zone moves nothing', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+
+  for (const width of [320, 390, 768, 1280]) {
+    test(`at ${width} px`, async ({ page }) => {
+      await openMatch(page, DRAW_FIXTURE);
+      await page.setViewportSize({ width, height: 900 });
+      const time = page.locator('.match-head__meta time');
+      await expect(time).toHaveAttribute('data-when-zone', /./);
+      const [length, headline] = [page.locator('.match-head__meta > span').last(), page.locator('h1')];
+
+      const tops = [];
+      for (const text of ['Sun, 3 May 2026, 18:03 UTC', 'Sun, 3 May 2026, 20:03 UTC+2']) {
+        await time.evaluate((el, date) => { el.textContent = date; }, text);
+        tops.push((await box(headline)).y);
+      }
+      expect(tops[1]).toBe(tops[0]);
+
+      // Narrow: under the type and the length. Wide: between them, in one line.
+      const [timeBox, lengthBox] = [await box(time), await box(length)];
+      if (width < 900) {
+        expect(timeBox.y).toBeGreaterThanOrEqual(lengthBox.y + lengthBox.height - 1);
+      } else {
+        expect(timeBox.x + timeBox.width).toBeLessThanOrEqual(lengthBox.x);
+        expect(timeBox.y).toBeLessThan(lengthBox.y + lengthBox.height);
+      }
+    });
+  }
+});
+
 // Who played in the win fixture: one list per team in rank order, the names sorted.
 const WIN_PLAYERS = [['player1', 'player2'], ['referee1', 'testuser']];
 

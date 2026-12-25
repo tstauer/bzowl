@@ -287,8 +287,26 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem 0.75rem;
-    margin: 0 0 var(--space-1);
+    margin: 0 0 var(--space-2);
     color: var(--color-on-background, var(--color-on-surface-variant));
+
+    // The browser makes the date the viewer's, a little longer than the
+    // server's UTC: on a line of its own, under the others, it moves nothing
+    // (design/daylight README "Match page: the date in the head").
+    time {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    // Room for everything in one line, also beside "Edit" and "Delete".
+    @container (width >= 53rem) {
+        margin-block-end: var(--space-1);
+
+        time {
+            flex-basis: auto;
+            order: 0;
+        }
+    }
 }
 
 // The result as a sentence: balanced lines. A long team name stays whole

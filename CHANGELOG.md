@@ -318,7 +318,8 @@ read-only under `web/` during the transition.
 
 ### Changed
 - Pages jump less while they load: the browser fetches the font of the Daylight theme
-  together with the stylesheet, not after it.
+  together with the stylesheet, not after it. On phones the date of a match has a line of
+  its own, so the page stays put when the date changes to the viewer's time zone.
 - Every text can hold an emoji: messages, news, team descriptions, comments, reasons for a
   ban, and server names. Before, saving one ended in an error 500 on MySQL. Team names still
   refuse emoji. Run the database migrations with this update, and check that `DATABASE_URL`

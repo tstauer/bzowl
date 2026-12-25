@@ -3397,3 +3397,17 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Lines under a name | On "Pages" the state of a page ("Text from the old website") looks like the date under it, here and in the app: 14 px, the same line height (before: 15 px beside 14 px). |
 | Here | These pages follow the rules of the others, as the app did: 16 px under the title (before: 32 px), forms with plain fields 48rem wide (before: 60rem), the name in a row bold, an error with its icon and a red field, the card of a text with the padding of every card. |
 | Checks | `design/_tools/test_league_pages.mjs`, `tests/e2e/static_page_manage.spec.ts` ("in Daylight") |
+
+## Match page: the date in the head (2026-12-25)
+
+| Point | Decision |
+|---|---|
+| What | Where the page's content is narrower than 53rem, the date has a line of its own under the type, the length, and the server. From 53rem on everything stands in one line, as before: type, date, length, server. |
+| Why | The server writes the date in UTC and the browser makes it the viewer's, a little longer ("23:03 UTC", "00:03 UTC+1"). On phones the line then wrapped and the page moved down by about 33 px. Measured at 46 widths and in five zones: before, the headline moved at 6 to 12 of them, now at none. |
+| Order | Only the look changes: screen readers and the keyboard keep type, date, length, server. |
+| Rejected | The date first (six simulated players were split 3 to 3 between the two; the type stays in front, as on desktops), the date between the others (three lines), and changing nothing. |
+| 53rem | With 43rem, a match of three teams with the server's name still moved beside "Edit". |
+| Room | 8 px between the date and the headline, so the dotted line under the date does not lean on it (in one line: as before). |
+| Limit | With the text alone enlarged to 150 % or more, the date itself may still wrap at some widths. |
+| Asked | A UI designer, a Symfony engineer, and a frontend developer, each on their own (two for this, one for the date first), then the user. |
+| Checks | `design/_tools/test_match.mjs`, `tests/e2e/match_show.spec.ts` ("the date in the viewer's zone moves nothing") |
