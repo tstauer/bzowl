@@ -34,6 +34,25 @@ test('text asks for the web font, then the scaled Verdana, then Verdana', async 
     .toMatch(/^"Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", Verdana, system-ui, sans-serif(, sans-serif)?$/);
 });
 
+// The stylesheet waits for the font, so the page only comes when the font is
+// asked for without it (templates/base.html.twig).
+test('the web font loads beside the stylesheet, and only once', async ({ page }) => {
+  const fonts: string[] = [];
+  page.on('request', (request) => {
+    if (/atkinson-hyperlegible-next-latin-wght-normal/.test(request.url())) fonts.push(request.url());
+  });
+  await page.route('**/assets/styles/app-*.css', async (route) => {
+    await expect.poll(() => fonts.length, { message: 'asked for before the stylesheet is there' }).toBeGreaterThan(0);
+    await route.continue();
+  });
+
+  await page.goto('/teams');
+  await page.evaluate(() => document.fonts.ready);
+
+  expect(await page.evaluate(() => document.fonts.check('16px "Atkinson Hyperlegible Next"'))).toBe(true);
+  expect(fonts).toHaveLength(1);
+});
+
 test('a form field fits its column, not its content', async ({ page }) => {
   await openMatchForm(page, 1280);
   // A field in a grid column of 120 px (1fr): without min-width: 0 a date

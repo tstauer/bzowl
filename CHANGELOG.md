@@ -317,6 +317,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Pages jump less while they load: the browser fetches the font of the Daylight theme
+  together with the stylesheet, not after it.
 - Every text can hold an emoji: messages, news, team descriptions, comments, reasons for a
   ban, and server names. Before, saving one ended in an error 500 on MySQL. Team names still
   refuse emoji. Run the database migrations with this update, and check that `DATABASE_URL`

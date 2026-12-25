@@ -87,6 +87,9 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   for where `local()` is refused, then the system font. The mono fallback stays
   unscaled; it is narrower. Measure again with `design/_tools/fallback_metrics.mjs`
   when the font changes.
+- The upright Latin face of Atkinson Hyperlegible Next loads together with the stylesheet
+  (`rel="preload"` in `templates/base.html.twig`, in Daylight only), so text rarely shows
+  in the stand-in first and moves. The other faces load when a page uses them.
 
 ## Focus
 
