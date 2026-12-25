@@ -113,6 +113,13 @@ code {
         overflow-wrap: anywhere;
     }
 
+    // Old texts give tables a fixed width, which would push a phone's page sideways.
+    // Safari keeps that width beside a max-width alone.
+    table {
+        width: auto;
+        max-width: 100%;
+    }
+
     // Room for the marks, so they do not hang out of the text.
     ul, ol {
         padding-inline-start: 1.25em;

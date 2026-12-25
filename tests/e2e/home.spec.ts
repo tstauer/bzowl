@@ -29,6 +29,8 @@ test("Home page: the league's own text fits a phone and stays below the page's t
     text.innerHTML = `<p>Read the <a href="/Rules/">rules</a>.</p><h2>How to play</h2><p>https://forum.example.org/${'viewtopic'.repeat(12)}</p>`
       + '<table width="800"><tr><td>One</td><td>Two</td></tr></table>';
     sentence.replaceWith(text);
+    // Old news have such tables too.
+    document.querySelector('.news-entry__text')!.innerHTML = '<table width="800"><tr><td width="400">One</td><td width="400">Two</td></tr></table>';
   });
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'no sideways scrolling').toBeLessThanOrEqual(0);

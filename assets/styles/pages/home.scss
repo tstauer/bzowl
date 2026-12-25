@@ -41,11 +41,6 @@
     a {
         @include links.on-page;
     }
-
-    // Old texts give tables a fixed width, which would push a phone's page sideways.
-    table {
-        max-width: 100%;
-    }
 }
 
 .home-intro__actions {
