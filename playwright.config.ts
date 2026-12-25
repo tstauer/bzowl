@@ -45,11 +45,12 @@ export default defineConfig({
     // So does the way back after the login, which relies on the Referer header,
     // and the search, which puts the focus on the heading of its result.
     // The unread count must not flash in any of them: when a frame is painted
-    // is each engine's own.
+    // is each engine's own. Safari alone restores typed text on Back, which must
+    // not get past the check for two admins editing one page.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts', 'player_sort.spec.ts', 'busy_button.spec.ts', 'lazy_parts.spec.ts', 'login_return.spec.ts', 'player_search.spec.ts', 'match_search.spec.ts', 'pagination.spec.ts', 'unread_count.spec.ts'],
+      testMatch: ['table_scroll_region.spec.ts', 'team_sort.spec.ts', 'player_sort.spec.ts', 'busy_button.spec.ts', 'lazy_parts.spec.ts', 'login_return.spec.ts', 'player_search.spec.ts', 'match_search.spec.ts', 'pagination.spec.ts', 'unread_count.spec.ts', 'static_page_edit.spec.ts'],
     },
   ],
 });

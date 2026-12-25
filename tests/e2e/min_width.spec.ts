@@ -36,6 +36,7 @@ const PAGES: Entry[] = [
     { path: '/users?q=e&show=without' },
     { path: '/matches?team=e&against=a&when=2026-09' },
     { path: '/users/{user}/show' },
+    { path: '/Rules/' },
     { path: '/no-such-page', status: 404 },
 
     // The lazy "Your team" on home and the team actions on the team page.
@@ -67,6 +68,9 @@ const PAGES: Entry[] = [
     { path: '/news/add', persona: 'admin1' },
     { path: '/news/{news}/edit', persona: 'admin1' },
     { path: '/news/{news}/delete', persona: 'admin1' },
+    { path: '/pages', persona: 'admin1' },
+    { path: '/pages/edit', persona: 'admin1' },
+    { path: '/pages/edit/Rules/', persona: 'admin1' },
     { path: '/servers', persona: 'admin1' },
     { path: '/servers/add', persona: 'admin1' },
     { path: '/teams/create', persona: 'admin1' },

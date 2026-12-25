@@ -2,6 +2,9 @@
 
 {% block title %}{{ 'common.label.error'|trans }}{% endblock %}
 
+{# The database may be the fault: the links would ask it again. #}
+{% block footer_pages %}{% endblock %}
+
 {% block content %}
     <h1>{{ 'error.title.occurred'|trans }}</h1>
 

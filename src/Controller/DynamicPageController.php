@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\StaticPageViewData;
 use App\Entity\PathEntity;
 use App\Enum\PermissionEnum;
 use App\Repository\PathRepository;
@@ -39,7 +40,8 @@ class DynamicPageController extends AbstractController
 
         return $this->render('pages/home.html.twig', [
             'title' => 'Home',
-            'introText' => $this->staticPagesService->getContent('/'),
+            'introText' => $this->staticPagesService->getContent(StaticPagesService::HOME),
+            'canEditText' => $this->isGranted(PermissionEnum::EDIT_STATIC_PAGES->value),
             'news' => $news['items'],
             'newsTotal' => $news['total'],
             // Same rule as the match list: no results for viewers who may not see matches.
@@ -61,11 +63,23 @@ class DynamicPageController extends AbstractController
         $cmsPath = $this->cmsPathRepository->findByRequestPath($requestPath);
 
         if (!$cmsPath) {
-            throw new NotFoundHttpException('Page not found');
+            // "Rules" and "FAQ" are there before anyone wrote them.
+            $page = $this->staticPagesService->find($requestPath)
+                ?? throw new NotFoundHttpException('Page not found');
+
+            return $this->renderStaticPage($page);
         }
 
         // Map old add-ons to modern controllers/templates
         return $this->handleLegacyAddon($cmsPath);
+    }
+
+    private function renderStaticPage(StaticPageViewData $page): Response
+    {
+        return $this->render('pages/static.html.twig', [
+            'page' => $page,
+            'canEdit' => $this->isGranted(PermissionEnum::EDIT_STATIC_PAGES->value),
+        ]);
     }
 
     private function handleLegacyAddon(PathEntity $cmsPath): Response
@@ -74,11 +88,11 @@ class DynamicPageController extends AbstractController
         $title = $cmsPath->getTitle();
 
         return match($addon) {
-            'staticPageEditor' => $this->render('pages/static.html.twig', [
-                'title' => $title,
-                'path' => $cmsPath->getRequestPath(),
-                'content' => $this->staticPagesService->getContent($cmsPath->getRequestPath()),
-            ]),
+            'staticPageEditor' => $this->renderStaticPage(new StaticPageViewData(
+                $cmsPath->getRequestPath(),
+                $title,
+                $this->staticPagesService->getContent($cmsPath->getRequestPath()),
+            )),
             'newsSystem' => $this->forward('App\Controller\NewsController::index'),
             'pmSystem' => $this->render('pm/index.html.twig', ['title' => $title]),
             // "Online now" heads the player list now (presence heartbeat).

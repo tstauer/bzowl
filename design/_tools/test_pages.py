@@ -2963,7 +2963,7 @@ class PlayersOnlineTest(unittest.TestCase):
         self.assertTrue(all(team[n] == team['player'] for n in mates))
 
     def test_the_servers_links_land_on_the_box(self):
-        # The menu's "Servers" and the footer's "Server tracker" lead to players.html#servers.
+        # The menu's "Servers" leads to players.html#servers.
         target = by_id(load('players'), 'servers')
         self.assertEqual((target.tag, target.classes), ('section', ['online']))
 
@@ -4027,7 +4027,18 @@ class AccountMenuTest(unittest.TestCase):
                 if footer is not None:
                     self.assertNotIn('powered by', footer.text())
 
-    def test_the_footer_starts_with_the_zone_of_the_times(self):
+    def test_the_footer_starts_with_the_pages_the_league_wrote(self):
+        # Rules and FAQ first; only admins see the ones without a text (the user, 2026-12-25).
+        for path in sorted(PAGES_DIR.glob('*.html')):
+            with self.subTest(page=path.stem):
+                page = load(path.stem)
+                nav = page.find('footer', 'site-footer').find('nav')
+                self.assertEqual(nav.attrs['aria-label'], 'League pages')
+                admin = page.find(cls='account__name') is not None and page.find(cls='account__name').text() == 'admin'
+                self.assertEqual([li.text() for li in nav.find_all('li')],
+                                 ['Rules', 'FAQ empty', 'Contact', 'Links'] if admin else ['Rules', 'Contact', 'Links'])
+
+    def test_below_them_the_footer_names_the_zone_of_the_times(self):
         # As in the app (the user, 2026-12-16): the zone every time on the page
         # is shown in; who is signed in can change it.
         signed_in = set(self.signed_in_pages())
@@ -4078,7 +4089,13 @@ class AccountMenuTest(unittest.TestCase):
     def test_without_a_team_no_team_entry(self):
         self.assertEqual(self.entries('player-admin'), [('My profile', '#profile'), ('Team invitations', 'invitations.html'),
                                                        ('E-mail notifications', 'email-notifications.html'),
-                                                        ('Log out', '#logout')])
+                                                       ('Pages', 'pages.html'), ('Log out', '#logout')])
+
+    def test_only_admins_have_the_pages(self):
+        for name in self.signed_in_pages():
+            with self.subTest(page=name):
+                admin = self.header(name).find(cls='account__name').text() == 'admin'
+                self.assertEqual(('Pages', 'pages.html') in self.entries(name), admin)
 
     def test_every_signed_in_page_has_one_log_out(self):
         for name in self.signed_in_pages():
@@ -4630,6 +4647,58 @@ class HomeOwnTextTest(unittest.TestCase):
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/home-own-text.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+
+
+class LeaguePagesTest(unittest.TestCase):
+    """Admins write the league's own texts, near the old bzowl: "Edit" on the
+    page, and one overview (the user, 2026-12-25)."""
+
+    NAMES = ['pages', 'rules', 'rules-admin', 'rules-edit', 'rules-edit-first', 'rules-edit-conflict',
+             'home-admin', 'home-text-edit']
+
+    def headings(self, name: str) -> list[str]:
+        return [h.text() for h in load(name).find('main').find_all('h2') if h.parent.classes[:1] == ['preview']]
+
+    def test_the_specimen_lists_them(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in self.NAMES:
+            with self.subTest(page=name):
+                self.assertIn(f'href="pages/{name}.html"', index)
+
+    def test_only_admins_have_the_way_in(self):
+        self.assertIsNone(load('rules').find('main').find(cls='btn'))
+        self.assertEqual(load('rules-admin').find('main').find(cls='btn').text(), 'Edit')
+        for name, expected in (('home', ['Browse teams']), ('home-admin', ['Edit welcome text', 'Browse teams'])):
+            intro = load(name).find('section', 'home-intro')
+            self.assertEqual([a.text() for a in intro.find_all('a', 'btn')], expected)
+
+    def test_the_overview_says_what_each_page_is(self):
+        rows = load('pages').find('tbody').find_all('tr')
+        self.assertEqual([r.find('th').find('a').text() for r in rows], ['Home', 'Rules', 'FAQ', 'Contact', 'Links'])
+        self.assertEqual([r.find(cls='league-pages__state').text() if r.find(cls='league-pages__state') else '' for r in rows],
+                         ['Welcome text', '', 'Empty: only admins see the link', 'Text from the old website', 'Text from the old website'])
+        self.assertEqual([r.find(cls='btn').attrs['aria-label'] for r in rows][:2], ['Edit welcome text', 'Edit Rules'])
+
+    def test_what_stands_beside_the_field(self):
+        self.assertEqual(self.headings('rules-edit'), ['Preview'])
+        self.assertEqual(self.headings('rules-edit-first'), ['Preview', 'Old text'])
+        self.assertEqual(self.headings('rules-edit-conflict'), ['Their text', 'Preview'])
+
+    def test_every_box_with_a_text_is_a_named_tab_stop(self):
+        for name in ('rules-edit', 'rules-edit-first', 'rules-edit-conflict', 'home-text-edit'):
+            page = load(name)
+            for box in page.find_all(cls='league-text'):
+                with self.subTest(page=name, box=box.attrs.get('aria-labelledby')):
+                    self.assertEqual((box.attrs['role'], box.attrs['tabindex']), ('region', '0'))
+                    self.assertIsNotNone(by_id(page, box.attrs['aria-labelledby']))
+
+    def test_the_second_admin_replaces_on_purpose(self):
+        page = load('rules-edit-conflict')
+        alert = page.find('main').find(cls='alert--error')
+        self.assertIn('autofocus', alert.attrs)
+        self.assertEqual(alert.find(cls='alert__title').text(), 'Your text is not saved yet')
+        self.assertEqual(page.find('form').find('button').label(), 'Replace their text')
+        self.assertEqual([dt.text() for dt in page.find_all('dt')], ['New lines', 'Lines that are gone'])
 
 
 class TeamNewPageTest(unittest.TestCase):
@@ -6094,7 +6163,7 @@ BUSY_WORDS = {
     'Search': 'Searching…', 'Send confirmation link': 'Sending…', 'Send the link again': 'Sending…', 'Remove address': 'Removing…',
     'Turn off e-mails': 'Saving…', 'Turn on e-mails': 'Saving…',
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
-    'Save result': 'Saving…', 'Save changes': 'Saving…', 'Reactivate': 'Reactivating…', 'Ban player': 'Banning…', 'Lift ban': 'Lifting…', 'Send invitation': 'Inviting…',
+    'Save result': 'Saving…', 'Save changes': 'Saving…', 'Replace their text': 'Saving…', 'Reactivate': 'Reactivating…', 'Ban player': 'Banning…', 'Lift ban': 'Lifting…', 'Send invitation': 'Inviting…',
     'Revoke': 'Revoking…', 'Accept invitation': 'Accepting…', 'Decline invitation': 'Declining…',
     'Delete match #20': 'Deleting…', 'Delete match #8': 'Deleting…', 'Delete match #390': 'Deleting…',
 }

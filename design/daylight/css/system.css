@@ -226,7 +226,7 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 
 .site-footer { background: var(--c-surface); border-block-start: 1px solid var(--c-line); }
 .footer-meta__zone { font-size: var(--text-sm); }
-.footer-links__title { font-size: 1.1rem; margin-block-end: 0.25rem; }
+.site-footer__empty { font-size: var(--text-sm); }
 
 /* ---- Small parts ----------------------------------------------------- */
 
@@ -665,13 +665,6 @@ legend.field__label { margin-block-end: 0.5rem; }
     .more-panel::before, .more-open body::after { display: none; }
 }
 
-/* ---- Grouped footer: extend by adding a group, not a longer row ------ */
-.footer-links--groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; }
-.footer-links--groups a { padding-block: 0.55rem; }
-.footer-links--groups ul { display: grid; gap: 0; }
-.footer-links[hidden] { display: none; }
-@media (min-width: 48em) { .footer-links--groups { grid-template-columns: repeat(2, max-content); } }
-
 /* ---- Country flags --------------------------------------------------- */
 .flag { width: 28px; height: 17px; box-shadow: 0 0 0 1px rgb(23 26 43 / 0.15); flex: none; }
 
@@ -861,3 +854,8 @@ th[aria-sort] .sort { color: var(--c-ink); }
    which belongs to the teams. */
 .side-form > .btn--small { justify-self: start; }
 .add-team + .form-actions { margin-block-start: 1rem; }
+
+/* ---- The league's own pages (2026-12-25) -------------------------------- */
+.league-page { padding: 1rem 1.25rem; }
+.league-pages__state { font-size: var(--text-sm); font-weight: 400; color: var(--c-muted); }
+.text-edit__changes dt { font-size: var(--text-sm); }

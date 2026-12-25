@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{#- pages: list of StaticPageListEntryViewData. -#}
+{% block title %}{{ 'static_page.title.list'|trans }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'static_page.title.list'|trans }}</h1>
+    </header>
+
+    {#- A row stays a row on phones; what does not fit moves under the name (.row-meta). -#}
+    <div class="table-wrapper" data-controller="scroll-region">
+        <table class="table table--striped league-pages">
+            <caption class="visually-hidden">{{ 'static_page.title.list'|trans }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'static_page.label.page'|trans }}</th>
+                    <th scope="col" class="col-wide">{{ 'static_page.label.last_change'|trans }}</th>
+                    <th scope="col" class="col-wide">{{ 'static_page.label.by'|trans }}</th>
+                    <th scope="col"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for page in pages %}
+                    {% set state = not page.hasText ? (page.isHome ? 'home_empty' : 'empty') : (page.isOldText ? 'old_text' : (page.isHome ? 'home' : null)) %}
+                    <tr>
+                        <th scope="row" class="col-name">
+                            <a href="{{ page.isHome ? path('app_home') : path('app_dynamic_page', {path: page.address|slice(1)}) }}">{{ page.title }}</a>
+                            {% if state %}<span class="league-pages__state">{{ ('static_page.state.' ~ state)|trans }}</span>{% endif %}
+                            {% if page.lastChange %}<span class="row-meta">{{ time_tag(page.lastChange, 'short') }}{% if page.authorName %} · {{ page.authorName }}{% endif %}</span>{% endif %}
+                        </th>
+                        <td class="col-wide">{{ page.lastChange ? time_tag(page.lastChange, 'short') : 'common.label.never'|trans }}</td>
+                        <td class="col-wide">{{ page.authorName ?? '–' }}</td>
+                        <td>
+                            <div class="table__actions">
+                                <a class="btn btn--sm btn--secondary" href="{{ path('app_static_page_edit', {address: page.address|slice(1)}) }}"
+                                   aria-label="{{ page.isHome ? 'static_page.title.edit_home'|trans : 'static_page.title.edit'|trans({title: page.title}) }}">{{ 'common.action.edit'|trans }}</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

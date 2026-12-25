@@ -1,0 +1,8 @@
+{#- The inside of the preview box (StaticPageController::preview).
+    html: cleaned by StaticPageRenderer, '' when nothing is left to read. -#}
+{%- if html -%}
+    {{ html|headings_below(1) }}
+{%- else -%}
+    <p class="empty">{{ (isHome ? 'home.intro.text' : 'static_page.message.preview_empty')|trans }}</p>
+{%- endif -%}
+{{- include('components/dropped_pictures.html.twig', {pictures: droppedPictures, note: 'static_page.help.pictures_removed'|trans}, with_context = false) -}}

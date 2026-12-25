@@ -118,6 +118,7 @@ public SomeEnum $status;
 | `bzowl_message_recipient`      | `MessageRecipientEntity`  | Message delivery tracking        |
 | `bzowl_team_invitation`        | `TeamInvitationEntity`    | Pending team invitations         |
 | `bzowl_static_pages`           | `StaticPagesEntity`       | CMS content pages                |
+| `bzowl_static_page_version`    | `StaticPageVersionEntity` | Every saved text of a CMS page   |
 | `bzowl_cms_paths`              | `PathEntity`              | URL paths for CMS pages          |
 
 ### Join Tables

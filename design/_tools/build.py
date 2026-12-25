@@ -249,14 +249,17 @@ def unread_count(inbox: list | None = None) -> int:
 
 def account_menu(persona: str, is_open: bool = False) -> str:
     """The avatar opens who is signed in, the own profile, the own team, the
-    team invitations, e-mail notifications and Log out, on every width (the user, 2026-11-06). A disclosure with a list
-    of links, not role="menu": nothing here needs arrow keys."""
+    team invitations, e-mail notifications, for admins the league's pages, and
+    Log out, on every width (the user, 2026-11-06). A disclosure with a list of
+    links, not role="menu": nothing here needs arrow keys."""
     team = next((t for n, t, *_ in d.PLAYERS if n == persona), None)
     profile = 'player-self.html' if persona == d.PLAYER_PAGE['name'] else '#profile'
     # The hidden comma keeps "My team" and the team's name apart when read aloud.
     team_row = (f'<li><a href="{"team.html" if team == d.YOUR_TEAM["team"] else "#team"}">My team'
                 f'<span class="visually-hidden">, </span><span class="account-menu__team">{e(team)}</span></a></li>'
                 if team else '')
+    # Only admins write the league's pages (the user, 2026-12-25).
+    pages_row = '<li><a href="pages.html">Pages</a></li>' if persona == 'admin' else ''
     return (
         # A label, not hidden text: the button's flex items would read "player , your account".
         f'<button class="account__user" type="button" aria-expanded="{str(is_open).lower()}" aria-controls="account-menu" '
@@ -268,7 +271,9 @@ def account_menu(persona: str, is_open: bool = False) -> str:
         f'<ul><li><a href="{profile}">My profile</a></li>{team_row}'
         f'<li><a href="invitations.html">Team invitations</a></li>'
         # Only where the website can send e-mail (the user, 2026-12-13).
-        f'<li><a href="email-notifications.html">E-mail notifications</a></li><li><a href="#logout">Log out</a></li></ul></div>'
+        f'<li><a href="email-notifications.html">E-mail notifications</a></li>'
+        f'{pages_row}'
+        f'<li><a href="#logout">Log out</a></li></ul></div>'
     )
 
 
@@ -343,6 +348,10 @@ def zone_name(zone: str) -> str:
     return zone.replace('/', ' / ').replace('_', ' ')
 
 
+# The league's own pages (docs/domain/static-pages.md): title, link, has a text.
+LEAGUE_PAGES = [('Rules', 'rules.html', True), ('FAQ', '#faq', False), ('Contact', '#contact', True), ('Links', '#links', True)]
+
+
 # The zone every time on the page is shown in, as the app's footer (the user,
 # 2026-12-16); the demo viewer is in Berlin. Who is signed in can change it.
 def footer_zone(persona: str | None) -> str:
@@ -353,25 +362,14 @@ def footer_zone(persona: str | None) -> str:
 
 
 def footer(persona: str | None, system: dict) -> str:
-    if 'priority_nav' in FEAT:
-        links = f'''<nav class="footer-links footer-links--groups" aria-label="Footer">
-      <div class="footer-links__group"><h2 class="footer-links__title">League</h2>
-        <ul><li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="bans.html">Bans</a></li></ul></div>
-      <div class="footer-links__group"><h2 class="footer-links__title">Community</h2>
-        <ul><li><a href="players.html#servers">Server tracker</a></li><li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li><li>{external_link('https://forums.bzflag.org/', 'BZFlag forum')}</li></ul></div>
-    </nav>'''
-    else:
-        links = ''
+    """The pages the league wrote, "Rules" and "FAQ" first; only admins see the
+    ones without a text (the user, 2026-12-25). Below, the zone and the theme."""
+    links = ''.join(
+        f'<li><a href="{href}">{title}</a>{"" if has_text else """ <span class="site-footer__empty">empty</span>"""}</li>'
+        for title, href, has_text in LEAGUE_PAGES if has_text or persona == 'admin')
     return f'''<footer class="site-footer">
   <div class="site-footer__inner">
-    {links}
-    <nav class="footer-links" aria-label="League"{' hidden' if links else ''}>
-      <h2 class="footer-links__title">League</h2>
-      <ul>
-        <li><a href="#rules">Rules</a></li><li><a href="#faq">FAQ</a></li><li><a href="bans.html">Bans</a></li>
-        <li><a href="#links">Links</a></li><li><a href="#contact">Contact</a></li>
-      </ul>
-    </nav>
+    <nav aria-label="League pages"><ul class="site-footer__pages">{links}</ul></nav>
     <div class="footer-meta">
       {footer_zone(persona)}
       <label class="theme-picker"><span class="theme-picker__label">Theme</span>
@@ -747,7 +745,8 @@ HOME_OWN_TEXT = (
 
 def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_news: bool = False,
               loading: bool = False, remembered: bool = False, failed: bool = False,
-              unread_failed: bool = False, account_open: bool = False, own_text: bool = False):
+              unread_failed: bool = False, account_open: bool = False, own_text: bool = False,
+              admin: bool = False):
     """The shipped home page (templates/pages/home.html.twig) as persona
     "player": a short welcome, the news, "Your team", and "Latest results".
     With `deactivated`, the player is still on a team that was deactivated.
@@ -765,7 +764,8 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
     unread count could not load: a grey "?" on the inbox (2026-10-29). With
     `account_open`, the account menu behind the avatar is open (2026-11-06).
     With `own_text`, a text the league wrote takes the place of the fixed
-    sentence (the user, 2026-12-24)."""
+    sentence (the user, 2026-12-24). With `admin`, "Edit welcome text" in the
+    head (the user, 2026-12-25)."""
     news = [] if no_news else keep_fresh(d.NEWS, d.NOW_ISO, d.NEWS_FRESH_DAYS)
     entries = ''.join(
         f'''<li class="news-feed__item"><article class="news-entry" aria-labelledby="news-entry-{i}">
@@ -775,21 +775,27 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
     </article></li>'''
         for i, (t, date, iso, author, body) in enumerate(news, 1))
     # A deactivated team sends no id, so no row is marked as the viewer's.
-    mine = None if deactivated or loading or failed else d.YOUR_TEAM['team']
+    mine = None if deactivated or loading or failed or admin else d.YOUR_TEAM['team']
     if failed:
         your_team = ('<div class="your-team"><p class="failed-line">Could not load your team. '
                      f'<button class="btn btn--secondary btn--small" type="button" aria-label="Try again: your team">Try again</button></p>{your_team_more()}</div>')
     elif loading:
         your_team = ('<div class="your-team"><p class="loading-line"><span class="spinner" aria-hidden="true"></span>'
                      'Loading…</p></div>')
+    elif admin:
+        your_team = ('<div class="your-team"><p class="your-team__none">You are not in a team yet.</p>'
+                     '<a class="btn btn--secondary" href="teams.html">Find a team</a></div>')
     else:
         your_team = your_team_block(deactivated=deactivated)
     groups = ''.join(match_list_group(*m, mine=mine) for m in d.MATCH_LIST[:4])
     intro = (f'<div class="home-intro__text user-content">{shift_headings(HOME_OWN_TEXT, 1)}</div>' if own_text else
              '<p class="home-intro__text">A league website for BZFlag teams: find a team, arrange your matches, and keep score.</p>')
+    title = f'<h1 class="home-intro__title" id="home-intro-title">Welcome to {e(d.LEAGUE)}</h1>'
+    if admin:
+        title = f'<div class="home-intro__head">{title}<a class="btn btn--secondary" href="home-text-edit.html">Edit welcome text</a></div>'
     body = f'''
 <section class="home-intro" aria-labelledby="home-intro-title">
-  <h1 class="home-intro__title" id="home-intro-title">Welcome to {e(d.LEAGUE)}</h1>
+  {title}
   {intro}
   <p class="home-intro__actions"><a class="btn btn--secondary" href="teams.html">Browse teams</a></p>
 </section>
@@ -828,7 +834,7 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
   </section>
 </div>'''
     unread = 0 if remembered else 'unknown' if unread_failed else None
-    return page(s, filename, 'Home', body, active=None, persona='player', unread=unread, account_open=account_open)
+    return page(s, filename, 'Home', body, active=None, persona='admin' if admin else 'player', unread=unread, account_open=account_open)
 
 
 def page_home_team_deactivated(s):
@@ -857,6 +863,11 @@ def page_home_account_open(s):
 
 def page_home_own_text(s):
     return page_home(s, filename='home-own-text.html', own_text=True)
+
+
+def page_home_admin(s):
+    # An admin without a team, as admin1 of the fixtures.
+    return page_home(s, filename='home-admin.html', own_text=True, admin=True)
 
 
 def page_home_no_news(s):
@@ -4231,7 +4242,149 @@ def page_bans_none(s):
     return page_bans(s, filename='bans-none.html', nobody=True)
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
+# --------------------------------------------------------------------------
+# The league's own pages (docs/domain/static-pages.md; the user, 2026-12-25)
+# --------------------------------------------------------------------------
+
+RULES = """# Teams
+
+- A team has two to twenty members.
+- A player is on one team at a time.
+
+# Matches
+
+An official match lasts **20 or 30 minutes**. Both teams agree on the time and the server.
+
+1. Each side has at least two players.
+2. A player who loses the connection may come back.
+3. The winner reports the result.
+
+# Conduct
+
+Be kind. Cheating leads to a ban, see the [list of bans](/bans)."""
+RULES_HTML = (
+    '<h1>Teams</h1><ul><li>A team has two to twenty members.</li><li>A player is on one team at a time.</li></ul>'
+    '<h1>Matches</h1><p>An official match lasts <strong>20 or 30 minutes</strong>. Both teams agree on the time and the server.</p>'
+    '<ol><li>Each side has at least two players.</li><li>A player who loses the connection may come back.</li><li>The winner reports the result.</li></ol>'
+    '<h1>Conduct</h1><p>Be kind. Cheating leads to a ban, see the <a href="bans.html">list of bans</a>.</p>')
+HOME_TEXT = 'We play 2v2 and 3v3 matches all year. Read the [rules](/Rules/), find a team, and have fun.'
+MARKDOWN_HINT = 'Markdown works: # heading, **bold**, *italic*, - list, [link text](address). Pictures are removed.'
+
+
+def page_league_pages(s):
+    """Every page with a text of the league: Home, Rules, and FAQ first."""
+    rows = ''
+    for title, href, edit, label, state, changed, author in [
+            ('Home', 'home-admin.html', 'home-text-edit.html', 'Edit welcome text', 'Welcome text', '2026-10-02T18:00:00+00:00', 'candido.herzog'),
+            ('Rules', 'rules-admin.html', 'rules-edit.html', 'Edit Rules', '', '2026-10-05T18:00:00+00:00', 'blinkfast'),
+            ('FAQ', '#faq', '#edit', 'Edit FAQ', 'Empty: only admins see the link', None, None),
+            ('Contact', '#contact', 'rules-edit-first.html', 'Edit Contact', 'Text from the old website', '2014-03-03T12:00:00+00:00', None),
+            ('Links', '#links', '#edit', 'Edit Links', 'Text from the old website', '2011-08-17T12:00:00+00:00', None)]:
+        date = when(changed, 'short') if changed else ''
+        small = f'<span class="league-pages__state">{state}</span>' if state else ''
+        if date:
+            small += f'<span class="row-meta">{date}{f" · {e(author)}" if author else ""}</span>'
+        rows += (f'<tr><th scope="row"><a href="{href}">{title}</a>{small}</th><td class="col-wide">{date or "Never"}</td>'
+                 f'<td class="col-wide">{e(author) if author else "–"}</td>'
+                 f'<td class="col-action"><a class="btn btn--secondary btn--small" href="{edit}" aria-label="{label}">Edit</a></td></tr>')
+    body = page_head('Pages') + f'''<div class="table-wrap"><table class="data-table league-pages">
+  <caption class="visually-hidden">Pages</caption>
+  <thead><tr><th scope="col">Page</th><th scope="col" class="col-wide">Last change</th><th scope="col" class="col-wide">By</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>{rows}</tbody></table></div>'''
+    return page(s, 'pages.html', 'Pages', body, persona='admin')
+
+
+def page_rules(s, *, filename: str = 'rules.html', admin: bool = False):
+    """A page the league wrote; admins edit it from its head."""
+    head = page_head('Rules', actions='<a class="btn btn--primary" href="rules-edit.html">Edit</a>' if admin else '')
+    body = f'{head}<div class="card league-page"><div class="league-text user-content">{shift_headings(RULES_HTML, 1)}</div></div>'
+    return page(s, filename, 'Rules', body, persona='admin' if admin else None)
+
+
+def page_rules_admin(s):
+    return page_rules(s, filename='rules-admin.html', admin=True)
+
+
+def text_box(title: str, id_: str, note: str, inside: str, *, beside: bool = False, hidden: bool = False, back: bool = False) -> str:
+    """A box to look at while writing. It is no named section: the text in it is the landmark."""
+    link = '<p class="text-edit__back"><a href="#text">Back to your text</a></p>' if back else ''
+    return (f'<div class="preview{" text-edit__beside" if beside else ""}"{" hidden" if hidden else ""}>'
+            f'<h2 class="preview__title" id="{id_}">{title}</h2><p class="preview__note">{note}</p>{link}{inside}</div>')
+
+
+def page_text_edit(s, *, filename: str, title: str, crumb: tuple[str, str], text: str, html: str, hint: str,
+                   rows: int = 20, first: bool = False, conflict: bool = False):
+    """The field, and beside it from 64em what to look at while writing: the
+    preview; at the first edit of a text from the old website that text
+    (`first`); after another admin saved first, their text (`conflict`).
+    On phones the preview and the old text stand below Save, so a long text
+    does not push the button away."""
+    region = 'class="preview__body user-content league-text" role="region" tabindex="0"'
+    notice = ''
+    preview = text_box('Preview', 'preview-title', 'As the page will show it, updated as you write. Nothing is saved until you press the button.',
+                       f'<div {region} aria-labelledby="preview-title">{html}</div>', beside=not (first or conflict), hidden=True)
+    boxes = preview
+    if first:
+        notice = (f'<div class="alert alert--info">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
+                  '<p>This text is from the old website and cannot be edited here. Write it anew, with the <a href="#beside-title">old text</a> at hand.</p>'
+                  '<p>Saving replaces the old text, so save only when yours is complete. For a long text, write it in another app first and paste it here.</p></div></div>')
+        old = shift_headings(RULES_HTML, 2) * 3
+        boxes += text_box('Old text', 'beside-title', 'Visitors see it until you save.',
+                          f'<div {region} aria-labelledby="beside-title">{old}</div>', beside=True, back=True)
+    if conflict:
+        notice = (f'<div class="alert alert--error" tabindex="-1" autofocus>{icon("circle-alert", "alert__icon")}<div class="alert__body" role="alert">'
+                  '<p class="alert__title">Your text is not saved yet</p><p>blinkfast saved a newer text while you were writing. '
+                  'Copy what you need from <a href="#beside-title">their text</a> into yours. Then replace theirs.</p></div></div>')
+        line = 'An official match lasts **{}**. Both teams agree on the time and the server.'
+        boxes = text_box('Their text', 'beside-title', 'Saved by blinkfast 3 min ago. Visitors see it now.',
+                         f'<dl class="text-edit__changes"><dt>New lines</dt><dd>{line.format("15, 20, or 30 minutes")}</dd>'
+                         f'<dt>Lines that are gone</dt><dd>{line.format("20 or 30 minutes")}</dd></dl>'
+                         f'<textarea class="input input--area" rows="{rows}" readonly aria-label="Their whole text">{e(RULES.replace("20 or 30", "15, 20, or 30"))}</textarea>',
+                         beside=True, back=True) + preview
+    optional = '' if first or conflict else ' <span class="field__optional">optional</span>'
+    body = f'''
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="pages.html">Pages</a></li><li><a href="{crumb[1]}">{crumb[0]}</a></li><li><span aria-current="page">{title if crumb[0] == "Home" else "Edit"}</span></li></ol></nav>
+{page_head(title)}
+{notice}
+<div class="text-edit">
+  <form class="form" action="#" novalidate autocomplete="off">
+    <div class="form-section"><div class="field"><label class="field__label" for="text">{"Your text" if conflict else "Text"}{optional}</label>
+      <textarea class="input input--area" id="text" rows="{rows}" aria-describedby="text-hint">{e(text)}</textarea>
+      <p class="field__hint" id="text-hint">{hint}{MARKDOWN_HINT}</p></div></div>
+    <div class="form-actions">{submit_button('Replace their text' if conflict else 'Save changes', 'Saving…')}<a class="btn btn--quiet" href="{crumb[1]}">Cancel</a></div>
+    {send_lines('Saving…')}
+  </form>
+  {boxes}
+</div>'''
+    return page(s, filename, title, body, persona='admin')
+
+
+RULES_HINT = 'Without a text, only admins see the link to this page. '
+
+
+def page_rules_edit(s):
+    return page_text_edit(s, filename='rules-edit.html', title='Edit Rules', crumb=('Rules', 'rules-admin.html'),
+                          text=RULES, html=shift_headings(RULES_HTML, 1), hint=RULES_HINT)
+
+
+def page_rules_edit_first(s):
+    return page_text_edit(s, filename='rules-edit-first.html', title='Edit Rules', crumb=('Rules', 'rules-admin.html'),
+                          text='', html='<p class="empty">Nothing to show yet.</p>', hint='', first=True)
+
+
+def page_rules_edit_conflict(s):
+    return page_text_edit(s, filename='rules-edit-conflict.html', title='Edit Rules', crumb=('Rules', 'rules-admin.html'),
+                          text=RULES.replace('two to twenty', 'two to fifteen'),
+                          html=shift_headings(RULES_HTML, 1).replace('two to twenty', 'two to fifteen'), hint=RULES_HINT, conflict=True)
+
+
+def page_home_text_edit(s):
+    return page_text_edit(s, filename='home-text-edit.html', title='Edit welcome text', crumb=('Home', 'home-admin.html'),
+                          text=HOME_TEXT, rows=8, hint='Leave it empty to show the standard sentence. ',
+                          html='<p>We play 2v2 and 3v3 matches all year. Read the <a href="rules.html">rules</a>, find a team, and have fun.</p>')
+
+
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_admin, page_home_text_edit, page_league_pages, page_rules, page_rules_admin, page_rules_edit, page_rules_edit_first, page_rules_edit_conflict, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-own-text': 'Home page with a text the league wrote', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-page-4': 'Matches, page 4 of 56: the page links', 'matches-page-5': 'Matches, page 5 of 56: the page links', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-search-none': 'Matches: a search finds none',
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
@@ -4242,6 +4395,10 @@ PAGE_TITLES = {
     'email-notifications-start': 'E-mail notifications: off, no address yet', 'email-notifications-sent': 'E-mail notifications: the link is on its way',
     'email-notifications': 'E-mail notifications: on', 'email-notifications-off': 'E-mail notifications: off, the address is kept',
     'player-ban': 'Ban a player from league matches (admin): 2 weeks chosen, the end named', 'player-ban-error': 'Ban a player: sent empty', 'player-ban-placed': 'A player page right after the admin banned them', 'player-banned': 'The page of a banned player, seen by another player', 'player-banned-self': 'The page of a banned player, seen by themself', 'player-ban-already': 'Ban a player whose ban runs already', 'player-ban-lift': 'Lift a ban: the page that asks first', 'player-ban-lifted': 'A player page right after the admin lifted the ban', 'bans': 'Bans: running, lifted early, ended, and one from the old website', 'bans-none': 'Bans when nobody is banned',
+    'home-admin': 'Home page, seen by an admin: "Edit welcome text"', 'home-text-edit': 'Edit the welcome text (admin)',
+    'pages': 'Pages: the texts the league writes itself (admin)', 'rules': 'A page the league wrote', 'rules-admin': 'A page the league wrote, seen by an admin',
+    'rules-edit': 'Edit a page, with its preview', 'rules-edit-first': 'Edit a page for the first time: its text is from the old website',
+    'rules-edit-conflict': 'Edit a page: another admin saved first',
     'match-3': 'Match with 3 teams',
     'match-6': 'Match with 6 teams (a shared 4th, no colour, no players recorded)', 'match-6-long': 'A match of six teams with long team names', 'match-big-numbers': 'A match won 27:25 in 45 minutes, ratings far from the start; 120 unread show as 99+',
     'match-late': 'A match entered late (tag under the headline, note above the entry line)',

@@ -54,6 +54,19 @@ final class HomePageTest extends WebTestCase
         self::assertSelectorExists('.news-strip');
     }
 
+    public function testOnlyAdminsGetTheEditButton(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/login/test/referee1');
+        self::assertCount(0, $client->request('GET', '/')->filter('.home-intro .page-actions'));
+
+        $client->request('GET', '/login/test/admin1');
+        $button = $client->request('GET', '/')->filter('.home-intro .page-actions a');
+
+        self::assertSame('Edit welcome text', trim($button->text()));
+        self::assertSame('/pages/edit', $button->attr('href'));
+    }
+
     public function testAnOpenTagInTheTextDoesNotSwallowThePage(): void
     {
         $crawler = $this->homePageWithText('<div><table><tr><td>Old <b>text<script>alert(1)</script>');

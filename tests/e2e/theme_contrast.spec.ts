@@ -42,6 +42,9 @@ const surfaces: Array<{ label: string; path: string; persona?: string; follow?: 
     { label: 'match-list', path: '/matches' },
     // Rankings: two tables with second lines, figures, and the season pager on the page band.
     { label: 'seasons', path: '/seasons' },
+    // The league's own pages: the overview with its second lines, a text beside its preview, the footer's links.
+    { label: 'pages', path: '/pages', persona: 'admin1' },
+    { label: 'page-edit', path: '/pages/edit/Rules/', persona: 'admin1' },
 ];
 
 // The record pie's colours per theme (--outcome-won, --outcome-drawn,

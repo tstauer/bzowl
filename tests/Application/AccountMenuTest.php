@@ -142,6 +142,16 @@ final class AccountMenuTest extends WebTestCase
         );
     }
 
+    public function testOnlyAdminsGetToTheLeaguesPages(): void
+    {
+        $this->logInAs('admin1');
+        $links = $this->client->request('GET', '/news')->filter('#account-menu li a');
+        self::assertSame(['Pages', '/pages'], [trim($links->eq($links->count() - 2)->text()), $links->eq($links->count() - 2)->attr('href')]);
+
+        $this->logInAs('referee1');
+        self::assertCount(0, $this->client->request('GET', '/news')->filter('#account-menu a[href="/pages"]'));
+    }
+
     public function testTheAvatarButtonOpensTheClosedMenu(): void
     {
         // A disclosure with a list of links, not role="menu".

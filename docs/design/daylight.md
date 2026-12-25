@@ -121,12 +121,15 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   first one on it.
 - The avatar (with the callsign from 80em, "…" after 8rem) opens the account menu on
   every width: "Signed in as <callsign>", My profile, My team (only on a team), Team
-  invitations (always), E-mail notifications (only where the website can send e-mail), Log out.
+  invitations (always), E-mail notifications (only where the website can send e-mail), Pages
+  (admins), Log out.
   A disclosure with a list of links, not `role="menu"`; Escape, a click outside or
   focus leaving closes it. The footer says nothing about the session.
 - The envelope is the way to the messages on every width; the menu has no entry for them
   (the user, 2026-12-12).
-- The footer starts with the zone every time on the page is shown in, "Times in
+- The footer starts with links to the pages the league wrote, "Rules" and "FAQ" first; admins
+  also see the ones without a text, marked "empty" (the user, 2026-12-25).
+- Below them stands the zone every time on the page is shown in, "Times in
   Europe / Berlin (UTC+2)", and, for who is signed in, "· Change" to the profile (the user,
   2026-12-16). The browser fills in the zone, so the page stays the same for everyone.
   The line is small (15 px), its link blue as any other (the user, 2026-12-21).
@@ -198,6 +201,18 @@ picture from another site.
   (the user, 2026-11-13).
 - **Does not load:** the browser shows its own sign in that box, as for flags; no script
   hides it, and nothing moves.
+
+## The league's own texts
+
+Admins edit them where they read them, as on the old bzowl; no admin area (the user, 2026-12-25).
+
+- "Edit" (tangerine) in the head of a page, "Edit welcome text" (outline) in the head of the
+  home page, and the overview "Pages" from the account menu.
+- The field stands left and the preview right from 64em; below that, the preview follows Save,
+  so a long text does not push the button away.
+- A text of the old website, or the text another admin saved first, takes the place on the
+  right; the preview then stands below the field. On phones a link leads to it, and one back.
+- Boxes with a text scroll on their own (38 rem at most) and are named tab stops.
 
 ## Pictures from other sites
 

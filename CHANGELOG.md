@@ -15,6 +15,13 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Admins edit the league's own texts in the app, in Markdown with a preview: the welcome text
+  on the home page ("Edit welcome text"), the rules, the FAQ, and the pages of the old website
+  ("Edit" on each). "Pages" in the account menu lists them all, with who changed them and when.
+  "Rules" and "FAQ" always exist, and the footer of every page links the pages that have a text.
+  When two admins edit the same page, the second one sees the other text before replacing it.
+  A text of the old website stays until an admin writes it anew. Every saved text is kept in
+  the new table `bzowl_static_page_version`; run the database migrations with this update.
 - A match can have more than two teams in the form: "Add a team" adds one, and from three
   teams on "Remove team 2" takes one out again, on new and on edited matches. Before, a
   match of three or four teams that a game server had reported could not even be corrected.

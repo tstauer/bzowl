@@ -22,15 +22,16 @@ class StaticPagesEntity
     #[ORM\Column(name: 'author', type: Types::INTEGER)]
     private int $author = 0;
 
-    #[ORM\Column(name: 'page', type: Types::STRING, length: 1000)]
+    // The address, such as "/Rules/". Not utf8mb4 as the rest of the table: an
+    // index over 1,000 of its characters would be longer than MySQL allows.
+    #[ORM\Column(name: 'page', type: Types::STRING, length: 1000, options: ['charset' => 'utf8mb3'])]
     private string $page = '';
 
     // contains HTML
     #[ORM\Column(name: 'content', type: Types::TEXT)]
     private string $content = '';
 
-
-    // contains BBCODE
+    // contains Markdown, or BBCODE for a text of the old website
     #[ORM\Column(name: 'raw_content', type: Types::TEXT)]
     private string $rawContent = '';
 

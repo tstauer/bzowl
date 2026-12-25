@@ -26,6 +26,7 @@ use App\Repository\MessageRepository;
 use App\Repository\TeamInvitationRepository;
 use App\Repository\UserRepository;
 use App\Service\ActivityScore;
+use App\Service\DroppedPictureFinder;
 use App\Service\TeamFormService;
 use App\Service\TeamDeactivationService;
 use App\Service\TeamDescriptionRenderer;
@@ -408,14 +409,19 @@ final class TeamController extends AbstractController
      */
     #[Route('/teams/{id}/description-preview', name: 'app_team_description_preview', methods: ['POST'])]
     #[IsGranted(PermissionEnum::TEAM_CAPTAIN_EDIT->value, subject: 'teamEntity')]
-    public function descriptionPreview(Request $request, TeamEntity $teamEntity, TeamDescriptionRenderer $renderer): Response
+    public function descriptionPreview(
+        Request $request,
+        TeamEntity $teamEntity,
+        TeamDescriptionRenderer $renderer,
+        DroppedPictureFinder $pictureFinder,
+    ): Response
     {
         // No more than the field takes (TeamEditType), so nobody renders a book.
         $text = mb_substr($request->request->getString('text'), 0, self::DESCRIPTION_MAX_LENGTH);
 
         $response = $this->render('pages/team/_description_preview.html.twig', [
             'html' => $renderer->render($text),
-            'droppedPictures' => $renderer->droppedPictures($text),
+            'droppedPictures' => $pictureFinder->find($text),
         ]);
         $response->setPrivate();
 

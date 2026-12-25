@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * News show no pictures, as descriptions do not; saving removes every one,
  * from this website or another, and keeps the text and links around it (the
  * user, 2026-11-28; docs/design/daylight.md "Pictures from other sites").
- * Uses the configured app.news_content sanitizer.
+ * A long entry is kept whole. Uses the configured app.news_content sanitizer.
  */
 final class NewsPictureTest extends KernelTestCase
 {
@@ -44,6 +44,17 @@ final class NewsPictureTest extends KernelTestCase
         self::assertStringNotContainsString('final', $news->content);
         self::assertStringContainsString('<p>Treutel-Olson won the summer cup.</p>', $news->content);
         self::assertStringContainsString('<a href="https://bzowl.example/matches">results</a>', $news->content);
+    }
+
+    /** The sanitizer cuts a text after 20,000 bytes unless told otherwise. */
+    public function testALongEntryKeepsItsLastLine(): void
+    {
+        $news = new NewsEntity();
+        $news->rawContent = str_repeat("Treutel-Olson won the summer cup.\n\n", 1000) . 'The last line.';
+
+        $this->listener()->prePersist($news);
+
+        self::assertStringEndsWith('<p>The last line.</p>', $news->content);
     }
 
     private function listener(): NewsEntityListener

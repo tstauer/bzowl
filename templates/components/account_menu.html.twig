@@ -1,6 +1,6 @@
 {#
     The avatar opens who is signed in, the own profile, the own team, the team
-    invitations, e-mail notifications (with a mail server) and Log out, on every width and in every theme
+    invitations, e-mail notifications (with a mail server), the league's pages (admins), and Log out, on every width and in every theme
     (docs/design/daylight.md, "Header"). A disclosure with a list of links, not
     role="menu": nothing here needs arrow keys. nav_controller.js opens it.
 #}
@@ -30,6 +30,9 @@
             <li><a href="{{ path('app_team_invitation_list') }}">{{ 'account.label.team_invitations'|trans }}</a></li>
             {% if has_mail_server() %}
                 <li><a href="{{ path('app_email_notifications') }}">{{ 'email.title.page'|trans }}</a></li>
+            {% endif %}
+            {% if is_granted(enum('App\\Enum\\PermissionEnum').EDIT_STATIC_PAGES.value) %}
+                <li><a href="{{ path('app_static_page_list') }}">{{ 'static_page.title.list'|trans }}</a></li>
             {% endif %}
             <li><a href="{{ logout_path() }}">{{ 'auth.action.logout'|trans }}</a></li>
         </ul>

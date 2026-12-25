@@ -1,0 +1,14 @@
+{#- For a preview: the pictures saving removes, named instead of shown
+    (App\Service\DroppedPictureFinder).
+    pictures: list of {name, host}; note: what happens to them (translated). -#}
+{%- if pictures -%}
+    {%- set names = [] -%}
+    {%- for picture in pictures -%}
+        {%- set key = picture.name ? (picture.host ? 'name_host' : 'name') : (picture.host ? 'host' : 'unnamed') -%}
+        {%- set names = names|merge([('common.label.dropped_picture.' ~ key)|trans({name: picture.name, host: picture.host})]) -%}
+    {%- endfor -%}
+    <p class="preview-blocked">
+        {{- ux_icon('lucide:triangle-alert', {class: 'preview-blocked__icon', 'aria-hidden': 'true'}) -}}
+        <span><strong>{{ 'common.label.pictures_not_shown'|trans({count: names|length}) }}</strong> {{ names|join(', ') }}. {{ note }}</span>
+    </p>
+{%- endif -%}

@@ -31,7 +31,7 @@ All entities use the `*Entity.php` suffix. Tables are prefixed with `bzowl_`.
 - `PathEntity.php` -- URL path/slug management
 - `ServerEntity.php` -- BZFlag game servers
 - `ServerApiTokenEntity.php` -- match API token of a game server
-- `StaticPagesEntity.php` -- CMS content pages
+- `StaticPagesEntity.php`, `StaticPageVersionEntity.php` -- the league's own pages and their versions
 - `TeamEntity.php`, `TeamInvitationEntity.php` -- teams and invitations
 - `UserEntity.php` -- player accounts
 
@@ -70,14 +70,15 @@ Final readonly service classes containing all business logic.
 - `ServerApiTokenService.php` -- issues, checks, and revokes match API tokens
 - `MessageService.php` -- private message sending and retrieval
 - `ServerListService.php` -- BZFlag server list fetching
-- `StaticPagesService.php` -- CMS page management
+- `StaticPagesService.php`, `StaticPageRenderer.php` -- the league's own pages: finding, saving with versions, Markdown
+- `DroppedPictureFinder.php` -- names the pictures a preview does not show
 - `TeamDescriptionRenderer.php` -- a team description as its page shows it (Markdown, sanitized), for saving and the Edit preview
 - `TeamService.php` -- team creation, membership, invitations
 - `UserService.php` -- user profile and settings management
 
 ### `src/Repository/` -- Doctrine Repositories
 
-One repository per entity: `MatchRepository.php`, `MatchResultRepository.php`, `MessageRepository.php`, `MessageRecipientRepository.php`, `PathRepository.php`, `ServerRepository.php`, `StaticPagesRepository.php`, `TeamRepository.php`, `TeamInvitationRepository.php`, `UserRepository.php`.
+One repository per entity: `MatchRepository.php`, `MatchResultRepository.php`, `MessageRepository.php`, `MessageRecipientRepository.php`, `PathRepository.php`, `ServerRepository.php`, `StaticPagesRepository.php`, `StaticPageVersionRepository.php`, `TeamRepository.php`, `TeamInvitationRepository.php`, `UserRepository.php`.
 
 ### `src/Security/` -- Voters and Traits
 

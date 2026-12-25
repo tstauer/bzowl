@@ -1,0 +1,113 @@
+{% extends 'base.html.twig' %}
+
+{#- page (StaticPageViewData), form.
+    oldText: the cleaned HTML of a text without Markdown, else null.
+    conflict (StaticPageConflictViewData): another admin saved first, else null. -#}
+{% set title = page.isHome ? 'static_page.title.edit_home'|trans : 'static_page.title.edit'|trans({title: page.title}) %}
+{% set pageUrl = page.isHome ? path('app_home') : path('app_dynamic_page', {path: page.address|slice(1)}) %}
+{% set fieldId = form.rawContent.vars.id %}
+{% set author = conflict ? (conflict.authorName ?? 'static_page.label.someone'|trans) : null %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {% include 'components/breadcrumb.html.twig' with {
+        items: [
+            {label: 'static_page.title.list'|trans, url: path('app_static_page_list')},
+            {label: page.title, url: pageUrl},
+        ],
+        current: page.isHome ? title : 'common.action.edit'|trans,
+    } only %}
+
+    <header class="page-header">
+        <h1>{{ title }}</h1>
+    </header>
+
+    {% if conflict %}
+        <div class="alert alert--error" tabindex="-1" autofocus>
+            {{- ux_icon('lucide:circle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+            <div class="alert__body" role="alert">
+                <p class="alert__title">{{ 'static_page.title.not_saved'|trans }}</p>
+                <p>{{ 'static_page.message.conflict'|trans({name: author|e, open: '<a href="#beside-title">', close: '</a>'})|raw }}</p>
+            </div>
+        </div>
+    {% elseif oldText is not null %}
+        <div class="alert alert--info">
+            {{- ux_icon('lucide:circle-alert', {class: 'alert__icon', 'aria-hidden': 'true'}) -}}
+            <div class="alert__body">
+                <p>{{ 'static_page.message.old_text'|trans({open: '<a href="#beside-title">', close: '</a>'})|raw }}</p>
+                <p>{{ 'static_page.message.old_text_replace'|trans }}</p>
+            </div>
+        </div>
+    {% endif %}
+
+    {#- From lg the field stands on the left, .text-edit__beside on the right.
+        Phones read in this order. -#}
+    <div class="text-edit" data-controller="description-preview"
+         data-description-preview-url-value="{{ path('app_static_page_preview', page.isHome ? {home: 1} : {}) }}">
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            <div class="form-section">
+                {{ form_row(form.rawContent, {
+                    label: conflict ? 'static_page.label.your_text' : 'static_page.label.text',
+                    mark_optional: not conflict,
+                    attr: form.rawContent.vars.attr|merge({'data-description-preview-target': 'input', 'data-action': 'description-preview#schedule'}),
+                }) }}
+            </div>
+            {{ form_rest(form) }}
+            <div class="form-actions">
+                {{ include('components/submit_button.html.twig', {label: (conflict ? 'static_page.action.replace' : 'common.action.save_changes')|trans, busy: 'common.busy.saving'|trans, fields: true}, with_context = false) }}
+                <a href="{{ pageUrl }}" class="btn btn--quiet">{{ 'common.action.cancel'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
+
+        {% if conflict %}
+            <div class="preview text-edit__beside">
+                <h2 class="preview__title" id="beside-title">{{ 'static_page.title.their_text'|trans }}</h2>
+                <p class="preview__note">{{ 'static_page.message.their_text_note'|trans({name: author|e, ago: time_tag(conflict.savedAt, 'ago')})|raw }}</p>
+                <p class="text-edit__back"><a href="#{{ fieldId }}">{{ 'static_page.action.back_to_text'|trans }}</a></p>
+                {% if conflict.markdown is empty %}
+                    <p>{{ 'static_page.message.their_text_empty'|trans }}</p>
+                {% elseif conflict.isCompared and conflict.newLines is empty and conflict.goneLines is empty %}
+                    <p>{{ 'static_page.message.only_order_changed'|trans }}</p>
+                {% endif %}
+                {% if conflict.newLines or conflict.goneLines %}
+                    <dl class="text-edit__changes">
+                        {% for label, lines in {'static_page.label.new_lines': conflict.newLines, 'static_page.label.gone_lines': conflict.goneLines} %}
+                            {% if lines %}
+                                <dt>{{ label|trans }}</dt>
+                                {% for line in lines %}<dd>{{ line }}</dd>{% endfor %}
+                            {% endif %}
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+                {% if conflict.markdown is not empty %}
+                    <textarea class="form-input form-textarea text-edit__now" rows="{{ page.isHome ? 8 : 20 }}" readonly aria-label="{{ 'static_page.label.their_whole_text'|trans }}">
+{{ conflict.markdown }}</textarea>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {#- No live region: read aloud at every pause, it would cut into the
+            typing. The body is the box that scrolls, and the script replaces
+            only its inside, so its focus and position stay. The box around it is no
+            named section: two landmarks would have the same name. -#}
+        <div class="preview{{ not conflict and oldText is null ? ' text-edit__beside' }}" data-description-preview-target="box" hidden>
+            <h2 class="preview__title" id="preview-title">{{ 'static_page.title.preview'|trans }}</h2>
+            <p class="preview__note">{{ 'static_page.message.preview_note'|trans }}</p>
+            <div class="preview__body user-content league-text" role="region" aria-labelledby="preview-title" tabindex="0" data-description-preview-target="body"></div>
+            <p class="failed-line" data-description-preview-target="failed" hidden>
+                {{- 'team.state.preview_failed'|trans }} <button class="btn btn--secondary btn--small" type="button" aria-label="{{ 'home.action.retry'|trans ~ 'team.action.retry_preview'|trans }}" data-action="description-preview#refresh">{{ 'home.action.retry'|trans }}</button>
+            </p>
+        </div>
+
+        {% if oldText is not null %}
+            <div class="preview text-edit__beside">
+                <h2 class="preview__title" id="beside-title">{{ 'static_page.title.old_text'|trans }}</h2>
+                <p class="preview__note">{{ 'static_page.message.old_text_note'|trans }}</p>
+                <p class="text-edit__back"><a href="#{{ fieldId }}">{{ 'static_page.action.back_to_text'|trans }}</a></p>
+                <div class="preview__body user-content league-text" role="region" aria-labelledby="beside-title" tabindex="0">{{ oldText|headings_below(2) }}</div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

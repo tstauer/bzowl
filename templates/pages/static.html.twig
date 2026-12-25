@@ -1,14 +1,25 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ title }}{% endblock %}
+{#- page (StaticPageViewData), canEdit. -#}
+{% block title %}{{ page.title }}{% endblock %}
 
 {% block content %}
-    <h1>{{ title }}</h1>
-    {% if content is empty %}
+    <header class="page-header{{ canEdit ? ' has-page-actions' }}">
+        <h1>{{ page.title }}</h1>
+        {% if canEdit %}
+            <div class="page-actions">
+                <a class="btn btn--primary" href="{{ path('app_static_page_edit', {address: page.address|slice(1)}) }}">{{ 'common.action.edit'|trans }}</a>
+            </div>
+        {% endif %}
+    </header>
+    {% if page.content is empty %}
         <p class="page-empty">{{ 'static_page.message.empty'|trans }}</p>
     {% else %}
+        {# Old HTML can be wider than a phone: it scrolls in its own box, and only
+           such a box is a tab stop (scroll_region_controller.js needs a table with a caption). #}
+        {% set canScroll = '<table' in page.content|lower or '<pre' in page.content|lower %}
         <div class="card card__body">
-            <div class="user-content">{{ content|headings_below(1) }}</div>
+            <div class="user-content league-text"{% if canScroll %} role="region" aria-label="{{ page.title }}" tabindex="0"{% endif %}>{{ page.content|headings_below(1) }}</div>
         </div>
     {% endif %}
 {% endblock %}

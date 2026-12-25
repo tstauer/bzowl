@@ -15,9 +15,16 @@ class PathRepository extends ServiceEntityRepository
         parent::__construct($registry, PathEntity::class);
     }
 
+    /** In any case, as MySQL compares: "/rules/" is "/Rules/". */
     public function findByRequestPath(string $path): ?PathEntity
     {
-        return $this->findOneBy(['requestPath' => $path]);
+        return $this->createQueryBuilder('p')
+            ->where('LOWER(p.requestPath) = :path')
+            ->setParameter('path', mb_strtolower($path))
+            ->orderBy('p.id')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     public function findAllActive(): array

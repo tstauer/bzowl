@@ -1,0 +1,175 @@
+@use "../utilities/_breakpoints.scss" as bp;
+
+// The texts the league writes itself (docs/domain/static-pages.md): their
+// links in the footer, their pages, the overview, and the page to edit one.
+
+// ---- Footer: "Rules", "FAQ", and the others, above the time zone ----------
+
+.site-footer__pages {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    // On the page band, as the time zone's link: it takes the band's ink.
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: inherit;
+        text-decoration: underline;
+    }
+}
+
+.site-footer__empty {
+    font-size: var(--text-sm);
+}
+
+// Daylight's band is a row; the links take a line of their own.
+[data-theme="daylight"] .site-footer {
+    .site-footer__pages a {
+        color: var(--link-color);
+    }
+
+    @include bp.md {
+        > .container {
+            flex-wrap: wrap;
+
+            > nav {
+                flex: 1 0 100%;
+            }
+        }
+    }
+}
+
+// ---- The text on its page -------------------------------------------------
+
+// The gap under a title stays the same with a button beside it.
+.page-header.has-page-actions {
+    margin-block-end: var(--space-4);
+
+    > h1 {
+        margin-block-end: 0;
+    }
+}
+
+.home-intro > .has-page-actions {
+    margin-block-end: var(--space-2);
+}
+
+// Old HTML can be wider than a phone: the table scrolls, the lines stay readable.
+.league-text {
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+
+    > :not(table) {
+        max-width: 65ch;
+    }
+
+    // Whole words in a table: broken anywhere, its cells shrink to single letters.
+    table {
+        overflow-wrap: break-word;
+    }
+
+    // The preview while it could not be loaded.
+    &:empty {
+        display: none;
+    }
+}
+
+:root .card .league-text.user-content.user-content {
+    max-width: none;
+}
+
+// ---- The overview ---------------------------------------------------------
+
+.league-pages :is(td, th) {
+    vertical-align: middle;
+}
+
+.league-pages__state {
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: var(--font-normal, 400);
+    color: var(--color-on-surface-variant);
+}
+
+// ---- Editing: the field, and beside it what to look at while writing ------
+
+// As far from the columns as from the title.
+.alert:has(+ .text-edit) {
+    margin-block-end: var(--space-4);
+}
+
+.text-edit > .preview {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: var(--space-6);
+}
+
+// On the page's band, not on a card: the muted ink is too pale on sky blue.
+[data-theme="skyblue"] .text-edit > .preview > .preview__note {
+    color: var(--color-on-background);
+}
+
+.text-edit__back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.text-edit__now {
+    width: 100%;
+}
+
+.text-edit__changes {
+    display: grid;
+    gap: var(--space-1);
+    overflow-wrap: anywhere;
+
+    dt {
+        font-size: var(--text-sm);
+        font-weight: var(--font-bold, 700);
+    }
+
+    dd {
+        margin: 0 0 var(--space-2);
+        padding-inline-start: var(--space-3);
+        border-inline-start: 3px solid currentColor;
+    }
+}
+
+@include bp.lg {
+    // One column without a box beside the field: the preview hides without JavaScript.
+    .text-edit:has(> .text-edit__beside:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        gap: var(--space-6);
+        align-items: start;
+
+        > .preview {
+            margin-block-start: 0;
+        }
+
+        > .text-edit__beside {
+            grid-area: 1 / 2 / span 2;
+        }
+    }
+
+    .text-edit__back {
+        display: none;
+    }
+
+    .text-edit .league-text {
+        max-height: 38rem;
+        overflow-y: auto;
+    }
+}

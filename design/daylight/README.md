@@ -33,8 +33,8 @@ README records how they came about.
 Implemented in `assets/styles/themes/_daylight.scss`, with optional layout hooks (logo,
 header actions, nav icons, primary entries; described in
 `docs/patterns/add-scss-theme.md`). The result as a sentence, the
-forms, "Online now", the pages of the player list and the rank images are in the app; the
-footer groups wait for the pages they lead to.
+forms, "Online now", the pages of the player list and the rank images are in the app; one
+row of links took the place of the footer groups ("The league's own texts").
 
 The rank images replace the earlier letter badges (A–D, N). They are the league's own
 images, redrawn as SVG (`assets/images/ranks/*.svg`, from the proposal
@@ -2121,7 +2121,7 @@ instead of showing it ("Picture not shown: …"), and saving removes it (`team-e
 |---|---|
 | Older descriptions | One saved before that rule may still hold such a picture. The page allows pictures from this website only, so the browser blocks it and shows its own sign with the alt text (Chromium a broken picture and "Our crest", Firefox and WebKit the words), as for any picture that does not load. Nothing of the site's own; the picture goes with the next save (the user, 2026-11-11). |
 | Not taken | Cleaning every saved description at once: it changes teams' texts without their saving. Naming it on the team page as the preview does: more code where the browser already says it. |
-| For the app | The CSP already allows only `'self'` and `data:` for pictures (`config/packages/nelmio_security.yaml`). The sanitizer now removes every picture (2026-11-26, "Descriptions: no pictures"). The preview's note since 2026-12-11 (`TeamDescriptionRenderer::droppedPictures`): every picture by its alt text and website, also one from this website, as saving removes it too. Checks: `TeamDescriptionPreviewTest`, `TeamDescriptionRendererTest`. |
+| For the app | The CSP already allows only `'self'` and `data:` for pictures (`config/packages/nelmio_security.yaml`). The sanitizer now removes every picture (2026-11-26, "Descriptions: no pictures"). The preview's note since 2026-12-11 (`DroppedPictureFinder`): every picture by its alt text and website, also one from this website, as saving removes it too. Checks: `TeamDescriptionPreviewTest`, `TeamDescriptionRendererTest`. |
 | Checks | None new: `TeamEditTest` already checks the preview's note; the team page has no such picture in its example data. |
 | Agreed | By the user on 2026-11-11. |
 
@@ -3346,3 +3346,16 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Headings | Short headings with a title ("#", "W") have no dotted line, as here (every theme). The line belongs to times, where a tap shows UTC. |
 | Page that asks first | Where only Cancel is left (a captain cannot be deleted), it stands 20 px under the sentence as every button there (before: 32 px). The news entry above the question has the padding of the box under it (before: 16 px and 24 px). Daylight. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
+
+## The league's own texts (2026-12-25)
+
+| Point | Decision |
+|---|---|
+| What | Admins write the welcome text, the rules, the FAQ, and the other pages in the app, in Markdown with a preview. |
+| The way in | "Edit" on the page and an overview, "Pages" in the account menu; no admin area. That is close to the old bzowl, which the admins know (the user). |
+| Footer | One row of links to the pages with a text takes the place of the two groups "League" and "Community": Rules and FAQ first, admins also see the empty ones (the user). Bans, the server tracker, and the forum are no pages of the league's own. |
+| An old text | It stays as it was. At the first edit the admin writes it anew, with the old text beside the field (the user). |
+| Two admins | The second one keeps the typed text, sees the other one with its new and gone lines, and replaces it on purpose. |
+| Asked | Independent design, Symfony, and frontend reviewers approved the plan and its pictures before the code. |
+| Pages here | `pages`, `rules`, `rules-admin`, `rules-edit`, `rules-edit-first`, `rules-edit-conflict`, `home-admin`, `home-text-edit` |
+| Checks | `tests/e2e/static_page_edit.spec.ts`, `min_width.spec.ts`, `theme_contrast.spec.ts`, `design/_tools/test_pages.py` |

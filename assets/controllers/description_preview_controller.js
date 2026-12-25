@@ -1,10 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * The Edit page's preview of the team description (design/daylight README
- * "Team edit: the preview follows the typing"). The box is hidden in the
- * HTML; this shows it and fills it with what the preview route renders
- * (TeamController::descriptionPreview, the code that saves the text), at once
+ * The preview beside a Markdown field: a team's description (design/daylight
+ * README "Team edit: the preview follows the typing") and the league's own
+ * texts (pages/static_edit.html.twig). The box is hidden in the HTML; this
+ * shows it and fills it with what the preview route renders
+ * (TeamController::descriptionPreview, StaticPageController::preview, each
+ * the code that saves the text), at once
  * and again after each pause in typing. A newer answer replaces an older one;
  * a failed load shows its line with "Try again".
  */
@@ -47,7 +49,10 @@ export default class extends Controller {
             if (this.request !== request) {
                 return;
             }
+            // WebKit scrolls a box back to its start when its inside is replaced.
+            const { scrollTop, scrollLeft } = this.bodyTarget;
             this.bodyTarget.innerHTML = html;
+            this.bodyTarget.scrollTo({ top: scrollTop, left: scrollLeft, behavior: 'instant' });
             this.failedTarget.hidden = true;
         } catch (error) {
             if (request.signal.aborted) {

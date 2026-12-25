@@ -25,6 +25,9 @@ framework:
                 allow_relative_links: false
 
             app.news_content:
+                # Only admins write these texts. Without this, everything after
+                # 20,000 bytes is cut off without a word.
+                max_input_length: -1
                 allow_safe_elements: true
                 # No pictures in news either (docs/design/daylight.md "Pictures
                 # from other sites"). The safe elements include img.
@@ -33,7 +36,7 @@ framework:
                     a: [ 'href', 'title' ]
 
                 force_https_urls: true
-                allowed_link_schemes: [ 'http', 'https' ]
+                allowed_link_schemes: [ 'http', 'https', 'mailto' ]
                 allow_relative_links: true
 
 when@test:

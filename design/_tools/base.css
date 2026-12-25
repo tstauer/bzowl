@@ -90,14 +90,14 @@ main:focus { outline: none; }
     .site-nav__list, .site-nav__list.is-open { display: flex; }
 }
 
-.site-footer__inner { display: grid; gap: var(--space-5, 1.5rem); padding-block: var(--space-6, 2rem); }
-.footer-links ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
-.footer-links a { display: inline-block; padding-block: 0.4rem; }
+.site-footer__inner { display: grid; gap: 0.5rem; padding-block: var(--space-6, 2rem); }
+.site-footer__pages { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+.site-footer__pages li { display: flex; align-items: center; gap: 0.5rem; }
+.site-footer__pages a { display: inline-flex; align-items: center; min-height: 44px; }
 .footer-meta { display: grid; gap: 0.75rem; }
 .theme-picker { display: inline-flex; align-items: center; gap: 0.5rem; }
 @media (min-width: 48em) {
-    .site-footer__inner { grid-template-columns: 1fr auto; align-items: start; }
-    .footer-meta { justify-items: end; text-align: end; }
+    .footer-meta { display: flex; justify-content: space-between; align-items: center; }
 }
 
 /* ---- Page head / breadcrumb ------------------------------------------ */
@@ -837,3 +837,29 @@ th[aria-sort] .sort { text-decoration: none; }
 
 .admin-note { max-width: 48rem; }
 .admin-note .pre-wrap { margin: 0; }
+
+/* ---- The league's own pages (2026-12-25) -------------------------------- */
+.home-intro__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.league-pages__state { display: block; }
+/* Old HTML can be wider than a phone: the table scrolls, the lines stay readable. */
+.league-text { overflow-wrap: anywhere; overflow-x: auto; }
+.league-text > :not(table) { max-width: 65ch; }
+.league-text table { overflow-wrap: break-word; }
+.league-text > * + * { margin-block-start: 0.75em; }
+.league-text > :is(h2, h3) + * { margin-block-start: 0.5rem; }
+.league-text > * + :is(h2, h3) { margin-block-start: 1.5rem; }
+.league-text :is(ul, ol) { padding-inline-start: 1.25em; }
+@media (min-width: 48em) { .page--rules-admin .page-head { display: flex; justify-content: space-between; align-items: center; } }
+.text-edit > .preview { grid-template-columns: minmax(0, 1fr); margin-block-start: 1.5rem; }
+.alert + .text-edit { margin-block-start: 1rem; }
+.text-edit__back a { display: inline-flex; align-items: center; min-height: 44px; }
+.text-edit__changes { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.text-edit__changes dt { font-weight: 700; }
+.text-edit__changes dd { margin: 0 0 0.5rem; padding-inline-start: 0.75rem; border-inline-start: 3px solid currentColor; }
+@media (min-width: 64em) {
+    .text-edit:has(> .text-edit__beside:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1.5rem; align-items: start; }
+    .text-edit:has(> .text-edit__beside:not([hidden])) > .preview { margin-block-start: 0; }
+    .text-edit > .text-edit__beside { grid-area: 1 / 2 / span 2; }
+    .text-edit__back { display: none; }
+    .text-edit .league-text { max-height: 38rem; overflow-y: auto; }
+}

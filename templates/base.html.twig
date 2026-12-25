@@ -99,6 +99,22 @@
 
     <footer class="site-footer">
         <div class="container">
+            {# The league's own pages, "Rules" and "FAQ" first. Admins also see the
+               ones without a text, so they find their way to write it. #}
+            {% block footer_pages %}
+                {% set footerLinks = static_page_links(is_granted(enum('App\\Enum\\PermissionEnum').EDIT_STATIC_PAGES.value)) %}
+                {% if footerLinks %}
+                    {% set currentPath = app.request.attributes.get('path', '')|lower|trim('/') %}
+                    <nav aria-label="{{ 'static_page.label.footer'|trans }}">
+                        <ul class="site-footer__pages">
+                            {% for link in footerLinks %}
+                                <li><a href="{{ path('app_dynamic_page', {path: link.address|slice(1)}) }}"{% if link.address|lower|trim('/') == currentPath %} aria-current="page"{% endif %}>{{ link.title }}</a>
+                                    {%- if not link.hasText %} <span class="site-footer__empty">{{ 'static_page.label.empty'|trans }}</span>{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% endblock %}
             {# The zone every converted time on the page is shown in. The server says
                UTC (true without JavaScript); the timezone controller names the
                viewer's zone. #}

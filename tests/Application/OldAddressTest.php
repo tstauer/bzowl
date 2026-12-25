@@ -16,6 +16,7 @@ final class OldAddressTest extends WebTestCase
     #[TestWith(['/News/', '/news'])]
     #[TestWith(['/PM/', '/messages'])]
     #[TestWith(['/Online/', '/users'])]
+    #[TestWith(['/Pages/', '/pages'])]
     // The old website's ids mean nothing here, so a link to one team leads to the list.
     #[TestWith(['/Teams/?profile=12', '/teams'])]
     public function testAnOldAddressLeadsToTheNewPage(string $old, string $new): void
@@ -28,7 +29,6 @@ final class OldAddressTest extends WebTestCase
     }
 
     #[TestWith(['/Config/'])]
-    #[TestWith(['/Pages/'])]
     #[TestWith(['/Logout/'])]
     public function testAnOldAddressWithoutANewPageIsNotFound(string $old): void
     {

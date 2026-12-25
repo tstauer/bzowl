@@ -19,6 +19,7 @@ final class OldAddressController extends AbstractController
     #[Route('/Matches/', name: 'app_match_list_old', defaults: ['route' => 'app_match_list'], methods: ['GET'])]
     #[Route('/News/', name: 'app_news_list_old', defaults: ['route' => 'app_news_list'], methods: ['GET'])]
     #[Route('/PM/', name: 'app_message_list_old', defaults: ['route' => 'app_message_list'], methods: ['GET'])]
+    #[Route('/Pages/', name: 'app_static_page_list_old', defaults: ['route' => 'app_static_page_list'], methods: ['GET'])]
     #[Route('/Online/', name: 'app_user_list_old', defaults: ['route' => 'app_user_list'], methods: ['GET'])]
     public function __invoke(string $route): Response
     {

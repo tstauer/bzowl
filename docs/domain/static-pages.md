@@ -2,9 +2,10 @@
 
 ## Overview
 
-The static pages system is a lightweight CMS inherited from the legacy BZFlag community site.
-It maps URL paths to content pages stored in the database, supporting both rendered HTML and
-raw BBCode source. A path routing entity connects request URLs to addon handlers.
+The league writes some texts itself: the welcome text on the home page, "Rules", "FAQ", and
+the pages that came over from the old website. Admins edit them in the app, in Markdown, near
+where they read them: "Edit" on the page, "Edit welcome text" on the home page, and an
+overview at `/pages` ("Pages" in the account menu). There is no admin area.
 
 ## Key entities
 
@@ -16,13 +17,30 @@ pattern used elsewhere in the codebase).
 | Field        | Type / Mapping                          | Notes                                    |
 |--------------|-----------------------------------------|------------------------------------------|
 | id           | int, auto-generated (private)           | Primary key                              |
-| author       | int (private)                           | Author user ID (not a relation)          |
-| page         | string(1000) (private)                  | Path string identifying the page         |
-| content      | text (private)                          | Rendered HTML                            |
-| rawContent   | text (private)                          | Source in BBCode                         |
+| author       | int (private)                           | Author user ID (not a relation); on a text of the old website an ID of that website |
+| page         | string(1000) (private)                  | Address of the page (`/Rules/`), `/` for the welcome text |
+| content      | text (private)                          | The clean HTML visitors see; empty means "no text" |
+| rawContent   | text (private)                          | The Markdown an admin wrote; BBCode in a text of the old website, never read |
 | lastModified | DateTimeImmutable (private)             | Last edit timestamp, default CURRENT_TIMESTAMP |
 
 Indexed on `page` column (`idx_page`).
+
+### StaticPageVersionEntity (`src/Entity/StaticPageVersionEntity.php`, table: `bzowl_static_page_version`)
+
+Every save adds a version. Visitors' pages do not read this table.
+
+| Field       | Type / Mapping                        | Notes                                       |
+|-------------|---------------------------------------|---------------------------------------------|
+| id          | int, auto-generated                   | Primary key                                 |
+| page        | string(256)                           | Address, as in `bzowl_static_pages`         |
+| number      | int                                   | 1, 2, 3 … per page                          |
+| rawContent  | text                                  | Markdown; empty for a text of the old website |
+| content     | text                                  | Clean HTML; for a text of the old website as it was |
+| author      | ManyToOne UserEntity, nullable        | Nobody for a text of the old website, or after the account is gone |
+| createdAt   | DateTimeImmutable                     |                                             |
+
+The unique index `uniq_static_page_version` (`page`, `number`) decides when two admins save at
+the same moment.
 
 ### PathEntity (`src/Entity/PathEntity.php`, table: `bzowl_cms_paths`)
 
@@ -47,15 +65,35 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
 
 ## Business rules
 
-- The `author` field stores a user ID as an integer, not a Doctrine relation (legacy design).
-- Content is stored in dual format: `rawContent` (BBCode source) and `content` (rendered HTML).
-- Path matching adds a trailing slash for consistency with the legacy system. Both tables store
-  the path with a slash at each end (`/Rules/`).
-- The dynamic page route has `priority: -1` so it acts as a catch-all after all other routes.
-- Only users with the `EDIT_STATIC_PAGES` permission can manage pages (admin-only).
-- The home page (`/`) checks for a CMS path entry before falling back to the default template.
+- **Who:** only holders of `EDIT_STATIC_PAGES` (admins) edit. Everybody reads.
+- **Which pages:** the rows of `bzowl_cms_paths` with the add-on `staticPageEditor`, and always
+  "Rules" (`/Rules/`) and "FAQ" (`/FAQ/`), also without a row (`src/Enum/FixedPageEnum.php`).
+  Adding, renaming, and deleting pages is not built yet.
+- **Addresses** have a slash at each end and are found whatever their case.
+- **An empty text:** the home page shows its standard sentence (`home.intro.text`); another
+  page says "Nothing on this page yet." and leaves the visitors' footer.
+- **Footer:** every page links the pages with a text, "Rules" and "FAQ" first. Admins also see
+  the empty ones, marked "empty". The error page leaves the links out, so it needs no database.
+- **Markdown** becomes HTML with `Parsedown` and is cleaned like a news entry
+  (`app.news_content`). Pictures are removed; the preview names them. Nothing left to read is
+  saved as empty.
+- **Two admins at once:** the form carries the number of the version it was opened with. When a
+  newer one is there, nothing is saved. The page (409) keeps the typed text, shows the other
+  text with the lines that are new and gone, and a second press replaces it on purpose. There is
+  no lock: a phone put away would keep the page locked.
+- **Unchanged text:** saving it writes nothing.
+- **Versions** are only stored so far; there is no page to read or bring back one.
 
-## Pages of the old website
+## Texts of the old website
+
+A text is "old" when its `content` is not empty and is not the `content` of the page's latest
+version. That is a text from the migration, or one somebody changed in the database. It cannot
+be turned into Markdown, so:
+
+- visitors see it as it is, cleaned;
+- at the first edit the field is empty and the old text stands beside it. An empty save is
+  refused, else one press would delete the rules;
+- the first save keeps the old text as a version, with its date and without an author.
 
 `app:migrate_v2` (`src/Command/MigrateV2Command.php`) takes over the pages an admin wrote
 (add-on `staticPageEditor`):
@@ -65,28 +103,48 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
 - Rows of other add-ons (`Teams/`, `PM/`, `Config/`) do not come over. They named parts of the
   old website, and would be empty pages here.
 - The row `/` does not come over either, so the new home page stays. Its text does, to
-  `bzowl_static_pages` with the page `/`: the home page shows it at the top, in place of the
-  sentence `home.intro.text`. Without a text, the sentence stays.
+  `bzowl_static_pages` with the page `/`: the home page shows it in place of the standard sentence.
 
-To adapt the home text after the migration, change `content` (HTML) of that row; there is no
-page for it yet. `raw_content` is not shown. An empty `content` brings the sentence back. The
-home page cleans the text like a news entry (`app.news_content`): open tags are closed, and
-scripts and pictures are removed.
+Import the old website **before** anybody edits a page here: the command adds rows and does not
+look for a text that is there already.
 
-`src/Controller/OldAddressController.php` leads the old lists to the new ones with a permanent
+Edit texts in the app, not in the database: a change there makes the text an "old" one, which
+has to be written anew.
+
+`src/Controller/OldAddressController.php` leads old addresses to the new ones with a permanent
 redirect: `/Teams/` to `/teams`, `/Matches/` to `/matches`, `/News/` to `/news`, `/PM/` to
-`/messages`, and `/Online/` to `/users`. `/Bans/` leads to `/bans` (`BanController`).
-`/Config/`, `/Pages/`, and `/Logout/` answer "not found".
+`/messages`, `/Online/` to `/users`, and `/Pages/` to `/pages`. `/Bans/` leads to `/bans`
+(`BanController`). `/Config/` and `/Logout/` answer "not found".
 
 ## Service layer
 
 ### StaticPagesService (`src/Service/StaticPagesService.php`)
 
-- `getContent(string $path)` -- retrieves rendered HTML content for a given page path
+- `find()` -- a page by its address, or null
+- `findForEdit()` -- the Markdown to edit, the old text if there is one, and the latest version's number
+- `save()` -- writes the text and its version in one transaction; throws `StaticPageChangedException`
+  when another admin saved first
+- `conflict()` -- what the other admin saved, for that page
+- `links()` -- the footer's links in one query, without the texts (Twig: `static_page_links()`)
+- `list()` -- the rows of the overview
 
-Markdown/BBCode rendering is handled via `Parsedown`, registered in `config/services.yaml`.
+### StaticPageRenderer (`src/Service/StaticPageRenderer.php`)
+
+Markdown to clean HTML, for saving and for the preview, and the cleaning of old HTML.
+`src/Service/DroppedPictureFinder.php` names the pictures it removes, here and for team
+descriptions.
 
 ## Controller routes
+
+### StaticPageController (`src/Controller/StaticPageController.php`)
+
+All need `EDIT_STATIC_PAGES`. Visitors go to the login, other players get 403.
+
+| Route name              | Method    | Path                    | Notes                                    |
+|-------------------------|-----------|-------------------------|------------------------------------------|
+| app_static_page_list    | GET       | /pages                  | Overview: page, last change, by whom     |
+| app_static_page_edit    | GET, POST | /pages/edit/{address}   | `/pages/edit/Rules/`; without an address the welcome text |
+| app_static_page_preview | POST      | /pages/preview          | The preview's HTML; saves nothing        |
 
 ### DynamicPageController (`src/Controller/DynamicPageController.php`)
 
@@ -98,33 +156,21 @@ Markdown/BBCode rendering is handled via `Parsedown`, registered in `config/serv
 The controller delegates to `handleLegacyAddon()` which uses a `match` expression to route
 each addon type to the appropriate template or controller forward.
 
-There is no dedicated CRUD controller for editing static pages in the current codebase; page
-management is done through the `EDIT_STATIC_PAGES` permission (admin-only).
-
-## Voter rules
-
-Static pages use a simple permission check rather than a dedicated voter:
-
-- **EDIT_STATIC_PAGES** (`allow_edit_static_pages`): required to create or edit pages. This is
-  an admin-level permission defined in `PermissionEnum`.
-- The dynamic page controller itself has no `#[IsGranted]` attributes; pages are publicly viewable.
-- Read access to rendered pages is unrestricted (no authentication required).
-
 ## Related files
 
-- `src/Entity/StaticPagesEntity.php`
-- `src/Entity/PathEntity.php`
-- `src/Service/StaticPagesService.php`
-- `src/Controller/DynamicPageController.php`
-- `src/Controller/OldAddressController.php`
+- `src/Entity/StaticPagesEntity.php`, `src/Entity/StaticPageVersionEntity.php`, `src/Entity/PathEntity.php`
+- `src/Repository/StaticPagesRepository.php`, `src/Repository/StaticPageVersionRepository.php`, `src/Repository/PathRepository.php`
+- `src/Service/StaticPagesService.php`, `src/Service/StaticPageRenderer.php`
+- `src/Controller/StaticPageController.php`, `src/Controller/DynamicPageController.php`, `src/Controller/OldAddressController.php`
+- `src/Form/Type/StaticPageEditType.php`
 - `src/Command/MigrateV2Command.php`
 - `src/Enum/PermissionEnum.php` (EDIT_STATIC_PAGES)
-- `src/Repository/StaticPagesRepository.php`
-- `src/Repository/PathRepository.php`
-- `config/services.yaml` (Parsedown registration)
+- `assets/controllers/description_preview_controller.js` (the preview, shared with the team's edit page)
+- `config/packages/framework.yaml` (`app.news_content`)
 
 ## See also
 
-- [docs/domain/users.md](users.md) -- author field references user IDs
+- [docs/domain/news.md](news.md) -- the same Markdown and cleaning
+- [docs/design/daylight.md](../design/daylight.md) -- how the pages look
 - [docs/architecture/](../architecture/) -- route priority and catch-all pattern
 - [docs/infrastructure/](../infrastructure/) -- legacy migration patterns
