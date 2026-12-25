@@ -56,6 +56,9 @@ test('sorting stays within the search', async ({ page }) => {
 
     await page.locator('#player-list').getByRole('columnheader', { name: 'Callsign' }).getByRole('link').click();
 
+    // The heading shows the order at the tap, the address changes with the answer,
+    // and the rows come last. Under load WebKit takes most of a second for them.
+    await expect(page.locator('#player-list table')).toHaveAttribute('data-order', 'callsign-asc', { timeout: 20_000 });
     await expect(page).toHaveURL(/\/users\?show=without&sort=callsign-asc$/);
     await expect(page.locator('#player-list th[data-column="callsign"]')).toHaveAttribute('aria-sort', 'ascending');
     const names = await callsigns(page);
