@@ -99,6 +99,7 @@ class InviteUserToTeamMessageHandlerTest extends TestCase
         $invitedUser = new UserEntity();
         $invitedUser->id = 2;
 
+        /** @var bool $inTransaction The stubbed transaction below switches it. */
         $inTransaction = false;
         $locked = false;
         $entityManager = $this->createMock(EntityManagerInterface::class);

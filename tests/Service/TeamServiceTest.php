@@ -153,6 +153,7 @@ class TeamServiceTest extends TestCase
         $captain = new UserEntity();
         $team = new TeamEntity($captain);
 
+        /** @var bool $inTransaction The stubbed transaction below switches it. */
         $inTransaction = false;
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->method('wrapInTransaction')->willReturnCallback(
@@ -187,6 +188,7 @@ class TeamServiceTest extends TestCase
         $player = new UserEntity();
         $team = new TeamEntity(new UserEntity());
 
+        /** @var bool $inTransaction The stubbed transaction below switches it. */
         $inTransaction = false;
         $steps = [];
         $entityManager = $this->createStub(EntityManagerInterface::class);

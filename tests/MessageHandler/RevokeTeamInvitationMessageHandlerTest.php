@@ -165,6 +165,7 @@ class RevokeTeamInvitationMessageHandlerTest extends TestCase
         $captain = self::makeUser(1);
         $invitation = self::makePendingInvitation($captain);
 
+        /** @var bool $inTransaction The stubbed transaction below switches it. */
         $inTransaction = false;
         $steps = [];
         $entityManager = $this->createStub(EntityManagerInterface::class);

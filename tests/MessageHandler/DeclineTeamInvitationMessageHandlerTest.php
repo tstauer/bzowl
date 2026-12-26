@@ -139,6 +139,7 @@ class DeclineTeamInvitationMessageHandlerTest extends TestCase
         $user = self::makeUser(2);
         $invitation = self::makePendingInvitation($user);
 
+        /** @var bool $inTransaction The stubbed transaction below switches it. */
         $inTransaction = false;
         $steps = [];
         $entityManager = $this->createStub(EntityManagerInterface::class);

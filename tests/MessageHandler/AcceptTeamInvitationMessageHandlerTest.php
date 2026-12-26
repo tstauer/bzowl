@@ -150,6 +150,7 @@ class AcceptTeamInvitationMessageHandlerTest extends TestCase
         $user->id = 2;
         $invitation = $this->makePendingInvitation($user);
 
+        /** @var bool $inTransaction The stubbed transaction below switches it. */
         $inTransaction = false;
         $steps = [];
         $entityManager = $this->createStub(EntityManagerInterface::class);
