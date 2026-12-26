@@ -352,13 +352,30 @@ def zone_name(zone: str) -> str:
 LEAGUE_PAGES = [('Rules', 'rules.html', True), ('FAQ', '#faq', False), ('Contact', '#contact', True), ('Links', '#links', True)]
 
 
+READER_ZONE = 'Europe/Berlin'
+CLOCK = re.compile(r'(<time[^>]*>[^<]*?)(\d{1,2} [A-Z][a-z]{2})( \d{4})?(, | · )(\d\d:\d\d) UTC(?=</time>)')
+
+
+def reader_times(html: str) -> str:
+    """The website's times in the reader's zone, as the app's browser writes
+    them (the user, 2026-12-26); the data stay in UTC. What people write is no
+    <time> and keeps its zone."""
+    def local(m: re.Match) -> str:
+        utc = datetime.strptime(f'{m[2]}{m[3] or parse_iso(d.NOW_ISO).strftime(" %Y")} {m[5]} +0000', '%d %b %Y %H:%M %z')
+        there = utc.astimezone(ZoneInfo(READER_ZONE))
+        if there.date() != utc.date():
+            raise ValueError(f'{m[0]}: the reader sees another day; choose an earlier time')
+        return f'{m[1]}{m[2]}{m[3] or ""}{m[4]}{there:%H:%M} UTC{int(there.utcoffset().total_seconds() // 3600):+d}'
+    return CLOCK.sub(local, html)
+
+
 # The zone every time on the page is shown in, as the app's footer (the user,
 # 2026-12-16); the demo viewer is in Berlin. Who is signed in can change it.
 def footer_zone(persona: str | None) -> str:
-    hours = int(parse_iso(d.NOW_ISO).astimezone(ZoneInfo('Europe/Berlin')).utcoffset().total_seconds() // 3600)
+    hours = int(parse_iso(d.NOW_ISO).astimezone(ZoneInfo(READER_ZONE)).utcoffset().total_seconds() // 3600)
     edit = 'player-edit.html' if persona == d.PLAYER_PAGE['name'] else '#profile'
     change = f' <span class="nobr">· <a href="{edit}">Change</a></span>' if persona else ''
-    return f'<p class="footer-meta__zone">Times in {zone_name("Europe/Berlin")} (UTC{hours:+d}){change}</p>'
+    return f'<p class="footer-meta__zone">Times in {zone_name(READER_ZONE)} (UTC{hours:+d}){change}</p>'
 
 
 def footer(persona: str | None, system: dict) -> str:
@@ -1152,7 +1169,8 @@ def avatar_with_picture(name: str, size: int = 36) -> str:
 
 
 def when(iso: str, style: str = 'datetime') -> str:
-    """A time as a viewer in UTC sees it (time_tag with the when controller):
+    """A time as the server writes it (time_tag); reader_times then moves it
+    to the reader's zone, as the when controller does:
     'datetime' "Sat 26 Sep, 19:30 UTC", 'short' "26 Sep"; this year's dates
     drop the year. 'full' keeps it: "Sun, 11 Oct 2026, 20:00 UTC"."""
     t = parse_iso(iso)
@@ -2930,9 +2948,9 @@ def late_entry(m: dict) -> tuple[str, str]:
 
 def entered_line(m: dict) -> str:
     """Who entered a match, and who edited it last if anyone did."""
-    edited = (f' · last edited {m["edited_at"]} by <a href="#u">{e(m["edited_by"])}</a>'
+    edited = (f' · last edited <time>{m["edited_at"]}</time> by <a href="#u">{e(m["edited_by"])}</a>'
               if m.get('edited_by') else '')
-    return f'<p class="footnote">Entered {m["entered_at"]} by <a href="#u">{e(m["entered_by"])}</a>{edited}</p>'
+    return f'<p class="footnote">Entered <time>{m["entered_at"]}</time> by <a href="#u">{e(m["entered_by"])}</a>{edited}</p>'
 
 
 def page_match(s, *, m: dict | None = None, between: list | None = None, filename: str = 'match.html',
@@ -4766,8 +4784,8 @@ def build(system_id: str) -> None:
         shutil.copy(f, sdir / 'fonts' / f.name)
     for fn in PAGES:
         name, doc = fn(s)
-        (sdir / 'pages' / name).write_text(doc)
-    (sdir / 'index.html').write_text(specimen(s))
+        (sdir / 'pages' / name).write_text(reader_times(doc))
+    (sdir / 'index.html').write_text(reader_times(specimen(s)))
     print(f'built {system_id}')
 
 

@@ -40,6 +40,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 /* Hyphenated names stay whole ("Leffler-Stark", not "Leffler-/Stark"). */
 .nobr { white-space: nowrap; }
 
+/* As in the app, where a tap shows the time in UTC. Not in a link, nor for an age. */
+time { text-decoration: underline dotted 1px; text-underline-offset: 0.2em; }
+:is(a, button, .ago, .person--invitation) time { text-decoration: none; }
+
 /* Focus: one ring for everything. Colour and width are resolved on the
  * focused element (not on :root), so a dark surface can switch the ring to a
  * light colour just by setting --focus-color. */
@@ -621,7 +625,7 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .col-entered { min-width: 9.5rem; }
 @media (min-width: 48em) { .mt__meta { display: none; } }
 /* On phones the played time wraps after the date, so the match keeps its room. */
-@media (max-width: 47.99em) { .matches-table .col-played { white-space: normal; width: 6.25rem; min-width: 6.25rem; } }
+@media (max-width: 47.99em) { .matches-table .col-played { white-space: normal; width: 7rem; min-width: 7rem; } }
 /* A sortable heading is a link; the sorted column says which way with an arrow and aria-sort. */
 .sort { display: inline-flex; align-items: center; gap: 0.2rem; min-height: 44px; white-space: nowrap; text-underline-offset: 0.2em; }
 th[aria-sort] .sort { text-decoration: none; }

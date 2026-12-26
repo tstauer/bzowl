@@ -148,7 +148,7 @@ class TeamRosterTest(unittest.TestCase):
 
 class RelativeTimeTest(unittest.TestCase):
     """Relative times as the proposal writes them (js/live.js relative()),
-    counted from the reference time Sun 27 Sep 2026, 20:00 UTC."""
+    counted from the reference time Sun 27 Sep 2026, 22:00 UTC+2."""
 
     def text(self, iso: str) -> str:
         return build.ago(iso).split('>', 1)[1].removesuffix('</time>')
@@ -322,10 +322,10 @@ class TeamMatchListTest(unittest.TestCase):
     def test_a_row_shows_number_played_result_change_and_entry(self):
         row = self.rows()[20]
         self.assertEqual(row.find('td', 'col-no').text(), '#20')
-        self.assertEqual(row.find('td', 'col-played').text(), 'Sat 26 Sep, 19:30 UTC')
+        self.assertEqual(row.find('td', 'col-played').text(), 'Sat 26 Sep, 21:30 UTC+2')
         self.assertTrue(row.find('th').text().startswith('Won 5:3 against Leffler-Stark'))
         self.assertTrue(row.find('td', 'col-change').text().endswith('+14'))
-        self.assertEqual(row.find('td', 'col-entered').text(), 'Sat 26 Sep, 20:12 UTC by referee')
+        self.assertEqual(row.find('td', 'col-entered').text(), 'Sat 26 Sep, 22:12 UTC+2 by referee')
 
     def test_a_match_of_three_teams_is_not_rated(self):
         row = self.rows()[21]
@@ -1000,7 +1000,7 @@ class PlayerInvitedTest(unittest.TestCase):
         self.assertEqual(notice.attrs.get('role'), 'status')
         self.assertEqual(notice.find(cls='alert__title').text(), 'blinkfast was invited to Leffler-Stark')
         self.assertEqual(notice.find_all('p')[1].text(),
-                         'We sent blinkfast a private message from you. The invitation expires on Sun 11 Oct, 20:00 UTC; '
+                         'We sent blinkfast a private message from you. The invitation expires on Sun 11 Oct, 22:00 UTC+2; '
                          'until then your team sees it under Pending invitations.')
 
     def test_the_notice_links_no_name_of_this_page(self):
@@ -1040,7 +1040,7 @@ class PlayerInvitedByTeammateTest(unittest.TestCase):
         self.assertEqual(notice.attrs.get('role'), 'status')
         self.assertEqual(notice.find(cls='alert__title').text(), 'blinkfast was invited to Leffler-Stark')
         self.assertEqual(notice.find_all('p')[1].text(),
-                         'Mirabelle invited blinkfast earlier. The invitation expires on Sun 11 Oct, 20:00 UTC; '
+                         'Mirabelle invited blinkfast earlier. The invitation expires on Sun 11 Oct, 22:00 UTC+2; '
                          'until then your team sees it under Pending invitations.')
 
     def test_no_message_is_linked(self):
@@ -2430,7 +2430,7 @@ class BanPageTest(unittest.TestCase):
                          'Only with “Until a date”. The ban ends when this day is over, in UTC. The other lengths count from now.')
 
     def test_a_sentence_says_when_the_ban_will_end(self):
-        self.assertEqual(self.form().find('p', 'ban-end').text(), 'The ban ends Sun, 11 Oct 2026, 20:00 UTC.')
+        self.assertEqual(self.form().find('p', 'ban-end').text(), 'The ban ends Sun, 11 Oct 2026, 22:00 UTC+2.')
         self.assertIsNone(self.form('player-ban-error').find('p', 'ban-end'), 'no length, no sentence')
 
     def test_banning_is_red_and_lifting_is_not(self):
@@ -2445,7 +2445,7 @@ class BanPageTest(unittest.TestCase):
         self.assertEqual([p.text() for p in form.find_all('p', 'field__error')], ['Give a reason.', 'Choose how long.'])
 
     def test_lifting_and_a_second_ban_say_which_ban_runs(self):
-        line = f'player is banned from league matches until Sun, 11 Oct 2026, 20:00 UTC: “{self.REASON}”'
+        line = f'player is banned from league matches until Sun, 11 Oct 2026, 22:00 UTC+2: “{self.REASON}”'
         for name, more in (('player-ban-lift', 'Once lifted, they can play league matches again right away. The ban stays in the list '
                                                'of bans for 12 months, marked “Lifted early”, and in their history with your name.'),
                            ('player-ban-already', 'A player has one ban at a time. To change it, lift it and ban them again.')):
@@ -2466,7 +2466,7 @@ class BannedPlayerTest(unittest.TestCase):
 
     def test_everyone_reads_until_when_and_why(self):
         for name in ('player-banned', 'player-ban-placed'):
-            self.assertEqual(self.notice(name), ['player is banned from league matches until Sun, 11 Oct 2026, 20:00 UTC',
+            self.assertEqual(self.notice(name), ['player is banned from league matches until Sun, 11 Oct 2026, 22:00 UTC+2',
                                                  BanPageTest.REASON, 'Banned by the League Council. All bans'], name)
 
     def test_only_the_player_reads_about_the_message(self):
@@ -2498,9 +2498,9 @@ class BannedPlayerTest(unittest.TestCase):
 
     def test_the_history_names_the_admins(self):
         self.assertEqual([p.text() for p in self.history('player-ban-placed').find('li').find_all('p')][:3], [
-            'Running until Sun, 11 Oct 2026, 20:00 UTC', BanPageTest.REASON, 'Banned by admin on 27 Sep'])
+            'Running until Sun, 11 Oct 2026, 22:00 UTC+2', BanPageTest.REASON, 'Banned by admin on 27 Sep'])
         self.assertEqual([p.text() for p in self.history('player-ban-lifted').find('li').find_all('p')], [
-            'Lifted early until Sun, 11 Oct 2026, 20:00 UTC; lifted on 27 Sep', BanPageTest.REASON,
+            'Lifted early until Sun, 11 Oct 2026, 22:00 UTC+2; lifted on 27 Sep', BanPageTest.REASON,
             'Banned by admin on 27 Sep; lifted by admin'])
 
     def test_only_admins_see_the_history(self):
@@ -2526,7 +2526,7 @@ class BanListTest(unittest.TestCase):
 
     def test_the_line_below_says_since_when_who_and_how_it_ends(self):
         self.assertEqual([a.find(cls='news-item__meta').text() for a in self.entries()], [
-            '27 Sep · by the League Council · until Sun, 11 Oct 2026, 20:00 UTC',
+            '27 Sep · by the League Council · until Sun, 11 Oct 2026, 22:00 UTC+2',
             '12 Aug · by the League Council · without an end',
             '3 Jun · by the League Council · lifted early on 12 Jun',
             '2 Mar · by the League Council · ended on 9 Mar',
@@ -3130,7 +3130,7 @@ class MatchPageTest(unittest.TestCase):
 
     def test_the_head_names_type_time_length_and_server(self):
         meta = self.article().find('p', 'match__meta').text()
-        self.assertEqual(meta, 'Official Sat, 26 Sep 2026 · 19:30 UTC 30 min Owl CTF')
+        self.assertEqual(meta, 'Official Sat, 26 Sep 2026 · 21:30 UTC+2 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson beat Leffler-Stark 5–3')
 
     def test_the_result_lists_each_team_by_place(self):
@@ -3164,7 +3164,7 @@ class MatchPageTest(unittest.TestCase):
 
     def test_the_entry_line_says_who_entered_and_who_edited(self):
         self.assertEqual(self.article().find('p', 'footnote').text(),
-                         'Entered Sat, 26 Sep 2026, 20:31 UTC by candido.herzog · last edited Sat, 26 Sep 2026, 20:35 UTC by referee')
+                         'Entered Sat, 26 Sep 2026, 22:31 UTC+2 by candido.herzog · last edited Sat, 26 Sep 2026, 22:35 UTC+2 by referee')
 
     def test_the_two_sided_scoreboard_and_the_facts_are_gone(self):
         self.assertIsNone(self.article().find(cls='scoreboard'))
@@ -3181,7 +3181,7 @@ class MatchPageTest(unittest.TestCase):
 
     def test_they_come_by_date_played_without_this_match(self):
         dates = [r.find('time').text() for r in self.below().find_all('tr', 'match-table__date-row')]
-        self.assertEqual(dates, ['Sun 27 Sep, 18:00 UTC', 'Sat 12 Sep, 19:30 UTC', 'Sat 29 Aug, 19:30 UTC', 'Sat 15 Aug, 19:00 UTC'])
+        self.assertEqual(dates, ['Sun 27 Sep, 20:00 UTC+2', 'Sat 12 Sep, 21:30 UTC+2', 'Sat 29 Aug, 21:30 UTC+2', 'Sat 15 Aug, 21:00 UTC+2'])
 
     def test_each_has_both_teams(self):
         for group in self.below().find_all('tbody'):
@@ -3211,7 +3211,7 @@ class Match3PageTest(unittest.TestCase):
 
     def test_the_head_says_three_teams(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 3 teams Sun, 27 Sep 2026 · 18:00 UTC 30 min Owl CTF')
+                         'Official 3 teams Sun, 27 Sep 2026 · 20:00 UTC+2 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(),
                          'Treutel-Olson won ahead of Corwin Ltd and Leffler-Stark (6–4–1)')
 
@@ -3236,13 +3236,13 @@ class Match3PageTest(unittest.TestCase):
         self.assertIsNone(by_id(self.page(), 'lineup-title').parent.find(cls='lineup__rating'))
 
     def test_the_entry_line_names_the_referee(self):
-        self.assertEqual(self.article().find('p', 'footnote').text(), 'Entered Sun, 27 Sep 2026, 18:52 UTC by referee')
+        self.assertEqual(self.article().find('p', 'footnote').text(), 'Entered Sun, 27 Sep 2026, 20:52 UTC+2 by referee')
 
     def test_below_the_matches_between_two_of_these_teams(self):
         below = by_id(self.page(), 'more')
         self.assertEqual(below.text(), 'Other matches between two of these teams')
         dates = [r.find('time').text() for r in below.parent.find_all('tr', 'match-table__date-row')]
-        self.assertEqual(dates, ['Sat 26 Sep, 19:30 UTC', 'Sat 12 Sep, 19:30 UTC', 'Sat 5 Sep, 19:00 UTC'])
+        self.assertEqual(dates, ['Sat 26 Sep, 21:30 UTC+2', 'Sat 12 Sep, 21:30 UTC+2', 'Sat 5 Sep, 21:00 UTC+2'])
 
 
 class OldMatchCssTest(unittest.TestCase):
@@ -3484,7 +3484,7 @@ class Match6PageTest(unittest.TestCase):
 
     def test_the_head(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 6 teams Sun, 30 Aug 2026 · 19:00 UTC 30 min Owl CTF')
+                         'Official 6 teams Sun, 30 Aug 2026 · 21:00 UTC+2 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams')
 
     def test_the_result(self):
@@ -3506,13 +3506,13 @@ class Match6PageTest(unittest.TestCase):
 
     def test_the_entry_line(self):
         self.assertEqual(self.article().find('p', 'footnote').text(),
-                         'Entered Sun, 30 Aug 2026, 20:15 UTC by referee · last edited Sun, 30 Aug 2026, 20:41 UTC by referee')
+                         'Entered Sun, 30 Aug 2026, 22:15 UTC+2 by referee · last edited Sun, 30 Aug 2026, 22:41 UTC+2 by referee')
 
     def test_below_the_matches_between_two_of_these_teams(self):
         below = by_id(self.page(), 'more')
         self.assertEqual(below.text(), 'Other matches between two of these teams')
         dates = [r.find('time').text() for r in below.parent.find_all('tr', 'match-table__date-row')]
-        self.assertEqual(dates, ['Sat 26 Sep, 19:30 UTC', 'Thu 24 Sep, 20:00 UTC', 'Sat 19 Sep, 19:00 UTC', 'Sat 12 Sep, 19:30 UTC'])
+        self.assertEqual(dates, ['Sat 26 Sep, 21:30 UTC+2', 'Thu 24 Sep, 22:00 UTC+2', 'Sat 19 Sep, 21:00 UTC+2', 'Sat 12 Sep, 21:30 UTC+2'])
 
     def test_the_specimen_lists_it(self):
         index = (build.ROOT / 'daylight' / 'index.html').read_text()
@@ -3544,7 +3544,7 @@ class MatchLatePageTest(unittest.TestCase):
         note, foot = children[-2], children[-1]
         self.assertIn('alert--warning', note.classes)
         self.assertIn('footnote', foot.classes)
-        self.assertEqual(foot.text(), 'Entered Fri, 21 Aug 2026, 20:10 UTC by nth_degree')
+        self.assertEqual(foot.text(), 'Entered Fri, 21 Aug 2026, 22:10 UTC+2 by nth_degree')
 
     def test_the_note_says_what_changed_and_names_nobody_first(self):
         note = self.article().find('div', 'alert')
@@ -4175,6 +4175,31 @@ class HomeUnreadFailedTest(unittest.TestCase):
         self.assertIn('href="pages/home-unread-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class ReaderTimesTest(unittest.TestCase):
+    """Times stand in the zone the footer names, as the browser writes them in
+    the app (the user, 2026-12-26). What people write keeps its own zone."""
+
+    def test_a_time_moves_to_berlin_in_summer_and_in_winter(self):
+        for utc, local in (('Sat 26 Sep, 19:30 UTC', 'Sat 26 Sep, 21:30 UTC+2'),
+                           ('Sat, 26 Sep 2026 · 19:30 UTC', 'Sat, 26 Sep 2026 · 21:30 UTC+2'),
+                           ('Wed 31 Dec 2025, 18:00 UTC', 'Wed 31 Dec 2025, 19:00 UTC+1'),
+                           ('Tue 20 Jan, 18:00 UTC', 'Tue 20 Jan, 19:00 UTC+1')):
+            self.assertEqual(build.reader_times(f'<time datetime="x">{utc}</time>'), f'<time datetime="x">{local}</time>')
+
+    def test_only_times_of_the_website_move(self):
+        text = '<p>Saturday, 26 Sep, 19:30 UTC on Owl CTF</p><time>3 days ago</time><time>26 Sep</time>'
+        self.assertEqual(build.reader_times(text), text)
+
+    def test_a_time_that_would_change_its_day_stops_the_build(self):
+        with self.assertRaises(ValueError):
+            build.reader_times('<time>Sat 26 Sep, 22:30 UTC</time>')
+
+    def test_no_page_shows_a_time_in_utc(self):
+        for page in sorted(PAGES_DIR.glob('*.html')):
+            for time in load(page.stem).find_all('time'):
+                self.assertNotRegex(time.text(), r'UTC$', page.name)
+
+
 class HomeLoadingTest(unittest.TestCase):
     """"Your team" on the home page before it arrives (home-loading): the box
     with a spinner and "Loading…", as "Online now"; eight of nine chose it
@@ -4513,7 +4538,7 @@ class MatchesSearchTest(unittest.TestCase):
         return load(name).find('form', 'match-search')
 
     def numbers(self, name: str) -> list[int]:
-        played = {m[1]: m[0] for m in build.d.MATCH_LIST}
+        played = {build.reader_times(f'<time>{m[1]}</time>')[6:-7]: m[0] for m in build.d.MATCH_LIST}
         return [played[row.find('time').text()] for row in load(name).find_all('tr', 'match-table__date-row')]
 
     def test_the_search_is_folded_until_it_is_used(self):
@@ -5031,13 +5056,13 @@ class MatchDeletedTest(unittest.TestCase):
         notice = self.notice('matches-match-deleted')
         self.assertEqual(notice.find('p', 'alert__title').text(), 'Match #20 was deleted')
         self.assertEqual(notice.find('div', 'alert__body').find_all('p')[1].text(),
-                         'It was played on Sat 26 Sep, 19:30 UTC. The ratings of all later matches were recalculated.')
+                         'It was played on Sat 26 Sep, 21:30 UTC+2. The ratings of all later matches were recalculated.')
 
     def test_an_unrated_match_says_only_when_it_was_played(self):
         notice = self.notice('matches-match-deleted-unrated')
         self.assertEqual(notice.find('p', 'alert__title').text(), 'Match #17 was deleted')
         self.assertEqual(notice.find('div', 'alert__body').find_all('p')[1].text(),
-                         'It was played on Mon 21 Sep, 18:30 UTC.')
+                         'It was played on Mon 21 Sep, 20:30 UTC+2.')
 
     def test_the_time_is_the_list_s_and_stays_on_one_line(self):
         # The list's form, so the admin recognises it; the browser localizes it.
@@ -5053,9 +5078,9 @@ class MatchDeletedTest(unittest.TestCase):
     def test_the_list_no_longer_shows_the_match(self):
         def days(name):
             return [t.text() for t in load(name).find('table', 'match-table').find_all('time')]
-        self.assertIn('Sat 26 Sep, 19:30 UTC', days('matches'))
-        self.assertNotIn('Sat 26 Sep, 19:30 UTC', days('matches-match-deleted'))
-        self.assertNotIn('Mon 21 Sep, 18:30 UTC', days('matches-match-deleted-unrated'))
+        self.assertIn('Sat 26 Sep, 21:30 UTC+2', days('matches'))
+        self.assertNotIn('Sat 26 Sep, 21:30 UTC+2', days('matches-match-deleted'))
+        self.assertNotIn('Mon 21 Sep, 20:30 UTC+2', days('matches-match-deleted-unrated'))
 
     def test_the_list_without_a_deletion_has_no_notice(self):
         self.assertIsNone(load('matches').find('main').find(cls='alert'))
@@ -5104,7 +5129,7 @@ class MatchDeleteTest(unittest.TestCase):
     def test_the_match_looks_as_on_the_match_list(self):
         def row_group(name, day):
             return next(b for b in load(name).find('table', 'match-table').find_all('tbody') if day in b.text()).text()
-        self.assertEqual(row_group('match-delete', 'Sat 26 Sep, 19:30 UTC'), row_group('matches', 'Sat 26 Sep, 19:30 UTC'))
+        self.assertEqual(row_group('match-delete', 'Sat 26 Sep, 21:30 UTC+2'), row_group('matches', 'Sat 26 Sep, 21:30 UTC+2'))
         table = load('match-delete-6').find('table', 'match-table')
         self.assertEqual(table.find('caption').text(), 'The match you are about to delete')
         self.assertEqual(len(table.find('tbody').find_all('tr')), 7, 'the date and six teams')
@@ -5147,7 +5172,7 @@ class MatchDeleteTest(unittest.TestCase):
     def test_a_match_without_results_says_so_and_when_it_was_played(self):
         main = load('match-delete-no-results').find('main')
         self.assertIsNone(main.find('table'))
-        self.assertIn('Played on Sun 26 Apr, 19:00 UTC. No results recorded for this match.', main.text())
+        self.assertIn('Played on Sun 26 Apr, 21:00 UTC+2. No results recorded for this match.', main.text())
 
     def test_delete_on_the_match_page_leads_here(self):
         self.assertIn(('Delete', 'match-delete.html'), links(load('match-admin').find('div', 'match__actions')))
@@ -5875,12 +5900,12 @@ class TeamInvitedTest(unittest.TestCase):
         self.assertEqual([n for n in self.notice().find_all() if n.attrs.get('role') or n.attrs.get('aria-live')], [])
 
     def test_who_invited_and_until_when(self):
-        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Fri 9 Oct, 21:10 UTC.')
+        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Fri 9 Oct, 23:10 UTC+2.')
         self.assertEqual(self.notice().find('p').find('time').attrs['datetime'], '2026-10-09T21:10Z')
 
     def test_the_date_never_wraps(self):
         # "Thu 1 / Oct" broke at 320 px (the designer review, 2026-11-07).
-        self.assertRegex(self.notice().find('p').find(cls='nobr').text(), r'^\w{3} \d Oct, \d\d:\d\d UTC$')
+        self.assertRegex(self.notice().find('p').find(cls='nobr').text(), r'^\w{3} \d Oct, \d\d:\d\d UTC\+2$')
 
     def test_accept_and_decline_open_their_pages(self):
         buttons = self.notice().find(cls='invitation-actions').find_all('a')
@@ -5913,7 +5938,7 @@ class TeamInvitedOnTeamTest(TeamInvitedTest):
     page_name = 'team-invited-on-team'
 
     def test_who_invited_and_until_when(self):
-        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Thu 8 Oct, 17:00 UTC.')
+        self.assertEqual(self.notice().find('p').text(), 'candido.herzog invited you to this team. It expires on Thu 8 Oct, 19:00 UTC+2.')
 
     def test_the_way_out(self):
         why = self.notice().find_all('p')[1]
@@ -5997,10 +6022,10 @@ class TeamInvitationEndedTest(unittest.TestCase):
         self.assertIsNone(self.notice().find(cls='invitation-actions'))
 
     def test_the_other_reasons(self):
-        for reason, text in (('expired', 'This invitation expired on Fri 2 Oct, 21:10 UTC.'),
+        for reason, text in (('expired', 'This invitation expired on Fri 2 Oct, 23:10 UTC+2.'),
                              ('declined', 'You declined this invitation.')):
             with self.subTest(reason=reason):
-                self.assertEqual(parse(build.invitation_ended(reason, 'candido.herzog', '2026-10-02T21:10Z')).text(), text)
+                self.assertEqual(parse(build.reader_times(build.invitation_ended(reason, 'candido.herzog', '2026-10-02T21:10Z'))).text(), text)
 
     def test_the_specimen_lists_it(self):
         self.assertIn('href="pages/team-invitation-ended.html"', (build.ROOT / 'daylight' / 'index.html').read_text())

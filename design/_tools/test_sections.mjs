@@ -409,3 +409,35 @@ test('the tags are equally bold, a subject is as large as its sender, and an inv
     assert.equal(await look('.person--invitation', 'paddingInlineStart'), '0px');
     await page.close();
 });
+
+// In the app a tap on a time shows it in UTC; in a link, and for an age, it does not.
+test('a time has a dotted line, but not in a link, and not as an age', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const line = (part) => page.locator(part).first().evaluate((el) => { const { textDecorationLine, textDecorationStyle } = getComputedStyle(el); return textDecorationLine === 'none' ? 'none' : textDecorationStyle; });
+    for (const [name, part, expected] of [
+        ['matches', '.match-table time', 'none'],
+        ['player', '[aria-labelledby="player-matches-title"] td time', 'dotted'],
+        ['players', '.players-table td time', 'dotted'],
+        ['team-visitor', '.ago time', 'none'],
+        ['team-admin', '.person--invitation time', 'none'],
+        ['messages', '.message-item time', 'none'],
+        ['home', '.news-entry__meta time', 'dotted'],
+    ]) {
+        await page.goto(`${pages}${name}.html`);
+        assert.equal(await line(part), expected, name);
+    }
+    await page.close();
+});
+
+test('on phones a time played wraps once, after the date', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    await page.goto(`${pages}team.html`);
+    const lines = await page.locator('.matches-table td.col-played time').evaluateAll((times) => times.map((time) => {
+        const range = document.createRange();
+        range.selectNodeContents(time);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    }));
+    assert.ok(lines.length > 0);
+    assert.deepEqual(lines.filter((n) => n > 2), []);
+    await page.close();
+});

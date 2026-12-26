@@ -3443,3 +3443,15 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Limit | A name of two lines, or a deactivated team with a long name, may still need more room. |
 | Asked | A UI designer, a Symfony engineer, and a frontend developer, each on their own: first "Latest results" first, then this one once it was drawn, with the last match and a visible link as conditions. Eight simulated players: this 4.4, "Latest results" first 3.8, before 3.0. Then the user. |
 | Checks | `design/_tools/test_pages.py` `HomeShortTeamTest`, `design/_tools/test_sections.mjs`, `tests/e2e/lazy_parts.spec.ts` ("stays in place while it loads"), `tests/e2e/home.spec.ts` |
+
+## Times in the reader's zone (2026-12-26)
+
+| Point | Decision |
+|---|---|
+| What | Match times and other times of the website stand in the zone the footer names ("Sat 26 Sep, 21:30 UTC+2"), as the app's browser writes them. Before, they stood in UTC above "Times in Europe / Berlin (UTC+2)". |
+| Dotted line | A time has it where the app does: a tap there shows the time in UTC. Not in a link, and not for an age ("2 days ago"). Here it is only drawn; nothing opens. |
+| Unchanged | What people write keeps its own zone ("Can both captains confirm 19:30 UTC?"), and so does the field "Date and time", which takes UTC. |
+| How | The demo data stay in UTC; `reader_times` in `design/_tools/build.py` moves every `<time>` while building. It stops when a time would fall on another day for the reader, since dates stand alone elsewhere. |
+| Phones | The column "Played" of the matches is 7rem wide instead of 6.25rem: the longer time still wraps only once, after the date. |
+| Agreed | By the user on 2026-12-26, the app's times over UTC. |
+| Checks | `design/_tools/test_pages.py` `ReaderTimesTest`, `design/_tools/test_sections.mjs` |
