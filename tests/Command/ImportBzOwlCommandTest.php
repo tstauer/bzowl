@@ -94,6 +94,7 @@ final class ImportBzOwlCommandTest extends ImportCommandTestCase
         $bans = $this->entityManager->getRepository(UserBanEntity::class)->findAll();
         self::assertCount(1, $bans);
         self::assertSame(['Anna', 'Banned on the old website.', null, null, null], [$bans[0]->user->username, $bans[0]->reason, $bans[0]->endsAt, $bans[0]->createdAt, $bans[0]->createdBy]);
+        self::assertStringContainsString('Bans 1 1 0', $this->screen());
     }
 
     public function testStopsAtAStatusItDoesNotKnow(): void
@@ -308,7 +309,7 @@ final class ImportBzOwlCommandTest extends ImportCommandTestCase
         self::assertSame([['Tigers', 4], ['Lions', 1]], $this->sides($match));
         self::assertGreaterThan($match->results[0]->oldRating, $match->results[0]->newRating);
         self::assertSame('Ben', $this->entityManager->find(MatchEntity::class, 6)?->createdBy->username);
-        self::assertStringContainsString('The last match was at 2012-07-01 19:00 UTC, 21:00 there.', $this->screen());
+        self::assertStringContainsString('The last match was at 2012-07-01 19:00 UTC, which was 21:00 there.', $this->screen());
     }
 
     /** The old website deleted such rows for good, and the match with them would be lost for the other team, too. */

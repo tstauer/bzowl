@@ -11,6 +11,64 @@ Two commands read the database of an old league website and write its data into 
 > **Agent safety note.** These commands write to the database of the website. Do not run
 > them outside the tests unless the user asks for it and names the target.
 
+## Moving day
+
+### Weeks before
+
+1. Ask whoever runs the old website for the structure of its database, without data:
+
+   ```bash
+   mysqldump --no-data DATABASE > schema.sql
+   ```
+
+   For bzion also the output of `SELECT version, migration_name FROM migration_log`, for bz-owl the
+   `db.version` in `misc_data` and the time zone in its settings. A database this command does not
+   know stops it before anything is written, but on that day it is too late for a change.
+2. Rehearse with the real data into a second, empty BZOWL. Read the report, look at a few players,
+   teams, and matches, then delete that copy with its report and pictures: it has private messages.
+3. Compare the roles of the old website with the groups of the forum. Only those give rights here
+   (the forum groups in `config/services.yaml`), and only at the next login.
+4. Give the game servers a way to report matches: the plugin of the old websites cannot report here
+   ([../infrastructure/match-api.md](../infrastructure/match-api.md)). Without it, referees enter
+   each match by hand.
+5. Announce what changes for the players: ratings are worked out anew by our rules, private messages
+   are in "Inbox" and "Sent", open invitations are gone, and e-mails are off until a player turns
+   them on.
+
+### On the day
+
+Choose one without scheduled matches.
+
+1. Put the old website into its maintenance mode, so nothing changes any more. Its picture files
+   have to stay reachable.
+2. Install BZOWL ([install.md](install.md)) with an empty database, and keep it closed: nobody may
+   log in before the import, or it stops.
+3. Create a database user for the old database that may only `SELECT`. When it is on another server,
+   connect through an SSH tunnel.
+4. Run the command as the user of the web server, else that one cannot read the pictures. Leave out
+   the password; the command asks for it.
+
+   ```bash
+   docker compose exec -u www-data php ./bin/console app:import:bzion 'mysql://reader@HOST:3306/DATABASE' https://old.example.org --env=prod --no-debug
+   ```
+
+   ```bash
+   docker compose exec -u www-data php ./bin/console app:import:bz-owl 'mysql://reader@HOST:3306/DATABASE' --timezone=Europe/Berlin --env=prod --no-debug
+   ```
+
+5. Read the report before you answer "yes". 100,000 messages and 12,000 matches took three minutes
+   for the trial, and as long again for writing.
+6. Dump the new database, then log in, look around, and choose captains for the teams the report
+   names.
+7. Give each game server its token (`app:server:token`) and open BZOWL.
+
+**The way back:** until BZOWL is open, ending the maintenance mode of the old website is enough.
+Agree beforehand until what time that is possible and who decides: what players do here after the
+opening does not go back.
+
+**Afterwards:** delete the reports below `var/`. Agree how long the old database is kept, and who
+deletes it: it has e-mail addresses, IP addresses, and private messages.
+
 ## How a run goes
 
 1. The command asks for the password of the old database. It refuses an address that has one:

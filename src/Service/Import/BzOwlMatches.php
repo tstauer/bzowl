@@ -52,7 +52,7 @@ final readonly class BzOwlMatches
             );
         }
         if ($last !== null) {
-            $report->hint(sprintf('The last match was at %s UTC, %s there. Else the time zone is wrong.', $last->format('Y-m-d H:i'), $old->toLocal($last)->format('H:i')));
+            $report->hint(sprintf('The last match was at %s UTC, which was %s there. If that is wrong, start again with another --timezone.', $last->format('Y-m-d H:i'), $old->toLocal($last)->format('H:i')));
         }
     }
 }

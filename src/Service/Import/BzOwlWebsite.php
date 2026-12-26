@@ -127,10 +127,14 @@ final readonly class BzOwlWebsite implements OldWebsite
         // The old website's "banned" kept players out of everything. Here a ban
         // is for league matches only and leaves the account active; the old
         // website kept no reason, date, or end.
+        $report->at('Bans');
+        $bans = 0;
         foreach ($old->rows("SELECT id FROM users WHERE status = 'banned'") as $row) {
+            ++$bans;
             $this->entityManager->persist(new UserBanEntity($this->player((int) $row['id']), 'Banned on the old website.', null, null, null));
         }
         $this->write();
+        $report->count('Bans', $bans, $bans);
     }
 
     /**
