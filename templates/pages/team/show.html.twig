@@ -185,7 +185,7 @@
                     </dl>
                     {% if team.description %}
                         {# Markdown interpreted by the Parsedown package #}
-                        <div class="user-content team-about__description">{{ team.description|raw }}</div>
+                        <div class="user-content team-about__description">{{ team.description|headings_below(2) }}</div>
                     {% endif %}
                 </div>
             </section>

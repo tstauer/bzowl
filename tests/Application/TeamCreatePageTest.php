@@ -55,7 +55,7 @@ final class TeamCreatePageTest extends WebTestCase
         yield 'name' => ['Team', 'name', 'Name', 'Up to 50 characters. It appears in the table and in every result.'];
         yield 'captain' => ['Team', 'owner', 'Captain', null];
         yield 'picture' => ['Picture', 'avatar', 'Team picture optional', 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.'];
-        yield 'description' => ['Description', 'rawDescription', 'About the team optional', 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, > quotes, links.'];
+        yield 'description' => ['Description', 'rawDescription', 'About the team optional', 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, # headings, > quotes, links.'];
     }
 
     #[DataProvider('fields')]

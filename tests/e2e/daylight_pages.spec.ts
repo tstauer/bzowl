@@ -1426,6 +1426,28 @@ test('a heading in a written text stands 24 px under the part before it and 8 px
   }
 });
 
+// "#" stands below the card's "About the team", so it is an h3.
+test('a heading in a description is as large as the text, on the team page and in the preview', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/teams/11/edit');
+    await page.locator('textarea').first().fill('We play.\n\n# Practice\n\nOn Sundays.\n\n## Times\n\nAt 19:00.\n\n### Zone\n\nUTC.');
+    const body = page.locator('.preview__body');
+    await expect(body.locator('h5')).toHaveText('Zone');
+    const look = (box: Element): string[][] => [...box.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) => [heading.tagName, String(parseFloat(getComputedStyle(heading).fontSize) / parseFloat(getComputedStyle(box).fontSize))]);
+    const expected = [['H3', '1'], ['H4', '1'], ['H5', '1']];
+    expect(await body.evaluate(look), `preview at ${width} px`).toEqual(expected);
+    const written = await body.innerHTML();
+    await page.goto('/teams/11/show');
+    // The demo team may have no description.
+    expect(await page.locator('[aria-labelledby="team-about-title"] .card__body').evaluate((card, html) => {
+      card.insertAdjacentHTML('beforeend', `<div class="user-content team-about__description">${html}</div>`);
+      return [...card.lastElementChild!.querySelectorAll('h3, h4, h5')].map((heading) => [heading.tagName, String(parseFloat(getComputedStyle(heading).fontSize) / parseFloat(getComputedStyle(card.lastElementChild!).fontSize))]);
+    }, written), `team page at ${width} px`).toEqual(expected);
+  }
+});
+
 test('the preview of a description stands 8 px below its note, with the same room on every side', async ({ page }) => {
   await loginAs(page, 'admin1');
   await page.goto('/teams/11/edit');

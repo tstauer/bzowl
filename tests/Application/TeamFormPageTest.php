@@ -175,7 +175,8 @@ final class TeamFormPageTest extends WebTestCase
 
     /**
      * A description shows no pictures (the user, 2026-11-26): saving removes
-     * one, and the team page shows the text without it.
+     * one, and the team page shows the text without it. Its headings stand
+     * below "About the team".
      */
     public function testTheTeamPageShowsTheDescriptionWithoutItsPicture(): void
     {
@@ -187,13 +188,14 @@ final class TeamFormPageTest extends WebTestCase
         $form = $crawler->selectButton('Create team')->form();
         $form['team_create[name]'] = $name;
         $form['team_create[owner]'] = (string) $captain->id;
-        $form['team_create[rawDescription]'] = "Capture the flag since 2019.\n\n![Our crest](https://i.imgur.example/crest.png)";
+        $form['team_create[rawDescription]'] = "# Who we are\n\nCapture the flag since 2019.\n\n![Our crest](https://i.imgur.example/crest.png)";
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
 
         $description = $crawler->filter('.team-about__description');
         self::assertCount(1, $description);
-        self::assertSame('Capture the flag since 2019.', trim($description->text()));
+        self::assertSame('Who we are', $description->filter('h3')->text());
+        self::assertSame('Capture the flag since 2019.', trim($description->filter('p')->text()));
         self::assertCount(0, $description->filter('img'));
     }
 

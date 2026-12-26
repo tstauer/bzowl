@@ -338,6 +338,7 @@ legend { padding: 0; }
 /* What people write: news, descriptions, messages, the league's own texts. */
 .user-content > * + * { margin-block-start: 0.75em; }
 .user-content :is(ul, ol) { padding-inline-start: 1.25em; }
+.user-content :is(h3, h4, h5, h6) { font-size: 1em; }
 /* A heading belongs to what follows it. */
 .user-content * + :is(h2, h3, h4, h5, h6) { margin-block-start: 1.5rem; }
 .user-content :is(h2, h3, h4, h5, h6) + * { margin-block-start: 0.5rem; }

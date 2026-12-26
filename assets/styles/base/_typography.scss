@@ -105,6 +105,7 @@ code {
     // A heading belongs to what follows it, be that loose text.
     :is(h2, h3, h4, h5, h6) {
         margin-block-end: var(--space-2);
+        font-size: 1em;
     }
 
     * + :is(h2, h3, h4, h5, h6) {

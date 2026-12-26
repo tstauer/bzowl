@@ -283,9 +283,9 @@ TEAM_PAGE = {
     # with a picture from another website that saving removes.
     'raw_description': (
         'Capture the flag since 2019, mostly on Owl CTF. **Summer cup winners 2026.**\n\n'
-        '### Practice\n\n'
+        '# Practice\n\n'
         'Wednesdays from 19:00 UTC on the Practice server. Guests are welcome, no need to ask.\n\n'
-        '### Joining\n\n'
+        '# Joining\n\n'
         'We play invite only. Write to candido.herzog with:\n\n'
         '- your time zone\n'
         '- the evenings you can play\n\n'

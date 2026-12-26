@@ -3,7 +3,7 @@
     droppedPictures: the pictures it dropped, named instead of shown. -#}
 <div class="preview__body user-content team-about__description">
     {%- if html -%}
-        {{ html|raw }}
+        {{ html|headings_below(2) }}
     {%- else -%}
         <p class="empty">{{ 'team.message.preview_empty'|trans }}</p>
     {%- endif -%}

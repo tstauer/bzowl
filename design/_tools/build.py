@@ -1852,7 +1852,7 @@ def page_team_edit(s, *, filename: str = 'team-edit.html', error: bool = False, 
     <div class="desc-split">
     <div class="field"><label class="field__label" for="description">About the team <span class="field__optional">optional</span></label>
       <textarea class="input input--area" id="description" name="rawDescription" rows="12" maxlength="5000" aria-describedby="desc-hint">{"" if empty else e(t["raw_description"])}</textarea>
-      <p class="field__hint" id="desc-hint">Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, &gt; quotes, links.</p></div>
+      <p class="field__hint" id="desc-hint">Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, # headings, &gt; quotes, links.</p></div>
     <section class="preview" aria-labelledby="preview-title" hidden>
       <h2 class="preview__title" id="preview-title">Preview</h2>
       <p class="preview__note">As the team page will show it, updated as you write. Nothing is saved until you press Save.</p>

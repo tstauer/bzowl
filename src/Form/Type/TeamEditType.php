@@ -84,7 +84,7 @@ final class TeamEditType extends AbstractType
                 'required' => false,
                 'empty_data' => '',
                 // As the reference's team edit page; no pictures (app.team_description drops them).
-                'help' => 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, > quotes, links.',
+                'help' => 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, # headings, > quotes, links.',
             ]);
     }
 }

@@ -21,7 +21,7 @@ test('the preview shows the text as the team page will, and follows the typing',
     await openEdit(page);
     await expect(preview(page)).toBeVisible();
 
-    await description(page).fill('**Summer cup** winners\n\n### Practice');
+    await description(page).fill('**Summer cup** winners\n\n# Practice');
     await expect(preview(page).locator('.preview__body strong')).toHaveText('Summer cup');
     await expect(preview(page).locator('.preview__body h3')).toHaveText('Practice');
 

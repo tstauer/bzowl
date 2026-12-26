@@ -87,6 +87,17 @@ test('a heading in every written text stands 24 px under the part before it and 
     });
 });
 
+test('a heading in news and descriptions is never smaller than the text, and smaller than the title above it', async () => {
+    await each(['home', 'news', 'team', 'team-edit'], async (page, name) => {
+        const [text, sizes] = await page.locator('main .user-content').first().evaluate((box) => {
+            const size = (part) => parseFloat(getComputedStyle(part).fontSize);
+            box.innerHTML = '<p>Text.</p><h3>One</h3><h4>Two</h4><h5>Three</h5><h6>Four</h6>';
+            return [size(box.firstChild), [...box.querySelectorAll('h3, h4, h5, h6')].map(size)];
+        });
+        assert.ok(sizes.every((size) => size >= text && size <= 18), `${name}: ${sizes} beside ${text}`);
+    });
+});
+
 test('the welcome text is as far from the title for an admin as for everybody', async () => {
     await each(['home-own-text', 'home-admin'], async (page, name, width) => {
         const [title, button, text] = await page.evaluate(() => ['h1', 'h1 + .btn', '.home-intro__text'].map((part) => document.querySelector(`.home-intro ${part}`)?.getBoundingClientRect()));

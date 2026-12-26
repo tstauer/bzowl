@@ -58,13 +58,15 @@ final class TeamDescriptionPreviewTest extends WebTestCase
         $team = $this->teamOf('teamleader1');
         $this->client->request('GET', '/login/test/teamleader1');
 
-        $crawler = $this->client->request('POST', sprintf('/teams/%d/description-preview', $team->id), ['text' => "**Summer cup** <script>alert(1)</script>\n\n### Practice"]);
+        $crawler = $this->client->request('POST', sprintf('/teams/%d/description-preview', $team->id), ['text' => "**Summer cup** <script>alert(1)</script>\n\n# Practice\n\n## Times"]);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('private', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $body = $crawler->filter('div.preview__body.user-content.team-about__description');
         self::assertSame('Summer cup', $body->filter('strong')->text());
+        // Below the "About the team" of the team page.
         self::assertSame('Practice', $body->filter('h3')->text());
+        self::assertSame('Times', $body->filter('h4')->text());
         self::assertStringNotContainsString('<script', $body->html());
     }
 

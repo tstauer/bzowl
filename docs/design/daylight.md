@@ -220,6 +220,8 @@ Admins edit them where they read them, as on the old bzowl; no admin area (the u
   and descriptions (the user, 2026-12-26). `#` is 1.5 times the size of the text, `##` 1.2
   times, smaller ones are as large as the text and bold. In the welcome text both are 20 px
   ("Home page"); its preview shows it in the look of the home page.
+- In a team's description `#` is an `<h3>`, below "About the team". Headings there are as large
+  as the text and bold.
 - "Pages" has "Add page" (tangerine) in its head, and Edit, Rename, and Delete in each row, on
   phones under the name. Home has Edit only, "Rules" and "FAQ" have no Delete.
 - A page has a name and an address, two fields as on the old bzowl. "Rules" and "FAQ" keep

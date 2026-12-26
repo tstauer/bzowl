@@ -18,7 +18,7 @@ use Symfony\Component\Form\FormInterface;
  */
 final class TeamDescriptionHintTest extends KernelTestCase
 {
-    private const string HINT = 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, > quotes, links.';
+    private const string HINT = 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, # headings, > quotes, links.';
 
     public function testCreatingATeamTheHintOffersNoPictures(): void
     {

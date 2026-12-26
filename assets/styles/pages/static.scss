@@ -80,16 +80,13 @@
         max-width: 65ch;
     }
 
-    > h2 {
+    // Its title is far larger than the text, so there is room for two sizes between.
+    h2 {
         font-size: 1.5em;
     }
 
-    > h3 {
+    h3 {
         font-size: 1.2em;
-    }
-
-    > :is(h4, h5, h6) {
-        font-size: 1em;
     }
 
     // Whole words in a table: broken anywhere, its cells shrink to single letters.

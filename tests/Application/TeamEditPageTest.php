@@ -81,7 +81,7 @@ final class TeamEditPageTest extends WebTestCase
         yield 'captain' => ['Team', 'team_edit_owner', 'Captain', 'Only members can be captain. The previous captain stays on the team as a member; everyone involved gets a message.'];
         yield 'picture' => ['Picture', 'team_edit_avatar', 'Replace the picture optional', 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.'];
         yield 'remove picture' => ['Picture', 'team_edit_removeAvatar', 'Remove the current picture', null];
-        yield 'description' => ['Description', 'team_edit_rawDescription', 'About the team optional', 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, ### headings, > quotes, links.'];
+        yield 'description' => ['Description', 'team_edit_rawDescription', 'About the team optional', 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, # headings, > quotes, links.'];
     }
 
     #[DataProvider('fields')]
