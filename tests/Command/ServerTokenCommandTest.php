@@ -83,8 +83,8 @@ final class ServerTokenCommandTest extends KernelTestCase
     public function testATokenHandedOutBeforeTheMoveWorks(): void
     {
         self::assertSame(Command::SUCCESS, $this->tester->execute(['--prepare' => true]));
-        self::assertSame(2, preg_match_all('/\b[0-9a-f]{64}\b/', $this->tester->getDisplay(), $matches));
-        [$token, $hash] = $matches[0];
+        self::assertSame(1, preg_match('/^ *(?<token>[0-9a-f]{64})$.*^ *(?<hash>sha256:[0-9a-f]{64})$/ms', $this->tester->getDisplay(), $matches));
+        ['token' => $token, 'hash' => $hash] = $matches;
         self::assertNull($this->tokenService()->findServer($token));
 
         $server = $this->persistServer();
@@ -94,19 +94,35 @@ final class ServerTokenCommandTest extends KernelTestCase
         self::assertSame($server, $this->tokenService()->findServer($token));
     }
 
+    /**
+     * Both have 64 characters and stand next to each other. Taken for the hash, the
+     * token would lock the server out while the command says that all is well.
+     */
     public function testATokenInPlaceOfItsHashIsRefused(): void
     {
         $server = $this->persistServer();
 
-        $status = $this->tester->execute(['server' => $server->name, '--hash' => 'not-a-hash']);
+        $status = $this->tester->execute(['server' => $server->name, '--hash' => bin2hex(random_bytes(32))]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertFalse($this->tokenService()->hasToken($server));
     }
 
+    public function testTheSameHashAgainStopsNoToken(): void
+    {
+        $server = $this->persistServer();
+        $hash = 'sha256:' . hash('sha256', $token = bin2hex(random_bytes(32)));
+        $this->tester->execute(['server' => $server->name, '--hash' => $hash]);
+
+        $this->tester->execute(['server' => $server->name, '--hash' => $hash]);
+
+        self::assertStringNotContainsString('stops working', $this->tester->getDisplay());
+        self::assertSame($server, $this->tokenService()->findServer($token));
+    }
+
     public function testOneTokenCannotBelongToTwoServers(): void
     {
-        $hash = hash('sha256', $token = bin2hex(random_bytes(32)));
+        $hash = 'sha256:' . hash('sha256', $token = bin2hex(random_bytes(32)));
         $first = $this->persistServer();
         $this->tester->execute(['server' => $first->name, '--hash' => $hash]);
 

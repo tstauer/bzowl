@@ -24,7 +24,12 @@ match_api.v0.path: '/api/v0/matches'
 The path has to start with `/api/`. When the league keeps its domain, set the path the servers
 report to today, for example `/api/leagueOverseer`.
 
-Then make a token for every server (`app:server:token <id or name>`) and hand it to its operator.
+Then make a token for every server and hand it to its operator. A name with spaces needs the quotes:
+
+```bash
+docker compose exec -u www-data php ./bin/console app:server:token "<id or name>" --env=prod
+```
+
 Moving from an old website: see [Before a Move](#before-a-move).
 
 Switch it off again once every server has the new plugin.
@@ -45,7 +50,10 @@ Switch it off again once every server has the new plugin.
 3. Set `DEBUG_LEVEL = 0` in the same file, start the server again, and look into its log. Right
    after the start, the plugin asks for the team names. With a wrong token the log then says
    `The server token is not valid.`; with the format switched off, `The website does not take
-   reports from this version of the plugin at this address.` When neither is there, it works.
+   reports from this version of the plugin at this address.` An address that leads elsewhere can
+   leave no trace. So ask a league admin whether your server got in: the access log of their web
+   server has the name you chose, and 200 when it works. Leave `VERBOSE_LEVEL` alone: with it, the
+   token goes into the log.
 4. After a match, everyone on the server reads in the chat that it was saved, with the new
    ratings, or why not.
 
@@ -58,10 +66,10 @@ earlier:
 
 1. For every server, `app:server:token --prepare` makes a token and its hash without storing
    anything. Give the token to the operator. Keep a list of server names and hashes; it is no
-   secret.
+   secret. The hash is the one that starts with `sha256:`.
 2. The operator enters the token. The old website does not mind: it ignores the name and the token.
    Its admins could read them, though, so they have to be people you trust with this.
-3. On the moving day, after the import: `app:server:token <name> --hash=<hash>` for every server.
+3. On the moving day, after the import: `app:server:token "<name>" --hash=<hash>` for every server.
 4. Check that every server gets in. The access log of the web server has the name from the address
    and the result, 200 or 401, as soon as a player with a global login joins or the server starts.
 
@@ -78,14 +86,16 @@ One address, method `POST`, a form. The field `query` says what the server wants
 | `teamDump` | Once, when the server starts | JSON: `{"teamDump": [{"team": "…", "members": "…,…"}]}`. A sentence for an error: the plugin writes it into the log. |
 
 The plugin sends a text answer to everyone in the game and keeps JSON to itself, whatever it had
-asked for. That is why a player who joins is never answered with a sentence.
+asked for. That is why a player who joins is never answered with a sentence, except while PHP is
+down (see below).
 
 The token arrives as `Authorization: Basic`, with the token as the password. It works at this address
 only; the rest of the match API still wants `Authorization: Bearer`.
 
-When PHP does not answer, the web server sends a sentence as plain text for every address below
-`/api/` (`docker/nginx/nginx.conf`): the plugin would keep a page in HTML to itself, and nobody
-would notice that a match was lost. A web server or proxy of your own should do the same.
+When PHP is down or takes too long, the web server sends a sentence as plain text for every address
+below `/api/` (`docker/nginx/nginx.conf`): the plugin would keep a page in HTML to itself, and
+nobody would notice that a match was lost. It cannot tell a match from a player who joins, so
+everyone reads the sentence then, too. A web server or proxy of your own should do the same.
 
 ## What Is Different From the Match API
 
@@ -98,11 +108,11 @@ The report passes the same checks and is stored the same way. But the format say
 | Banned players do not stop a match either. | As above. |
 | An official match without a league team is stored as a fun match, and the chat says why. | It was played, but it can count for nothing. |
 | A team against itself is refused as an official match. As a fun match, its sides are named after their colors. | The team name would not tell the sides apart. |
-| A fun match needs two players on each side, an official match one. | The plugin reports a cancelled fun match like a complete one. Its lists name only those who played long enough (2/7 of the match), so they are empty then. |
+| A fun match needs two players on each side, an official match one. | The plugin reports a cancelled fun match like a complete one. Its lists name only those who played long enough (2/7 of the match), so they are empty then. A side of guests only looks the same and is refused, too: a guest has no number to put on the list. |
 | The duration is always the time limit, also when `/finish` ended the match early. | The plugin sends nothing else. The rating then counts the match as a full one. |
 | The start is the time of the report minus the duration. | The plugin sends the end only. After a pause, the start is a little too late. |
-| The same report twice is one match: server, address, and end make its id. | The format has no id. |
-| A server that names another address than the one on its entry is let in. A warning goes into the log. | It can mean that two servers share a token, or only that a server is behind a router. |
+| The same report twice is one match: server, address, and end make its id. The chat then says that it was reported before. | The format has no id. |
+| A server that names another address than the one on its entry is let in. This is a warning for the log, but with the log settings of `prod` it is only written when an error follows in the same request. | It can mean that two servers share a token, or only that a server is behind a router. |
 | The IP addresses of the players in the form are not read. | Nobody here needs them. |
 
 ## Where It Is in the Code

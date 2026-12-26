@@ -99,7 +99,7 @@ final readonly class MatchApiV0ReportService
             if (count($side['players']) + $side['guests'] < $minPlayers) {
                 throw MatchApiException::validationFailed([MatchApiException::fieldError(
                     'teams',
-                    sprintf('Each side needs %d or more players who played long enough.', $minPlayers),
+                    sprintf('Each side needs %d or more players with a global login who played long enough.', $minPlayers),
                 )]);
             }
         }
@@ -132,7 +132,8 @@ final readonly class MatchApiV0ReportService
         $guests = count($entries) - count($bzids);
 
         $known = [];
-        foreach ($this->userRepository->findBy(['bzbbId' => $bzids]) as $user) {
+        // The parser refuses an entry that is no number. It never gets as far as the database.
+        foreach ($this->userRepository->findBy(['bzbbId' => array_filter($bzids, ctype_digit(...))]) as $user) {
             $known[(string) $user->bzbbId] = $user;
         }
 

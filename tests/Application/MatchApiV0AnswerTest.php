@@ -63,6 +63,24 @@ final class MatchApiV0AnswerTest extends MatchApiV0TestCase
         self::assertSame('This match was saved before. Nothing has changed.', $this->chat());
     }
 
+    /**
+     * A player changed teams between two copies of one report. The match is
+     * stored, and nobody should enter it a second time.
+     */
+    public function testAMatchThatWasReportedDifferentlyBeforeIsNotCalledLost(): void
+    {
+        $this->persistTeam($red = $this->twoBzids());
+        $this->persistTeam($green = $this->twoBzids());
+        $form = $this->matchForm($red, $green);
+        $this->postForm($form, $this->token);
+
+        $form['teamOneWins'] = '4';
+        $this->postForm($form, $this->token);
+
+        self::assertStringStartsWith('This match was reported before.', $this->chat());
+        self::assertStringNotContainsString('NOT saved', $this->chat());
+    }
+
     public function testARefusedMatchIsAnsweredWithTheReason(): void
     {
         $this->persistTeam($red = $this->twoBzids());
@@ -155,6 +173,14 @@ final class MatchApiV0AnswerTest extends MatchApiV0TestCase
         $this->postForm(['query' => 'teamNameQuery', 'apiVersion' => '1', 'teamPlayers' => $bzid], $this->token);
 
         self::assertSame(['bzid' => $bzid, 'team' => ''], $this->quietAnswer());
+    }
+
+    public function testAPlayerWithABrokenNumberHasNoTeam(): void
+    {
+        $this->postForm(['query' => 'teamNameQuery', 'apiVersion' => '1', 'teamPlayers' => "\xFF"], $this->token);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['bzid' => '', 'team' => ''], $this->quietAnswer());
     }
 
     /**

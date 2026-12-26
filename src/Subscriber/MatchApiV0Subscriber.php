@@ -50,9 +50,13 @@ final readonly class MatchApiV0Subscriber
         }
 
         $reasons = $this->reasons($event->getRequest(), $response);
-        $response->setContent($query === MatchApiV0Settings::QUERY_REPORT
-            ? $this->chat->notSaved($reasons)
-            : $this->chat->lines($reasons));
+        $response->setContent(match (true) {
+            $query !== MatchApiV0Settings::QUERY_REPORT => $this->chat->lines($reasons),
+            // Another copy of this report is stored, or is being stored. Whoever reads that the
+            // match was not saved would enter it a second time.
+            $response->getStatusCode() === Response::HTTP_CONFLICT => $this->chat->lines(['This match was reported before. Nothing has changed.']),
+            default => $this->chat->notSaved($reasons),
+        });
         $response->headers->set('Content-Type', 'text/plain');
     }
 

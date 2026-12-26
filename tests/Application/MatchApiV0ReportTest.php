@@ -164,6 +164,7 @@ final class MatchApiV0ReportTest extends MatchApiV0TestCase
         yield 'a day that does not exist' => [['matchTime' => '2026-02-31 19:59:00']];
         yield 'no time' => [['matchTime' => '']];
         yield 'a player who is no number' => [['teamOnePlayers' => 'abc,def']];
+        yield 'a player who is no text' => [['teamOnePlayers' => "\xFF,\xFE"]];
     }
 
     /**

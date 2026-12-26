@@ -27,6 +27,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'app:server:token', description: 'Issue or revoke the match API token of a game server.')]
 final readonly class ServerTokenCommand
 {
+    // A token looks like its hash. Without a mark, one could be entered for the other.
+    private const string HASH_PREFIX = 'sha256:';
+
     public function __construct(
         private ServerRepository $serverRepository,
         private ServerApiTokenService $tokenService,
@@ -72,15 +75,20 @@ final readonly class ServerTokenCommand
         }
 
         if ($hash !== null) {
-            $hash = strtolower($hash);
-            if (preg_match('/^[0-9a-f]{64}\z/', $hash) !== 1) {
-                $io->error('A hash has 64 characters: digits and the letters a to f.');
+            if (preg_match('/^' . self::HASH_PREFIX . '([0-9a-f]{64})\z/i', trim($hash), $matches) !== 1) {
+                $io->error(sprintf('A hash starts with "%s", as --prepare shows it. Without it, this may be the token itself.', self::HASH_PREFIX));
 
                 return Command::FAILURE;
             }
 
+            $hash = strtolower($matches[1]);
             $owner = $this->tokenService->findServerByHash($hash);
-            if ($owner !== null && $owner !== $entity) {
+            if ($owner === $entity) {
+                $io->success(sprintf('"%s" has this token already.', $entity->name));
+
+                return Command::SUCCESS;
+            }
+            if ($owner !== null) {
                 $io->error(sprintf('This is the token of "%s". Every server needs its own.', $owner->name));
 
                 return Command::FAILURE;
@@ -119,7 +127,7 @@ final readonly class ServerTokenCommand
         $io->newLine();
         $io->writeln('Hash, to keep until the server is on this website:');
         $io->newLine();
-        $io->writeln($hash);
+        $io->writeln(self::HASH_PREFIX . $hash);
         $io->newLine();
         $io->note('Copy both now: nothing is stored. Later: app:server:token <server> --hash=<hash>');
 

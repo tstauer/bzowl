@@ -23,6 +23,10 @@ final readonly class MatchApiV0TeamNames
      */
     public function ofPlayer(string $bzid): array
     {
+        if (preg_match('/^\d{1,50}\z/', $bzid) !== 1) {
+            return ['bzid' => '', 'team' => ''];
+        }
+
         $team = $this->userRepository->findOneBy(['bzbbId' => $bzid])?->team;
 
         return ['bzid' => $bzid, 'team' => $this->isShown($team) ? $team->name : ''];

@@ -61,7 +61,7 @@ Choose one without scheduled matches.
    for the trial, and as long again for writing.
 6. Dump the new database, then log in, look around, and choose captains for the teams the report
    names.
-7. Enter the prepared token of each game server (`app:server:token <name> --hash=<hash>`), check
+7. Enter the prepared token of each game server (`app:server:token "<name>" --hash=<hash>`), check
    that every server gets in, and open BZOWL.
 
 **The way back:** until BZOWL is open, ending the maintenance mode of the old website is enough.
