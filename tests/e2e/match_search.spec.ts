@@ -11,7 +11,7 @@ const unfold = (page: Page): Promise<void> => page.locator('summary', { hasText:
 // A part of the name of the team in the newest match, so the test fits any data.
 const someTeam = async (page: Page): Promise<string> => {
     const name = await page.locator('.match-table__team a').first().innerText();
-    return name.slice(0, 5).toLowerCase();
+    return name.slice(0, 5).trim().toLowerCase();
 };
 
 for (const [label, width] of [['phone', 320], ['desktop', 1280]] as const) {
