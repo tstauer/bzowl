@@ -9,6 +9,7 @@ use App\Entity\StaticPagesEntity;
 use App\Repository\UserRepository;
 use App\Service\StaticPagesService;
 use DateTimeImmutable;
+use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -28,7 +29,7 @@ final class StaticPageListPageTest extends WebTestCase
         static::mockTime('2027-03-01 18:00:00 UTC');
         $this->client = static::createClient();
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
@@ -97,7 +98,10 @@ final class StaticPageListPageTest extends WebTestCase
         $this->client->request('GET', '/pages');
         self::assertResponseIsSuccessful();
 
-        return $this->client->getProfile()->getCollector('db')->getQueryCount();
+        $queries = $this->client->getProfile()->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $queries);
+
+        return $queries->getQueryCount();
     }
 
     private function write(string $address, string $markdown): void

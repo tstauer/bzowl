@@ -25,7 +25,7 @@ final class ServerApiTokenServiceTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->service = static::getContainer()->get(ServerApiTokenService::class);
         $this->repository = static::getContainer()->get(ServerApiTokenRepository::class);

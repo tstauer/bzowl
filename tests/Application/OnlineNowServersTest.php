@@ -10,6 +10,7 @@ use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use DOMElement;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -137,6 +138,7 @@ final class OnlineNowServersTest extends WebTestCase
         $buttons = $frame->filter('.online-group h3 > button.online-group__toggle');
         self::assertCount(2, $buttons, 'the server and "Only on this website"');
         foreach ($buttons as $button) {
+            self::assertInstanceOf(DOMElement::class, $button);
             self::assertSame('false', $button->getAttribute('aria-expanded'));
             $people = $frame->filter('#' . $button->getAttribute('aria-controls'));
             self::assertCount(1, $people);

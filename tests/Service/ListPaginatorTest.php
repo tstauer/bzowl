@@ -27,7 +27,7 @@ final class ListPaginatorTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->repository = self::getContainer()->get(NewsRepository::class);
         $this->newsPage = 'paginator-test-' . bin2hex(random_bytes(4));
         $this->entityManager->beginTransaction();

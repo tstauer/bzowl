@@ -28,7 +28,7 @@ final class FormErrorsPageTest extends WebTestCase
         $this->client = static::createClient();
         // One kernel across requests, so a save that slips through is rolled back.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

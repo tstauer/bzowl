@@ -25,6 +25,7 @@ use Symfony\Component\Messenger\Exception\TransportException as QueueException;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Component\Mime\Email;
 
 /**
  * From a private message to the e-mail about it, against the real database.
@@ -49,7 +50,7 @@ final class SendUnreadMessagesEmailDatabaseTest extends KernelTestCase
             return $this->queued[] = new Envelope($message, $stamps);
         });
         self::getContainer()->set('messenger.default_bus', $bus);
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->writer = $this->persistUser();
         $this->player = $this->persistUser();
@@ -92,7 +93,7 @@ final class SendUnreadMessagesEmailDatabaseTest extends KernelTestCase
         $bus = $this->createStub(MessageBusInterface::class);
         $bus->method('dispatch')->willThrowException(new QueueException('full'));
         self::getContainer()->set('messenger.default_bus', $bus);
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->writer = $this->persistUser();
         $this->player = $this->persistUser();
@@ -111,7 +112,9 @@ final class SendUnreadMessagesEmailDatabaseTest extends KernelTestCase
         $this->handle();
 
         self::assertEmailCount(1);
-        self::assertSame($this->writer->username . ': Match on Saturday?', self::getMailerMessage()?->getSubject());
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame($this->writer->username . ': Match on Saturday?', $email->getSubject());
         self::assertNotNull($this->copyOf($message)->emailedAt);
         self::assertSame(MessageStatusEnum::UNREAD, $this->copyOf($message)->status);
     }
@@ -131,7 +134,9 @@ final class SendUnreadMessagesEmailDatabaseTest extends KernelTestCase
         }
 
         self::assertEmailCount(1);
-        self::assertStringEndsWith('Message 1 and 9 more', (string) self::getMailerMessage()?->getSubject());
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertStringEndsWith('Message 1 and 9 more', (string) $email->getSubject());
     }
 
     public function testWhoReadItMeanwhileGetsNoEmail(): void

@@ -33,7 +33,7 @@ final class TeamNamePageTest extends WebTestCase
         // created below live only inside the transaction rolled back on
         // teardown, so the fixture data other tests discover stays untouched.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
@@ -63,7 +63,7 @@ final class TeamNamePageTest extends WebTestCase
 
         $form = $crawler->selectButton('Create team')->form();
         $form['team_create[name]'] = $name;
-        $form['team_create[owner]']->select((string) $captain->id);
+        $form['team_create[owner]'] = (string) $captain->id;
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
@@ -188,7 +188,7 @@ final class TeamNamePageTest extends WebTestCase
 
         $form = $this->client->request('GET', '/teams/create')->selectButton('Create team')->form();
         $form['team_create[name]'] = $name;
-        $form['team_create[owner]']->select((string) $captain->id);
+        $form['team_create[owner]'] = (string) $captain->id;
 
         return $this->client->submit($form);
     }

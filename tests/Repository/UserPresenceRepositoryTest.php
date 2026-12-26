@@ -26,7 +26,7 @@ final class UserPresenceRepositoryTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->repository = $this->entityManager->getRepository(UserPresenceEntity::class);
         $this->entityManager->beginTransaction();
     }

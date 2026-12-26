@@ -37,7 +37,7 @@ final class MatchEditMoreTeamsTest extends WebTestCase
         $this->client = static::createClient();
         // One kernel across requests: everything is rolled back on teardown.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->logInAs('referee1');
     }

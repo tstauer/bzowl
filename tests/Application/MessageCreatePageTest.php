@@ -43,7 +43,7 @@ final class MessageCreatePageTest extends WebTestCase
         // one shared kernel keeps the data written below visible to the
         // client requests and rolled back wholesale on teardown.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         // Roll back on teardown: the message created here must not pollute the
         // fixture data other tests discover (same pattern as MatchRepositoryTest).
         $this->entityManager->beginTransaction();

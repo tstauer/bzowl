@@ -11,6 +11,7 @@ use App\Repository\NewsRepository;
 use App\Service\HomePageService;
 use App\Story\DemoDataStory;
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -143,7 +144,7 @@ final class HomePageTest extends WebTestCase
         $client = static::createClient();
         // One kernel, so the rolled-back transaction keeps the entries for other tests.
         $client->disableReboot();
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->beginTransaction();
         try {
             $entityManager->createQuery('DELETE FROM ' . NewsEntity::class . ' n')->execute();
@@ -164,7 +165,7 @@ final class HomePageTest extends WebTestCase
         $client = static::createClient();
         // One kernel, so the rolled-back transaction keeps the entry away from other tests.
         $client->disableReboot();
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->beginTransaction();
         try {
             $news = new NewsEntity();
@@ -280,7 +281,7 @@ final class HomePageTest extends WebTestCase
         $client = static::createClient();
         // One kernel, so the rolled-back transaction keeps the text away from other tests.
         $client->disableReboot();
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->beginTransaction();
         try {
             $page = new StaticPagesEntity();

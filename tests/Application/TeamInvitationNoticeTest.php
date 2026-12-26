@@ -29,7 +29,7 @@ final class TeamInvitationNoticeTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

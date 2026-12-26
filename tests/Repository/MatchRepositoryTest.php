@@ -29,7 +29,7 @@ class MatchRepositoryTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         // MatchEntity declares no repositoryClass, so the repository comes from the container.
         $this->repository = self::getContainer()->get(MatchRepository::class);
         $this->entityManager->beginTransaction();

@@ -35,7 +35,7 @@ final class UserDeletePageTest extends WebTestCase
         // One kernel across requests: the entities created below live only
         // inside the transaction rolled back on teardown.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         // SQLite enforces foreign keys only when asked, and only outside a
         // transaction. The league's MySQL always does.
         $connection = $this->entityManager->getConnection();

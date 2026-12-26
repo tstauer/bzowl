@@ -46,7 +46,7 @@ final class MatchFormPageTest extends WebTestCase
         // One kernel (and DBAL connection) across requests: whatever the test
         // stores lives only inside the transaction rolled back on teardown.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
@@ -79,7 +79,7 @@ final class MatchFormPageTest extends WebTestCase
         $this->logInAs('referee1');
 
         $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save changes')->form();
-        $form['match_edit[results][1][team]']->select((string) $first->id);
+        $form['match_edit[results][1][team]'] = (string) $first->id;
         $crawler = $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
@@ -301,7 +301,7 @@ final class MatchFormPageTest extends WebTestCase
         ));
 
         $fixed = $crawler->selectButton('Save result')->form();
-        $fixed['match_edit[results][1][team]']->select((string) $second->id);
+        $fixed['match_edit[results][1][team]'] = (string) $second->id;
         $this->client->submit($fixed);
 
         self::assertSame($before + 1, $matches->count([]));
@@ -395,7 +395,7 @@ final class MatchFormPageTest extends WebTestCase
         $crawler = $this->client->submit($form);
         self::assertResponseStatusCodeSame(422);
         $fixed = $crawler->selectButton('Save result')->form();
-        $fixed['match_edit[results][1][team]']->select((string) $second->id);
+        $fixed['match_edit[results][1][team]'] = (string) $second->id;
         $this->client->submit($fixed);
         $match = $this->newestMatch();
         $this->client->submit($fixed);
@@ -488,9 +488,9 @@ final class MatchFormPageTest extends WebTestCase
     private function newMatchForm(TeamEntity $first, TeamEntity $second): Form
     {
         $form = $this->client->request('GET', '/matches/create')->selectButton('Save result')->form();
-        $form['match_edit[results][0][team]']->select((string) $first->id);
+        $form['match_edit[results][0][team]'] = (string) $first->id;
         $form['match_edit[results][0][score]'] = '3';
-        $form['match_edit[results][1][team]']->select((string) $second->id);
+        $form['match_edit[results][1][team]'] = (string) $second->id;
         $form['match_edit[results][1][score]'] = '1';
 
         return $form;

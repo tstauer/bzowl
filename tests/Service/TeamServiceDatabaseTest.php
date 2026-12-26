@@ -32,7 +32,7 @@ final class TeamServiceDatabaseTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
 
         $this->captain = $this->persistUser();

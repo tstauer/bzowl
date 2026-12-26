@@ -38,7 +38,7 @@ final class StaticPagesServiceTest extends KernelTestCase
     {
         self::mockTime('2027-03-01 18:00:00 UTC');
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         // As on MySQL. SQLite takes this only outside a transaction.
         $this->entityManager->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
         $this->entityManager->beginTransaction();

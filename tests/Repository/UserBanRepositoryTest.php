@@ -24,7 +24,7 @@ final class UserBanRepositoryTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->repository = $this->entityManager->getRepository(UserBanEntity::class);
         $this->entityManager->beginTransaction();
         $this->now = new DateTimeImmutable('2030-01-01 12:00:00 UTC');

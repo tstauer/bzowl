@@ -31,7 +31,7 @@ final class TeamCaptainChangePageTest extends WebTestCase
         // created below live only inside the transaction rolled back on
         // teardown, so the fixture data other tests discover stays untouched.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
@@ -58,7 +58,7 @@ final class TeamCaptainChangePageTest extends WebTestCase
         self::assertSame('Captain', trim($crawler->filter('label[for="team_edit_owner"]')->text()));
 
         $form = $crawler->selectButton('Save')->form();
-        $form['team_edit[owner]']->select((string) $member->id);
+        $form['team_edit[owner]'] = (string) $member->id;
         $this->client->submit($form);
 
         self::assertResponseRedirects(sprintf('/teams/%d/show', $team->id));

@@ -9,13 +9,14 @@ use App\Entity\UserEntity;
 use App\EntityListener\TeamEntityListener;
 use App\Service\TeamDescriptionRenderer;
 use Parsedown;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 class TeamEntityListenerTest extends TestCase
 {
-    private Parsedown $parsedown;
-    private HtmlSanitizerInterface $sanitizer;
+    private Parsedown&MockObject $parsedown;
+    private HtmlSanitizerInterface&MockObject $sanitizer;
     private TeamEntityListener $listener;
 
     protected function setUp(): void

@@ -40,7 +40,7 @@ final class PlayerListOrderTest extends KernelTestCase
         $this->localeBefore = Locale::getDefault();
         Locale::setDefault(self::getContainer()->getParameter('kernel.default_locale'));
 
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->createPlayers();
     }

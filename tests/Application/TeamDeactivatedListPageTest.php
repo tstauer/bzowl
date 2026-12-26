@@ -30,7 +30,7 @@ final class TeamDeactivatedListPageTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         // Only the teams of each test are deactivated.
         $this->entityManager->createQuery('UPDATE App\Entity\TeamEntity t SET t.isDeactivated = false')->execute();

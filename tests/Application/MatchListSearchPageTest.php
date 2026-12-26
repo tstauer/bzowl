@@ -13,6 +13,7 @@ use App\Repository\UserRepository;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use DOMElement;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -33,7 +34,7 @@ final class MatchListSearchPageTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
 
         $ornen = $this->team('Qzx Ørnen');
@@ -163,6 +164,7 @@ final class MatchListSearchPageTest extends WebTestCase
         $links = $page->filter('nav.pagination a[href*="page="]');
         self::assertGreaterThan(0, $links->count(), 'the fixtures hold more than one page of matches with an e');
         foreach ($links as $link) {
+            self::assertInstanceOf(DOMElement::class, $link);
             self::assertStringContainsString('team=e', (string) $link->getAttribute('href'));
         }
         self::assertNull($this->client->request('GET', '/matches?team=e&page=2')->filter('#matches-found-title')->attr('autofocus'));

@@ -31,7 +31,7 @@ final class MessageDeletePageTest extends WebTestCase
         // One shared kernel: keeps the transaction (and its rows) alive
         // across the client requests below (same pattern as MessageShowPageTest).
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

@@ -28,7 +28,7 @@ final class UserProfileEditPageTest extends WebTestCase
         // One kernel across requests: what a test saves lives only inside the
         // transaction rolled back on teardown.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

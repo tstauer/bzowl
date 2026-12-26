@@ -34,7 +34,7 @@ final class TeamFormPageTest extends WebTestCase
         // created below live only inside the transaction rolled back on
         // teardown, so the fixture data other tests discover stays untouched.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
@@ -163,7 +163,7 @@ final class TeamFormPageTest extends WebTestCase
 
         $form = $crawler->selectButton('Create team')->form();
         $form['team_create[name]'] = $name;
-        $form['team_create[owner]']->select((string) $captain->id);
+        $form['team_create[owner]'] = (string) $captain->id;
         $form['team_create[rawDescription]'] = '';
         $this->client->submit($form);
 
@@ -186,7 +186,7 @@ final class TeamFormPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/teams/create');
         $form = $crawler->selectButton('Create team')->form();
         $form['team_create[name]'] = $name;
-        $form['team_create[owner]']->select((string) $captain->id);
+        $form['team_create[owner]'] = (string) $captain->id;
         $form['team_create[rawDescription]'] = "Capture the flag since 2019.\n\n![Our crest](https://i.imgur.example/crest.png)";
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();

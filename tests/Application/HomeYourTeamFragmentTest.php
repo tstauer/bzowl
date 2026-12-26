@@ -145,7 +145,7 @@ final class HomeYourTeamFragmentTest extends WebTestCase
     {
         $this->client->disableReboot();
         /** @var EntityManagerInterface $entityManager */
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->beginTransaction();
         try {
             $player = new UserEntity();
@@ -172,7 +172,7 @@ final class HomeYourTeamFragmentTest extends WebTestCase
     {
         $this->client->disableReboot();
         /** @var EntityManagerInterface $entityManager */
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $entityManager->beginTransaction();
         try {
             $player = new UserEntity();

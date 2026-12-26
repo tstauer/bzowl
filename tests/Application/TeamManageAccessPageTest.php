@@ -34,7 +34,7 @@ final class TeamManageAccessPageTest extends WebTestCase
         // created below live only inside the transaction rolled back on
         // teardown, so the fixture data other tests discover stays untouched.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

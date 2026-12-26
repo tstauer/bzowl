@@ -27,7 +27,7 @@ final class PickerAutocompleteTest extends WebTestCase
         // One kernel for all requests, so the rows written below stay visible
         // to the client and are rolled back on teardown.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

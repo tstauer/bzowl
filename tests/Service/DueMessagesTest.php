@@ -30,7 +30,7 @@ final class DueMessagesTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->player = $this->persistUser();
         $this->writer = $this->persistUser();

@@ -25,7 +25,7 @@ final class MaintenanceCommandTest extends KernelTestCase
     protected function setUp(): void
     {
         $kernel = self::bootKernel();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->tester = new CommandTester((new Application($kernel))->find('app:maintenance'));
     }

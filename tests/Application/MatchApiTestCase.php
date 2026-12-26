@@ -36,7 +36,7 @@ abstract class MatchApiTestCase extends WebTestCase
         // One kernel across requests, so the rolled-back transaction below
         // keeps this data away from the fixture data other tests read.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         // The test database is SQLite, which only enforces foreign keys when asked,
         // and only outside a transaction. The API relies on one of them: a receipt
         // loses its match when the match is deleted (ON DELETE SET NULL). The league

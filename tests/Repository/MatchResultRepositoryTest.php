@@ -14,6 +14,7 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\PersistentCollection;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -32,7 +33,7 @@ class MatchResultRepositoryTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->repository = $this->entityManager->getRepository(MatchResultEntity::class);
         $this->entityManager->beginTransaction();
     }
@@ -305,6 +306,7 @@ class MatchResultRepositoryTest extends KernelTestCase
         // Loaded in the same query: no lazy collection or team proxy left to
         // fetch one by one (n+1) when the opponents are read.
         foreach ($history as $result) {
+            $this->assertInstanceOf(PersistentCollection::class, $result->match->results);
             $this->assertTrue($result->match->results->isInitialized());
             foreach ($result->match->results as $matchResult) {
                 $this->assertFalse($this->entityManager->isUninitializedObject($matchResult->team));

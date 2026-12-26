@@ -31,7 +31,7 @@ final class TeamRatingPageTest extends WebTestCase
         // One kernel across requests, so the rolled-back transaction below
         // keeps these teams away from the fixture data other tests read.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

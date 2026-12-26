@@ -27,7 +27,7 @@ final class TeamEditPageTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
@@ -155,7 +155,7 @@ final class TeamEditPageTest extends WebTestCase
         $form = $crawler->filter('form[name="team_edit"]')->form();
         $card = $this->section($crawler, 'Joining')->filter('label.choice-card')
             ->reduce(static fn(Crawler $c): bool => trim($c->filter('.choice-card__title')->text()) === $choice);
-        $form['team_edit[isPubliclyJoinable]']->select((string) $card->filter('input')->attr('value'));
+        $form['team_edit[isPubliclyJoinable]'] = (string) $card->filter('input')->attr('value');
         $this->client->submit($form);
 
         self::assertResponseRedirects();

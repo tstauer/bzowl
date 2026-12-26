@@ -11,6 +11,7 @@ use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,11 +25,11 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 class BzbbAuthenticatorTest extends TestCase
 {
-    private HttpClientInterface $httpClient;
+    private HttpClientInterface&Stub $httpClient;
     private BzbbApiService $bzbbApi;
-    private EntityManagerInterface $entityManager;
+    private EntityManagerInterface&Stub $entityManager;
     private LoggerInterface $logger;
-    private UrlGeneratorInterface $router;
+    private UrlGeneratorInterface&Stub $router;
     private array $groupConfiguration;
     private BzbbAuthenticator $authenticator;
 

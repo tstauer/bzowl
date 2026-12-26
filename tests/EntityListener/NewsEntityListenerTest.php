@@ -7,13 +7,14 @@ namespace App\Tests\EntityListener;
 use App\Entity\NewsEntity;
 use App\EntityListener\NewsEntityListener;
 use Parsedown;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 class NewsEntityListenerTest extends TestCase
 {
-    private Parsedown $parsedown;
-    private HtmlSanitizerInterface $sanitizer;
+    private Parsedown&MockObject $parsedown;
+    private HtmlSanitizerInterface&MockObject $sanitizer;
     private NewsEntityListener $listener;
 
     protected function setUp(): void

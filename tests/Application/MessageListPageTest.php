@@ -33,7 +33,7 @@ final class MessageListPageTest extends WebTestCase
         // One shared kernel keeps the transaction alive across requests;
         // rolled back on teardown so fixture data stays untouched.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 

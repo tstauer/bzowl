@@ -35,7 +35,7 @@ final class MatchFormSectionsTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
         $this->client->request('GET', '/login/test/referee1');
     }
@@ -237,7 +237,7 @@ final class MatchFormSectionsTest extends WebTestCase
     {
         $match = $this->persistMatch(48);
         $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->filter('form[name="match_edit"]')->form();
-        $form['match_edit[duration]']->select('45');
+        $form['match_edit[duration]'] = '45';
         $this->client->submit($form);
 
         self::assertSame('+P00Y00M00DT00H45M00S', $this->storedDuration($match));

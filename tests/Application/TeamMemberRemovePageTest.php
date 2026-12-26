@@ -9,6 +9,7 @@ use App\Entity\UserEntity;
 use App\Repository\MessageRecipientRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use DOMElement;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -30,7 +31,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
         // created below live only inside the transaction rolled back on
         // teardown, so the fixture data other tests discover stays untouched.
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
@@ -62,6 +63,7 @@ final class TeamMemberRemovePageTest extends WebTestCase
             $roster->filter('thead th')->each(static fn($th): string => trim($th->text())),
         );
         foreach ($roster->filter('tbody tr') as $row) {
+            self::assertInstanceOf(DOMElement::class, $row);
             self::assertSame(3, $row->getElementsByTagName('td')->length, 'every row has one cell per column besides the name');
         }
         self::assertCount(0, $crawler->filter(sprintf('a[href="%s"]', $this->removePath($team, $member))));

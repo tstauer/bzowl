@@ -30,7 +30,7 @@ final class MigrateV2CommandTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         // The rollback on teardown removes the old tables, too.
         $this->entityManager->beginTransaction();
         $this->createOldTables();

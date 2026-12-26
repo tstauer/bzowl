@@ -33,7 +33,7 @@ abstract class EmailNotificationsTestCase extends WebTestCase
         $this->client->disableReboot();
         static::getContainer()->set(MailServer::class, new MailServer('smtp://mail.test'));
         static::getContainer()->get('cache.rate_limiter')->clear();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
     }
 
