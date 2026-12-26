@@ -186,6 +186,8 @@
     display: grid;
     flex: 1 1 10rem;
     min-width: 0;
+    // Close lines read as one entry, with more room to the next.
+    line-height: 1.35;
 }
 
 .team-invitations__name {

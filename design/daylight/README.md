@@ -3418,6 +3418,19 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Asked | A UI designer, a Symfony engineer, and a frontend developer, each on their own (two for this, one for the date first), then the user. |
 | Checks | `design/_tools/test_match.mjs`, `tests/e2e/match_show.spec.ts` ("the date in the viewer's zone moves nothing") |
 
+## The same words in the app and here (2026-12-26)
+
+A script looked for the same words on 35 pages of both, at 375 and 1280 px, and compared their size, weight, ink, and line height.
+
+| Point | Decision |
+|---|---|
+| "Skip to content" | In the app it is there at once, in every theme; before, it grew for 0.15 s from a box without padding, like a button that changes. Here it is the app's button, 8 px from the corner (before: a dark box with an underlined link). |
+| Pending invitations | In the app the lines of an entry stand close, 1.35 as here (before: 1.6), so each reads as one, in every theme. Here an entry starts as far from the card's edge as it ends (before: 10 px further in). |
+| Choice cards | In Daylight their titles ("Public", "Fun match") are as bold as here and as the kinds of e-mails. |
+| Tags, here | "You" is as bold as every other tag, as in the app. |
+| Subjects, here | A subject in the list of messages is as large as its sender, as in the app (before: 16.8 px beside 17 and 18 px). |
+| Checks | `tests/e2e/daylight_pages.spec.ts`, `design/_tools/test_sections.mjs` |
+
 ## Home page: a short "Your team" in one column (2026-12-26)
 
 | Point | Decision |

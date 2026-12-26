@@ -385,3 +385,27 @@ test('the rating a match led to ends at the right edge of its column, under its 
     }
     await page.close();
 });
+
+test('"Skip to content" shows as a button in the corner', async () => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    await page.goto(`${pages}teams.html`);
+    const link = page.locator('.skip-link');
+    assert.ok((await link.boundingBox()).y < -40, 'out of sight without the focus');
+    await page.keyboard.press('Tab');
+    const box = await link.boundingBox();
+    assert.deepEqual([box.x, box.y, box.height], [8, 8, 44]);
+    assert.deepEqual(await link.evaluate((el) => { const { backgroundColor, textDecorationLine, fontWeight } = getComputedStyle(el); return [backgroundColor, textDecorationLine, fontWeight]; }), ['rgb(255, 140, 36)', 'none', '700']);
+    await page.close();
+});
+
+test('the tags are equally bold, a subject is as large as its sender, and an invitation keeps to the edge', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const look = (part, property) => page.locator(part).first().evaluate((el, name) => getComputedStyle(el)[name], property);
+    await page.goto(`${pages}players.html`);
+    assert.equal(await look('.you-tag', 'fontWeight'), '700');
+    await page.goto(`${pages}messages.html`);
+    assert.equal(await look('.message-item__subject', 'fontSize'), await look('.message-item__from', 'fontSize'));
+    await page.goto(`${pages}team-admin.html`);
+    assert.equal(await look('.person--invitation', 'paddingInlineStart'), '0px');
+    await page.close();
+});

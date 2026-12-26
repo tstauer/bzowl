@@ -102,6 +102,8 @@
     inset-block-start: var(--space-2);
     inset-inline-start: var(--space-2);
     z-index: calc(var(--z-sticky, 1020) + 10);
+    // It shows at once: as a button it would grow from nothing.
+    transition: none;
 
     &:not(:focus) {
         width: 1px;

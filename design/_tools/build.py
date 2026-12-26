@@ -323,7 +323,7 @@ def header(active: str | None, persona: str | None, unread: int | str | None = N
         # and treated as the page's call to action.
         account = f'<a class="btn btn--cta account__login" href="#login">{icon("log-in", "btn__icon")}<span>Login</span></a>'
 
-    return f'''<a class="skip-link" href="#main">Skip to content</a>
+    return f'''<a class="skip-link btn btn--primary" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="site-header__inner">
     <a class="brand" href="home.html">{BRAND_MARK}<span class="brand__name">BZOWL</span></a>

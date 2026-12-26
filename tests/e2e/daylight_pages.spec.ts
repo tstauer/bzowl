@@ -1475,6 +1475,35 @@ test('the corners go with the size: 12 px for a box, 10 px beside fields, 8 px f
   }
 });
 
+test('"Skip to content" is there at once, in its full size', async ({ page }) => {
+  await page.goto('/teams');
+  await page.keyboard.press('Tab');
+  const link = page.getByRole('link', { name: 'Skip to content' });
+  await expect(link).toBeFocused();
+  expect(await link.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await expect(link).toHaveCSS('padding-left', '17.6px');
+});
+
+test('the title of a choice is as bold as the headings', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const path of ['/teams/11/edit', '/matches/create']) {
+    await page.goto(path);
+    await expect(page.locator('.choice-card__title').first()).toHaveCSS('font-weight', '800');
+  }
+});
+
+test('the lines of a pending invitation stand close, so each reads as one', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/teams');
+  const lines = await page.locator('main').evaluate((main) => {
+    main.innerHTML = '<ul class="team-invitations"><li class="team-invitations__item"><span class="team-invitations__text"><a class="team-invitations__name" href="#">Lokke</a><span class="team-invitations__team">on Another Team</span><span class="team-invitations__meta">invited by somebody</span></span></li></ul>';
+    return ['name', 'team', 'meta'].map((part) => main.querySelector(`.team-invitations__${part}`)!).map((el) => parseFloat(getComputedStyle(el).lineHeight) / parseFloat(getComputedStyle(el).fontSize));
+  });
+  for (const line of lines) {
+    expect(line).toBeCloseTo(1.35, 2);
+  }
+});
+
 test('the state of the e-mails stands 24 px above the first field, as every sentence', async ({ page }) => {
   await loginAs(page, 'player1');
   await page.goto('/email-notifications');
