@@ -7,7 +7,7 @@ includes:
     - vendor/phpstan/phpstan-phpunit/rules.neon
 
 parameters:
-    level: 3
+    level: 5
     paths:
         - src
         - tests
@@ -23,3 +23,19 @@ parameters:
     symfony:
         # Written by the dev kernel: bin/console cache:warmup --env=dev
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    ignoreErrors:
+        # These tests pin the values an enum stores: links and the database
+        # carry them. Read from the enum, the expected value is the same by
+        # definition, which is the point of the test.
+        # Per file exactly what it raises, so a rule that no longer applies
+        # is reported: $this->assertSame() and self::assertSame() differ.
+        -
+            identifier: method.alreadyNarrowedType
+            paths:
+                - tests/Enum/MatchTypeEnumTest.php
+                - tests/Enum/SeasonPeriodEnumTest.php
+        -
+            identifier: staticMethod.alreadyNarrowedType
+            paths:
+                - tests/Enum/TeamMatchSortEnumTest.php
+                - tests/Enum/TeamStatusEnumTest.php
