@@ -52,7 +52,6 @@ for (const [label, width] of [['phone', 320], ['desktop', 1280]] as const) {
 
 test('sorting stays within the search', async ({ page }) => {
     await page.goto('/users?show=without');
-    const found = (await callsigns(page)).length;
 
     await page.locator('#player-list').getByRole('columnheader', { name: 'Callsign' }).getByRole('link').click();
 
@@ -62,7 +61,9 @@ test('sorting stays within the search', async ({ page }) => {
     await expect(page).toHaveURL(/\/users\?show=without&sort=callsign-asc$/);
     await expect(page.locator('#player-list th[data-column="callsign"]')).toHaveAttribute('aria-sort', 'ascending');
     const names = await callsigns(page);
-    expect(names).toHaveLength(found);
+    // Not their number: other tests found and join teams at the same time.
+    expect(names.length).toBeGreaterThan(0);
+    await expect(page.locator('#player-list td.col-team a')).toHaveCount(0);
     expect(names).toEqual([...names].sort(new Intl.Collator('en', { numeric: true }).compare));
     await expect(title(page)).toHaveText('Players without a team');
 });

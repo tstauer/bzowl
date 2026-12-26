@@ -175,10 +175,11 @@ final class UserListPageTest extends WebTestCase
         $client = static::createClient();
         $users = static::getContainer()->get(UserRepository::class);
         $tables = [];
-        foreach (['referee1', 'player1'] as $name) {
+        foreach (['teamleader1', 'player1'] as $name) {
             $viewer = $users->findOneBy(['username' => $name]);
             $client->loginUser($viewer);
-            $crawler = $client->request('GET', '/users');
+            // The search finds both; the first page of all players may show neither.
+            $crawler = $client->request('GET', '/users?q=er1');
 
             self::assertSame((string) $viewer->id, $crawler->filter('.account[data-viewer-id]')->attr('data-viewer-id'));
             $table = $crawler->filter('table.table--striped');
