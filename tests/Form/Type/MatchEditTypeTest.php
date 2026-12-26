@@ -28,8 +28,8 @@ use Symfony\Component\Form\PreloadedExtension;
  * stored moment must not move when the server runs with another default zone: a
  * shifted match time is a missed match.
  *
- * A team plays a match at most once: the form starts with the first team in every
- * row, so one hasty click would store a team against itself and rate it.
+ * A team plays a match at most once, and a side without a league team is known
+ * by its color alone: it needs one, and no other side may have the same.
  */
 final class MatchEditTypeTest extends KernelTestCase
 {
@@ -138,6 +138,49 @@ final class MatchEditTypeTest extends KernelTestCase
         yield 'one team three times' => [[0, 0, 0], [1 => 'Choose a team other than team 1.', 2 => 'Choose a team other than team 1.']];
     }
 
+    /**
+     * @param list<array{0: int|string, 1?: string}> $sides the fixture team's index, "none", or "" for a forgotten field, and the color
+     * @param array<int, string> $teams the team error per row
+     * @param array<int, string> $colors the color error per row
+     * @param list<string> $whole the errors of the teams as a whole
+     */
+    #[DataProvider('sidesWithoutATeam')]
+    public function testASideWithoutALeagueTeamIsKnownByItsColor(array $sides, array $teams = [], array $colors = [], array $whole = [], string $type = 'official'): void
+    {
+        $fixture = $this->fixtureTeams(2);
+
+        $form = $this->submitSides(array_map(static fn(array $side): array => [
+            'team' => is_int($side[0]) ? (string) $fixture[$side[0]]->id : $side[0],
+            'score' => '0',
+            'teamColor' => $side[1] ?? '',
+        ], $sides), type: $type);
+
+        foreach (array_keys($sides) as $row) {
+            self::assertSame(isset($teams[$row]) ? [$teams[$row]] : [], $this->teamErrors($form, $row), "team {$row}");
+            self::assertSame(isset($colors[$row]) ? [$colors[$row]] : [], $this->errorsOf($form->get('results')->get((string) $row)->get('teamColor')), "color {$row}");
+        }
+        self::assertSame($whole, $this->errorsOf($form->get('results')));
+        self::assertSame([] === $teams && [] === $colors && [] === $whole, $form->isValid(), (string) $form->getErrors(true));
+    }
+
+    /** @return iterable<string, array{0: list<array{0: int|string, 1?: string}>, teams?: array<int, string>, colors?: array<int, string>, whole?: list<string>, type?: string}> */
+    public static function sidesWithoutATeam(): iterable
+    {
+        $forgotten = 'Choose a team.';
+        $missing = 'Choose a color: this side has no league team.';
+        $needsATeam = 'An official match needs at least one league team. Choose one, or make it a fun match.';
+
+        yield 'a color against a team' => [[['none', 'red'], [0]]];
+        yield 'its color is missing' => [[['none'], [0, 'green']], 'colors' => [0 => $missing]];
+        yield 'the team has the same color' => [[['none', 'red'], [0, 'red']], 'colors' => [1 => 'Choose a color other than team 1’s.']];
+        yield 'two colors that are one' => [[[0, 'red'], ['none', 'green'], ['none', 'green']], 'colors' => [2 => 'Choose a color other than team 2’s.']];
+        yield 'two league teams may share a color' => [[[0, 'red'], [1, 'red'], ['none', 'green']]];
+        yield 'official without a league team' => [[['none', 'red'], ['none', 'green']], 'whole' => [$needsATeam]];
+        yield 'fun without a league team' => [[['none', 'red'], ['none', 'green']], 'type' => 'fun'];
+        yield 'nothing chosen' => [[[''], ['']], 'teams' => [$forgotten, $forgotten]];
+        yield 'a forgotten field and a color' => [[['', 'red'], ['none', 'red']], 'teams' => [0 => $forgotten]];
+    }
+
     /** Without a limit a match may have as many teams as the league has. */
     public function testWithoutALimitFiveTeamsAreAccepted(): void
     {
@@ -221,12 +264,18 @@ final class MatchEditTypeTest extends KernelTestCase
     /** @param list<TeamEntity> $teams one result row per team, in this order */
     private function submitResults(array $teams, ?FormFactoryInterface $factory = null, ?MatchEntity $match = null): FormInterface
     {
+        return $this->submitSides(array_map(static fn(TeamEntity $team): array => ['team' => (string) $team->id, 'score' => '0'], $teams), $factory, $match);
+    }
+
+    /** @param list<array<string, string>> $sides the fields of each row */
+    private function submitSides(array $sides, ?FormFactoryInterface $factory = null, ?MatchEntity $match = null, string $type = 'official'): FormInterface
+    {
         $form = ($factory ?? $this->formFactory)->create(MatchEditType::class, $match ?? new MatchEntity(new UserEntity()), ['csrf_protection' => false]);
         $form->submit([
             'timestamp' => '2026-09-26T19:30',
             'duration' => '30',
-            'type' => 'official',
-            'results' => array_map(static fn(TeamEntity $team): array => ['team' => (string) $team->id, 'score' => '0'], $teams),
+            'type' => $type,
+            'results' => $sides,
         ]);
 
         return $form;
@@ -235,8 +284,12 @@ final class MatchEditTypeTest extends KernelTestCase
     /** @return list<string> */
     private function teamErrors(FormInterface $form, int $row): array
     {
-        $errors = $form->get('results')->get((string) $row)->get('team')->getErrors();
+        return $this->errorsOf($form->get('results')->get((string) $row)->get('team'));
+    }
 
-        return array_map(static fn(FormError $error): string => $error->getMessage(), [...$errors]);
+    /** @return list<string> */
+    private function errorsOf(FormInterface $field): array
+    {
+        return array_map(static fn(FormError $error): string => $error->getMessage(), [...$field->getErrors()]);
     }
 }

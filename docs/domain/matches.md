@@ -75,9 +75,9 @@ team side.
   more teams (a game server reported it) can still be corrected, as its own number of
   teams is its limit (`MatchEditType::maxTeams()`). The match API keeps its own 2 to 4
   sides, the game's colours.
-- The form's official card says what the match counts toward: two teams the team and
-  player ratings, more the season standings only (`MatchEditType::finishView()`,
-  `match.type.official_text`); the script swaps the text as teams come and go.
+- The form's official card says what the match counts toward, by the number of sides and
+  how many have no league team (`MatchEditType::officialCounts()`, `match.type.official_text`);
+  the script swaps the text with the same rule (`collection_controller.js`).
 - **Sides without a team:** a side may have no league team, only a color. It is named after
   it, "Red" (`MatchResultEntity::sideName()`). A side always has a team or a color; whatever
   stores a match checks that, the database does not. Such a side has no team rating, and
@@ -91,8 +91,12 @@ team side.
 - A team plays a match at most once. The form checks it for any number of rows
   (`MatchEditType::validateTeamsDiffer()`): each repeat gets the error at its own team
   field and names the row that chose the team first ("Choose a team other than team 1.").
-  Every team select starts on the first team, so without the rule one early click stored a
-  team against itself. The match API has the same rule for colours (`MatchLineupService`).
+  The match API has the same rule for colours (`MatchLineupService`).
+- Every Team field of a new match starts on "Choose a team" and refuses to stay there.
+  "No league team" is an answer of its own (`MatchResultType::NO_TEAM`), so the field is a
+  `ChoiceType`: null alone could not tell the two apart. Such a side needs a color, no
+  other side may have the same one (two league teams may), and an official match needs at
+  least one league team (`MatchEditType::validateSidesWithoutTeam()`).
 - Team match scores are never negative (BZFlag rule, `PositiveOrZero` in `MatchResultType`); individual player scores can be, but are not modelled yet.
 - Match results cascade on persist and remove; orphan removal is enabled.
 - Every match has a `type` (`MatchTypeEnum`): **official** matches feed the ELO team rating, **fun** matches are consequence-free and carry null ratings (product decision 2026-09; a `special` type can be added as a single enum case later). The type is editable; changing it recalculates the chain (see replay below).

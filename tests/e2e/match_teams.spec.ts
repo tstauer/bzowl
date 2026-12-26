@@ -9,6 +9,10 @@ import { loginAs } from './helpers/auth';
 const TWO = 'Counts toward the team and player ratings.';
 const MORE = 'Counts toward the season standings. Matches with more than two teams are not rated.';
 
+const COLOUR = 'Counts only for the ratings of the players you enter, as one side has no league team.';
+const COLOUR_MORE = 'Does not count toward ratings or the season standings.';
+const NO_TEAM = 'Needs at least one league team.';
+
 const sides = (page: Page) => page.locator('.match-side');
 const legends = (page: Page) => sides(page).locator('legend.form-section__legend');
 const add = (page: Page) => page.getByRole('button', { name: 'Add a team' });
@@ -66,6 +70,31 @@ test.describe('as a referee', () => {
     expect(new Set(fields).size).toBe(3);
     const ids = await page.locator('form[name="match_edit"] [id]').evaluateAll((nodes) => nodes.map((n) => n.id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  // docs/design/daylight.md "Match form": a forgotten field is noticed, and the
+  // card follows the choice at once.
+  test('Every side starts on Choose a team, and the card follows No league team', async ({ page }) => {
+    const team = (n: number) => sides(page).nth(n).locator('select[name$="[team]"]');
+    await expect(team(0)).toHaveValue('');
+    await expect(team(0).locator('option:checked')).toHaveText('Choose a team');
+    await expect(officialText(page)).toHaveText(TWO);
+
+    await team(0).selectOption({ label: 'No league team' });
+    await expect(officialText(page)).toHaveText(COLOUR);
+    await team(1).selectOption({ label: 'No league team' });
+    await expect(officialText(page)).toHaveText(NO_TEAM);
+    await team(1).selectOption({ label: 'Draw Team A' });
+    await add(page).click();
+    await expect(officialText(page)).toHaveText(COLOUR_MORE);
+    await page.getByRole('button', { name: 'Remove team 1' }).click();
+    await expect(officialText(page)).toHaveText(TWO);
+  });
+
+  test('A forgotten team is asked for by the page, not by the browser', async ({ page }) => {
+    await page.getByRole('button', { name: 'Save result' }).click();
+
+    await expect(page.locator('.alert--error a')).toHaveText(['Team 1: Choose a team.', 'Team 2: Choose a team.']);
   });
 
   test('An added team finds the members of its team', async ({ page }) => {
@@ -137,7 +166,7 @@ test('A match of three teams is entered, corrected to two, and deleted', async (
   await add(page).click();
   await page.fill('#match_edit_timestamp', '2027-01-02T12:00');
   const options = await sides(page).first().locator('select[name$="[team]"] option').allTextContents();
-  const teams = options.slice(0, 3).map((o) => o.trim());
+  const teams = options.slice(2, 5).map((o) => o.trim());
   for (const [n, score] of ['5', '3', '1'].entries()) {
     await sides(page).nth(n).locator('select[name$="[team]"]').selectOption({ label: teams[n] });
     await sides(page).nth(n).locator('input[name$="[score]"]').fill(score);
@@ -154,6 +183,37 @@ test('A match of three teams is entered, corrected to two, and deleted', async (
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(new RegExp(`/matches/${matchId}/show$`));
   await expect(page.locator('h1')).toHaveText(/ 5–3$/);
+
+  await loginAs(page, 'admin1');
+  await page.goto(`/matches/${matchId}/delete`);
+  await page.getByRole('button', { name: /^Delete match/ }).click();
+  await expect(page).toHaveURL(/\/matches\?_hash=/);
+});
+
+// Later than every other spec's match, as above.
+test('A match of a color against a team is entered, shown, and deleted', async ({ page }) => {
+  await loginAs(page, 'referee1');
+  await page.goto('/matches/create');
+  await page.fill('#match_edit_timestamp', '2027-01-03T12:00');
+  await sides(page).nth(0).locator('select[name$="[team]"]').selectOption({ label: 'No league team' });
+  await sides(page).nth(0).locator('input[name$="[score]"]').fill('8');
+  await sides(page).nth(1).locator('select[name$="[team]"]').selectOption({ label: 'Draw Team A' });
+  await sides(page).nth(1).locator('input[name$="[score]"]').fill('4');
+  await page.getByRole('button', { name: 'Save result' }).click();
+
+  // The color is the side's name, so it is asked for.
+  const missing = page.locator('.alert--error a');
+  await expect(missing).toHaveText('Team color 1: Choose a color: this side has no league team.');
+  await missing.click();
+  await expect(sides(page).nth(0).getByRole('radio', { name: 'Red' })).toBeFocused();
+  await expect(officialText(page)).toHaveText(COLOUR);
+  await sides(page).nth(0).getByText('Red', { exact: true }).click();
+  await page.getByRole('button', { name: 'Save result' }).click();
+
+  await expect(page).toHaveURL(/\/matches\/\d+\/show$/);
+  const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
+  await expect(page.locator('h1')).toHaveText('Red beat Draw Team A 8–4');
+  await expect(page.locator('.standing__row .standing__name a')).toHaveText(['Draw Team A']);
 
   await loginAs(page, 'admin1');
   await page.goto(`/matches/${matchId}/delete`);

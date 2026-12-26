@@ -20,16 +20,17 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   // assertion — the spec must not depend on a specific team order.
   const teamSelectA = page.locator('#match_edit_results_0_team');
   const teamSelectB = page.locator('#match_edit_results_1_team');
-  const teamA = (await teamSelectA.locator('option').nth(0).textContent() ?? '').trim();
-  const teamB = (await teamSelectB.locator('option').nth(1).textContent() ?? '').trim();
+  // "Choose a team" and "No league team" come before the teams.
+  const teamA = (await teamSelectA.locator('option').nth(2).textContent() ?? '').trim();
+  const teamB = (await teamSelectB.locator('option').nth(3).textContent() ?? '').trim();
 
   await page.fill('#match_edit_timestamp', '2027-01-01T12:00');
   // 30 minutes = fullScoreDuration, so the rating factor is 1.
   await page.selectOption('#match_edit_duration', { label: '30 minutes' });
-  await teamSelectA.selectOption({ index: 0 });
+  await teamSelectA.selectOption({ label: teamA });
   await page.fill('#match_edit_results_0_score', '7');
   await page.locator('#match_edit_results_0_teamColor').getByText('Purple').click();
-  await teamSelectB.selectOption({ index: 1 });
+  await teamSelectB.selectOption({ label: teamB });
   await page.fill('#match_edit_results_1_score', '2');
   await page.getByRole('button', { name: 'Save result' }).click();
 

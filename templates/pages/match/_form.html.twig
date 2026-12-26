@@ -12,13 +12,17 @@
 {%- set count = form.results|length -%}
 {%- set min = teams.attr['data-collection-min-value'] -%}
 {%- set max = teams.attr['data-collection-max-value'] ?? null -%}
+{%- set texts = {} -%}
+{%- for counts in ['ratings', 'season', 'players', 'nothing', 'needs_team'] -%}
+    {%- set texts = texts|merge({(counts): 'match.type.official_text'|trans({counts})}) -%}
+{%- endfor -%}
 {%- set controller = {
     class: 'sectioned-form match-form',
+    novalidate: 'novalidate',
     'data-controller': 'collection',
     'data-collection-prototype-value': '' ~ include('pages/match/_side.html.twig', {side: teams.prototype, number: ''}, with_context = false),
     'data-collection-min-value': min,
-    'data-collection-few-text-value': 'match.type.official_text'|trans({more: 'no'}),
-    'data-collection-many-text-value': 'match.type.official_text'|trans({more: 'yes'}),
+    'data-collection-texts-value': texts|json_encode,
 } -%}
 {%- if max is not null %}{% set controller = controller|merge({'data-collection-max-value': max}) %}{% endif -%}
 {{ form_start(form, {attr: controller}) }}

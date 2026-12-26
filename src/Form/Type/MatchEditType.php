@@ -117,6 +117,7 @@ final class MatchEditType extends AbstractType
                         maxMessage: 'A match can have at most {{ limit }} teams.',
                     ),
                     new Callback(self::validateTeamsDiffer(...)),
+                    new Callback(self::validateSidesWithoutTeam(...)),
                 ],
             ]);
 
@@ -132,19 +133,35 @@ final class MatchEditType extends AbstractType
     }
 
     /**
-     * The official card says what a match of this many teams counts toward
-     * (design/daylight "Matches: more than two teams in the form"): the teams
-     * on the page, so a form sent back with three says so too. The script
-     * swaps the text when a team is added or removed.
+     * The official card says what a match of these sides counts toward
+     * (docs/design/daylight.md "Match form"): the sides on the page, so a form
+     * sent back with three says so too. The script swaps the text when a side
+     * is added, removed, or gets another team.
      */
     public function finishView(FormView $view, FormInterface $form, array $options): void
     {
-        $view['type']->vars['text_parameters'] = ['more' => count($form->get('results')) > self::MIN_TEAMS ? 'yes' : 'no'];
+        $sides = [...$form->get('results')];
+        $withoutTeam = array_filter($sides, static fn(FormInterface $side): bool => $side->get('team')->getData() === MatchResultType::NO_TEAM);
+        $view['type']->vars['text_parameters'] = ['counts' => self::officialCounts(count($sides), count($withoutTeam))];
         foreach ($view['type']->children as $choice) {
             if ($choice->vars['value'] === MatchTypeEnum::OFFICIAL->value) {
-                $choice->vars['text_attr'] = ['data-collection-target' => 'countText'];
+                // Read out when it changes.
+                $choice->vars['text_attr'] = ['data-collection-target' => 'countText', 'role' => 'status'];
             }
         }
+    }
+
+    /**
+     * What an official match counts toward, a case of match.type.official_text.
+     * collection_controller.js has the same rule.
+     */
+    private static function officialCounts(int $sides, int $withoutTeam): string
+    {
+        return match (true) {
+            $withoutTeam === 0 => $sides > self::MIN_TEAMS ? 'season' : 'ratings',
+            $withoutTeam === $sides => 'needs_team',
+            default => $sides > self::MIN_TEAMS ? 'nothing' : 'players',
+        };
     }
 
     /**
@@ -180,8 +197,7 @@ final class MatchEditType extends AbstractType
     }
 
     /**
-     * A team plays a match at most once. Every row starts on the first team, so one
-     * early click would store a team against itself and rate it. Each repeat gets
+     * A team plays a match at most once. Each repeat gets
      * the error at its own team field and names the row that has the team already,
      * e.g. "Choose a team other than team 1." for a third row repeating the first.
      *
@@ -209,6 +225,57 @@ final class MatchEditType extends AbstractType
                 ->setParameter('{{ row }}', (string) $firstRow[$teamId])
                 ->atPath(sprintf('[%s].team', $key))
                 ->addViolation();
+        }
+    }
+    /**
+     * A side without a league team is known by its color alone, so it needs one,
+     * and no other side may have the same. An official match has a league team
+     * at least. Read from the fields, not from the results: there a forgotten
+     * team looks like none, and it gets "Choose a team." only.
+     *
+     * @param iterable<array-key, MatchResultEntity> $results
+     */
+    public static function validateSidesWithoutTeam(iterable $results, ExecutionContextInterface $context): void
+    {
+        $field = $context->getObject();
+        assert($field instanceof FormInterface);
+
+        /** @var array<int, array{bool, string}> $seen row number (from 1) => whether it has no league team, and its color */
+        $seen = [];
+        $row = $withoutTeam = 0;
+
+        foreach ($field as $key => $side) {
+            ++$row;
+            $team = $side->get('team')->getData();
+            if ($team === null) {
+                continue;
+            }
+            $noTeam = $team === MatchResultType::NO_TEAM;
+            $withoutTeam += (int) $noTeam;
+
+            $color = strtolower((string) $side->get('teamColor')->getData());
+            if ($color === '') {
+                if ($noTeam) {
+                    $context->buildViolation('Choose a color: this side has no league team.')
+                        ->atPath(sprintf('[%s].teamColor', $key))
+                        ->addViolation();
+                }
+                continue;
+            }
+
+            // Two league teams in one color keep their names apart.
+            $first = array_find_key($seen, static fn(array $other): bool => $other[1] === $color && ($noTeam || $other[0]));
+            if ($first !== null) {
+                $context->buildViolation('Choose a color other than team {{ row }}’s.')
+                    ->setParameter('{{ row }}', (string) $first)
+                    ->atPath(sprintf('[%s].teamColor', $key))
+                    ->addViolation();
+            }
+            $seen[$row] = [$noTeam, $color];
+        }
+
+        if ($row > 0 && $withoutTeam === $row && $field->getParent()?->get('type')->getData() === MatchTypeEnum::OFFICIAL) {
+            $context->buildViolation('An official match needs at least one league team. Choose one, or make it a fun match.')->addViolation();
         }
     }
 }

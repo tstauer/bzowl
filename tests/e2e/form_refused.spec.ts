@@ -16,7 +16,9 @@ const useTheme = (page: Page, theme: string): Promise<void> =>
 async function sendMatchWithoutItsKey(page: Page): Promise<void> {
     await loginAs(page, 'referee1');
     await page.goto('/matches/create');
-    await page.selectOption('#match_edit_results_1_team', { index: 1 });
+    // The first two teams, after "Choose a team" and "No league team".
+    await page.selectOption('#match_edit_results_0_team', { index: 2 });
+    await page.selectOption('#match_edit_results_1_team', { index: 3 });
     await page.locator('input[name="match_edit[submissionKey]"]').evaluate((key) => key.remove());
     await page.getByRole('button', { name: 'Save result' }).click();
 }
@@ -33,10 +35,10 @@ test('A form refused as a whole puts the summary on top, in view and focused', a
     await sendMatchWithoutItsKey(page);
 
     await expectTheSummaryInViewWithTheFocus(page);
-    // What was typed stays: the second team is still chosen.
-    await expect(page.locator('#match_edit_results_1_team')).not.toHaveValue(
-        await page.locator('#match_edit_results_0_team').inputValue(),
-    );
+    // What was entered stays: both teams are still chosen.
+    for (const [row, index] of [[0, 2], [1, 3]]) {
+        expect(await page.locator(`#match_edit_results_${row}_team`).evaluate((team: HTMLSelectElement) => team.selectedIndex)).toBe(index);
+    }
 });
 
 test('Sending the refused form again stores the match', async ({ page }) => {

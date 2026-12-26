@@ -15,6 +15,13 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- A side of a match can be without a league team and is named after its color: "Red", with its
+  dot and no link. Referees choose "No league team" and a color in the match form. An official
+  match needs at least one league team; a fun match can be color against color. A team against
+  a color rates only the players, and only with players on both sides; it is in no season
+  standings, and the team page names it as not counted. A new match starts on "Choose a team"
+  instead of the first team of the list, so a forgotten field is noticed. The column
+  `bzowl_match_result.team_id` may be empty now; run the database migrations with this update.
 - Admins add, rename, and delete the league's own pages on the overview "Pages". A page has a
   name and an address; an address that belongs to another page or a part of the website is
   refused. "Rules" and "FAQ" can be renamed, but keep their address and cannot be deleted.

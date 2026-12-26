@@ -65,6 +65,24 @@ test('Another team shows its own members and keeps the chosen players', async ({
   await expect(side(page, 1).locator('.ts-dropdown .optgroup-header')).not.toHaveText(['Members of Draw Team B']);
 });
 
+test('Without a league team the field says how to find players, and finds them', async ({ page }) => {
+  await side(page, 0).locator('select[name$="[team]"]').selectOption({ label: 'No league team' });
+  await box(page, 0).click();
+  await expect(side(page, 0).locator('.ts-dropdown')).toHaveText('Type a callsign to find players.');
+  await expect(options(page, 0)).toHaveCount(0);
+
+  await box(page, 0).fill('player2');
+  await expect(side(page, 0).locator('.ts-dropdown .option.active .picker__name')).toHaveText('player2');
+  await expect(side(page, 0).locator('.ts-dropdown .optgroup-header')).toHaveCount(0);
+
+  // A team chosen after all brings its members.
+  await box(page, 0).fill('');
+  await chooseTeam(page, 0, 'Draw Team A');
+  await box(page, 0).click();
+  await expect(side(page, 0).locator('.ts-dropdown .optgroup-header')).toHaveText(['Members of Draw Team A']);
+  await expect(side(page, 0).locator('.ts-dropdown')).toContainText('Type a callsign to find other players.');
+});
+
 test('A name nobody has says so', async ({ page }) => {
   await box(page, 0).fill('zz-nobody-zz');
   await expect(side(page, 0).locator('.ts-dropdown .no-results')).toHaveText(['No player matches “zz-nobody-zz”.']);

@@ -65,6 +65,7 @@ final class PlayerAutocompleteType extends AbstractType
             ],
             'attr' => PickerAttributes::for($this->translator, 'player') + [
                 'data-picker-members' => $this->translator->trans('picker.player.other_players_hint'),
+                'data-picker-no-team' => $this->translator->trans('picker.player.players_hint'),
             ],
         ]);
         $resolver->setAllowedTypes('team', ['null', TeamEntity::class]);

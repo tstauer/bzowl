@@ -137,19 +137,65 @@ final class MatchFormSectionsTest extends WebTestCase
         self::assertSame(['Remove team'], self::texts($prototype->filter('[data-action="collection#removeItem"]')));
     }
 
-    /** The official card says what a match of this many teams counts toward; the script swaps it. */
-    public function testTheOfficialCardOfThreeTeams(): void
+    /** @return iterable<string, array{int, int, string}> sides, those without a league team, the text */
+    public static function officialCards(): iterable
     {
-        $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $this->persistMatch(30, teams: 3)->id));
+        yield 'two teams' => [2, 0, 'Counts toward the team and player ratings.'];
+        yield 'three teams' => [3, 0, 'Counts toward the season standings. Matches with more than two teams are not rated.'];
+        yield 'a team and a color' => [2, 1, 'Counts only for the ratings of the players you enter, as one side has no league team.'];
+        yield 'two teams and a color' => [3, 1, 'Does not count toward ratings or the season standings.'];
+        yield 'two colors' => [2, 2, 'Needs at least one league team.'];
+    }
+
+    /** The official card says what a match of these sides counts toward; the script swaps it. */
+    #[DataProvider('officialCards')]
+    public function testTheOfficialCard(int $sides, int $colors, string $text): void
+    {
+        $match = $this->persistMatch(30, teams: $sides);
+        foreach ($match->results->slice(0, $colors) as $i => $side) {
+            $side->team = null;
+            $side->teamColor = ['red', 'green'][$i];
+        }
+        $this->entityManager->flush();
+        $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id));
 
         $official = $crawler->filter('.choice-card__text')->first();
-        self::assertSame('Counts toward the season standings. Matches with more than two teams are not rated.', trim($official->text()));
-        self::assertSame('countText', $official->attr('data-collection-target'));
+        self::assertSame($text, trim($official->text()));
+        self::assertSame(['countText', 'status'], [$official->attr('data-collection-target'), $official->attr('role')]);
         self::assertSame('Just for fun — ratings stay untouched.', trim($crawler->filter('.choice-card__text')->eq(1)->text()));
-        $form = $crawler->filter('form[name="match_edit"]');
-        self::assertSame('Counts toward the team and player ratings.', $form->attr('data-collection-few-text-value'));
-        self::assertSame('Counts toward the season standings. Matches with more than two teams are not rated.', $form->attr('data-collection-many-text-value'));
-        self::assertSame(['Remove team 1', 'Remove team 2', 'Remove team 3'], self::texts($crawler->filter('[data-action="collection#removeItem"]')));
+        self::assertSame(
+            array_column(iterator_to_array(self::officialCards(), false), 2),
+            array_values(json_decode((string) $crawler->filter('form[name="match_edit"]')->attr('data-collection-texts-value'), true, flags: JSON_THROW_ON_ERROR)),
+        );
+        self::assertCount($sides > 2 ? $sides : 2, $crawler->filter('[data-action="collection#removeItem"]'));
+    }
+
+    /** Our messages at the fields, not the browser's own bubbles. */
+    public function testTheBrowserLeavesTheErrorsToThePage(): void
+    {
+        self::assertNotNull($this->form(false)->filter('form[name="match_edit"]')->attr('novalidate'));
+    }
+
+    /** The list of teams is the same for every side, so it is read once. */
+    #[DataProvider('sideCounts')]
+    public function testTheTeamsAreReadOncePerForm(int $sides): void
+    {
+        $match = $this->persistMatch(30, teams: $sides);
+        $this->entityManager->clear();
+        $queries = static::getContainer()->get('doctrine.debug_data_holder');
+        $queries->reset();
+
+        $this->client->request('GET', sprintf('/matches/%d/edit', $match->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, array_filter($queries->getData()['default'], static fn(array $query): bool => preg_match('/ FROM bzowl_team \w+$/', $query['sql']) === 1));
+    }
+
+    /** @return iterable<string, array{int}> */
+    public static function sideCounts(): iterable
+    {
+        yield 'two sides' => [2];
+        yield 'four sides' => [4];
     }
 
     /** A form sent back keeps the teams that were sent, and the card says so. */
@@ -261,7 +307,8 @@ final class MatchFormSectionsTest extends WebTestCase
 
         $group = $crawler->filter('#match_edit_results_0_teamColor')->closest('fieldset');
         self::assertNotNull($group);
-        self::assertSame('Team color optional', trim($group->filter('legend')->text()));
+        self::assertSame('Team color', trim($group->filter('legend')->text()));
+        self::assertSame('Optional for a league team. Without one, the color is the side’s name.', trim($group->filter('.form-help')->text()));
         self::assertSame(['Red', 'Green', 'Blue', 'Purple', 'Rogue'], self::texts($group->filter('.color-choice')));
         self::assertSame(['red', 'green', 'blue', 'purple', 'rogue'], $group->filter('.color-choice .team-dot')->extract(['data-color']));
         self::assertSame(array_fill(0, 5, 'radio'), $group->filter('input')->extract(['type']));

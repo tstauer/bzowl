@@ -9,7 +9,8 @@
         {{ form_row(side.team) }}
         {{ form_row(side.score) }}
     </div>
-    {{ form_row(side.teamColor) }}
+    {#- Its help says when it may stay empty. -#}
+    {{ form_row(side.teamColor, {mark_optional: false}) }}
     {{ form_row(side.participants) }}
     {{ form_rest(side) }}
     {#- Hidden until the script runs: without it the button does nothing. -#}

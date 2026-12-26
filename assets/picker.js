@@ -62,6 +62,8 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
     // (not the leftovers of the last search).
     // … except a team's members, once they are what the server answered.
     const members = text.pickerMembers;
+    // With no league team chosen there are no members to be "other" than.
+    const hint = () => (teamOf(select) ? members : text.pickerNoTeam);
     options.score = function (query) {
         const show = query.trim() !== '' || (members && this.pickerAnswered === '');
 
@@ -100,7 +102,7 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
         // field says how to reach everyone else.
         no_more_results(data, escape) {
             return members && this.inputValue().trim() === '' && this.pickerAnswered === ''
-                ? `<div class="loading">${escape(members)}</div>` : '';
+                ? `<div class="loading">${escape(hint())}</div>` : '';
         },
         loading(data, escape) {
             return `<div class="loading">${escape(text.pickerSearching)}</div>`;
@@ -110,7 +112,7 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
             // hands over the last search: then there is nothing to say.
             const query = this.inputValue();
             if (query.trim() === '' || query !== data.input) {
-                return members && query === data.input && this.pickerAnswered === '' ? `<div class="loading">${escape(members)}</div>` : '';
+                return members && query === data.input && this.pickerAnswered === '' ? `<div class="loading">${escape(hint())}</div>` : '';
             }
             // Tom Select waits a moment after each key before it asks the
             // server; until the answer is in, it is not "no match" but "searching".
@@ -123,6 +125,13 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
     };
 });
 
+// The league team chosen in the same box of the form: its id, or nothing.
+function teamOf(select) {
+    const chosen = select.closest('fieldset')?.querySelector('select[name$="[team]"]')?.value;
+
+    return /^\d+$/.test(chosen ?? '') ? chosen : null;
+}
+
 // The members shown are those of the team chosen in the same box of the form.
 // Writing the address builds the picker anew; the chosen players stay.
 const following = new WeakSet();
@@ -134,8 +143,13 @@ function followTeam(select) {
     }
     const update = () => {
         const url = new URL(select.getAttribute(attribute), window.location.origin);
-        if (url.searchParams.get('team') !== team.value) {
-            url.searchParams.set('team', team.value);
+        const chosen = teamOf(select);
+        if (url.searchParams.get('team') !== chosen) {
+            if (chosen === null) {
+                url.searchParams.delete('team');
+            } else {
+                url.searchParams.set('team', chosen);
+            }
             select.setAttribute(attribute, url.pathname + url.search);
         }
     };

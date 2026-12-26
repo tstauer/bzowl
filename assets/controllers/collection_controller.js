@@ -9,34 +9,38 @@ import { Controller } from '@hotwired/stimulus';
  * nothing. "Add" hides at the maximum, where the limit line shows; without a
  * maximum there is no limit. "Remove" shows only above the minimum. Every
  * [data-collection-number] in an item says the item's place, so legends and
- * button names follow when an item goes. The countText target says what this
- * many items mean: fewText up to the minimum, manyText above it.
+ * button names follow when an item goes.
+ *
+ * The countText target, the text of the "Official match" card, says what a
+ * match of these sides counts toward: by their number and by how many have no
+ * league team (docs/design/daylight.md "Match form"). The rule is the one of
+ * MatchEditType::officialCounts(), the texts come from the server.
  *
  * @property {string} prototypeValue
  * @property {number} indexValue
  * @property {number} minValue
  * @property {number} maxValue
  * @property {boolean} hasMaxValue
- * @property {string} fewTextValue
- * @property {string} manyTextValue
+ * @property {{ratings: string, season: string, players: string, nothing: string, needs_team: string}} textsValue
+ * @property {boolean} hasTextsValue
  * @property {HTMLElement} listTarget
  * @property {HTMLButtonElement} addTarget
  * @property {boolean} hasAddTarget
  * @property {HTMLElement} limitTarget
  * @property {boolean} hasLimitTarget
  * @property {HTMLButtonElement[]} removeTargets
+ * @property {HTMLSelectElement[]} teamTargets
  * @property {HTMLElement} countTextTarget
  * @property {boolean} hasCountTextTarget
  */
 export default class extends Controller {
-    static targets = ['list', 'add', 'limit', 'remove', 'countText'];
+    static targets = ['list', 'add', 'limit', 'remove', 'team', 'countText'];
     static values = {
         index: Number,
         prototype: String,
         min: Number,
         max: Number,
-        fewText: String,
-        manyText: String,
+        texts: Object,
     };
 
     connect() {
@@ -98,8 +102,25 @@ export default class extends Controller {
                 number.textContent = String(index + 1);
             });
         });
-        if (this.hasCountTextTarget && this.fewTextValue !== '') {
-            this.countTextTarget.textContent = count > this.minValue ? this.manyTextValue : this.fewTextValue;
+        if (this.hasCountTextTarget && this.hasTextsValue) {
+            const text = this.textsValue[this.officialCounts];
+            // The text is a status: written again unchanged, it would be read out again.
+            if (this.countTextTarget.textContent !== text) {
+                this.countTextTarget.textContent = text;
+            }
         }
+    }
+
+    get officialCounts() {
+        const sides = this.items.length;
+        const withoutTeam = this.teamTargets.filter((team) => team.value === 'none').length;
+        if (withoutTeam === 0) {
+            return sides > this.minValue ? 'season' : 'ratings';
+        }
+        if (withoutTeam === sides) {
+            return 'needs_team';
+        }
+
+        return sides > this.minValue ? 'nothing' : 'players';
     }
 }

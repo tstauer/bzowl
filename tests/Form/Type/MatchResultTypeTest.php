@@ -110,6 +110,47 @@ final class MatchResultTypeTest extends KernelTestCase
         self::assertSame([], $result->getParticipants());
     }
 
+    public function testNoLeagueTeamStoresNoTeam(): void
+    {
+        $result = new MatchResultEntity();
+        $result->team = $this->persistTeam();
+        $form = $this->formFactory->create(MatchResultType::class, $result, ['csrf_protection' => false]);
+        $form->submit(['team' => 'none', 'score' => '3', 'teamColor' => 'red', 'participants' => []]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertNull($result->team);
+        self::assertSame('red', $result->teamColor);
+    }
+
+    /** A forgotten field is no answer, so a new side starts on neither. */
+    public function testANewSideHasNoTeamYetAndAStoredOneSaysNoLeagueTeam(): void
+    {
+        $team = $this->persistTeam();
+        $value = fn (MatchResultEntity $result): string => $this->formFactory->create(MatchResultType::class, $result)->createView()['team']->vars['value'];
+
+        $new = new MatchResultEntity();
+        $stored = new MatchResultEntity();
+        $stored->id = 7;
+        $withTeam = new MatchResultEntity();
+        $withTeam->team = $team;
+
+        self::assertSame(['', 'none', (string) $team->id], [$value($new), $value($stored), $value($withTeam)]);
+    }
+
+    public function testNoLeagueTeamComesFirstThenEveryTeam(): void
+    {
+        $team = $this->persistTeam();
+        $team->isDeactivated = true;
+        $this->entityManager->flush();
+
+        $field = $this->formFactory->create(MatchResultType::class, new MatchResultEntity())->createView()['team'];
+        $choices = array_values(array_map(static fn ($choice): array => [$choice->value, $choice->label], $field->vars['choices']));
+
+        self::assertSame('Choose a team', self::getContainer()->get('translator')->trans($field->vars['placeholder']));
+        self::assertSame(['none', 'No league team'], $choices[0]);
+        self::assertContains([(string) $team->id, $team->name], $choices, 'an old match may name a deactivated team');
+    }
+
     /** The database takes a side without a team now, so the form has to ask for one. */
     public function testAnEmptyTeamIsRefused(): void
     {

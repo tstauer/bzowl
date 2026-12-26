@@ -22,10 +22,9 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 
 /**
- * A team plays a match at most once. The new-match form starts with the first
- * team in every row, so a referee who saves too early would store a team
- * against itself and move its rating. The page refuses that at the repeated
- * team, says how to fix it, and saves nothing.
+ * A team plays a match at most once. The page refuses a repeated team, says
+ * how to fix it, and saves nothing. The new-match form starts with no team
+ * chosen, so a referee who saves too early is asked for each.
  *
  * The same new-match form sent twice (a double click, a retry after a lost
  * answer) stores and rates the match once: every rating after it would move
@@ -67,9 +66,74 @@ final class MatchFormPageTest extends WebTestCase
         $crawler = $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame([], $this->errorsOfRow($crawler, 0));
-        self::assertSame([self::MESSAGE], $this->errorsOfRow($crawler, 1));
+        self::assertSame(['Choose a team.'], $this->errorsOfRow($crawler, 0));
+        self::assertSame(['Choose a team.'], $this->errorsOfRow($crawler, 1));
+        self::assertSummaryLinks($crawler, ['Team 1: Choose a team.' => '#match_edit_results_0_team', 'Team 2: Choose a team.' => '#match_edit_results_1_team']);
         self::assertSame($before, $matches->count([]));
+    }
+
+    /** design/daylight page match-create-colour. */
+    public function testAForgottenColorOfASideWithoutATeamIsAskedForAtTheColor(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $this->logInAs('referee1');
+        $form = $this->newMatchForm($first, $second);
+        $form['match_edit[results][0][team]'] = 'none';
+
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSummaryLinks($crawler, ['Team color 1: Choose a color: this side has no league team.' => '#match_edit_results_0_teamColor_0']);
+        self::assertSame('none', $crawler->filter('#match_edit_results_0_team option[selected]')->attr('value'), 'the choice comes back');
+
+        $form = $crawler->selectButton('Save result')->form();
+        $form['match_edit[results][0][teamColor]'] = 'red';
+        $this->client->submit($form);
+
+        $match = $this->newestMatch();
+        self::assertResponseRedirects(sprintf('/matches/%d/show', $match->id));
+        self::assertSame([null, 'red'], [$match->results->first()->team, $match->results->first()->teamColor]);
+    }
+
+    /** Opened and saved again, nothing about the sides changes. */
+    public function testEditingKeepsASideWithoutATeam(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $match = $this->persistMatch($first, $second);
+        $match->results->first()->team = null;
+        $match->results->first()->teamColor = 'red';
+        $this->entityManager->flush();
+        $this->logInAs('referee1');
+
+        $crawler = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id));
+        self::assertSame('No league team', $crawler->filter('#match_edit_results_0_team option[selected]')->text());
+        $this->client->submit($crawler->selectButton('Save changes')->form());
+
+        self::assertResponseRedirects(sprintf('/matches/%d/show', $match->id));
+        self::assertSame([null, 'red'], array_values($this->entityManager->getConnection()->fetchAssociative(
+            'SELECT team_id, team_color FROM bzowl_match_result WHERE match_id = ? ORDER BY id',
+            [$match->id],
+        )));
+    }
+
+    /** The error of the sides as a whole stands under them and in the summary. */
+    public function testAnOfficialMatchOfTwoColorsIsRefused(): void
+    {
+        $message = 'An official match needs at least one league team. Choose one, or make it a fun match.';
+        [$first, $second] = $this->twoTeams();
+        $this->logInAs('referee1');
+        $form = $this->newMatchForm($first, $second);
+        foreach (['red', 'green'] as $row => $color) {
+            $form["match_edit[results][{$row}][team]"] = 'none';
+            $form["match_edit[results][{$row}][teamColor]"] = $color;
+        }
+
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$message], $crawler->filter('.match-sides > ul > .form-error')->each(static fn(Crawler $e): string => trim($e->text())));
+        self::assertStringContainsString($message, $crawler->filter('.alert--error')->text());
+        self::assertSame('Needs at least one league team.', trim($crawler->filter('.choice-card__text')->first()->text()));
     }
 
     public function testChangingAMatchSoATeamPlaysItselfIsRefused(): void
