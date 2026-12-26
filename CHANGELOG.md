@@ -329,6 +329,9 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A player whose name in the forum still belonged to an older account on the website could not log
+  in. The name now goes to the player the forum gives it to, and the older account gets its number
+  added ("Name_12").
 - On phones and tablets "Your team" on the home page is short: rating, rank, record, and the
   last match, with a link to the rating history and all matches on the team's page. "Latest
   results" follows within reach and no longer jumps away while the page loads. Wide screens

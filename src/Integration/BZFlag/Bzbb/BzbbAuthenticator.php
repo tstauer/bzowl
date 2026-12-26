@@ -100,7 +100,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
 
             // Sync user data
             $user->lastLoginAt = $now;
-            $user->username = $userData['username'] ?? 'user_'.$userIdentifier;
+            $forumName = $userData['username'] ?? 'user_'.$userIdentifier;
 
             $allPermissions = [];
             $allRoles = [PermissionEnum::ROLE_USER->value];
@@ -117,8 +117,11 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
             $user->setPermissions(array_values(array_unique($allPermissions)));
             $user->setRoles(array_values(array_unique($allRoles)));
 
-            $this->entityManager->persist($user);
-            $this->entityManager->flush();
+            $this->entityManager->wrapInTransaction(function () use ($user, $forumName): void {
+                $this->freeName($forumName, $user);
+                $user->username = $forumName;
+                $this->entityManager->persist($user);
+            });
 
             return $user;
         });
@@ -128,6 +131,27 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
         ]);
 
         return new SelfValidatingPassport($userBadge);
+    }
+
+    /**
+     * The forum decides whose name it is. An account that still has it, such
+     * as one whose player was renamed there and has not logged in since, gets
+     * its number added: "Name_12".
+     */
+    private function freeName(string $name, UserEntity $newHolder): void
+    {
+        $holder = $this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => $name]);
+        if ($holder === null || $holder === $newHolder) {
+            return;
+        }
+
+        $holder->username = $name.'_'.$holder->id;
+        // Now, not together with the new holder: names are unique at every moment.
+        $this->entityManager->flush();
+        $this->logger->info('The name {username} went to another account at login', [
+            'username' => $name,
+            'previousHolder' => $holder->id,
+        ]);
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response

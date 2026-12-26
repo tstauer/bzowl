@@ -46,7 +46,9 @@ Each status maps to a required permission via `requiredPermission()`.
 
 ## Business rules
 
-- Usernames (callsigns) must be unique.
+- Usernames (callsigns) must be unique. The forum decides whose name it is: when a player logs in
+  with a name another account still has, that account gets its number added ("Name_12",
+  `BzbbAuthenticator::freeName()`).
 - A user can belong to at most ONE team at a time (`team` is nullable ManyToOne).
 - Passwords are not used for authentication; the field exists only to satisfy the Symfony interface.
 - The `adminComments` field is only visible to users holding the `USER_ADMIN_COMMENTS` permission.
