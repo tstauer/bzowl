@@ -32,9 +32,31 @@ final readonly class ServerApiTokenService
      */
     public function issue(ServerEntity $server): string
     {
-        $token = bin2hex(random_bytes(32));
-        $hash = $this->hash($token);
+        [$token, $hash] = $this->prepare();
+        $this->accept($server, $hash);
 
+        return $token;
+    }
+
+    /**
+     * A token for a server the website does not know yet, and the hash to enter
+     * with accept() once it does. Nothing is stored.
+     *
+     * @return array{string, string} the token and its hash
+     */
+    public function prepare(): array
+    {
+        $token = bin2hex(random_bytes(32));
+
+        return [$token, $this->hash($token)];
+    }
+
+    /**
+     * Lets the server in with the token this hash was made from; a token the
+     * server had before stops working.
+     */
+    public function accept(ServerEntity $server, string $hash): void
+    {
         $stored = $this->tokenRepository->findOneBy(['server' => $server]);
         if ($stored === null) {
             $this->entityManager->persist(new ServerApiTokenEntity($server, $hash));
@@ -44,8 +66,6 @@ final readonly class ServerApiTokenService
             $stored->createdAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         }
         $this->entityManager->flush();
-
-        return $token;
     }
 
     /**
@@ -80,7 +100,12 @@ final readonly class ServerApiTokenService
             return null;
         }
 
-        return $this->tokenRepository->findOneBy(['tokenHash' => $this->hash($token)])?->server;
+        return $this->findServerByHash($this->hash($token));
+    }
+
+    public function findServerByHash(string $hash): ?ServerEntity
+    {
+        return $this->tokenRepository->findOneBy(['tokenHash' => $hash])?->server;
     }
 
     private function hash(string $token): string

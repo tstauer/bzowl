@@ -76,6 +76,53 @@ final class ServerTokenCommandTest extends KernelTestCase
         self::assertDoesNotMatchRegularExpression('/[0-9a-f]{64}/', $this->tester->getDisplay());
     }
 
+    /**
+     * Before a league moves, its new website has no servers yet, and gets its
+     * data only on the moving day. The operators need their token earlier.
+     */
+    public function testATokenHandedOutBeforeTheMoveWorks(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->tester->execute(['--prepare' => true]));
+        self::assertSame(2, preg_match_all('/\b[0-9a-f]{64}\b/', $this->tester->getDisplay(), $matches));
+        [$token, $hash] = $matches[0];
+        self::assertNull($this->tokenService()->findServer($token));
+
+        $server = $this->persistServer();
+        $status = $this->tester->execute(['server' => $server->name, '--hash' => $hash]);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertSame($server, $this->tokenService()->findServer($token));
+    }
+
+    public function testATokenInPlaceOfItsHashIsRefused(): void
+    {
+        $server = $this->persistServer();
+
+        $status = $this->tester->execute(['server' => $server->name, '--hash' => 'not-a-hash']);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertFalse($this->tokenService()->hasToken($server));
+    }
+
+    public function testOneTokenCannotBelongToTwoServers(): void
+    {
+        $hash = hash('sha256', $token = bin2hex(random_bytes(32)));
+        $first = $this->persistServer();
+        $this->tester->execute(['server' => $first->name, '--hash' => $hash]);
+
+        $second = $this->persistServer();
+        $status = $this->tester->execute(['server' => $second->name, '--hash' => $hash]);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString($first->name, $this->tester->getDisplay());
+        self::assertSame($first, $this->tokenService()->findServer($token));
+    }
+
+    public function testWithoutAServerThereIsNobodyToGiveATokenTo(): void
+    {
+        self::assertSame(Command::FAILURE, $this->tester->execute([]));
+    }
+
     private function tokenIn(string $output): string
     {
         self::assertSame(1, preg_match('/\b[0-9a-f]{64}\b/', $output, $matches), 'The command should print the token once.');

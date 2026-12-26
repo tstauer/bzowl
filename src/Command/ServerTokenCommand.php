@@ -19,6 +19,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * A stopgap: league admins are going to do this on the website, so that no
  * operator of the web server has to be asked. The token is shown once; the
  * website keeps only a hash of it.
+ *
+ * A league that moves here hands out its tokens before the move, when this
+ * website knows no servers yet: --prepare makes a token and its hash, and
+ * --hash enters the hash after the import. The list of hashes is no secret.
  */
 #[AsCommand(name: 'app:server:token', description: 'Issue or revoke the match API token of a game server.')]
 final readonly class ServerTokenCommand
@@ -32,10 +36,24 @@ final readonly class ServerTokenCommand
     public function __invoke(
         SymfonyStyle $io,
         #[Argument(description: 'The id or the name of the server, as on the server list')]
-        string $server,
+        ?string $server = null,
         #[Option(description: 'Take the token away instead of issuing a new one')]
         bool $revoke = false,
+        #[Option(description: 'Make a token and its hash for a server that is not on the list yet; nothing is stored')]
+        bool $prepare = false,
+        #[Option(description: 'Give the server the token this hash was made from, see --prepare')]
+        ?string $hash = null,
     ): int {
+        if ($prepare) {
+            return $this->prepare($io);
+        }
+
+        if ($server === null) {
+            $io->error('Name the server by its id or its name. Only --prepare works without one.');
+
+            return Command::FAILURE;
+        }
+
         $entity = $this->findServer($server);
         if ($entity === null) {
             $io->error(sprintf('There is no server with the id or name "%s".', $server));
@@ -53,8 +71,31 @@ final readonly class ServerTokenCommand
             return Command::SUCCESS;
         }
 
+        if ($hash !== null) {
+            $hash = strtolower($hash);
+            if (preg_match('/^[0-9a-f]{64}\z/', $hash) !== 1) {
+                $io->error('A hash has 64 characters: digits and the letters a to f.');
+
+                return Command::FAILURE;
+            }
+
+            $owner = $this->tokenService->findServerByHash($hash);
+            if ($owner !== null && $owner !== $entity) {
+                $io->error(sprintf('This is the token of "%s". Every server needs its own.', $owner->name));
+
+                return Command::FAILURE;
+            }
+        }
+
         if ($this->tokenService->hasToken($entity)) {
             $io->warning(sprintf('"%s" had a token. It stops working now.', $entity->name));
+        }
+
+        if ($hash !== null) {
+            $this->tokenService->accept($entity, $hash);
+            $io->success(sprintf('"%s" can report matches with its token.', $entity->name));
+
+            return Command::SUCCESS;
         }
 
         $token = $this->tokenService->issue($entity);
@@ -64,6 +105,23 @@ final readonly class ServerTokenCommand
         $io->writeln($token);
         $io->newLine();
         $io->note('Copy it now: it is not stored and cannot be shown again.');
+
+        return Command::SUCCESS;
+    }
+
+    private function prepare(SymfonyStyle $io): int
+    {
+        [$token, $hash] = $this->tokenService->prepare();
+
+        $io->writeln('Token, for the operator of the game server only:');
+        $io->newLine();
+        $io->writeln($token);
+        $io->newLine();
+        $io->writeln('Hash, to keep until the server is on this website:');
+        $io->newLine();
+        $io->writeln($hash);
+        $io->newLine();
+        $io->note('Copy both now: nothing is stored. Later: app:server:token <server> --hash=<hash>');
 
         return Command::SUCCESS;
     }
