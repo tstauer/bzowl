@@ -228,11 +228,14 @@ test('a late entry wears the amber note with a clock', async ({ page }) => {
   await expect(note.locator('svg[aria-hidden="true"]')).toBeVisible();
 });
 
+// The country is random in the fixtures and a long one rightly takes a second
+// line, so the test writes a short one into the first row.
 test('the roster shows the flag on phones too', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await openFirst(page, '/teams', '.table--ranking .col-name a:text-is("Captain Team")');
   const line = page.locator('.roster .row-meta').first();
   await expect(line.locator('.country-flag')).toBeVisible();
+  await line.locator('.nation').evaluate((nation) => { nation.lastChild!.textContent = 'Germany'; });
   expect((await line.boundingBox())!.height, 'flag, country and visit share a line').toBeLessThan(32);
 });
 
