@@ -51,7 +51,7 @@ class Bzfutils
     private const int MSG_TEAM_UPDATE = 0x7475;        // 'tu'
     private const int MSG_ADD_PLAYER = 0x6170;         // 'ap'
 
-    private LoggerInterface|NullLogger|null $logger;
+    private LoggerInterface $logger;
 
     public function __construct(?LoggerInterface $logger = null)
     {
@@ -66,7 +66,7 @@ class Bzfutils
     {
         $server = [];
         $server['host'] = $host;
-        $server['port'] = $port ?? null;
+        $server['port'] = $port ?? self::BZFLAG_STANDARD_PORT;
 
         $protocol = self::BZFLAG_PROTOCOL_KIND;
         $get_prot = getprotobyname($protocol);
@@ -77,11 +77,6 @@ class Bzfutils
             return $server;
         }
 
-        if (is_null($server['port'])) {
-            $server['port'] = self::BZFLAG_STANDARD_PORT;
-        } elseif (!ctype_digit($server['port'])) {
-            $server['port'] = getservbyname($server['port'], $protocol);
-        }
         $server['ip'] = gethostbyname($server['host']);
 
         $fp = @stream_socket_client("{$protocol}://{$server['host']}:{$server['port']}", $errno, $errstr, 5);
