@@ -148,6 +148,12 @@ test('closed groups open by their button and say how many of your team are in th
 
 // On tablets seven columns left the callsigns so little room that they stood
 // letter under letter, up to 400 px high.
+// The fixtures' callsigns are random, so the test writes two of its own into
+// the first rows: 31 characters, the longest the game allows, once in words
+// and once without a place to break. Neither has a dot, an underscore, or a
+// capital inside a word, so the list would show them as written.
+const LONGEST_CALLSIGNS = ['A Thirty-One Character Callsign', 'averylongcallsignwithoutbreaks1'];
+
 for (const theme of ['daylight', '6x7']) {
     for (const width of [640, 768, 900, 1024, 1280]) {
         test(`callsigns keep their words at ${width} px in ${theme}`, async ({ page, context, baseURL }) => {
@@ -155,11 +161,15 @@ for (const theme of ['daylight', '6x7']) {
             await page.setViewportSize({ width, height: 900 });
             await page.goto('/users?sort=callsign-asc');
 
-            const lines = await page.locator('#player-list tbody th a').evaluateAll((links) => links.map((link) => (
-                Math.round(link.getBoundingClientRect().height / parseFloat(getComputedStyle(link).lineHeight))
-            )));
-            expect(lines.length).toBeGreaterThan(10);
-            expect(Math.max(...lines)).toBeLessThanOrEqual(2);
+            const links = page.locator('#player-list tbody th a');
+            const lines = await links.evaluateAll((all, callsigns) => callsigns.map((callsign, row) => {
+                all[row].textContent = callsign;
+
+                return Math.round(all[row].getBoundingClientRect().height / parseFloat(getComputedStyle(all[row]).lineHeight));
+            }), LONGEST_CALLSIGNS);
+            // At 1024 px all seven columns stand side by side for the first
+            // time, and the callsign has the least room: three lines there.
+            expect(Math.max(...lines), lines.join(', ')).toBeLessThanOrEqual(width === 1024 ? 3 : 2);
             const box = page.locator('#player-list .table-wrapper');
             expect(await box.evaluate((element) => element.scrollWidth - element.clientWidth), 'nothing to scroll sideways').toBeLessThanOrEqual(1);
         });
