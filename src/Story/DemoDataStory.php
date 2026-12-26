@@ -224,6 +224,31 @@ final class DemoDataStory extends Story
         $this->invite($activeTeam1, $invited1)->status = InvitationStatusEnum::DECLINED;
         $this->entityManager->flush();
 
+        // 3a4. Sides without a league team, named after their color (null below): a color
+        // against a team moves only the players' ratings, a fun match of two colors
+        // names no team at all, and three sides with a color among them count for nothing.
+        // Entered before the matches below, which the home page's "Latest results" shows.
+        $this->createFixtureMatch(
+            [null, 'Color Team A'],
+            [8, 4],
+            (new DateTimeImmutable('-2 days'))->modify('+2 hours'),
+            $this->findPersona('referee1'),
+            players: [['player1', 'player2'], ['inbox1', 'teamleader1']],
+        );
+        $this->createFixtureMatch(
+            [null, null],
+            [3, 1],
+            (new DateTimeImmutable('-6 days'))->modify('+2 hours'),
+            $this->findPersona('referee1'),
+            type: MatchTypeEnum::FUN,
+        );
+        $this->createFixtureMatch(
+            [TeamEntityFactory::repository()->findOneBy(['name' => 'Color Team A']), 'Color Team B', null],
+            [5, 4, 2],
+            (new DateTimeImmutable('-7 days'))->modify('+2 hours'),
+            $this->findPersona('referee1'),
+        );
+
         // 3b. Two dedicated fixture matches pin the summary states for the E2E match-view
         // tests (tests/e2e/match_show.spec.ts): the random matches above rarely produce a
         // draw, so the draw presentation would otherwise almost never be exercised. Fixed
@@ -434,7 +459,7 @@ final class DemoDataStory extends Story
     }
 
     /**
-     * Creates a 2-team match with fixed teams and scores — the deterministic E2E
+     * Creates a match with fixed teams and scores — the deterministic E2E
      * anchors, mirroring the random-match loop above without the random parts.
      * The match is entered two hours after it was played. An optional correction
      * changes the scores a day later, the same way the edit form does, which pins
@@ -442,7 +467,7 @@ final class DemoDataStory extends Story
      * rated (official, default) vs. unrated (fun — no ratings are recorded,
      * so the match page shows its type badge instead of the Rating column).
      *
-     * @param list<string|TeamEntity> $teamNames a new team by name, or an existing team
+     * @param list<string|TeamEntity|null> $teamNames a new team by name, an existing team, or null: a side without one
      * @param list<int>          $scores          as entered
      * @param list<int>|null     $correctedScores what $correctedBy changes the scores to
      * @param list<list<string>> $players         usernames of who played, one list per team; empty: nobody recorded
@@ -463,11 +488,6 @@ final class DemoDataStory extends Story
             throw new RuntimeException('A correction needs both who made it and the new scores.');
         }
 
-        [$teamA, $teamB] = array_map(
-            static fn(string|TeamEntity $team) => $team instanceof TeamEntity ? $team : TeamEntityFactory::createOne(['name' => $team]),
-            $teamNames,
-        );
-
         // Fixed 30-minute duration (= fullScoreDuration, factor 1): the rating
         // deltas shown on the match page scale with duration, so the E2E anchors
         // only stay deterministic if the duration is pinned too (1200 vs 1200
@@ -483,25 +503,17 @@ final class DemoDataStory extends Story
         ]);
         $matchEntity->type = $type;
 
-        $result1 = MatchResultEntityFactory::createOne([
-            'match' => $matchEntity,
-            'team' => $teamA,
-            'teamColor' => 'red',
-            'score' => $scores[0],
-        ]);
+        $results = [];
+        foreach ($teamNames as $side => $team) {
+            $results[$side] = $result = MatchResultEntityFactory::createOne([
+                'match' => $matchEntity,
+                'team' => is_string($team) ? TeamEntityFactory::createOne(['name' => $team]) : $team,
+                'teamColor' => ['red', 'green', 'blue', 'purple'][$side],
+                'score' => $scores[$side],
+            ]);
+            $matchEntity->addResult($result);
 
-        $result2 = MatchResultEntityFactory::createOne([
-            'match' => $matchEntity,
-            'team' => $teamB,
-            'teamColor' => 'green',
-            'score' => $scores[1],
-        ]);
-
-        $matchEntity->addResult($result1);
-        $matchEntity->addResult($result2);
-
-        // Recorded before the ratings are applied, so the players get theirs too.
-        foreach ([$result1, $result2] as $side => $result) {
+            // Recorded before the ratings are applied, so the players get theirs too.
             foreach ($players[$side] ?? [] as $username) {
                 $result->addParticipant($this->findPersona($username));
             }
@@ -522,8 +534,9 @@ final class DemoDataStory extends Story
         // Like MatchController::edit(): change the scores, then replay the ratings.
         // The listener only stamps the editor when someone is logged in, and
         // fixtures load without a user, so the story stamps it itself.
-        $result1->score = $correctedScores[0];
-        $result2->score = $correctedScores[1];
+        foreach ($results as $side => $result) {
+            $result->score = $correctedScores[$side];
+        }
         $this->matchRatingService->applyRatings($matchEntity);
         $matchEntity->setLastModifiedBy($correctedBy);
         $matchEntity->setLastModifiedAt($enteredAt->modify('+1 day'));

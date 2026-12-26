@@ -214,6 +214,15 @@ test('A match of a color against a team is entered, shown, and deleted', async (
   const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
   await expect(page.locator('h1')).toHaveText('Red beat Draw Team A 8–4');
   await expect(page.locator('.standing__row .standing__name a')).toHaveText(['Draw Team A']);
+  const teamPage = await page.locator('.standing__row .standing__name a').getAttribute('href');
+
+  // Everywhere else the side is named the same way: its color, and no link.
+  await page.goto('/matches');
+  const row = page.locator(`table.match-table tbody:has(a[href="/matches/${matchId}/show"])`);
+  await expect(row).toContainText('Red');
+  await expect(row.locator('a[href^="/teams/"]')).toHaveText(['Draw Team A']);
+  await page.goto(teamPage!);
+  await expect(page.locator('main')).toContainText('Red');
 
   await loginAs(page, 'admin1');
   await page.goto(`/matches/${matchId}/delete`);
