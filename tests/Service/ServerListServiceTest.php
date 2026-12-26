@@ -8,7 +8,6 @@ use App\Entity\ServerEntity;
 use App\Integration\BZFlag\Bzfutils;
 use App\Repository\ServerRepository;
 use App\Service\ServerListService;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -22,6 +21,14 @@ use Symfony\Component\Clock\MockClock;
  */
 final class ServerListServiceTest extends TestCase
 {
+    private MockClock $clock;
+
+    protected function setUp(): void
+    {
+        // A fixed moment: the service and its cache must tell the same time.
+        $this->clock = new MockClock('2026-03-01 12:00:00');
+    }
+
     public function testAnAnswerKeepsTheCountAndEveryCallsign(): void
     {
         $server = $this->server();
@@ -36,7 +43,7 @@ final class ServerListServiceTest extends TestCase
 
         self::assertSame(2, $server->currentPlayers);
         self::assertSame(['Alice', 'Zoë_K'], $server->currentCallsigns);
-        self::assertNotNull($server->lastPlayerUpdate);
+        self::assertEquals($this->clock->now(), $server->lastPlayerUpdate);
     }
 
     public function testAnEmptyServerKeepsNoCallsigns(): void
@@ -70,7 +77,7 @@ final class ServerListServiceTest extends TestCase
         $bzfutils = $this->createStub(Bzfutils::class);
         $bzfutils->method('query')->willThrowException(new \RuntimeException('broken packet'));
 
-        new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter())->getServers();
+        new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter(clock: $this->clock), $this->clock)->getServers();
 
         // "Online now" tells a silent server by the age of its last answer.
         self::assertSame($lastAnswer, $server->lastPlayerUpdate);
@@ -86,29 +93,35 @@ final class ServerListServiceTest extends TestCase
         $repository = $this->createStub(ServerRepository::class);
         $repository->method('findAll')->willReturn([$server]);
         $asked = [];
+        $clock = $this->clock;
         $bzfutils = $this->createStub(Bzfutils::class);
-        $bzfutils->method('query')->willReturnCallback(static function (string $host) use (&$asked): array {
-            $asked[] = $host;
+        $bzfutils->method('query')->willReturnCallback(static function (string $host) use (&$asked, $clock): array {
+            $asked[] = $clock->now()->format('H:i:s') . ' ' . $host;
 
             // Broken first, then silent: both count as no answer.
             return count($asked) === 1 ? throw new \RuntimeException('broken packet') : ['error' => 'no answer'];
         });
-        $clock = new MockClock();
-        $service = new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter(clock: $clock));
+        $service = new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter(clock: $clock), $clock);
 
         $service->getServers();
-        $clock->sleep(290);
+        $clock->sleep(299);
         $service->getServers();
-        self::assertCount(1, $asked);
 
         // An admin corrected the address: it is asked at once.
         $server->host = 'new.bzflag.example';
         $service->getServers();
-        self::assertSame(['league.bzflag.example', 'new.bzflag.example'], $asked);
 
-        $clock->sleep(20);
+        // The interval of the new address starts with its own question.
+        $clock->sleep(299);
         $service->getServers();
-        self::assertCount(3, $asked, 'asked again after the interval');
+        $clock->sleep(1);
+        $service->getServers();
+
+        self::assertSame([
+            '12:00:00 league.bzflag.example',
+            '12:04:59 new.bzflag.example',
+            '12:09:59 new.bzflag.example',
+        ], $asked);
     }
 
     private function server(): ServerEntity
@@ -116,7 +129,7 @@ final class ServerListServiceTest extends TestCase
         $server = new ServerEntity();
         $server->name = 'Owl CTF';
         $server->host = 'league.bzflag.example';
-        $server->lastPlayerUpdate = new DateTimeImmutable('-1 hour');
+        $server->lastPlayerUpdate = $this->clock->now()->modify('-1 hour');
 
         return $server;
     }
@@ -129,6 +142,6 @@ final class ServerListServiceTest extends TestCase
         $bzfutils = $this->createStub(Bzfutils::class);
         $bzfutils->method('query')->willReturn($answer);
 
-        return new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter());
+        return new ServerListService($this->createStub(EntityManagerInterface::class), new NullLogger(), $repository, $bzfutils, new ArrayAdapter(clock: $this->clock), $this->clock);
     }
 }

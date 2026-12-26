@@ -8,9 +8,9 @@ use App\Integration\BZFlag\Bzfutils;
 use App\Entity\ServerEntity;
 use App\Repository\ServerRepository;
 use DateInterval;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -24,6 +24,7 @@ final readonly class ServerListService
         private ServerRepository $serverRepository,
         private Bzfutils $bzfutils,
         private CacheItemPoolInterface $cache,
+        private ClockInterface $clock,
     ) {
         // 5 minutes
         $this->threshold = new DateInterval('PT5M');
@@ -44,14 +45,15 @@ final readonly class ServerListService
      */
     public function getServers(): array
     {
-        $outdatedAfter = new DateTimeImmutable()->sub($this->threshold);
+        $outdatedAfter = $this->clock->now()->sub($this->threshold);
 
         $servers = $this->serverRepository->findAll();
         foreach ($servers as $server) {
             if (!$server->lastPlayerUpdate || $server->lastPlayerUpdate < $outdatedAfter) {
                 $unanswered = $this->cache->getItem('server.unanswered.' . hash('xxh128', $server->host . ':' . $server->port));
                 if (!$unanswered->isHit() && !$this->updatePlayers($server)) {
-                    $this->cache->save($unanswered->set(true)->expiresAfter($this->threshold));
+                    // A point in time, not a duration: a duration counts from the system clock.
+                    $this->cache->save($unanswered->set(true)->expiresAt($this->clock->now()->add($this->threshold)));
                 }
             }
         }
@@ -63,9 +65,8 @@ final readonly class ServerListService
     /** @return bool whether the server answered */
     private function updatePlayers(ServerEntity $server): bool
     {
-        $now = new DateTimeImmutable();
+        $now = $this->clock->now();
         try {
-
             $data = $this->bzfutils->query($server->host, $server->port);
             $numPlayers = $data['numPlayers'] ?? null;
 
