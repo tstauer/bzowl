@@ -1,0 +1,53 @@
+# Taking Over the Data of an Old Website
+
+Two commands read the database of an old league website and write its data into an
+**empty** BZOWL:
+
+| Command | Reads |
+|---------|-------|
+| `app:import:bzion` | a bzion database, release 0.10.1 |
+| `app:import:bz-owl` | a bz-owl database |
+
+> **Agent safety note.** These commands write to the database of the website. Do not run
+> them outside the tests unless the user asks for it and names the target.
+
+## How a run goes
+
+1. The command asks for the password of the old database. It refuses an address that has one:
+   when a command fails, the console writes the whole command line into the log.
+2. It only reads from the old database, in one read-only transaction, so it sees the same state
+   from the first row to the last. A database user that may only `SELECT` is better still.
+3. It stops when BZOWL is not empty, when a column is missing, or when a status has a value it
+   does not know. Ordinary leftovers, such as two players with one name, do not stop it.
+4. It writes everything once as a trial and takes it back. The report is therefore exact: how
+   much was found, taken over, and left out. The names are in a file below `var/`.
+5. It asks whether to write. "No" is the default, and leaves nothing behind.
+6. It writes all of it in one transaction. After a failure the database is empty as before.
+
+It refuses to run in debug mode (`--no-debug` turns it off): there every query is logged with
+its values, private messages included. The text and the subject of a private message are never
+in the report or in an error.
+
+## What the code looks like
+
+- `src/Service/Import/Importer.php` -- the run above, for every old website
+- `src/Service/Import/OldDatabase.php` -- the connection that only reads
+- `src/Service/Import/OldWebsite.php` -- what differs from one old website to the next
+- `src/Service/Import/BzionWebsite.php` -- the tables of bzion
+- `tests/Command/ImportCommandTestCase.php` -- an old database as a small SQLite file
+
+## What becomes of the data
+
+- **Numbers:** players, teams, matches, news, and messages keep their old ids.
+- **Names** are unique here without regard to case and accents. Of two players with one name, the
+  one who was here last keeps it; the other gets the old number, "Name_12". So does every account
+  without a forum number, since nobody can log in with it.
+- **Accounts:** disabled and test accounts come with the login disabled, deleted ones stay
+  deleted, both without their description. The old mark `banned` of bzion counts for nothing: its
+  list of bans says who is banned.
+- **News** that were reachable by link only are listed here. The report names them.
+
+## See also
+
+- [install.md](install.md) -- installing BZOWL
+- [../domain/users.md](../domain/users.md) -- accounts, their status, and bans

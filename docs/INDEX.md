@@ -75,6 +75,7 @@ Use this sequence for agentic coding tasks:
 | Work with Docker/environment              | [infrastructure/docker-and-environment.md](infrastructure/docker-and-environment.md) |
 | Debug a broken dev environment / stuck test | [infrastructure/troubleshooting.md](infrastructure/troubleshooting.md)  |
 | Install BZOWL on a server (operator)      | [operations/install.md](operations/install.md)                            |
+| Take over the data of an old website      | [operations/import.md](operations/import.md)                              |
 | Understand/upgrade a production deployment | [operations/production-overview.md](operations/production-overview.md)    |
 | Onboard as a new Symfony developer        | [`../CONTRIBUTING.md`](../CONTRIBUTING.md)                                 |
 | Work with BZFlag integration              | [infrastructure/integrations-bzflag.md](infrastructure/integrations-bzflag.md) |
@@ -134,6 +135,7 @@ verify it with `ls` or `rg` before relying on it.
 
 ### Operations
 - [operations/install.md](operations/install.md) -- Server install for operators (production deployment)
+- [operations/import.md](operations/import.md) -- Taking over the data of an old league website
 - [operations/production-overview.md](operations/production-overview.md) -- What runs in prod, upgrade and rollback procedure
 
 ### Infrastructure

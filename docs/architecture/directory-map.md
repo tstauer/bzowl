@@ -134,6 +134,7 @@ Isolated from core logic per project constraints.
 - `src/Story/` -- `DefaultUsersStory.php`, `DemoDataStory.php` (fixture stories)
 - `src/DataFixtures/AppFixtures.php` -- database seed data
 - `src/Command/MaintenanceCommand.php` -- `app:maintenance`, the regular upkeep
+- `src/Command/ImportBzionCommand.php` -- `app:import:bzion`, takes over the data of a bzion database
 - `src/Command/ImportBzOwlCommand.php` -- `app:import:bz-owl`, takes over the data of a bz-owl database
 - `src/Command/ServerTokenCommand.php` -- `app:server:token`, issues or revokes a match API token
 - `src/Exception/MatchApiException.php` -- a request the match API refuses, with its code

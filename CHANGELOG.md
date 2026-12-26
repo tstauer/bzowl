@@ -15,6 +15,9 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- `app:import:bzion` takes over the data of a bzion database into an empty website, all of it or
+  nothing. It tries first, reports what it found, changed, and left out, and asks before it writes.
+  See `docs/operations/import.md`.
 - A side of a match can be without a league team and is named after its color: "Red", with its
   dot and no link. Referees choose "No league team" and a color in the match form. An official
   match needs at least one league team; a fun match can be color against color. A team against
