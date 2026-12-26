@@ -63,9 +63,7 @@ final readonly class MatchLineupService
         $seen = [];
 
         foreach ($lineup->teams as $side) {
-            /** @var array<int, TeamEntity> $teams the teams of this colour's players, by team id */
-            $teams = [];
-            $withoutTeam = false;
+            $members = [];
 
             foreach ($side->players as $player) {
                 $problem = null;
@@ -95,15 +93,10 @@ final readonly class MatchLineupService
                     continue;
                 }
 
-                if ($user->team === null) {
-                    $withoutTeam = true;
-                } else {
-                    $teams[(int) $user->team->id] = $user->team;
-                }
+                $members[] = $user;
             }
 
-            $isLeagueTeam = !$withoutTeam && count($teams) === 1;
-            $resolved[] = new ResolvedLineupTeam($side->color, $isLeagueTeam ? reset($teams) : null);
+            $resolved[] = new ResolvedLineupTeam($side->color, $this->leagueTeamOf($members));
         }
 
         // With a player nobody knows, the sides above are guesses. The players
@@ -123,6 +116,23 @@ final readonly class MatchLineupService
         }
 
         return $resolved;
+    }
+
+    /**
+     * The league team these players stand for: the one all of them are members of.
+     *
+     * @param list<UserEntity|null> $players null for somebody the website does not know
+     */
+    public function leagueTeamOf(array $players): ?TeamEntity
+    {
+        $team = $players[0]->team ?? null;
+        foreach ($players as $player) {
+            if ($player?->team !== $team) {
+                return null;
+            }
+        }
+
+        return $team;
     }
 
     /**

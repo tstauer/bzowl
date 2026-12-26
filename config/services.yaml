@@ -36,6 +36,12 @@ parameters:
     # A report this long after the end of its match is refused: it points to a fault, and
     # it would rewrite a rating history everyone relies on. The teams are told as well.
     match_api.max_report_age_seconds: 604800
+    # Match reports in the format from before the match API (App\Service\MatchApiV0Settings),
+    # for a league whose game servers still have the old plugin. Switch it off again once
+    # they have the new one. The path has to start with /api/. Set it to the one the servers
+    # report to today, and they keep reporting when the league moves to this website.
+    match_api.v0.enabled: false
+    match_api.v0.path: '/api/v0/matches'
 
     # The most teams a match may have in the match form (App\Form\Type\MatchEditType).
     # Empty for no limit. A match keeps the teams it has: a stored match with more
@@ -180,6 +186,12 @@ services:
             $minDurationSeconds: '%match_api.min_duration_seconds%'
             $lateReportSeconds: '%match_api.late_report_seconds%'
             $maxReportAgeSeconds: '%match_api.max_report_age_seconds%'
+
+    # Reports from the old game server plugin, see the match_api.v0.* parameters above
+    App\Service\MatchApiV0Settings:
+        arguments:
+            $enabled: '%match_api.v0.enabled%'
+            $path: '%match_api.v0.path%'
 
     # The most teams per match, see match.max_teams above
     App\Form\Type\MatchEditType:

@@ -105,8 +105,18 @@ final readonly class MatchApiRequestParser
      */
     public function parseReport(string $json): ReportData
     {
-        $data = $this->decode($json);
+        return $this->checkReport($this->decode($json));
+    }
 
+    /**
+     * For a report that did not arrive as JSON: every format is held to the same rules.
+     *
+     * @param array<string, mixed> $data the fields of the specification
+     *
+     * @throws MatchApiException when a field breaks a rule
+     */
+    public function checkReport(array $data): ReportData
+    {
         $errors = $this->violations($data, new Assert\Collection(
             fields: [
                 'id' => new Assert\Required([new Assert\Sequentially([

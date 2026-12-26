@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use App\Service\MatchApiV0Settings;
 use App\Service\ServerApiTokenService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,6 +22,10 @@ use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPasspor
  * Lets game servers into the match API: "Authorization: Bearer <token>", with
  * the token an operator got from app:server:token.
  *
+ * The plugin from before the match API cannot send that header. At its address
+ * the token is the password in the address of the website, which arrives as
+ * "Authorization: Basic". The name in front of it says nothing.
+ *
  * It runs for every request of the "api" firewall, so nothing below /api/ can
  * be reached without a token, whatever a controller forgets to check.
  */
@@ -30,6 +35,7 @@ final class ServerTokenAuthenticator extends AbstractAuthenticator
 
     public function __construct(
         private readonly ServerApiTokenService $tokenService,
+        private readonly MatchApiV0Settings $v0,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -41,12 +47,9 @@ final class ServerTokenAuthenticator extends AbstractAuthenticator
 
     public function authenticate(Request $request): Passport
     {
-        $header = (string) $request->headers->get('Authorization', '');
-        if (strncasecmp($header, self::SCHEME, strlen(self::SCHEME)) !== 0) {
-            throw new CustomUserMessageAuthenticationException('Send the server token as "Authorization: Bearer <token>".');
-        }
-
-        $server = $this->tokenService->findServer(trim(substr($header, strlen(self::SCHEME))));
+        $server = $this->tokenService->findServer($this->v0->isUsedBy($request)
+            ? (string) $request->getPassword()
+            : $this->bearerToken($request));
         if ($server === null) {
             throw new CustomUserMessageAuthenticationException('The server token is not valid.');
         }
@@ -80,5 +83,15 @@ final class ServerTokenAuthenticator extends AbstractAuthenticator
             Response::HTTP_UNAUTHORIZED,
             ['WWW-Authenticate' => 'Bearer'],
         );
+    }
+
+    private function bearerToken(Request $request): string
+    {
+        $header = (string) $request->headers->get('Authorization', '');
+        if (strncasecmp($header, self::SCHEME, strlen(self::SCHEME)) !== 0) {
+            throw new CustomUserMessageAuthenticationException('Send the server token as "Authorization: Bearer <token>".');
+        }
+
+        return trim(substr($header, strlen(self::SCHEME)));
     }
 }
