@@ -282,23 +282,62 @@ final class MatchApiReportTest extends MatchApiTestCase
         self::assertSame([$this->teamB->id, $this->teamA->id], array_column($this->json()['teams'], 'team_id'));
     }
 
-    public function testSideWithoutLeagueTeamCannotBeStoredYet(): void
+    public function testASideWithoutALeagueTeamIsStoredAndOnlyThePlayersAreRated(): void
     {
-        // The specification allows a plain colour as a side. The match pages of the
-        // website cannot show one yet, so the report is refused with a clear reason
-        // until they can. Remove this test together with that limit.
-        $report = $this->report();
-        $report['teams'][0]['team_id'] = null;
+        $this->postJson(self::PATH, $this->reportOfAColor(), $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+        $data = $this->json();
+        self::assertSame([
+            ['team_id' => null, 'team_name' => null, 'score' => 3, 'old_rating' => null, 'new_rating' => null],
+            ['team_id' => $this->teamB->id, 'team_name' => $this->teamB->name, 'score' => 1, 'old_rating' => null, 'new_rating' => null],
+        ], $data['teams']);
+        $red = $this->storedMatch($data['match_id'])->results->first();
+        self::assertSame([null, 'red'], [$red->team, $red->teamColor]);
+        self::assertEqualsCanonicalizing($this->bzidsA, $this->bzidsOf($red));
+        foreach ($red->participations as $participation) {
+            self::assertGreaterThan($participation->oldRating, $participation->newRating);
+        }
+
+        $this->client->request('GET', sprintf('/matches/%d/show', $data['match_id']));
+        self::assertSelectorTextSame('h1', sprintf('Red beat %s 3–1', $this->teamB->name));
+    }
+
+    public function testARepeatedReportOfAColorStoresNoSecondMatch(): void
+    {
+        $report = $this->reportOfAColor();
+        $this->postJson(self::PATH, $report, $this->token);
+        $matchId = $this->json()['match_id'];
         $before = $this->entityManager->getRepository(MatchEntity::class)->count([]);
 
         $this->postJson(self::PATH, $report, $this->token);
 
-        self::assertResponseStatusCodeSame(422);
-        $data = $this->json();
-        self::assertSame('validation_failed', $data['code']);
-        self::assertSame('teams[0].team_id', $data['errors'][0]['field']);
-        self::assertStringContainsString('yet', $data['errors'][0]['message']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([$matchId, true], [$this->json()['match_id'], $this->json()['duplicate']]);
         self::assertSame($before, $this->entityManager->getRepository(MatchEntity::class)->count([]));
+    }
+
+    public function testAColorAgainstAColorIsStoredAsAFunMatchOnly(): void
+    {
+        $report = $this->reportOfAColor();
+        $report['teams'][1]['team_id'] = null;
+
+        $this->postJson(self::PATH, $report, $this->token);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('An official match needs at least one league team.', $this->json()['errors'][0]['message']);
+
+        $this->postJson(self::PATH, ['type' => 'fun'] + $report, $this->token);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([null, null], array_column($this->json()['teams'], 'team_id'));
+    }
+
+    public function testALateReportOfAColorTellsTheLeagueTeamOnly(): void
+    {
+        $this->postJson(self::PATH, ['started_at' => '2026-08-30T18:00:03Z'] + $this->reportOfAColor(), $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([sprintf('Match reported late: Red 3, %s 1', $this->teamB->name)], $this->inboxSubjectsOf($this->bzidsB[0]));
+        self::assertSame([], $this->inboxSubjectsOf($this->bzidsA[0]));
     }
 
     public function testLongMatchKeepsItsHours(): void
@@ -624,6 +663,19 @@ final class MatchApiReportTest extends MatchApiTestCase
                 ],
             ],
         ];
+    }
+
+    /**
+     * The report above with red as a plain color.
+     *
+     * @return array<string, mixed>
+     */
+    private function reportOfAColor(): array
+    {
+        $report = $this->report();
+        $report['teams'][0]['team_id'] = null;
+
+        return $report;
     }
 
     /**

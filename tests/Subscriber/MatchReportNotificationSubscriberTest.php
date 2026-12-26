@@ -108,6 +108,25 @@ final class MatchReportNotificationSubscriberTest extends TestCase
         self::assertSame('Match reported late: Maverics 3, Owls 1, Ravens 2', $this->sent?->subject);
     }
 
+    public function testASideWithoutALeagueTeamIsNamedAfterItsColor(): void
+    {
+        $event = $this->reported(receivedAt: '2026-10-05 19:00:00 UTC');
+        $event->match->results->first()->team = null;
+        $event->match->results->first()->teamColor = 'red';
+
+        $this->subscriber([$this->owls])->onMatchReported($event);
+
+        self::assertSame('Match reported late: Red 3, Owls 1', $this->sent?->subject);
+        self::assertStringContainsString('Red 3, Owls 1 (official match', $this->sent->content);
+    }
+
+    public function testARefusedReportNamesTheColorToo(): void
+    {
+        $this->subscriber([$this->owls])->onMatchReportRejected($this->rejected(receivedAt: '2026-10-12 19:00:00 UTC', redTeamId: null));
+
+        self::assertSame('Match not stored: Red 3, Owls 1', $this->sent?->subject);
+    }
+
     public function testLateReportOnlyGoesToTeamsThatCanBeWrittenTo(): void
     {
         // The same rule as the message form: a deactivated team, or one without members, is left out.
@@ -215,7 +234,7 @@ final class MatchReportNotificationSubscriberTest extends TestCase
         return new MatchReportedEvent($match, $receipt);
     }
 
-    private function rejected(string $receivedAt): MatchReportRejectedEvent
+    private function rejected(string $receivedAt, ?int $redTeamId = 10): MatchReportRejectedEvent
     {
         return new MatchReportRejectedEvent(
             new ReportData(
@@ -223,7 +242,7 @@ final class MatchReportNotificationSubscriberTest extends TestCase
                 MatchTypeEnum::OFFICIAL,
                 new DateTimeImmutable('2026-10-03 18:00:00 UTC'),
                 1800,
-                [new ReportTeamData('red', 10, 3, []), new ReportTeamData('green', 11, 1, [])],
+                [new ReportTeamData('red', $redTeamId, 3, []), new ReportTeamData('green', 11, 1, [])],
             ),
             $this->server(),
             [10 => $this->maverics, 11 => $this->owls],

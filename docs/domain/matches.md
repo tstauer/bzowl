@@ -342,8 +342,8 @@ the stored match, the same id with other content is refused, and a report whose 
 deleted is not stored again. The unique `reportId` decides when two requests with the same
 report arrive together.
 
-Not built yet: a side without a league team in a stored match (`MatchResultEntity.team`
-is required), and showing the map and the recording on the match page.
+A side reported as a plain colour is stored without a team; its messages and pages name the
+colour. Not built yet: showing the map and the recording on the match page.
 
 ## Controller routes
 

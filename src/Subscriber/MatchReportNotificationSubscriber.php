@@ -48,7 +48,7 @@ final readonly class MatchReportNotificationSubscriber
 
         $results = $match->results->toArray();
         $sides = implode(', ', array_map(
-            static fn(MatchResultEntity $result): string => sprintf('%s %d', $result->team?->name, $result->score),
+            static fn(MatchResultEntity $result): string => sprintf('%s %d', $result->sideName(), $result->score),
             $results,
         ));
 
@@ -76,7 +76,12 @@ final readonly class MatchReportNotificationSubscriber
         $report = $event->report;
         $endedAt = $report->startedAt->modify(sprintf('+%d seconds', $report->durationSeconds));
         $sides = implode(', ', array_map(
-            static fn(ReportTeamData $side): string => sprintf('%s %d', ($event->teams[$side->teamId] ?? null)?->name, $side->score),
+            // Every team exists by now; a side without one is named like MatchResultEntity::sideName().
+            static fn(ReportTeamData $side): string => sprintf(
+                '%s %d',
+                $side->teamId === null ? mb_ucfirst($side->color) : ($event->teams[$side->teamId] ?? null)?->name,
+                $side->score,
+            ),
             $report->teams,
         ));
 

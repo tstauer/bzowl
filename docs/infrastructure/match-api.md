@@ -4,7 +4,7 @@ The contract between a game server and the website: how a game server asks which
 teams are about to play, and how it reports a match that was played.
 
 - **Status:** approved by the project owner on 2026-10-10. The website implements it,
-  with three parts still missing; see [Implementation Status](#implementation-status).
+  with one part still missing; see [Implementation Status](#implementation-status).
 - **Why it is shaped like this:** [intent/match-api.md](../intent/match-api.md)
 - **What the game server can deliver:** [match-api-game-server.md](match-api-game-server.md)
 
@@ -271,7 +271,8 @@ from the end of the match (`started_at` plus `duration_seconds`) to the arrival 
 - **Team rating:** only for an official match between exactly two league teams. The change
   grows and shrinks with the duration, like for every match.
 - **Player rating:** for every official match with two sides, also a colour against a team.
-- **Season standings:** only official matches between two league teams count.
+  Against a colour it needs a recorded player on both sides.
+- **Season standings:** only official matches in which every side is a league team count.
 - **Fun matches** change no rating. They count for the players' activity.
 - It keeps a receipt: the `id` of the report, the server that sent it, the sender address,
   the map, and the recording.
@@ -290,10 +291,9 @@ has not been run on any database with real data.
 | Check the lineup, with plain colours and `rules` (`src/Service/MatchLineupService.php`) | Built and tested |
 | The rules for a report (`src/Service/MatchApiRequestParser.php`), league rules with the limits for its age (`src/Service/MatchApiRules.php`) | Built and tested |
 | Messages to the teams about a late and about a refused report (`src/Subscriber/MatchReportNotificationSubscriber.php`) | Built and tested |
+| Storing a side without a league team, and rating the players of a colour against a team ([domain/matches.md](../domain/matches.md#business-rules), "Sides without a team") | Built and tested |
 | Storing a report, repeats included, with map, recording, and sender address (`src/Service/MatchReportService.php`, `src/Entity/MatchReportEntity.php`) | Built and tested |
 | **Creating a token in the website** | **Missing.** Only the console command `app:server:token` exists (`src/Command/ServerTokenCommand.php`). The page for league admins needs a design first. |
-| **Storing a side without a league team** | **Missing.** A result on the website still needs a team, and the match pages cannot show a plain colour. Until then a report with `team_id: null` is refused as `validation_failed`, with the message "A side without a league team cannot be stored yet." The lineup check already answers plain colours. |
-| **Rating and standings for a colour against a team** | **Missing.** They come with the point above. |
 
 The example requests `tests/fixtures/match-api/lineup-request.json` and
 `tests/fixtures/match-api/report-request.json` are checked by the tests of the website.

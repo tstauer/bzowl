@@ -83,6 +83,16 @@ final class MatchReportServiceTest extends TestCase
         $this->service($entityManager)->record($this->report(), new ServerEntity(), null);
     }
 
+    public function testASideWithoutALeagueTeamIsStored(): void
+    {
+        $result = $this->service($this->createStub(EntityManagerInterface::class))
+            ->record($this->report(redTeamId: null), new ServerEntity(), null);
+
+        $red = $result->match->results->first();
+        self::assertSame([null, 'red', 3], [$red->team, $red->teamColor, $red->score]);
+        self::assertSame('Team 2', $result->match->results->last()->team?->name);
+    }
+
     public function testFailedNotificationDoesNotCostTheMatch(): void
     {
         // The match is stored by then. An error now would make the game server
@@ -175,7 +185,7 @@ final class MatchReportServiceTest extends TestCase
         );
     }
 
-    private function report(): ReportData
+    private function report(?int $redTeamId = 1): ReportData
     {
         return new ReportData(
             '6f1c0c1e-2a4b-4c8d-9e0f-1a2b3c4d5e6f',
@@ -183,7 +193,7 @@ final class MatchReportServiceTest extends TestCase
             new DateTimeImmutable('2026-09-01 18:00:03 UTC'),
             1800,
             [
-                new ReportTeamData('red', 1, 3, []),
+                new ReportTeamData('red', $redTeamId, 3, []),
                 new ReportTeamData('green', 2, 1, []),
             ],
         );

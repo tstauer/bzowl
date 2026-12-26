@@ -31,7 +31,7 @@ use Throwable;
 
 /**
  * Stores a match a game server reported, the way a referee would enter it:
- * one result per team, the players of each side, and the ratings.
+ * one result per side, the players of each side, and the ratings.
  *
  * The teams come from the report as they were when the match started (the
  * lineup check answered them). Looking them up again by player would lose a
@@ -96,15 +96,7 @@ final readonly class MatchReportService
         $participants = [];
 
         foreach ($report->teams as $index => $side) {
-            if ($side->teamId === null) {
-                // The specification allows a plain colour as a side. A result on the
-                // website still needs a league team, and the match pages cannot show a
-                // side without one. Until they can, say so instead of storing half a match.
-                $errors[] = MatchApiException::fieldError(
-                    sprintf('teams[%d].team_id', $index),
-                    'A side without a league team cannot be stored yet.',
-                );
-            } elseif (!isset($teams[$side->teamId])) {
+            if ($side->teamId !== null && !isset($teams[$side->teamId])) {
                 $errors[] = MatchApiException::fieldError(sprintf('teams[%d].team_id', $index), 'There is no team with this id.');
             }
 
@@ -165,7 +157,7 @@ final readonly class MatchReportService
 
         foreach ($report->teams as $index => $side) {
             $result = new MatchResultEntity();
-            $result->team = $teams[$side->teamId];
+            $result->team = $side->teamId === null ? null : $teams[$side->teamId];
             $result->score = $side->score;
             $result->teamColor = $side->color;
             foreach ($participants[$index] as $user) {
