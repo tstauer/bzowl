@@ -70,8 +70,9 @@ const Seat watcher(3, Color::None, {"800000005", "Wendy"}, false);
 
 struct Table
 {
-    Table() : match(game, "hix")
+    Table() : match(game)
     {
+        match.playsOn("hix");
         game.match = &match;
         game.players = {alice, bob, watcher};
     }

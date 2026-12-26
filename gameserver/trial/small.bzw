@@ -1,0 +1,13 @@
+world
+  size 40
+end
+base
+  color 1
+  position -25 0 0
+  size 8 8 0
+end
+base
+  color 2
+  position 25 0 0
+  size 8 8 0
+end

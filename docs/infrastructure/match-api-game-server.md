@@ -2,12 +2,13 @@
 
 The second step after the specification: for every field and every rule of the
 [specification](match-api.md), where a BZFlag game server (BZFS) gets it from, and what a
-plugin has to do itself. It is the basis for the discussion about the plugin. It decides
-nothing.
+plugin has to do itself. It was the basis for the plugin in
+[gameserver/leagueMatches](../../gameserver/leagueMatches/README.md), which was built on
+2026-12-26. What was decided for it stands [at the end](#decisions-for-the-plugin).
 
 - **Checked against:** the source of BZFS, branch 2.4, plugin API version 26, on
-  2026-10-10. A statement marked "read in the source" was looked up there. "To be tested"
-  marks what only a running server can show.
+  2026-10-10. A statement marked "read in the source" was looked up there. "Tested"
+  marks what was tried on a running server on 2026-12-26.
 - **Source files:**
   [bzfsAPI.h](https://github.com/BZFlag-Dev/bzflag/blob/2.4/include/bzfsAPI.h) (the plugin
   API), [bzfsAPI.cxx](https://github.com/BZFlag-Dev/bzflag/blob/2.4/src/bzfs/bzfsAPI.cxx),
@@ -99,8 +100,8 @@ the flag; the plugin should refuse to start a match on another game type.
 - The specification allows each player once, on one side. A player who changed sides has
   to be put on one of them by the plugin, for example the one with the longer play time.
 - A player without a BZID cannot be reported, and cannot be in a lineup. The plugin has to
-  keep such players off the team colours during a match, or refuse to start. Whether
-  `bz_eGetAutoTeamEvent` can send them to the observers is to be tested.
+  keep such players off the team colours during a match, or refuse to start. Tested:
+  `bz_eGetAutoTeamEvent` can send them to the observers. The BZID is known by then.
 
 ## Commands and the Course of a Match
 
@@ -139,7 +140,8 @@ refuses a shorter report in any case.
 - **A directory for recordings**, when recordings are wanted (`-recdir`).
 
 BZFS ships a plugin that records every timed match under its own file names. Whether it
-gets in the way when both are loaded is to be tested.
+gets in the way when both are loaded was not tested. Read in the source: BZFS has one
+recording at a time, so only one of them gets it.
 
 ## Transport
 
@@ -157,32 +159,35 @@ A plugin sends a request with
 | Several requests | One at a time, in the order they were added | A slow request holds up the next one |
 | Redirects | Not followed | The configured address has to be the final one |
 | HTTPS | Done by the curl library the server was built with | To be tested on the operators' systems |
+| Removing a request | `bz_removeURLJob()` on the running request takes one request too many off the list. Read in the source: with only one on it, the server crashes. | A plugin that is unloaded adds an empty request first |
 | Waiting requests | Kept in memory only | They are lost when the server stops. The plugin has to keep a report on disk until the website answered "ok". |
 
 BZFS has no JSON library, also not in the helpers that come with the plugins. The helpers
 do have a reader for configuration files (`PluginConfig`), which fits for the address of
 the website and the path of the token file.
 
-## Open Points for the Integration
+## Decisions for the Plugin
 
-These are questions, not decisions.
+Approved by the project owner on 2026-12-26 with the plan for the plugin, as recommended.
 
-1. Where does the code of the plugin live, and how is it tested without a running game?
-2. Which library reads and writes JSON in the plugin?
-3. Where does the plugin keep reports that were not answered, and for how long?
-4. What is the minimum play time for a player, and on which side is a player counted who
-   changed colours?
-5. What happens to a player who joins a colour during a match? The side keeps the team
-   from the check before the match; that is decided. Open is whether the player may play
-   at all, and whether the server asks the website about them.
-6. What happens to players without a global login?
-7. Who may use the commands? The commands themselves are decided: one to start an
-   official match, one to start a fun match, `/cancel` to throw a match away, and
-   `/finish` to end it early and report it.
-8. What is reported as `map`: the name of the world file, or a setting?
-9. How does the plugin name recordings, and does it work next to the recording plugin
-   that comes with BZFS?
-10. A match on another game type than capture the flag: refused, or played without a report?
+| Question | Decision | Reason |
+|---|---|---|
+| Where does the code live? | In this repository, in `gameserver/leagueMatches` | It is tested with the same examples as the website (`tests/fixtures/match-api/`). |
+| How is it tested without a game? | The rules of a match know nothing about BZFlag (`core/`). `make test-plugin` tests them; `make trial-plugin` plays matches on a real server. | Most mistakes show in seconds, without a server |
+| Libraries | One file each, delivered with the plugin: JSON for Modern C++, and doctest for the tests | Operators install nothing |
+| Reports without an answer | In a directory of the operator, one file each. Sent again after 30 seconds, then ever longer up to 10 minutes, and after a restart. | A match must not get lost |
+| Minimum play time | 5 minutes, on the colour the player was on longer | As with the plugin in use, for official matches |
+| Joining during a match | Allowed with a BZID. The side keeps its team. | A player who drops out can be replaced |
+| No global login | Only watching while a match is on | They cannot be reported |
+| Who may use the commands? | Players with a global login and the permission `spawn` | As with the plugin in use |
+| Commands to start | `/official` (or `/offi`) and `/fm` | As with the plugin in use |
+| `map` | A setting, else the name of the world file | |
+| Name of a recording | Start in UTC, kind of match, and sides | As with the plugin in use |
+| Other game types | The plugin does not work there and says so in the log | Elsewhere the counter counts kills, not captures |
+
+**Open:** the plugin in use shows the name of a player's league team next to the player in the
+game. The match API has no address for that, so the new plugin cannot. It needs an addition to
+the specification.
 
 ## See Also
 

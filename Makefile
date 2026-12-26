@@ -1,4 +1,4 @@
-.PHONY: build up down install php-shell migrate fixtures-load db-reset phpstan run-tests test-plugin theme-shots lint-docs help
+.PHONY: build up down install php-shell migrate fixtures-load db-reset phpstan run-tests test-plugin trial-plugin theme-shots lint-docs help
 
 build: ## Build the images
 	docker compose build
@@ -34,6 +34,9 @@ run-tests: phpstan ## Static analysis, then all tests (Backend & E2E)
 
 test-plugin: ## Build and test the core of the game server plugin, in a container
 	docker build -q -f gameserver/Dockerfile --target tests -t bzowl-plugin-tests . && docker run --rm bzowl-plugin-tests
+
+trial-plugin: ## Play matches with the game server plugin on a real game server, in containers (needs ./bzflag)
+	gameserver/trial/run.sh
 
 theme-shots: ## Regenerate per-theme screenshots and composites into var/theme-shots/{desktop,mobile}
 	docker compose exec playwright node tests/e2e/tools/theme-shots.mjs

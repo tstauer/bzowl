@@ -51,7 +51,10 @@ public:
 class LeagueMatch
 {
 public:
-    LeagueMatch(Game &game, const std::string &map);
+    explicit LeagueMatch(Game &game);
+
+    /** The name of the map for the report, or nothing. */
+    void playsOn(const std::string &map);
 
     /** From the question to the website until the end. */
     bool isOn() const;
@@ -90,7 +93,7 @@ private:
     void sendReport(int seconds, const std::string &recording);
 
     Game &game;
-    const std::string map;
+    std::string map;
 
     State state;
     Kind kind;

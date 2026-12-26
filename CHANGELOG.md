@@ -15,6 +15,9 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- A plugin for BZFlag servers that plays league matches and reports them through the match API.
+  It keeps a report until the website has confirmed it. For operators:
+  `gameserver/leagueMatches/README.md`.
 - Game servers with the plugin from before the match API can report matches: their operator puts a
   token into the address of the website, and players read in the chat what became of the match. Off
   by default (`match_api.v0.enabled`). `app:server:token --prepare` makes tokens before a league

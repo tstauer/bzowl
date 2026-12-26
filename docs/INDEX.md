@@ -79,7 +79,7 @@ Use this sequence for agentic coding tasks:
 | Understand/upgrade a production deployment | [operations/production-overview.md](operations/production-overview.md)    |
 | Onboard as a new Symfony developer        | [`../CONTRIBUTING.md`](../CONTRIBUTING.md)                                 |
 | Work with BZFlag integration              | [infrastructure/integrations-bzflag.md](infrastructure/integrations-bzflag.md) |
-| Work on the match API for game servers    | [intent/match-api.md](intent/match-api.md) (why), [infrastructure/match-api.md](infrastructure/match-api.md) (the contract), [infrastructure/match-api-game-server.md](infrastructure/match-api-game-server.md) (what a game server can deliver), [infrastructure/match-api-v0.md](infrastructure/match-api-v0.md) (the format from before it) |
+| Work on the match API for game servers    | [intent/match-api.md](intent/match-api.md) (why), [infrastructure/match-api.md](infrastructure/match-api.md) (the contract), [infrastructure/match-api-game-server.md](infrastructure/match-api-game-server.md) (what a game server can deliver, and the decisions for the plugin), [gameserver/leagueMatches](../gameserver/leagueMatches/README.md) (the plugin, for operators), [infrastructure/match-api-v0.md](infrastructure/match-api-v0.md) (the format from before it) |
 | Add file uploads                          | [infrastructure/file-storage.md](infrastructure/file-storage.md)          |
 | Add test data/fixtures                    | [infrastructure/fixtures-and-factories.md](infrastructure/fixtures-and-factories.md) |
 | Understand the request flow               | [architecture/request-lifecycle.md](architecture/request-lifecycle.md)      |

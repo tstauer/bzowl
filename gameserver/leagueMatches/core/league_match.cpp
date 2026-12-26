@@ -57,10 +57,15 @@ bool isSameLineup(const std::vector<Side> &one, const std::vector<Side> &other)
 }
 }
 
-LeagueMatch::LeagueMatch(Game &game_, const std::string &map_)
-    : game(game_), map(map_), state(State::Idle), kind(Kind::Fun), question(0), countdown(0), minDuration(0),
+LeagueMatch::LeagueMatch(Game &game_)
+    : game(game_), state(State::Idle), kind(Kind::Fun), question(0), countdown(0), minDuration(0),
       maxReportAge(0), startedAt(0), runningSince(-1), playedBefore(0), isRecording(false)
 {
+}
+
+void LeagueMatch::playsOn(const std::string &map_)
+{
+    map = map_;
 }
 
 bool LeagueMatch::isOn() const

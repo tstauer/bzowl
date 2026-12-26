@@ -294,11 +294,11 @@ has not been run on any database with real data.
 | Storing a side without a league team, and rating the players of a colour against a team ([domain/matches.md](../domain/matches.md#business-rules), "Sides without a team") | Built and tested |
 | Storing a report, repeats included, with map, recording, and sender address (`src/Service/MatchReportService.php`, `src/Entity/MatchReportEntity.php`) | Built and tested |
 | Reports in the format from before this API, off by default ([match-api-v0.md](match-api-v0.md)) | Built and tested |
+| The plugin for the game server ([gameserver/leagueMatches](../../gameserver/leagueMatches/README.md)) | Built and tested, also on a real BZFlag 2.4 server against this website. Not yet in use on a server of a league. |
 | **Creating a token in the website** | **Missing.** Only the console command `app:server:token` exists (`src/Command/ServerTokenCommand.php`). The page for league admins needs a design first. |
 
-The example requests `tests/fixtures/match-api/lineup-request.json` and
-`tests/fixtures/match-api/report-request.json` are checked by the tests of the website.
-They are meant to be the examples a plugin is tested against, too.
+The example requests and answers in `tests/fixtures/match-api/` are checked by the tests of the
+website and by the tests of the plugin. Whoever changes one side breaks the tests of the other.
 
 One answer of the code is not in the table of codes above: an HTTP error that no rule of
 this page covers gets the code `bad_request`. Whether that code joins the contract is open.
