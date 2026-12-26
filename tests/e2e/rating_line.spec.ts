@@ -10,8 +10,6 @@ const WIDTHS = [320, 375, 414, 600, 768, 1024, 1280];
 
 const openHome = async (page: Page): Promise<void> => {
     await page.goto('/');
-    // "Your team" is a lazy frame: it loads once it scrolls into view.
-    await page.locator('turbo-frame#home-your-team').scrollIntoViewIfNeeded();
     await expect(page.locator('.your-team figure.rline')).toBeVisible();
 };
 
@@ -51,8 +49,9 @@ test.describe('box widths at the switch points', () => {
     });
 });
 
-for (const [name, open] of [['home page', openHome], ['team page', openTeam]] as const) {
-    for (const width of WIDTHS) {
+// The home page has the line only beside "Latest results" (from 1024 px).
+for (const [name, open, widths] of [['home page', openHome, [1024, 1280]], ['team page', openTeam, WIDTHS]] as const) {
+    for (const width of widths) {
         test.describe(`${name} at ${width} px`, () => {
             test.use({ viewport: { width, height: 900 } });
 

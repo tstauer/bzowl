@@ -317,6 +317,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- On phones and tablets "Your team" on the home page is short: rating, rank, record, and the
+  last match, with a link to the rating history and all matches on the team's page. "Latest
+  results" follows within reach and no longer jumps away while the page loads. Wide screens
+  show everything, as before.
 - Pages jump less while they load: the browser fetches the font of the Daylight theme
   together with the stylesheet, not after it. On phones the date of a match has a line of
   its own, so the page stays put when the date changes to the viewer's time zone.

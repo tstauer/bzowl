@@ -41,7 +41,8 @@
          data-action="turbo:frame-load->your-team#mark">
         {% if app.user %}
             {# Per viewer, so it loads on its own (HomeController::yourTeam) and the
-               page stays the same for everybody. live_frame_controller.js shows
+               page stays the same for everybody. At once, not when it comes into
+               view: "Latest results" marks the viewer's team only then. live_frame_controller.js shows
                the failed line and "Try again"; without JavaScript the <noscript>
                note points to the team page. #}
             <section class="home-your-team live-frame" aria-labelledby="home-your-team-title"
@@ -51,7 +52,7 @@
                 <header class="section-head">
                     <h2 class="section-head__title" id="home-your-team-title" tabindex="-1">{{ 'home.title.your_team'|trans }}</h2>
                 </header>
-                <turbo-frame id="home-your-team" src="{{ path('app_home_your_team') }}" loading="lazy" target="_top"
+                <turbo-frame id="home-your-team" src="{{ path('app_home_your_team') }}" target="_top"
                              data-live-frame-target="frame">
                     {{ include('components/live_part_loading.html.twig', {box: 'your-team'}) }}
                     <noscript>

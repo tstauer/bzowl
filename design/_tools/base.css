@@ -417,7 +417,17 @@ legend { padding: 0; }
 @media (min-width: 64em) { .home-cols--two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 .home-your-team, .home-results { min-width: 0; }
 .home-results__help { max-width: 60ch; margin-block-end: 0.75rem; }
-.your-team { container-type: inline-size; display: grid; gap: 0.75rem; }
+.your-team { container-type: inline-size; display: grid; gap: 0.75rem; align-content: start; }
+/* One column: a short block, its room kept while it loads, with or without a
+   team, so "Latest results" stays in place: enough for a rank that wraps
+   under a longer name. Beside them: the full numbers. */
+.home-your-team__part, .your-team--loading { min-height: 12.25rem; }
+.your-team__details { display: none; gap: 0.75rem; }
+@media (min-width: 64em) {
+  .home-your-team__part, .your-team--loading { min-height: 0; }
+  .your-team__summary { display: none; }
+  .your-team__details { display: grid; }
+}
 .team-stats, .ds-record { container-type: inline-size; display: grid; gap: 0.75rem; align-content: start; }
 .ds-records { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
 .stats__note { max-width: 60ch; margin: 0; font-size: var(--text-sm, 0.9375rem); color: var(--c-muted); }

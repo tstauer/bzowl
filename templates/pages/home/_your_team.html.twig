@@ -1,8 +1,10 @@
 {#
-    "Your team" on the home page: the fragment the lazy frame
+    "Your team" on the home page: the fragment the frame
     <turbo-frame id="home-your-team"> loads (HomeController::yourTeam). The
     root carries data-your-team-id, so your_team_controller.js can mark the
     team's rows in "Latest results"; a player without a team gets no id.
+    In one column (phones, tablets) CSS shows the summary, beside "Latest
+    results" the details (pages/home.scss).
 
     deactivatedTeam: App\Dto\DeactivatedTeamViewData for a player still on a
         deactivated team, else null. The block offers the one way out:
@@ -11,6 +13,7 @@
     yourTeam: App\Dto\YourTeamViewData, or null for a player without a team
         or on a deactivated team
 #}
+{% import 'components/team_match.html.twig' as team_match %}
 {# target="_top": every link in the block opens a full page, not the frame. #}
 <turbo-frame id="{{ frameId }}" target="_top">
     {% if deactivatedTeam is not null %}
@@ -32,22 +35,32 @@
                 <span class="your-team__rank">{{ yourTeam.rank is null ? 'team.label.not_ranked'|trans : 'team.label.rank_of'|trans({rank: yourTeam.rank, count: yourTeam.rankedTeams}) }}</span>
             </p>
 
-            {{ include('components/team_record.html.twig', {record: yourTeam.record, pie: false}, with_context = false) }}
+            <div class="your-team__summary">
+                <p class="your-team__line">{{ yourTeam.record.counted == 0 ? 'team.message.no_counted_match'|trans : 'home.your_team.record'|trans({won: yourTeam.record.won, drawn: yourTeam.record.drawn, lost: yourTeam.record.lost}) }}</p>
+                {% if yourTeam.lastMatches is not empty %}
+                    <p class="your-team__line">{{ team_match.last(yourTeam.lastMatches|first) }}</p>
+                {% endif %}
+                <p class="your-team__history"><a href="{{ path('app_team_show', {id: yourTeam.teamId}) }}">{{ 'home.action.team_history'|trans }}</a></p>
+            </div>
 
-            {{ include('pages/home/_rating_line.html.twig', {yourTeam: yourTeam}) }}
+            <div class="your-team__details">
+                {{ include('components/team_record.html.twig', {record: yourTeam.record, pie: false}, with_context = false) }}
 
-            {% if yourTeam.lastMatches is not empty %}
-                <div class="table-wrapper your-team__matches" data-controller="scroll-region">
-                    {{ include('components/team_ledger.html.twig', {
-                        rows: yourTeam.lastMatches,
-                        caption: 'home.title.last_matches'|trans({count: yourTeam.lastMatches|length}),
-                    }, with_context = false) }}
-                </div>
-            {% endif %}
+                {{ include('pages/home/_rating_line.html.twig', {yourTeam: yourTeam}) }}
 
-            <p class="your-team__more">
-                <a href="{{ path('app_team_show', {id: yourTeam.teamId}) }}">{{ 'home.action.team_page'|trans({team: yourTeam.teamName}) }}</a>
-            </p>
+                {% if yourTeam.lastMatches is not empty %}
+                    <div class="table-wrapper your-team__matches" data-controller="scroll-region">
+                        {{ include('components/team_ledger.html.twig', {
+                            rows: yourTeam.lastMatches,
+                            caption: 'home.title.last_matches'|trans({count: yourTeam.lastMatches|length}),
+                        }, with_context = false) }}
+                    </div>
+                {% endif %}
+
+                <p class="your-team__more">
+                    <a href="{{ path('app_team_show', {id: yourTeam.teamId}) }}">{{ 'home.action.team_page'|trans({team: yourTeam.teamName}) }}</a>
+                </p>
+            </div>
         </div>
     {% endif %}
 </turbo-frame>

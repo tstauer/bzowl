@@ -693,10 +693,20 @@ def your_team_more() -> str:
     return f'<p class="your-team__more"><a href="#team">{e(d.YOUR_TEAM["team"])}: team page</a></p>'
 
 
+def last_match_line(sentence: str, change: int | None, after: int | None) -> str:
+    """The last match in the short "Your team": the outcome without the
+    opponents, then the rating change."""
+    outcome = re.split(' against | with ', sentence)[0]
+    return (f'<p class="your-team__line">Last match: {e(outcome[0].lower() + outcome[1:])}, '
+            f'{"not rated" if change is None else delta(after - change, after)}</p>')
+
+
 def your_team_block(*, deactivated: bool = False) -> str:
     """"Your team" as the lazy frame shows it for persona "player"
     (templates/pages/home/_your_team.html.twig): the record as numbers, the
-    pie stays on the team page; then the rating line. On a deactivated team
+    pie stays on the team page; then the rating line. Phones and tablets show
+    a short summary instead, so "Latest results" stays in place while the
+    block loads (the user, 2026-12-26). On a deactivated team
     (chosen 2026-10-25) only a sentence and the way out, and a team that no
     longer plays shows no numbers. Its page stays readable, so the name is a
     link (the user, 2026-11-06)."""
@@ -720,6 +730,12 @@ def your_team_block(*, deactivated: bool = False) -> str:
     return f'''<div class="your-team">
       <p class="your-team__head"><a class="your-team__name" href="#team">{e(y["team"])}</a> {rating_with_rank(y["rating"])}
         <span class="your-team__rank">{ORDINAL.get(y["rank"], f'{y["rank"]}th')} of {ranked}</span></p>
+      <div class="your-team__summary">
+        <p class="your-team__line">{y["won"]} won · {y["drawn"]} drawn · {y["lost"]} lost</p>
+        {last_match_line(*y["last"][0][2:])}
+        <p class="your-team__history"><a href="#team">Rating history and matches</a></p>
+      </div>
+      <div class="your-team__details">
       {record_block(y["won"], y["drawn"], y["lost"], d.TEAM_PAGE["not_counted"], pie=False)}
       {rating_line_block(y["start"], y["history"], "rline-your-team", line_tips(d.TEAM_HISTORY, lambda m: m['change'], lambda m: m['after']))}
       <div class="your-team__matches">
@@ -731,6 +747,7 @@ def your_team_block(*, deactivated: bool = False) -> str:
         </table>
       </div>
       {your_team_more()}
+      </div>
     </div>'''
 
 
@@ -780,7 +797,7 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
         your_team = ('<div class="your-team"><p class="failed-line">Could not load your team. '
                      f'<button class="btn btn--secondary btn--small" type="button" aria-label="Try again: your team">Try again</button></p>{your_team_more()}</div>')
     elif loading:
-        your_team = ('<div class="your-team"><p class="loading-line"><span class="spinner" aria-hidden="true"></span>'
+        your_team = ('<div class="your-team your-team--loading"><p class="loading-line"><span class="spinner" aria-hidden="true"></span>'
                      'Loading…</p></div>')
     elif admin:
         your_team = ('<div class="your-team"><p class="your-team__none">You are not in a team yet.</p>'
@@ -813,7 +830,7 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
 <div class="home-cols home-cols--two">
   <section class="home-your-team" aria-labelledby="home-your-team-title">
     <header class="section-head"><h2 class="section-head__title" id="home-your-team-title">Your team</h2></header>
-    {your_team}
+    <div class="home-your-team__part">{your_team}</div>
   </section>
   <section class="home-results" aria-labelledby="home-results-title">
     <header class="section-head">

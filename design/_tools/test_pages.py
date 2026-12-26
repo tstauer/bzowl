@@ -4212,6 +4212,31 @@ class HomeLoadingTest(unittest.TestCase):
         self.assertIn('href="pages/home-loading.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class HomeShortTeamTest(unittest.TestCase):
+    """"Your team" on phones and tablets is a short block, so "Latest
+    results" stays in place while it loads (the user, 2026-12-26): name,
+    rating, rank, the record in a line, the last match, and a link to the
+    rest, which only wide screens show here (test_sections.mjs)."""
+
+    def summary(self) -> Node:
+        return load('home').find('div', 'your-team__summary')
+
+    def test_the_record_and_the_last_match_in_a_line_each(self):
+        lines = [p.text() for p in self.summary().find_all('p')]
+        self.assertEqual(lines, ['9 won · 2 drawn · 3 lost', 'Last match: 1st of 3, not rated', 'Rating history and matches'])
+
+    def test_a_rated_match_says_its_change(self):
+        self.assertEqual(parse(build.last_match_line('Won 5:3 against Leffler-Stark', 14, 1260)).text(), 'Last match: won 5:3, up+14')
+
+    def test_the_link_leads_to_the_team_page(self):
+        self.assertEqual(self.summary().find('a').attrs.get('href'), '#team')
+
+    def test_the_full_numbers_are_one_part(self):
+        details = load('home').find('div', 'your-team__details')
+        for cls in ('stats', 'rline', 'ledger', 'your-team__more'):
+            self.assertIsNotNone(details.find(cls=cls), cls)
+
+
 class HomeFailedTest(unittest.TestCase):
     """"Your team" when it could not load (home-failed): the quiet line of
     "Online now" with "Try again", then the loaded box's own link to the team

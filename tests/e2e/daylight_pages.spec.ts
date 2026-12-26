@@ -715,8 +715,8 @@ test('the heading of the last matches under "Your team" starts with the table', 
   await expect(caption).toBeVisible();
   expect(await css(caption, 'padding-left')).toBe(0);
   await expect(caption).toHaveCSS('border-bottom-width', '0px');
-  // As large as its rows, on phones too.
-  await page.setViewportSize({ width: 375, height: 800 });
+  // As large as its rows, in a narrow column too.
+  await page.setViewportSize({ width: 1024, height: 800 });
   expect(await css(caption, 'font-size')).toBe(await css(page.locator('.your-team .ledger__match').first(), 'font-size'));
 });
 

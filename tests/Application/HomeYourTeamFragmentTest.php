@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * The "Your team" fragment the home page's lazy frame loads
+ * The "Your team" fragment the home page's frame loads
  * (HomeController::yourTeam): the frame contract, the numbers, and the
  * player without a team.
  */
@@ -104,6 +104,31 @@ final class HomeYourTeamFragmentTest extends WebTestCase
         self::assertSame('/teams/' . $team->id . '/show', $frame->filter('.your-team__more a')->attr('href'));
     }
 
+    /** Phones and tablets show this instead of the numbers, the line and the table (CSS; tests/e2e/home.spec.ts). */
+    public function testTheShortBlockHasTheRecordTheLastMatchAndTheWayToTheRest(): void
+    {
+        $this->logInAs('captain1');
+        $team = $this->persona('captain1')->team;
+        self::assertNotNull($team, 'Fixture: captain1 owns "Captain Team".');
+
+        $crawler = $this->client->request('GET', '/home/your-team');
+        $summary = $crawler->filter('.your-team__summary');
+        // The change depends on the ratings of the demo league; the table has it too.
+        $change = trim($crawler->filter('.ledger tbody .ledger__change')->first()->text());
+        self::assertMatchesRegularExpression('/^\+\d+$/', $change);
+
+        self::assertSame(
+            ['3 won · 0 drawn · 1 lost', 'Last match: won 6:1, ' . $change],
+            $summary->filter('.your-team__line')->each(static fn ($line): string => trim((string) preg_replace('/\s+/', ' ', $line->text()))),
+        );
+        self::assertCount(1, $summary->filter('.rating-cell--up'), 'the arrow and colour of the table');
+        $link = $summary->filter('.your-team__history a');
+        self::assertSame('Rating history and matches', $link->text());
+        self::assertSame(sprintf('/teams/%d/show', $team->id), $link->attr('href'));
+        // Everything else is in the part wide screens show.
+        self::assertCount(0, $crawler->filter('.your-team > :not(.your-team__head):not(.your-team__summary):not(.your-team__details)'));
+    }
+
     public function testRecordShowsTheNumbersWithoutThePie(): void
     {
         $this->logInAs('captain1');
@@ -163,6 +188,8 @@ final class HomeYourTeamFragmentTest extends WebTestCase
             $crawler = $this->client->request('GET', '/home/your-team');
 
             self::assertSame('not ranked', trim($crawler->filter('.your-team__rank')->text()));
+            // No match yet: a sentence instead of zeros, and no last match.
+            self::assertSame(['No official two-team match yet.'], $crawler->filter('.your-team__line')->each(static fn ($line): string => trim($line->text())));
         } finally {
             $entityManager->rollback();
         }

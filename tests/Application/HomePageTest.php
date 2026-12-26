@@ -242,7 +242,7 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.home-cols--two'));
     }
 
-    public function testPlayerGetsTheLazyYourTeamFrameWithItsStates(): void
+    public function testPlayerGetsTheYourTeamFrameWithItsStates(): void
     {
         $client = static::createClient();
         $client->request('GET', '/login/test/captain1');
@@ -253,7 +253,8 @@ final class HomePageTest extends WebTestCase
         $frame = $crawler->filter('turbo-frame#home-your-team');
         self::assertCount(1, $frame);
         self::assertSame('/home/your-team', $frame->attr('src'));
-        self::assertSame('lazy', $frame->attr('loading'));
+        // It loads at once: "Latest results" marks the viewer's team only then.
+        self::assertNull($frame->attr('loading'));
         self::assertSame('_top', $frame->attr('target'));
         // "Loading…" shows only while the frame loads; without JavaScript the <noscript> note shows.
         self::assertCount(1, $frame->filter('.live-loading .loading-line'));

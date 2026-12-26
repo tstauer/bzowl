@@ -357,6 +357,12 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   counted over official matches between exactly two teams, the others listed as "Not
   counted"; the rating line; the last three matches played; a link to the team page.
   From `lg` it stands beside Latest results; a visitor sees Latest results alone.
+- Your team in one column (below `lg`; the user, 2026-12-26): short, so Latest results
+  follows within reach. Name, rating, place; "3 won · 0 drawn · 1 lost"; "Last match: won
+  6:1, +24" ("1st of 3, not rated" with more teams), without the opponents; and "Rating
+  history and matches", the link to the team page, which has the rest. Its room (12.25rem,
+  enough for a place that wraps under a longer name) is kept while it loads and for a player
+  without a team, so nothing below it moves.
 - Your team on a deactivated team: a player can still be on one (a join in the very moment
   of deactivating, older data). The block has one sentence with the team as a link (its
   page stays readable; "Names are links") ("… has been deactivated. It no longer plays in the league. Leave it,
@@ -546,8 +552,10 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 ## Lazy parts
 
-- Only the parts that differ per viewer load on their own, in a lazy Turbo frame; the
+- Only the parts that differ per viewer load on their own, in a Turbo frame; the
   rest of the page is the same HTML for everybody.
+- A part that stands above others keeps its room while it loads, on the frame too:
+  "Loading…" goes a moment before the content is there.
 - A part says only what the page knows (the user, 2026-11-27). No reason in a failed
   line: the page cannot tell no connection from a server out of reach, and nothing
   loads by itself later.

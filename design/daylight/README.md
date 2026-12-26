@@ -3417,3 +3417,16 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | Limit | With the text alone enlarged to 150 % or more, the date itself may still wrap at some widths. |
 | Asked | A UI designer, a Symfony engineer, and a frontend developer, each on their own (two for this, one for the date first), then the user. |
 | Checks | `design/_tools/test_match.mjs`, `tests/e2e/match_show.spec.ts` ("the date in the viewer's zone moves nothing") |
+
+## Home page: a short "Your team" in one column (2026-12-26)
+
+| Point | Decision |
+|---|---|
+| What | On phones and tablets (below `lg`) "Your team" shows the name, the rating, the place, "9 won · 2 drawn · 3 lost", "Last match: 1st of 3, not rated", and the link "Rating history and matches" to the team page. The record's large numbers, the rating line, and the last three matches stand there and, from `lg`, beside "Latest results" as before. |
+| Why | The block came after the page and grew from 64 to about 1100 px, so "Latest results" jumped out of the picture. Layout shift (CLS, good up to 0.1) at 320 to 1000 px wide: before up to 0.27, without news up to 0.54; the mockup 0.002 and 0.02. |
+| Room | 12.25rem, kept while it loads and for a player without a team: one height for both, as the page may not say whether the viewer has a team (it is to be the same for everybody). Enough for a place that wraps under a longer name. |
+| Rejected | "Latest results" first (nothing jumps, but one's own team starts at 1408 px instead of 577 px on a 390 px phone, and the columns swap sides on desktops); the same with today's order on desktops (the keyboard would start in the right column); the block without line and matches (still jumps, up to 0.22 without news); a fixed room for the full block (worse, up to 0.75, for a player without a team). |
+| Price | The rating line is one tap away on phones and tablets, and for a desktop zoomed in far. |
+| Limit | A name of two lines, or a deactivated team with a long name, may still need more room. |
+| Asked | A UI designer, a Symfony engineer, and a frontend developer, each on their own: first "Latest results" first, then this one once it was drawn, with the last match and a visible link as conditions. Eight simulated players: this 4.4, "Latest results" first 3.8, before 3.0. Then the user. |
+| Checks | `design/_tools/test_pages.py` `HomeShortTeamTest`, `design/_tools/test_sections.mjs`, `tests/e2e/lazy_parts.spec.ts` ("stays in place while it loads"), `tests/e2e/home.spec.ts` |

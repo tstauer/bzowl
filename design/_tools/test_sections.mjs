@@ -239,6 +239,32 @@ test('a search\'s fields are as tall as its button, as in the app', async () => 
     }
 });
 
+// The user, 2026-12-26: on phones and tablets "Your team" is short, and its
+// room is kept while it loads, with or without a team.
+test('"Latest results" stays in place while "Your team" loads', async () => {
+    for (const width of [320, 375, 390, 412, 768, 1000]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const tops = [];
+        for (const name of ['home-loading', 'home', 'home-admin']) {
+            await page.goto(`${pages}${name}.html`);
+            tops.push(await page.evaluate(() => Math.round(document.querySelector('.home-results').getBoundingClientRect().top
+                - document.querySelector('.home-your-team').getBoundingClientRect().top)));
+        }
+        assert.deepEqual(new Set(tops).size, 1, `at ${width}: ${tops}`);
+        await page.close();
+    }
+});
+
+test('"Your team" is short beside nothing, and full beside "Latest results"', async () => {
+    const page = await browser.newPage();
+    await page.goto(`${pages}home.html`);
+    for (const [width, short] of [[320, true], [1023, true], [1024, false], [1280, false]]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.deepEqual([await page.locator('.your-team__summary').isVisible(), await page.locator('.your-team__details').isVisible()], [short, !short], `at ${width}`);
+    }
+    await page.close();
+});
+
 test('the way off a deactivated team is as wide as its words, 12 px under them', async () => {
     for (const width of [320, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });

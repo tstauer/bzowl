@@ -46,6 +46,14 @@
     {%- if row.fun %} <span class="badge badge--info badge--fun">{{ 'match.type.fun'|trans }}</span>{% endif -%}
 {%- endmacro %}
 
+{# The last match in a line, without the opponents: "Last match: won 5:3, +14",
+   "Last match: 1st of 3, not rated". #}
+{% macro last(row) -%}
+    {%- import _self as self -%}
+    {%- set result = ('home.your_team.last.' ~ row.outcome)|trans({score: row.ownScore ~ ':' ~ row.otherScore, place: row.place, count: row.teamCount}) -%}
+    {{ 'home.your_team.last_match'|trans({result: result}) }}{% if row.outcome != 'single' %}, {{ self.change(row) }}{% endif %}
+{%- endmacro %}
+
 {# The rating change of a row as a coloured cell, or "Not rated"; on the
    player page with the rating it led to: "+12 to 1192". #}
 {% macro change(row) -%}

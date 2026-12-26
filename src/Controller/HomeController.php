@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The per-viewer parts of the home page, each loaded on its own by a lazy
+ * The per-viewer parts of the home page, each loaded on its own by a
  * Turbo frame (templates/pages/home.html.twig), so the page itself stays the
  * same for every viewer. The home page itself is DynamicPageController::index.
  */

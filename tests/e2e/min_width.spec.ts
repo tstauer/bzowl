@@ -40,7 +40,7 @@ const PAGES: Entry[] = [
     { path: '/Rules/' },
     { path: '/no-such-page', status: 404 },
 
-    // The lazy "Your team" on home and the team actions on the team page.
+    // "Your team" on home and the team actions on the team page.
     { path: '/', persona: 'captain1' },
     { path: '/teams/{team}/show', persona: 'captain1' },
 

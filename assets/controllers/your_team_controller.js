@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 /*
  * Marks the viewer's own team in "Latest results" on the home page. The
- * results are the same HTML for everybody; the lazy "Your team" frame says
+ * results are the same HTML for everybody; the "Your team" frame says
  * which team is the viewer's (data-your-team-id on its root). Once that frame
  * has loaded, every row with that data-team-id gets the class is-your-team
  * and a "Your team" label (Daylight: tangerine means "you / here / act").

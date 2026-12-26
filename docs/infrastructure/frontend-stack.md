@@ -233,11 +233,12 @@ the form a second time, and Turbo dropped the first answer.
 
 ### Lazy frames with states
 
-A part of a page that differs per viewer (the home page's "Your team") loads in a lazy
-frame, so the page itself stays the same for everybody:
+A part of a page that differs per viewer (the home page's "Your team") loads in a
+frame of its own, so the page itself stays the same for everybody:
 
-- The page renders `<turbo-frame id="…" src="…" loading="lazy" target="_top">` inside an
-  element with `data-controller="live-frame"`. Inside the frame: a loading note with
+- The page renders `<turbo-frame id="…" src="…" target="_top">` inside an element with
+  `data-controller="live-frame"`; with `loading="lazy"` where nothing else on the page
+  waits for it. Inside the frame: a loading note with
   `hidden` and `data-live-frame-target="loading"` (shown by the controller, so a browser
   without JavaScript never sees it) and a `<noscript>` note with a link to a full page.
 - Beside the frame: two `<template>`s, `data-live-frame-target="error"` and `"offline"`,

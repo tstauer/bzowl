@@ -85,6 +85,44 @@ const openCaptainTeam = async (page: Page): Promise<void> => {
 };
 
 test.describe('Your team on the home page', () => {
+  // The user, 2026-12-26: on phones and tablets the block is short and its
+  // room is kept, with a team (captain1) or without one (referee1).
+  const pages: [string, string, number[]][] = [
+    ['captain1', 'daylight', [320, 375, 390]],
+    ['captain1', 'daylight', [412, 768, 1000]],
+    ['referee1', 'daylight', [320, 390, 768]],
+    ...['dark', 'simple-orange', 'skyblue', 'fabulous'].map((theme): [string, string, number[]] => ['captain1', theme, [390]]),
+  ];
+  for (const [persona, theme, widths] of pages) {
+    test(`"Latest results" stays in place while it loads (${persona}, ${theme}, ${widths.join(', ')} px)`, async ({ page }) => {
+      await page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
+      await loginAs(page, persona);
+      const release = await answer(page, '**/home/your-team', widths.map(() => 'held-pass'));
+
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/');
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator('.home-your-team .loading-line')).toBeVisible();
+        // Every frame counts: "Loading…" goes just before the answer is in place.
+        await page.evaluate(() => {
+          const tops = new Set<number>();
+          (window as unknown as { tops: Set<number> }).tops = tops;
+          const note = () => {
+            tops.add(Math.round(document.querySelector('.home-results')!.getBoundingClientRect().top + window.scrollY));
+            requestAnimationFrame(note);
+          };
+          note();
+        });
+        release();
+        await expect(page.locator('.your-team__name, .your-team__none')).toBeVisible();
+        await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+        const tops = await page.evaluate(() => [...(window as unknown as { tops: Set<number> }).tops]);
+        expect(tops, `at ${width} px`).toHaveLength(1);
+      }
+    });
+  }
+
   for (const how of ['server', 'network', 'empty'] as const) {
     test(`a failed load (${how}) says only that it failed`, async ({ page }) => {
       await answer(page, '**/home/your-team', [how]);

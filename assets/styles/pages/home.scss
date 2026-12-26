@@ -168,10 +168,42 @@
     color: var(--color-on-background);
 }
 
-// ---- "Your team": a lazy frame (live_frame_controller.js) ---------------
+// ---- "Your team": a frame of its own (live_frame_controller.js) ----------
+// In one column the block is short and its room is kept while it loads, with
+// or without a team, so "Latest results" below stays in place: enough for a
+// rank that wraps under a longer name. On the frame too: "Loading…" goes just
+// before the answer is there. Beside "Latest results" nothing stands below,
+// and the block shows everything.
 
 .home-your-team {
     min-width: 0;
+
+    > turbo-frame {
+        display: block;
+    }
+
+    > turbo-frame,
+    .live-loading {
+        min-height: 12.25rem;
+
+        @include bp.lg {
+            min-height: 0;
+        }
+    }
+}
+
+.your-team__summary {
+    @include bp.lg {
+        display: none;
+    }
+}
+
+.your-team__details {
+    display: none;
+
+    @include bp.lg {
+        display: block;
+    }
 }
 
 .your-team {
@@ -200,6 +232,21 @@
 .your-team__rank {
     font-size: var(--text-sm);
     color: var(--color-on-surface-variant);
+}
+
+.your-team__line {
+    margin: var(--space-1) 0 0;
+}
+
+// The tap area reaches into the padding of the box.
+.your-team__history {
+    margin: 0 0 calc(-1 * var(--space-2));
+
+    a {
+        display: inline-block;
+        padding-block: var(--space-2);
+        font-weight: var(--font-bold);
+    }
 }
 
 .your-team__none {

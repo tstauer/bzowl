@@ -593,6 +593,12 @@ legend.field__label { margin-block-end: 0.5rem; }
 .home-results__help { color: var(--c-muted); }
 .your-team__name { font-size: 1.25rem; font-weight: 800; color: var(--c-ink); }
 .your-team__rank { font-size: var(--text-sm); color: var(--c-muted); }
+.your-team__line { margin: 0; }
+/* As close to the name as in the app. */
+.your-team__summary { margin-block-start: -0.5rem; }
+/* The tap area reaches into the padding of the box. */
+.your-team__history { margin-block: 0 -0.5rem; }
+.your-team__history a { display: inline-block; padding-block: 0.5rem; font-weight: 700; }
 .your-team__more a { display: inline-block; padding-block: 0.75rem; font-weight: 700; }
 /* A deactivated team: the sentence breaks a long name, the button takes as many lines as it needs (.btn--wrap). */
 .your-team__none { margin: 0; }

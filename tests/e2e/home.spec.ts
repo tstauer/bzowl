@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 
-// The home page's "Your team" is a lazy Turbo frame (/home/your-team); its
+// The home page's "Your team" is a Turbo frame (/home/your-team); its
 // loading and failure states are checked in lazy_parts.spec.ts. captain1 owns
 // "Captain Team", which the fixtures put into "Latest results" with a late
 // entry (src/Story/DemoDataStory.php).
@@ -95,12 +95,11 @@ test.describe('Home page in Daylight: the welcome', () => {
 });
 
 test.describe('Home page: Your team', () => {
-  test('loads lazily and marks the team in Latest results', async ({ page }) => {
+  test('loads on its own and marks the team in Latest results', async ({ page }) => {
     await loginAs(page, 'captain1');
 
     const frame = page.locator('turbo-frame#home-your-team');
-    // The frame loads lazily, when it comes into view: below the news on most screens.
-    await frame.scrollIntoViewIfNeeded();
+    // At once, not when it comes into view: "Latest results" waits for it.
     await expect(frame.locator('.your-team__name')).toHaveText('Captain Team');
     await expect(frame.locator('.stats')).toContainText('Official matches');
 
@@ -120,10 +119,31 @@ test.describe('Home page: Your team', () => {
   });
 });
 
-// On a 320 px phone the last matches must fit the box: no column cut off and
-// no word split across two lines ("agains t"). Breaks at a hyphen are fine.
-test.describe('Home page: Your team on a narrow phone', () => {
-  test.use({ viewport: { width: 320, height: 800 } });
+// Phones and tablets show a short block, so "Latest results" stays in place
+// (lazy_parts.spec.ts); beside it there is room for everything.
+test('Home page: Your team is short in one column and full beside Latest results', async ({ page }) => {
+  await loginAs(page, 'captain1');
+  const team = page.locator('.your-team');
+  for (const width of [320, 768, 1023]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(team.locator('.your-team__line'), `at ${width} px`).toHaveText(['3 won · 0 drawn · 1 lost', /^Last match: won 6:1, \+\d+$/]);
+    await expect(team.locator('.your-team__history a')).toBeVisible();
+    expect((await team.locator('.your-team__history a').boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    await expect(team.locator('.your-team__details')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  for (const width of [1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(team.locator('.your-team__details'), `at ${width} px`).toBeVisible();
+    await expect(team.locator('.your-team__summary')).toBeHidden();
+  }
+});
+
+// In the narrowest column that shows them, the last matches must fit the box:
+// no column cut off and no word split across two lines ("agains t"). Breaks at
+// a hyphen are fine.
+test.describe('Home page: Your team in a narrow column', () => {
+  test.use({ viewport: { width: 1024, height: 800 } });
 
   test('the last matches fit the box without splitting words', async ({ page }) => {
     await loginAs(page, 'captain1');
