@@ -77,7 +77,7 @@ The legacy `newsSystem` CMS addon path forwards to `NewsController::index`
 
 ## Legacy data import
 
-`MigrateV2Command::migrateNews()` copies rows from the legacy `newssystem` table,
+`ImportBzOwlCommand::migrateNews()` copies rows from the legacy `newssystem` table,
 resolving the legacy `author` string to a `UserEntity` by username where possible
 (falling back to `authorOverride`). Note: on persist the entity listener re-renders
 `rawContent` (legacy BBCode) through the Markdown pipeline, replacing the legacy
@@ -92,7 +92,7 @@ in no list.
 ## Tests and fixtures
 
 - `tests/EntityListener/NewsEntityListenerTest.php`
-- `tests/Command/MigrateV2CommandTest.php` (which list a legacy entry is in)
+- `tests/Command/ImportBzOwlCommandTest.php` (which list a legacy entry is in)
 - `tests/Application/NewsAddPageTest.php` (the same form sent twice)
 - `/news` covered by `tests/Application/SmokeTest.php`, `tests/Application/NewsPageTest.php`
 - Pagination: `tests/Application/NewsListPageTest.php`, `tests/e2e/news_list.spec.ts`

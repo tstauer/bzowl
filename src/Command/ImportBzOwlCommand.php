@@ -19,8 +19,8 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use UnexpectedValueException;
 
-#[AsCommand(name: 'app:migrate_v2', description: 'Migrates the database to v2.')]
-final class MigrateV2Command
+#[AsCommand(name: 'app:import:bz-owl', description: 'Take over the data of a bz-owl database.')]
+final class ImportBzOwlCommand
 {
     public function __construct(public EntityManagerInterface $entityManager)
     {
@@ -35,14 +35,14 @@ final class MigrateV2Command
 
     private function migrate(SymfonyStyle $io): void
     {
-        $io->note('Starting database migration to v2...');
+        $io->note('Taking over the data of the old website...');
 
         $this->migrateUsers($io);
         $this->migrateStaticPages($io);
         $this->migrateCmsPaths($io);
         $this->migrateNews($io);
 
-        $io->success('Database migration to v2 completed.');
+        $io->success('The data of the old website is taken over.');
     }
 
     private function migrateUsers(SymfonyStyle $io): void

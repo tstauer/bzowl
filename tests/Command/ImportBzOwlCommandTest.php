@@ -17,10 +17,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * app:migrate_v2 reads the tables of the old website. One account it cannot
+ * app:import:bz-owl reads the tables of the old website. One account it cannot
  * take over would stop the whole migration.
  */
-final class MigrateV2CommandTest extends WebTestCase
+final class ImportBzOwlCommandTest extends WebTestCase
 {
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
@@ -34,7 +34,7 @@ final class MigrateV2CommandTest extends WebTestCase
         // The rollback on teardown removes the old tables, too.
         $this->entityManager->beginTransaction();
         $this->createOldTables();
-        $this->tester = new CommandTester((new Application(static::$kernel))->find('app:migrate_v2'));
+        $this->tester = new CommandTester((new Application(static::$kernel))->find('app:import:bz-owl'));
     }
 
     protected function tearDown(): void

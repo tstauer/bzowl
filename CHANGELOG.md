@@ -329,6 +329,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- The command that takes over the data of a bz-owl database is called `app:import:bz-owl` (before:
+  `app:migrate_v2`).
 - A deleted player who logs in again gets their account back, without a team; before, an admin had
   to restore it. To keep a player out, an admin disables the login. The page that deletes a player
   says so.
