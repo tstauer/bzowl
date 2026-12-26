@@ -44,6 +44,8 @@ final readonly class BzionWebsite implements OldWebsite
         private StaticPageAddressChecker $addressChecker,
         private DroppedPictureFinder $pictureFinder,
         private SluggerInterface $slugger,
+        private BzionMatches $matches,
+        private BzionMessages $messages,
     ) {
     }
 
@@ -57,7 +59,14 @@ final readonly class BzionWebsite implements OldWebsite
             'servers' => ['id', 'name', 'domain', 'port', 'owner', 'status'],
             'news' => ['id', 'subject', 'content', 'created', 'author', 'status'],
             'pages' => ['id', 'name', 'alias', 'content', 'updated', 'author', 'home', 'status'],
-            'matches' => ['id', 'team_a', 'team_b', 'timestamp', 'status'],
+            'matches' => [
+                'id', 'team_a', 'team_b', 'team_a_points', 'team_b_points', 'timestamp', 'updated', 'duration',
+                'entered_by', 'status', 'team_a_color', 'team_b_color', 'match_type',
+            ],
+            'conversations' => ['id', 'subject', 'status'],
+            'messages' => ['id', 'conversation_to', 'player_from', 'timestamp', 'message', 'status', 'event_type'],
+            'player_conversations' => ['player', 'conversation', 'read'],
+            'match_participation' => ['match_id', 'user_id', 'team_loyalty'],
         ];
     }
 
@@ -69,7 +78,14 @@ final readonly class BzionWebsite implements OldWebsite
             'bans' => ['status' => ['public', 'hidden', 'deleted']],
             'servers' => ['status' => ['active', 'disabled', 'deleted']],
             'pages' => ['status' => ['live', 'revision', 'disabled', 'deleted']],
-            'matches' => ['status' => ['entered', 'disabled', 'deleted', 'reported']],
+            'matches' => [
+                'status' => ['entered', 'disabled', 'deleted', 'reported'],
+                'match_type' => ['official', 'fm', 'special'],
+                'team_a_color' => ['', 'red', 'green', 'blue', 'purple'],
+                'team_b_color' => ['', 'red', 'green', 'blue', 'purple'],
+            ],
+            'conversations' => ['status' => ['active', 'disabled', 'deleted', 'reported']],
+            'messages' => ['status' => ['visible', 'hidden', 'deleted', 'reported']],
             'news' => ['status' => ['published', 'revision', 'draft', 'disabled', 'deleted']],
         ];
     }
@@ -89,6 +105,8 @@ final readonly class BzionWebsite implements OldWebsite
         $this->importServers($old, $report);
         $this->importNews($old, $report);
         $this->importPages($old, $report);
+        $this->messages->import($old, $report);
+        $this->matches->import($old, $report);
     }
 
     private function importPlayers(OldDatabase $old, ImportReport $report): void

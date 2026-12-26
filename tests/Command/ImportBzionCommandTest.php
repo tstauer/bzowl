@@ -4,15 +4,26 @@ declare(strict_types=1);
 
 namespace App\Tests\Command;
 
+use App\Entity\MatchEntity;
+use App\Entity\MatchResultEntity;
+use App\Entity\MessageEntity;
 use App\Entity\NewsEntity;
 use App\Entity\ServerEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
+use App\Enum\MatchTypeEnum;
+use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
+use App\Repository\MessageRecipientRepository;
+use App\Service\MatchReportService;
+use App\Service\MessageService;
 use App\Service\StaticPagesService;
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 
 final class ImportBzionCommandTest extends ImportCommandTestCase
 {
@@ -35,8 +46,15 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
             "CREATE TABLE bans (id INTEGER PRIMARY KEY, player INTEGER, expiration TEXT, reason TEXT DEFAULT 'Cheating', created TEXT DEFAULT '2016-01-01 00:00:00',
                 author INTEGER, is_soft_ban INTEGER DEFAULT 0, status TEXT DEFAULT 'public')",
             "CREATE TABLE servers (id INTEGER PRIMARY KEY, name TEXT, domain TEXT, port INTEGER DEFAULT 5154, owner INTEGER, status TEXT DEFAULT 'active')",
-            "CREATE TABLE matches (id INTEGER PRIMARY KEY, team_a INTEGER, team_b INTEGER, timestamp TEXT DEFAULT '2016-02-01 20:00:00', status TEXT DEFAULT 'entered')",
+            "CREATE TABLE matches (id INTEGER PRIMARY KEY, team_a INTEGER, team_b INTEGER, team_a_points INTEGER DEFAULT 0, team_b_points INTEGER DEFAULT 0,
+                timestamp TEXT DEFAULT '2016-02-01 20:00:00', updated TEXT DEFAULT '2016-02-02 08:00:00', duration INTEGER DEFAULT 30, entered_by INTEGER,
+                status TEXT DEFAULT 'entered', team_a_color TEXT, team_b_color TEXT, match_type TEXT DEFAULT 'official')",
+            'CREATE TABLE match_participation (match_id INTEGER, user_id INTEGER, team_loyalty INTEGER)',
             "CREATE TABLE pages (id INTEGER PRIMARY KEY, name TEXT, alias TEXT, content TEXT, updated TEXT DEFAULT '2016-03-01 00:00:00', author INTEGER, home INTEGER, status TEXT DEFAULT 'live')",
+            "CREATE TABLE conversations (id INTEGER PRIMARY KEY, subject TEXT, status TEXT DEFAULT 'active')",
+            "CREATE TABLE messages (id INTEGER PRIMARY KEY, conversation_to INTEGER, player_from INTEGER, timestamp TEXT DEFAULT '2016-04-01 10:00:00', message TEXT,
+                status TEXT DEFAULT 'visible', event_type TEXT)",
+            'CREATE TABLE player_conversations (id INTEGER PRIMARY KEY, player INTEGER, conversation INTEGER, `read` INTEGER DEFAULT 1)',
             "CREATE TABLE news (id INTEGER PRIMARY KEY, subject TEXT, content TEXT, created TEXT DEFAULT '2016-01-01 00:00:00', author INTEGER, status TEXT DEFAULT 'published')",
         ];
     }
@@ -315,6 +333,244 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
         self::assertStringContainsString('Team descriptions cut to 5000 characters: 1', $this->screen());
     }
 
+    public function testAMatchOfTwoTeamsIsRatedByOurRules(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['team_a' => 3, 'team_b' => 4, 'team_a_points' => 4, 'team_b_points' => 1, 'duration' => 20, 'entered_by' => 8], [7 => 0, 8 => 1]);
+        $this->match(6, ['team_a' => 3, 'team_b' => 4, 'status' => 'deleted']);
+
+        $this->import();
+
+        $match = $this->entityManager->find(MatchEntity::class, 5);
+        self::assertSame(MatchTypeEnum::OFFICIAL, $match?->type);
+        self::assertSame('2016-02-01T20:00:00+00:00', $match->timestamp->format('c'));
+        self::assertSame('2016-02-02T08:00:00+00:00', $match->createdAt->format('c'));
+        self::assertSame(['0:20', 'Ben'], [$match->duration->format('%h:%I'), $match->createdBy->username]);
+        [$tigers, $lions] = $match->results->toArray();
+        self::assertSame(['Tigers', 4, 'Lions', 1], [$tigers->sideName(), $tigers->score, $lions->sideName(), $lions->score]);
+        $change = $tigers->newRating - $tigers->oldRating;
+        self::assertGreaterThan(0, $change);
+        self::assertSame(-$change, $lions->newRating - $lions->oldRating);
+        self::assertSame(['Anna'], $this->names($tigers));
+        self::assertGreaterThan($tigers->participations[0]->oldRating, $tigers->participations[0]->newRating);
+        self::assertStringContainsString('Matches 2 1 1', $this->screen());
+    }
+
+    public function testAnOfficialMatchOfATeamAgainstAColorRatesOnlyThePlayers(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['team_a' => 3, 'team_a_color' => '', 'team_b_color' => 'red', 'team_a_points' => 2], [7 => 0, 8 => 1]);
+
+        $this->import();
+
+        $match = $this->entityManager->find(MatchEntity::class, 5);
+        self::assertSame(MatchTypeEnum::OFFICIAL, $match?->type);
+        [$tigers, $red] = $match->results->toArray();
+        self::assertSame(['Tigers', null, 'Red', 'red'], [$tigers->sideName(), $tigers->teamColor, $red->sideName(), $red->teamColor]);
+        self::assertNull($tigers->newRating);
+        self::assertNotNull($tigers->participations[0]->newRating);
+        self::assertNotNull($red->participations[0]->newRating);
+    }
+
+    /** An official match needs a league team here (docs/intent/match-api.md). */
+    public function testAnOfficialMatchOfTwoColorsBecomesAFunMatch(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['team_a_color' => 'red', 'team_b_color' => 'green'], [7 => 0, 8 => 1]);
+
+        $this->import();
+
+        self::assertSame(MatchTypeEnum::FUN, $this->entityManager->find(MatchEntity::class, 5)?->type);
+        self::assertStringContainsString('Official matches without a league team, taken over as fun matches: 1', $this->screen());
+    }
+
+    /** The old website showed only the colors of such a match, whatever team was stored. */
+    #[TestWith(['fm'])]
+    #[TestWith(['special'])]
+    public function testAFunMatchHasColors(string $type): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['match_type' => $type, 'team_a' => 3, 'team_a_color' => 'blue', 'team_b_color' => 'purple']);
+
+        $this->import();
+
+        $match = $this->entityManager->find(MatchEntity::class, 5);
+        self::assertSame(MatchTypeEnum::FUN, $match?->type);
+        self::assertSame(['Blue', 'Purple'], array_map(static fn(MatchResultEntity $side): string => $side->sideName(), $match->results->toArray()));
+    }
+
+    /** Nothing could name such a side, and the database would take it. */
+    public function testAMatchWithASideThatHasNoTeamAndNoColorStaysOut(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['team_a' => 3, 'team_b_color' => '']);
+
+        $this->import();
+
+        self::assertNull($this->entityManager->find(MatchEntity::class, 5));
+        self::assertStringContainsString('without a team and without a color, left out: 1', $this->screen());
+        self::assertStringContainsString('Match 5', $this->report());
+    }
+
+    /** The match form would ask for another color, or another team. */
+    public function testAMatchTheFormWouldRefuseComesOverAndIsNamed(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['match_type' => 'fm', 'team_a_color' => 'red', 'team_b_color' => 'red']);
+        $this->match(6, ['team_a' => 3, 'team_b' => 3]);
+
+        $this->import();
+
+        self::assertNotNull($this->entityManager->find(MatchEntity::class, 5));
+        self::assertSame(MatchTypeEnum::FUN, $this->entityManager->find(MatchEntity::class, 6)?->type, 'no team can win against itself');
+        self::assertStringContainsString('same color or team on both sides: 2', $this->screen());
+    }
+
+    public function testAMatchNobodyIsNamedForWasEnteredByTheTechnicalAccount(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['team_a' => 3, 'team_b' => 4]);
+
+        $this->import();
+
+        $account = $this->entityManager->find(MatchEntity::class, 5)?->createdBy;
+        self::assertSame([MatchReportService::API_USER_BZID, UserStatusEnum::LOGIN_DISABLED, 9], [$account?->bzbbId, $account?->status, $account?->id]);
+    }
+
+    public function testAConversationComesOver(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->conversation(1, 'Practice', [7 => 1, 8 => 0]);
+        $this->message(11, 1, 7, 'Tonight?');
+        $this->message(12, 1, 8, 'Yes!');
+        $this->message(13, 1, 7, 'Great');
+
+        $this->import();
+
+        $last = $this->entityManager->find(MessageEntity::class, 13);
+        self::assertSame(['Anna', 'Re: Practice', 'Great', 12], [$last?->sender?->username, $last?->subject, $last->content, $last->parent?->id]);
+        self::assertSame('Practice', $last->parent->parent?->subject);
+        self::assertSame('2016-04-01T10:00:00+00:00', $last->sentAt->format('c'));
+        self::assertFalse($last->isAutomatic, 'a person wrote it');
+        self::assertSame(['Ben'], $last->addressedUsers->map(static fn(UserEntity $user): ?string => $user->username)->getValues());
+        self::assertSame([
+            '11 7 outbox read', '11 8 inbox read',
+            '12 7 inbox read', '12 8 outbox read',
+            '13 7 outbox read', '13 8 inbox unread',
+        ], $this->copies());
+        self::assertStringContainsString('Messages 3 3 0', $this->screen());
+    }
+
+    public function testAPlayerWhoLeftGetsNoCopy(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->player(9, 'Left');
+        $this->conversation(1, 'Practice', [7 => 1, 8 => 1]);
+        $this->message(11, 1, 9, 'I wrote this before I left.');
+
+        $this->import();
+
+        self::assertSame(['11 7 inbox read', '11 8 inbox read'], $this->copies());
+        $message = $this->entityManager->find(MessageEntity::class, 11);
+        self::assertSame('Left', $message?->sender?->username);
+        self::assertCount(0, $message->addressedTeams, 'the team of today may have other members');
+
+        $reply = new MessageEntity();
+        $anna = $this->entityManager->find(UserEntity::class, 7);
+        static::getContainer()->get(MessageService::class)->addressReply($reply, $message, $anna, true);
+        self::assertSame(['Ben'], $reply->addressedUsers->map(static fn(UserEntity $user): ?string => $user->username)->getValues());
+    }
+
+    #[TestWith(['deleted'])]
+    #[TestWith(['disabled'])]
+    public function testAConversationNobodyCouldOpenStaysOut(string $status): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->conversation(1, 'Practice', [7 => 1, 8 => 1], $status);
+        $this->message(11, 1, 7, 'Tonight?');
+
+        $this->import();
+
+        self::assertSame([], $this->stored('SELECT id FROM bzowl_message'));
+    }
+
+    public function testWhatNobodyCouldReadStaysOut(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->conversation(1, 'Practice', [7 => 0, 8 => 0]);
+        $this->message(11, 1, 7, 'First');
+        $this->message(12, 1, 8, 'Hidden', ['status' => 'hidden']);
+        $this->message(13, 1, 8, 'Deleted', ['status' => 'deleted']);
+        $this->message(14, 1, 8, 'Reported', ['status' => 'reported']);
+        $this->message(15, 1, null, '{"who": 9}', ['event_type' => 'conversation.leave']);
+        $this->message(16, 99, 7, 'Its conversation is gone');
+        $this->conversation(2, 'Everybody left', []);
+        $this->message(17, 2, 7, 'Nobody has this one');
+
+        $this->import();
+
+        self::assertSame([11, 14], $this->stored('SELECT id FROM bzowl_message ORDER BY id'));
+        self::assertSame(11, $this->entityManager->find(MessageEntity::class, 14)?->parent?->id);
+        self::assertSame(['11 7 outbox read', '11 8 inbox read', '14 7 inbox unread', '14 8 outbox read'], $this->copies(), 'only the last one can be unread');
+        self::assertStringContainsString('Messages 7 2 5', $this->screen());
+    }
+
+    public function testNoSubjectAndNoTextOfAMessageIsReported(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->conversation(1, 'Secret subject', [7 => 1, 8 => 1]);
+        $this->message(11, 1, 7, 'Secret text');
+        $this->message(12, 1, 7, 'Secret text', ['timestamp' => 'Secret time']);
+
+        self::assertSame(Command::FAILURE, $this->runImport());
+
+        self::assertStringContainsString('Messages, old number 12', $this->screen());
+        self::assertStringNotContainsString('Secret', $this->report());
+        $this->assertNothingStored();
+    }
+
+    /** Admins can never read other users' private messages. */
+    public function testAnAdminCannotReadATakenOverMessage(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->player(9, 'Admin');
+        $this->conversation(1, 'Practice', [7 => 1, 8 => 1]);
+        $this->message(11, 1, 7, 'Tonight?');
+
+        $this->import();
+
+        $message = $this->entityManager->find(MessageEntity::class, 11);
+        $votes = [];
+        foreach ([8, 9] as $id) {
+            $user = $this->entityManager->find(UserEntity::class, $id);
+            $user->setRoles(['ROLE_USER', 'ROLE_ADMIN']);
+            $user->setPermissions([PermissionEnum::MESSAGE_VIEW->value]);
+            $votes[] = static::getContainer()->get(AccessDecisionManagerInterface::class)
+                ->decide(new UsernamePasswordToken($user, 'main', $user->getRoles()), [PermissionEnum::MESSAGE_VIEW->value], $message);
+        }
+        self::assertSame([true, false], $votes);
+    }
+
+    public function testATakenOverMessageSendsNoEmail(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->conversation(1, 'Practice', [7 => 1, 8 => 0]);
+        $this->message(11, 1, 7, 'Tonight?');
+        $this->import();
+
+        $ben = $this->entityManager->find(UserEntity::class, 8);
+
+        self::assertSame([], static::getContainer()->get(MessageRecipientRepository::class)->findWaitingForEmail($ben, new DateTimeImmutable()));
+        self::assertSame([], static::getContainer()->get('messenger.transport.async')->get());
+    }
+
     public function testAPublicBanComesOver(): void
     {
         $this->player(7, 'Anna');
@@ -445,10 +701,52 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
         $this->old->insert('teams', ['id' => $id, 'name' => $name, 'leader' => $leader, ...$values]);
     }
 
+    /** @param array<int, int> $players player => whether they read it, 0 or 1 */
+    private function conversation(int $id, string $subject, array $players, string $status = 'active'): void
+    {
+        $this->old->insert('conversations', ['id' => $id, 'subject' => $subject, 'status' => $status]);
+        foreach ($players as $player => $read) {
+            $this->old->insert('player_conversations', ['player' => $player, 'conversation' => $id, '`read`' => $read]);
+        }
+    }
+
     /** @param array<string, mixed> $values */
-    private function match(int $id, array $values): void
+    private function message(int $id, int $conversation, ?int $from, string $text, array $values = []): void
+    {
+        $this->old->insert('messages', ['id' => $id, 'conversation_to' => $conversation, 'player_from' => $from, 'message' => $text, ...$values]);
+    }
+
+    /** @return list<string> message, player, folder, and status of every copy */
+    private function copies(): array
+    {
+        return $this->stored("SELECT message_id || ' ' || user_id || ' ' || folder || ' ' || status FROM bzowl_message_recipient WHERE is_deleted = 0 ORDER BY message_id, user_id");
+    }
+
+    /** Tigers (3) with Anna (7), and Lions (4) with Ben (8). */
+    private function twoTeams(): void
+    {
+        $this->player(7, 'Anna', ['team' => 3]);
+        $this->player(8, 'Ben', ['team' => 4]);
+        $this->team(3, 'Tigers', 7);
+        $this->team(4, 'Lions', 8);
+    }
+
+    /** @return list<string|null> */
+    private function names(MatchResultEntity $side): array
+    {
+        return array_map(static fn(UserEntity $player): ?string => $player->username, $side->getParticipants());
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     * @param array<int, int>      $players player => side, 0 or 1
+     */
+    private function match(int $id, array $values, array $players = []): void
     {
         $this->old->insert('matches', ['id' => $id, ...$values]);
+        foreach ($players as $player => $side) {
+            $this->old->insert('match_participation', ['match_id' => $id, 'user_id' => $player, 'team_loyalty' => $side]);
+        }
     }
 
     /** @param array<string, mixed> $values */

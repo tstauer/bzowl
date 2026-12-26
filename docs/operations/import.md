@@ -33,7 +33,8 @@ in the report or in an error.
 - `src/Service/Import/Importer.php` -- the run above, for every old website
 - `src/Service/Import/OldDatabase.php` -- the connection that only reads
 - `src/Service/Import/OldWebsite.php` -- what differs from one old website to the next
-- `src/Service/Import/BzionWebsite.php` -- the tables of bzion
+- `src/Service/Import/BzionWebsite.php` -- the tables of bzion, with `BzionMatches.php` and
+  `BzionMessages.php` beside it
 - `tests/Command/ImportCommandTestCase.php` -- an old database as a small SQLite file
 
 ## What becomes of the data
@@ -49,6 +50,16 @@ in the report or in an error.
   without a match stays out. A captain who is no longer a member is not taken over, and the report
   names the team: an admin has to choose one. A team without members is deactivated. A name the
   team form refuses today stays until somebody saves that form.
+- **Matches:** every rating is worked out anew by our rules. An official match shows the team of
+  a side, or its color when it has none; every other match becomes a fun match and shows its
+  colors ([../domain/matches.md](../domain/matches.md), "Sides without a team"). An official match
+  of two colors becomes a fun match. A match with a side that has neither stays out: the database
+  would take it, but nothing could name the side.
+- **Private messages** come over for the players who are in the conversation today, and for nobody
+  else: who left has no copy, not even of what they wrote, and gets no answer to it. Deleted
+  conversations, hidden messages, and the website's own notes stay out. Each message answers the
+  one before it, own ones are in "Sent", and only the last one can be unread. They name the
+  players of today, not a team. No e-mail is sent for them. Marks such as `**` stay in the text.
 - **Bans:** only public ones that keep a player out of matches. Of several running bans of one
   player the longest comes over. The report names the hidden ones that still run.
 - **Servers:** the active ones, without access to the match API: `app:server:token` gives it.

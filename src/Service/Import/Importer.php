@@ -10,6 +10,8 @@ use App\Entity\NewsEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Exception\ImportStoppedException;
+use App\Repository\MatchRepository;
+use App\Service\MatchRatingService;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Id\AssignedGenerator;
@@ -35,6 +37,8 @@ final readonly class Importer
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private MatchRepository $matchRepository,
+        private MatchRatingService $ratingService,
         #[Autowire('%kernel.project_dir%/var')]
         private string $reportDirectory,
         #[Autowire('%kernel.environment%')]
@@ -90,6 +94,7 @@ final readonly class Importer
             // Again: somebody may have logged in since.
             $this->stopUnlessEmpty();
             $website->import($old, $report);
+            $this->rateMatches($report);
             $keep ? $connection->commit() : $connection->rollBack();
 
             return $report;
@@ -100,6 +105,16 @@ final readonly class Importer
             return null;
         } finally {
             $this->entityManager->clear();
+        }
+    }
+
+    private function rateMatches(ImportReport $report): void
+    {
+        $report->at('Ratings');
+        $first = $this->matchRepository->findFirst();
+        if ($first !== null) {
+            $this->ratingService->replayFrom($first->timestamp);
+            $this->entityManager->flush();
         }
     }
 
