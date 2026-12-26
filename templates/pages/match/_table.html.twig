@@ -13,7 +13,8 @@
     and the change leave through CSS (pages/match.scss). Every viewer gets the
     same HTML; times are written in UTC and shown in the viewer's zone by the
     browser. Each team row carries data-team-id, so the browser can mark the
-    viewer's own team (your_team_controller.js) without per-viewer HTML.
+    viewer's own team (your_team_controller.js) without per-viewer HTML; a side
+    without a league team has no such row.
 
     Parameters:
       matches       list<MatchViewData>
@@ -22,6 +23,7 @@
       showLateNote  the date row says "Entered N days after the match" for a late entry
 #}
 {% import 'pages/match/_match.html.twig' as match_ui %}
+{% import 'components/team_match.html.twig' as team_match %}
 {% set showNumber = showNumber ?? false %}
 {% set showLateNote = showLateNote ?? false %}
 <div class="table-wrapper match-table-wrapper">
@@ -58,8 +60,10 @@
                         {% endif %}
                         {% if not match.rated %}<span class="badge badge--info badge--{{ match.type.value }}">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
                         {% if match.isDraw %}<span class="badge badge--info">{{ 'match.label.draw'|trans }}</span>{% endif %}
-                        {# Official matches with more than two teams are not rated yet (MatchRatingService). #}
-                        {% if match.rated and match.matchResults|length > 2 %}<span class="badge badge--info">{{ 'match.label.not_rated'|trans }}</span>{% endif %}
+                        {# Official matches with more than two sides are not rated yet (MatchRatingService).
+                           Against a side without a league team only the players are, if both sides have some. #}
+                        {% if match.hasOnlyPlayersRated %}<span class="badge badge--info">{{ 'match.label.only_players_rated'|trans }}</span>
+                        {% elseif match.rated and (match.matchResults|length > 2 or (not single and match.hasSideWithoutTeam)) %}<span class="badge badge--info">{{ 'match.label.not_rated'|trans }}</span>{% endif %}
                         {% if single %}<span class="match-table__note">{{ 'match.label.only_one_result'|trans }}</span>{% endif %}
                         {% if lateDays %}<span class="match-table__note match-table__note--late">{{ 'match.label.entered_late'|trans({days: lateDays}) }}</span>{% endif %}
                     </th>
@@ -70,10 +74,10 @@
                        theme can style either one (themes/_daylight.scss). #}
                     {% set change = result.ratingChange %}
                     {% set direction = change is null ? null : (change > 0 ? 'up' : (change < 0 ? 'down' : 'zero')) %}
-                    <tr data-team-id="{{ result.teamId }}"{% if win %} class="is-winner"{% endif %}>
+                    <tr{% if result.teamId is not null %} data-team-id="{{ result.teamId }}"{% endif %}{% if win %} class="is-winner"{% endif %}>
                         <td class="match-table__place">{{ single ? '' : result.rank }}</td>
                         <td class="match-table__team">
-                            <a href="{{ path('app_team_show', {id: result.teamId}) }}">{{ result.teamName }}</a>
+                            {{ team_match.side_label(result.teamId, result.teamName, result.teamColor) }}
                             {%- if win %}<span class="match-table__sr">{{ 'match.label.winner_suffix'|trans }}</span>{% endif %}
                         </td>
                         <td class="match-table__score"><span class="score-tile">{{ match_ui.score(result.score) }}</span></td>

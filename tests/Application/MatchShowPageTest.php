@@ -382,6 +382,81 @@ class MatchShowPageTest extends WebTestCase
         ));
     }
 
+    /** design/daylight pages match-colour and match-colour-fun. */
+    public function testASideWithoutATeamShowsItsColourOnceAndNoLink(): void
+    {
+        $crawler = $this->renderShow($this->colourMatch());
+
+        $this->assertSame('Red beat Bravo 8–4', $this->squish($crawler->filter('h1')->text()));
+        $this->assertCount(0, $crawler->filter('h1 .team-dot'));
+        [$red, $bravo] = [$crawler->filter('.standing__row')->eq(0), $crawler->filter('.standing__row')->eq(1)];
+        $this->assertSame('Red', $this->squish($red->filter('.standing__team')->text()));
+        $this->assertCount(0, $red->filter('a, .standing__colour'));
+        $this->assertSame('red', $red->filter('.team-dot')->attr('data-color'));
+        $this->assertSame('/teams/2/show', $bravo->filter('a')->attr('href'));
+        $this->assertSame('Green', $this->squish($bravo->filter('.standing__colour')->text()));
+        $this->assertSame(['Red', 'Bravo'], $crawler->filter('.lineup__title')->each(fn (Crawler $h): string => $this->squish($h->text())));
+    }
+
+    public function testATeamAgainstAColourRatesOnlyThePlayers(): void
+    {
+        $crawler = $this->renderShow($this->colourMatch());
+
+        $this->assertSame('Only the players are rated, as one side has no league team. The match does not count in the season standings.',
+            $this->squish($crawler->filter('.standing-note')->text()));
+        $this->assertCount(1, $crawler->filter('.standing--unrated'));
+        $this->assertSame(['candido 1225 +25', 'vhackett 1175 −25'], $crawler->filter('.lineup__player')->each(fn (Crawler $li): string => $this->squish($li->text())));
+    }
+
+    public function testATeamAgainstAColourWithoutPlayersOnBothSidesSaysWhyNobodyIsRated(): void
+    {
+        $crawler = $this->renderShow($this->colourMatch(rated: false));
+
+        $this->assertSame('Not rated: one side has no league team, and players are not recorded on both sides.',
+            $this->squish($crawler->filter('.standing-note')->text()));
+        $this->assertCount(0, $crawler->filter('.lineup__rating'));
+        $this->assertSame('Players were not recorded for the other team.', $this->squish($crawler->filter('.lineups-note')->text()));
+    }
+
+    public function testAFunMatchOfTwoColoursNeedsNoNote(): void
+    {
+        $crawler = $this->renderShow($this->colourMatch(rated: false, type: MatchTypeEnum::FUN));
+
+        $this->assertCount(0, $crawler->filter('.standing-note'));
+    }
+
+    /** Nobody's team rating changed, so no team is named. */
+    public function testALateMatchAgainstAColourChangedTheRatingsOfItsPlayers(): void
+    {
+        $crawler = $this->renderShow($this->colourMatch(enteredAt: '2026-07-28 18:05:00 UTC'));
+
+        $this->assertSame('Ratings are counted in the order matches were played, so entering it on 28 Jul 2026 changed the ratings of its players in every match they played since 15 Jul 2026. Questions? Write to referee1.',
+            $this->squish($crawler->filter('.match-late p')->last()->text()));
+    }
+
+    /** With one color among three sides, two league teams are left to name. */
+    public function testOtherMatchesNameTheTwoLeagueTeams(): void
+    {
+        $match = new MatchViewData(60, new DateTimeImmutable('2026-07-15 17:01:38 UTC'), new DateInterval('PT30M'), [
+            $this->teamResult(1, 'Alpha', 6, 'red', 1, true),
+            new MatchResultViewData(null, 'Blue', 4, 'blue', [], 2),
+            $this->teamResult(2, 'Bravo', 1, 'green', 3, false),
+        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'));
+
+        $crawler = $this->renderShow($match, otherMatches: [$this->twoTeams('Alpha', 'Bravo')]);
+
+        $this->assertSame('Other matches between Alpha and Bravo', $this->squish($crawler->filter('#more-results-title')->text()));
+    }
+
+    /** "Red" beats "Bravo"; rated: with a player on both sides, whose ratings moved. */
+    private function colourMatch(bool $rated = true, MatchTypeEnum $type = MatchTypeEnum::OFFICIAL, string $enteredAt = '2026-07-15 18:05:00 UTC'): MatchViewData
+    {
+        return new MatchViewData(22, new DateTimeImmutable('2026-07-15 17:01:38 UTC'), new DateInterval('PT30M'), [
+            new MatchResultViewData(null, 'Red', 8, 'red', [$rated ? new ParticipantViewData(7, 'candido', 1200, 1225) : new ParticipantViewData(7, 'candido')], 1, true),
+            new MatchResultViewData(2, 'Bravo', 4, 'green', $rated ? [new ParticipantViewData(9, 'vhackett', 1200, 1175)] : [], 2, false),
+        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable($enteredAt), type: $type);
+    }
+
     public function testPlayersOfAFunMatchShowNoRating(): void
     {
         $alpha = new MatchResultViewData(1, 'Alpha', 5, null, [new ParticipantViewData(7, 'candido', 1250, 1250)], 1, true);

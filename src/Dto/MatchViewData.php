@@ -47,6 +47,24 @@ final readonly class MatchViewData
         return $this->type->isRated();
     }
 
+    /** Whether a side has no league team, only a color: no team rating, no season standings. */
+    public function hasSideWithoutTeam(): bool
+    {
+        return array_any($this->matchResults, static fn(MatchResultViewData $side): bool => $side->teamId === null);
+    }
+
+    /**
+     * Whether the match moved ratings, but only those of its players: a team
+     * against a color. Read from the stored ratings, so it says what happened.
+     */
+    public function hasOnlyPlayersRated(): bool
+    {
+        return $this->isRated() && $this->hasSideWithoutTeam() && array_any(
+            $this->matchResults,
+            static fn(MatchResultViewData $side): bool => array_any($side->participants, static fn(ParticipantViewData $player): bool => $player->ratingChange() !== null),
+        );
+    }
+
     /**
      * Full days between the end of the match and its entry, when that is
      * more than LATE_ENTRY_DAYS; null for a match entered in time.

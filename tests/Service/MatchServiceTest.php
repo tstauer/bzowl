@@ -80,6 +80,20 @@ class MatchServiceTest extends TestCase
         $this->assertSame([], $viewData->matchResults[1]->participants);
     }
 
+    public function testGetViewDataNamesASideWithoutATeamAfterItsColour(): void
+    {
+        $match = $this->buildMatch([3, 1]);
+        $match->results->first()->team = null;
+        $match->results->first()->teamColor = 'red';
+
+        $viewData = $this->buildService()->getViewData($match);
+
+        $this->assertNull($viewData->matchResults[0]->teamId);
+        $this->assertSame('Red', $viewData->matchResults[0]->teamName);
+        $this->assertTrue($viewData->hasSideWithoutTeam());
+        $this->assertFalse($this->buildService()->getViewData($this->buildMatch([3, 1]))->hasSideWithoutTeam());
+    }
+
     public function testGetViewDataRanksTwoTeamsAndPicksTheWinner(): void
     {
         $viewData = $this->buildService()->getViewData($this->buildMatch([3, 1]));

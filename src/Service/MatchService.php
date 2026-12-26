@@ -106,8 +106,8 @@ final readonly class MatchService
 
             $isWinner = in_array($index, $winnerIndexes, true);
             $matchResult = new MatchResultViewData(
-                $matchResultEntity->team->id,
-                $matchResultEntity->team->name,
+                $matchResultEntity->team?->id,
+                $matchResultEntity->sideName(),
                 $matchResultEntity->score,
                 $matchResultEntity->teamColor,
                 $participants,

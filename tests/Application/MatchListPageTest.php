@@ -249,6 +249,45 @@ final class MatchListPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('td.match-table__rating .rating-change, td.match-table__change .rating'));
     }
 
+    /** docs/design/daylight.md "Sides without a league team". */
+    public function testASideWithoutATeamShowsItsColourAndNoLink(): void
+    {
+        $rows = $this->teamRows($this->renderList([
+            $this->match(22, [$this->colourResult('red', 8, 1, true), $this->teamResult(2, 'Bravo', 4, 2, false)]),
+        ]));
+
+        $red = $rows->eq(0);
+        $this->assertSame('Red, winner', $red->filter('.match-table__team')->text());
+        $this->assertCount(0, $red->filter('a'));
+        $this->assertSame('red', $red->filter('.side-colour .team-dot[aria-hidden="true"]')->attr('data-color'));
+        $this->assertNull($red->attr('data-team-id'));
+        $this->assertSame('/teams/2/show', $rows->eq(1)->filter('a')->attr('href'));
+    }
+
+    /** Old colors were typed by hand. */
+    public function testAnOldColourIsEscaped(): void
+    {
+        $cell = $this->teamRows($this->renderList([
+            $this->match(22, [$this->colourResult('"><b>x', 8, 1, true), $this->teamResult(2, 'Bravo', 4, 2, false)]),
+        ]))->eq(0)->filter('.match-table__team');
+
+        $this->assertSame('"><b>x, winner', $cell->text());
+        $this->assertCount(0, $cell->filter('b'));
+    }
+
+    public function testATeamAgainstAColourSaysWhoWasRated(): void
+    {
+        $players = [new ParticipantViewData(7, 'candido', 1200, 1225)];
+        $unrated = [new ParticipantViewData(7, 'candido')];
+
+        $list = fn (array $results, MatchTypeEnum $type = MatchTypeEnum::OFFICIAL): array => $this->badges($this->renderList([$this->match(22, $results, type: $type)]));
+
+        $this->assertSame(['Only players rated'], $list([$this->colourResult('red', 8, 1, true, $players), $this->teamResult(2, 'Bravo', 4, 2, false)]));
+        $this->assertSame(['Not rated'], $list([$this->colourResult('red', 8, 1, true, $unrated), $this->teamResult(2, 'Bravo', 4, 2, false)]));
+        $this->assertSame(['Not rated'], $list([$this->colourResult('red', 8, 1, true), $this->teamResult(2, 'Bravo', 4, 2, false), $this->teamResult(3, 'Charlie', 1, 3, false)]));
+        $this->assertSame(['Fun match'], $list([$this->colourResult('red', 8, 1, true), $this->colourResult('green', 4, 2, false)], MatchTypeEnum::FUN));
+    }
+
     public function testNegativeScoreUsesARealMinusSign(): void
     {
         $crawler = $this->renderList([
@@ -369,6 +408,12 @@ final class MatchListPageTest extends WebTestCase
         ?int $newRating = null,
     ): MatchResultViewData {
         return new MatchResultViewData($teamId, $teamName, $score, null, [], $rank, $isWinner, $oldRating, $newRating);
+    }
+
+    /** @param list<ParticipantViewData> $participants */
+    private function colourResult(string $color, int $score, int $rank, bool $isWinner, array $participants = []): MatchResultViewData
+    {
+        return new MatchResultViewData(null, ucfirst($color), $score, $color, $participants, $rank, $isWinner);
     }
 
     /** The team rows of every match, without the date rows. */

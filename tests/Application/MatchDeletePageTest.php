@@ -28,6 +28,7 @@ final class MatchDeletePageTest extends WebTestCase
 {
     private const string GONE = 'The match disappears from the match list and from the pages of its teams and players.';
     private const string RATINGS = 'The ratings of its teams and players, and of all later matches, are recalculated as if it had never been played.';
+    private const string PLAYER_RATINGS = 'The ratings of its players, and of all later matches, are recalculated as if it had never been played.';
     private const string SEASON = 'The standings of its season are counted again without it.';
     private const string FINAL = 'The match cannot be restored.';
 
@@ -104,6 +105,24 @@ final class MatchDeletePageTest extends WebTestCase
         self::assertSame(self::FINAL, $items->last()->filter('strong')->text(), 'what cannot be undone stands out');
     }
 
+    /** @return iterable<string, array{int, bool, list<string>}> teams beside "Red", with players, what happens */
+    public static function effectsAgainstAColour(): iterable
+    {
+        yield 'with players on both sides' => [1, true, [self::GONE, self::PLAYER_RATINGS, self::FINAL]];
+        yield 'without players' => [1, false, [self::GONE, self::FINAL]];
+        yield 'three sides: in no standings' => [2, true, [self::GONE, self::FINAL]];
+    }
+
+    /** @param list<string> $expected */
+    #[DataProvider('effectsAgainstAColour')]
+    public function testAMatchAgainstAColourMovesOnlyTheRatingsOfItsPlayers(int $teams, bool $players, array $expected): void
+    {
+        [, $page] = $this->openDeletePage(MatchTypeEnum::OFFICIAL, $teams, colour: true, players: $players);
+
+        self::assertSame($expected, $page->filter('.confirm__list li')->each(static fn(Crawler $item): string => $item->text()));
+        self::assertStringContainsString('Red', $page->filter('.match-table .side-colour')->text());
+    }
+
     public function testAMatchWithoutResultsSaysSoAndWhenItWasPlayed(): void
     {
         [, $page] = $this->openDeletePage(MatchTypeEnum::OFFICIAL, 0);
@@ -139,7 +158,7 @@ final class MatchDeletePageTest extends WebTestCase
      *
      * @return array{int, Crawler}
      */
-    private function openDeletePage(MatchTypeEnum $type, int $teams, ?UserEntity $viewer = null): array
+    private function openDeletePage(MatchTypeEnum $type, int $teams, ?UserEntity $viewer = null, bool $colour = false, bool $players = false): array
     {
         $match = new MatchEntity($this->persona('referee1'));
         $match->timestamp = new DateTimeImmutable('2027-01-01 12:00:00');
@@ -147,10 +166,17 @@ final class MatchDeletePageTest extends WebTestCase
         $match->type = $type;
         $chosen = $teams === 0 ? [] : static::getContainer()->get(TeamRepository::class)->findBy([], ['id' => 'ASC'], $teams);
         self::assertCount($teams, $chosen);
+        if ($colour) {
+            $chosen[] = null;
+        }
         foreach ($chosen as $score => $team) {
             $result = new MatchResultEntity();
             $result->team = $team;
+            $result->teamColor = $team === null ? 'red' : null;
             $result->score = $score;
+            if ($players) {
+                $result->addParticipant($this->persona(['player1', 'player2', 'referee1'][$score]));
+            }
             $match->addResult($result);
         }
         $this->entityManager->persist($match);

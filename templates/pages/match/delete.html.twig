@@ -41,10 +41,10 @@
                         <li>{{ 'match.message.delete_effect.list'|trans }}</li>
                     {% endif %}
                     {% if changesRatings %}
-                        <li>{{ 'match.message.delete_effect.ratings'|trans }}</li>
+                        <li>{{ (match.hasSideWithoutTeam ? 'match.message.delete_effect.player_ratings' : 'match.message.delete_effect.ratings')|trans }}</li>
                     {% endif %}
-                    {#- Every official match with an opponent counts in its season, rated or not (SeasonStandingsCalculator). -#}
-                    {% if match.type.value == 'official' and resultCount > 1 %}
+                    {#- Every official match between league teams counts in its season, rated or not (SeasonStandingsCalculator). -#}
+                    {% if match.type.value == 'official' and resultCount > 1 and not match.hasSideWithoutTeam %}
                         <li>{{ 'match.message.delete_effect.season'|trans }}</li>
                     {% endif %}
                     <li><strong>{{ 'match.message.delete_effect.final'|trans }}</strong></li>

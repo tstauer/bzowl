@@ -116,6 +116,22 @@ final class MatchListSearchPageTest extends WebTestCase
         self::assertCount(0, $page->filter('table.match-table'));
     }
 
+    /** The search finds league teams; a side with only a color comes along with its opponent. */
+    public function testAMatchAgainstAColourIsFoundByItsTeamAndShowsBothSides(): void
+    {
+        $id = $this->match('1999-09-01 20:00', $this->team('Qzx Lonely'));
+        $match = $this->entityManager->find(MatchEntity::class, $id);
+        $red = new MatchResultEntity();
+        $red->teamColor = 'red';
+        $match->addResult($red);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $sides = $this->search('team=lonely')->filter('.match-table__team')->each(static fn(Crawler $side): string => trim($side->text()));
+
+        self::assertSame(['Qzx Lonely, winner', 'Red'], $sides);
+    }
+
     public function testAYearLinksItsMonths(): void
     {
         $page = $this->search('team=qzx&when=1999');

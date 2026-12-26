@@ -7,6 +7,8 @@ namespace App\Dto;
 final readonly class MatchResultViewData
 {
     /**
+     * @param int|null $teamId null for a side without a league team
+     * @param string $teamName what to call the side: its team, or its color ("Red") without one
      * @param list<ParticipantViewData> $participants
      * @param int $rank 1-based standing within the match; tied scores share a rank (1, 1, 3, …)
      * @param bool $isWinner true for every rank-1 result unless the whole match is a draw
@@ -15,7 +17,7 @@ final readonly class MatchResultViewData
      * @param int|null $newRating team rating after this match; always null together with $oldRating
      */
     public function __construct(
-        public int $teamId,
+        public ?int $teamId,
         public string $teamName,
         public int $score,
         public ?string $teamColor,

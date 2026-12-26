@@ -14,6 +14,17 @@
     {{ change is null ? 'zero' : (change > 0 ? 'up' : (change < 0 ? 'down' : 'zero')) }}
 {%- endmacro %}
 
+{# A side of a match where its name stands alone (docs/design/daylight.md "Sides
+   without a league team"): its team as a link, or its color with a dot and no
+   link. `whole` keeps a team's name on one line while it fits. #}
+{% macro side_label(id, name, color, whole = false) -%}
+    {%- if id is null -%}
+        <span class="side-colour"><span class="team-dot" data-color="{{ color|lower }}" aria-hidden="true"></span>{{ name }}</span>
+    {%- else -%}
+        <a href="{{ path('app_team_show', {id: id}) }}">{% if whole %}<span class="nobr">{{ name }}</span>{% else %}{{ name }}{% endif %}</a>
+    {%- endif -%}
+{%- endmacro %}
+
 {# The other teams as links: "A", "A and B", "A, B and C". #}
 {% macro names(opponents) -%}
     {%- for opponent in opponents -%}

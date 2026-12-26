@@ -13,6 +13,8 @@
 {# Ratings show only where every team has them: a fun match, a match of three
    teams or more, and an old match without the numbers show none. #}
 {% set ratedResult = match.rated and teamCount > 0 and rankedResults|filter(r => r.ratingChange is null) is empty %}
+{# A team against a side without one: only the players are rated. #}
+{% set ratedPlayers = ratedResult or match.hasOnlyPlayersRated %}
 
 <section class="card match-result" aria-labelledby="result-title">
     <div class="card__header">
@@ -35,9 +37,9 @@
                             {%- if shared %} <span class="standing__shared">{{ 'match.label.shared'|trans }}</span>{% endif -%}
                         </span>
                         <span class="standing__team">
-                            <span class="standing__name"><a href="{{ path('app_team_show', {id: result.teamId}) }}"><span class="nobr">{{ result.teamName }}</span></a></span>
-                            {#- A team without a recorded colour shows only its name. -#}
-                            {%- if result.teamColor %}<span class="standing__colour"><span class="team-dot" data-color="{{ result.teamColor|lower }}" aria-hidden="true"></span>{{ result.teamColor|capitalize }}</span>{% endif -%}
+                            <span class="standing__name">{{ team_match.side_label(result.teamId, result.teamName, result.teamColor, true) }}</span>
+                            {#- A team without a recorded colour shows only its name, and a side without a team is named after its colour. -#}
+                            {%- if result.teamColor and result.teamId is not null %}<span class="standing__colour"><span class="team-dot" data-color="{{ result.teamColor|lower }}" aria-hidden="true"></span>{{ result.teamColor|capitalize }}</span>{% endif -%}
                         </span>
                         <span class="standing__score"><span class="standing__num">{{ match_ui.score(result.score) }}</span></span>
                         {% if ratedResult %}
@@ -53,6 +55,8 @@
                 <p class="standing-note">{{ 'match.label.rating_moved'|trans({points: rankedResults[0].ratingChange|abs, minutes: (match.duration.d * 24 + match.duration.h) * 60 + match.duration.i}) }}</p>
             {% elseif teamCount > 2 %}
                 <p class="standing-note">{{ 'match.label.not_rated_teams'|trans({count: teamCount}) }}</p>
+            {% elseif match.rated and teamCount == 2 and match.hasSideWithoutTeam %}
+                <p class="standing-note">{{ (match.hasOnlyPlayersRated ? 'match.label.only_players_rated_why' : 'match.label.not_rated_no_team')|trans }}</p>
             {% endif %}
         {% endif %}
     </div>
@@ -76,7 +80,7 @@
                                     <li class="lineup__player">
                                         <a href="{{ path('app_user_show', {id: participant.id}) }}">{{ participant.name }}</a>
                                         {#- The rating after the match and the change, where the match rated the player. -#}
-                                        {%- if ratedResult and participant.ratingChange is not null %}
+                                        {%- if ratedPlayers and participant.ratingChange is not null %}
                                             <span class="lineup__rating"><span class="lineup__value">{{ participant.newRating }}</span> <span class="rating-cell rating-cell--{{ team_match.direction(participant.ratingChange) }}"><span class="rating-change">{{ team_match.signed(participant.ratingChange) }}</span></span></span>
                                         {%- endif %}
                                     </li>
@@ -107,7 +111,8 @@
         <div class="alert__body">
             <p class="alert__title">{{ 'match.label.entered_late'|trans({days: match.daysEnteredLate}) }}</p>
             <p>
-                {%- if movedRatings -%}
+                {%- if match.hasOnlyPlayersRated -%}
+                    {{ 'match.late.player_ratings_changed'|trans({entered: time_tag(match.createdAt, 'short'), played: time_tag(match.timestamp, 'short')})|raw }} {% elseif movedRatings -%}
                     {# |raw for the links and dates; names are escaped first. #}
                     {{ 'match.late.ratings_changed'|trans({
                         entered: time_tag(match.createdAt, 'short'),
