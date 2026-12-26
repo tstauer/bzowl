@@ -199,6 +199,11 @@ Behind a trusted proxy, `SYMFONY_TRUSTED_HOSTS` is checked against
 answer other names itself (a 301 to the main host, or close the connection)
 rather than pass them on, and let health checks send the real `Host`.
 
+When the proxy cannot reach BZOWL, it should answer addresses below `/api/` with a
+sentence as plain text, not with a page in HTML. The bundled Nginx does the same when PHP
+is down: old game server plugins show a text to the players, and nobody would notice a lost
+match otherwise ([match-api-v0.md](../infrastructure/match-api-v0.md)).
+
 ## Verifying the install
 
 After the steps above:

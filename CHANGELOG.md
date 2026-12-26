@@ -15,6 +15,10 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- Game servers with the plugin from before the match API can report matches: their operator puts a
+  token into the address of the website, and players read in the chat what became of the match. Off
+  by default (`match_api.v0.enabled`). `app:server:token --prepare` makes tokens before a league
+  moves here. See `docs/infrastructure/match-api-v0.md`.
 - `app:import:bzion` and `app:import:bz-owl` take over the data of an old website's database into
   an empty website, all of it or nothing: players, teams, matches, private messages, bans, news,
   pages, servers, and pictures. Each tries first, reports what it found, changed, and left out, and

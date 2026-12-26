@@ -77,7 +77,10 @@ example after a disagreement or when an operator leaves the league.
   (activity, ratings, matches).
 - A token is shown once, when it is issued. Today that is the console command
   `app:server:token <id or name>` (`src/Command/ServerTokenCommand.php`); `--revoke` takes
-  the token away. A page for league admins is planned.
+  the token away. For a league that moves here, `--prepare` makes a token before the website
+  knows the server, and `--hash` enters it afterwards
+  ([match-api-v0.md](../infrastructure/match-api-v0.md#before-a-move)). A page for league admins
+  is planned.
 
 ## Service layer
 

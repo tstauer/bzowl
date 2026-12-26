@@ -28,9 +28,10 @@ Two commands read the database of an old league website and write its data into 
    teams, and matches, then delete that copy with its report and pictures: it has private messages.
 3. Compare the roles of the old website with the groups of the forum. Only those give rights here
    (the forum groups in `config/services.yaml`), and only at the next login.
-4. Give the game servers a way to report matches: the plugin of the old websites cannot report here
-   ([../infrastructure/match-api.md](../infrastructure/match-api.md)). Without it, referees enter
-   each match by hand.
+4. Give the game servers a way to report matches. The plugin of the old websites can report here
+   once its format is switched on, and every operator needs a token before the day
+   ([../infrastructure/match-api-v0.md](../infrastructure/match-api-v0.md#before-a-move)). Without
+   it, referees enter each match by hand.
 5. Announce what changes for the players: ratings are worked out anew by our rules, private messages
    are in "Inbox" and "Sent", open invitations are gone, and e-mails are off until a player turns
    them on.
@@ -60,7 +61,8 @@ Choose one without scheduled matches.
    for the trial, and as long again for writing.
 6. Dump the new database, then log in, look around, and choose captains for the teams the report
    names.
-7. Give each game server its token (`app:server:token`) and open BZOWL.
+7. Enter the prepared token of each game server (`app:server:token <name> --hash=<hash>`), check
+   that every server gets in, and open BZOWL.
 
 **The way back:** until BZOWL is open, ending the maintenance mode of the old website is enough.
 Agree beforehand until what time that is possible and who decides: what players do here after the
