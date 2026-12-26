@@ -471,6 +471,11 @@ test('the lines of a table end 16 px before the edge of its card, 8 px on the na
 test('a table that scrolls keeps the 16 px before its first and after its last column', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/teams/11/show');
+  // The opponents come from the random league, and their names may all be
+  // short. One long name makes the table wider than the card on any data.
+  await page.locator('.team-opponents tbody th a').first().evaluate((link) => {
+    link.textContent = 'A team name as long as a name may be, 50 letters.';
+  });
   const card = page.locator('.table-wrapper.is-wide', { has: page.locator('.team-opponents') });
   const gaps = await card.evaluate((box) => {
     const edge = box.getBoundingClientRect();
