@@ -199,6 +199,9 @@ read-only under `web/` during the transition.
   (`tests/e2e/tools/theme-shots.mjs`; a `*` wildcard resolves the
   fixture-dependent match id from the list page, so detail pages are
   discovered, never hardcoded).
+- `app:maintenance` console command deletes private messages for good once nobody holds them
+  any more: every recipient deleted their copy, and no remaining message answers them
+  (`src/Command/MaintenanceCommand.php`). Nothing runs it on a schedule; an operator does.
 - `app:rating:replay` console command recomputes all stored team ratings
   from the match history (`src/Command/RatingReplayCommand.php`) — the entry
   point for applying a league-rule change retroactively to recorded matches.
