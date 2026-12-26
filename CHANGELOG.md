@@ -16,8 +16,11 @@ read-only under `web/` during the transition.
 
 ### Added
 - `app:import:bzion` and `app:import:bz-owl` take over the data of an old website's database into
-  an empty website, all of it or nothing. Each tries first, reports what it found, changed, and left out, and asks before it writes.
-  See `docs/operations/import.md`.
+  an empty website, all of it or nothing: players, teams, matches, private messages, bans, news,
+  pages, servers, and pictures. Each tries first, reports what it found, changed, and left out, and
+  asks before it writes. See `docs/operations/import.md`.
+- Old links with a number, such as `/Players/?profile=12` or `/teams/12/name`, lead to the player,
+  the team, or the match.
 - A side of a match can be without a league team and is named after its color: "Red", with its
   dot and no link. Referees choose "No league team" and a color in the match form. An official
   match needs at least one league team; a fun match can be color against color. A team against

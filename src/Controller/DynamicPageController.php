@@ -51,7 +51,7 @@ class DynamicPageController extends AbstractController
         ]);
     }
 
-    #[Route('/{path}', name: 'app_dynamic_page', priority: -1, requirements: ['path' => '.+'])]
+    #[Route('/{path}', name: 'app_dynamic_page', priority: -2, requirements: ['path' => '.+'])]
     public function dynamicPage(string $path): Response
     {
         // Add trailing slash if not present for consistency with old system

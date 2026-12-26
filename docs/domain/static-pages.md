@@ -130,7 +130,10 @@ has to be written anew.
 
 `src/Controller/OldAddressController.php` leads old addresses to the new ones with a permanent
 redirect: `/Teams/` to `/teams`, `/Matches/` to `/matches`, `/News/` to `/news`, `/PM/` to
-`/messages`, `/Online/` to `/users`, and `/Pages/` to `/pages`. `/Bans/` leads to `/bans`
+`/messages`, `/Online/` and `/Players/` to `/users`, and `/Pages/` to `/pages`. An import keeps the
+numbers of players, teams, and matches, so old links with a number lead to the page itself:
+`/Players/?profile=12`, `/Teams/?profile=12`, `/players/12/...`, `/teams/12/...`, `/matches/12`.
+Links with a name instead of the number do not. `/Bans/` leads to `/bans`
 (`BanController`). `/Config/` and `/Logout/` answer "not found".
 
 ## Service layer
@@ -177,7 +180,7 @@ All need `EDIT_STATIC_PAGES`. Visitors go to the login, other players get 403.
 | Route name        | Method | Path        | Notes                                        |
 |-------------------|--------|-------------|----------------------------------------------|
 | app_home          | GET    | /           | Home page; checks CMS path, falls back to template |
-| app_dynamic_page  | GET    | /{path}     | Catch-all (priority -1), path requirement `.+` |
+| app_dynamic_page  | GET    | /{path}     | Catch-all (priority -2, after the old links to players, teams, and matches), path requirement `.+` |
 
 The controller delegates to `handleLegacyAddon()` which uses a `match` expression to route
 each addon type to the appropriate template or controller forward.

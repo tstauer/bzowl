@@ -45,7 +45,8 @@ in the report or in an error.
 
 ## What becomes of the data
 
-- **Numbers:** players, teams, matches, news, and messages keep their old ids.
+- **Numbers:** players, teams, matches, news, and messages keep their old ids, so old links with
+  a number still lead to them (`src/Controller/OldAddressController.php`).
 - **Names** are unique here without regard to case and accents. Of two players with one name, the
   one who was here last keeps it; the other gets the old number, "Name_12". So does every account
   without a forum number, since nobody can log in with it.
