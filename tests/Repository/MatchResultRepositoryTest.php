@@ -112,6 +112,17 @@ class MatchResultRepositoryTest extends KernelTestCase
         $this->assertArrayNotHasKey($idle->id, $durations);
     }
 
+    public function testAMatchAgainstAColourCountsForTheActivityOfTheTeamOnly(): void
+    {
+        $alpha = $this->createTeam();
+        $this->recordMatch('2999-01-11T12:00:00Z', [[$alpha, 3], [null, 1]]);
+
+        $durations = $this->repository->findDurationsPerTeamSince(new DateTimeImmutable('2999-01-01T00:00:00Z'));
+
+        $this->assertSame([$alpha->id], array_keys($durations));
+        $this->assertCount(1, $durations[$alpha->id]);
+    }
+
     public function testFindLatestRatingForTeamReturnsNullWithoutMatches(): void
     {
         $team = $this->createTeam();
@@ -227,6 +238,26 @@ class MatchResultRepositoryTest extends KernelTestCase
             new DateTimeImmutable('2999-04-01T00:00:00Z'),
             new DateTimeImmutable('2999-07-01T00:00:00Z'),
         ));
+    }
+
+    /**
+     * The standings rank league teams against each other, so the whole match is
+     * left out, not only the side without a team (docs/intent/match-api.md).
+     */
+    public function testFindOfficialScoresBetweenLeavesOutAMatchWithASideWithoutATeam(): void
+    {
+        $alpha = $this->createTeam();
+        $bravo = $this->createTeam();
+        $this->recordMatch('2999-04-10T12:00:00Z', [[$alpha, 3], [null, 1]]);
+        $this->recordMatch('2999-04-11T12:00:00Z', [[$alpha, 3], [$bravo, 2], [null, 1]]);
+        $counted = $this->recordMatch('2999-04-12T12:00:00Z', [[$alpha, 2], [$bravo, 0]]);
+
+        $scores = $this->repository->findOfficialScoresBetween(
+            new DateTimeImmutable('2999-04-01T00:00:00Z'),
+            new DateTimeImmutable('2999-07-01T00:00:00Z'),
+        );
+
+        $this->assertSame([$counted->id => [$alpha->id => 2, $bravo->id => 0]], $scores);
     }
 
     /**

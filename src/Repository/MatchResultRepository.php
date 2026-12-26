@@ -45,7 +45,8 @@ class MatchResultRepository extends ServiceEntityRepository
 
     /**
      * How long each match of each team lasted since a moment, any match type:
-     * the activity of all teams on the team list in one query.
+     * the activity of all teams on the team list in one query. A match
+     * against a side without a team counts for the team that played it.
      *
      * @return array<int, list<DateInterval>> team id => one duration per match; teams without one are absent
      */
@@ -55,6 +56,7 @@ class MatchResultRepository extends ServiceEntityRepository
             ->select('IDENTITY(r.team) AS teamId', 'm.duration')
             ->join('r.match', 'm')
             ->where('m.timestamp > :since')
+            ->andWhere('r.team IS NOT NULL')
             ->setParameter('since', $since, Types::DATETIME_UTC_IMMUTABLE)
             ->getQuery()
             ->getArrayResult();
@@ -173,18 +175,25 @@ class MatchResultRepository extends ServiceEntityRepository
     }
 
     /**
-     * The scores of every official match played from $from up to, but not
-     * including, $until, in the order they were played. Only scalars are
-     * loaded, so a whole season stays cheap to read.
+     * The scores of every official match between league teams played from
+     * $from up to, but not including, $until, in the order they were played.
+     * A match with a side that has no team is left out: a color is in no
+     * standings. Only scalars are loaded, so a whole season stays cheap to read.
      *
      * @return array<int, array<int, int>> match id => (team id => score)
      */
     public function findOfficialScoresBetween(DateTimeImmutable $from, DateTimeImmutable $until): array
     {
+        $sideWithoutTeam = $this->createQueryBuilder('w')
+            ->select('w.id')
+            ->where('w.match = m')
+            ->andWhere('w.team IS NULL');
+
         $rows = $this->createQueryBuilder('r')
             ->select('m.id AS matchId', 'IDENTITY(r.team) AS teamId', 'r.score')
             ->join('r.match', 'm')
             ->where('m.type = :officialType')
+            ->andWhere(sprintf('NOT EXISTS (%s)', $sideWithoutTeam->getDQL()))
             ->andWhere('m.timestamp >= :from')
             ->andWhere('m.timestamp < :until')
             ->setParameter('officialType', MatchTypeEnum::OFFICIAL->value)

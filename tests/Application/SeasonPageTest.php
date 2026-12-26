@@ -26,7 +26,7 @@ final class SeasonPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', $this->title($current));
         self::assertSelectorTextContains('.season-header', 'Running');
-        self::assertSelectorTextContains('.season-rules', 'Win 4 · Draw 2 · Loss 1');
+        self::assertSelectorTextContains('.season-rules', 'Win 4 · Draw 2 · Loss 1 · official matches between league teams count');
         // On the first day of a quarter the demo history may not have reached the new season yet.
         $this->assertCount(1, $crawler->filter('.season-standings'));
     }
