@@ -12,7 +12,7 @@ constraints first, then only the task-specific files you need.
 ## Project Facts
 
 > PHP 8.4 · Symfony 8.1 · MySQL (`bzowl_` table prefix) · Asset Mapper + Stimulus + Turbo (no npm build)
-> Tests: `make run-tests` (PHPUnit + Playwright E2E in `tests/e2e/`) · Fixtures: Zenstruck Foundry
+> Tests: `make run-tests` (static analysis + PHPUnit + Playwright E2E in `tests/e2e/`) · Fixtures: Zenstruck Foundry
 > Docs lint: `make lint-docs` · Full stack details: [architecture/tech-stack.md](architecture/tech-stack.md)
 
 ## Quick Start

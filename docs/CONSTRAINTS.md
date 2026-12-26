@@ -182,7 +182,7 @@ If you hit a wall, prefer surfacing the problem to the user over taking destruct
 
 Before reporting a task complete, walk this checklist. The pattern docs add task-specific items on top of these.
 
-- [ ] `make run-tests` passes locally (PHPUnit + relevant integration tests).
+- [ ] `make run-tests` passes locally (static analysis, PHPUnit, and relevant integration tests).
 - [ ] Every bugfix comes with a regression test that failed before the fix.
 - [ ] `make install` was run after any SCSS change (recompiles the prod-served assets).
 - [ ] No new direct imports from `src/Integration/` in controllers or services.

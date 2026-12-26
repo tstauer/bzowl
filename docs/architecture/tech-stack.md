@@ -49,6 +49,7 @@ Asset Mapper handles all frontend assets. Stimulus controllers live in `assets/c
 | PHPUnit              | 12.5+ or 13.0.5+ | Unit and integration tests                |
 | Zenstruck Foundry    | 2.9+          | Test fixtures and factories (`src/Factory/`) |
 | Playwright           | --            | E2E browser tests (`tests/e2e/`), runs in Docker |
+| PHPStan              | 2.4+          | Static analysis of `src/` and `tests/` at level 5, with the Symfony, Doctrine, and PHPUnit extensions (2.1+) |
 
 ## Configuration Files
 
@@ -63,6 +64,7 @@ Asset Mapper handles all frontend assets. Stimulus controllers live in `assets/c
 | `config/packages/flysystem.yaml`            | File storage                      |
 | `config/packages/zenstruck_foundry.yaml`    | Test factory configuration        |
 | `config/services.yaml`                      | DI container, permissions, roles  |
+| `phpstan.dist.neon`                         | Static analysis: level, paths, extensions |
 
 ## What Is NOT Used
 

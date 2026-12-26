@@ -17,7 +17,10 @@ From Docker (recommended):
 make run-tests
 ```
 
-Or manually:
+This runs the static analysis first (see [Static Analysis](#static-analysis)), then
+PHPUnit, then the E2E tests. A finding stops the run before the test suites start.
+
+PHPUnit alone:
 
 ```bash
 docker compose exec php bash -c './bin/phpunit'
@@ -259,6 +262,45 @@ segment is a wildcard: detail-page ids change with every fixture load, so the
 tool resolves them by following the first matching link from the page before
 the `*` (`/matches/*/show` → first `View` link on `/matches`). Keep the theme
 list in the script in sync with `src/Enum/ThemeEnum.php`.
+
+## Static Analysis
+
+PHPStan reads `src/` and `tests/` without running them and reports code that cannot
+work: a method that does not exist, a value of the wrong type, a check that is always
+true. It knows the service container, the entity mapping, and PHPUnit's assertions
+through its Symfony, Doctrine, and PHPUnit extensions.
+
+```bash
+make phpstan
+```
+
+- Config file: `phpstan.dist.neon` (level 5). A local `phpstan.neon` overrides it and
+  is not committed.
+- The target warms the dev cache first. The analysis reads the service container the
+  dev kernel writes to `var/cache/dev/`, so a stale cache gives stale findings.
+- A run takes about a minute after a larger change and a few seconds after that: the
+  result cache is kept in `var/cache/phpstan/`.
+
+**Working with findings**
+
+- Fix the code. There is no baseline, and tests are checked at the same level as `src/`.
+- While a test is red because the method it calls does not exist yet, the analysis
+  reports that call. It clears with the implementation.
+- The configuration ignores one kind of finding in four enum tests and says why there.
+  Ask the user before adding another entry or an inline ignore.
+- An ignore entry that matches nothing is reported on a full run, so the list cannot
+  go stale. A run on a single file does not report it.
+
+**A flag that a stub switches**
+
+A test that keeps a flag, switches it inside one stubbed call, and asserts on it inside
+another needs the flag's type stated. The analysis takes the type from the first value
+and calls the assertion always false. See `tests/Service/TeamServiceTest.php`:
+
+```php
+/** @var bool $inTransaction The stubbed transaction below switches it. */
+$inTransaction = false;
+```
 
 ## Workflow
 
