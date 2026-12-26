@@ -1,4 +1,4 @@
-.PHONY: build up down install php-shell migrate fixtures-load db-reset run-tests theme-shots lint-docs help
+.PHONY: build up down install php-shell migrate fixtures-load db-reset phpstan run-tests theme-shots lint-docs help
 
 build: ## Build the images
 	docker compose build
@@ -25,7 +25,10 @@ fixtures-load: ## Load demo fixtures (dev only; purges existing data)
 db-reset: ## Drop, recreate, migrate, and load fixtures (DEV ONLY — destroys all data)
 	docker compose exec php bash -c './bin/console doctrine:database:drop --force --if-exists && ./bin/console doctrine:database:create --if-not-exists && ./bin/console doctrine:migrations:migrate -n && ./bin/console doctrine:fixtures:load -n'
 
-run-tests: ## Run all tests (Backend & E2E)
+phpstan: ## Static analysis of src/ and tests/ (level and rules: phpstan.dist.neon)
+	docker compose exec php bash -c './bin/console cache:warmup --env=dev && vendor/bin/phpstan analyse --no-progress'
+
+run-tests: phpstan ## Static analysis, then all tests (Backend & E2E)
 	docker compose exec php bash -c './bin/phpunit'
 	docker compose exec playwright npx playwright test
 
