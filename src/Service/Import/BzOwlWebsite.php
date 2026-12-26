@@ -33,6 +33,8 @@ final readonly class BzOwlWebsite implements OldWebsite
         private TeamImport $teamImport,
         private ServerImport $serverImport,
         private OldCountryNames $countryNames,
+        private BzOwlMatches $matches,
+        private BzOwlMessages $messages,
     ) {
     }
 
@@ -46,6 +48,9 @@ final readonly class BzOwlWebsite implements OldWebsite
             'teams_overview' => ['teamid', 'deleted', self::joinableColumn($old)],
             'teams_profile' => ['teamid', 'description', 'raw_description', 'created'],
             'matches' => ['id', 'userid', 'timestamp', 'team1_id', 'team2_id', 'team1_points', 'team2_points', 'duration'],
+            'matches_edit_stats' => ['id', 'match_id', 'userid'],
+            'pmsystem_msg_storage' => ['id', 'author_id', 'subject', 'timestamp', 'message'],
+            'pmsystem_msg_users' => ['msgid', 'userid', 'folder', 'msg_status', 'msg_replied_to_msgid'],
             'servertracker' => ['id', 'servername', 'serveraddress', 'owner'],
             'newssystem' => ['id', 'title', 'timestamp', 'author', 'msg', 'raw_msg', 'page'],
             'static_pages' => ['author', 'page', 'content', 'raw_content', 'last_modified'],
@@ -58,6 +63,7 @@ final readonly class BzOwlWebsite implements OldWebsite
         return [
             'users' => ['status' => ['active', 'deleted', 'login disabled', 'banned']],
             'teams_overview' => ['deleted' => ['0', '1', '2', '3', '4']],
+            'pmsystem_msg_users' => ['folder' => ['inbox', 'outbox'], 'msg_status' => ['new', 'read']],
         ];
     }
 
@@ -75,6 +81,8 @@ final readonly class BzOwlWebsite implements OldWebsite
         $this->importServers($old, $report);
         $this->importNews($old, $report);
         $this->importPages($old, $report);
+        $this->messages->import($old, $report);
+        $this->matches->import($old, $report);
     }
 
     /** Two databases of version 5 can differ here: the later one has the shorter name. */
@@ -91,8 +99,12 @@ final readonly class BzOwlWebsite implements OldWebsite
     private function importPlayers(OldDatabase $old, ImportReport $report): void
     {
         $report->at('Players');
-        $taken = $this->playerImport->import($this->players($old, $report), $report);
-        $report->count('Players', $old->count('users'), $taken);
+        $missing = $old->pairs(
+            'SELECT s.author_id, MIN(s.timestamp) FROM pmsystem_msg_storage s JOIN pmsystem_msg_users c ON c.msgid = s.id
+            LEFT JOIN users u ON u.id = s.author_id WHERE s.author_id <> 0 AND u.id IS NULL GROUP BY s.author_id',
+        );
+        $taken = $this->playerImport->import($this->players($old, $missing, $report), $report);
+        $report->count('Players', $old->count('users') + count($missing), $taken);
 
         // The old website's "banned" kept players out of everything. Here a ban
         // is for league matches only and leaves the account active; the old
@@ -103,8 +115,12 @@ final readonly class BzOwlWebsite implements OldWebsite
         $this->write();
     }
 
-    /** @return iterable<OldPlayer> */
-    private function players(OldDatabase $old, ImportReport $report): iterable
+    /**
+     * @param array<int, string> $missing who wrote a message somebody still has => when
+     *
+     * @return iterable<OldPlayer>
+     */
+    private function players(OldDatabase $old, array $missing, ImportReport $report): iterable
     {
         // Who keeps a name that two have: whoever was here last.
         $rows = $old->rows(
@@ -130,6 +146,12 @@ final readonly class BzOwlWebsite implements OldWebsite
                 adminComments: (string) $row['raw_admin_comments'],
             );
         }
+        // The old website deleted the rows of some players for good.
+        foreach ($missing as $id => $time) {
+            $report->at('Players', $id);
+            $report->note('Players that were missing', 'Deleted player ' . $id);
+            yield new OldPlayer($id, 'Deleted player ' . $id, '', UserStatusEnum::DELETED, $old->localTime($time), null);
+        }
     }
 
     private function importTeams(OldDatabase $old, ImportReport $report): void
@@ -141,12 +163,6 @@ final readonly class BzOwlWebsite implements OldWebsite
             $members[(int) $row['teamid']][] = (int) $row['id'];
         }
 
-        $report->count('Teams', $old->count('teams'), $this->teamImport->import($this->teams($old, $report), $members, $report));
-    }
-
-    /** @return iterable<OldTeam> */
-    private function teams(OldDatabase $old, ImportReport $report): iterable
-    {
         /** @var array<int, string> $firstMatch */
         $firstMatch = [];
         foreach (['team1_id', 'team2_id'] as $side) {
@@ -154,7 +170,19 @@ final readonly class BzOwlWebsite implements OldWebsite
                 $firstMatch[$id] = min($firstMatch[$id] ?? $time, $time);
             }
         }
+        $missing = array_diff_key($firstMatch, $old->pairs('SELECT id, 1 FROM teams'));
+        $taken = $this->teamImport->import($this->teams($old, $firstMatch, $missing, $report), $members, $report);
+        $report->count('Teams', $old->count('teams') + count($missing), $taken);
+    }
 
+    /**
+     * @param array<int, string> $firstMatch team => when
+     * @param array<int, string> $missing    the same for those without a row
+     *
+     * @return iterable<OldTeam>
+     */
+    private function teams(OldDatabase $old, array $firstMatch, array $missing, ImportReport $report): iterable
+    {
         $joinable = self::joinableColumn($old);
         $rows = $old->rows(sprintf(
             'SELECT t.id, t.name, t.leader_userid, o.deleted, o.`%s` AS joinable, p.description, p.raw_description, p.created
@@ -182,6 +210,12 @@ final readonly class BzOwlWebsite implements OldWebsite
                 (int) $row['leader_userid'],
                 self::description((string) $row['description'], (string) $row['raw_description'], $name, $report),
             );
+        }
+        // Else their matches would be lost for the other team, too.
+        foreach ($missing as $id => $time) {
+            $report->at('Teams', $id);
+            $report->note('Teams that were missing', 'Deleted team ' . $id);
+            yield new OldTeam($id, 'Deleted team ' . $id, $old->localTime($time), isGone: true);
         }
     }
 

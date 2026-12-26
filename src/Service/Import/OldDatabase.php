@@ -103,6 +103,11 @@ final readonly class OldDatabase
         return self::time($stored, $this->zone);
     }
 
+    public function toLocal(DateTimeImmutable $time): DateTimeImmutable
+    {
+        return $time->setTimezone($this->zone);
+    }
+
     /** Null for an empty date: old databases wrote "0000-00-00 00:00:00" for "never". */
     public static function time(mixed $stored, DateTimeZone $zone = new DateTimeZone('UTC')): ?DateTimeImmutable
     {

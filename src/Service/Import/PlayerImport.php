@@ -35,8 +35,9 @@ final readonly class PlayerImport
             }
             $forumNumbers[$forumNumber] = true;
 
-            // Without a forum number nobody can log in, so the name stays free for whoever can.
-            $name = $names->take($old->name, $old->id, $forumNumber !== '');
+            // Without a forum number nobody can log in, so the name stays free for whoever can;
+            // "Deleted player 12" has its number already.
+            $name = $names->take($old->name, $old->id, $forumNumber !== '' || str_ends_with($old->name, ' ' . $old->id));
             if ($name !== $old->name) {
                 $report->note('Players with another name', $old->name . ' → ' . $name);
             }

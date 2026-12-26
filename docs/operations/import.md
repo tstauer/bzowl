@@ -37,7 +37,8 @@ in the report or in an error.
   `MessageImport.php` -- write what both websites have, from the `Old...` objects beside them
 - `src/Service/Import/BzionWebsite.php` -- the tables of bzion, with `BzionMatches.php` and
   `BzionMessages.php` beside it
-- `src/Service/Import/BzOwlWebsite.php` -- the tables of bz-owl
+- `src/Service/Import/BzOwlWebsite.php` -- the tables of bz-owl, with `BzOwlMatches.php` and
+  `BzOwlMessages.php` beside it
 - `tests/Command/ImportCommandTestCase.php` -- an old database as a small SQLite file
 
 ## What becomes of the data
@@ -75,6 +76,12 @@ in the report or in an error.
 
 - **Time zone:** it stored most times in the time zone of its settings, so `--timezone` is required.
 - **Accounts** marked "banned" become active with a ban without an end: there is no other list.
+- **Missing teams and authors:** it deleted some of them for good. Their matches and messages
+  come over with a stand-in, "Deleted team 12" or "Deleted player 12".
+- **Matches** are official and have no players. A match counts as entered at its end, by whoever
+  the oldest entry of its history names.
+- **Private messages** come over for whoever has a copy. A sender who deleted theirs does not get
+  it back, but answers still reach them.
 - **Old marks** such as `[b]`: news and team descriptions come over as the HTML the old website made
   of them, which is Markdown, too. A team description that changed after that comes over with its
   marks, and the report counts those. Player descriptions and messages are plain text here.

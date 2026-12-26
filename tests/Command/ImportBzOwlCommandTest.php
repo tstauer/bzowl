@@ -286,6 +286,149 @@ final class ImportBzOwlCommandTest extends ImportCommandTestCase
         $this->assertNothingStored();
     }
 
+    public function testAMatchComesOverAndIsRatedByOurRules(): void
+    {
+        $this->player(7, 'Anna', ['teamid' => 3]);
+        $this->player(8, 'Ben', ['teamid' => 4]);
+        $this->team(3, 'Tigers', 7);
+        $this->team(4, 'Lions', 8);
+        $this->match(5, 8, 3, 4, 4, 1);
+        // Ben changed it later; the oldest entry says who entered it.
+        $this->old->insert('matches_edit_stats', ['id' => 1, 'match_id' => 5, 'userid' => 7]);
+        $this->old->insert('matches_edit_stats', ['id' => 2, 'match_id' => 5, 'userid' => 8]);
+        $this->match(6, 8, 4, 3, 0, 0);
+
+        $this->import();
+
+        $match = $this->entityManager->find(MatchEntity::class, 5);
+        self::assertSame([MatchTypeEnum::OFFICIAL, 'Anna', '0:30'], [$match?->type, $match?->createdBy->username, $match?->duration->format('%h:%I')]);
+        self::assertSame('2012-07-01T19:00:00+00:00', $match->timestamp->format('c'), 'summer time in Berlin');
+        self::assertSame('2012-07-01T19:30:00+00:00', $match->createdAt->format('c'), 'its end: the old website kept nothing else');
+        self::assertSame([['Tigers', 4], ['Lions', 1]], $this->sides($match));
+        self::assertGreaterThan($match->results[0]->oldRating, $match->results[0]->newRating);
+        self::assertSame('Ben', $this->entityManager->find(MatchEntity::class, 6)?->createdBy->username);
+        self::assertStringContainsString('The last match was at 2012-07-01 19:00 UTC, 21:00 there.', $this->screen());
+    }
+
+    /** The old website deleted such rows for good, and the match with them would be lost for the other team, too. */
+    public function testAMatchOfAMissingTeamKeepsItsRating(): void
+    {
+        $this->player(7, 'Anna', ['teamid' => 3]);
+        $this->team(3, 'Tigers', 7);
+        $this->match(5, 7, 3, 99, 4, 1);
+
+        $this->import();
+
+        $match = $this->entityManager->find(MatchEntity::class, 5);
+        self::assertSame([['Tigers', 4], ['Deleted team 99', 1]], $this->sides($match));
+        self::assertGreaterThan(0, $match->results[0]->newRating - $match->results[0]->oldRating);
+        $gone = $this->entityManager->find(TeamEntity::class, 99);
+        self::assertTrue($gone?->isDeactivated);
+        self::assertSame('2012-07-01T19:00:00+00:00', $gone->created?->format('c'), 'its first match');
+        self::assertStringContainsString('Teams that were missing: 1', $this->screen());
+    }
+
+    public function testAMessageComesOverWithItsCopies(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->player(9, 'Cleo');
+        $this->message(11, 7, 'You &amp; me', 'Tonight? [b]Yes[/b]', [[7, 'outbox', 'read'], [8, 'inbox', 'read'], [9, 'inbox', 'new']]);
+        $this->message(12, 8, 'Re: You &amp; me', 'OK', [[8, 'outbox', 'read'], [7, 'inbox', 'new', 11]]);
+
+        $this->import();
+
+        $message = $this->entityManager->find(MessageEntity::class, 11);
+        self::assertSame(['Anna', 'You & me', 'Tonight? [b]Yes[/b]', false], [$message?->sender?->username, $message?->subject, $message?->content, $message?->isAutomatic]);
+        self::assertSame('2012-07-01T19:00:00+00:00', $message->sentAt->format('c'));
+        self::assertSame(['Ben', 'Cleo'], $message->addressedUsers->map(static fn(UserEntity $user): ?string => $user->username)->getValues());
+        self::assertSame(11, $this->entityManager->find(MessageEntity::class, 12)?->parent?->id);
+        self::assertSame([
+            '11 7 outbox read 0', '11 8 inbox read 0', '11 9 inbox unread 0',
+            '12 7 inbox unread 0', '12 8 outbox read 0',
+        ], $this->copies());
+        self::assertStringContainsString('Messages 2 2 0', $this->screen());
+    }
+
+    /** A message to one's own team: the old website kept two copies, here there is one. */
+    public function testTheSenderHasOneCopy(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->message(11, 7, 'Hello', 'Team!', [[7, 'inbox', 'new'], [8, 'inbox', 'new'], [7, 'outbox', 'read']]);
+
+        $this->import();
+
+        self::assertSame(['11 7 outbox read 0', '11 8 inbox unread 0'], $this->copies());
+    }
+
+    public function testAnAnswerReachesASenderWhoDeletedTheirCopy(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->message(11, 7, 'Hello', 'Ben!', [[8, 'inbox', 'read']]);
+
+        $this->import();
+
+        self::assertSame(['11 7 outbox read 1', '11 8 inbox read 0'], $this->copies());
+        $answer = new MessageEntity();
+        static::getContainer()->get(MessageService::class)
+            ->addressReply($answer, $this->entityManager->find(MessageEntity::class, 11), $this->entityManager->find(UserEntity::class, 8), false);
+        self::assertSame(['Anna'], $answer->addressedUsers->map(static fn(UserEntity $user): ?string => $user->username)->getValues());
+    }
+
+    public function testAMessageOfTheWebsiteOrOfAMissingAuthorComesOver(): void
+    {
+        $this->player(8, 'Ben');
+        $this->message(11, 0, 'Welcome', 'Hello Ben', [[8, 'inbox', 'new']]);
+        $this->message(12, 99, 'Old friend', 'Hello Ben', [[8, 'inbox', 'read']]);
+
+        $this->import();
+
+        $welcome = $this->entityManager->find(MessageEntity::class, 11);
+        self::assertNull($welcome?->sender);
+        self::assertTrue($welcome->isAutomatic);
+        $author = $this->entityManager->find(MessageEntity::class, 12)?->sender;
+        self::assertSame(['Deleted player 99', UserStatusEnum::DELETED, null], [$author?->username, $author?->status, $author?->bzbbId]);
+        self::assertSame(['11 8 inbox unread 0', '12 8 inbox read 0'], $this->copies(), 'none for an account nobody can log in with');
+        self::assertStringContainsString('Players that were missing: 1', $this->screen());
+    }
+
+    public function testAMessageNobodyHasStaysOut(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Ben');
+        $this->message(11, 7, 'Secret subject', 'Secret text', []);
+        $this->message(12, 8, 'Re', 'Answer', [[7, 'inbox', 'read', 11]]);
+
+        $this->import();
+
+        self::assertSame([12], $this->stored('SELECT id FROM bzowl_message'));
+        self::assertNull($this->entityManager->find(MessageEntity::class, 12)?->parent);
+        self::assertStringNotContainsString('Secret', $this->report());
+    }
+
+    /** @return list<array{string, int}> */
+    private function sides(?MatchEntity $match): array
+    {
+        return array_map(static fn(MatchResultEntity $side): array => [$side->sideName(), $side->score], $match?->results->toArray() ?? []);
+    }
+
+    /** @param list<array{0: int, 1: string, 2: string, 3?: int}> $copies player, folder, status, and the message it answers */
+    private function message(int $id, int $author, string $subject, string $text, array $copies): void
+    {
+        $this->old->insert('pmsystem_msg_storage', ['id' => $id, 'author_id' => $author, 'subject' => $subject, 'timestamp' => '2012-07-01 21:00:00', 'message' => $text]);
+        foreach ($copies as $copy) {
+            $this->old->insert('pmsystem_msg_users', ['msgid' => $id, 'userid' => $copy[0], 'folder' => $copy[1], 'msg_status' => $copy[2], 'msg_replied_to_msgid' => $copy[3] ?? null]);
+        }
+    }
+
+    /** @return list<string> message, player, folder, status, and whether it is deleted */
+    private function copies(): array
+    {
+        return $this->stored("SELECT message_id || ' ' || user_id || ' ' || folder || ' ' || status || ' ' || is_deleted FROM bzowl_message_recipient ORDER BY message_id, user_id");
+    }
+
     private function news(int $id, string $page, string $title, string $author, string $html, string $source = ''): void
     {
         $this->old->insert('newssystem', ['id' => $id, 'title' => $title, 'timestamp' => '2013-01-01 12:00:00', 'author' => $author, 'msg' => $html, 'raw_msg' => $source, 'page' => $page]);
