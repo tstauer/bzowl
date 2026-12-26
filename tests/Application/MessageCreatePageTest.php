@@ -366,6 +366,43 @@ final class MessageCreatePageTest extends WebTestCase
         self::assertSame([sprintf('player:%d', $player2->id)], $this->chosenRecipients($crawler));
     }
 
+    /**
+     * Everyone in a conversation has a copy, the sender a Sent one. On the old
+     * website a player could leave a conversation; they have none of its
+     * messages here, and an answer must not bring them back in.
+     */
+    #[TestWith(['reply'])]
+    #[TestWith(['reply-all'])]
+    public function testAReplyDoesNotReachSomeoneWhoLeft(string $kind): void
+    {
+        $player = $this->fixturePersona('player1');
+        $admin = $this->fixturePersona('admin1');
+        $message = $this->persistMessage($this->fixturePersona('player2'), [$player, $admin], [], $player, MessageFolderEnum::INBOX, senderLeft: true);
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/%s', $message->id, $kind));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($kind === 'reply' ? [] : [sprintf('player:%d', $admin->id)], $this->chosenRecipients($crawler));
+    }
+
+    /** Deleting the Sent copy is tidying up, not leaving. */
+    public function testAReplyReachesASenderWhoDeletedTheirCopy(): void
+    {
+        $player = $this->fixturePersona('player1');
+        $player2 = $this->fixturePersona('player2');
+        $message = $this->persistMessage($player2, [$player], [], $player, MessageFolderEnum::INBOX);
+        foreach ($message->recipients as $copy) {
+            $copy->isDeleted = $copy->user === $player2;
+        }
+        $this->entityManager->flush();
+        $this->logInAsFixturePersona('player1');
+
+        $crawler = $this->client->request('GET', sprintf('/messages/%d/reply', $message->id));
+
+        self::assertSame([sprintf('player:%d', $player2->id)], $this->chosenRecipients($crawler));
+    }
+
     public function testReplyToAllOpenedAndSentReachesEveryone(): void
     {
         $player = $this->fixturePersona('player1');
@@ -818,11 +855,22 @@ final class MessageCreatePageTest extends WebTestCase
         $inboxCopy->folder = MessageFolderEnum::INBOX;
         $inboxCopy->status = MessageStatusEnum::READ;
         $message->addRecipient($inboxCopy);
+        $message->addRecipient($this->sentCopy($sender));
 
         $this->entityManager->persist($message);
         $this->entityManager->flush();
 
         return $message;
+    }
+
+    private function sentCopy(UserEntity $sender): MessageRecipientEntity
+    {
+        $copy = new MessageRecipientEntity();
+        $copy->user = $sender;
+        $copy->folder = MessageFolderEnum::OUTBOX;
+        $copy->status = MessageStatusEnum::READ;
+
+        return $copy;
     }
 
     private function fixturePersona(string $username): UserEntity
@@ -863,12 +911,12 @@ final class MessageCreatePageTest extends WebTestCase
 
     /**
      * Persists a message as it would be after sending, with one copy for
-     * $holder in $folder (the copy the reply route checks).
+     * $holder in $folder (the copy the reply route checks) and the sender's.
      *
      * @param list<UserEntity> $to
      * @param list<TeamEntity> $teams
      */
-    private function persistMessage(UserEntity $sender, array $to, array $teams, UserEntity $holder, MessageFolderEnum $folder): MessageEntity
+    private function persistMessage(UserEntity $sender, array $to, array $teams, UserEntity $holder, MessageFolderEnum $folder, bool $senderLeft = false): MessageEntity
     {
         $message = new MessageEntity();
         $message->sender = $sender;
@@ -886,6 +934,9 @@ final class MessageCreatePageTest extends WebTestCase
         $copy->folder = $folder;
         $copy->status = MessageStatusEnum::READ;
         $message->addRecipient($copy);
+        if ($holder !== $sender && !$senderLeft) {
+            $message->addRecipient($this->sentCopy($sender));
+        }
 
         $this->entityManager->persist($message);
         $this->entityManager->flush();

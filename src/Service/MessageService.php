@@ -57,22 +57,26 @@ final readonly class MessageService
      * the conversation: the sender, the players, and the teams of the original
      * message; never to the person replying or anyone who cannot receive it any
      * more. A reply to one's own message always goes to everyone it was sent to.
+     *
+     * A sender without a copy left the conversation on the old website, so no
+     * answer goes there. One who deleted their copy still has it, marked.
      */
     public function addressReply(MessageEntity $reply, MessageEntity $original, UserEntity $sender, bool $toAll = false): void
     {
+        $senderIds = $original->recipients->exists(
+            static fn(int $key, MessageRecipientEntity $copy): bool => $copy->user->id === $original->sender?->id,
+        ) ? [(int) $original->sender->id] : [];
+
         if (!$toAll && $original->sender !== null && $original->sender->id !== $sender->id) {
-            $this->addRecipients($reply, [(int) $original->sender->id], [], $sender);
+            $this->addRecipients($reply, $senderIds, [], $sender);
 
             return;
         }
 
         $userIds = $original->addressedUsers->map(static fn(UserEntity $user): ?int => $user->id)->getValues();
-        if ($original->sender !== null) {
-            $userIds[] = $original->sender->id;
-        }
         $teamIds = $original->addressedTeams->map(static fn(TeamEntity $team): ?int => $team->id)->getValues();
 
-        $this->addRecipients($reply, array_values(array_filter($userIds)), array_values(array_filter($teamIds)), $sender);
+        $this->addRecipients($reply, array_values(array_filter([...$userIds, ...$senderIds])), array_values(array_filter($teamIds)), $sender);
     }
 
     /** Whether "Reply to all" reaches anyone "Reply" does not. */

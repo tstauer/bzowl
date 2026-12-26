@@ -92,6 +92,9 @@ READ, UNREAD.
   players, and the teams), never to the person replying or anyone who can no longer receive it
   (`MessageService::addressReply()`; the user, 2026-12-12). "Reply to all" shows only when it reaches more
   people (`canReplyToAll()`). A reply to one's own message goes to everyone it was sent to.
+- A sender without any copy of the message gets no reply: they left the conversation on the old
+  website, and only its members of today have copies here. Everyone who sends a message here has a
+  copy; deleting it only marks it, so replies still arrive.
 - Messages are organized into folders (INBOX, OUTBOX) per recipient.
 - Folder-based browsing is supported via `/messages/folder/{folder}`.
 
