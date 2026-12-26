@@ -231,7 +231,9 @@ final class PickerAutocompleteTest extends WebTestCase
     }
 
     /**
-     * @return list<array<string, string>>
+     * A plain list of options, or options and the groups they are shown in.
+     *
+     * @return list<array<string, string>>|array{options: list<array<string, string>>, optgroups: list<array<string, string>>}
      */
     private function results(string $url): array
     {

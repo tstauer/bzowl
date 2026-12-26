@@ -213,7 +213,7 @@ final readonly class MatchRatingService
 
                 $participation->oldRating = $old;
                 $participation->newRating = $old + $change;
-                $playerRatings[$participation->user->id] = $participation->newRating;
+                $playerRatings[(int) $participation->user->id] = $participation->newRating;
             }
         }
     }
