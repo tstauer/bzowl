@@ -69,9 +69,16 @@ READ, UNREAD.
   A notice about what a person did comes from that person, so it can be answered.
   For one: a player banned from league matches gets the reason and the end from the admin who
   banned them (`UserBanNotificationSubscriber`, see [users.md](users.md#bans)), if the account is active.
-- Deleting a message is a per-recipient soft delete (`isDeleted` flag). The message itself is never hard-deleted.
+- Deleting a message is a per-recipient soft delete (`isDeleted` flag). Nothing a player does deletes the message itself.
   A soft-deleted copy disappears from the user's folder list and can no longer be viewed, replied to or
   deleted again by that user; every other participant keeps their copy. There is no trash folder.
+- The upkeep run (`bin/console app:maintenance`, `MaintenanceCommand`) deletes for good what nobody can
+  reach any more: a message whose every copy is soft-deleted, or that has no copy, together with its copies
+  (`MessageRepository::deleteOrphanedMessages()`, `MessageRepositoryTest`). A message that a remaining one
+  answers stays, because the chain of answers tells which conversation a message belongs to; a conversation
+  nobody holds goes completely. Nothing runs it on a schedule; an operator does. Accepted: once a message is
+  gone, the same form sent again delivers it again, and a copy the player deleted no longer counts as
+  "opened" for the e-mails below.
 - The same form sent twice (a double click, a retry after a lost answer) delivers the message once,
   for a new message and a reply alike: both forms carry a one-time key (`SubmissionKeyType`), stored
   together with what was sent, and a repeat by the same sender leads to the message sent first
@@ -186,6 +193,7 @@ This means even admins must be recipients to view or delete a specific message.
 - `src/Security/MessageVoter.php`
 - `src/Repository/MessageRepository.php`
 - `src/Repository/MessageRecipientRepository.php`
+- `src/Command/MaintenanceCommand.php` (`app:maintenance`, deletes messages nobody holds)
 - `src/Form/Type/MessageEditType.php`
 - `src/Form/Type/RecipientAutocompleteType.php`, `src/Form/Autocomplete/` (the "To" picker)
 - `src/Form/Type/MessageDeleteType.php`

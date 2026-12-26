@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\MessageEntity;
+use App\Entity\MessageRecipientEntity;
 use App\Entity\UserEntity;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
@@ -13,6 +14,9 @@ use Doctrine\Persistence\ManagerRegistry;
 
 class MessageRepository extends ServiceEntityRepository
 {
+    /** Keeps the memory of an upkeep run small, however much has piled up. */
+    private const int ORPHANS_PER_ROUND = 200;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MessageEntity::class);
@@ -80,38 +84,41 @@ class MessageRepository extends ServiceEntityRepository
     }
 
     /**
-     * Finds and deletes messages that are marked as deleted by ALL recipients.
-     * Returns the number of deleted messages.
+     * Deletes for good the messages nobody holds a copy of any more, with
+     * their copies. The upkeep run calls it (MaintenanceCommand).
+     *
+     * A message that a remaining one answers stays: the chain of answers tells
+     * which conversation a message belongs to (findConversations()). So a
+     * conversation nobody holds goes from its last answer backwards, one
+     * round per answer.
+     *
+     * @return int how many messages were deleted
      */
     public function deleteOrphanedMessages(): int
     {
-        $qb = $this->createQueryBuilder('m');
+        $entityManager = $this->getEntityManager();
+        $deleted = 0;
 
-        // We want messages where...
-        // ALL related recipient entries have isDeleted = true
-        // OR there are NO recipient entries at all (zombies)
+        do {
+            /** @var list<MessageEntity> $orphans */
+            $orphans = $this->createQueryBuilder('m')
+                ->where(sprintf(
+                    'NOT EXISTS (SELECT held.id FROM %s held WHERE held.message = m AND held.isDeleted = false)',
+                    MessageRecipientEntity::class,
+                ))
+                ->andWhere(sprintf('NOT EXISTS (SELECT answer.id FROM %s answer WHERE answer.parent = m)', MessageEntity::class))
+                ->setMaxResults(self::ORPHANS_PER_ROUND)
+                ->getQuery()
+                ->getResult();
 
-        // Subquery: Count active (not deleted) recipients for a message
-        $subQuery = $this->createQueryBuilder('mr')
-            ->select('COUNT(mr.id)')
-            ->from(\App\Entity\MessageRecipientEntity::class, 'mr')
-            ->where('mr.message = m.id')
-            ->andWhere('mr.isDeleted = :false'); // Assuming you want to keep it if ANYONE still has it
+            // Through the entity manager, so each message takes its copies along.
+            foreach ($orphans as $orphan) {
+                $entityManager->remove($orphan);
+            }
+            $entityManager->flush();
+            $deleted += count($orphans);
+        } while ($orphans !== []);
 
-        $candidates = $qb
-            ->where(sprintf('(%s) = 0', $subQuery->getDQL()))
-            ->setParameter('false', false)
-            ->getQuery()
-            ->getResult();
-
-        $count = 0;
-        foreach ($candidates as $message) {
-            $this->_em->remove($message);
-            $count++;
-        }
-
-        $this->_em->flush();
-
-        return $count;
+        return $deleted;
     }
 }

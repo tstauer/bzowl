@@ -71,8 +71,13 @@ unreachable, logins fail; local data is unaffected.
 | Retry failed messages       | `bin/console messenger:failed:retry`                   |
 | Clear application cache     | `bin/console cache:clear`                              |
 | Check migration status      | `bin/console doctrine:migrations:status`               |
+| Regular upkeep              | `bin/console app:maintenance`                          |
 
 Never load fixtures (`doctrine:fixtures:load`) in production — it purges data.
+
+`app:maintenance` deletes for good what nobody can reach any more; so far private messages
+nobody holds a copy of ([messaging.md](../domain/messaging.md)). It prints counts only. Nothing
+schedules it: run it by hand, or from cron, as often as you like.
 
 ## See also
 
