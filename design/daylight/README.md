@@ -3463,6 +3463,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | What | A side of a match may have no league team, only a color: "Red" with its dot, no link (the user, 2026-12-26). |
 | Rejected | "Red (no team)" and "Mixed team": longer in every row, and with two such sides in a fun match they say the same twice. |
 | Who counts | A team against a color rates only the players, and only with players on both sides. The team keeps its rating, and the match is in no season standings (the user, 2026-10-10). |
+| Record | On the team page such a match stands under "Not counted: 9 Dec, against Red"; the note reads "Official matches between two league teams, the ones that move the rating." The player page counts it: "Official matches with two sides, the ones that move the rating." |
 | Words | "Only players rated" beside the date in the list. Under the result: "Only the players are rated, as one side has no league team. The match does not count in the season standings." |
 | Team links | Underlined on the match page. Before, only the color of the pointer told that a name is a link; beside "Red", which is none, that was a riddle. |
 | Form | "Choose a team" is the empty start; before, every side started on the first team of the list. "No league team" follows it. The hint under the colors, "Optional for a league team. Without one, the color is the side's name.", takes the place of "optional" beside the label. |

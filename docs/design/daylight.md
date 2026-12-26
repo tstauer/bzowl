@@ -312,6 +312,8 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - The match list says "Only players rated" for an official match of a team against a color
   with players on both sides, and "Not rated" when nobody was rated. The match page says why
   under the result.
+- The team page's record names a match against a color among those not counted ("9 Dec,
+  against Red"), and the table of opponents leaves it out. The player page counts it.
 - League teams are underlined on the match page: beside a "Red" that leads nowhere, a team
   has to look like the link it is.
 - Decisions and pages: `design/daylight/README.md`, "Sides without a league team".
@@ -480,8 +482,8 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 ## Record pie
 
 - A team's record as a pie: won, drawn, and lost of its official matches between exactly
-  two teams, the matches that move the rating. It stands in the Statistics card of the team
-  page and of the player page, there over the matches with the player in the line-up
+  two league teams, the matches that move the rating. It stands in the Statistics card of the team
+  page and of the player page, there over the official matches of two sides with the player in the line-up
   (`templates/components/team_record.html.twig`); "Your team" on the home page shows the
   same numbers without it.
 - The numbers stay the words. Each label gets a swatch as its legend, and each count gets

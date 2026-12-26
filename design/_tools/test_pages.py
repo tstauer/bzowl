@@ -2012,7 +2012,10 @@ class PlayerTest(unittest.TestCase):
 
     def test_statistics_name_the_match_that_does_not_count(self):
         self.assertEqual(self.stats().find(cls='stats__note').text(),
-                         'Official matches between two teams, the ones that move the rating. Not counted: 27 Sep, 3 teams.')
+                         'Official matches with two sides, the ones that move the rating. Not counted: 27 Sep, 3 teams.')
+
+    def test_the_team_page_counts_league_teams_only(self):
+        self.assertIn('Official matches between two league teams, the ones that move the rating.', parse(build.record_block(2, 0, 1)).find(cls='stats__note').text())
 
     def test_official_and_not_counted_make_the_matches_played(self):
         pl = build.d.PLAYER_PAGE

@@ -18,6 +18,7 @@
     Parameters:
       record  App\Dto\TeamRecordViewData
       pie     bool, default true
+      counted the sentence on what counts; the player page has its own
 #}
 {# Not |default(true): the default filter would turn an explicit false back into true. #}
 {% set pie = pie ?? true %}
@@ -64,7 +65,7 @@
 {% endif %}
 {% if record.counted > 0 or record.notCountedTotal > 0 %}
 <p class="stats__note">
-    {{ 'team.help.counted'|trans }}
+    {{ counted ?? 'team.help.counted'|trans }}
     {% if record.notCountedTotal > 0 %}
         {% set items = [] %}
         {% for item in record.notCounted %}
@@ -72,7 +73,8 @@
             {% set items = items|merge([
                 item.fun ? 'team.label.not_counted_fun'|trans({date: date})
                 : (item.teamCount < 2 ? 'team.label.not_counted_single'|trans({date: date})
-                : 'team.label.not_counted_teams'|trans({date: date, count: item.teamCount}))
+                : (item.teamCount == 2 ? 'team.label.not_counted_against'|trans({date: date, side: item.against|e})
+                : 'team.label.not_counted_teams'|trans({date: date, count: item.teamCount})))
             ]) %}
         {% endfor %}
         {% set more = record.notCountedTotal - record.notCounted|length %}

@@ -25,11 +25,11 @@
     {%- endif -%}
 {%- endmacro %}
 
-{# The other teams as links: "A", "A and B", "A, B and C". #}
+{# The other sides, teams as links: "A", "A and B", "A, B and C". #}
 {% macro names(opponents) -%}
     {%- for opponent in opponents -%}
         {%- if not loop.first %}{{ loop.last ? ' ' ~ 'home.your_team.and'|trans ~ ' ' : ', ' }}{% endif -%}
-        <a href="{{ path('app_team_show', {id: opponent.id}) }}">{{ opponent.name }}</a>
+        {{- _self.side_label(opponent.id, opponent.name, opponent.color) -}}
     {%- endfor -%}
 {%- endmacro %}
 
@@ -39,15 +39,16 @@
     {%- import _self as self -%}
     {#- The outcome is what people scan for. -#}
     {%- set bold = {open: '<strong class="match-outcome">', close: '</strong>'} -%}
+    {#- On the player page: the team they played for, as text (the page names it in its head too), or the color with its dot. -#}
+    {%- set own %}{% if row.side %}{% if row.side.id is null %}{{ self.side_label(null, row.side.name, row.side.color) }}{% else %}{{ row.side.name }}{% endif %}{% endif %}{% endset -%}
     {%- set score = row.otherScore is null ? '' : row.ownScore ~ ':' ~ row.otherScore -%}
     {%- if row.outcome == 'single' -%}
         {{ 'match.label.only_one_result'|trans }}
     {%- elseif row.side -%}
-        {#- On the player page: the team they played for, as text (the page names it in its head too). -#}
         {%- if row.outcome == 'place' -%}
-            {{ 'player.match.place'|trans({place: row.place, count: row.teamCount, team: row.side.name|e, opponents: self.names(row.opponents)}|merge(bold))|raw }}
+            {{ 'player.match.place'|trans({place: row.place, count: row.teamCount, team: own, opponents: self.names(row.opponents)}|merge(bold))|raw }}
         {%- else -%}
-            {{ ('player.match.' ~ row.outcome)|trans({score: score, team: row.side.name|e, opponent: self.names(row.opponents)}|merge(bold))|raw }}
+            {{ ('player.match.' ~ row.outcome)|trans({score: score, team: own, opponent: self.names(row.opponents)}|merge(bold))|raw }}
         {%- endif -%}
     {%- elseif row.outcome == 'place' -%}
         {{ 'home.your_team.place'|trans({place: row.place, count: row.teamCount, opponents: self.names(row.opponents)}|merge(bold))|raw }}

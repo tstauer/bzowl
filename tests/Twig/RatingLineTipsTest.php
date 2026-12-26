@@ -24,7 +24,7 @@ final class RatingLineTipsTest extends KernelTestCase
     {
         $rows = [
             $this->row(11, 'single', 1210, teamCount: 1, opponents: []),
-            $this->row(12, 'place', 1190, teamCount: 3, opponents: [['id' => 2, 'name' => 'A & B'], ['id' => 3, 'name' => 'C']], place: 2),
+            $this->row(12, 'place', 1190, teamCount: 3, opponents: [['id' => 2, 'name' => 'A & B', 'color' => null], ['id' => 3, 'name' => 'C', 'color' => null]], place: 2),
         ];
         $lines = new RatingLineBuilder()->buildSizes(1200, [
             ['date' => new DateTimeImmutable('2026-12-01'), 'rating' => 1210],
@@ -41,7 +41,7 @@ final class RatingLineTipsTest extends KernelTestCase
         ], $tips);
     }
 
-    /** @param list<array{id: int, name: string}> $opponents */
+    /** @param list<array{id: int|null, name: string, color: string|null}> $opponents */
     private function row(int $id, string $outcome, int $after, int $teamCount, array $opponents, int $place = 1): TeamMatchRowViewData
     {
         return new TeamMatchRowViewData($id, new DateTimeImmutable(), $outcome, $place, $teamCount, 5, null, $opponents, false, null, $after);

@@ -127,7 +127,7 @@
     <section class="page-section page-section--narrow" aria-labelledby="player-stats-title">
         <header class="section-head"><h2 class="section-head__title" id="player-stats-title">{{ 'team.title.statistics'|trans }}</h2></header>
         <div class="card card__body">
-            {{ include('components/team_record.html.twig', {record: playerPage.form.record}, with_context = false) }}
+            {{ include('components/team_record.html.twig', {record: playerPage.form.record, counted: 'player.help.counted'|trans}, with_context = false) }}
         </div>
     </section>
 

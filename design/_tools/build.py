@@ -522,12 +522,13 @@ def record_slices(won: int, drawn: int, lost: int) -> list[dict]:
     return out
 
 
-def record_block(won: int, drawn: int, lost: int, note: str = '', pie: bool = True) -> str:
+def record_block(won: int, drawn: int, lost: int, note: str = '', pie: bool = True, *, player: bool = False) -> str:
     """The team record (templates/components/team_record.html.twig): the
     pie, then Won, Drawn, Lost with their share, and Official matches.
     Without the pie (home "Your team"), the numbers alone. Without any
     official two-team match, one sentence instead of four zeros (six people
-    chose so, the user, 2026-10-28)."""
+    chose so, the user, 2026-10-28). A player's record also counts matches
+    against a side without a league team."""
     total = won + drawn + lost
     if not total:
         return '<p class="empty">No official two-team match yet.</p>'
@@ -556,7 +557,8 @@ def record_block(won: int, drawn: int, lost: int, note: str = '', pie: bool = Tr
         {item("lost", "Lost", lost)}
         <div class="stats__item stats__item--total"><dt>Official matches</dt><dd class="stats__num">{total}</dd></div>
       </dl>'''
-    foot = f'<p class="stats__note">Official matches between two teams, the ones that move the rating.{(" Not counted: " + e(note) + ".") if note else ""}</p>'
+    counted = 'with two sides' if player else 'between two league teams'
+    foot = f'<p class="stats__note">Official matches {counted}, the ones that move the rating.{(" Not counted: " + e(note) + ".") if note else ""}</p>'
     if not total or not pie:
         return numbers + foot
     return f'<div class="record"><div class="record__layout">{pie_svg}{numbers}</div></div>{foot}'
@@ -2178,7 +2180,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
 </div>
 {admin_comments}<section class="player-stats" aria-labelledby="player-stats-title">
   <header class="section-head"><h2 class="section-head__title" id="player-stats-title">Statistics</h2></header>
-  <div class="team-stats">{record_block(pl["won"], pl["drawn"], pl["lost"], pl["not_counted"])}</div>
+  <div class="team-stats">{record_block(pl["won"], pl["drawn"], pl["lost"], pl["not_counted"], player=True)}</div>
 </section>
 {player_matches_block(pl=pl)}
 {player_rating_block(pl)}'''

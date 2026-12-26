@@ -33,9 +33,10 @@ use DateTimeImmutable;
  * ratings. The player page shows the same parts for one player, from the
  * matches they were in the line-up of.
  *
- * The record counts only official matches between exactly two teams, the
- * ones that move the rating (MatchRatingService); the outcome follows
- * MatchRanking, like everywhere else.
+ * A team's record counts only official matches between exactly two league
+ * teams, the ones that move its rating (MatchRatingService); a player's every
+ * official match of two sides, as a side without a league team moves player
+ * ratings too. The outcome follows MatchRanking, like everywhere else.
  */
 final readonly class TeamFormService
 {
@@ -142,7 +143,7 @@ final readonly class TeamFormService
             startRating: $startRating,
             rank: $rank,
             rankedTeams: $rankedTeams,
-            record: $this->record($history),
+            record: $this->record($history, self::countsForTeam(...)),
             ratedMatches: count($steps),
             ratingLines: $hasLine ? $this->ratingLineBuilder->buildSizes($startRating, $steps) : [],
             lastMatches: $lastMatches === 0 ? [] : array_map(
@@ -159,13 +160,14 @@ final readonly class TeamFormService
      * Won, drawn, and lost over the matches that count, and the others named.
      *
      * @param list<MatchResultEntity> $history one side's results in played order
+     * @param callable(MatchResultEntity): bool $counts
      */
-    private function record(array $history): TeamRecordViewData
+    private function record(array $history, callable $counts): TeamRecordViewData
     {
         $won = $drawn = $lost = 0;
         $notCounted = [];
         foreach ($history as $result) {
-            if (self::isCounted($result)) {
+            if ($counts($result)) {
                 match ($this->outcome($result)) {
                     TeamMatchRowViewData::OUTCOME_WON => $won++,
                     TeamMatchRowViewData::OUTCOME_DRAWN => $drawn++,
@@ -177,6 +179,9 @@ final readonly class TeamFormService
                     'date' => $result->match->timestamp,
                     'teamCount' => $result->match->results->count(),
                     'fun' => !$result->match->type->isRated(),
+                    'against' => $result->match->results->count() === 2
+                        ? $result->match->results->findFirst(static fn (int $key, MatchResultEntity $other): bool => $other !== $result)?->sideName()
+                        : null,
                 ];
             }
         }
@@ -205,7 +210,7 @@ final readonly class TeamFormService
     {
         $counted = [];
         foreach ($history as $result) {
-            if (self::isCounted($result)) {
+            if (self::countsForTeam($result)) {
                 $counted[(int) $result->match->id] = true;
             }
         }
@@ -264,8 +269,12 @@ final readonly class TeamFormService
         return array_replace(array_fill_keys($memberIds, $this->eloCalculator->getDefaultRating()), $ratings);
     }
 
-    /** The matches the record counts: official, between exactly two teams (the ones that move the rating). */
-    private static function isCounted(MatchResultEntity $result): bool
+    private static function countsForTeam(MatchResultEntity $result): bool
+    {
+        return MatchRatingService::ratesTeams($result->match);
+    }
+
+    private static function countsForPlayer(MatchResultEntity $result): bool
     {
         return $result->match->type === MatchTypeEnum::OFFICIAL && $result->match->results->count() === 2;
     }
@@ -344,7 +353,7 @@ final readonly class TeamFormService
         return new PlayerFormViewData(
             rating: $steps === [] ? $startRating : $steps[array_key_last($steps)]['rating'],
             startRating: $startRating,
-            record: $this->record(array_map(static fn (MatchParticipationEntity $participation): MatchResultEntity => $participation->matchResult, $history)),
+            record: $this->record(array_map(static fn (MatchParticipationEntity $participation): MatchResultEntity => $participation->matchResult, $history), self::countsForPlayer(...)),
             ratedMatches: count($steps),
             ratingLines: $hasLine ? $this->ratingLineBuilder->buildSizes($startRating, $steps) : [],
             lineMatches: $hasLine ? $rated : [],
@@ -381,7 +390,7 @@ final readonly class TeamFormService
         $opponents = [];
         foreach ($results as $other) {
             if ($other !== $result) {
-                $opponents[] = ['id' => (int) $other->team?->id, 'name' => (string) $other->team?->name];
+                $opponents[] = self::side($other);
             }
         }
 
@@ -403,8 +412,14 @@ final readonly class TeamFormService
             enteredBy: $withEntry ? new ParticipantViewData((int) $match->createdBy->id, $match->createdBy->username) : null,
             enteredAt: $withEntry ? $match->createdAt : null,
             daysEnteredLate: $withEntry ? MatchViewData::lateDays($match->timestamp, $match->duration, $match->createdAt) : null,
-            side: $player === null ? null : ['id' => (int) $result->team?->id, 'name' => (string) $result->team?->name],
+            side: $player === null ? null : self::side($result),
         );
+    }
+
+    /** @return array{id: int|null, name: string, color: string|null} */
+    private static function side(MatchResultEntity $result): array
+    {
+        return ['id' => $result->team?->id, 'name' => $result->sideName(), 'color' => $result->teamColor];
     }
 
     /** Won, drawn, or lost for two teams; the place for more; nothing alone. */

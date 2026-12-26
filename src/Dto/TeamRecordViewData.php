@@ -8,8 +8,9 @@ use DateTimeImmutable;
 
 /**
  * Won, drawn, and lost of one team, counted over official matches between
- * exactly two teams: the ones that move the rating. Everything else is
- * listed as not counted, so the numbers explain themselves.
+ * exactly two league teams: the ones that move the rating. For a player, over
+ * every official match of two sides. Everything else is listed as not counted,
+ * so the numbers explain themselves.
  */
 final readonly class TeamRecordViewData
 {
@@ -17,7 +18,7 @@ final readonly class TeamRecordViewData
     public const int NOT_COUNTED_SHOWN = 3;
 
     /**
-     * @param list<array{matchId: int, date: DateTimeImmutable, teamCount: int, fun: bool}> $notCounted newest played first, at most NOT_COUNTED_SHOWN
+     * @param list<array{matchId: int, date: DateTimeImmutable, teamCount: int, fun: bool, against: string|null}> $notCounted newest played first, at most NOT_COUNTED_SHOWN; against names the other side of two
      */
     public function __construct(
         public int $won,
@@ -28,7 +29,7 @@ final readonly class TeamRecordViewData
     ) {
     }
 
-    /** Official two-team matches: won + drawn + lost. */
+    /** The matches that count: won + drawn + lost. */
     public function counted(): int
     {
         return $this->won + $this->drawn + $this->lost;

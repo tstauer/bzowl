@@ -6,10 +6,12 @@ namespace App\Tests\Service;
 
 use App\Dto\TeamMatchRowViewData;
 use App\Entity\MatchEntity;
+use App\Entity\MatchParticipationEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\TeamMatchSortEnum;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchResultRepository;
 use App\Repository\TeamRepository;
@@ -62,6 +64,43 @@ final class TeamFormServiceTest extends TestCase
         self::assertSame(6, $view->totalMatches);
     }
 
+    /** Against a side without a league team no team rating moves, so the record names the match instead. */
+    public function testTheTeamRecordNamesAMatchAgainstAColourAsNotCounted(): void
+    {
+        $againstRed = $this->play('2026-12-09', [1 => 5, 2 => 3]);
+        $red = $againstRed->match->results->last();
+        $red->team = null;
+        $red->teamColor = 'red';
+
+        $history = [$this->play('2026-07-04', [1 => 5, 2 => 3], ratings: [1200, 1220]), $againstRed];
+        $page = $this->service($history)->getTeamPageViewData($this->team, TeamMatchSortEnum::PLAYED_DESC, 1);
+
+        self::assertSame(1, $page->form->record->counted());
+        self::assertSame(1, $page->form->record->notCountedTotal);
+        self::assertSame('Red', $page->form->record->notCounted[0]['against']);
+        self::assertSame(['Kub-Rempel'], array_map(static fn ($opponent): string => $opponent->name, $page->opponents));
+        self::assertSame([['id' => null, 'name' => 'Red', 'color' => 'red']], $page->matches[0]->opponents);
+        self::assertSame(TeamMatchRowViewData::OUTCOME_WON, $page->matches[0]->outcome);
+        self::assertFalse($page->matches[0]->isRated());
+    }
+
+    /** The player's rating moves in it, whichever side they stood on. */
+    public function testThePlayerRecordCountsAMatchAgainstAColour(): void
+    {
+        $match = $this->play('2026-12-09', [1 => 5, 2 => 3])->match;
+        $red = $match->results->last();
+        $red->team = null;
+        $red->teamColor = 'red';
+        $participation = $red->addParticipant(new UserEntity())->participations->first();
+        [$participation->oldRating, $participation->newRating] = [1200, 1180];
+
+        $page = $this->service([], playerHistory: [$participation])->getPlayerPageViewData(7, TeamMatchSortEnum::PLAYED_DESC, 1);
+
+        self::assertSame([0, 0, 1, 0], [$page->form->record->won, $page->form->record->drawn, $page->form->record->lost, $page->form->record->notCountedTotal]);
+        self::assertSame(['id' => null, 'name' => 'Red', 'color' => 'red'], $page->matches[0]->side);
+        self::assertSame(-20, $page->matches[0]->change);
+    }
+
     public function testRatingIsTheLastRatedStepAndFeedsTheLine(): void
     {
         $history = [
@@ -101,7 +140,7 @@ final class TeamFormServiceTest extends TestCase
         self::assertSame(TeamMatchRowViewData::OUTCOME_DRAWN, $drawn->outcome);
         self::assertSame(1, $drawn->change);
         self::assertSame(1206, $drawn->ratingAfter);
-        self::assertSame([['id' => 4, 'name' => 'Corwin Ltd']], $drawn->opponents);
+        self::assertSame([['id' => 4, 'name' => 'Corwin Ltd', 'color' => null]], $drawn->opponents);
 
         self::assertSame(TeamMatchRowViewData::OUTCOME_PLACE, $threeTeams->outcome);
         self::assertSame(1, $threeTeams->place);
@@ -168,8 +207,9 @@ final class TeamFormServiceTest extends TestCase
     /**
      * @param list<MatchResultEntity> $history
      * @param array<int, int> $latestRatings
+     * @param list<MatchParticipationEntity> $playerHistory
      */
-    private function service(array $history, array $latestRatings = []): TeamFormService
+    private function service(array $history, array $latestRatings = [], array $playerHistory = []): TeamFormService
     {
         $matchResults = $this->createStub(MatchResultRepository::class);
         $matchResults->method('findTeamHistory')->willReturn($history);
@@ -178,12 +218,15 @@ final class TeamFormServiceTest extends TestCase
         $teams = $this->createStub(TeamRepository::class);
         $teams->method('findAllNotDeactivated')->willReturn([$this->team, ...array_values($this->others)]);
 
+        $participations = $this->createStub(MatchParticipationRepository::class);
+        $participations->method('findPlayerHistory')->willReturn($playerHistory);
+
         return new TeamFormService(
             $matchResults,
             $teams,
             new EloCalculator(new EloParameters()),
             new RatingLineBuilder(),
-            $this->createStub(MatchParticipationRepository::class),
+            $participations,
         );
     }
 
@@ -200,7 +243,9 @@ final class TeamFormServiceTest extends TestCase
         MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
         ?array $ratings = null,
     ): MatchResultEntity {
-        $match = new MatchEntity(new UserEntity());
+        $referee = new UserEntity();
+        $referee->username = 'referee1';
+        $match = new MatchEntity($referee);
         $match->id = $this->nextMatchId++;
         $match->timestamp = new DateTimeImmutable($date . ' 19:00 UTC');
         $match->type = $type;

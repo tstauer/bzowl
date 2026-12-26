@@ -22,13 +22,13 @@ final readonly class TeamMatchRowViewData
     public const string OUTCOME_SINGLE = 'single';
 
     /**
-     * @param list<array{id: int, name: string}> $opponents the other teams, in recorded order
+     * @param list<array{id: int|null, name: string, color: string|null}> $opponents the other sides, in recorded order; the id is null for a side without a league team, named after its color
      * @param int|null $change the rating change; null when the match was not rated
      * @param int|null $ratingAfter the rating after the match; null when it was not rated
      * @param ParticipantViewData|null $enteredBy who entered the match; null where a list does not show it
      * @param DateTimeImmutable|null $enteredAt when the match was entered; null like $enteredBy
      * @param int|null $daysEnteredLate days from the end of the match to its entry, when it was entered late (MatchViewData::lateDays)
-     * @param array{id: int, name: string}|null $side the team a player played for, on the player page ("Won 5:3 for X against Y"); null on a team's own lists
+     * @param array{id: int|null, name: string, color: string|null}|null $side the side a player played for, on the player page ("Won 5:3 for X against Y"); null on a team's own lists
      */
     public function __construct(
         public int $matchId,
