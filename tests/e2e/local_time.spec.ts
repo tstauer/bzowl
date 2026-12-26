@@ -299,12 +299,16 @@ test.describe('A date inside a sentence', () => {
   // The date is a button for its tooltip; Chrome may break the line after a
   // button, so a comma after it would start a line of its own.
   test('keeps the comma after it on its own line, also back from another page', async ({ page }) => {
-    await loginAs(page, 'captain1');
-    await page.goto('/users');
-    await page.getByRole('link', { name: 'captain1', exact: true }).first().click();
+    // Active Team1 plays fixed matches only, one of them a fun match six days
+    // before the fixtures were loaded. Whoever plays in the random league has
+    // any number of them.
+    await page.goto('/teams');
+    await page.getByRole('link', { name: 'Active Team1', exact: true }).first().click();
     const note = page.locator('.stats__note').first();
     await expect(note.locator('.when__trigger')).toHaveCount(1);
-    await expect(note).toHaveText(/ 12 Apr\s*\(Sun, 12 Apr 2026, \d+:\d+ UTC\)\s*, fun match\.\s*$/, { useInnerText: true });
+    // The year shows only when it is not this one.
+    const sentence = /Not counted: \d{1,2} [A-Z][a-z]{2}(?: \d{4})?\s*\([A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4}, \d+:\d+ UTC\)\s*, fun match\.\s*$/;
+    await expect(note).toHaveText(sentence, { useInnerText: true });
 
     const sameLine = () => note.evaluate((element) => {
       const date = element.querySelector('.when__trigger')!.getBoundingClientRect();
@@ -321,11 +325,21 @@ test.describe('A date inside a sentence', () => {
       return false;
     });
     expect(await sameLine()).toBe(true);
+    // Whether a line ends right after the date depends on the words around
+    // it and on the width. What holds at any width: the comma is in one box
+    // with the date, and that box does not wrap.
+    const glued = () => note.locator('.when__glue').evaluateAll((boxes) => boxes.map((box) => [
+      box.firstElementChild!.className,
+      box.lastChild!.textContent,
+      getComputedStyle(box).whiteSpace,
+    ]));
+    expect(await glued()).toEqual([['when__trigger', ',', 'nowrap']]);
 
     await page.goto('/teams');
     await page.goBack();
-    await expect(note).toHaveText(/ 12 Apr\s*\(Sun, 12 Apr 2026, \d+:\d+ UTC\)\s*, fun match\.\s*$/, { useInnerText: true });
+    await expect(note).toHaveText(sentence, { useInnerText: true });
     expect(await sameLine()).toBe(true);
+    expect(await glued()).toEqual([['when__trigger', ',', 'nowrap']]);
   });
 });
 
