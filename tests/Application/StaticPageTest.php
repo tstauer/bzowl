@@ -49,6 +49,16 @@ final class StaticPageTest extends WebTestCase
         self::assertSelectorNotExists('main .page-empty');
     }
 
+    /** A text of the old website was stored as its admin sent it, with whatever that website allowed. */
+    public function testAnOldPageLosesItsFormAndItsClickHandler(): void
+    {
+        $this->persistPage('/test-old/', 'Old page', '<p onclick="steal()">Be kind.</p><form action="https://example.com"><input name="password"></form>');
+
+        $crawler = $this->client->request('GET', '/test-old/');
+
+        self::assertSame('<p>Be kind.</p>', trim($crawler->filter('main .user-content')->html()));
+    }
+
     public function testAPageWithoutATextSaysSo(): void
     {
         $this->persistPage('/test-links/', 'Links', null);

@@ -12,14 +12,16 @@
             </div>
         {% endif %}
     </header>
-    {% if page.content is empty %}
+    {# A text of the old website was stored as it was sent there. #}
+    {% set text = page.content|sanitize_html('app.news_content') %}
+    {% if text is empty %}
         <p class="page-empty">{{ 'static_page.message.empty'|trans }}</p>
     {% else %}
         {# Old HTML can be wider than a phone: it scrolls in its own box, and only
            such a box is a tab stop (scroll_region_controller.js needs a table with a caption). #}
-        {% set canScroll = '<table' in page.content|lower or '<pre' in page.content|lower %}
+        {% set canScroll = '<table' in text|lower or '<pre' in text|lower %}
         <div class="card card__body">
-            <div class="user-content league-text"{% if canScroll %} role="region" aria-label="{{ page.title }}" tabindex="0"{% endif %}>{{ page.content|headings_below(1) }}</div>
+            <div class="user-content league-text"{% if canScroll %} role="region" aria-label="{{ page.title }}" tabindex="0"{% endif %}>{{ text|headings_below(1) }}</div>
         </div>
     {% endif %}
 {% endblock %}

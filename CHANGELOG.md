@@ -599,6 +599,8 @@ read-only under `web/` during the transition.
   ratings are derived from match history).
 
 ### Security
+- A page taken over from the old website is cleaned before it is shown: a form, a script, or a
+  click handler in its text no longer reaches visitors. The home page did this already.
 - In production, the content security policy no longer blocks the website's own scripts in
   Chrome and Firefox. Before, none of them ran there; the development setup did not show it.
 - After a logout, or when the login has ended, Back no longer shows the player's last pages
