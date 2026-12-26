@@ -468,7 +468,7 @@ class MatchShowPageTest extends WebTestCase
         );
         $this->assertSame('/messages/create?user=42', $note->filter('a')->last()->attr('href'));
         // Above the entry line.
-        $this->assertSame(1, $crawler->filter('.match-late + .match-note')->count());
+        $this->assertCount(1, $crawler->filter('.match-late + .match-note'));
     }
 
     public function testALateFunMatchOnlyAsks(): void

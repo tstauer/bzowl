@@ -31,9 +31,11 @@ class TeamEntity
     #[ORM\JoinColumn(name: 'owner_id', referencedColumnName: 'id', nullable: true)]
     public ?UserEntity $owner = null;
 
+    /** @var Collection<int, UserEntity> */
     #[ORM\OneToMany(targetEntity: UserEntity::class, mappedBy: 'team')]
     public Collection $members;
 
+    /** @var Collection<int, MatchResultEntity> */
     #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'team')]
     public Collection $matchHistory;
 

@@ -1,0 +1,25 @@
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-symfony/rules.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-doctrine/rules.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-phpunit/rules.neon
+
+parameters:
+    level: 0
+    paths:
+        - src
+        - tests
+    # Migrations are not autoloaded, but tests name their classes.
+    scanDirectories:
+        - migrations
+    # Kept under var/ so the result cache outlives the container.
+    tmpDir: var/cache/phpstan
+    doctrine:
+        # Entities start empty and are filled property by property, so a
+        # required field is null until then.
+        allowNullablePropertyForRequiredField: true
+    symfony:
+        # Written by the dev kernel: bin/console cache:warmup --env=dev
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml

@@ -30,7 +30,7 @@ trait RefusedAsAWholeAssertions
         self::assertNull($summary->attr('role'));
         self::assertSame('alert', $summary->filter('.alert__body')->attr('role'));
         self::assertSame('-1', $summary->attr('tabindex'));
-        self::assertSame(1, $crawler->filter('[autofocus]')->count());
+        self::assertCount(1, $crawler->filter('[autofocus]'));
         self::assertNotNull($summary->attr('autofocus'));
     }
 

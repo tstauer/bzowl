@@ -127,7 +127,7 @@ final class RatingLineBuilderTest extends TestCase
         self::assertLessThanOrEqual($height, $line->nowLabelY);
         self::assertLessThan($width, $line->labelX);
         self::assertGreaterThan(0, $line->startLabelX);
-        self::assertSame(count($ratings) + 1, count($line->points));
+        self::assertCount(count($ratings) + 1, $line->points);
         self::assertStringStartsWith(sprintf('M%.1F,%.1F L', $line->left, $line->baseY), $line->areaPath);
         self::assertStringEndsWith(' Z', $line->areaPath);
     }

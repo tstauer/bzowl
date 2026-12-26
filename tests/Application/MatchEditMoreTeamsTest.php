@@ -229,7 +229,7 @@ final class MatchEditMoreTeamsTest extends WebTestCase
 
         self::assertResponseRedirects(sprintf('/matches/%d/show', $match->id));
         self::assertArrayNotHasKey($match->id, $results->findOfficialScoresBetween(...$january));
-        self::assertSame(3, count($results->findOfficialScoresBetween(...$march)[$match->id] ?? []));
+        self::assertCount(3, $results->findOfficialScoresBetween(...$march)[$match->id] ?? []);
         self::assertSame([null, null, null], $this->storedRatings($match));
     }
 

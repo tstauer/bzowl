@@ -33,6 +33,9 @@ vendor
 /.phpunit.cache/
 ###< phpunit/phpunit ###
 
+# Static analysis: local overrides of phpstan.dist.neon
+/phpstan.neon
+
 ###> symfony/asset-mapper ###
 /public/assets/
 /assets/vendor/

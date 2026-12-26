@@ -110,7 +110,7 @@ final class UserRenamePageTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame($message, trim($crawler->filter('#user_edit_username_error1')->text()));
-        self::assertSame(1, $crawler->filter('.form-error')->count());
+        self::assertCount(1, $crawler->filter('.form-error'));
         $this->entityManager->clear();
         self::assertSame('player1', $this->entityManager->find(UserEntity::class, $player->id)?->username);
     }

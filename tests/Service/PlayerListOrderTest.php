@@ -98,7 +98,7 @@ final class PlayerListOrderTest extends KernelTestCase
     {
         $ids = array_map(static fn(UserViewData $player): int => $player->id, $this->allPages($order));
 
-        self::assertSame(count($ids), count(array_unique($ids)));
+        self::assertCount(count($ids), array_unique($ids));
         self::assertCount(count($this->allPages(PlayerSortEnum::JOINED_ASC)), $ids);
     }
 
