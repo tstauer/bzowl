@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\BZFlag\Bzbb;
 
 use App\Entity\UserEntity;
+use App\Enum\UserStatusEnum;
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use App\Integration\BZFlag\Bzbb\BzbbAuthenticator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -54,6 +55,19 @@ final class BzbbLoginAccountTest extends KernelTestCase
 
         self::assertSame('Wanted name', $this->storedName($loggedIn));
         self::assertSame('Wanted name_' . $older->id, $this->storedName($older));
+    }
+
+    /** The matches and messages of a player who comes back are in the old account. */
+    public function testALoginBringsADeletedAccountBack(): void
+    {
+        $player = $this->account('forum-4', 'Comes back');
+        $player->status = UserStatusEnum::DELETED;
+        $this->entityManager->flush();
+
+        $loggedIn = $this->logIn('forum-4', 'Comes back');
+
+        self::assertSame($player->id, $loggedIn->id);
+        self::assertSame('active', $this->entityManager->getConnection()->fetchOne('SELECT status FROM bzowl_user WHERE id = ?', [$player->id]));
     }
 
     private function account(?string $bzbbId, string $name): UserEntity

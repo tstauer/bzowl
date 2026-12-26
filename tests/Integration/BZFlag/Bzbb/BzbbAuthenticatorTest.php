@@ -10,7 +10,6 @@ use App\Integration\BZFlag\Bzbb\BzbbAuthenticator;
 use App\Integration\BZFlag\Bzbb\BzbbApiService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
-use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -59,9 +58,7 @@ class BzbbAuthenticatorTest extends TestCase
         );
     }
 
-    #[TestWith([UserStatusEnum::LOGIN_DISABLED])]
-    #[TestWith([UserStatusEnum::DELETED])]
-    public function testAuthenticateRejectsAnAccountThatIsNotActive(UserStatusEnum $status): void
+    public function testAuthenticateRejectsAnAccountWithItsLoginDisabled(): void
     {
         $request = new Request(['token' => 'test_token', 'username' => 'disabled']);
         $request->attributes->set('_route', 'app_login_check');
@@ -74,7 +71,7 @@ class BzbbAuthenticatorTest extends TestCase
 
         $user = new UserEntity();
         $user->username = 'disabled';
-        $user->status = $status;
+        $user->status = UserStatusEnum::LOGIN_DISABLED;
 
         $userRepository = $this->createStub(EntityRepository::class);
         $userRepository->method('findOneBy')

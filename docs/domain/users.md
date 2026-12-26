@@ -38,7 +38,7 @@ Key methods: `hasPermission(string)`, `hasRole(string)`, `isTeamOwner(TeamEntity
 - `LOGIN_DISABLED` -- account suspended
 - `DELETED` -- soft-deleted account, see "Deleting a player"
 
-Only `ACTIVE` accounts can log in (`BzbbAuthenticator`). When the status changes, whoever is
+A login brings a `DELETED` account back; `LOGIN_DISABLED` refuses it (`BzbbAuthenticator`). When the status changes, whoever is
 signed in is signed out with their next request: `UserEntity::isEqualTo()` compares the
 session with the database every time.
 
@@ -59,8 +59,11 @@ Each status maps to a required permission via `requiredPermission()`.
 "Delete player" never removes the row (the project owner, 2026-12-13): matches, ratings,
 and messages of others point to it. The player gets the status `DELETED`, leaves their
 team, and is gone from the player list and the pickers. Their page, matches, and messages
-stay, and so does their callsign. An admin can set the status back to `ACTIVE` on the edit
-page; the player is then without a team.
+stay, and so does their callsign. The account comes back when the player logs in again, or
+when an admin sets the status to `ACTIVE` on the edit page; the player is then without a
+team. Deleting is therefore not a way to keep somebody out: that is `LOGIN_DISABLED` (the
+project owner, 2026-12-26, replacing "only an admin restores" of 2026-12-13: every returning
+player would have needed an admin).
 
 The captain of an active team cannot be deleted (the project owner, 2026-12-13): an admin
 or the captain makes another member captain first, or deactivates the team. The delete page

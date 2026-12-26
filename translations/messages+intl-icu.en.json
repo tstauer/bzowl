@@ -142,7 +142,7 @@
     "server.title.active": "Active servers",
     "profile.action.edit": "Edit profile",
     "player.action.delete": "Delete player",
-    "player.message.delete_confirm": "Delete this player? They leave their team and can no longer log in. Their matches, ratings, and messages stay. Only an admin can restore the account.",
+    "player.message.delete_confirm": "Delete this player? They leave their team and the player list. Their matches, ratings, and messages stay. When they log in again, the account is back, without a team. To keep a player out, an admin disables the login instead.",
     "player.message.delete_captain": "{player} is the captain of {team}. Make another member captain first, or deactivate the team.",
     "team.action.invite": "Invite to team",
     "common.label.country": "Country",

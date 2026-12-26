@@ -87,6 +87,15 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
                 $user->createdAt = $now;
             }
 
+            // A deleted player who comes back finds their matches and messages.
+            // To keep someone out, an admin disables the login.
+            if ($user->status === UserStatusEnum::DELETED) {
+                $user->status = UserStatusEnum::ACTIVE;
+                $this->logger->info('The login of {username} brought a deleted account back', [
+                    'username' => $user->username,
+                ]);
+            }
+
             if ($user->status !== UserStatusEnum::ACTIVE) {
                 $this->logger->info(
                     'User "{username}" tried to login but got rejected: the account is {status}',

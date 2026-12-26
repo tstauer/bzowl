@@ -70,6 +70,17 @@ final class UserDeletePageTest extends WebTestCase
         self::assertSame($player->id, $this->entityManager->find(MessageEntity::class, $message->id)?->sender?->id);
     }
 
+    public function testThePageSaysThatALoginBringsTheAccountBack(): void
+    {
+        $player = $this->persistPlayer();
+        $this->logInAs('admin1');
+
+        $this->client->request('GET', sprintf('/users/%d/delete', $player->id));
+
+        self::assertSelectorTextContains('.confirm', 'When they log in again, the account is back, without a team.');
+        self::assertSelectorTextContains('.confirm', 'To keep a player out, an admin disables the login instead.');
+    }
+
     public function testTheCaptainOfAnActiveTeamCannotBeDeleted(): void
     {
         // An active team always has a captain (docs/domain/teams.md).

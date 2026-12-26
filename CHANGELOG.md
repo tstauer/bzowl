@@ -329,6 +329,9 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- A deleted player who logs in again gets their account back, without a team; before, an admin had
+  to restore it. To keep a player out, an admin disables the login. The page that deletes a player
+  says so.
 - A player whose name in the forum still belonged to an older account on the website could not log
   in. The name now goes to the player the forum gives it to, and the older account gets its number
   added ("Name_12").
