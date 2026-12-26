@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Command;
 
 use App\Entity\NewsEntity;
+use App\Entity\ServerEntity;
+use App\Entity\TeamEntity;
+use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
+use App\Service\StaticPagesService;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Command\Command;
 
@@ -27,6 +31,12 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
             "CREATE TABLE players (id INTEGER PRIMARY KEY, bzid TEXT DEFAULT '', team INTEGER, username TEXT, status TEXT DEFAULT 'active',
                 outdated INTEGER DEFAULT 0, description TEXT, country INTEGER DEFAULT 1, timezone TEXT DEFAULT 'UTC',
                 joined TEXT DEFAULT '2015-01-01 00:00:00', last_login TEXT, admin_notes TEXT)",
+            "CREATE TABLE teams (id INTEGER PRIMARY KEY, name TEXT, description TEXT, created TEXT DEFAULT '2014-01-01 00:00:00', leader INTEGER, status TEXT DEFAULT 'open')",
+            "CREATE TABLE bans (id INTEGER PRIMARY KEY, player INTEGER, expiration TEXT, reason TEXT DEFAULT 'Cheating', created TEXT DEFAULT '2016-01-01 00:00:00',
+                author INTEGER, is_soft_ban INTEGER DEFAULT 0, status TEXT DEFAULT 'public')",
+            "CREATE TABLE servers (id INTEGER PRIMARY KEY, name TEXT, domain TEXT, port INTEGER DEFAULT 5154, owner INTEGER, status TEXT DEFAULT 'active')",
+            "CREATE TABLE matches (id INTEGER PRIMARY KEY, team_a INTEGER, team_b INTEGER, timestamp TEXT DEFAULT '2016-02-01 20:00:00', status TEXT DEFAULT 'entered')",
+            "CREATE TABLE pages (id INTEGER PRIMARY KEY, name TEXT, alias TEXT, content TEXT, updated TEXT DEFAULT '2016-03-01 00:00:00', author INTEGER, home INTEGER, status TEXT DEFAULT 'live')",
             "CREATE TABLE news (id INTEGER PRIMARY KEY, subject TEXT, content TEXT, created TEXT DEFAULT '2016-01-01 00:00:00', author INTEGER, status TEXT DEFAULT 'published')",
         ];
     }
@@ -213,6 +223,244 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
         ));
 
         self::assertStringContainsString('The old database cannot be read', $this->screen());
+    }
+
+    public function testATeamComesOverWithItsCaptainAndMembers(): void
+    {
+        $this->player(7, 'Anna', ['team' => 3]);
+        $this->player(8, 'Ben', ['team' => 3]);
+        $this->team(3, 'Tigers', 7, ['description' => '**Roar**', 'created' => '2013-02-03 04:05:06', 'status' => 'closed']);
+
+        $this->import();
+
+        $team = $this->entityManager->find(TeamEntity::class, 3);
+        self::assertSame(['Tigers', 'Anna', '**Roar**', false, false], [
+            $team?->name, $team?->owner?->username, $team->rawDescription, $team->isPubliclyJoinable, $team->isDeactivated,
+        ]);
+        self::assertStringContainsString('<strong>Roar</strong>', $team->description);
+        self::assertSame('2013-02-03T04:05:06+00:00', $team->created?->format('c'));
+        self::assertSame([7, 8], $this->stored('SELECT id FROM bzowl_user WHERE team_id = 3 ORDER BY id'));
+    }
+
+    /** Here a deactivated team has no captain and no members (docs/domain/teams.md). */
+    #[TestWith(['disabled', 'About us'])]
+    #[TestWith(['deleted', ''])]
+    public function testATeamThatIsGoneIsDeactivated(string $status, string $description): void
+    {
+        $this->player(7, 'Anna', ['team' => 3]);
+        $this->team(3, 'Tigers', 7, ['status' => $status, 'description' => 'About us']);
+        $this->match(1, ['team_a' => 3]);
+
+        $this->import();
+
+        $team = $this->entityManager->find(TeamEntity::class, 3);
+        self::assertTrue($team?->isDeactivated);
+        self::assertNull($team->owner);
+        self::assertSame($description, $team->rawDescription);
+        self::assertSame([null], $this->stored('SELECT team_id FROM bzowl_user'));
+    }
+
+    public function testADeletedTeamWithoutAMatchStaysOut(): void
+    {
+        $this->player(7, 'Anna', ['team' => 3]);
+        $this->team(3, 'Tigers', 7, ['status' => 'deleted']);
+
+        $this->import();
+
+        self::assertSame([], $this->stored('SELECT id FROM bzowl_team'));
+        self::assertStringContainsString('Teams 1 0 1', $this->screen());
+    }
+
+    /** A captain who left or was deleted. Such a team waits for an admin. */
+    #[TestWith([['team' => null]])]
+    #[TestWith([['team' => 3, 'status' => 'deleted']])]
+    public function testACaptainWhoIsNotAMemberIsNotTakenOver(array $captain): void
+    {
+        $this->player(7, 'Anna', $captain);
+        $this->player(8, 'Ben', ['team' => 3]);
+        $this->team(3, 'Tigers', 7);
+
+        $this->import();
+
+        $team = $this->entityManager->find(TeamEntity::class, 3);
+        self::assertNull($team?->owner);
+        self::assertFalse($team->isDeactivated);
+        self::assertStringContainsString('Tigers', $this->report());
+        self::assertStringContainsString('without a captain', $this->report());
+        self::assertSame([null, 3], $this->stored('SELECT team_id FROM bzowl_user ORDER BY id'));
+    }
+
+    public function testATeamWithoutMembersIsDeactivated(): void
+    {
+        $this->player(7, 'Anna');
+        $this->team(3, 'Tigers', 7);
+
+        $this->import();
+
+        self::assertTrue($this->entityManager->find(TeamEntity::class, 3)?->isDeactivated);
+        self::assertStringContainsString('without members', $this->report());
+    }
+
+    public function testATeamTheFormWouldRefuseComesOverAndIsNamed(): void
+    {
+        $this->player(7, 'Anna', ['team' => 3]);
+        $this->team(3, 'Red', 7, ['description' => str_repeat('ä', 5001)]);
+
+        $this->import();
+
+        $team = $this->entityManager->find(TeamEntity::class, 3);
+        self::assertSame('Red', $team?->name);
+        self::assertSame(5000, mb_strlen($team->rawDescription));
+        self::assertStringContainsString('Teams with a name the team form refuses: 1', $this->screen());
+        self::assertStringContainsString('Team descriptions cut to 5000 characters: 1', $this->screen());
+    }
+
+    public function testAPublicBanComesOver(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Admin');
+        $this->ban(1, 7, 8, ['reason' => 'Bad words', 'expiration' => '2016-02-01 00:00:00']);
+
+        $this->import();
+
+        $ban = $this->entityManager->getRepository(UserBanEntity::class)->findAll()[0] ?? null;
+        self::assertSame(['Anna', 'Admin', 'Bad words'], [$ban?->user->username, $ban?->createdBy?->username, $ban?->reason]);
+        self::assertSame('2016-01-01T00:00:00+00:00', $ban->createdAt?->format('c'));
+        self::assertSame('2016-02-01T00:00:00+00:00', $ban->endsAt?->format('c'));
+    }
+
+    public function testAnAccountMarkedBannedGetsNoBan(): void
+    {
+        $this->player(7, 'Anna', ['status' => 'banned']);
+
+        $this->import();
+
+        self::assertSame([], $this->stored('SELECT id FROM bzowl_user_ban'));
+        self::assertStringContainsString('marked "banned"', $this->screen());
+        self::assertStringContainsString('Anna', $this->report());
+    }
+
+    #[TestWith([['status' => 'hidden']])]
+    #[TestWith([['is_soft_ban' => 1]])]
+    public function testAHiddenBanStaysOutAndIsInTheReport(array $ban): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Admin');
+        $this->ban(1, 7, 8, $ban);
+        $this->ban(2, 7, 8, [...$ban, 'expiration' => '2016-02-01 00:00:00']);
+        $this->ban(3, 7, 8, ['status' => 'deleted']);
+
+        $this->import();
+
+        self::assertSame([], $this->stored('SELECT id FROM bzowl_user_ban'));
+        self::assertStringContainsString('not public and still running, left out: 1', $this->screen());
+    }
+
+    /** Here a player has one running ban at most. */
+    public function testOfSeveralRunningBansTheLongestComesOver(): void
+    {
+        $this->player(7, 'Anna');
+        $this->player(8, 'Admin');
+        $this->ban(1, 7, 8, ['reason' => 'Until 2990', 'expiration' => '2990-01-01 00:00:00']);
+        $this->ban(2, 7, 8, ['reason' => 'For good']);
+        $this->ban(3, 7, 8, ['reason' => 'Over', 'expiration' => '2016-02-01 00:00:00']);
+
+        $this->import();
+
+        self::assertSame(['For good', 'Over'], $this->stored('SELECT reason FROM bzowl_user_ban ORDER BY reason'));
+    }
+
+    public function testServersComeOverOnce(): void
+    {
+        $this->player(7, 'Anna');
+        $this->old->insert('servers', ['id' => 1, 'name' => 'Match 1', 'domain' => 'Bz.example.org', 'port' => 5155, 'owner' => 7]);
+        $this->old->insert('servers', ['id' => 2, 'name' => 'Match 2', 'domain' => 'bz.example.org', 'port' => 5155, 'owner' => 7]);
+        $this->old->insert('servers', ['id' => 3, 'name' => 'match 1', 'domain' => 'bz.example.org', 'port' => 5156, 'owner' => 7]);
+        $this->old->insert('servers', ['id' => 4, 'name' => 'Gone', 'domain' => 'gone.example.org', 'owner' => 7, 'status' => 'disabled']);
+
+        $this->import();
+
+        $server = $this->entityManager->getRepository(ServerEntity::class)->findAll();
+        self::assertCount(1, $server);
+        self::assertSame(['Match 1', 'Bz.example.org', 5155, 'Anna', null], [$server[0]->name, $server[0]->host, $server[0]->port, $server[0]->owner, $server[0]->lastPlayerUpdate]);
+        self::assertStringContainsString('Servers 4 1 3', $this->screen());
+    }
+
+    public function testATakenOverPageCanBeEditedAtOnce(): void
+    {
+        $this->player(7, 'Anna');
+        $this->page(1, 'Map list', 'map-list', '# Maps');
+
+        $this->import();
+
+        $pages = static::getContainer()->get(StaticPagesService::class);
+        self::assertSame('Map list', $pages->find('/map-list/')?->title);
+        $text = $pages->findForEdit('/map-list/');
+        self::assertFalse($text->isOldText);
+        self::assertSame(['# Maps', '<h1>Maps</h1>', 1], [$text->markdown, trim($text->content), $text->number]);
+        self::assertSame(['2016-03-01 00:00:00'], $this->stored('SELECT created_at FROM bzowl_static_page_version'));
+    }
+
+    public function testTheRulesBecomeThePageRules(): void
+    {
+        $this->player(7, 'Anna');
+        $this->page(1, 'League rules', 'rules', 'Be kind.');
+
+        $this->import();
+
+        $page = static::getContainer()->get(StaticPagesService::class)->find('/Rules/');
+        self::assertSame(['/Rules/', 'League rules', '<p>Be kind.</p>'], [$page?->address, $page?->title, trim((string) $page?->content)]);
+    }
+
+    /** The front page here has a welcome text of its own, and data below it. */
+    public function testTheOldFrontPageStaysOutAndIsNamed(): void
+    {
+        $this->player(7, 'Anna');
+        $this->page(1, 'Old front page', 'home', 'Hello', ['home' => 1]);
+        $this->page(2, 'Only by link', 'secret', 'Hello', ['status' => 'revision']);
+        $this->page(3, 'With a picture', null, '![Map](https://example.com/map.png) Hello');
+
+        $this->import();
+
+        self::assertSame(['/secret/', '/With-a-picture/'], $this->stored('SELECT page FROM bzowl_static_pages ORDER BY id'));
+        self::assertStringContainsString('Old front page', $this->report());
+        self::assertStringContainsString('Only by link', $this->report());
+        self::assertStringContainsString('With a picture', $this->report());
+    }
+
+    public function testAPageAtAnAddressOfThisWebsiteStopsTheImport(): void
+    {
+        $this->player(7, 'Anna');
+        $this->page(1, 'Our teams', 'teams', 'Hello');
+
+        self::assertSame(Command::FAILURE, $this->runImport());
+
+        self::assertStringContainsString('The page "Our teams" has the address /teams/, which this website needs', $this->screen());
+        $this->assertNothingStored();
+    }
+
+    /** @param array<string, mixed> $values */
+    private function team(int $id, string $name, int $leader, array $values = []): void
+    {
+        $this->old->insert('teams', ['id' => $id, 'name' => $name, 'leader' => $leader, ...$values]);
+    }
+
+    /** @param array<string, mixed> $values */
+    private function match(int $id, array $values): void
+    {
+        $this->old->insert('matches', ['id' => $id, ...$values]);
+    }
+
+    /** @param array<string, mixed> $values */
+    private function ban(int $id, int $player, int $author, array $values = []): void
+    {
+        $this->old->insert('bans', ['id' => $id, 'player' => $player, 'author' => $author, ...$values]);
+    }
+
+    /** @param array<string, mixed> $values */
+    private function page(int $id, string $name, ?string $alias, string $content, array $values = []): void
+    {
+        $this->old->insert('pages', ['id' => $id, 'name' => $name, 'alias' => $alias, 'content' => $content, 'author' => 7, ...$values]);
     }
 
     /** @param array<string, mixed> $values */

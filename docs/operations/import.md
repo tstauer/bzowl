@@ -45,7 +45,17 @@ in the report or in an error.
 - **Accounts:** disabled and test accounts come with the login disabled, deleted ones stay
   deleted, both without their description. The old mark `banned` of bzion counts for nothing: its
   list of bans says who is banned.
-- **News** that were reachable by link only are listed here. The report names them.
+- **Teams:** a disabled or deleted team is deactivated, without captain and members; a deleted one
+  without a match stays out. A captain who is no longer a member is not taken over, and the report
+  names the team: an admin has to choose one. A team without members is deactivated. A name the
+  team form refuses today stays until somebody saves that form.
+- **Bans:** only public ones that keep a player out of matches. Of several running bans of one
+  player the longest comes over. The report names the hidden ones that still run.
+- **Servers:** the active ones, without access to the match API: `app:server:token` gives it.
+- **News and pages** that were reachable by link only are listed here. The report names them.
+- **Pages** are Markdown on both sides, so each has a first version and can be edited at once.
+  `rules` and `faq` become "Rules" and "FAQ". The old front page stays out. A page at an address
+  this website needs stops the import.
 
 ## See also
 
