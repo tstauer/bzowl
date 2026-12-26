@@ -17,6 +17,9 @@ final class ImportReport
     /** @var array<string, list<string>> what happened => to whom or what */
     private(set) array $notes = [];
 
+    /** @var list<string> whole sentences for the operator */
+    private(set) array $hints = [];
+
     private string $section = '';
     private int|string|null $oldId = null;
 
@@ -35,6 +38,11 @@ final class ImportReport
     public function note(string $what, string $which): void
     {
         $this->notes[$what][] = $which;
+    }
+
+    public function hint(string $sentence): void
+    {
+        $this->hints[] = $sentence;
     }
 
     public function place(): string

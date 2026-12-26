@@ -18,14 +18,18 @@ use Doctrine\DBAL\Tools\DsnParser;
  */
 final readonly class OldDatabase
 {
-    private function __construct(private Connection $connection)
-    {
+    private function __construct(
+        private Connection $connection,
+        private DateTimeZone $zone,
+    ) {
     }
 
     /**
-     * @throws ImportStoppedException when the address has a password, or nothing answers there
+     * @param DateTimeZone $zone of the old website, for the times it did not store in UTC
+     *
+     * @throws ImportStoppedException when nothing answers at the address
      */
-    public static function open(string $address, ?string $password): self
+    public static function open(string $address, ?string $password, DateTimeZone $zone): self
     {
         $parameters = self::parameters($address);
         if ($password !== null && $password !== '') {
@@ -49,7 +53,7 @@ final readonly class OldDatabase
             throw new ImportStoppedException(sprintf('The old database cannot be read (error %s). Check the address, the user, and the password.', $exception->getCode()));
         }
 
-        return new self($connection);
+        return new self($connection, $zone);
     }
 
     /**
@@ -91,6 +95,12 @@ final readonly class OldDatabase
         } catch (DbalException) {
             return false;
         }
+    }
+
+    /** A time in the time zone of the old website, as time(). */
+    public function localTime(mixed $stored): ?DateTimeImmutable
+    {
+        return self::time($stored, $this->zone);
     }
 
     /** Null for an empty date: old databases wrote "0000-00-00 00:00:00" for "never". */

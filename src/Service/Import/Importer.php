@@ -12,6 +12,7 @@ use App\Entity\UserEntity;
 use App\Exception\ImportStoppedException;
 use App\Repository\MatchRepository;
 use App\Service\MatchRatingService;
+use DateTimeZone;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Id\AssignedGenerator;
@@ -48,13 +49,13 @@ final readonly class Importer
     ) {
     }
 
-    public function run(OldWebsite $website, string $databaseAddress, SymfonyStyle $io): int
+    public function run(OldWebsite $website, string $databaseAddress, SymfonyStyle $io, DateTimeZone $zone = new DateTimeZone('UTC')): int
     {
         try {
             OldDatabase::refusePassword($databaseAddress);
             $this->stopInDebugMode();
             $this->stopUnlessEmpty();
-            $old = OldDatabase::open($databaseAddress, $io->askHidden('Password of the old database (empty for none)', static fn(?string $password): ?string => $password));
+            $old = OldDatabase::open($databaseAddress, $io->askHidden('Password of the old database (empty for none)', static fn(?string $password): ?string => $password), $zone);
             $this->stopAtUnknownTables($website, $old);
         } catch (ImportStoppedException $exception) {
             $io->error($exception->getMessage());
@@ -161,7 +162,7 @@ final readonly class Importer
     private function stopAtUnknownTables(OldWebsite $website, OldDatabase $old): void
     {
         $missing = [];
-        foreach ($website->columns() as $table => $columns) {
+        foreach ($website->columns($old) as $table => $columns) {
             foreach ($columns as $column) {
                 if (!$old->hasColumn($table, $column)) {
                     $missing[] = $table . '.' . $column;
@@ -203,6 +204,7 @@ final readonly class Importer
             array_keys($report->counts),
             $report->counts,
         ));
+        $io->text($report->hints);
         if ($report->notes === []) {
             return;
         }

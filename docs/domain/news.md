@@ -77,17 +77,17 @@ The legacy `newsSystem` CMS addon path forwards to `NewsController::index`
 
 ## Legacy data import
 
-`ImportBzOwlCommand::migrateNews()` copies rows from the legacy `newssystem` table,
-resolving the legacy `author` string to a `UserEntity` by username where possible
-(falling back to `authorOverride`). Note: on persist the entity listener re-renders
-`rawContent` (legacy BBCode) through the Markdown pipeline, replacing the legacy
-pre-rendered HTML.
+[operations/import.md](../operations/import.md) describes the two commands. Entries of a bz-owl
+database (`src/Service/Import/BzOwlWebsite.php`) have two peculiarities:
+
+- The author is only a name there. It becomes the account with that name, else `authorOverride`.
+- The HTML the old website made of its marks (`[b]`) becomes `rawContent`: it is Markdown, too, so
+  the entry looks as before and stays so after an edit.
 
 The legacy `page` column holds the path of the page an entry was written on, as typed in
-the address. `News/` (in any case) becomes `news`, the name `/news` and the home page ask
-for. `Bans/` (in any case) becomes `Bans/`: these entries are in the list of bans only
-(see [users.md](users.md)). Any other page name is copied unchanged, and its entries are
-in no list.
+the address. `Bans/` (in any case) becomes `Bans/`: these entries are in the list of bans only
+(see [users.md](users.md)). Every other entry becomes `news`, the name `/news` and the home page
+ask for.
 
 ## Tests and fixtures
 

@@ -8,7 +8,7 @@ namespace App\Service\Import;
 interface OldWebsite
 {
     /** @return array<string, list<string>> table => every column the import reads */
-    public function columns(): array;
+    public function columns(OldDatabase $old): array;
 
     /** @return array<string, array<string, list<string>>> table => column => the values the import understands */
     public function values(): array;

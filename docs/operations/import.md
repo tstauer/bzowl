@@ -6,7 +6,7 @@ Two commands read the database of an old league website and write its data into 
 | Command | Reads |
 |---------|-------|
 | `app:import:bzion` | a bzion database, release 0.10.1 |
-| `app:import:bz-owl` | a bz-owl database |
+| `app:import:bz-owl` | a bz-owl database, version 5 |
 
 > **Agent safety note.** These commands write to the database of the website. Do not run
 > them outside the tests unless the user asks for it and names the target.
@@ -33,8 +33,11 @@ in the report or in an error.
 - `src/Service/Import/Importer.php` -- the run above, for every old website
 - `src/Service/Import/OldDatabase.php` -- the connection that only reads
 - `src/Service/Import/OldWebsite.php` -- what differs from one old website to the next
+- `src/Service/Import/PlayerImport.php`, `TeamImport.php`, `ServerImport.php`, `MatchImport.php`,
+  `MessageImport.php` -- write what both websites have, from the `Old...` objects beside them
 - `src/Service/Import/BzionWebsite.php` -- the tables of bzion, with `BzionMatches.php` and
   `BzionMessages.php` beside it
+- `src/Service/Import/BzOwlWebsite.php` -- the tables of bz-owl
 - `tests/Command/ImportCommandTestCase.php` -- an old database as a small SQLite file
 
 ## What becomes of the data
@@ -67,6 +70,16 @@ in the report or in an error.
 - **Pages** are Markdown on both sides, so each has a first version and can be edited at once.
   `rules` and `faq` become "Rules" and "FAQ". The old front page stays out. A page at an address
   this website needs stops the import.
+
+### Only for bz-owl
+
+- **Time zone:** it stored most times in the time zone of its settings, so `--timezone` is required.
+- **Accounts** marked "banned" become active with a ban without an end: there is no other list.
+- **Old marks** such as `[b]`: news and team descriptions come over as the HTML the old website made
+  of them, which is Markdown, too. A team description that changed after that comes over with its
+  marks, and the report counts those. Player descriptions and messages are plain text here.
+- **Pages** are HTML and stay marked as old texts, without a first version. The text of the old
+  front page becomes the one above the news. Pages of other add-ons stay out.
 
 ## See also
 

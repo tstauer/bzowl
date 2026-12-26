@@ -112,7 +112,7 @@ be turned into Markdown, so:
   refused, else one press would delete the rules;
 - the first save keeps the old text as a version, with its date and without an author.
 
-`app:import:bz-owl` (`src/Command/ImportBzOwlCommand.php`) takes over the pages an admin wrote
+`app:import:bz-owl` (`src/Service/Import/BzOwlWebsite.php`) takes over the pages an admin wrote
 (add-on `staticPageEditor`):
 
 - The old tables store `Rules/`; the command puts the slash in front, so the page opens at its
@@ -189,7 +189,7 @@ each addon type to the appropriate template or controller forward.
 - `src/Service/StaticPagesService.php`, `src/Service/StaticPageAddressChecker.php`, `src/Service/StaticPageRenderer.php`
 - `src/Controller/StaticPageController.php`, `src/Controller/DynamicPageController.php`, `src/Controller/OldAddressController.php`
 - `src/Form/Type/StaticPageEditType.php`, `src/Form/Type/StaticPageNameType.php`
-- `src/Command/ImportBzOwlCommand.php`
+- `src/Service/Import/BzOwlWebsite.php`, `src/Service/Import/PageAddresses.php`
 - `src/Enum/PermissionEnum.php` (EDIT_STATIC_PAGES)
 - `assets/controllers/description_preview_controller.js` (the preview, shared with the team's edit page)
 - `config/packages/framework.yaml` (`app.news_content`)
