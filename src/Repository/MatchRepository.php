@@ -182,10 +182,11 @@ class MatchRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('m')
             // fetch-join what the replay reads (avoid n+1 queries)
-            ->addSelect('r', 't')
+            ->addSelect('r', 't', 'p')
             ->join('m.results', 'r')
             // left: with one side missing, the match would count as unrated
             ->leftJoin('r.team', 't')
+            ->leftJoin('r.participations', 'p')
             ->andWhere('m.timestamp >= :from')
             ->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('m.timestamp', 'ASC')

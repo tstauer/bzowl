@@ -92,6 +92,31 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame(2, $found[$colours->id] ?? null);
     }
 
+    /** The replay rates every player of every match; a query per side would cost thousands after an import. */
+    public function testTheReplayReadsThePlayersOfAllMatchesAtOnce(): void
+    {
+        $match = $this->createMatch('2999-01-01 12:00:00', resultCount: 2);
+        $player = $this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'player1']);
+        foreach ($match->results as $result) {
+            $result->addParticipant($player);
+        }
+        $this->createMatch('2999-01-02 12:00:00', resultCount: 2);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+        $queries->reset();
+
+        $players = [];
+        foreach ($this->repository->findPlayedFrom(new DateTimeImmutable('2999-01-01 00:00:00')) as $played) {
+            foreach ($played->results as $result) {
+                $players[] = $result->participations->count();
+            }
+        }
+
+        $this->assertSame([1, 1, 0, 0], $players);
+        $this->assertCount(1, $queries->getData()['default']);
+    }
+
     public function testListQueryKeepsASideWithoutATeam(): void
     {
         $match = $this->createMatchOf('2999-01-01 12:00:00', [$this->createTeam(), null]);
