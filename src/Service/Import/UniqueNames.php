@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Import;
 
-use App\Service\NameFolding;
+use LogicException;
+use Transliterator;
 
 /**
  * Our names are unique without regard to case and accents; the old websites
@@ -37,9 +38,21 @@ final class UniqueNames
         return $unique;
     }
 
-    private static function key(string $name): string
+    /**
+     * The same for names the database takes for the same. It ignores accents
+     * in every script and a space at the end, reads "ß" as one "s", and does
+     * not tell characters above U+FFFF apart, such as emoji.
+     *
+     * https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html
+     */
+    public static function key(string $name): string
     {
-        // The database takes "Name" and "Name " for the same.
-        return rtrim(NameFolding::fold($name));
+        static $folding = null;
+        $folding ??= Transliterator::create('NFD; [:Nonspacing Mark:] Remove; NFC; Latin-ASCII; Upper')
+            ?? throw new LogicException('ICU lacks Latin-ASCII.');
+
+        $name = (string) preg_replace(['/ß/u', '/[\x{10000}-\x{10FFFF}]/u'], ['s', "\u{FFFD}"], $name);
+
+        return rtrim($folding->transliterate($name) ?: $name);
     }
 }

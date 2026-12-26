@@ -18,7 +18,6 @@ use App\Exception\ImportStoppedException;
 use App\Form\Type\TeamNameType;
 use App\Service\DroppedPictureFinder;
 use App\Service\HomePageService;
-use App\Service\NameFolding;
 use App\Service\StaticPageAddressChecker;
 use App\Service\StaticPageRenderer;
 use DateTimeZone;
@@ -282,7 +281,7 @@ final readonly class BzionWebsite implements OldWebsite
         $taken = 0;
         foreach ($old->rows("SELECT s.*, p.username FROM servers s LEFT JOIN players p ON p.id = s.owner WHERE s.status = 'active' ORDER BY s.id") as $row) {
             $report->at('Servers', (int) $row['id']);
-            $name = 'name ' . NameFolding::fold($row['name']);
+            $name = 'name ' . UniqueNames::key($row['name']);
             $address = 'address ' . strtolower($row['domain']) . ':' . $row['port'];
             if (isset($seen[$name]) || isset($seen[$address])) {
                 $report->note('Servers with the name or the address of another one, left out', $row['name']);
