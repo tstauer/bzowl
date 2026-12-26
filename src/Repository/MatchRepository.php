@@ -32,7 +32,8 @@ class MatchRepository extends ServiceEntityRepository
             // fetch-join everything the list view data reads (avoid n+1 queries)
             ->addSelect('r', 't', 'p', 'u', 'c', 'e')
             ->join('m.results', 'r')
-            ->join('r.team', 't')
+            // left: a side without a league team belongs to the match, too
+            ->leftJoin('r.team', 't')
             ->leftJoin('r.participations', 'p')
             ->leftJoin('p.user', 'u')
             ->join('m.createdBy', 'c')
@@ -98,8 +99,9 @@ class MatchRepository extends ServiceEntityRepository
      * Below a match: the other matches in which at least two of its teams
      * played, any further teams included, newest first. With two teams these
      * are the matches between them; with more, those between any two of them
-     * (design/daylight README "Match page: three teams"). Loaded with the
-     * list's fetch-joins, every result of each match.
+     * (design/daylight README "Match page: three teams"). Only league teams
+     * count: "Red" is somebody else in every match. Loaded with the list's
+     * fetch-joins, every result of each match.
      *
      * @return list<MatchEntity>
      */
@@ -107,7 +109,9 @@ class MatchRepository extends ServiceEntityRepository
     {
         $teams = [];
         foreach ($match->results as $result) {
-            $teams[] = $result->team;
+            if ($result->team !== null) {
+                $teams[] = $result->team;
+            }
         }
         if (count($teams) < 2) {
             return [];
@@ -180,7 +184,8 @@ class MatchRepository extends ServiceEntityRepository
             // fetch-join what the replay reads (avoid n+1 queries)
             ->addSelect('r', 't')
             ->join('m.results', 'r')
-            ->join('r.team', 't')
+            // left: with one side missing, the match would count as unrated
+            ->leftJoin('r.team', 't')
             ->andWhere('m.timestamp >= :from')
             ->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('m.timestamp', 'ASC')

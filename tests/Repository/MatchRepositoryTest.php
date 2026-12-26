@@ -73,6 +73,53 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame([$official->id, $fun->id], $windowIds);
     }
 
+    /**
+     * The replay reads both results of a match: with one of them missing, it
+     * would take the match for unrated and clear its ratings.
+     */
+    public function testFindPlayedFromKeepsASideWithoutATeam(): void
+    {
+        $match = $this->createMatchOf('2026-03-01 12:00:00', [$this->createTeam(), null]);
+        $colours = $this->createMatchOf('2026-03-01 13:00:00', [null, null]);
+        $this->entityManager->clear();
+
+        $found = [];
+        foreach ($this->repository->findPlayedFrom(new DateTimeImmutable('2026-03-01 12:00:00')) as $played) {
+            $found[$played->id] = $played->results->count();
+        }
+
+        $this->assertSame(2, $found[$match->id] ?? null);
+        $this->assertSame(2, $found[$colours->id] ?? null);
+    }
+
+    public function testListQueryKeepsASideWithoutATeam(): void
+    {
+        $match = $this->createMatchOf('2999-01-01 12:00:00', [$this->createTeam(), null]);
+        $colours = $this->createMatchOf('2999-01-02 12:00:00', [null, null]);
+        $this->entityManager->clear();
+
+        $listed = [];
+        foreach ($this->listPage(1, 10)->items as $item) {
+            $listed[$item->id] = $item->results->count();
+        }
+
+        $this->assertSame([$colours->id => 2, $match->id => 2], $listed);
+    }
+
+    /** Two sides called "Red" are not the same opponent. */
+    public function testFindOtherMatchesBetweenLooksOnlyAtLeagueTeams(): void
+    {
+        [$a, $b] = [$this->createTeam(), $this->createTeam()];
+        $this->createMatchOf('2026-03-01 20:00:00', [$a, null]);
+        $withAColour = $this->createMatchOf('2026-03-02 20:00:00', [$a, $b, null]);
+        $againstAColour = $this->createMatchOf('2026-03-03 20:00:00', [$a, null]);
+        $between = $this->createMatchOf('2026-03-04 20:00:00', [$a, $b]);
+
+        $this->assertSame([], $this->repository->findOtherMatchesBetween($againstAColour, 10));
+        $this->assertSame([$withAColour], $this->repository->findOtherMatchesBetween($between, 10));
+        $this->assertSame([$between], $this->repository->findOtherMatchesBetween($withAColour, 10));
+    }
+
     public function testListQueryPagesWholeMatchesNewestFirst(): void
     {
         $older = $this->createMatch('2999-01-01 12:00:00', resultCount: 2);
@@ -247,7 +294,7 @@ class MatchRepositoryTest extends KernelTestCase
         return $team;
     }
 
-    /** @param list<TeamEntity> $teams */
+    /** @param list<TeamEntity|null> $teams null: a side without a league team, only "red" */
     private function createMatchOf(string $playedAt, array $teams): MatchEntity
     {
         $match = new MatchEntity($this->entityManager->getRepository(UserEntity::class)->findOneBy(['username' => 'referee1']));
@@ -255,6 +302,7 @@ class MatchRepositoryTest extends KernelTestCase
         foreach ($teams as $team) {
             $result = new MatchResultEntity();
             $result->team = $team;
+            $result->teamColor = $team === null ? 'red' : null;
             $match->addResult($result);
         }
         $this->entityManager->persist($match);

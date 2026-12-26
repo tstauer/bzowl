@@ -24,9 +24,10 @@ use DateTimeImmutable;
  * at league scale (product decision 2026-09).
  *
  * Fun matches are consequence-free: they carry null ratings and are skipped by
- * the replay. So are official matches of more or fewer than two teams. The
- * EloCalculator stays pure — the decision WHETHER to rate a match lives here,
- * the math lives there.
+ * the replay. So are official matches of more or fewer than two sides. A side
+ * without a league team has no team rating: a team that plays "Red" keeps its
+ * rating, and only the players are rated. The EloCalculator stays pure — the
+ * decision WHETHER to rate a match lives here, the math lives there.
  *
  * Player ratings ride the same replay pass: each recorded participant is rated
  * individually against the opposing side's average player rating, seeded and
@@ -72,12 +73,29 @@ final readonly class MatchRatingService
     }
 
     /**
-     * Whether the match moves ratings: official, between exactly two teams.
-     * The replay below and the notice after a deletion both ask this.
+     * Whether the match moves any rating: official, two sides, and somebody to
+     * rate. That is two league teams, or players on both sides when a side has
+     * no team. The replay below and the notice after a deletion both ask this.
      */
     public static function rates(MatchEntity $match): bool
     {
-        return $match->type->isRated() && $match->results->count() === 2;
+        if (!$match->type->isRated() || $match->results->count() !== 2) {
+            return false;
+        }
+
+        return self::ratesTeams($match)
+            || !$match->results->exists(static fn(int $key, MatchResultEntity $side): bool => $side->participations->isEmpty());
+    }
+
+    /**
+     * Whether the match moves the ratings of its teams: official, between
+     * exactly two league teams.
+     */
+    public static function ratesTeams(MatchEntity $match): bool
+    {
+        return $match->type->isRated()
+            && $match->results->count() === 2
+            && !$match->results->exists(static fn(int $key, MatchResultEntity $side): bool => $side->team === null);
     }
 
     /**
@@ -114,7 +132,7 @@ final readonly class MatchRatingService
 
             if (!self::rates($match)) {
                 // Clear leftovers: a fun match, or one that has more or fewer
-                // than two teams now, carries no ratings, and a later replay
+                // than two sides now, carries no ratings, and a later replay
                 // must not start a team or a player from them.
                 foreach ($results as $result) {
                     $result->oldRating = null;
@@ -128,28 +146,52 @@ final readonly class MatchRatingService
             }
 
             [$resultA, $resultB] = $results;
-
-            $ratingA = $this->currentRating($ratings, $resultA->team->id, $from);
-            $ratingB = $this->currentRating($ratings, $resultB->team->id, $from);
-
-            $calculated = $this->eloCalculator->calculateNewRatings(
-                $ratingA,
-                $ratingB,
-                $resultA->score,
-                $resultB->score,
-                $match->duration,
-            );
-
-            $resultA->oldRating = $ratingA;
-            $resultA->newRating = $calculated['ratingA'];
-            $resultB->oldRating = $ratingB;
-            $resultB->newRating = $calculated['ratingB'];
-
-            $ratings[$resultA->team->id] = $calculated['ratingA'];
-            $ratings[$resultB->team->id] = $calculated['ratingB'];
-
+            $this->rateTeams($match, $resultA, $resultB, $ratings, $from);
             $this->rateParticipations($match, $resultA, $resultB, $playerRatings, $from);
         }
+    }
+
+    /**
+     * Rates two league teams against each other. Without a team on both sides
+     * there is no opponent rating: ratings from before an edit are cleared, so
+     * a later replay cannot start a team from them.
+     *
+     * @param array<int, int> $ratings
+     */
+    private function rateTeams(
+        MatchEntity $match,
+        MatchResultEntity $resultA,
+        MatchResultEntity $resultB,
+        array &$ratings,
+        DateTimeImmutable $from,
+    ): void {
+        if (!self::ratesTeams($match)) {
+            foreach ([$resultA, $resultB] as $result) {
+                $result->oldRating = null;
+                $result->newRating = null;
+            }
+
+            return;
+        }
+
+        $ratingA = $this->currentRating($ratings, $resultA->team->id, $from);
+        $ratingB = $this->currentRating($ratings, $resultB->team->id, $from);
+
+        $calculated = $this->eloCalculator->calculateNewRatings(
+            $ratingA,
+            $ratingB,
+            $resultA->score,
+            $resultB->score,
+            $match->duration,
+        );
+
+        $resultA->oldRating = $ratingA;
+        $resultA->newRating = $calculated['ratingA'];
+        $resultB->oldRating = $ratingB;
+        $resultB->newRating = $calculated['ratingB'];
+
+        $ratings[(int) $resultA->team->id] = $calculated['ratingA'];
+        $ratings[(int) $resultB->team->id] = $calculated['ratingB'];
     }
 
     /**

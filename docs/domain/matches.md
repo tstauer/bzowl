@@ -34,7 +34,7 @@ Methods: `addResult(MatchResultEntity)`, `removeResult(MatchResultEntity)`.
 |-----------|-----------------------------|--------------------------------------|
 | id        | int, auto-generated         | Primary key                          |
 | match     | ManyToOne -> MatchEntity    | Not nullable                         |
-| team      | ManyToOne -> TeamEntity     | Not nullable, inversedBy matchHistory|
+| team      | ManyToOne -> TeamEntity, nullable | Null for a side without a league team; inversedBy matchHistory |
 | score     | int, default 0              | Points scored in the match           |
 | teamColor | string(20), nullable        | Color played in; the form offers the game's five (`TeamColorType`) |
 | oldRating | int, nullable               | ELO rating before the match; null for unrated (fun) matches |
@@ -78,6 +78,13 @@ team side.
 - The form's official card says what the match counts toward: two teams the team and
   player ratings, more the season standings only (`MatchEditType::finishView()`,
   `match.type.official_text`); the script swaps the text as teams come and go.
+- **Sides without a team:** a side may have no league team, only a color. It is named after
+  it, "Red" (`MatchResultEntity::sideName()`). A side always has a team or a color; whatever
+  stores a match checks that, the database does not. Such a side has no team rating, and
+  the team it plays keeps its own; only the players are rated, when both sides have some.
+  The reasons are in [intent/match-api.md](../intent/match-api.md#what-a-match-is). Queries
+  that load a match with its sides join the team with `leftJoin`: an inner join drops the
+  side, and the replay would take the match for unrated.
 - A team plays a match at most once. The form checks it for any number of rows
   (`MatchEditType::validateTeamsDiffer()`): each repeat gets the error at its own team
   field and names the row that chose the team first ("Choose a team other than team 1.").
@@ -226,14 +233,17 @@ chains disagreeing about where the replay starts. Participants are seeded from
 their last rated participation before the window, exactly like teams.
 
 - `applyRatings(MatchEntity, ?DateTimeImmutable $previousTimestamp)` -- rates a new
-  or edited match (exactly 2 team results), then replays the chain. Fun matches get
-  null ratings, and so do matches of any other number of teams. A rated match that
-  gets a third team loses the ratings it had. Callers snapshot the timestamp before the form mutates the
+  or edited match (exactly 2 results), then replays the chain. Fun matches get
+  null ratings, and so do matches of any other number of sides. A rated match that
+  gets a third side loses the ratings it had. Callers snapshot the timestamp before the form mutates the
   entity; the replay starts at the earlier of old and new.
 - `replayFrom(DateTimeImmutable)` -- recomputes every match at or after a point
   in time; the standalone entry point for deletions.
-- `rates(MatchEntity)` (static) -- whether a match moves ratings: official and
-  exactly two teams. The replay and the notice after a deletion both ask it.
+- `rates(MatchEntity)` (static) -- whether a match moves any rating: official, exactly two
+  sides, and either two league teams or players on both sides. The replay and the notice
+  after a deletion both ask it.
+- `ratesTeams(MatchEntity)` (static) -- whether it moves the ratings of its teams: official,
+  between exactly two league teams.
 
 **Replay rule (product decision 2026-09):** a team's rating is derived from the
 chain of its official matches, so editing or deleting a match in the middle of

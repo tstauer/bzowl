@@ -22,8 +22,9 @@ class MatchResultEntity
     #[ORM\JoinColumn(nullable: false)]
     public ?MatchEntity $match = null;
 
+    // Empty for a side without a league team, e.g. a mixed side in a fun
+    // match. Such a side always has a color; sideName() is what to call it.
     #[ORM\ManyToOne(inversedBy: 'matchHistory')]
-    #[ORM\JoinColumn(nullable: false)]
     public ?TeamEntity $team = null;
 
     #[ORM\Column]
@@ -53,6 +54,15 @@ class MatchResultEntity
     public function __construct()
     {
         $this->participations = new ArrayCollection();
+    }
+
+    /**
+     * What to call this side: its team's name, or its color ("Red") when it
+     * has no league team. Imported colors can be any words.
+     */
+    public function sideName(): string
+    {
+        return $this->team !== null ? $this->team->name : mb_ucfirst($this->teamColor ?? '');
     }
 
     /**

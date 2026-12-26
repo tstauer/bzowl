@@ -53,6 +53,81 @@ class MatchRatingServiceTest extends TestCase
         self::assertFalse(MatchRatingService::rates($this->buildMatch(null, self::T0, [1 => 3])));
     }
 
+    /** Players are rated against the other side's players, so both sides need some. */
+    public function testATeamAgainstAColourRatesOnlyWithPlayersOnBothSides(): void
+    {
+        $match = $this->withoutTeam($this->buildMatch(null, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10], 2 => [11]]), 2);
+        self::assertTrue(MatchRatingService::rates($match));
+        self::assertFalse(MatchRatingService::ratesTeams($match));
+
+        self::assertFalse(MatchRatingService::rates($this->withoutTeam($this->buildMatch(null, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10]]), 2)));
+        self::assertFalse(MatchRatingService::rates($this->withoutTeam($this->buildMatch(null, self::T0, [1 => 3, 2 => 1]), 2)));
+        self::assertTrue(MatchRatingService::ratesTeams($this->buildMatch(null, self::T0, [1 => 3, 2 => 1])));
+        self::assertFalse(MatchRatingService::ratesTeams($this->buildMatch(null, self::T0, [1 => 3, 2 => 1], MatchTypeEnum::FUN)));
+    }
+
+    public function testATeamAgainstAColourRatesOnlyThePlayers(): void
+    {
+        $match = $this->withoutTeam($this->buildMatch(null, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10], 2 => [11]]), 2);
+
+        $this->buildService()->applyRatings($match);
+
+        foreach ($match->results as $result) {
+            $this->assertNull($result->oldRating);
+            $this->assertNull($result->newRating);
+        }
+        $this->assertSame(1200, $this->participationFor($match, 10)->oldRating);
+        $this->assertSame(1225, $this->participationFor($match, 10)->newRating);
+        $this->assertSame(1200, $this->participationFor($match, 11)->oldRating);
+        $this->assertSame(1175, $this->participationFor($match, 11)->newRating);
+    }
+
+    /** A second replay, e.g. after an edit elsewhere, changes nothing. */
+    public function testReplayingATeamAgainstAColourGivesTheSamePlayerRatings(): void
+    {
+        $match = $this->withoutTeam($this->buildMatch(1, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10], 2 => [11]]), 2);
+        $service = $this->buildService(window: [$match]);
+
+        $service->replayFrom(new DateTimeImmutable(self::T0));
+        $service->replayFrom(new DateTimeImmutable(self::T0));
+
+        $this->assertSame(1225, $this->participationFor($match, 10)->newRating);
+        $this->assertSame(1175, $this->participationFor($match, 11)->newRating);
+    }
+
+    public function testReplacingATeamByAColourClearsTheTeamRatingsAndHealsTheChain(): void
+    {
+        $edited = $this->buildMatch(1, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10], 2 => [11]]);
+        $later = $this->buildMatch(2, '2026-03-02 12:00:00', [1 => 5, 3 => 0]);
+        $service = $this->buildService(window: [$edited, $later]);
+        $service->replayFrom(new DateTimeImmutable(self::T0));
+        $this->assertSame(1225, $this->resultFor($later, 1)->oldRating);
+
+        $this->withoutTeam($edited, 2);
+        $service->applyRatings($edited);
+
+        foreach ($edited->results as $result) {
+            $this->assertNull($result->oldRating);
+            $this->assertNull($result->newRating);
+        }
+        $this->assertSame(1225, $this->participationFor($edited, 10)->newRating);
+        $this->assertSame(1200, $this->resultFor($later, 1)->oldRating);
+        $this->assertSame(1225, $this->resultFor($later, 1)->newRating);
+    }
+
+    public function testATeamAgainstAColourWithoutPlayersIsNotRated(): void
+    {
+        $match = $this->withoutTeam($this->buildMatch(null, self::T0, [1 => 3, 2 => 1], playersByTeamId: [1 => [10]]), 2);
+        $this->participationFor($match, 10)->oldRating = 1300;
+        $this->participationFor($match, 10)->newRating = 1310;
+
+        $this->buildService()->applyRatings($match);
+
+        $this->assertNull($this->resultFor($match, 1)->newRating);
+        $this->assertNull($this->participationFor($match, 10)->oldRating);
+        $this->assertNull($this->participationFor($match, 10)->newRating);
+    }
+
     public function testFunMatchIsNeverRated(): void
     {
         $match = $this->buildMatch(null, self::T0, [1 => 3, 2 => 1], MatchTypeEnum::FUN);
@@ -397,6 +472,16 @@ class MatchRatingServiceTest extends TestCase
         return $match;
     }
 
+    /** The side of this team becomes a side without a league team, only "red". */
+    private function withoutTeam(MatchEntity $match, int $teamId): MatchEntity
+    {
+        $result = $this->resultFor($match, $teamId);
+        $result->team = null;
+        $result->teamColor = 'red';
+
+        return $match;
+    }
+
     private function participationFor(MatchEntity $match, int $userId): MatchParticipationEntity
     {
         foreach ($match->results as $result) {
@@ -413,7 +498,7 @@ class MatchRatingServiceTest extends TestCase
     private function resultFor(MatchEntity $match, int $teamId): MatchResultEntity
     {
         foreach ($match->results as $result) {
-            if ($result->team->id === $teamId) {
+            if ($result->team?->id === $teamId) {
                 return $result;
             }
         }

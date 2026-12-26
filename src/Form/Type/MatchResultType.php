@@ -13,6 +13,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Constraints\PositiveOrZero;
 
 final class MatchResultType extends AbstractType
@@ -31,6 +32,7 @@ final class MatchResultType extends AbstractType
                 'class' => TeamEntity::class,
                 'choice_label' => 'name',
                 'label' => 'Team',
+                'constraints' => [new NotNull(message: 'Choose a team.')],
             ])
             // A team's match score cannot go below zero in BZFlag (individual
             // player scores can); `min` only guides the browser, the constraint

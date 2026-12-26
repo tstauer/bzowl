@@ -35,7 +35,7 @@ class MatchParticipationRepository extends ServiceEntityRepository
             ->join('p.matchResult', 'r')
             ->join('r.match', 'm')
             ->join('m.results', 'mr')
-            ->join('mr.team', 'mt')
+            ->leftJoin('mr.team', 'mt')
             ->join('m.createdBy', 'cb')
             ->where('p.user = :user')
             ->setParameter('user', $userId)

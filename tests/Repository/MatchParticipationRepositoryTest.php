@@ -187,6 +187,25 @@ class MatchParticipationRepositoryTest extends KernelTestCase
         $this->assertSame([], $this->rowsOf($user, $this->repository->findActivityRowsBetween()));
     }
 
+    public function testFindPlayerHistoryKeepsSidesWithoutATeam(): void
+    {
+        $user = $this->createUser();
+        $this->recordParticipation($user, '2026-03-01 12:00:00', null);
+        $match = $this->entityManager->getRepository(MatchParticipationEntity::class)->findOneBy(['user' => $user])->matchResult->match;
+        $match->results->first()->team = null;
+        $match->results->first()->teamColor = 'red';
+        $other = new MatchResultEntity();
+        $other->teamColor = 'blue';
+        $match->addResult($other);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $history = $this->repository->findPlayerHistory($user->id);
+
+        $this->assertCount(1, $history);
+        $this->assertCount(2, $history[0]->matchResult->match->results);
+    }
+
     /**
      * @param list<array{userId: int, username: string, type: MatchTypeEnum, duration: \DateInterval}> $rows
      * @return list<array{userId: int, username: string, type: MatchTypeEnum, duration: \DateInterval}> only the rows of one user

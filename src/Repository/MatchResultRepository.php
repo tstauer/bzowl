@@ -241,7 +241,7 @@ class MatchResultRepository extends ServiceEntityRepository
             ->addSelect('m', 'mr', 'mt', 'cb')
             ->join('r.match', 'm')
             ->join('m.results', 'mr')
-            ->join('mr.team', 'mt')
+            ->leftJoin('mr.team', 'mt')
             ->join('m.createdBy', 'cb')
             ->where('r.team = :team')
             ->setParameter('team', $teamId)

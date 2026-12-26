@@ -314,6 +314,21 @@ class MatchResultRepositoryTest extends KernelTestCase
         }
     }
 
+    public function testFindTeamHistoryKeepsAnOpponentWithoutATeam(): void
+    {
+        $team = $this->createTeam();
+        $this->recordMatch('2026-03-10 12:00:00', [[$team, 6], [null, 4]]);
+        $this->entityManager->clear();
+
+        $history = $this->repository->findTeamHistory($team->id);
+
+        $this->assertCount(1, $history);
+        $this->assertSame([6, 4], array_map(
+            static fn (MatchResultEntity $r): int => $r->score,
+            array_values($history[0]->match->results->toArray()),
+        ));
+    }
+
     private function createTeam(): TeamEntity
     {
         $team = new TeamEntity(null);
@@ -344,7 +359,7 @@ class MatchResultRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @param list<array{TeamEntity, int}> $scores one team and its score per result
+     * @param list<array{TeamEntity|null, int}> $scores one team and its score per result; null: a side without a team, only "red"
      */
     private function recordMatch(string $playedAt, array $scores, MatchTypeEnum $type = MatchTypeEnum::OFFICIAL): MatchEntity
     {
@@ -355,6 +370,7 @@ class MatchResultRepositoryTest extends KernelTestCase
         foreach ($scores as [$team, $score]) {
             $result = new MatchResultEntity();
             $result->team = $team;
+            $result->teamColor = $team === null ? 'red' : null;
             $result->score = $score;
             $match->addResult($result);
         }

@@ -110,6 +110,18 @@ final class MatchResultTypeTest extends KernelTestCase
         self::assertSame([], $result->getParticipants());
     }
 
+    /** The database takes a side without a team now, so the form has to ask for one. */
+    public function testAnEmptyTeamIsRefused(): void
+    {
+        $result = new MatchResultEntity();
+        $form = $this->formFactory->create(MatchResultType::class, $result, ['csrf_protection' => false]);
+        $form->submit(['team' => '', 'score' => '3', 'teamColor' => 'red', 'participants' => []]);
+
+        self::assertTrue($form->isSynchronized());
+        self::assertFalse($form->isValid());
+        self::assertSame('Choose a team.', $form->get('team')->getErrors()[0]->getMessage());
+    }
+
     public function testSubmitRejectsNegativeScore(): void
     {
         // Team match scores cannot be negative in BZFlag; the browser `min`
