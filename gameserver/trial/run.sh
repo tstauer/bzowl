@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 name=bzowl-trial
-scenarios=${*:-settings whole_match outage wrong_token silence}
+scenarios=${*:-settings whole_match outage score_limit stopped wrong_token silence}
 work=$(mktemp -d)
 cleanup() {
     docker rm -f $name-php $name-web >/dev/null 2>&1 || true
@@ -37,7 +37,7 @@ for _ in 1 2 3; do docker exec $name-web wget -qO- --post-data '{}' http://127.0
 echo "Playing..."
 for scenario in $scenarios; do
     token=none
-    case $scenario in whole_match | outage) token=$(token $scenario) ;; esac
+    case $scenario in whole_match | outage | score_limit | stopped) token=$(token $scenario) ;; esac
     docker run --name $name-$scenario --network $name -e TOKEN="$token" bzowl-plugin-trial \
         python3 -u trial.py $scenario >"$work/$scenario.log" 2>&1 &
 done
@@ -45,11 +45,11 @@ failed=0
 for job in $(jobs -p); do wait "$job" || failed=1; done
 tail -n 45 "$work"/*.log | grep -v '^$'
 [ $failed = 0 ] || exit 1
-case $scenarios in *whole_match*outage*) ;; *) exit 0 ;; esac
+case $scenarios in *whole_match*outage*score_limit*stopped*) ;; *) exit 0 ;; esac
 
 matches=$(website php bin/console dbal:run-sql --no-interaction \
     "SELECT m.type, r.team_color, r.score, (SELECT COUNT(*) FROM bzowl_match_participation p WHERE p.match_result_id = r.id) AS players, r.new_rating
      FROM bzowl_match m JOIN bzowl_match_result r ON r.match_id = m.id ORDER BY m.type, r.id")
 echo "$matches"
-[ "$(echo "$matches" | grep -cE ' (official|fun) ')" = 4 ] || { echo "The website should have two matches with two sides each."; exit 1; }
-echo "ok  both matches are on the match list"
+[ "$(echo "$matches" | grep -cE ' (official|fun) ')" = 8 ] || { echo "The website should have four matches with two sides each."; exit 1; }
+echo "ok  all four matches are on the match list"

@@ -26,7 +26,7 @@ class Server:
         self.process = subprocess.Popen(
             ['bzfs', *game, '-mp', '0,4,4,0,0,8', '-j', '-time', '900', '-p', '5154', '-publictitle', 'trial',
              '-publicaddr', '127.0.0.1:5154', '-publiclist', 'http://127.0.0.1:8001/', '-recdir', str(WORK / 'recordings'),
-             '-world', str(HERE / 'small.bzw'), '-set', '_tankSpeed', '100', '-d', '-noMasterBanlist',
+             '-world', str(HERE / 'small.bzw'), '-set', '_tankSpeed', '100', '-noMasterBanlist',
              '-loadplugin', f'leagueMatches,{WORK}/plugin.cfg', *arguments],
             stdout=self.log, stderr=subprocess.STDOUT,
             env={**os.environ, 'LD_PRELOAD': '/usr/local/lib/fast_clock.so', 'SPEED': str(SPEED), 'OFFSET': '-1700'})
@@ -74,7 +74,7 @@ def settings():
     """What is missing is said in the log, and the server runs on without the plugin."""
     for problem, arguments in {
         'start the server with -timemanual': {'game': ('-c',)},
-        'there is no token in TOKEN_FILE': {'token': ''},
+        'TOKEN_FILE': {'token': ''},
         'league matches are capture the flag': {'game': ('-timemanual',)},
         'WEBSITE has to be the address': {'website': 'league.example.org'},
     }.items():
@@ -157,6 +157,39 @@ def outage():
     assert len(reports()) == 1
 
     pathlib.Path('/etc/hosts').write_text(pathlib.Path('/tmp/hosts').read_text())
+    server = Server()
+    server.wait_for('The match is on the league website.', 20)
+    assert reports() == []
+    server.stop()
+
+
+def score_limit():
+    """The game stops at a score limit and tells nobody. The match still ends in time and is reported."""
+    server = Server('-mts', '1')
+    server.wait_for('leagueMatches: ready')
+    alice, _, bob, _ = players = join()
+    kick_off(players, '/fm')
+    alice.capture(1, RED)
+    bob.wait_for('The match is over: Trial Reds 1, Trial Greens 0.', 80)
+    bob.wait_for('The match is on the league website.')
+    server.stop()
+
+
+def stopped():
+    """The server stops during a match that is long enough to count. The next start reports it."""
+    server = Server('-time', '1800')
+    server.wait_for('leagueMatches: ready')
+    alice, *_ = players = join()
+    kick_off(players, '/fm')
+    alice.capture(1, RED)
+    time.sleep(1)
+    for player in players[2:]:
+        player.spawn()  # until then, the captured side counts as dead
+    minutes(16)
+    server.stop()
+    assert len(reports()) == 1, server.text()[-2000:]
+    assert len(list((WORK / 'recordings').iterdir())) == 1
+
     server = Server()
     server.wait_for('The match is on the league website.', 20)
     assert reports() == []

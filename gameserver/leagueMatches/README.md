@@ -9,7 +9,7 @@ It talks to a BZOWL website through the [match API](../../docs/infrastructure/ma
 ## What You Need
 
 - BZFlag **2.4.12 or later**, built from source. The plugin is compiled together with it.
-- A server for capture the flag (`-c`, or a map with bases), started with `-timemanual`.
+- A server for capture the flag (`-c`), started with `-timemanual`.
 - Global logins (`-publictitle`, `-publicaddr`, and `-publickey`): players are reported by their BZID.
 - A token for this server. A league admin gives it to you. It belongs to this one server; do not share it.
 
@@ -28,7 +28,8 @@ make && sudo make install
 ## Set Up
 
 1. Put the token into a file of its own, and let only the user of the game server read it:
-   `chmod 600 /path/to/token`. Whoever has it can report matches in the name of your server.
+   `chown` it to that user, then `chmod 600 /path/to/token`. Whoever has the token can report
+   matches in the name of your server.
 2. Copy [leagueMatches.cfg](leagueMatches.cfg), and fill in the address of the website, the
    file with the token, and a directory for reports. Every game server needs its own directory.
 3. Load the plugin. In the configuration of the server:
@@ -45,18 +46,27 @@ make && sudo make install
 5. Start the server and look into its log. `leagueMatches: ready` means that the settings are
    complete. `leagueMatches: NOT WORKING:` is followed by what is missing; the server runs on
    without the plugin.
-6. Try the token: two players on two colors type `/fm`. When the sides are announced, it works.
-   `/cancel` stops the match again.
+6. Try the token: two players on two colors, both with an account on the league website, type
+   `/fm`. When the sides are announced, it works. `/cancel` stops the match again.
 
 Without `-time`, a match takes 30 minutes. The league has a minimum, usually 15 minutes; with a
 shorter time limit no match starts.
 
-If the server has the plugin from before the match API, remove it. Both take the same commands.
-The same goes for a plugin that records every timed match: only one of them can record.
+If the server has another plugin for league matches, take its `-loadplugin` line out: both take
+the same commands. What changes for you and the players stands
+[below](#if-you-had-the-league-plugin-from-before).
+
+Only one can record at a time. With `-recbuf`, or a plugin that records every timed match, matches
+have no recording of this plugin; the log says so. The game keeps the last 16 MB of a match. An
+admin can raise that with `/record size <MB>`.
+
+Do not use the score limits `-mts` and `-mps`: the game stops at one, but the match is only over
+when its time is.
 
 ## Commands
 
-For players with a global login and the permission `spawn`. Observers cannot start or end a match.
+For everyone with a global login and the permission `spawn`. Observers can pause a match, but not
+start or end one.
 
 | Command | What it does |
 |---|---|
@@ -65,15 +75,21 @@ For players with a global login and the permission `spawn`. Observers cannot sta
 | `/pause`, `/resume` | Stops the clock, and lets it run again |
 | `/finish` | Ends the match early and reports it, once it has reached the minimum of the league |
 | `/cancel` | Throws the match away. It is never reported. |
-| `/spawn <player>` | Lets a player play and use these commands until they leave. Needs the permission `ban`. |
+| `/spawn <player>` | Lets a player play until they leave. With a global login, they can use these commands as well. Needs the permission `ban`. |
 
 `/countdown` and `/gameover` are switched off, so that nobody starts or ends a match past the plugin.
 
 ## Good to Know
 
-- **Everybody needs a global login.** While a match is on, players without one can only watch.
+- **Everybody needs a global login and an account on the league website.** Without one, the match
+  does not start. While a match is on, players without a global login can only watch.
+- **A match needs the website before it starts,** also a fun match. If the website is down for
+  long and people want to play without a report, take the `-loadplugin` line out: `/countdown`
+  works again then. When the website goes down during a match, nothing is lost.
 - **A player is reported** after at least 5 minutes of play, on the color they were on longer.
   Pauses do not count, and neither does waiting to spawn. A player can join during a match.
+- **A match that ends early counts** from the minimum of the league on, also when all players leave
+  or the server stops. When a side is empty before the start, the countdown stops.
 - **The recording** is named after the start in UTC, the kind of match, and the sides:
   `20261003-1800-official-Maverics-vs-Red.rec`. A cancelled match is recorded, too.
 
@@ -83,11 +99,30 @@ For players with a global login and the permission `spawn`. Observers cannot sta
 |---|---|
 | `did not answer` | The website is down, or `WEBSITE` is wrong. It has to be the final address: a redirect is not followed. |
 | `The server token is not valid.` | Ask a league admin for a new token, replace the file, and start the server again. Reports that were waiting go out then. |
-| `NOT take the match` | The reasons follow. The report is in the directory `refused` below your directory for reports. A referee can enter the match by hand from it. |
+| `NOT take the match` | The reasons follow. The report is in the directory `refused` below your directory for reports. Send the file to a referee, who can enter the match by hand: it has the start in UTC (`started_at`), the length in seconds, and the captures (`score`) and players of each color. |
+| `could not be reported in time` | The website or the token did not work for a week. As above: the log names the file. |
 | `could not be written` | The user of the game server may not write to the directory, or the disk is full. |
+| `cannot be read and is left there` | A damaged file. If it still has a readable match, a referee can enter that by hand; then delete the file. |
+| `has no recording` | Something else records already, or the directory for recordings is wrong. |
 
 Files in the directory for reports wait for the website. You do not have to touch them. After
 seven days (the league sets this) the website takes them no more, and they move to `refused`.
+
+## If You Had the League Plugin From Before
+
+| Before | Now |
+|---|---|
+| A cancelled fun match was reported. | `/cancel` never reports. `/finish` ends a fun match early and reports it. |
+| A match everybody left was thrown away. | It is reported from the minimum of the league on. |
+| `/finish` worked from half time on. | From the minimum of the league on, usually 15 minutes |
+| A match started without the website. | The website is asked first and has to answer. |
+| Two or more players on each side | One is enough. |
+| Players without a global login or an account could play. | They stop the start. |
+| A fun match within one league team | The website refuses it. |
+| Players counted after 5 minutes, in a fun match after 2/7 of it. | After 5 minutes in every match |
+| `MAPCHANGE_PATH` had the name of the map. | `MAP`, else the name of the world file |
+| `DISABLE_MATCH_REPORT` switched reports off. | There is no such setting. Without the plugin, `/countdown` starts a match nobody reports. |
+| The game showed the league team next to a player. | Not possible yet: the website has no address for it. |
 
 ## Work on the Plugin
 

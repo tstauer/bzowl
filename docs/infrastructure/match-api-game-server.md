@@ -181,9 +181,24 @@ Approved by the project owner on 2026-12-26 with the plan for the plugin, as rec
 | No global login | Only watching while a match is on | They cannot be reported |
 | Who may use the commands? | Players with a global login and the permission `spawn` | As with the plugin in use |
 | Commands to start | `/official` (or `/offi`) and `/fm` | As with the plugin in use |
-| `map` | A setting, else the name of the world file | |
+| `map` | A setting, else the name of the world file. Shortened to what the website takes. | A match must not get lost over a name |
 | Name of a recording | Start in UTC, kind of match, and sides | As with the plugin in use |
 | Other game types | The plugin does not work there and says so in the log | Elsewhere the counter counts kills, not captures |
+
+These followed from the review on 2026-12-27. They apply rules that were decided before; the project
+owner has not discussed them one by one:
+
+| Case | What the plugin does | Reason |
+|---|---|---|
+| All players leave, or the server stops, after the minimum duration | Reports the time that was played | A match counts from the minimum on. Only `/cancel` throws one away. |
+| A side is empty before the start | Stops the countdown | Nobody plays against nobody |
+| An observer types `/pause` or `/resume` | Allowed | As with the plugin in use, for example for a referee |
+| A score limit ends the game (`-mts`, `-mps`) | Ends the match when its time is over | BZFS sets the game to over and sends no event. Read in the source, and tested. |
+| A captured side | Counts as dead until each player is back | BZFS sends no event for these deaths |
+| The time limit is above four hours | The match does not start | The website would refuse the report |
+
+What is different from the plugin in use stands in
+[the guide for operators](../../gameserver/leagueMatches/README.md#if-you-had-the-league-plugin-from-before).
 
 **Open:** the plugin in use shows the name of a player's league team next to the player in the
 game. The match API has no address for that, so the new plugin cannot. It needs an addition to

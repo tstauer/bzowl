@@ -44,7 +44,8 @@ public:
     virtual void resume(const std::string &callsign) = 0;
 
     virtual bool startRecording() = 0;
-    virtual void saveRecording(const std::string &name) = 0;
+    /** @return whether there is a recording now. The game says so to everyone. */
+    virtual bool saveRecording(const std::string &name) = 0;
 };
 
 /** One league match after the other: from the command to the report. */
@@ -81,6 +82,13 @@ public:
     void died(const std::string &bzid);
     void winsChanged(Color color, int before, int now);
 
+    /** The game tells nobody about the deaths of a side that lost its flag. */
+    void captured(Color loser);
+    /** To be called often. The game does not say that a match is over when a score limit ended it. */
+    void watchTime();
+    /** The plugin has to go, and the players stay. */
+    void abandon();
+
 private:
     enum class State { Idle, Asking, Countdown, Running };
 
@@ -105,6 +113,7 @@ private:
 
     std::time_t startedAt;
     double runningSince; ///< negative while the match is paused
+    bool isResuming;     ///< the game counts down until the clock runs again
     double playedBefore; ///< seconds until the last pause
     bool isRecording;
     std::string cancelledBecause; ///< empty unless the match is thrown away

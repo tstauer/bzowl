@@ -10,6 +10,9 @@ namespace league
 {
 namespace
 {
+// The longest match the website takes: "duration_seconds" in docs/infrastructure/match-api.md.
+const double longestMatch = 14400;
+const double secondsOfGrace = 5;
 const Color colors[] = {Color::Red, Color::Green, Color::Blue, Color::Purple};
 
 /** 200 as "3:20". */
@@ -44,6 +47,25 @@ std::string fileName(const std::string &name)
     return safe.substr(0, 40);
 }
 
+/** What the website takes as a map: up to 100 characters, none beyond the usual ones (no emoji). */
+std::string mapName(const std::string &name)
+{
+    std::string text;
+    std::size_t characters = 0;
+    bool isTaken = false;
+    for (const char character : name)
+    {
+        const unsigned char byte = static_cast<unsigned char>(character);
+        // In UTF-8, 10xxxxxx continues a character, and 11110xxx starts one of the refused ones.
+        if ((byte & 0xC0) != 0x80)
+            isTaken = byte >= 0x20 && byte < 0xF0 && ++characters <= 100;
+        if (isTaken)
+            text += character;
+    }
+
+    return text.find_first_not_of(' ') == std::string::npos ? "" : text;
+}
+
 /** The same players on the same colors, in whatever order. */
 bool isSameLineup(const std::vector<Side> &one, const std::vector<Side> &other)
 {
@@ -59,13 +81,13 @@ bool isSameLineup(const std::vector<Side> &one, const std::vector<Side> &other)
 
 LeagueMatch::LeagueMatch(Game &game_)
     : game(game_), state(State::Idle), kind(Kind::Fun), question(0), countdown(0), minDuration(0),
-      maxReportAge(0), startedAt(0), runningSince(-1), playedBefore(0), isRecording(false)
+      maxReportAge(0), startedAt(0), runningSince(-1), isResuming(false), playedBefore(0), isRecording(false)
 {
 }
 
 void LeagueMatch::playsOn(const std::string &map_)
 {
-    map = map_;
+    map = mapName(map_);
 }
 
 bool LeagueMatch::isOn() const
@@ -144,6 +166,11 @@ void LeagueMatch::lineupAnswered(int question_, const std::string &body)
             + minutes(answer.minDurationSeconds) + " minutes on.");
         return;
     }
+    if (game.timeLimit() > longestMatch)
+    {
+        game.sayToAll("The time limit of this server is too long: a match of the league takes up to " + minutes(longestMatch) + " minutes.");
+        return;
+    }
 
     for (std::size_t i = 0; i < sides.size(); ++i)
         sides[i].team = answer.teams[i];
@@ -201,12 +228,9 @@ void LeagueMatch::finish(const Seat &caller)
 
 void LeagueMatch::pause(const Seat &caller)
 {
-    if (!mayPlay(caller, "pause"))
-        return;
-
     if (state != State::Running)
         game.sayTo(caller.slot, "There is no match to pause.");
-    else if (runningSince < 0)
+    else if (runningSince < 0 && !isResuming)
         game.sayTo(caller.slot, "The match is paused already.");
     else
         game.pause(caller.player.callsign);
@@ -214,13 +238,13 @@ void LeagueMatch::pause(const Seat &caller)
 
 void LeagueMatch::resume(const Seat &caller)
 {
-    if (!mayPlay(caller, "resume"))
-        return;
-
     if (state != State::Running || runningSince >= 0)
         game.sayTo(caller.slot, "There is no paused match.");
     else
+    {
+        isResuming = true;
         game.resume(caller.player.callsign);
+    }
 }
 
 void LeagueMatch::started()
@@ -232,6 +256,7 @@ void LeagueMatch::started()
     state = State::Running;
     startedAt = game.utc();
     runningSince = game.now();
+    isResuming = false;
     playedBefore = 0;
     cancelledBecause.clear();
     captures = Captures();
@@ -251,12 +276,8 @@ void LeagueMatch::ended(bool isEarly)
     state = State::Idle;
 
     std::string recording;
-    if (isRecording)
-    {
+    if (isRecording && game.saveRecording(recordingName()))
         recording = recordingName();
-        game.saveRecording(recording);
-        game.sayToAll("Recording: " + recording);
-    }
 
     if (!cancelledBecause.empty())
         game.sayToAll(cancelledBecause);
@@ -268,6 +289,7 @@ void LeagueMatch::ended(bool isEarly)
 
 void LeagueMatch::paused()
 {
+    isResuming = false;
     if (state != State::Running || runningSince < 0)
         return;
 
@@ -277,6 +299,7 @@ void LeagueMatch::paused()
 
 void LeagueMatch::resumed()
 {
+    isResuming = false;
     if (state == State::Running && runningSince < 0)
         runningSince = game.now();
 }
@@ -305,22 +328,30 @@ void LeagueMatch::left(const Seat &seat)
         roster.leave(seat.player.bzid, played());
         if (seat.color != Color::None && roster.isEmpty())
         {
-            cancelledBecause = "All players have left. The match is not reported.";
+            game.sayToAll("All players have left.");
             game.endGame();
         }
         return;
     }
 
-    const std::vector<Seat> seats = game.seats();
-    const bool isAnyoneLeft = std::any_of(seats.begin(), seats.end(), [&seat](const Seat &other) {
-        return other.slot != seat.slot && other.color != Color::None;
-    });
-    if (!isOn() || isAnyoneLeft)
+    // While the website is asked, its answer finds out that the players have changed.
+    if (state != State::Countdown)
         return;
 
-    if (state == State::Countdown)
-        game.cancelCountdown();
-    state = State::Idle;
+    const std::vector<Seat> seats = game.seats();
+    for (const Side &side : sides)
+    {
+        const bool isEmpty = std::none_of(seats.begin(), seats.end(), [&](const Seat &other) {
+            return other.slot != seat.slot && other.color == side.color;
+        });
+        if (isEmpty)
+        {
+            game.cancelCountdown();
+            state = State::Idle;
+            game.sayToAll("Nobody is left on the side of " + side.name() + ", so the match does not start.");
+            return;
+        }
+    }
 }
 
 void LeagueMatch::spawned(const std::string &bzid)
@@ -339,6 +370,30 @@ void LeagueMatch::winsChanged(Color color, int before, int now)
 {
     if (state == State::Running)
         captures.winsChanged(color, before, now);
+}
+
+void LeagueMatch::abandon()
+{
+    if (state == State::Running)
+    {
+        game.sayToAll("The league plugin was stopped, and the match ends for the league.");
+        ended(true);
+    }
+    else if (state == State::Countdown)
+        game.cancelCountdown();
+    state = State::Idle;
+}
+
+void LeagueMatch::captured(Color loser)
+{
+    if (state == State::Running)
+        roster.dieAll(loser, played());
+}
+
+void LeagueMatch::watchTime()
+{
+    if (state == State::Running && played() > game.timeLimit() + secondsOfGrace)
+        game.endGame();
 }
 
 bool LeagueMatch::mayPlay(const Seat &caller, const std::string &action)

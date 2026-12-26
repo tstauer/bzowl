@@ -2,7 +2,10 @@
 
 #include "third_party/json.hpp"
 
+#include <algorithm>
 #include <cstdio>
+#include <limits>
+#include <utility>
 
 namespace league
 {
@@ -45,7 +48,7 @@ json parse(const std::string &body)
 {
     json answer = json::parse(body, nullptr, false);
 
-    return answer.is_object() ? answer : json();
+    return answer.is_object() ? std::move(answer) : json();
 }
 
 std::vector<std::string> messagesOf(const json &list)
@@ -86,7 +89,8 @@ LineupAnswer lineupAnswer(const json &answer, std::size_t sides)
             ? Team()
             : Team(team.at("team_id").get<long long>(), team.at("team_name").get<std::string>()));
     result.minDurationSeconds = answer.at("rules").at("min_duration_seconds").get<int>();
-    result.maxReportAgeSeconds = answer.at("rules").at("max_report_age_seconds").get<int>();
+    result.maxReportAgeSeconds = static_cast<int>(
+        std::min<long long>(answer.at("rules").at("max_report_age_seconds").get<long long>(), std::numeric_limits<int>::max()));
     if (answer.at("status") == "ok" && result.teams.size() == sides)
         result.result = LineupAnswer::Accepted;
 

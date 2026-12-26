@@ -22,9 +22,11 @@ public:
     std::vector<int> countdowns;
     std::string recording;
     bool canRecord = true;
+    bool canSave = true;
     bool ended = false;
     bool countdownCancelled = false;
     bool paused = false;
+    bool resumesAtOnce = true;
     double clock = 1000;
     double limit = 1800;
     LeagueMatch *match = nullptr;
@@ -53,10 +55,15 @@ public:
     void resume(const std::string &) override
     {
         paused = false;
-        match->resumed();
+        if (resumesAtOnce)
+            match->resumed();
     }
     bool startRecording() override { return canRecord; }
-    void saveRecording(const std::string &name) override { recording = name; }
+    bool saveRecording(const std::string &name) override
+    {
+        recording = name;
+        return canSave;
+    }
 
     bool said(const std::string &part) const
     {
@@ -179,7 +186,7 @@ TEST_CASE("a match needs players on two colors")
     CHECK(table.game.said("two colors"));
 }
 
-TEST_CASE("observers cannot start, pause, or end a match")
+TEST_CASE("observers cannot start or end a match")
 {
     Table table;
     table.match.start(watcher, Kind::Fun, 10);
@@ -187,11 +194,30 @@ TEST_CASE("observers cannot start, pause, or end a match")
 
     table.play();
     table.wait(1000);
-    table.match.pause(watcher);
     table.match.finish(watcher);
     table.match.cancel(watcher);
-    CHECK_FALSE(table.game.paused);
     CHECK_FALSE(table.game.ended);
+}
+
+TEST_CASE("observers can pause a match, for example a referee")
+{
+    Table table;
+    table.play();
+    table.match.pause(watcher);
+    CHECK(table.game.paused);
+    table.match.resume(watcher);
+    CHECK_FALSE(table.game.paused);
+}
+
+TEST_CASE("a recording that could not be saved is not reported")
+{
+    Table table;
+    table.game.canSave = false;
+    table.play();
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.report().count("recording") == 0);
 }
 
 TEST_CASE("there is one match at a time")
@@ -212,6 +238,17 @@ TEST_CASE("a time limit below the minimum duration does not start a match")
 
     CHECK(table.game.countdowns.empty());
     CHECK(table.game.said("15:00"));
+}
+
+TEST_CASE("a time limit the website does not take does not start a match")
+{
+    Table table;
+    table.game.limit = 14401;
+    table.ask();
+    table.accept();
+
+    CHECK(table.game.countdowns.empty());
+    CHECK(table.game.said("240:00"));
 }
 
 TEST_CASE("a match that runs to its end is reported as it was announced")
@@ -357,17 +394,24 @@ TEST_CASE("a match somebody else ends counts from the minimum duration on")
     }
 }
 
-TEST_CASE("a match everybody left is over and not reported")
+TEST_CASE("a match everybody left is over, and counts from the minimum duration on")
 {
-    Table table;
-    table.play();
-    table.wait(1000);
-    table.match.left(alice);
-    CHECK(table.match.isOn());
-    table.match.left(bob);
+    Table early;
+    early.play();
+    early.wait(800);
+    early.match.left(alice);
+    CHECK(early.match.isOn());
+    early.match.left(bob);
+    CHECK(early.game.ended);
+    CHECK(early.game.reports.empty());
 
-    CHECK(table.game.ended);
-    CHECK(table.game.reports.empty());
+    Table late;
+    late.play();
+    late.wait(1740);
+    late.match.left(alice);
+    late.match.left(bob);
+    CHECK(late.game.ended);
+    CHECK(late.report()["duration_seconds"] == 1740);
 }
 
 TEST_CASE("somebody who comes later plays for the side as it was announced")
@@ -454,4 +498,103 @@ TEST_CASE("each match starts at zero")
 
     CHECK(table.report()["teams"][0]["score"] == 0);
     CHECK(table.report()["id"] != first);
+}
+
+TEST_CASE("the clock can be stopped again while it is about to start")
+{
+    Table table;
+    table.play();
+    table.match.pause(alice);
+    table.game.resumesAtOnce = false; // the game counts some seconds down first
+    table.match.resume(alice);
+
+    table.match.pause(bob);
+
+    CHECK(table.game.paused);
+    table.match.pause(bob);
+    CHECK(table.game.said("paused already"));
+}
+
+TEST_CASE("a match that is running when the plugin stops counts like one that ended early")
+{
+    Table late;
+    late.play();
+    late.wait(1200);
+    late.match.abandon();
+
+    CHECK(late.report()["duration_seconds"] == 1200);
+    CHECK_FALSE(late.game.ended); // the players can go on without us
+    CHECK_FALSE(late.match.isOn());
+
+    Table early;
+    early.play();
+    early.wait(300);
+    early.match.abandon();
+    CHECK(early.game.reports.empty());
+    CHECK(early.game.said("not reported"));
+
+    Table countdown;
+    countdown.ask();
+    countdown.accept();
+    countdown.match.abandon();
+    CHECK(countdown.game.countdownCancelled);
+}
+
+TEST_CASE("a match is over when the time is, also when the game does not say so")
+{
+    Table table;
+    table.play();
+    table.wait(1804);
+    table.match.watchTime();
+    CHECK(table.match.isOn()); // the game comes first
+
+    table.wait(2);
+    table.match.watchTime();
+    CHECK(table.game.ended);
+    CHECK(table.report()["duration_seconds"] == 1800);
+}
+
+TEST_CASE("a side that is empty before the start stops the countdown")
+{
+    Table table;
+    table.ask();
+    table.accept();
+    table.game.players = {alice, watcher};
+    table.match.left(bob);
+
+    CHECK(table.game.countdownCancelled);
+    CHECK_FALSE(table.match.isOn());
+    CHECK(table.game.said("Maverics"));
+}
+
+TEST_CASE("a side that lost its flag is dead until it comes back")
+{
+    Table table;
+    table.play();
+    table.wait(200);
+    table.match.captured(Color::Green);
+    table.wait(1600);
+    table.match.ended(false);
+
+    CHECK(table.report()["teams"][0]["players"].size() == 1);
+    CHECK(table.report()["teams"][1]["players"].empty());
+}
+
+TEST_CASE("the website gets a name of the map it takes")
+{
+    const auto reported = [](const std::string &map) {
+        Table table;
+        table.match.playsOn(map);
+        table.play();
+        table.wait(1800);
+        table.match.ended(false);
+        const json report = table.report();
+        return report.count("map") > 0 ? report["map"].get<std::string>() : std::string("(none)");
+    };
+
+    CHECK(reported("hix") == "hix");
+    CHECK(reported(std::string(120, 'x')) == std::string(100, 'x'));
+    CHECK(reported("H\xC3\xBCgel \xF0\x9F\x9A\x80") == "H\xC3\xBCgel ");
+    CHECK(reported("\xF0\x9F\x9A\x80 ") == "(none)");
+    CHECK(reported("   ") == "(none)");
 }

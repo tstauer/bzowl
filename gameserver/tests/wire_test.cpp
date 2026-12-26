@@ -158,3 +158,11 @@ TEST_CASE("the code of an error decides what happens to a report")
     CHECK(result("match_deleted") == ReportAnswer::Refused);
     CHECK(result("a_code_of_a_later_version") == ReportAnswer::Refused);
 }
+
+TEST_CASE("a league without a limit for the age of a report gets every report")
+{
+    const LineupAnswer answer = readLineupAnswer("{\"status\":\"ok\",\"teams\":[],\"rules\":"
+        "{\"min_duration_seconds\":900,\"max_report_age_seconds\":99999999999}}", 0);
+
+    CHECK(answer.maxReportAgeSeconds == 2147483647);
+}

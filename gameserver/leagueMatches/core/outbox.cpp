@@ -45,7 +45,11 @@ bool writeFile(const std::string &path, const std::string &content)
     }
     const bool isOnDisk = written == content.size() && ::fsync(file) == 0;
 
-    return ::close(file) == 0 && isOnDisk && std::rename(draft.c_str(), path.c_str()) == 0;
+    if (::close(file) == 0 && isOnDisk && std::rename(draft.c_str(), path.c_str()) == 0)
+        return true;
+    ::unlink(draft.c_str());
+
+    return false;
 }
 
 bool makeDirectory(const std::string &path)
@@ -82,11 +86,13 @@ std::string Outbox::open()
             entry.body = stored.at("report").get<std::string>();
             entry.endedAt = stored.at("ended_at").get<std::time_t>();
             entry.maxAge = stored.at("max_age_seconds").get<int>();
+            entry.isStored = true;
             entries[name.substr(0, name.size() - extension.size())] = entry;
         }
         catch (const nlohmann::json::exception &)
         {
             // Not one of ours, or damaged. A person may still read it.
+            damaged.push_back(name);
         }
     }
     ::closedir(files);
@@ -101,28 +107,48 @@ bool Outbox::add(const std::string &id, const std::string &body, std::time_t end
     entry.endedAt = endedAt;
     entry.maxAge = maxAge;
     entry.dueAt = now;
+    const bool isStored = store(entry, path(id));
     entries[id] = entry;
 
-    return writeFile(path(id), nlohmann::json({{"report", body}, {"ended_at", endedAt}, {"max_age_seconds", maxAge}}).dump());
+    return isStored;
 }
 
-bool Outbox::next(double now, std::time_t utc, OutgoingReport &report)
+std::vector<std::string> Outbox::dropExpired(std::time_t utc)
 {
+    std::vector<std::string> messages;
     for (auto entry = entries.begin(); entry != entries.end();)
     {
         const auto current = entry++;
-        if (current->second.isWaiting || current->second.dueAt > now)
+        if ((current->second.isWaiting && !current->second.needsOperator) || utc - current->second.endedAt <= current->second.maxAge)
             continue;
-        if (utc - current->second.endedAt > current->second.maxAge)
-        {
-            refuse(current->first);
-            continue;
-        }
 
-        current->second.isWaiting = true;
-        ++current->second.attempts;
-        report.id = current->first;
-        report.body = current->second.body;
+        messages.push_back("A match could not be reported in time. The website does not take it any more: " + refusedPath(current->first));
+        refuse(current->first);
+    }
+
+    return messages;
+}
+
+bool Outbox::next(double now, OutgoingReport &report)
+{
+    for (const auto &entry : entries)
+    {
+        if (entry.second.isWaiting && !entry.second.needsOperator)
+            return false;
+    }
+
+    for (auto &entry : entries)
+    {
+        if (entry.second.isWaiting || entry.second.dueAt > now)
+            continue;
+
+        // The disk was full, for example, and may not be any more.
+        if (!entry.second.isStored)
+            store(entry.second, path(entry.first));
+        entry.second.isWaiting = true;
+        ++entry.second.attempts;
+        report.id = entry.first;
+        report.body = entry.second.body;
 
         return true;
     }
@@ -143,6 +169,15 @@ std::vector<std::string> Outbox::answered(const std::string &id, const std::stri
     case ReportAnswer::Stored:
         std::remove(path(id).c_str());
         entries.erase(found);
+        // The website lets this server in, so whatever kept other reports back is fixed.
+        for (auto &entry : entries)
+        {
+            if (entry.second.needsOperator)
+            {
+                entry.second.needsOperator = entry.second.isWaiting = false;
+                entry.second.dueAt = now;
+            }
+        }
         messages.push_back("The match is on the league website.");
         break;
     case ReportAnswer::TryAgain:
@@ -153,6 +188,7 @@ std::vector<std::string> Outbox::answered(const std::string &id, const std::stri
 
         return {"The league website cannot take the match right now. The game server keeps it and tries again."};
     case ReportAnswer::WrongSettings:
+        found->second.needsOperator = true;
         messages.push_back("The league website does not let this game server in. The match is kept until its operator has fixed that:");
         break;
     case ReportAnswer::Refused:
@@ -165,14 +201,29 @@ std::vector<std::string> Outbox::answered(const std::string &id, const std::stri
     return messages;
 }
 
+bool Outbox::store(Entry &entry, const std::string &path)
+{
+    entry.isStored = writeFile(path,
+        nlohmann::json({{"report", entry.body}, {"ended_at", entry.endedAt}, {"max_age_seconds", entry.maxAge}}).dump());
+
+    return entry.isStored;
+}
+
 std::string Outbox::path(const std::string &id) const
 {
     return directory + "/" + id + extension;
 }
 
-void Outbox::refuse(const std::string &id)
+std::string Outbox::refusedPath(const std::string &id) const
 {
-    std::rename(path(id).c_str(), (directory + "/refused/" + id + extension).c_str());
+    return directory + "/refused/" + id + extension;
+}
+
+void Outbox::refuse(const std::string id)
+{
+    const std::string to = refusedPath(id);
+    if (std::rename(path(id).c_str(), to.c_str()) != 0)
+        store(entries[id], to);
     entries.erase(id);
 }
 }

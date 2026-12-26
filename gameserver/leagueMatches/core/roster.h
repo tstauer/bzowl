@@ -17,6 +17,8 @@ public:
     void leave(const std::string &bzid, double time);
     void spawn(const std::string &bzid, double time);
     void die(const std::string &bzid, double time);
+    /** A side lost its flag, and all its tanks with it. */
+    void dieAll(Color color, double time);
     /** The match is over: everybody leaves. */
     void end(double time);
 

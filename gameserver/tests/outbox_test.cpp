@@ -52,12 +52,12 @@ TEST_CASE("a report without an answer is still there after a restart")
         Opened before(directory);
         before.outbox.add("a", "the report", ended, week, 0);
         OutgoingReport report;
-        REQUIRE(before.outbox.next(0, ended, report));
+        REQUIRE(before.outbox.next(0, report));
     }
 
     Opened after(directory);
     OutgoingReport report;
-    REQUIRE(after.outbox.next(0, ended + 60, report));
+    REQUIRE(after.outbox.next(0, report));
     CHECK(report.id == "a");
     CHECK(report.body == "the report");
 }
@@ -69,12 +69,12 @@ TEST_CASE("a report the website has stored is gone")
     opened.outbox.add("a", "the report", ended, week, 0);
     CHECK(files(directory) == 1);
     OutgoingReport report;
-    REQUIRE(opened.outbox.next(0, ended, report));
+    REQUIRE(opened.outbox.next(0, report));
 
     const std::vector<std::string> messages = opened.outbox.answered("a", example("report-answer.json"), 1);
 
     CHECK(files(directory) == 0);
-    CHECK_FALSE(opened.outbox.next(99999, ended, report));
+    CHECK_FALSE(opened.outbox.next(99999, report));
     CHECK(messages.front() == "The match is on the league website.");
 }
 
@@ -83,17 +83,17 @@ TEST_CASE("a report is sent once at a time, and again after a while")
     Opened opened(newDirectory());
     opened.outbox.add("a", "the report", ended, week, 100);
     OutgoingReport report;
-    REQUIRE(opened.outbox.next(100, ended, report));
-    CHECK_FALSE(opened.outbox.next(5000, ended, report)); // still waiting for the answer
+    REQUIRE(opened.outbox.next(100, report));
+    CHECK_FALSE(opened.outbox.next(5000, report)); // still waiting for the answer
 
     CHECK(opened.outbox.answered("a", "", 5000).size() == 1);
-    CHECK_FALSE(opened.outbox.next(5029, ended, report));
-    REQUIRE(opened.outbox.next(5030, ended, report));
+    CHECK_FALSE(opened.outbox.next(5029, report));
+    REQUIRE(opened.outbox.next(5030, report));
 
     // The players know by now. Nobody has to read it every few minutes.
     CHECK(opened.outbox.answered("a", busy, 5030).empty());
-    CHECK_FALSE(opened.outbox.next(5089, ended, report));
-    CHECK(opened.outbox.next(5090, ended, report));
+    CHECK_FALSE(opened.outbox.next(5089, report));
+    CHECK(opened.outbox.next(5090, report));
 }
 
 TEST_CASE("the wait between two attempts never gets longer than ten minutes")
@@ -104,7 +104,7 @@ TEST_CASE("the wait between two attempts never gets longer than ten minutes")
     double now = 0;
     for (int i = 0; i < 50; ++i)
     {
-        REQUIRE(opened.outbox.next(now, ended, report));
+        REQUIRE(opened.outbox.next(now, report));
         opened.outbox.answered("a", busy, now);
         now += 600;
     }
@@ -116,11 +116,11 @@ TEST_CASE("one report that has to wait does not hold up the others")
     opened.outbox.add("a", "first", ended, week, 0);
     opened.outbox.add("b", "second", ended, week, 0);
     OutgoingReport report;
-    REQUIRE(opened.outbox.next(0, ended, report));
+    REQUIRE(opened.outbox.next(0, report));
     opened.outbox.answered(report.id, busy, 0);
 
     const std::string first = report.id;
-    REQUIRE(opened.outbox.next(0, ended, report));
+    REQUIRE(opened.outbox.next(0, report));
     CHECK(report.id != first);
 }
 
@@ -130,12 +130,12 @@ TEST_CASE("a refused report is kept for the admins, but not sent again")
     Opened opened(directory);
     opened.outbox.add("a", "the report", ended, week, 0);
     OutgoingReport report;
-    REQUIRE(opened.outbox.next(0, ended, report));
+    REQUIRE(opened.outbox.next(0, report));
 
     const std::vector<std::string> messages = opened.outbox.answered("a", refused, 0);
 
     CHECK(messages.front() == "The league website did NOT take the match:");
-    CHECK_FALSE(opened.outbox.next(99999, ended, report));
+    CHECK_FALSE(opened.outbox.next(99999, report));
     CHECK(files(directory) == 0);
     CHECK(files(directory + "/refused") == 1);
 }
@@ -147,13 +147,13 @@ TEST_CASE("with a wrong token a report waits for the operator and the next start
     {
         Opened opened(directory);
         opened.outbox.add("a", "the report", ended, week, 0);
-        REQUIRE(opened.outbox.next(0, ended, report));
+        REQUIRE(opened.outbox.next(0, report));
         CHECK(opened.outbox.answered("a", example("unauthorized-answer.json"), 0).size() > 1);
-        CHECK_FALSE(opened.outbox.next(99999, ended, report));
+        CHECK_FALSE(opened.outbox.next(99999, report));
     }
 
     Opened again(directory);
-    CHECK(again.outbox.next(0, ended, report));
+    CHECK(again.outbox.next(0, report));
 }
 
 TEST_CASE("a report the website would not take any more is not sent")
@@ -163,8 +163,26 @@ TEST_CASE("a report the website would not take any more is not sent")
     opened.outbox.add("a", "the report", ended, week, 0);
 
     OutgoingReport report;
-    CHECK_FALSE(opened.outbox.next(0, ended + week + 1, report));
+    opened.outbox.dropExpired(ended + week + 1);
+    CHECK_FALSE(opened.outbox.next(0, report));
     CHECK(files(directory + "/refused") == 1);
+}
+
+TEST_CASE("once the website lets the server in again, the reports that waited go out")
+{
+    Opened opened(newDirectory());
+    opened.outbox.add("a", "first", ended, week, 0);
+    OutgoingReport report;
+    REQUIRE(opened.outbox.next(0, report));
+    opened.outbox.answered("a", example("unauthorized-answer.json"), 0);
+
+    opened.outbox.add("b", "second", ended, week, 5000);
+    REQUIRE(opened.outbox.next(5000, report));
+    REQUIRE(report.id == "b");
+    opened.outbox.answered("b", example("report-answer.json"), 5000);
+
+    REQUIRE(opened.outbox.next(5000, report));
+    CHECK(report.id == "a");
 }
 
 TEST_CASE("a broken file is left alone")
@@ -176,7 +194,7 @@ TEST_CASE("a broken file is left alone")
     Opened opened(directory);
 
     OutgoingReport report;
-    CHECK_FALSE(opened.outbox.next(0, ended, report));
+    CHECK_FALSE(opened.outbox.next(0, report));
     CHECK(files(directory) == 1);
 }
 
@@ -206,5 +224,72 @@ TEST_CASE("a report that cannot be written is sent all the same")
     CHECK_FALSE(opened.outbox.add("a", "the report", ended, week, 0));
 
     OutgoingReport report;
-    CHECK(opened.outbox.next(0, ended, report));
+    CHECK(opened.outbox.next(0, report));
+}
+
+TEST_CASE("somebody is told when a report gets too old")
+{
+    const std::string directory = newDirectory();
+    Opened opened(directory);
+    opened.outbox.add("a", "the report", ended, week, 0);
+
+    CHECK(opened.outbox.dropExpired(ended + week).empty());
+    const std::vector<std::string> messages = opened.outbox.dropExpired(ended + week + 1);
+
+    REQUIRE(messages.size() == 1);
+    CHECK(messages[0].find(directory + "/refused/a.json") != std::string::npos);
+    CHECK(files(directory) == 0);
+    CHECK(files(directory + "/refused") == 1);
+    CHECK(opened.outbox.dropExpired(ended + week + 1).empty());
+}
+
+TEST_CASE("a report that could not be written is written as soon as that works")
+{
+    const std::string directory = newDirectory();
+    Opened opened(directory);
+    REQUIRE(rmdir((directory + "/refused").c_str()) == 0);
+    REQUIRE(rmdir(directory.c_str()) == 0);
+    REQUIRE_FALSE(opened.outbox.add("a", "the report", ended, week, 0));
+    REQUIRE(mkdir(directory.c_str(), 0700) == 0);
+    REQUIRE(mkdir((directory + "/refused").c_str(), 0700) == 0);
+
+    OutgoingReport report;
+    REQUIRE(opened.outbox.next(0, report));
+    CHECK(files(directory) == 1);
+}
+
+TEST_CASE("a refused report is kept even when it was never written before")
+{
+    const std::string directory = newDirectory();
+    Opened opened(directory);
+    opened.outbox.add("a", "the report", ended, week, 0);
+    OutgoingReport report;
+    REQUIRE(opened.outbox.next(0, report));
+    REQUIRE(unlink((directory + "/a.json").c_str()) == 0);
+
+    opened.outbox.answered("a", refused, 0);
+
+    CHECK(files(directory + "/refused") == 1);
+}
+
+TEST_CASE("one report is on its way at a time, so a question about players does not wait for many")
+{
+    Opened opened(newDirectory());
+    opened.outbox.add("a", "first", ended, week, 0);
+    opened.outbox.add("b", "second", ended, week, 0);
+    OutgoingReport report;
+    REQUIRE(opened.outbox.next(0, report));
+
+    CHECK_FALSE(opened.outbox.next(0, report));
+}
+
+TEST_CASE("the operator is told about files that cannot be read")
+{
+    const std::string directory = newDirectory();
+    REQUIRE(mkdir(directory.c_str(), 0700) == 0);
+    std::ofstream(directory + "/broken.json") << "{";
+
+    Opened opened(directory);
+
+    CHECK(opened.outbox.unreadable() == std::vector<std::string>{"broken.json"});
 }

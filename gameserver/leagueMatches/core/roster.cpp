@@ -52,6 +52,15 @@ void Roster::die(const std::string &bzid, double time)
     }
 }
 
+void Roster::dieAll(Color color, double time)
+{
+    for (const auto &entry : entries)
+    {
+        if (entry.second.color == color)
+            die(entry.first, time);
+    }
+}
+
 void Roster::end(double time)
 {
     for (const auto &entry : entries)

@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <memory>
+#include <set>
 #include <vector>
 
 using league::Color;
@@ -28,9 +29,9 @@ const float defaultTimeLimit = 1800;
 // Somebody who joins later than this into a match does not start at their base.
 const double freshStartSeconds = 30;
 
-void log(int level, const std::string &text)
+void log(const std::string &text)
 {
-    bz_debugMessage(level, ("leagueMatches: " + text).c_str());
+    bz_debugMessage(0, ("leagueMatches: " + text).c_str());
 }
 
 Color colorOf(bz_eTeamType team)
@@ -121,8 +122,8 @@ public:
     void endGame() override { bz_gameOver(BZ_SERVERPLAYER, eObservers); }
     void pause(const std::string &callsign) override { bz_pauseCountdown(callsign.c_str()); }
     void resume(const std::string &callsign) override { bz_resumeCountdown(callsign.c_str()); }
-    bool startRecording() override { return bz_startRecBuf(); }
-    void saveRecording(const std::string &name) override;
+    bool startRecording() override;
+    bool saveRecording(const std::string &name) override;
 
 private:
     /** @return what keeps the plugin from working, or nothing */
@@ -142,6 +143,8 @@ private:
     std::unique_ptr<league::Outbox> outbox;
     std::vector<std::unique_ptr<Request>> requests;
     double matchStarted = 0;
+    /** Slots of those who are really in. The game lists people who are still logging in as well. */
+    std::set<int> joined;
 };
 
 BZ_PLUGIN(LeagueMatches)
@@ -151,19 +154,23 @@ void LeagueMatches::Init(const char *config)
     const std::string problem = setUp(config ? config : "");
     if (!problem.empty())
     {
-        log(0, "NOT WORKING: " + problem);
+        log("NOT WORKING: " + problem);
         return;
     }
 
     isReady = true;
+    // Loaded later than the server, there are players already.
+    const std::unique_ptr<bz_APIIntList> slots(bz_getPlayerIndexList());
+    for (unsigned int i = 0; slots && i < slots->size(); ++i)
+        joined.insert(slots->get(i));
     for (const bz_eEventType event : {bz_eGetWorldEvent, bz_eGetAutoTeamEvent, bz_ePlayerJoinEvent, bz_ePlayerPartEvent,
-             bz_ePlayerSpawnEvent, bz_ePlayerDieEvent, bz_eTeamScoreChanged, bz_eGameStartEvent, bz_eGameEndEvent,
+             bz_ePlayerSpawnEvent, bz_ePlayerDieEvent, bz_eCaptureEvent, bz_eTeamScoreChanged, bz_eGameStartEvent, bz_eGameEndEvent,
              bz_eGamePauseEvent, bz_eGameResumeEvent, bz_eTickEvent})
         Register(event);
     for (const char *command : commands)
         bz_registerCustomSlashCommand(command, this);
     MaxWaitTime = 0.5f; // An idle server ticks this often, so an answer does not wait for a player to move.
-    log(0, "ready, matches are reported to " + website);
+    log("ready, matches are reported to " + website);
 }
 
 std::string LeagueMatches::setUp(const std::string &configFile)
@@ -180,23 +187,23 @@ std::string LeagueMatches::setUp(const std::string &configFile)
     if (website.compare(0, 8, "https://") != 0 && website.compare(0, 7, "http://") != 0)
         return "WEBSITE has to be the address of the league website, such as https://league.example.org";
     if (website.compare(0, 7, "http://") == 0)
-        log(0, "WARNING: WEBSITE has no https, so everybody on the way can read the token");
+        log("WARNING: WEBSITE has no https, so everybody on the way can read the token");
 
     std::ifstream tokenFile(setting("TOKEN_FILE").c_str());
     if (!(tokenFile >> token))
-        return "there is no token in TOKEN_FILE (" + setting("TOKEN_FILE") + "). A league admin gives you one";
+        return "TOKEN_FILE (" + setting("TOKEN_FILE") + ") cannot be read, or there is no token in it. A league admin gives you one";
 
     if (!bz_isTimeManualStart())
         return "start the server with -timemanual. Without it, the clock runs as soon as somebody joins";
     if (bz_getGameType() != eCTFGame)
-        return "league matches are capture the flag. Start the server with -c, or with a map that has bases";
+        return "league matches are capture the flag. Start the server with -c";
     if (bz_getTimeLimit() <= 0)
     {
-        log(0, "no -time given, a match takes 30 minutes");
+        log("no -time given, a match takes 30 minutes");
         bz_setTimeLimit(defaultTimeLimit);
     }
     if (!bz_getPublic())
-        log(0, "WARNING: without -publictitle and -publicaddr nobody has a global login, and a match needs one");
+        log("WARNING: without -publictitle and -publicaddr nobody has a global login, and a match needs one");
 
     if (setting("REPORTS").empty())
         return "REPORTS has to be a directory for reports the website has not confirmed yet";
@@ -204,7 +211,11 @@ std::string LeagueMatches::setUp(const std::string &configFile)
     map = setting("MAP");
     match.playsOn(map);
 
-    return outbox->open();
+    const std::string problem = outbox->open();
+    for (const std::string &file : outbox->unreadable())
+        log("WARNING: " + file + " in REPORTS cannot be read and is left there");
+
+    return problem;
 }
 
 void LeagueMatches::Cleanup()
@@ -212,6 +223,9 @@ void LeagueMatches::Cleanup()
     if (!isReady)
         return;
 
+    if (match.isRunning())
+        log("WARNING: stopped during a match");
+    match.abandon();
     for (const char *command : commands)
         bz_removeCustomSlashCommand(command);
     Flush();
@@ -246,11 +260,17 @@ void LeagueMatches::Event(bz_EventData *data)
         break;
     case bz_ePlayerJoinEvent:
         if (const bz_BasePlayerRecord *record = static_cast<bz_PlayerJoinPartEventData_V1 *>(data)->record)
+        {
+            joined.insert(record->playerID);
             welcome(*record);
+        }
         break;
     case bz_ePlayerPartEvent:
         if (const bz_BasePlayerRecord *record = static_cast<bz_PlayerJoinPartEventData_V1 *>(data)->record)
-            match.left(seatOf(*record));
+        {
+            if (joined.erase(record->playerID) > 0)
+                match.left(seatOf(*record));
+        }
         break;
     case bz_ePlayerSpawnEvent:
         if (const PlayerRecord record{bz_getPlayerByIndex(static_cast<bz_PlayerSpawnEventData_V1 *>(data)->playerID)})
@@ -259,6 +279,9 @@ void LeagueMatches::Event(bz_EventData *data)
     case bz_ePlayerDieEvent:
         if (const PlayerRecord record{bz_getPlayerByIndex(static_cast<bz_PlayerDieEventData_V1 *>(data)->playerID)})
             match.died(record->bzID.c_str());
+        break;
+    case bz_eCaptureEvent:
+        match.captured(colorOf(static_cast<bz_CTFCaptureEventData_V1 *>(data)->teamCapped));
         break;
     case bz_eTeamScoreChanged:
     {
@@ -326,7 +349,8 @@ void LeagueMatches::sayToAll(const std::string &text)
     for (const std::string &line : league::chatLines(text))
     {
         bz_sendTextMessage(BZ_SERVER, BZ_ALLUSERS, line.c_str());
-        log(1, line);
+        // The operator has to know as well: after a restart nobody is there to read it.
+        log(line);
     }
 }
 
@@ -339,10 +363,9 @@ void LeagueMatches::sayTo(int slot, const std::string &text)
 std::vector<Seat> LeagueMatches::seats() const
 {
     std::vector<Seat> seats;
-    const std::unique_ptr<bz_APIIntList> slots(bz_getPlayerIndexList());
-    for (unsigned int i = 0; slots && i < slots->size(); ++i)
+    for (const int slot : joined)
     {
-        if (const PlayerRecord record{bz_getPlayerByIndex(slots->get(i))})
+        if (const PlayerRecord record{bz_getPlayerByIndex(slot)})
             seats.push_back(seatOf(*record));
     }
 
@@ -353,14 +376,27 @@ void LeagueMatches::report(const std::string &id, const std::string &body, std::
 {
     // It goes out with the next tick.
     if (!outbox->add(id, body, endedAt, maxAge, now()))
-        log(0, "WARNING: the report " + id + " could not be written to REPORTS. It is lost if the server stops now: " + body);
+        log("WARNING: the report " + id + " could not be written to REPORTS. It is lost if the server stops now: " + body);
 }
 
-void LeagueMatches::saveRecording(const std::string &name)
+bool LeagueMatches::startRecording()
 {
-    if (!bz_saveRecBuf(name.c_str(), 0))
-        log(0, "WARNING: the recording " + name + " could not be written. Is there a directory for it (-recdir)?");
+    if (bz_startRecBuf())
+        return true;
+
+    log("WARNING: this match has no recording. Something else records already (-recbuf, or another plugin), or -recdir is wrong");
+
+    return false;
+}
+
+bool LeagueMatches::saveRecording(const std::string &name)
+{
+    const bool isSaved = bz_saveRecBuf(name.c_str(), 0);
+    if (!isSaved)
+        log("WARNING: the recording " + name + " could not be written. Is there a directory for it (-recdir)?");
     bz_stopRecBuf();
+
+    return isSaved;
 }
 
 void LeagueMatches::send(const std::string &path, const std::string &body, int question, const std::string &reportId)
@@ -377,6 +413,8 @@ void LeagueMatches::send(const std::string &path, const std::string &body, int q
 
 void LeagueMatches::tick()
 {
+    match.watchTime();
+
     // Taken off the list first: what happens next can send another request.
     std::vector<std::unique_ptr<Request>> answered;
     for (auto request = requests.begin(); request != requests.end();)
@@ -401,8 +439,10 @@ void LeagueMatches::tick()
             sayToAll(message);
     }
 
+    for (const std::string &message : outbox->dropExpired(utc()))
+        log("WARNING: " + message);
     league::OutgoingReport report;
-    if (outbox->next(now(), utc(), report))
+    if (outbox->next(now(), report))
         send("/api/v1/matches", report.body, 0, report.id);
 }
 
