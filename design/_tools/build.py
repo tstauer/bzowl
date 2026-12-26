@@ -374,13 +374,13 @@ CLOCK = re.compile(r'(<time[^>]*>[^<]*?)(\d{1,2} [A-Z][a-z]{2})( \d{4})?(, | · 
 def reader_times(html: str) -> str:
     """The website's times in the reader's zone, as the app's browser writes
     them (the user, 2026-12-26); the data stay in UTC. What people write is no
-    <time> and keeps its zone."""
+    <time> and keeps its zone. A line break never parts clock and zone."""
     def local(m: re.Match) -> str:
         utc = datetime.strptime(f'{m[2]}{m[3] or parse_iso(d.NOW_ISO).strftime(" %Y")} {m[5]} +0000', '%d %b %Y %H:%M %z')
         there = utc.astimezone(ZoneInfo(READER_ZONE))
         if there.date() != utc.date():
             raise ValueError(f'{m[0]}: the reader sees another day; choose an earlier time')
-        return f'{m[1]}{m[2]}{m[3] or ""}{m[4]}{there:%H:%M} UTC{int(there.utcoffset().total_seconds() // 3600):+d}'
+        return f'{m[1]}{m[2]}{m[3] or ""}{m[4]}{there:%H:%M}\u00a0UTC{int(there.utcoffset().total_seconds() // 3600):+d}'
     return CLOCK.sub(local, html)
 
 
@@ -2074,7 +2074,7 @@ def local_time(zone: str) -> str:
     """The time where the player is, at the reference time: "22:00 UTC+2"."""
     there = parse_iso(d.NOW_ISO).astimezone(ZoneInfo(zone))
     hours = int(there.utcoffset().total_seconds() // 3600)
-    return f'{there:%H:%M} UTC{hours:+d}'
+    return f'{there:%H:%M}\u00a0UTC{hours:+d}'
 
 
 # Who sees the player page: another player sends a message; the player
@@ -2404,7 +2404,7 @@ def page_email_notifications(s, *, state: str = 'on'):
         form = f"""
 <form class="form profile-form" action="#" method="post">
   <div class="alert alert--info">{icon("send", "alert__icon")}<div class="alert__body" role="status"><p class="alert__title">Not on yet: confirm your address</p>
-    <p>Open the link we sent to {address} on Sun 27 Sep, 21:30 UTC+2. It works until Sun 4 Oct, 21:30 UTC+2. No e-mail? Look in your spam folder.</p></div></div>
+    <p>Open the link we sent to {address} on {when('2026-09-27T19:30Z')}. It works until {when('2026-10-04T19:30Z')}. No e-mail? Look in your spam folder.</p></div></div>
   <div class="form-actions">{submit_button('Send the link again', 'Sending…', 'secondary')}<a class="btn btn--secondary" href="#change">Change address</a>{submit_button('Remove address', 'Removing…', 'secondary')}</div>
   {send_lines('Sending…')}
 </form>"""

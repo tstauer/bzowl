@@ -112,11 +112,11 @@ export function zoneLabel(zone, date = new Date()) {
     return `UTC${offset.replace('-', '\u2212')}`;
 }
 
-/** The time of day in a zone: "22:00 UTC+2". */
+/** The time of day in a zone: "22:00 UTC+2". A line break never parts the two. */
 export function localClock(date, zone) {
     const p = partsOf(date, zone);
 
-    return `${p.hour}:${p.minute} ${zoneLabel(zone, date)}`;
+    return `${p.hour}:${p.minute}\u00a0${zoneLabel(zone, date)}`;
 }
 
 /**

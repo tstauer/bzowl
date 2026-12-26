@@ -54,7 +54,7 @@ async function shownText(time: Locator): Promise<string> {
   return time.evaluate((element) => {
     const copy = element.cloneNode(true) as HTMLElement;
     copy.querySelectorAll('.when__utc, .when__tip').forEach((node) => node.remove());
-    return (copy.textContent ?? '').trim();
+    return (copy.textContent ?? '').replaceAll('\u00a0', ' ').trim();
   });
 }
 
@@ -284,7 +284,7 @@ test.describe('UTC tooltip on a desktop', () => {
     const time = await probe(page, LATE_SATURDAY, 'datetime', true);
 
     await expect(time.locator('button, .when__tip')).toHaveCount(0);
-    await expect(time).toHaveAttribute('title', LATE_SATURDAY_UTC);
+    await expect(time).toHaveAttribute('title', LATE_SATURDAY_UTC.replace(' UTC', '\u00a0UTC'));
     expect(await shownText(time)).toBe('Sun 27 Sep, 01:30 UTC+2');
     await expect(time.locator('.when__utc')).toHaveText(` (${LATE_SATURDAY_UTC})`);
   });
@@ -307,7 +307,7 @@ test.describe('A date inside a sentence', () => {
     const note = page.locator('.stats__note').first();
     await expect(note.locator('.when__trigger')).toHaveCount(1);
     // The year shows only when it is not this one.
-    const sentence = /Not counted: \d{1,2} [A-Z][a-z]{2}(?: \d{4})?\s*\([A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4}, \d+:\d+ UTC\)\s*, fun match\.\s*$/;
+    const sentence = /Not counted: \d{1,2} [A-Z][a-z]{2}(?: \d{4})?\s*\([A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4}, \d+:\d+\sUTC\)\s*, fun match\.\s*$/;
     await expect(note).toHaveText(sentence, { useInnerText: true });
 
     const sameLine = () => note.evaluate((element) => {
@@ -360,6 +360,34 @@ test.describe('UTC tooltip on a phone', () => {
 
     await page.locator('h1').tap();
     await expect(tip).toBeHidden();
+  });
+});
+
+// Whether the clock and its zone stand on one line, however narrow the place is.
+test.describe('Where there is little room', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+
+  test('the zone stays on the line of its clock time', async ({ page }) => {
+    await openNews(page);
+
+    for (const [style, inLink] of [['full', false], ['datetime', false], ['datetime', true]] as const) {
+      const time = await probe(page, LATE_SATURDAY, style, inLink);
+      const tops = await time.evaluate((element) => {
+        const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode() as Text;
+        const box = (from: string, to = from): DOMRect => {
+          const range = document.createRange();
+          range.setStart(text, text.data.indexOf(from));
+          range.setEnd(text, text.data.indexOf(to) + to.length);
+          return range.getBoundingClientRect();
+        };
+        const top = (part: string): number => Math.round(box(part).top);
+        // Room for the day and the clock, but not for the zone.
+        (element.closest('p') as HTMLElement).style.width = `${box('Sun', '01:30').width + 8}px`;
+        return { day: top('27'), clock: top('01:30'), zone: top('UTC+2') };
+      });
+      expect(tops.zone, `${style}${inLink ? ' in a link' : ''}`).toBe(tops.clock);
+      expect(tops.clock, `${style}: the text wraps, or this proves nothing`).toBeGreaterThan(tops.day);
+    }
   });
 });
 

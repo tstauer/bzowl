@@ -53,8 +53,7 @@ export default class extends Controller {
         const end = this.endOf(length);
         this.endsTarget.hidden = end === null;
         this.noEndTarget.hidden = length !== 'none';
-        // The zone stays with its time when the line breaks.
-        this.endTarget.textContent = end === null ? '' : formatLocal(end, 'full', viewerTimeZone()).replace(' UTC', '\u00a0UTC');
+        this.endTarget.textContent = end === null ? '' : formatLocal(end, 'full', viewerTimeZone());
     }
 
     // Not with every minute: that would interrupt whoever is still writing.

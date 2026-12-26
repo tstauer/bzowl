@@ -4183,10 +4183,10 @@ class ReaderTimesTest(unittest.TestCase):
     the app (the user, 2026-12-26). What people write keeps its own zone."""
 
     def test_a_time_moves_to_berlin_in_summer_and_in_winter(self):
-        for utc, local in (('Sat 26 Sep, 19:30 UTC', 'Sat 26 Sep, 21:30 UTC+2'),
-                           ('Sat, 26 Sep 2026 · 19:30 UTC', 'Sat, 26 Sep 2026 · 21:30 UTC+2'),
-                           ('Wed 31 Dec 2025, 18:00 UTC', 'Wed 31 Dec 2025, 19:00 UTC+1'),
-                           ('Tue 20 Jan, 18:00 UTC', 'Tue 20 Jan, 19:00 UTC+1')):
+        for utc, local in (('Sat 26 Sep, 19:30 UTC', 'Sat 26 Sep, 21:30\u00a0UTC+2'),
+                           ('Sat, 26 Sep 2026 · 19:30 UTC', 'Sat, 26 Sep 2026 · 21:30\u00a0UTC+2'),
+                           ('Wed 31 Dec 2025, 18:00 UTC', 'Wed 31 Dec 2025, 19:00\u00a0UTC+1'),
+                           ('Tue 20 Jan, 18:00 UTC', 'Tue 20 Jan, 19:00\u00a0UTC+1')):
             self.assertEqual(build.reader_times(f'<time datetime="x">{utc}</time>'), f'<time datetime="x">{local}</time>')
 
     def test_only_times_of_the_website_move(self):
@@ -4201,6 +4201,11 @@ class ReaderTimesTest(unittest.TestCase):
         for page in sorted(PAGES_DIR.glob('*.html')):
             for time in load(page.stem).find_all('time'):
                 self.assertNotRegex(time.text(), r'UTC$', page.name)
+
+    def test_the_zone_stays_on_the_line_of_its_clock_time(self):
+        for page in sorted(PAGES_DIR.glob('*.html')):
+            self.assertNotRegex(page.read_text(), r'<time[^>]*>[^<]*\d\d:\d\d UTC', page.name)
+        self.assertIn('22:00\u00a0UTC+2 for them now', (PAGES_DIR / 'player.html').read_text())
 
 
 class HomeLoadingTest(unittest.TestCase):
@@ -4541,7 +4546,7 @@ class MatchesSearchTest(unittest.TestCase):
         return load(name).find('form', 'match-search')
 
     def numbers(self, name: str) -> list[int]:
-        played = {build.reader_times(f'<time>{m[1]}</time>')[6:-7]: m[0] for m in build.d.MATCH_LIST}
+        played = {build.reader_times(f'<time>{m[1]}</time>')[6:-7].replace('\u00a0', ' '): m[0] for m in build.d.MATCH_LIST}
         return [played[row.find('time').text()] for row in load(name).find_all('tr', 'match-table__date-row')]
 
     def test_the_search_is_folded_until_it_is_used(self):
