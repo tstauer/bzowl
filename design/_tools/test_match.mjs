@@ -187,7 +187,7 @@ for (const file of ['match', 'match-3', 'match-6', 'match-admin']) {
             const before = await head();
             if (width < 900) assert.ok(before.time.top >= before.length.bottom - 1, 'the date is under the length');
             else assert.ok(before.time.right <= before.length.left && before.time.top < before.length.bottom, 'the date is before the length, in one line');
-            await page.locator('.match__meta time').evaluate((el) => { el.textContent = 'Wed, 30 Sep 2026 · 23:48 UTC+5:45'; });
+            await page.locator('.match__meta time').evaluate((el) => { el.textContent = 'Wed, 30 Sep 2026, 23:48 UTC+5:45'; });
             assert.equal((await head()).headline, before.headline);
             await page.close();
         });

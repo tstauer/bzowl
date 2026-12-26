@@ -3454,6 +3454,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | How | The demo data stay in UTC; `reader_times` in `design/_tools/build.py` moves every `<time>` while building. It stops when a time would fall on another day for the reader, since dates stand alone elsewhere. |
 | Phones | The column "Played" of the matches is 7rem wide instead of 6.25rem: the longer time still wraps only once, after the date. |
 | One line | "21:30 UTC+2" never breaks; where room is short, the line ends after the date. Before, app and pages could leave "UTC+2" alone on the next line. In the app the browser does it (`localClock` in `assets/lib/local_time.js`), so messages, e-mails, and pages without JavaScript keep a normal space. |
+| Head of a match | "Sat, 26 Sep 2026, 21:30 UTC+2" with a comma, as everywhere (docs/design/daylight.md); before, a dot stood between day and time. |
 | Agreed | By the user on 2026-12-26: the app's times over UTC, and clock and zone together, both here and in the app. |
 | Checks | `design/_tools/test_pages.py` `ReaderTimesTest`, `design/_tools/test_sections.mjs`, `tests/e2e/local_time.spec.ts` ("Where there is little room") |
 

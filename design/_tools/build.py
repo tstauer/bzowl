@@ -368,7 +368,7 @@ LEAGUE_PAGES = [('Rules', 'rules.html', True), ('FAQ', '#faq', False), ('Contact
 
 
 READER_ZONE = 'Europe/Berlin'
-CLOCK = re.compile(r'(<time[^>]*>[^<]*?)(\d{1,2} [A-Z][a-z]{2})( \d{4})?(, | · )(\d\d:\d\d) UTC(?=</time>)')
+CLOCK = re.compile(r'(<time[^>]*>[^<]*?)(\d{1,2} [A-Z][a-z]{2})( \d{4})?(, )(\d\d:\d\d) UTC(?=</time>)')
 
 
 def reader_times(html: str) -> str:
@@ -3018,7 +3018,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="matches.html">Matches</a></li><li><span aria-current="page">Match #{m["id"]}</span></li></ol></nav>
 <article class="match">
   <header class="match__head{head_mod}">
-    <p class="match__meta">{type_tag(m["type"])}{count} <time datetime="{m["datetime"]}">{m["when"]} · {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span> <span class="match__server">{e(m["server"])}</span></p>
+    <p class="match__meta">{type_tag(m["type"])}{count} <time datetime="{m["datetime"]}">{m["when"]}, {m["time"]}</time> <span class="match__duration">{m["duration"]} min</span> <span class="match__server">{e(m["server"])}</span></p>
     <h1 class="match__headline">{headline(m["sides"])}</h1>{late_tag}{actions}
   </header>
   <section class="widget" aria-labelledby="standing-title">

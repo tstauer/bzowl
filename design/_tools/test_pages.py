@@ -3133,7 +3133,7 @@ class MatchPageTest(unittest.TestCase):
 
     def test_the_head_names_type_time_length_and_server(self):
         meta = self.article().find('p', 'match__meta').text()
-        self.assertEqual(meta, 'Official Sat, 26 Sep 2026 · 21:30 UTC+2 30 min Owl CTF')
+        self.assertEqual(meta, 'Official Sat, 26 Sep 2026, 21:30 UTC+2 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson beat Leffler-Stark 5–3')
 
     def test_the_result_lists_each_team_by_place(self):
@@ -3214,7 +3214,7 @@ class Match3PageTest(unittest.TestCase):
 
     def test_the_head_says_three_teams(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 3 teams Sun, 27 Sep 2026 · 20:00 UTC+2 30 min Owl CTF')
+                         'Official 3 teams Sun, 27 Sep 2026, 20:00 UTC+2 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(),
                          'Treutel-Olson won ahead of Corwin Ltd and Leffler-Stark (6–4–1)')
 
@@ -3487,7 +3487,7 @@ class Match6PageTest(unittest.TestCase):
 
     def test_the_head(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 6 teams Sun, 30 Aug 2026 · 21:00 UTC+2 30 min Owl CTF')
+                         'Official 6 teams Sun, 30 Aug 2026, 21:00 UTC+2 30 min Owl CTF')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams')
 
     def test_the_result(self):
@@ -4184,7 +4184,7 @@ class ReaderTimesTest(unittest.TestCase):
 
     def test_a_time_moves_to_berlin_in_summer_and_in_winter(self):
         for utc, local in (('Sat 26 Sep, 19:30 UTC', 'Sat 26 Sep, 21:30\u00a0UTC+2'),
-                           ('Sat, 26 Sep 2026 · 19:30 UTC', 'Sat, 26 Sep 2026 · 21:30\u00a0UTC+2'),
+                           ('Sat, 26 Sep 2026, 19:30 UTC', 'Sat, 26 Sep 2026, 21:30\u00a0UTC+2'),
                            ('Wed 31 Dec 2025, 18:00 UTC', 'Wed 31 Dec 2025, 19:00\u00a0UTC+1'),
                            ('Tue 20 Jan, 18:00 UTC', 'Tue 20 Jan, 19:00\u00a0UTC+1')):
             self.assertEqual(build.reader_times(f'<time datetime="x">{utc}</time>'), f'<time datetime="x">{local}</time>')
