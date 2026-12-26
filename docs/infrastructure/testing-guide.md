@@ -183,6 +183,7 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
 | `player2`     | same as `player1`                                           | message and invitation recipient |
 | `teamleader1` | team create/edit/delete (mutation-dedicated)                | team-create spec |
 | `inbox1`      | receives messages only (count-dedicated)                    | header-inbox spec: exact unread counts |
+| `reader1`     | reads messages only; a fixed inbox with one read and one unread message | looking at the message list and a message: the "New" tag, the message view |
 | `captain1`    | read-only player who owns "Captain Team"                    | home page "Your team" |
 | `viewer1`     | read-only player who owns "Active Team1": 8 official matches (dips below the start rating, one draw) and a fun match, dated so the team is active when the fixtures are loaded | looking at "Your team" and the team page by eye: record, pie, rating line with its low, "Not counted" |
 | `viewer2`     | read-only player who owns "Active Team2": one rated match   | the rating line's one-match state (the sentence alone) |
@@ -198,6 +199,14 @@ Available personas come from `src/Story/DefaultUsersStory.php`:
   as well, since other specs read `player1`'s messages in parallel:
   `inbox1` gets its messages from `tests/e2e/header_inbox.spec.ts` alone
   (sent by `player2`), and no other spec may log in as it.
+- A spec that needs a message to look at uses `reader1`, whose two messages come
+  with the fixtures. It opens the read one ("Welcome to the league") only: opening
+  a message marks it read, and the unread one must stay unread for the next run.
+  No spec writes to `reader1`.
+- A spec never relies on what another spec left behind, or on what the random part
+  of the fixtures happened to give: names, dates, and counts differ with every load.
+  It uses data the fixtures pin (a persona, a team with a fixed name), or it writes
+  what it needs into the page itself.
 - In `tests/e2e/team_create.spec.ts`, `teamleader1` invites `player2` from a
   team it deletes again. The stack's `worker` service makes the invitation,
   and the test waits for it; deleting the team removes the invitation, while

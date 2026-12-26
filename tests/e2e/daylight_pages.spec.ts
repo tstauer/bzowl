@@ -17,6 +17,17 @@ const openFirst = async (page: Page, list: string, selector: string): Promise<vo
   await page.goto((await page.locator(selector).first().getAttribute('href'))!);
 };
 
+// reader1's inbox is fixed (DemoDataStory): one message read, one unread. The
+// tests look at the list and open the read message only, so the other one
+// stays unread on a database that lives on.
+const READ_MESSAGE = 'Welcome to the league';
+const UNREAD_MESSAGE = 'The next season starts on Monday';
+const openReadMessage = async (page: Page): Promise<void> => {
+  await loginAs(page, 'reader1');
+  await page.goto('/messages');
+  await page.goto((await page.locator('.message-list-item__link', { hasText: READ_MESSAGE }).getAttribute('href'))!);
+};
+
 test('headings grow with the window', async ({ page }) => {
   for (const [width, heading, headline] of [[320, 33.6, 30.4], [1280, 52, 48]]) {
     await page.setViewportSize({ width, height: 900 });
@@ -550,9 +561,9 @@ test('in the team list rank and rating are bold, and the line under the name sta
 });
 
 test('"New" in the message list is a small tag, as the other tags', async ({ page }) => {
-  await loginAs(page, 'inbox1');
+  await loginAs(page, 'reader1');
   await page.goto('/messages');
-  const tag = page.locator('.message-list .badge').first();
+  const tag = page.locator('.message-list-item', { hasText: UNREAD_MESSAGE }).locator('.badge');
   await expect(tag).toHaveText('New');
   await expect(tag).toHaveCSS('border-radius', '6px');
   await expect(tag).toHaveCSS('font-size', '12px');
@@ -612,8 +623,7 @@ test('the search stands 16 px under the sentence, the page numbers 16 px under t
 test('forms, messages and news have the padding of every card', async ({ page }) => {
   for (const [width, padding] of [[375, 20], [1280, 28]]) {
     await page.setViewportSize({ width, height: 900 });
-    await loginAs(page, 'inbox1');
-    await openFirst(page, '/messages', '.message-list a[href$="/show"]');
+    await openReadMessage(page);
     expect(await css(page.locator('.message-view'), 'padding-left'), `message at ${width}`).toBe(padding);
     expect(await css(page.locator('.message-view__subject'), 'font-size')).toBe(width === 375 ? 28 : 40);
     await page.goto('/news');
@@ -1064,9 +1074,7 @@ test('the labels of a search are those of every field', async ({ page }) => {
 });
 
 test('who a message is from and to stands on the page\'s tint', async ({ page }) => {
-  await loginAs(page, 'inbox1');
-  await page.goto('/messages');
-  await page.locator('main a[href*="/show"][href*="/messages/"]').first().click();
+  await openReadMessage(page);
   const facts = page.locator('.message-view__meta');
   await expect(facts).toHaveCSS('background-color', 'rgb(244, 246, 252)');
   await expect(facts).toHaveCSS('border-radius', '12px');
@@ -1074,10 +1082,8 @@ test('who a message is from and to stands on the page\'s tint', async ({ page })
 
 // design/daylight README "Actions: the red one's distance when the row wraps".
 test('the buttons under a message stand 12 px apart, Delete 24 px', async ({ page }) => {
-  await loginAs(page, 'inbox1');
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/messages');
-  await page.locator('main a[href*="/show"][href*="/messages/"]').first().click();
+  await openReadMessage(page);
   const footer = page.locator('.message-view__footer');
   await footer.evaluate((row) => {
     row.innerHTML = '<a class="btn btn--primary">Reply</a><a class="btn btn--secondary">Reply to all</a><a class="btn btn--danger">Delete</a>';

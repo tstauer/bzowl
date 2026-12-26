@@ -409,6 +409,28 @@ final class DemoDataStory extends Story
             'sentAt' => new DateTimeImmutable('-3 hours'),
         ]);
 
+        // 4g. The fixed inbox of reader1 (tests/e2e/daylight_pages.spec.ts):
+        // an older message that is read and a newer one that is not. The
+        // factory picks the read status by chance; these two are pinned.
+        $reader1 = $this->findPersona('reader1');
+        foreach ([
+            ['Welcome to the league', '-5 days', MessageStatusEnum::READ],
+            ['The next season starts on Monday', '-1 day', MessageStatusEnum::UNREAD],
+        ] as [$subject, $sent, $status]) {
+            $message = MessageEntityFactory::createOne([
+                'sender' => $referee1,
+                'addressedUsers' => new ArrayCollection([$reader1]),
+                'subject' => $subject,
+                'content' => "Hi reader1,\n\nthis message is part of the demo data and never changes.",
+                'sentAt' => new DateTimeImmutable($sent),
+            ]);
+            foreach ($message->recipients as $recipient) {
+                if ($recipient->user === $reader1) {
+                    $recipient->status = $status;
+                }
+            }
+        }
+
         // 5. Create News entries
         // 5a. Random news entries by random users, one per week, enough for
         // several pages of the news list (tests/e2e/news_list.spec.ts)
