@@ -75,6 +75,18 @@ test('a heading in the welcome text belongs to what follows it, and the preview 
     });
 });
 
+test('a heading in every written text stands 24 px under the part before it and 8 px above its own', async () => {
+    await each(['home', 'news', 'bans', 'team', 'team-edit', 'rules', 'home-own-text'], async (page, name) => {
+        assert.deepEqual(await page.locator('main .user-content').first().evaluate((box) => {
+            box.innerHTML = '<p>Before.</p><h2>One</h2><p>After.</p><h3>Two</h3><ul><li>One</li></ul><h4>Three</h4><h5>Four</h5><p>After.</p><h6>Five</h6><p>Last.</p>';
+            return [...box.querySelectorAll('h2, h3, h4, h5, h6')].map((heading) => {
+                const { top, bottom } = heading.getBoundingClientRect();
+                return [Math.round(top - heading.previousElementSibling.getBoundingClientRect().bottom), Math.round(heading.nextElementSibling.getBoundingClientRect().top - bottom)];
+            });
+        }), [[24, 8], [24, 8], [24, 8], [8, 8], [24, 8]], name);
+    });
+});
+
 test('the welcome text is as far from the title for an admin as for everybody', async () => {
     await each(['home-own-text', 'home-admin'], async (page, name, width) => {
         const [title, button, text] = await page.evaluate(() => ['h1', 'h1 + .btn', '.home-intro__text'].map((part) => document.querySelector(`.home-intro ${part}`)?.getBoundingClientRect()));

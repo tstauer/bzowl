@@ -63,7 +63,7 @@ test('the paragraphs of a news entry stand apart', async () => {
     const page = await browser.newPage({ viewport: { width: 1024, height: 800 } });
     try {
         await page.goto(`${pages}news.html`);
-        const gaps = await page.locator('.news-item .user-content > * + *').evaluateAll((parts) => parts.map((part) => parseFloat(getComputedStyle(part).marginBlockStart)));
+        const gaps = await page.locator('.news-item .user-content > :not(h2, h3, h4, h5, h6) + *').evaluateAll((parts) => parts.map((part) => parseFloat(getComputedStyle(part).marginBlockStart)));
         assert.ok(gaps.length > 0);
         assert.deepEqual(gaps.filter((gap) => gap < 12), []);
     } finally {

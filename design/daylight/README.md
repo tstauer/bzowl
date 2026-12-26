@@ -3400,6 +3400,7 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 | "Edit welcome text" | Beside the title it moves nothing: the text stays 8 px under the title, as for everybody (before, in the app: 16 px). On phones it stands between the two, 12 px under the title and 16 px above the text (before, here: 8 px each). |
 | Old tables | A table with a fixed width gives way to the screen in every written text, the news too. Before, one in the news pushed a phone's page sideways, and in Safari one in the welcome text as well. |
 | "Online now" | The number beside a group is 14 px, still smaller than the server's name (before, here and in the app: 13.6 px, missed when the floor of 14 px was applied). |
+| Every written text | The 24 px and 8 px hold in news and descriptions too, here and in the app, in every theme (the user, 2026-12-26). Before, a heading in the news stood midway between the part before it and its own: 13 px and 13 px in the app, 16 px and 12 px here. Rejected: 16 px and 8 px, a second rule for shorter texts. |
 | Checks | `design/_tools/test_league_pages.mjs`, `design/_tools/test_players.mjs`, `tests/e2e/static_page_manage.spec.ts` ("in Daylight"), `tests/e2e/home.spec.ts`, `tests/e2e/daylight_pages.spec.ts` |
 
 ## Match page: the date in the head (2026-12-25)

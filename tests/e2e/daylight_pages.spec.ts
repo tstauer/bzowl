@@ -1402,6 +1402,30 @@ test('in written text a list keeps its distance to what follows, and its marks s
   }
 });
 
+// docs/design/daylight.md "The league's own texts": one rule for whatever people write.
+test('a heading in a written text stands 24 px under the part before it and 8 px above its own', async ({ page }) => {
+  await page.goto('/news', { waitUntil: 'networkidle' });
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const kind of ['news-entry__text', 'team-about__description', 'preview__body team-about__description', 'league-text', 'home-intro__text']) {
+      const gaps = await page.locator('main').evaluate((main, kind) => {
+        const parts = ['h2', 'h3', 'h4', 'h5', 'h6'].map((h) => `<p>Before.</p><${h}>Heading</${h}><p>After.</p><${h}>Heading</${h}><ul><li>One</li></ul><${h}>Heading</${h}>Loose<br>`).join('');
+        main.innerHTML = `<div class="card card__body"><div class="${kind} user-content">${parts}<p>Last.</p><h3>Above</h3><h4>Below</h4><p>Last.</p></div></div>`;
+        return [...main.querySelectorAll(':is(h2, h3, h4, h5, h6)')].map((heading) => {
+          const box = heading.getBoundingClientRect();
+          const next = heading.nextSibling!;
+          // Loose text has no box to measure.
+          const below = next instanceof Element ? next.getBoundingClientRect().top - box.bottom : parseFloat(getComputedStyle(heading).marginBottom);
+          return [Math.round(box.top - heading.previousElementSibling!.getBoundingClientRect().bottom), Math.round(below)];
+        });
+      }, kind);
+      const last = gaps.splice(-2);
+      expect(new Set(gaps.map(String)), `${kind} at ${width} px`).toEqual(new Set(['24,8']));
+      expect(last, `two headings in a row, ${kind} at ${width} px`).toEqual([[24, 8], [8, 8]]);
+    }
+  }
+});
+
 test('the preview of a description stands 8 px below its note, with the same room on every side', async ({ page }) => {
   await loginAs(page, 'admin1');
   await page.goto('/teams/11/edit');

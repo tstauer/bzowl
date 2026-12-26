@@ -102,6 +102,19 @@ code {
         }
     }
 
+    // A heading belongs to what follows it, be that loose text.
+    :is(h2, h3, h4, h5, h6) {
+        margin-block-end: var(--space-2);
+    }
+
+    * + :is(h2, h3, h4, h5, h6) {
+        margin-block-start: var(--space-5);
+    }
+
+    :is(h2, h3, h4, h5, h6) + * {
+        margin-block-start: var(--space-2);
+    }
+
     // What is quoted stands apart without a tint, so its contrast stays that of the text.
     blockquote {
         padding-inline-start: var(--space-4);

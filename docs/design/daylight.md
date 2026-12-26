@@ -216,9 +216,10 @@ Admins edit them where they read them, as on the old bzowl; no admin area (the u
 - A text of the old website, or the text another admin saved first, takes the place on the
   right; the preview then stands below the field. On phones a link leads to it, and one back.
 - Boxes with a text scroll on their own (38 rem at most) and are named tab stops.
-- A heading in a text belongs to what follows it: 24 px above it, 8 px below. `#` is 1.5 times
-  the size of the text, `##` 1.2 times, smaller ones are as large as the text and bold. In the
-  welcome text both are 20 px ("Home page"); its preview shows it in the look of the home page.
+- A heading in a text belongs to what follows it: 24 px above it, 8 px below; so also in news
+  and descriptions (the user, 2026-12-26). `#` is 1.5 times the size of the text, `##` 1.2
+  times, smaller ones are as large as the text and bold. In the welcome text both are 20 px
+  ("Home page"); its preview shows it in the look of the home page.
 - "Pages" has "Add page" (tangerine) in its head, and Edit, Rename, and Delete in each row, on
   phones under the name. Home has Edit only, "Rules" and "FAQ" have no Delete.
 - A page has a name and an address, two fields as on the old bzowl. "Rules" and "FAQ" keep

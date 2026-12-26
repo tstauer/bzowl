@@ -335,6 +335,13 @@ legend { padding: 0; }
 .alert__icon--still { display: none; }
 @media (prefers-reduced-motion: reduce) { .alert__spin { display: none; } .alert__icon--still { display: block; } }
 
+/* What people write: news, descriptions, messages, the league's own texts. */
+.user-content > * + * { margin-block-start: 0.75em; }
+.user-content :is(ul, ol) { padding-inline-start: 1.25em; }
+/* A heading belongs to what follows it. */
+.user-content * + :is(h2, h3, h4, h5, h6) { margin-block-start: 1.5rem; }
+.user-content :is(h2, h3, h4, h5, h6) + * { margin-block-start: 0.5rem; }
+
 /* ---- Messages --------------------------------------------------------- */
 
 .folder-tabs { display: flex; gap: 0.25rem; }
@@ -396,11 +403,7 @@ legend { padding: 0; }
 .home-intro__text { max-width: 55ch; overflow-wrap: anywhere; }
 /* A text the league wrote, in place of the sentence. */
 .home-intro__text.user-content { max-width: 65ch; }
-.home-intro__text.user-content > * + * { margin-block-start: 0.75em; }
-.home-intro__text.user-content :is(ul, ol) { padding-inline-start: 1.25em; }
 .home-intro__text.user-content :is(h2, h3) { font-size: 1.25rem; color: var(--c-ink); }
-.home-intro__text.user-content :is(h2, h3):not(:first-child) { margin-block-start: 1.5rem; }
-.home-intro__text.user-content :is(h2, h3) + * { margin-block-start: 0.5rem; }
 .home-intro__actions { margin-block-start: 0.5rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-block-end: 0.75rem; }
 .section-head__more { display: inline-block; padding-block: 0.75rem; }
@@ -408,8 +411,6 @@ legend { padding: 0; }
 .news-feed { display: grid; gap: 1rem; }
 .news-entry { display: grid; gap: 0.5rem; min-width: 0; }
 .news-entry__title, .news-entry__text { overflow-wrap: anywhere; }
-.news-entry__text > * + * { margin-block-start: 0.75em; }
-.news-entry__text ul, .news-entry__text ol { padding-inline-start: 1.25em; }
 .news-entry__text img { max-width: 100%; height: auto; }
 .home-cols { display: grid; gap: 2rem; }
 @media (min-width: 64em) { .home-cols--two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
@@ -591,8 +592,6 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .datalist .player-cell { display: flex; align-items: center; gap: 0.5rem; }
 .datalist__item:has(> dd .avatar--img) { align-items: center; }
 .description { margin-block-start: 1.25rem; padding-block-start: 1.25rem; max-width: 65ch; }
-.description > * + * { margin-block-start: 0.75em; }
-.description :is(ul, ol) { padding-inline-start: 1.25em; }
 /* The top row: About the team wider than Statistics and the invitations. */
 .team-cols { display: grid; gap: 2rem; min-width: 0; }
 @media (min-width: 64em) { .team-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
@@ -861,11 +860,6 @@ th[aria-sort] .sort { text-decoration: none; }
 .league-text { overflow-wrap: anywhere; overflow-x: auto; }
 .league-text > :not(table) { max-width: 65ch; }
 .league-text table { overflow-wrap: break-word; }
-.league-text > * + * { margin-block-start: 0.75em; }
-/* A heading belongs to what follows it. */
-.league-text > :is(h2, h3, h4) + * { margin-block-start: 0.5rem; }
-.league-text > * + :is(h2, h3, h4) { margin-block-start: 1.5rem; }
-.league-text :is(ul, ol) { padding-inline-start: 1.25em; }
 @media (min-width: 48em) { :is(.page--rules-admin, .page--pages) .page-head { display: flex; justify-content: space-between; align-items: center; } }
 .text-edit > .preview { grid-template-columns: minmax(0, 1fr); margin-block-start: 1.5rem; }
 .alert + .text-edit { margin-block-start: 1rem; }
