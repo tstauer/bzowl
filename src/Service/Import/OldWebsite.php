@@ -16,6 +16,9 @@ interface OldWebsite
     /** Which version of its tables the database has, and which one is supported. */
     public function version(OldDatabase $old): string;
 
+    /** @return list<OldPicture> only of those who keep theirs */
+    public function pictures(OldDatabase $old): array;
+
     /** Writes everything into the open transaction. */
     public function import(OldDatabase $old, ImportReport $report): void;
 }

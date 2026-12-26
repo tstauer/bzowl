@@ -22,6 +22,7 @@ use App\Service\StaticPagesService;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 
@@ -30,6 +31,11 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
     protected function commandName(): string
     {
         return 'app:import:bzion';
+    }
+
+    protected function arguments(): array
+    {
+        return [...parent::arguments(), 'website' => 'https://old.example.org'];
     }
 
     protected function oldTables(): array
@@ -41,8 +47,8 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
             "INSERT INTO countries VALUES (1, 'XX'), (2, 'DE'), (3, 'AN')",
             "CREATE TABLE players (id INTEGER PRIMARY KEY, bzid TEXT DEFAULT '', team INTEGER, username TEXT, status TEXT DEFAULT 'active',
                 outdated INTEGER DEFAULT 0, description TEXT, country INTEGER DEFAULT 1, timezone TEXT DEFAULT 'UTC',
-                joined TEXT DEFAULT '2015-01-01 00:00:00', last_login TEXT, admin_notes TEXT)",
-            "CREATE TABLE teams (id INTEGER PRIMARY KEY, name TEXT, description TEXT, created TEXT DEFAULT '2014-01-01 00:00:00', leader INTEGER, status TEXT DEFAULT 'open')",
+                joined TEXT DEFAULT '2015-01-01 00:00:00', last_login TEXT, admin_notes TEXT, avatar TEXT DEFAULT '')",
+            "CREATE TABLE teams (id INTEGER PRIMARY KEY, name TEXT, description TEXT, created TEXT DEFAULT '2014-01-01 00:00:00', leader INTEGER, status TEXT DEFAULT 'open', avatar TEXT DEFAULT '')",
             "CREATE TABLE bans (id INTEGER PRIMARY KEY, player INTEGER, expiration TEXT, reason TEXT DEFAULT 'Cheating', created TEXT DEFAULT '2016-01-01 00:00:00',
                 author INTEGER, is_soft_ban INTEGER DEFAULT 0, status TEXT DEFAULT 'public')",
             "CREATE TABLE servers (id INTEGER PRIMARY KEY, name TEXT, domain TEXT, port INTEGER DEFAULT 5154, owner INTEGER, status TEXT DEFAULT 'active')",
@@ -569,6 +575,90 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
 
         self::assertSame([], static::getContainer()->get(MessageRecipientRepository::class)->findWaitingForEmail($ben, new DateTimeImmutable()));
         self::assertSame([], static::getContainer()->get('messenger.transport.async')->get());
+    }
+
+    public function testThePicturesComeOver(): void
+    {
+        $this->player(7, 'Anna', ['team' => 3, 'avatar' => '/web/players/7.png']);
+        $this->player(8, 'Ben', ['status' => 'deleted', 'avatar' => '/web/players/8.png']);
+        $this->team(3, 'Tigers', 7, ['avatar' => '/web/teams/3.png']);
+        $this->web = array_fill_keys(
+            ['https://old.example.org/web/players/7.png', 'https://old.example.org/web/players/8.png', 'https://old.example.org/web/teams/3.png'],
+            new MockResponse(self::png()),
+        );
+
+        $this->import();
+
+        $anna = $this->entityManager->find(UserEntity::class, 7)?->avatarFilename;
+        self::assertStringEndsWith('.png', (string) $anna);
+        self::assertSame(self::png(), $this->pictures->read((string) $anna));
+        self::assertNull($this->entityManager->find(UserEntity::class, 8)?->avatarFilename);
+        self::assertNotNull($this->entityManager->find(TeamEntity::class, 3)?->avatarFilename);
+        self::assertCount(2, $this->storedPictures());
+        self::assertStringContainsString('Pictures 2 2 0', $this->screen());
+    }
+
+    public function testAMissingPictureDoesNotStopTheImport(): void
+    {
+        $this->player(7, 'Anna', ['avatar' => '/web/gone.png']);
+        $this->player(8, 'Ben', ['avatar' => '/web/there.png']);
+        $this->web['https://old.example.org/web/there.png'] = new MockResponse(self::png());
+
+        $this->import();
+
+        self::assertNull($this->entityManager->find(UserEntity::class, 7)?->avatarFilename);
+        self::assertNotNull($this->entityManager->find(UserEntity::class, 8)?->avatarFilename);
+        self::assertStringContainsString('Pictures that could not be fetched: 1', $this->screen());
+        self::assertStringContainsString('Anna: the answer was 404', $this->report());
+    }
+
+    /** Only from the website the operator named. */
+    #[TestWith(['//evil.example.org/a.png'])]
+    #[TestWith(['@evil.example.org/a.png'])]
+    #[TestWith(['https://evil.example.org/a.png'])]
+    public function testAPictureElsewhereIsNotFetched(string $path): void
+    {
+        $this->player(7, 'Anna', ['avatar' => $path]);
+
+        $this->import();
+
+        self::assertSame([], $this->askedFor);
+        self::assertStringContainsString('Anna: not an address of the old website', $this->report());
+    }
+
+    public function testAFailureLeavesNoPicturesBehind(): void
+    {
+        $this->player(7, 'Anna', ['avatar' => '/web/7.png']);
+        $this->web['https://old.example.org/web/7.png'] = new MockResponse((function (): iterable {
+            // Somebody logs in while the pictures are fetched.
+            $this->entityManager->getConnection()->executeStatement("INSERT INTO bzowl_user (username, roles, permissions, status, created_at) VALUES ('Early', '[]', '[]', 'active', '2016-01-01 00:00:00')");
+            yield self::png();
+        })());
+
+        self::assertSame(Command::FAILURE, $this->runImport());
+
+        self::assertStringContainsString('This website is not empty', $this->screen());
+        self::assertSame([], $this->storedPictures());
+        self::assertSame(['Early'], $this->stored('SELECT username FROM bzowl_user'));
+    }
+
+    public function testWithoutAYesNoPictureIsFetched(): void
+    {
+        $this->player(7, 'Anna', ['avatar' => '/web/7.png']);
+
+        $this->runImport(write: false);
+
+        self::assertSame([], $this->askedFor);
+    }
+
+    public function testNeedsTheAddressOfTheOldWebsite(): void
+    {
+        $this->tester->setInputs(['', 'yes']);
+
+        self::assertSame(Command::FAILURE, $this->tester->execute(['website' => 'old.example.org'] + $this->arguments()));
+
+        self::assertStringContainsString('https://www.example.org', $this->screen());
+        $this->assertNothingStored();
     }
 
     public function testAPublicBanComesOver(): void

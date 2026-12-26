@@ -8,6 +8,7 @@ use App\Controller\BanController;
 use App\Entity\NewsEntity;
 use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
+use App\Entity\TeamEntity;
 use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
 use App\Enum\FixedPageEnum;
@@ -42,11 +43,11 @@ final readonly class BzOwlWebsite implements OldWebsite
     {
         return [
             'users' => ['id', 'external_id', 'teamid', 'name', 'status'],
-            'users_profile' => ['id', 'userid', 'location', 'raw_user_comment', 'raw_admin_comments', 'joined', 'last_login'],
+            'users_profile' => ['id', 'userid', 'location', 'raw_user_comment', 'raw_admin_comments', 'joined', 'last_login', 'logo_url'],
             'countries' => ['id', 'name'],
             'teams' => ['id', 'name', 'leader_userid'],
             'teams_overview' => ['teamid', 'deleted', self::joinableColumn($old)],
-            'teams_profile' => ['teamid', 'description', 'raw_description', 'created'],
+            'teams_profile' => ['teamid', 'description', 'raw_description', 'created', 'logo_url'],
             'matches' => ['id', 'userid', 'timestamp', 'team1_id', 'team2_id', 'team1_points', 'team2_points', 'duration'],
             'matches_edit_stats' => ['id', 'match_id', 'userid'],
             'pmsystem_msg_storage' => ['id', 'author_id', 'subject', 'timestamp', 'message'],
@@ -83,6 +84,23 @@ final readonly class BzOwlWebsite implements OldWebsite
         $this->importPages($old, $report);
         $this->messages->import($old, $report);
         $this->matches->import($old, $report);
+    }
+
+    /** Addresses the players typed in; many are gone by now. */
+    public function pictures(OldDatabase $old): array
+    {
+        $pictures = [];
+        $sources = [
+            [UserEntity::class, "SELECT u.id, u.name, MAX(p.logo_url) AS logo_url FROM users u JOIN users_profile p ON p.userid = u.id WHERE p.logo_url <> '' AND u.status IN ('active', 'banned') GROUP BY u.id, u.name ORDER BY u.id"],
+            [TeamEntity::class, "SELECT t.id, t.name, p.logo_url FROM teams t JOIN teams_profile p ON p.teamid = t.id JOIN teams_overview o ON o.teamid = t.id WHERE p.logo_url <> '' AND o.deleted <> 2 ORDER BY t.id"],
+        ];
+        foreach ($sources as [$class, $sql]) {
+            foreach ($old->rows($sql) as $row) {
+                $pictures[] = new OldPicture($class, (int) $row['id'], self::decode($row['name']), trim($row['logo_url']));
+            }
+        }
+
+        return $pictures;
     }
 
     /** Two databases of version 5 can differ here: the later one has the shorter name. */

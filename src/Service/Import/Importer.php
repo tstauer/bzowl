@@ -40,6 +40,7 @@ final readonly class Importer
         private ClockInterface $clock,
         private MatchRepository $matchRepository,
         private MatchRatingService $ratingService,
+        private PictureImport $pictureImport,
         #[Autowire('%kernel.project_dir%/var')]
         private string $reportDirectory,
         #[Autowire('%kernel.environment%')]
@@ -49,7 +50,11 @@ final readonly class Importer
     ) {
     }
 
-    public function run(OldWebsite $website, string $databaseAddress, SymfonyStyle $io, DateTimeZone $zone = new DateTimeZone('UTC')): int
+    /**
+     * @param DateTimeZone $zone       of the times the old website did not store in UTC
+     * @param string|null  $webAddress of the old website, when it stored its pictures as paths
+     */
+    public function run(OldWebsite $website, string $databaseAddress, SymfonyStyle $io, DateTimeZone $zone = new DateTimeZone('UTC'), ?string $webAddress = null): int
     {
         try {
             OldDatabase::refusePassword($databaseAddress);
@@ -65,11 +70,11 @@ final readonly class Importer
 
         $this->keepOldIds();
         $io->text('Trial run: everything is written once and taken back.');
-        $report = $this->write($website, $old, $io, keep: false);
+        $report = $this->write($website, $old, $io);
         if ($report === null) {
             return Command::FAILURE;
         }
-        $this->show($report, $io);
+        $this->show($report, 'report', $io);
 
         if (!$io->confirm('Write the data into this website?', false)) {
             $io->info('Nothing was written.');
@@ -77,16 +82,28 @@ final readonly class Importer
             return Command::SUCCESS;
         }
 
-        if ($this->write($website, $old, $io, keep: true) === null) {
+        // Before the transaction, which would stay open for as long as other websites take to answer.
+        $pictures = $website->pictures($old);
+        $io->text(sprintf('Fetching the pictures: %d.', count($pictures)));
+        $pictureReport = new ImportReport();
+        $fetched = $this->pictureImport->fetch($pictures, $webAddress, $pictureReport);
+        if ($this->write($website, $old, $io, $fetched) === null) {
+            $this->pictureImport->remove($fetched);
+
             return Command::FAILURE;
         }
+        $this->show($pictureReport, 'pictures', $io);
         $io->success('The data of the old website is taken over.');
 
         return Command::SUCCESS;
     }
 
-    /** Null when it failed; the operator has been told, and nothing stays written. */
-    private function write(OldWebsite $website, OldDatabase $old, SymfonyStyle $io, bool $keep): ?ImportReport
+    /**
+     * @param array<string, OldPicture>|null $pictures null for the trial, which is taken back
+     *
+     * @return ImportReport|null null when it failed; the operator has been told, and nothing stays written
+     */
+    private function write(OldWebsite $website, OldDatabase $old, SymfonyStyle $io, ?array $pictures = null): ?ImportReport
     {
         $report = new ImportReport();
         $connection = $this->entityManager->getConnection();
@@ -96,7 +113,12 @@ final readonly class Importer
             $this->stopUnlessEmpty();
             $website->import($old, $report);
             $this->rateMatches($report);
-            $keep ? $connection->commit() : $connection->rollBack();
+            if ($pictures === null) {
+                $connection->rollBack();
+            } else {
+                $this->pictureImport->assign($pictures);
+                $connection->commit();
+            }
 
             return $report;
         } catch (Throwable $exception) {
@@ -197,7 +219,7 @@ final readonly class Importer
         }
     }
 
-    private function show(ImportReport $report, SymfonyStyle $io): void
+    private function show(ImportReport $report, string $title, SymfonyStyle $io): void
     {
         $io->table(['', 'Found', 'Taken over', 'Left out'], array_map(
             static fn(string $what, array $count): array => [$what, $count['found'], $count['taken'], $count['found'] - $count['taken']],
@@ -220,7 +242,7 @@ final readonly class Importer
             $names .= $what . "\n  " . implode("\n  ", $which) . "\n\n";
         }
         // Names of players and the like: for the operator only.
-        $file = sprintf('%s/import-report-%s-%s.txt', $this->reportDirectory, $this->environment, $this->clock->now()->format('Y-m-d-His'));
+        $file = sprintf('%s/import-%s-%s-%s.txt', $this->reportDirectory, $title, $this->environment, $this->clock->now()->format('Y-m-d-His'));
         touch($file);
         chmod($file, 0600);
         file_put_contents($file, $names);

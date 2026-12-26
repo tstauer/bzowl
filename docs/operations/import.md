@@ -22,7 +22,8 @@ Two commands read the database of an old league website and write its data into 
 4. It writes everything once as a trial and takes it back. The report is therefore exact: how
    much was found, taken over, and left out. The names are in a file below `var/`.
 5. It asks whether to write. "No" is the default, and leaves nothing behind.
-6. It writes all of it in one transaction. After a failure the database is empty as before.
+6. It fetches the pictures of players and teams, then writes all of it in one transaction. After a
+   failure the database is empty as before, and the fetched pictures are deleted again.
 
 It refuses to run in debug mode (`--no-debug` turns it off): there every query is logged with
 its values, private messages included. The text and the subject of a private message are never
@@ -32,6 +33,7 @@ in the report or in an error.
 
 - `src/Service/Import/Importer.php` -- the run above, for every old website
 - `src/Service/Import/OldDatabase.php` -- the connection that only reads
+- `src/Service/Import/PictureImport.php` -- the pictures, from the old web server
 - `src/Service/Import/OldWebsite.php` -- what differs from one old website to the next
 - `src/Service/Import/PlayerImport.php`, `TeamImport.php`, `ServerImport.php`, `MatchImport.php`,
   `MessageImport.php` -- write what both websites have, from the `Old...` objects beside them
@@ -54,6 +56,10 @@ in the report or in an error.
   without a match stays out. A captain who is no longer a member is not taken over, and the report
   names the team: an admin has to choose one. A team without members is deactivated. A name the
   team form refuses today stays until somebody saves that form.
+- **Pictures** come from the web server of the old website: JPEG, PNG, or WebP, up to 2 MB, as the
+  forms here have it. One that is gone stops nothing; the player or team can upload it again. For
+  bzion the operator names the website, and nothing leads away from it. For bz-owl the players
+  typed the addresses in, so none may lead into the network of our server.
 - **Matches:** every rating is worked out anew by our rules. An official match shows the team of
   a side, or its color when it has none; every other match becomes a fun match and shows its
   colors ([../domain/matches.md](../domain/matches.md), "Sides without a team"). An official match

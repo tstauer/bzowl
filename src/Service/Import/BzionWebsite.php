@@ -8,6 +8,7 @@ use App\Entity\NewsEntity;
 use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
 use App\Entity\StaticPageVersionEntity;
+use App\Entity\TeamEntity;
 use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
 use App\Enum\FixedPageEnum;
@@ -47,9 +48,9 @@ final readonly class BzionWebsite implements OldWebsite
     public function columns(OldDatabase $old): array
     {
         return [
-            'players' => ['id', 'bzid', 'team', 'username', 'status', 'outdated', 'description', 'country', 'timezone', 'joined', 'last_login', 'admin_notes'],
+            'players' => ['id', 'bzid', 'team', 'username', 'status', 'outdated', 'description', 'country', 'timezone', 'joined', 'last_login', 'admin_notes', 'avatar'],
             'countries' => ['id', 'iso'],
-            'teams' => ['id', 'name', 'description', 'created', 'leader', 'status'],
+            'teams' => ['id', 'name', 'description', 'created', 'leader', 'status', 'avatar'],
             'bans' => ['id', 'player', 'expiration', 'reason', 'created', 'author', 'is_soft_ban', 'status'],
             'servers' => ['id', 'name', 'domain', 'port', 'owner', 'status'],
             'news' => ['id', 'subject', 'content', 'created', 'author', 'status'],
@@ -102,6 +103,20 @@ final readonly class BzionWebsite implements OldWebsite
         $this->importPages($old, $report);
         $this->messages->import($old, $report);
         $this->matches->import($old, $report);
+    }
+
+    /** Not those of accounts nobody can log in with: their descriptions stay out, too. */
+    public function pictures(OldDatabase $old): array
+    {
+        $pictures = [];
+        foreach ($old->rows("SELECT id, username, avatar FROM players WHERE avatar <> '' AND status IN ('active', 'reported', 'banned') ORDER BY id") as $row) {
+            $pictures[] = new OldPicture(UserEntity::class, (int) $row['id'], $row['username'], $row['avatar']);
+        }
+        foreach ($old->rows("SELECT id, name, avatar FROM teams WHERE avatar <> '' AND status <> 'deleted' ORDER BY id") as $row) {
+            $pictures[] = new OldPicture(TeamEntity::class, (int) $row['id'], $row['name'], $row['avatar']);
+        }
+
+        return $pictures;
     }
 
     private function importPlayers(OldDatabase $old, ImportReport $report): void

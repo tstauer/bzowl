@@ -21,6 +21,7 @@ use App\Service\MessageService;
 use App\Service\StaticPagesService;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ImportBzOwlCommandTest extends ImportCommandTestCase
 {
@@ -42,12 +43,12 @@ final class ImportBzOwlCommandTest extends ImportCommandTestCase
             'INSERT INTO misc_data VALUES (5)',
             "CREATE TABLE users (id INTEGER PRIMARY KEY, external_id TEXT DEFAULT '', teamid INTEGER DEFAULT 0, name TEXT, status TEXT DEFAULT 'active')",
             "CREATE TABLE users_profile (id INTEGER PRIMARY KEY, userid INTEGER, location INTEGER DEFAULT 1, raw_user_comment TEXT DEFAULT '', raw_admin_comments TEXT DEFAULT '',
-                joined TEXT DEFAULT '2010-01-01 12:00:00', last_login TEXT DEFAULT '0000-00-00 00:00:00')",
+                joined TEXT DEFAULT '2010-01-01 12:00:00', last_login TEXT DEFAULT '0000-00-00 00:00:00', logo_url TEXT)",
             'CREATE TABLE countries (id INTEGER PRIMARY KEY, name TEXT)',
             "INSERT INTO countries VALUES (1, 'here be dragons'), (2, 'Germany'), (3, 'Democratic Republic of the Congo'), (4, 'Bosnia and Herzegovina')",
             'CREATE TABLE teams (id INTEGER PRIMARY KEY, name TEXT, leader_userid INTEGER DEFAULT 0)',
             'CREATE TABLE teams_overview (teamid INTEGER PRIMARY KEY, any_teamless_player_can_join INTEGER DEFAULT 1, deleted INTEGER DEFAULT 1)',
-            "CREATE TABLE teams_profile (teamid INTEGER PRIMARY KEY, description TEXT DEFAULT '', raw_description TEXT DEFAULT '', created TEXT DEFAULT '2010-06-01')",
+            "CREATE TABLE teams_profile (teamid INTEGER PRIMARY KEY, description TEXT DEFAULT '', raw_description TEXT DEFAULT '', created TEXT DEFAULT '2010-06-01', logo_url TEXT)",
             'CREATE TABLE matches (id INTEGER PRIMARY KEY, userid INTEGER, timestamp TEXT, team1_id INTEGER, team2_id INTEGER, team1_points INTEGER, team2_points INTEGER, duration INTEGER DEFAULT 30)',
             'CREATE TABLE matches_edit_stats (id INTEGER PRIMARY KEY, match_id INTEGER, userid INTEGER)',
             'CREATE TABLE pmsystem_msg_storage (id INTEGER PRIMARY KEY, author_id INTEGER, subject TEXT, timestamp TEXT, message TEXT)',
@@ -406,6 +407,36 @@ final class ImportBzOwlCommandTest extends ImportCommandTestCase
         self::assertSame([12], $this->stored('SELECT id FROM bzowl_message'));
         self::assertNull($this->entityManager->find(MessageEntity::class, 12)?->parent);
         self::assertStringNotContainsString('Secret', $this->report());
+    }
+
+    /** Players typed these addresses in themselves, so they can lead anywhere. */
+    public function testPicturesComeFromAnyPublicAddress(): void
+    {
+        $this->player(7, 'Anna', ['teamid' => 3], ['logo_url' => 'http://192.0.79.1/anna.png']);
+        $this->player(8, 'Ben', profile: ['logo_url' => 'http://127.0.0.1/admin.png']);
+        $this->player(9, 'Cleo', profile: ['logo_url' => 'file:///etc/passwd']);
+        $this->player(10, 'Dora', profile: ['logo_url' => 'http://192.0.79.1/page.png']);
+        $this->player(11, 'Emil', profile: ['logo_url' => 'http://192.0.79.1/huge.png']);
+        $this->player(12, 'Fred', profile: ['logo_url' => '']);
+        $this->team(3, 'Tigers', 7, profile: ['logo_url' => 'http://192.0.79.1/tigers.png']);
+        $this->web = [
+            'http://192.0.79.1/anna.png' => new MockResponse(self::png()),
+            'http://192.0.79.1/tigers.png' => new MockResponse(self::png()),
+            'http://127.0.0.1/admin.png' => new MockResponse(self::png()),
+            'http://192.0.79.1/page.png' => new MockResponse('<html>Not found</html>'),
+            'http://192.0.79.1/huge.png' => new MockResponse([self::png(), ...array_fill(0, 3, str_repeat('x', 1024 * 1024))]),
+        ];
+
+        $this->import();
+
+        self::assertSame([7], $this->stored('SELECT id FROM bzowl_user WHERE avatar_filename IS NOT NULL'));
+        self::assertSame([3], $this->stored('SELECT id FROM bzowl_team WHERE avatar_filename IS NOT NULL'));
+        self::assertCount(2, $this->storedPictures());
+        self::assertStringContainsString('Pictures 6 2 4', $this->screen());
+        self::assertStringContainsString('Ben: the address does not answer', $this->report());
+        self::assertStringContainsString('Cleo: not a web address', $this->report());
+        self::assertStringContainsString('Dora: not a JPEG, PNG, or WebP picture', $this->report());
+        self::assertStringContainsString('Emil: larger than 2 MB', $this->report());
     }
 
     /** @return list<array{string, int}> */
