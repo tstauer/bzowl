@@ -3455,3 +3455,18 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Phones | The column "Played" of the matches is 7rem wide instead of 6.25rem: the longer time still wraps only once, after the date. |
 | Agreed | By the user on 2026-12-26, the app's times over UTC. |
 | Checks | `design/_tools/test_pages.py` `ReaderTimesTest`, `design/_tools/test_sections.mjs` |
+
+## Sides without a league team (2026-12-26)
+
+| Point | Decision |
+|---|---|
+| What | A side of a match may have no league team, only a color: "Red" with its dot, no link (the user, 2026-12-26). |
+| Rejected | "Red (no team)" and "Mixed team": longer in every row, and with two such sides in a fun match they say the same twice. |
+| Who counts | A team against a color rates only the players, and only with players on both sides. The team keeps its rating, and the match is in no season standings (the user, 2026-10-10). |
+| Words | "Only players rated" beside the date in the list. Under the result: "Only the players are rated, as one side has no league team. The match does not count in the season standings." |
+| Team links | Underlined on the match page. Before, only the color of the pointer told that a name is a link; beside "Red", which is none, that was a riddle. |
+| Form | "Choose a team" is the empty start; before, every side started on the first team of the list. "No league team" follows it. The hint under the colors, "Optional for a league team. Without one, the color is the side's name.", takes the place of "optional" beside the label. |
+| No new colors | The dots are those of the team colors. Pictures for protanomaly and deuteranomaly were made; the word is always there. |
+| Asked | Independent Symfony and frontend reviewers and a panel of simulated players, with pictures of every page at 390 and 1100 px. Then the user. |
+| Pages here | `match-colour`, `match-colour-fun`, `matches-colours`, `match-create-start`, `match-create-colour` |
+| Checks | `design/_tools/test_pages.py` `SideWithoutATeamTest`, `design/_tools/test_match.mjs` |

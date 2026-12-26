@@ -296,10 +296,25 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   pages: `design/daylight/README.md`, "Matches: a notice after deleting a match".
 - Before that, the page that asks shows the match as a row group of the list and who entered
   it, then "What happens" and the red button "Delete match #20". It says only what deleting
-  this match does: the ratings line for a rated match, the season line for an official match
-  of two or more teams. Decisions and pages: `design/daylight/README.md`, "Matches: the page
+  this match does: the ratings line for a rated match (only its players where a side has no
+  league team), the season line for an official match of two or more league teams and nobody
+  else. Decisions and pages: `design/daylight/README.md`, "Matches: the page
   that asks before deleting".
 - Design and reviews: [design/proposals/match-list](../../design/proposals/match-list/README.md).
+
+## Sides without a league team
+
+- A side without a league team is named after its color: the dot and "Red", never a link and
+  never "no team". The word is always there; the dot alone says nothing to somebody who
+  cannot tell the colors apart. The dot never leaves its word on another line.
+- In a headline, a heading, or a sentence only the word stands, without the dot.
+- The name is the color, so no second "Red" stands beside it, as a team's color does.
+- The match list says "Only players rated" for an official match of a team against a color
+  with players on both sides, and "Not rated" when nobody was rated. The match page says why
+  under the result.
+- League teams are underlined on the match page: beside a "Red" that leads nowhere, a team
+  has to look like the link it is.
+- Decisions and pages: `design/daylight/README.md`, "Sides without a league team".
 
 ## Match page
 
@@ -321,9 +336,15 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   most teams per match, and at that limit only the line "A match can have at most N teams."
   is left, no button. "Remove team N" ends each team from three teams on; with two there
   is nothing to remove, and another opponent is chosen in the Team field.
-- The official card says what a match of this many teams counts toward: two teams "Counts
+- Every side starts on "Choose a team", so a forgotten field is noticed. "No league team"
+  comes next, then the teams. A side without a league team needs a color, and no other side
+  may have the same one; an official match needs at least one league team.
+- The official card says what a match of these sides counts toward: two teams "Counts
   toward the team and player ratings.", more "Counts toward the season standings. Matches
-  with more than two teams are not rated." Decisions and pages: `design/daylight/README.md`,
+  with more than two teams are not rated." With a side without a league team: "Counts only
+  for the ratings of the players you enter, as one side has no league team.", with three
+  sides or more "Does not count toward ratings or the season standings.", and without any
+  league team "Needs at least one league team." Decisions and pages: `design/daylight/README.md`,
   "Matches: more than two teams in the form".
 
 ## Home page

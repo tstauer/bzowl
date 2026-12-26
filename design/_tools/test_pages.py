@@ -6478,6 +6478,107 @@ class MatchFormTeamsTest(unittest.TestCase):
                          [(x['team'], x['score'], x['color']) for x in build.d.MATCH3['sides']])
 
 
+class SideWithoutATeamTest(unittest.TestCase):
+    """A side without a league team is named after its colour: a dot and "Red",
+    never a link (the user, 2026-12-26)."""
+    OFFICIAL = 'Only the players are rated, as one side has no league team. The match does not count in the season standings.'
+
+    def names(self, page: str) -> list[Node]:
+        return load(page).find('ol', 'standing').find_all(cls='standing__name')
+
+    def test_the_match_page_shows_the_colour_with_its_dot_and_no_link(self):
+        red, team = self.names('match-colour')
+        self.assertEqual((red.text(), links(red)), ('Red', []))
+        self.assertEqual(red.find(cls='swatch').attrs.get('data-color'), 'red')
+        self.assertEqual(red.find(cls='swatch').attrs.get('aria-hidden'), 'true')
+        self.assertEqual(links(team), [('Corwin Ltd', '#team')])
+
+    def test_the_colour_is_said_once(self):
+        red, team = load('match-colour').find('ol', 'standing').find_all('li', 'standing__row')
+        self.assertIsNone(red.find(cls='standing__colour'))
+        self.assertEqual(team.find(cls='standing__colour').text(), 'Green')
+
+    def test_headline_and_players_say_only_the_word(self):
+        page = load('match-colour')
+        self.assertEqual(page.find('h1').text(), 'Red beat Corwin Ltd 8–4')
+        self.assertIsNone(page.find('h1').find(cls='swatch'))
+        titles = page.find_all('h3', 'lineup__title')
+        self.assertEqual([t.text() for t in titles], ['Red', 'Corwin Ltd'])
+        self.assertEqual([t.find(cls='swatch') for t in titles], [None, None])
+
+    def test_only_the_players_are_rated(self):
+        page = load('match-colour')
+        self.assertIn('standing--unrated', page.find('ol', 'standing').classes)
+        self.assertEqual(page.find('p', 'standing-note').text(), self.OFFICIAL)
+        self.assertEqual(len(page.find_all('span', 'lineup__rating')), 4)
+
+    def test_red_has_no_other_matches(self):
+        self.assertIsNone(load('match-colour').find('section', 'more-results'))
+
+    def test_a_fun_match_of_two_colours(self):
+        page = load('match-colour-fun')
+        self.assertEqual([n.text() for n in self.names('match-colour-fun')], ['Red', 'Green'])
+        self.assertIsNone(page.find('p', 'standing-note'))
+        self.assertEqual(page.find_all('span', 'lineup__rating'), [])
+
+    def test_a_late_entry_changed_the_ratings_of_the_players(self):
+        self.assertIn('changed the ratings of its players in every match they played since 26 Sep.',
+                      build.late_entry({**build.d.MATCH_COLOUR, 'entered_datetime': '2026-10-08T20:10Z'})[1])
+
+    def test_not_rated_without_players_on_both_sides(self):
+        red, team = build.d.MATCH_COLOUR['sides']
+        self.assertEqual(build.result_note({**build.d.MATCH_COLOUR, 'sides': [{**red, 'players': []}, team]}),
+                         'Not rated: one side has no league team, and players are not recorded on both sides.')
+
+    def test_the_list_names_the_colour_and_says_who_is_rated(self):
+        fun, official, three = load('matches-colours').find('table', 'match-table').find_all('tbody')
+        names = [[t.text() for t in g.find_all('td', 'match-table__team')] for g in (fun, official, three)]
+        self.assertEqual(names, [['Red, winner', 'Green'], ['Red, winner', 'Corwin Ltd'],
+                                 ['Treutel-Olson, winner', 'Leffler-Stark', 'Blue']])
+        self.assertEqual([[t.text() for t in g.find_all('span', 'tag')] for g in (fun, official, three)],
+                         [['Fun match'], ['Only players rated'], ['Not rated']])
+        self.assertEqual(links(official.find('td', 'match-table__team')), [])
+        self.assertEqual(official.find(cls='match-table__change').text(), '')
+
+    def test_deleting_it_moves_only_the_ratings_of_players(self):
+        effects = build.delete_effects(build.d.MATCH_COLOUR)
+        self.assertIn('The ratings of its players, and of all later matches, are recalculated as if it had never been played.', effects)
+        self.assertFalse([t for t in effects if 'standings' in t or 'its teams and players, and' in t])
+
+    def test_the_form_offers_no_league_team_right_after_the_empty_choice(self):
+        for name in ('match-create', 'match-create-colour', 'match-edit-3'):
+            for select in load(name).find('div', 'sides-form').find_all('select'):
+                with self.subTest(page=name):
+                    first, second = select.find_all('option')[:2]
+                    self.assertEqual((first.text(), first.attrs.get('value')), ('Choose a team', ''))
+                    self.assertEqual((second.text(), second.attrs.get('value')), ('No league team', 'none'))
+
+    def test_a_new_match_starts_without_teams(self):
+        sides = load('match-create-start').find('div', 'sides-form').find_all('fieldset', 'side-form')
+        self.assertEqual([next(o.text() for o in s.find_all('option') if 'selected' in o.attrs) for s in sides],
+                         ['Choose a team', 'Choose a team'])
+
+    def test_the_form_asks_for_the_colour(self):
+        page = load('match-create-colour')
+        side = page.find('fieldset', 'side-form')
+        group = side.find('fieldset', 'choice-row')
+        self.assertEqual(group.find('legend').text(), 'Team color')
+        self.assertEqual([p.text() for p in group.find_all('p')],
+                         ['Choose a color: this side has no league team.',
+                          'Optional for a league team. Without one, the color is the side’s name.'])
+        self.assertEqual(links(page.find(cls='alert--error')),
+                         [('Team color 1: Choose a color: this side has no league team.', '#color1')])
+        self.assertEqual(page.find('span', 'choice-card__text').text(),
+                         'Counts only for the ratings of the players you enter, as one side has no league team.')
+
+    def test_what_the_official_card_says(self):
+        for sides, colours, text in ((2, 0, 'Counts toward the team and player ratings.'),
+                                     (2, 2, 'Needs at least one league team.'), (3, 3, 'Needs at least one league team.'),
+                                     (3, 1, 'Does not count toward ratings or the season standings.')):
+            with self.subTest(sides=sides, colours=colours):
+                self.assertEqual(build.official_text(sides, colours), text)
+
+
 class DangerActionIconTest(unittest.TestCase):
     """Red does not imply an icon: the bin only for final deletion, so
     Deactivate is text only (the user, 2026-12-17, after a review)."""

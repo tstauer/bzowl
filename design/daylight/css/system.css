@@ -364,7 +364,9 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 /* A shared place says so in words; muted ink keeps it at 7:1 on white. */
 .standing__shared { font-size: var(--text-sm); color: var(--c-muted); }
 .standing__name { font-weight: 700; }
-.standing__name a { color: var(--c-ink); text-decoration: none; }
+/* Underlined, so a team reads as a link beside "Red", which is none. A name kept
+ * whole is a box of its own, which the underline of its link does not reach. */
+.standing__name a, .standing__name a .nobr { color: var(--c-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 .standing__colour { font-size: var(--text-sm); color: var(--c-muted); }
 .standing__num { font-size: 1.35rem; font-weight: 700; }
 .standing__delta { font-size: 0.95rem; }

@@ -186,6 +186,9 @@ main:focus { outline: none; }
 .delta { display: inline-flex; align-items: center; gap: 0.1em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .avatar { display: inline-grid; place-items: center; flex: none; width: var(--avatar, 2rem); height: var(--avatar, 2rem); font-weight: 700; line-height: 1; }
 .team-color { display: inline-flex; align-items: center; gap: 0.4rem; }
+/* A side without a league team: its dot never leaves its word. */
+.side-colour { white-space: nowrap; }
+.side-colour .swatch { margin-inline-end: 0.35em; vertical-align: -0.1em; }
 .swatch { display: inline-block; width: 0.8em; height: 0.8em; flex: none; background: var(--swatch); }
 .swatch[data-color="red"] { --swatch: var(--team-red); }
 .swatch[data-color="green"] { --swatch: var(--team-green); }

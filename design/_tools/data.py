@@ -14,6 +14,10 @@ from datetime import datetime, timedelta
 LEAGUE = 'Owl League'
 DEFAULT_RATING = 1200
 
+
+class Colour(str):
+    """The name of a side without a league team: "Red" (the user, 2026-12-26)."""
+
 # (name, rating, activity, members, has_official_matches)
 TEAMS = [
     ('Treutel-Olson', 1260, 7.87, 8, True),
@@ -664,6 +668,38 @@ MATCH_LATE = {
 # The other matches between MATCH_LATE's teams, by date played.
 MATCH_LATE_BETWEEN = [
     (15, 'Sat 19 Sep, 19:00 UTC', 'official', [('Kub-Rempel', 2, 1195, 1181), ('Treutel-Olson', 4, 1232, 1246)]),
+]
+
+# A mixed side against a league team (match-colour): only the players are rated.
+MATCH_COLOUR = {
+    'id': 22,
+    'type': 'official',
+    'when': 'Sat, 26 Sep 2026',
+    'time': '21:00 UTC',
+    'datetime': '2026-09-26T21:00Z',
+    'duration': 30,
+    'server': 'Owl CTF',
+    'entered_by': 'referee',
+    'entered_at': 'Sun, 27 Sep 2026, 19:10 UTC',
+    'sides': [
+        {'team': Colour('Red'), 'score': 8, 'color': 'red', 'color_label': 'Red',
+         'players': [('Kreuzfeuer', 1150, 1183), ('Łukasz.W', 1132, 1166)]},
+        {'team': 'Corwin Ltd', 'score': 4, 'color': 'green', 'color_label': 'Green',
+         'players': [('Ştefan.P', 1252, 1219), ('Zoë_K', 1270, 1236)]},
+    ],
+}
+
+# Colour against colour, as most fun matches are played (match-colour-fun).
+MATCH_COLOUR_FUN = {**MATCH_COLOUR, 'id': 23, 'type': 'fun', 'time': '21:40 UTC', 'datetime': '2026-09-26T21:40Z', 'sides': [
+    {**MATCH_COLOUR['sides'][0], 'players': ['Kreuzfeuer', 'Łukasz.W']},
+    {**MATCH_COLOUR['sides'][1], 'team': Colour('Green'), 'players': ['Ştefan.P', 'Zoë_K']},
+]}
+
+# Matches with such sides in the match list (matches-colours).
+MATCH_LIST_COLOURS = [
+    (23, 'Sat 26 Sep, 21:40 UTC', 'fun', [(Colour('Red'), 8), (Colour('Green'), 4)]),
+    (22, 'Sat 26 Sep, 21:00 UTC', 'official', [(Colour('Red'), 8), ('Corwin Ltd', 4)]),
+    (12, 'Wed 16 Sep, 19:00 UTC', 'official', [('Treutel-Olson', 6), ('Leffler-Stark', 4), (Colour('Blue'), 1)]),
 ]
 
 # The match list, newest first: (id, played, type, [(team, score[, old, new]), ...])

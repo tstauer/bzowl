@@ -187,6 +187,21 @@ def swatch(color: str, label: str) -> str:
     return f'<span class="team-color"><i class="swatch" data-color="{color}" aria-hidden="true"></i>{e(label)}</span>'
 
 
+def side_label(name: str) -> str:
+    """A side of a match where its name stands alone: a league team is a link,
+    a side without one is its colour with a dot, and leads nowhere (the user,
+    2026-12-26). The dot never leaves its word."""
+    if isinstance(name, d.Colour):
+        return (f'<span class="side-colour"><i class="swatch" data-color="{e(name.lower())}" aria-hidden="true"></i>'
+                f'{e(name)}</span>')
+    return f'<a href="#team">{team_name(name)}</a>'
+
+
+def colours_in(sides) -> int:
+    """How many sides of a match have no league team."""
+    return sum(1 for x in sides if isinstance(x['team'], d.Colour))
+
+
 def type_tag(kind: str) -> str:
     if kind == 'fun':
         return '<span class="tag tag--fun">Fun match</span>'
@@ -2857,8 +2872,9 @@ def standing(sides) -> str:
     "Winner" tag: the headline and "1st" say it. Every team on 1st carries
     the winner's bar, unless every team is level; a shared place says
     "shared" under it, for everyone; a team without a recorded colour shows
-    only its name (the user, 2026-10-27).
-    Unrated matches (more than two teams) have no rating column."""
+    only its name (the user, 2026-10-27), and a side without a league team
+    only its colour (the user, 2026-12-26). Matches that move no team's
+    rating have no rating column."""
     scores = [x['score'] for x in sides]
     rated = all('old' in x for x in sides)
     rows = ''
@@ -2867,13 +2883,13 @@ def standing(sides) -> str:
         win = place == 1 and scores.count(x['score']) < len(scores)
         shared = ' <span class="standing__shared">shared</span>' if scores.count(x['score']) > 1 else ''
         colour = (f'<span class="standing__colour">{swatch(x["color"], x["color_label"])}</span>'
-                  if x.get('color') else '')
+                  if x.get('color') and not isinstance(x['team'], d.Colour) else '')
         rating = (f'<span class="standing__delta">{delta(x["old"], x["new"])}'
                   f'<span class="standing__rating"><span class="num">{x["old"]}</span> → <span class="num">{x["new"]}</span></span></span>'
                   if rated else '')
         rows += f'''<li class="standing__row{" is-winner" if win else ""}">
   <span class="standing__place"><span class="standing__rank">{ORDINAL.get(place, f"{place}th")}</span>{shared}</span>
-  <span class="standing__team"><span class="standing__name"><a href="#team">{team_name(x["team"])}</a></span>{colour}</span>
+  <span class="standing__team"><span class="standing__name">{side_label(x["team"])}</span>{colour}</span>
   <span class="standing__score"><span class="standing__num num">{num(x["score"])}</span></span>
   {rating}
 </li>'''
@@ -2913,8 +2929,12 @@ def matches_between(sides, matches) -> str:
     """Below a match: the other matches of its teams, by date played, in the
     match list's table. Seven players chose it over the league's latest
     results; the heading says it all, as screen readers hear it alone. With
-    three or more teams it lists the matches between any two of them."""
-    names = [x['team'] for x in sides]
+    three or more teams it lists the matches between any two of them. "Red" is
+    somebody else in every match, so only league teams count: a team against a
+    colour has no such list (the user, 2026-12-26)."""
+    names = [x['team'] for x in sides if not isinstance(x['team'], d.Colour)]
+    if len(names) < 2:
+        return ''
     between = ' and '.join(names) if len(names) == 2 else 'two of these teams'
     # One span: the title is a flex box, and each kept name would be an item.
     heading = ' and '.join(team_name(n) for n in names) if len(names) == 2 else between
@@ -2935,11 +2955,12 @@ def late_entry(m: dict) -> tuple[str, str]:
     title = f'Entered {days} days after the match'
     tag = f'\n    <span class="late-tag">{icon("clock", "late-tag__icon")}{title}</span>'
     played, entered = parse_iso(m['datetime']), parse_iso(m['entered_datetime'])
-    names = [team_link(x['team']) for x in m['sides']]
-    teams = ' and '.join([', '.join(names[:-1]), names[-1]])
+    names = [side_label(x['team']) if isinstance(x['team'], d.Colour) else team_link(x['team']) for x in m['sides']]
+    # Where only the players are rated, no team's rating changed.
+    teams = 'its players' if colours_in(m['sides']) else ' and '.join([', '.join(names[:-1]), names[-1]])
     effect = (f'Ratings are counted in the order matches were played, so entering it on {entered.day} {entered:%b} '
               f'changed the ratings of {teams} in every match they played since {played.day} {played:%b}. '
-              if all('old' in x for x in m['sides']) else '')
+              if all('old' in x for x in m['sides']) or rates_players_only(m) else '')
     note = (f'  <div class="alert alert--warning" role="note">{icon("clock", "alert__icon")}<div class="alert__body">'
             f'<p class="alert__title">{title}</p><p>{effect}Questions? '
             f'<a href="message-compose.html">Write to {e(m["entered_by"])}</a>.</p></div></div>\n')
@@ -2953,6 +2974,28 @@ def entered_line(m: dict) -> str:
     return f'<p class="footnote">Entered <time>{m["entered_at"]}</time> by <a href="#u">{e(m["entered_by"])}</a>{edited}</p>'
 
 
+def rates_players_only(m: dict) -> bool:
+    """An official match of two sides, one without a league team, rates the
+    players, when both sides have some (the user, 2026-10-10)."""
+    return (m['type'] == 'official' and len(m['sides']) == 2 and colours_in(m['sides']) == 1
+            and all(x['players'] for x in m['sides']))
+
+
+def result_note(m: dict) -> str:
+    """Under the result: what an official match did to the ratings."""
+    sides = m['sides']
+    if m['type'] == 'fun':
+        return ''
+    if all('old' in x for x in sides):
+        swing = abs(sides[0]['new'] - sides[0]['old'])
+        return f'Rating moved {swing} points for a full {m["duration"]}-minute match: what one team wins, the other loses.'
+    if rates_players_only(m):
+        return 'Only the players are rated, as one side has no league team. The match does not count in the season standings.'
+    if len(sides) == 2:
+        return 'Not rated: one side has no league team, and players are not recorded on both sides.'
+    return f'Not rated: the league rates matches between two teams only. It decides later how matches with {len(sides)} teams count.'
+
+
 def page_match(s, *, m: dict | None = None, between: list | None = None, filename: str = 'match.html',
                persona: str | None = None, head_actions: str = '', unread: int | None = None):
     """Match detail as the data proposal draws it (the user, 2026-10-27): the
@@ -2964,11 +3007,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
     m = m or d.MATCH
     between = d.MATCH_BETWEEN if between is None else between
     teams = len(m['sides'])
-    if all('old' in x for x in m['sides']):
-        swing = abs(m['sides'][0]['new'] - m['sides'][0]['old'])
-        note = f'Rating moved {swing} points for a full {m["duration"]}-minute match: what one team wins, the other loses.'
-    else:
-        note = f'Not rated: the league rates matches between two teams only. It decides later how matches with {teams} teams count.'
+    note = result_note(m)
     count = f' <span class="tag">{teams} teams</span>' if teams > 2 else ''
     late_tag, late_note = late_entry(m)
     head_mod = ' match__head--with-actions' if head_actions else ''
@@ -2983,7 +3022,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
   <section class="widget" aria-labelledby="standing-title">
     <h2 class="widget__title" id="standing-title">Result</h2>
     {standing(m["sides"])}
-    <p class="standing-note">{note}</p>
+    {f'<p class="standing-note">{note}</p>' if note else ''}
   </section>
   <section class="widget" aria-labelledby="lineup-title">
     <h2 class="widget__title" id="lineup-title">Players</h2>
@@ -3022,7 +3061,8 @@ def delete_effects(m: dict) -> list[str]:
     return [text for applies, text in (
         (sides, 'The match disappears from the match list and from the pages of its teams and players.'),
         (is_rated(m), 'The ratings of its teams and players, and of all later matches, are recalculated as if it had never been played.'),
-        (m['type'] == 'official' and len(sides) > 1, 'The standings of its season are counted again without it.'),
+        (rates_players_only(m), 'The ratings of its players, and of all later matches, are recalculated as if it had never been played.'),
+        (m['type'] == 'official' and len(sides) > 1 and not colours_in(sides), 'The standings of its season are counted again without it.'),
         (True, '<strong>The match cannot be restored.</strong>')) if applies]
 
 
@@ -3084,8 +3124,16 @@ def add_team_row(count: int, limit: int | None = None) -> str:
     return '<div class="add-team"><button class="btn btn--secondary" type="button">Add a team</button></div>'
 
 
-OFFICIAL_TEXT_TWO = 'Counts toward the team and player ratings.'
-OFFICIAL_TEXT_MORE = 'Counts toward the season standings. Matches with more than two teams are not rated.'
+def official_text(sides: int, colours: int) -> str:
+    """What an official match counts toward, by its sides and those of them
+    without a league team (the user, 2026-12-15 and 2026-12-26)."""
+    if colours == sides:
+        return 'Needs at least one league team.'
+    if colours:
+        return ('Counts only for the ratings of the players you enter, as one side has no league team.' if sides == 2
+                else 'Does not count toward ratings or the season standings.')
+    return ('Counts toward the team and player ratings.' if sides == 2
+            else 'Counts toward the season standings. Matches with more than two teams are not rated.')
 
 
 FORM_REFUSED = ('Nothing was saved: this form had expired. Everything you entered is still here, '
@@ -3115,17 +3163,24 @@ def field_error_summary(entries: list[tuple[str, str]], focus: bool = True) -> s
             f'<div class="alert__body" role="alert"><p class="alert__title">{count}</p>{links}</div></div>')
 
 
+NO_TEAM = 'none'
+
+
 def page_match_create(s, *, refused: bool = False, edit: dict | None = None, limit: int | None = None,
-                      filename: str | None = None, back: str = 'match.html'):
+                      filename: str | None = None, back: str = 'match.html',
+                      start: bool = False, colour: bool = False):
     """Entering a result with a field error: team 2 is team 1 again. With
     refused, the website refused the whole form instead (it had expired): the
     form comes back as entered, with the summary on top. With edit, the form
     of a stored match, its teams as they were saved; limit is the league's
-    most teams per match, None for no limit."""
+    most teams per match, None for no limit. start is the empty form: no
+    team is chosen, so a forgotten field is noticed. With colour, side 1 has no
+    league team and its colour was forgotten (the user, 2026-12-26)."""
     teams = [t[0] for t in d.TEAMS]
 
     def team_options(sel):
-        return ''.join(f'<option{" selected" if t == sel else ""}>{e(t)}</option>' for t in teams)
+        choices = [('', 'Choose a team'), (NO_TEAM, 'No league team')] + [(t, t) for t in teams]
+        return ''.join(f'<option value="{e(v)}"{" selected" if v == sel else ""}>{e(t)}</option>' for v, t in choices)
 
     colors = [('red', 'Red'), ('green', 'Green'), ('blue', 'Blue'), ('purple', 'Purple'), ('rogue', 'Rogue')]
 
@@ -3147,10 +3202,11 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
         return picker(f'players{n}', 'Players', chosen, query=query, groups=groups,
                       hint='Only needed for player ratings and disputes.', optional=True)
 
-    def side_form(n, team, score, color, checked, error=None, query=None, count=2):
+    def side_form(n, team, score, color, checked, error=None, query=None, count=2, color_error=None):
         err_cls = ' has-error' if error else ''
         err = (f'<p class="field__error" id="team{n}-error">{icon("circle-alert", "field__error-icon")}{error}</p>' if error else '')
         described = f' aria-describedby="team{n}-error" aria-invalid="true"' if error else ''
+        color_err = (f'<p class="field__error">{icon("circle-alert", "field__error-icon")}{color_error}</p>' if color_error else '')
         return f'''<fieldset class="side-form">
   <legend class="side-form__legend">Team {n}</legend>
   <div class="side-form__row">
@@ -3159,12 +3215,14 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
     <div class="field field--score"><label class="field__label" for="score{n}">Score</label>
       <input class="input input--num" id="score{n}" type="number" required inputmode="numeric" value="{score}"></div>
   </div>
-  <fieldset class="field choice-row"><legend class="field__label">Team color <span class="field__optional">optional</span></legend><div class="color-choices">{color_radios(n, color)}</div></fieldset>
+  <fieldset class="field choice-row{' has-error' if color_error else ''}" id="color{n}"><legend class="field__label">Team color</legend><div class="color-choices">{color_radios(n, color)}</div>{color_err}
+    <p class="field__hint">Optional for a league team. Without one, the color is the side’s name.</p></fieldset>
   {players(n, team, checked, query)}
   {f'<button class="btn btn--secondary btn--small" type="button">Remove team {n}</button>' if count > 2 else ''}
 </fieldset>'''
 
-    summary = ('' if edit else form_refused_summary() if refused else
+    no_color = 'Choose a color: this side has no league team.'
+    summary = ('' if edit or start else field_error_summary([('color1', f'Team color 1: {no_color}')]) if colour else form_refused_summary() if refused else
                field_error_summary([('team2', 'Team 2: Choose a team other than team 1.')]))
     if edit:
         count = len(edit['sides'])
@@ -3173,6 +3231,11 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
     elif refused:
         sides = (side_form(1, "Treutel-Olson", 5, "red", ["candido.herzog", "vhackett", "player"]) +
                  side_form(2, "Leffler-Stark", 3, "green", ["Løkke", "Mirabelle"]))
+    elif start:
+        sides = side_form(1, '', '', None, []) + side_form(2, '', '', None, [])
+    elif colour:
+        sides = (side_form(1, NO_TEAM, 8, None, ['Kreuzfeuer', 'Łukasz.W'], color_error=no_color) +
+                 side_form(2, 'Corwin Ltd', 4, 'green', ['Ştefan.P', 'Zoë_K']))
     else:
         sides = (side_form(1, "Treutel-Olson", 5, "red", ["candido.herzog", "vhackett", "player"], query="t") +
                  side_form(2, "Treutel-Olson", 3, "green", [], error="Choose a team other than team 1."))
@@ -3208,7 +3271,7 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
   <fieldset class="form-section">
     <legend class="form-section__legend">Type</legend>
     <div class="choice-cards">
-      <label class="choice-card"><input type="radio" name="type" checked><span class="choice-card__title">Official match</span><span class="choice-card__text">{OFFICIAL_TEXT_MORE if count > 2 else OFFICIAL_TEXT_TWO}</span></label>
+      <label class="choice-card"><input type="radio" name="type" checked><span class="choice-card__title">Official match</span><span class="choice-card__text">{official_text(count, 1 if colour else 0)}</span></label>
       <label class="choice-card"><input type="radio" name="type"><span class="choice-card__title">Fun match</span><span class="choice-card__text">Just for fun — ratings stay untouched.</span></label>
     </div>
     <p class="field__hint">Changing the type of an existing match recalculates all later ratings.</p>
@@ -3223,12 +3286,21 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
   </div>
   {send_lines('Saving…')}
 </form>'''
-    name = filename or ('match-create-refused.html' if refused else 'match-create.html')
+    name = filename or ('match-create-refused.html' if refused else 'match-create-start.html' if start
+                        else 'match-create-colour.html' if colour else 'match-create.html')
     return page(s, name, heading, body, active='matches', persona='referee')
 
 
 def page_match_create_refused(s):
     return page_match_create(s, refused=True)
+
+
+def page_match_create_start(s):
+    return page_match_create(s, start=True)
+
+
+def page_match_create_colour(s):
+    return page_match_create(s, colour=True)
 
 
 def page_match_edit3(s):
@@ -3708,6 +3780,16 @@ def page_match_late(s):
     return page_match(s, m=d.MATCH_LATE, between=d.MATCH_LATE_BETWEEN, filename='match-late.html')
 
 
+def page_match_colour(s):
+    """An official match of a side without a league team against a team."""
+    return page_match(s, m=d.MATCH_COLOUR, between=[], filename='match-colour.html')
+
+
+def page_match_colour_fun(s):
+    """Colour against colour: a fun match with no league team at all."""
+    return page_match(s, m=d.MATCH_COLOUR_FUN, between=[], filename='match-colour-fun.html')
+
+
 def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None) -> str:
     """One match of the match list as a row group of one table: a date row
     that spans every column (date link, labels, a note), then one row per team
@@ -3726,6 +3808,8 @@ def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | Non
         labels += '<span class="tag">Draw</span> '
     if kind == 'official' and len(sides) > 2:
         labels += '<span class="tag">Not rated</span> '
+    elif kind == 'official' and any(isinstance(side[0], d.Colour) for side in sides):
+        labels += '<span class="tag">Only players rated</span> '
     if single:
         labels += '<span class="match-table__note">Only one result recorded</span>'
     rows = ''
@@ -3744,10 +3828,11 @@ def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | Non
         cls = f' class="{classes}"' if classes else ''
         label = ' <span class="your-team-label">Your team</span>' if team == mine else ''
         rows += (f'<tr{cls}><td class="match-table__place num">{"" if single else place}</td>'
-                 f'<td class="match-table__team"><a href="#team">{team_name(team)}</a>{mark}{label}</td>'
+                 f'<td class="match-table__team">{side_label(team)}{mark}{label}</td>'
                  f'<td class="match-table__score"><span class="score-tile num">{num(score)}</span></td>'
                  f'<td class="match-table__rating">{rating}</td><td class="match-table__change">{change}</td></tr>')
-    target = {d.MATCH3['id']: 'match-3.html', d.MATCH6['id']: 'match-6.html'}.get(mid, 'match.html')
+    target = {d.MATCH3['id']: 'match-3.html', d.MATCH6['id']: 'match-6.html', d.MATCH_COLOUR['id']: 'match-colour.html',
+              d.MATCH_COLOUR_FUN['id']: 'match-colour-fun.html'}.get(mid, 'match.html')
     return (f'<tbody><tr class="match-table__date-row"><th scope="rowgroup" colspan="5">'
             f'<a href="{target}"><time>{played}</time></a> {labels}</th></tr>{rows}</tbody>')
 
@@ -3841,7 +3926,7 @@ def match_months(year: str) -> str:
     return f'<nav class="match-search__months" aria-label="Months of {year}"><ul>{links}</ul></nav>'
 
 
-def page_matches(s, filename='matches.html', deleted=None, search=None, number=1):
+def page_matches(s, filename='matches.html', deleted=None, search=None, number=1, matches=None):
     if search:
         found = matches_found(*search)
         title = match_search_title(*search, len(found))
@@ -3857,7 +3942,7 @@ def page_matches(s, filename='matches.html', deleted=None, search=None, number=1
   {match_table(title, found) if found else ''}
 </section>'''
         return page(s, filename, html.unescape(title), body, active='matches')
-    rows = [m for m in d.MATCH_LIST if not deleted or m[0] != deleted[0]]
+    rows = [m for m in matches or d.MATCH_LIST if not deleted or m[0] != deleted[0]]
     notice = ('\n' + match_deleted(*deleted)) if deleted else ''
     body = f'''
 {page_head("Matches", lede="Newest first. Each match lists its teams by place.")}{notice}
@@ -3867,6 +3952,11 @@ def page_matches(s, filename='matches.html', deleted=None, search=None, number=1
   {pager(number, 56, f'Matches {(number - 1) * 9 + 1} to {number * 9} of 503', 'Match pages', lambda p: f'#p{p}')}
 </section>'''
     return page(s, filename, 'Matches', body, active='matches', persona='admin' if deleted else None)
+
+
+def page_matches_colours(s):
+    """Matches with sides that have no league team, only a colour."""
+    return page_matches(s, 'matches-colours.html', matches=d.MATCH_LIST_COLOURS)
 
 
 def page_matches_page_4(s):
@@ -4551,12 +4641,12 @@ def page_home_text_edit(s):
                           html='<p>We play 2v2 and 3v3 matches all year. Read the <a href="rules.html">rules</a>, find a team, and have fun.</p>')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_admin, page_home_text_edit, page_league_pages, page_page_add, page_page_add_taken, page_page_rename, page_page_delete, page_rules, page_rules_admin, page_rules_rename, page_rules_edit, page_rules_edit_first, page_rules_edit_conflict, page_rules_version, page_rules_version_old, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_admin, page_home_text_edit, page_league_pages, page_page_add, page_page_add_taken, page_page_rename, page_page_delete, page_rules, page_rules_admin, page_rules_rename, page_rules_edit, page_rules_edit_first, page_rules_edit_conflict, page_rules_version, page_rules_version_old, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_colours, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_colour, page_match_colour_fun, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_create_start, page_match_create_colour, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
 PAGE_TITLES = {
     'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-own-text': 'Home page with a text the league wrote', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-page-4': 'Matches, page 4 of 56: the page links', 'matches-page-5': 'Matches, page 5 of 56: the page links', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-search-none': 'Matches: a search finds none',
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
     'matches-match-deleted-unrated': 'Matches right after an admin deleted an unrated match',
-    'match': 'Match detail', 'match-create': 'Enter a match (form)', 'match-create-refused': 'Enter a match: the form had expired', 'match-edit-3': 'Edit a match of three teams', 'match-edit-limit': 'Edit a match at the league\'s limit of teams', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
+    'matches-colours': 'Matches with sides that have no league team', 'match-colour': 'Match of a colour against a team', 'match-colour-fun': 'Fun match of two colours', 'match-create-start': 'Enter a match: the empty form', 'match-create-colour': 'Enter a match: a side without a league team, its colour forgotten', 'match': 'Match detail', 'match-create': 'Enter a match (form)', 'match-create-refused': 'Enter a match: the form had expired', 'match-edit-3': 'Edit a match of three teams', 'match-edit-limit': 'Edit a match at the league\'s limit of teams', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',
     'message': 'Single message', 'message-invitation': 'The private message of a new invitation: its link opens the team page here', 'message-invitation-ended': 'A message from the league: an invitation ended', 'message-compose': 'New message (“To” open, grouped)', 'message-compose-sending': 'New message: half a second after Send', 'message-compose-offline': 'New message: sent without a connection, the same line as without an answer, the text kept', 'message-compose-refused': 'New message: the form had expired',
     'message-reply': 'Reply (recipients filled in)', 'news': 'News',
     'email-notifications-start': 'E-mail notifications: off, no address yet', 'email-notifications-sent': 'E-mail notifications: the link is on its way',
