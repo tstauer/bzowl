@@ -1,4 +1,4 @@
-.PHONY: build up down install php-shell migrate fixtures-load db-reset phpstan run-tests theme-shots lint-docs help
+.PHONY: build up down install php-shell migrate fixtures-load db-reset phpstan run-tests test-plugin theme-shots lint-docs help
 
 build: ## Build the images
 	docker compose build
@@ -31,6 +31,9 @@ phpstan: ## Static analysis of src/ and tests/ (level and rules: phpstan.dist.ne
 run-tests: phpstan ## Static analysis, then all tests (Backend & E2E)
 	docker compose exec php bash -c './bin/phpunit'
 	docker compose exec playwright npx playwright test
+
+test-plugin: ## Build and test the core of the game server plugin, in a container
+	docker build -q -f gameserver/Dockerfile --target tests -t bzowl-plugin-tests . && docker run --rm bzowl-plugin-tests
 
 theme-shots: ## Regenerate per-theme screenshots and composites into var/theme-shots/{desktop,mobile}
 	docker compose exec playwright node tests/e2e/tools/theme-shots.mjs

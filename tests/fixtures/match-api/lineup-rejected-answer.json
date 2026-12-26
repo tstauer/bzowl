@@ -1,0 +1,14 @@
+{
+    "status": "error",
+    "code": "lineup_rejected",
+    "message": "The lineup was rejected.",
+    "errors": [
+        {
+            "code": "unknown_player",
+            "message": "Mallory has no account on the league website.",
+            "color": "green",
+            "bzid": "800000009",
+            "callsign": "Mallory"
+        }
+    ]
+}

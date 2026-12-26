@@ -1,0 +1,19 @@
+{
+    "status": "ok",
+    "teams": [
+        {
+            "color": "red",
+            "team_id": null,
+            "team_name": null
+        },
+        {
+            "color": "green",
+            "team_id": 7,
+            "team_name": "Maverics"
+        }
+    ],
+    "rules": {
+        "min_duration_seconds": 900,
+        "max_report_age_seconds": 604800
+    }
+}

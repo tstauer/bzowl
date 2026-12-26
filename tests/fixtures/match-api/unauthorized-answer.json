@@ -1,0 +1,5 @@
+{
+    "status": "error",
+    "code": "unauthorized",
+    "message": "The server token is not valid."
+}

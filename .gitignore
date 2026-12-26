@@ -70,3 +70,6 @@ vendor
 
 # Local checkout of the BZFlag source, read when working on the match API
 /bzflag/
+
+# Game server plugin
+/gameserver/build/

@@ -1,0 +1,31 @@
+{
+    "status": "ok",
+    "match_id": 4711,
+    "duplicate": false,
+    "url": "https://league.example/matches/4711/show",
+    "teams": [
+        {
+            "team_id": 12,
+            "team_name": "Test Reds",
+            "score": 3,
+            "old_rating": 1200,
+            "new_rating": 1212
+        },
+        {
+            "team_id": 7,
+            "team_name": "Maverics",
+            "score": 1,
+            "old_rating": 1210,
+            "new_rating": 1198
+        }
+    ],
+    "warnings": [
+        {
+            "code": "unknown_player",
+            "color": "green",
+            "bzid": "800000009",
+            "callsign": "Mallory",
+            "message": "Mallory has no account on the league website and was not recorded."
+        }
+    ]
+}

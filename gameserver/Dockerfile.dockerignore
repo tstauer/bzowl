@@ -1,0 +1,4 @@
+*
+!gameserver
+!tests/fixtures/match-api
+gameserver/build

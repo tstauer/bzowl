@@ -1,0 +1,456 @@
+#include "third_party/doctest.h"
+
+#include "core/league_match.h"
+#include "examples.h"
+#include "third_party/json.hpp"
+
+#include <algorithm>
+
+using namespace league;
+using nlohmann::json;
+
+namespace
+{
+/** A game server without a game: it notes what the match asks it to do. */
+class FakeGame : public Game
+{
+public:
+    std::vector<Seat> players;
+    std::vector<std::string> chat;
+    std::vector<std::string> lineups;
+    std::vector<std::string> reports;
+    std::vector<int> countdowns;
+    std::string recording;
+    bool canRecord = true;
+    bool ended = false;
+    bool countdownCancelled = false;
+    bool paused = false;
+    double clock = 1000;
+    double limit = 1800;
+    LeagueMatch *match = nullptr;
+
+    void sayToAll(const std::string &text) override { chat.push_back(text); }
+    void sayTo(int, const std::string &text) override { chat.push_back(text); }
+    std::vector<Seat> seats() const override { return players; }
+    double now() const override { return clock; }
+    std::time_t utc() const override { return 1791050403 + static_cast<std::time_t>(clock - 1000); }
+    double timeLimit() const override { return limit; }
+    bool isClockRunning() const override { return false; }
+    void askForLineup(int, const std::string &body) override { lineups.push_back(body); }
+    void report(const std::string &, const std::string &body, std::time_t, int) override { reports.push_back(body); }
+    void startCountdown(int seconds) override { countdowns.push_back(seconds); }
+    void cancelCountdown() override { countdownCancelled = true; }
+    void endGame() override
+    {
+        ended = true;
+        match->ended(true);
+    }
+    void pause(const std::string &) override
+    {
+        paused = true;
+        match->paused();
+    }
+    void resume(const std::string &) override
+    {
+        paused = false;
+        match->resumed();
+    }
+    bool startRecording() override { return canRecord; }
+    void saveRecording(const std::string &name) override { recording = name; }
+
+    bool said(const std::string &part) const
+    {
+        return std::any_of(chat.begin(), chat.end(), [&part](const std::string &line) { return line.find(part) != std::string::npos; });
+    }
+};
+
+const Seat alice(1, Color::Red, {"800000001", "Alice"}, true);
+const Seat bob(2, Color::Green, {"800000003", "Bob"}, true);
+const Seat watcher(3, Color::None, {"800000005", "Wendy"}, false);
+
+struct Table
+{
+    Table() : match(game, "hix")
+    {
+        game.match = &match;
+        game.players = {alice, bob, watcher};
+    }
+
+    void ask(Kind kind = Kind::Official) { match.start(alice, kind, 10); }
+    void accept() { match.lineupAnswered(static_cast<int>(game.lineups.size()), example("lineup-answer.json")); }
+    void play(Kind kind = Kind::Official)
+    {
+        ask(kind);
+        accept();
+        match.started();
+    }
+    void wait(double seconds) { game.clock += seconds; }
+    json report() const
+    {
+        REQUIRE(game.reports.size() == 1);
+        return json::parse(game.reports[0]);
+    }
+
+    FakeGame game;
+    LeagueMatch match;
+};
+} // namespace
+
+TEST_CASE("before the countdown the website is asked who plays")
+{
+    Table table;
+    table.ask();
+
+    REQUIRE(table.game.lineups.size() == 1);
+    const json lineup = json::parse(table.game.lineups[0]);
+    CHECK(lineup["type"] == "official");
+    CHECK(lineup["teams"].size() == 2);
+    CHECK(table.game.countdowns.empty());
+
+    table.accept();
+
+    CHECK(table.game.said("Official match: Red against Maverics (green)."));
+    CHECK(table.game.countdowns == std::vector<int>{10});
+}
+
+TEST_CASE("a refused lineup does not start, and everybody reads why")
+{
+    Table table;
+    table.ask();
+    table.match.lineupAnswered(1, example("lineup-rejected-answer.json"));
+
+    CHECK(table.game.said("Mallory has no account on the league website."));
+    CHECK(table.game.countdowns.empty());
+
+    table.ask();
+    CHECK(table.game.lineups.size() == 2);
+}
+
+TEST_CASE("without an answer the match does not start")
+{
+    Table table;
+    table.ask();
+    table.match.lineupAnswered(1, "");
+
+    CHECK(table.game.said("did not answer"));
+    CHECK(table.game.countdowns.empty());
+}
+
+TEST_CASE("players who change during the question have to ask again")
+{
+    Table table;
+    table.ask();
+    table.game.players = {alice};
+    table.accept();
+
+    CHECK(table.game.said("The players have changed"));
+    CHECK(table.game.countdowns.empty());
+}
+
+TEST_CASE("an answer to an older question is ignored")
+{
+    Table table;
+    table.ask();
+    table.match.cancel(alice);
+    table.ask();
+    table.match.lineupAnswered(1, example("lineup-answer.json"));
+
+    CHECK(table.game.countdowns.empty());
+}
+
+TEST_CASE("a player without a global login cannot be in a match")
+{
+    Table table;
+    table.game.players.push_back(Seat(4, Color::Red, {"", "Guest"}, true));
+    table.ask();
+
+    CHECK(table.game.lineups.empty());
+    CHECK(table.game.said("Guest"));
+}
+
+TEST_CASE("a match needs players on two colors")
+{
+    Table table;
+    table.game.players = {alice, watcher};
+    table.ask();
+
+    CHECK(table.game.lineups.empty());
+    CHECK(table.game.said("two colors"));
+}
+
+TEST_CASE("observers cannot start, pause, or end a match")
+{
+    Table table;
+    table.match.start(watcher, Kind::Fun, 10);
+    CHECK(table.game.lineups.empty());
+
+    table.play();
+    table.wait(1000);
+    table.match.pause(watcher);
+    table.match.finish(watcher);
+    table.match.cancel(watcher);
+    CHECK_FALSE(table.game.paused);
+    CHECK_FALSE(table.game.ended);
+}
+
+TEST_CASE("there is one match at a time")
+{
+    Table table;
+    table.play();
+    table.ask(Kind::Fun);
+
+    CHECK(table.game.lineups.size() == 1);
+}
+
+TEST_CASE("a time limit below the minimum duration does not start a match")
+{
+    Table table;
+    table.game.limit = 600;
+    table.ask();
+    table.accept();
+
+    CHECK(table.game.countdowns.empty());
+    CHECK(table.game.said("15:00"));
+}
+
+TEST_CASE("a match that runs to its end is reported as it was announced")
+{
+    Table table;
+    table.play();
+    table.match.winsChanged(Color::Red, 0, 1);
+    table.wait(1801);
+    table.match.ended(false);
+
+    const json report = table.report();
+    CHECK(report["type"] == "official");
+    CHECK(report["started_at"] == "2026-10-03T18:00:03Z");
+    CHECK(report["duration_seconds"] == 1800);
+    CHECK(report["map"] == "hix");
+    CHECK(report["recording"] == "20261003-1800-official-Red-vs-Maverics.rec");
+    CHECK(report["recording"] == table.game.recording);
+    CHECK(report["teams"][0]["team_id"].is_null());
+    CHECK(report["teams"][0]["score"] == 1);
+    CHECK(report["teams"][0]["players"][0]["bzid"] == "800000001");
+    CHECK(report["teams"][1]["team_id"] == 7);
+    CHECK(table.game.said("Red 1, Maverics 0"));
+    CHECK_FALSE(table.match.isOn());
+}
+
+TEST_CASE("without a recording the report names none")
+{
+    Table table;
+    table.game.canRecord = false;
+    table.play();
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.report().count("recording") == 0);
+    CHECK(table.game.recording.empty());
+}
+
+TEST_CASE("the name of a recording is safe for every file system")
+{
+    Table table;
+    table.ask();
+    json answer = json::parse(example("lineup-answer.json"));
+    answer["teams"][1]["team_name"] = "../Die B\xc3\xa4ren & Co/";
+    table.match.lineupAnswered(1, answer.dump());
+    table.match.started();
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.game.recording.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.") == std::string::npos);
+    CHECK(table.game.recording.find("..") == std::string::npos);
+}
+
+TEST_CASE("finish before the minimum duration lets the match go on")
+{
+    Table table;
+    table.play();
+    table.wait(700);
+    table.match.finish(bob);
+
+    CHECK_FALSE(table.game.ended);
+    CHECK(table.game.said("3:20"));
+    CHECK(table.match.isOn());
+}
+
+TEST_CASE("finish after the minimum duration reports the time that was played")
+{
+    Table table;
+    table.play(Kind::Fun);
+    table.wait(1000);
+    table.match.finish(bob);
+
+    CHECK(table.game.ended);
+    CHECK(table.report()["type"] == "fun");
+    CHECK(table.report()["duration_seconds"] == 1000);
+}
+
+TEST_CASE("a pause counts neither for the match nor for its players")
+{
+    Table table;
+    table.play();
+    table.wait(200);
+    table.match.pause(alice);
+    table.wait(5000);
+    table.match.resume(bob);
+    table.wait(600);
+    table.match.finish(alice);
+    CHECK_FALSE(table.game.ended);
+
+    table.wait(100);
+    table.match.finish(alice);
+    CHECK(table.report()["duration_seconds"] == 900);
+}
+
+TEST_CASE("cancel throws the match away, whenever it is typed")
+{
+    SUBCASE("while the website is asked")
+    {
+        Table table;
+        table.ask();
+        table.match.cancel(alice);
+        table.accept();
+        CHECK(table.game.countdowns.empty());
+    }
+    SUBCASE("during the countdown")
+    {
+        Table table;
+        table.ask();
+        table.accept();
+        table.match.cancel(alice);
+        CHECK(table.game.countdownCancelled);
+        CHECK_FALSE(table.match.isOn());
+    }
+    SUBCASE("in the last minute")
+    {
+        Table table;
+        table.play();
+        table.wait(1790);
+        table.match.cancel(alice);
+        CHECK(table.game.ended);
+        CHECK(table.game.reports.empty());
+        CHECK(table.game.recording == "20261003-1800-official-Red-vs-Maverics-cancelled.rec");
+    }
+}
+
+TEST_CASE("a match somebody else ends counts from the minimum duration on")
+{
+    SUBCASE("too early")
+    {
+        Table table;
+        table.play();
+        table.wait(800);
+        table.match.ended(true);
+        CHECK(table.game.reports.empty());
+        CHECK(table.game.said("not reported"));
+    }
+    SUBCASE("late enough")
+    {
+        Table table;
+        table.play();
+        table.wait(950);
+        table.match.ended(true);
+        CHECK(table.report()["duration_seconds"] == 950);
+    }
+}
+
+TEST_CASE("a match everybody left is over and not reported")
+{
+    Table table;
+    table.play();
+    table.wait(1000);
+    table.match.left(alice);
+    CHECK(table.match.isOn());
+    table.match.left(bob);
+
+    CHECK(table.game.ended);
+    CHECK(table.game.reports.empty());
+}
+
+TEST_CASE("somebody who comes later plays for the side as it was announced")
+{
+    Table table;
+    table.play();
+    table.wait(600);
+    table.match.arrived(Seat(6, Color::Green, {"800000009", "Late"}, false));
+    table.match.spawned("800000009");
+    table.wait(1200);
+    table.match.ended(false);
+
+    const json green = table.report()["teams"][1];
+    CHECK(green["team_id"] == 7);
+    CHECK(green["players"].size() == 2);
+}
+
+TEST_CASE("somebody who has played too little is not in the report")
+{
+    Table table;
+    table.play();
+    table.wait(1600);
+    table.match.arrived(Seat(6, Color::Green, {"800000009", "Late"}, true));
+    table.wait(200);
+    table.match.ended(false);
+
+    CHECK(table.report()["teams"][1]["players"].size() == 1);
+}
+
+TEST_CASE("a color that is no side of the match is not reported")
+{
+    Table table;
+    table.play();
+    table.match.arrived(Seat(6, Color::Blue, {"800000009", "Lost"}, true));
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.report()["teams"].size() == 2);
+    CHECK(table.game.said("not part of this match"));
+}
+
+TEST_CASE("three teams can play a match")
+{
+    Table table;
+    table.game.players.push_back(Seat(6, Color::Blue, {"800000009", "Lisa"}, true));
+    table.ask(Kind::Fun);
+    json answer = json::parse(example("lineup-answer.json"));
+    answer["teams"].push_back({{"color", "blue"}, {"team_id", 9}, {"team_name", "Blues"}});
+    table.match.lineupAnswered(1, answer.dump());
+    table.match.started();
+    table.match.winsChanged(Color::Blue, 0, 1);
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.game.said("Fun match: Red against Maverics (green) against Blues (blue)."));
+    CHECK(table.report()["teams"].size() == 3);
+    CHECK(table.report()["teams"][2]["score"] == 1);
+}
+
+TEST_CASE("a clock that is not ours is left alone")
+{
+    Table table;
+    table.match.started();
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.game.reports.empty());
+    CHECK(table.game.recording.empty());
+}
+
+TEST_CASE("each match starts at zero")
+{
+    Table table;
+    table.play();
+    table.match.winsChanged(Color::Red, 0, 1);
+    table.wait(1800);
+    table.match.ended(false);
+    const std::string first = json::parse(table.game.reports[0])["id"];
+    table.game.reports.clear();
+
+    table.play();
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.report()["teams"][0]["score"] == 0);
+    CHECK(table.report()["id"] != first);
+}
