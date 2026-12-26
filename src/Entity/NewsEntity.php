@@ -63,6 +63,6 @@ class NewsEntity
             return $this->authorOverride;
         }
 
-        return $this->author?->username ?? '';
+        return $this->author->username ?? '';
     }
 }

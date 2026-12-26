@@ -208,7 +208,7 @@ final class UserBanPageTest extends WebTestCase
         $this->ban($player, ['reason' => 'Abusive chat.', 'length' => 'none']);
 
         $message = $this->entityManager->getRepository(MessageEntity::class)->findOneBy(['subject' => 'You are banned from league matches']);
-        self::assertStringStartsWith('You are banned from league matches. The ban has no end. Reason: Abusive chat.', $message?->content ?? '');
+        self::assertStringStartsWith('You are banned from league matches. The ban has no end. Reason: Abusive chat.', $message->content ?? '');
     }
 
     public function testThereIsNothingToLiftWithoutARunningBan(): void
@@ -370,11 +370,11 @@ final class UserBanPageTest extends WebTestCase
     {
         $admin = $this->persistPlayer();
         $admin->setRoles([PermissionEnum::ROLE_USER->value, PermissionEnum::ROLE_ADMIN->value]);
-        $admin->setPermissions(array_values(array_filter([
+        $admin->setPermissions(array_filter([
             PermissionEnum::USER_VIEW->value,
             PermissionEnum::MESSAGE_VIEW->value,
             $withBan ? PermissionEnum::USER_BAN->value : null,
-        ])));
+        ]));
         $this->entityManager->flush();
 
         return $admin;

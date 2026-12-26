@@ -262,7 +262,7 @@ class MessageServiceTest extends TestCase
         $entityManager->method('getRepository')->willReturn($repository);
         $entityManager->method('flush')->willThrowException(new UniqueConstraintViolationException(
             new class ('Duplicate entry') extends Exception implements DriverException {
-                public function getSQLState(): ?string
+                public function getSQLState(): string
                 {
                     return '23000';
                 }

@@ -8,7 +8,6 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Twig\Environment;
 
 /**
  * Every submit button says what is happening while its form is on its way
@@ -26,7 +25,6 @@ final class SubmitButtonTemplateTest extends KernelTestCase
     private function render(array $context): Crawler
     {
         $twig = static::getContainer()->get('twig');
-        self::assertInstanceOf(Environment::class, $twig);
 
         return new Crawler('<div id="root">' . $twig->render(self::TEMPLATE, $context) . '</div>');
     }

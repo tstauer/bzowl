@@ -214,7 +214,7 @@ final class TeamInvitationActionPageTest extends WebTestCase
         $buttonNode = $crawler->selectButton($button);
         $tokenField = $buttonNode->closest('form')?->filter('input[name="_token"]');
         self::assertSame('csrf-protection', $tokenField?->attr('data-controller'));
-        self::assertSame('csrf-token', $tokenField?->attr('value'));
+        self::assertSame('csrf-token', $tokenField->attr('value'));
 
         return $buttonNode->form();
     }
@@ -231,6 +231,7 @@ final class TeamInvitationActionPageTest extends WebTestCase
             'accept', 'decline' => [$invitation->invitedUser, sprintf('/teams/invitations/%d/%s', $invitation->id, $action)],
             'revoke' => [$invitation->inviter, sprintf('/teams/invitations/%d/revoke', $invitation->id)],
             'invite' => [$invitation->inviter, sprintf('/users/%d/invite', $this->persistUser()->id)],
+            default => self::fail(sprintf('Unknown action "%s".', $action)),
         };
     }
 

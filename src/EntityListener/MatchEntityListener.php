@@ -10,7 +10,6 @@ use App\Entity\MatchResultEntity;
 use App\Entity\UserEntity;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -54,7 +53,6 @@ final readonly class MatchEntityListener
         }
 
         $em = $args->getObjectManager();
-        assert($em instanceof EntityManagerInterface);
         $uow = $em->getUnitOfWork();
 
         /** @var array<int, MatchEntity> $matchesToStamp keyed by object id, so a match is stamped once per flush */

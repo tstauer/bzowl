@@ -269,7 +269,7 @@ final class TeamController extends AbstractController
                 default => null,
             };
             // The reason shows for a while, then the page is quiet (the user, 2026-11-07).
-            $endedAt = $latest?->respondedAt ?? $latest?->expiresAt;
+            $endedAt = $latest->respondedAt ?? $latest?->expiresAt;
             if ($endedAt !== null && $endedAt < new DateTimeImmutable(sprintf('-%d days', self::ENDED_INVITATION_DAYS))) {
                 $ended = null;
             }

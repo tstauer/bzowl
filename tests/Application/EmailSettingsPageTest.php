@@ -54,7 +54,7 @@ final class EmailSettingsPageTest extends EmailNotificationsTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#email_kinds_errors', 'E-mail me about: Tick at least one');
-        self::assertCount(3, $this->emailOf($player)?->kinds ?? []);
+        self::assertCount(3, $this->emailOf($player)->kinds ?? []);
     }
 
     public function testTurningOffKeepsTheAddressAndTheKinds(): void

@@ -189,7 +189,7 @@ final class TeamMatchSortPageTest extends WebTestCase
     }
 
     /**
-     * @return array<string, array{url: string, column: string, ariaSort: string, arrow: string, line: string, status: string, next: array<string, string>}>
+     * @return array<string, array{url: string, column: string, ariaSort: string, lead: string, line: string, status: string, next: array<string, string>}>
      */
     private function orders(Crawler $crawler): array
     {

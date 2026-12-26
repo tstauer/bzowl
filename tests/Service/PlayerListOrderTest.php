@@ -198,6 +198,7 @@ final class PlayerListOrderTest extends KernelTestCase
             'activity' => $player->activity,
             'joined' => $player->createdAt->getTimestamp(),
             'seen' => $player->lastSeenAt?->getTimestamp(),
+            default => self::fail(sprintf('Unknown column "%s".', $column)),
         };
     }
 

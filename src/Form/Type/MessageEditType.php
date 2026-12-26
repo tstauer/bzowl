@@ -7,6 +7,7 @@ namespace App\Form\Type;
 use App\Entity\MessageEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
+use LogicException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -82,6 +83,7 @@ final class MessageEditType extends AbstractType
                 match (true) {
                     $recipient instanceof UserEntity => $message->addressedUsers->add($recipient),
                     $recipient instanceof TeamEntity => $message->addressedTeams->add($recipient),
+                    default => throw new LogicException('A recipient is a player or a team.'),
                 };
             }
         });

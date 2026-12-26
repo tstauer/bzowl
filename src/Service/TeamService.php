@@ -346,7 +346,7 @@ final readonly class TeamService
             $this->computeActivity($teamEntity),
             $score,
             $teamEntity->members->count(),
-            $teamEntity->owner?->username ?? 'team with no owner',
+            $teamEntity->owner->username ?? 'team with no owner',
             $teamEntity->logoUrl,
             $teamEntity->avatarFilename,
             $teamEntity->description,

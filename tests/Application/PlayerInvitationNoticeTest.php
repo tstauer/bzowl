@@ -172,6 +172,7 @@ final class PlayerInvitationNoticeTest extends WebTestCase
             'deactivate' => $this->update(TeamEntity::class, $team->id, 'isDeactivated', true),
             'disable' => $this->update(UserEntity::class, $player->id, 'status', UserStatusEnum::LOGIN_DISABLED),
             'leave' => $this->update(UserEntity::class, $captain->id, 'team', null),
+            default => self::fail(sprintf('Unknown change "%s".', $change)),
         };
 
         $notice = $this->notice('refused');

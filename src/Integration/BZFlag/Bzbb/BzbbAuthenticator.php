@@ -39,7 +39,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
     /**
      * Called on every request to decide if this authenticator should run.
      */
-    public function supports(Request $request): ?bool
+    public function supports(Request $request): bool
     {
         // Only run on the callback route AND if we have the token and username
         return $request->attributes->get('_route') === 'app_login_check'
@@ -130,7 +130,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
         return new SelfValidatingPassport($userBadge);
     }
 
-    public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
+    public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response
     {
         $user = $token->getUser();
         $this->logger->info('Login successful for user {username}', [
@@ -140,7 +140,7 @@ final class BzbbAuthenticator extends AbstractAuthenticator implements Authentic
         return new RedirectResponse(LoginReturn::take($request) ?? $this->router->generate('app_home'));
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         // The message key is safe to show; getMessage() may carry internal details
         // of exceptions that are not CustomUserMessageAuthenticationExceptions.

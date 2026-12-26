@@ -297,7 +297,7 @@ final class MatchLineupServiceTest extends TestCase
     }
 
     /**
-     * @return list<array<string, string>>
+     * @return list<array<string, string|null>>
      */
     private function rejection(LineupData $lineup): array
     {

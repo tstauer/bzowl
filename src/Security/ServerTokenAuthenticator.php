@@ -62,7 +62,7 @@ final class ServerTokenAuthenticator extends AbstractAuthenticator
         return null;
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         // Never the token itself: a log file is read by more people than the database.
         $this->logger->notice('Match API request refused: {reason}', [

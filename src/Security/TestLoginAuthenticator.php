@@ -49,7 +49,7 @@ final class TestLoginAuthenticator extends AbstractAuthenticator
     /**
      * Only run for the test login route, and only while the fence is open.
      */
-    public function supports(Request $request): ?bool
+    public function supports(Request $request): bool
     {
         return $request->attributes->get('_route') === 'app_login_test'
             && $this->isEnabled();
@@ -68,13 +68,13 @@ final class TestLoginAuthenticator extends AbstractAuthenticator
         return new SelfValidatingPassport(new UserBadge($username));
     }
 
-    public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
+    public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response
     {
         // The same target the BZBB authenticator uses, keeping both entry points consistent.
         return new RedirectResponse(LoginReturn::take($request) ?? $this->router->generate('app_home'));
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         // Same as the BZBB authenticator: show the message key, not getMessage(),
         // which may carry internal details.

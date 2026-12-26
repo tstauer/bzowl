@@ -8,6 +8,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Repository\TeamInvitationRepository;
+use LogicException;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -230,6 +231,7 @@ final class TeamVoter extends Voter
             PermissionEnum::TEAM_CAPTAIN_EDIT->value => PermissionEnum::TEAM_ANY_EDIT,
             PermissionEnum::TEAM_CAPTAIN_DEACTIVATE->value => PermissionEnum::TEAM_ANY_DEACTIVATE,
             PermissionEnum::TEAM_CAPTAIN_DELETE->value => PermissionEnum::TEAM_ANY_DELETE,
+            default => throw new LogicException(sprintf('"%s" is not a permission to manage a team.', $attribute)),
         };
 
         if ($user->hasPermission($anyTeamPermission->value)) {

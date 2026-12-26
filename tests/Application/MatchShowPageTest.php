@@ -615,21 +615,6 @@ class MatchShowPageTest extends WebTestCase
         return (string) preg_replace('/\s+/', ' ', trim($text));
     }
 
-    private function twoTeamMatch(): MatchViewData
-    {
-        $winner = $this->teamResult(1, 'Fay PLC', 1, 'green', rank: 1, isWinner: true);
-
-        return new MatchViewData(
-            20,
-            new DateTimeImmutable('2026-07-15 17:01:38', new DateTimeZone('Europe/Berlin')),
-            new DateInterval('PT21M'),
-            [$this->teamResult(9, 'Howe-Ernser', 0, 'red', rank: 2, isWinner: false), $winner],
-            winners: [$winner],
-            createdBy: new ParticipantViewData(3, 'referee1'),
-            createdAt: new DateTimeImmutable('2026-07-15 18:05:00 UTC'),
-        );
-    }
-
     /** @param list<string> $players */
     private function teamResult(
         int $teamId,
@@ -648,10 +633,5 @@ class MatchShowPageTest extends WebTestCase
         }
 
         return new MatchResultViewData($teamId, $teamName, $score, $color, $participants, $rank, $isWinner, $oldRating, $newRating);
-    }
-
-    private function formatScore(int $score): string
-    {
-        return $score < 0 ? '−' . abs($score) : (string) $score;
     }
 }

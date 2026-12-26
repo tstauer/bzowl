@@ -173,6 +173,7 @@ final readonly class UserService
             'activity' => static fn(UserViewData $player): ?float => $player->activity,
             'joined' => static fn(UserViewData $player): DateTimeImmutable => $player->createdAt,
             'seen' => static fn(UserViewData $player): ?DateTimeImmutable => $player->lastSeenAt,
+            default => throw new LogicException(sprintf('The player list has no column "%s".', $sort->column())),
         };
         // As people read names: case and accents hardly count, "player2" before "player10".
         $names = new Collator(Locale::getDefault());

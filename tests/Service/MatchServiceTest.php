@@ -169,7 +169,7 @@ class MatchServiceTest extends TestCase
         $viewData = $this->buildService()->getViewData($match);
 
         $this->assertSame(5, $viewData->lastModifiedBy?->id);
-        $this->assertSame('referee', $viewData->lastModifiedBy?->name);
+        $this->assertSame('referee', $viewData->lastModifiedBy->name);
         $this->assertSame($editedAt, $viewData->lastModifiedAt);
     }
 
@@ -317,7 +317,7 @@ class MatchServiceTest extends TestCase
     {
         return new UniqueConstraintViolationException(
             new class ('Duplicate entry') extends Exception implements DriverException {
-                public function getSQLState(): ?string
+                public function getSQLState(): string
                 {
                     return '23000';
                 }

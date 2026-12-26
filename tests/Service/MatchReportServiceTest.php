@@ -126,7 +126,7 @@ final class MatchReportServiceTest extends TestCase
     {
         return new UniqueConstraintViolationException(
             new class ('Duplicate entry') extends Exception implements DriverException {
-                public function getSQLState(): ?string
+                public function getSQLState(): string
                 {
                     return '23000';
                 }

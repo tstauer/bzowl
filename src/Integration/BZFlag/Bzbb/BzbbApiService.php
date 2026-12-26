@@ -103,11 +103,9 @@ final readonly class BzbbApiService
             } elseif (str_starts_with($line, 'BZID: ')) {
                 // BZID: 123456 Username
                 $parts = explode(' ', substr($line, 6), 2);
-                if (count($parts) >= 1) {
-                    $data['bzid'] = $parts[0];
-                    if (isset($parts[1])) {
-                        $data['username'] = trim($parts[1]);
-                    }
+                $data['bzid'] = $parts[0];
+                if (isset($parts[1])) {
+                    $data['username'] = trim($parts[1]);
                 }
             }
         }

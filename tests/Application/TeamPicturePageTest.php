@@ -8,7 +8,6 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use League\Flysystem\FilesystemOperator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -100,7 +99,6 @@ final class TeamPicturePageTest extends WebTestCase
     public function testDeletingATeamDeletesItsPictureFile(): void
     {
         $storage = static::getContainer()->get('avatar.storage');
-        self::assertInstanceOf(FilesystemOperator::class, $storage);
         $picture = 'team-test-' . bin2hex(random_bytes(6)) . '.png';
         $storage->write($picture, 'picture');
 

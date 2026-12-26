@@ -41,7 +41,7 @@ final class Recipient
     public static function meta(UserEntity|TeamEntity $recipient, TranslatorInterface $translator): string
     {
         if ($recipient instanceof UserEntity) {
-            return $recipient->team?->name ?? $translator->trans('picker.player.no_team');
+            return $recipient->team->name ?? $translator->trans('picker.player.no_team');
         }
 
         return $translator->trans('picker.team.members', ['count' => $recipient->members->count()]);

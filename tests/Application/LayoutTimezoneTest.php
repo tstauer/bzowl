@@ -55,7 +55,7 @@ final class LayoutTimezoneTest extends WebTestCase
 
         self::assertSame('Asia/Tokyo', $crawler->filter('html')->attr('data-user-timezone'));
         $change = $crawler->filter('.site-footer__timezone a');
-        self::assertSame(sprintf('/users/%d/edit', $this->changedUser?->id), $change->attr('href'));
+        self::assertSame(sprintf('/users/%d/edit', $this->changedUser->id), $change->attr('href'));
     }
 
     public function testWithoutAProfileZoneTheBrowserDecides(): void

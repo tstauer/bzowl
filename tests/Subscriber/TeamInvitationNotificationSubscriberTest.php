@@ -302,6 +302,7 @@ class TeamInvitationNotificationSubscriberTest extends TestCase
                 return match ([$name, $parameters]) {
                     ['app_team_show', ['id' => 7, '_fragment' => 'invitation']] => 'https://league.test/teams/7/show#invitation',
                     ['app_user_show', ['id' => 2]] => 'https://league.test/users/2/show',
+                    default => self::fail(sprintf('Unexpected link to "%s".', $name)),
                 };
             },
         );

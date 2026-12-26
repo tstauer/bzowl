@@ -27,7 +27,6 @@ final class MatchEntityTest extends TestCase
         $after = new DateTimeImmutable();
 
         $this->assertSame($referee, $match->createdBy);
-        $this->assertNotNull($match->createdAt);
         $this->assertSame('UTC', $match->createdAt->getTimezone()->getName());
         $this->assertGreaterThanOrEqual($before, $match->createdAt);
         $this->assertLessThanOrEqual($after, $match->createdAt);
