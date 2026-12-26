@@ -18,7 +18,7 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class FormErrorsPageTest extends WebTestCase
 {
-    private const string RESERVED_NAME_MESSAGE = 'This name is not allowed';
+    private const string RESERVED_NAME_MESSAGE = 'This name is reserved for players and sides without a team.';
 
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;

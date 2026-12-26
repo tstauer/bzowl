@@ -43,10 +43,11 @@ parameters:
     match.max_teams: ~
 
     # Team names that are refused (App\Form\Type\TeamNameType). The player list shows
-    # "no team" for players without a team, so a team must not be called that. Only
-    # letters and digits are compared, ignoring case: "No-Team" counts as "no team".
-    # An empty list allows every name.
-    team.reserved_names: ['no team', 'none', 'teamless']
+    # "no team" for players without a team, and a match names a side without a league
+    # team after its color, so a team must not be called that. Only letters and digits
+    # are compared, ignoring case: "No-Team" counts as "no team". An empty list allows
+    # every name.
+    team.reserved_names: ['no team', 'none', 'teamless', 'no league team', 'red', 'green', 'blue', 'purple', 'rogue']
 
 services:
     # default configuration for services in *this* file

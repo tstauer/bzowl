@@ -15,13 +15,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The player list shows "no team" for players without a team, so a team must
- * not be called that (team.reserved_names): not when it is created, and not
+ * The player list shows "no team" for players without a team, and a match names
+ * a side without one after its color, so a team must not be called that
+ * (team.reserved_names): not when it is created, and not
  * when it is renamed. The form says why, and nothing is saved.
  */
 final class TeamNamePageTest extends WebTestCase
 {
-    private const string MESSAGE = 'This name is not allowed: &quot;no team&quot;, &quot;none&quot;, and &quot;teamless&quot; stand for players without a team.';
+    private const string MESSAGE = 'This name is reserved for players and sides without a team. Choose another name.';
 
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
@@ -47,7 +48,7 @@ final class TeamNamePageTest extends WebTestCase
     /** @return iterable<string, array{string}> */
     public static function reservedSpellings(): iterable
     {
-        foreach (['no team', 'No Team', 'noteam', 'no-team', '(no team)', 'None', 'TEAMLESS', 'team-less'] as $name) {
+        foreach (['no team', 'No Team', 'noteam', 'no-team', '(no team)', 'None', 'TEAMLESS', 'team-less', 'Red', 'no league team'] as $name) {
             yield $name => [$name];
         }
     }

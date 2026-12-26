@@ -85,7 +85,9 @@ PENDING, ACCEPTED, DECLINED, REVOKED.
     MySQL names are compared without case or accents; the tests run on SQLite, which
     compares exactly.
 - A team cannot be named "no team", "none", or "teamless", because the player list shows
-  "no team" for players without a team. Only letters and digits are compared, ignoring
+  "no team" for players without a team. "No league team", "red", "green", "blue", "purple",
+  and "rogue" are refused too: a match names a side without a league team after its color
+  ([matches.md](matches.md#business-rules), "Sides without a team"). Only letters and digits are compared, ignoring
   case, so "No Team", "noteam", and "(no-team)" are refused too; "No Team Spirit" is not.
   Creating and renaming share the check in `TeamNameType`. The list is the
   `team.reserved_names` parameter in `config/services.yaml`; an empty list allows every

@@ -14,19 +14,20 @@ use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Validation;
 
 /**
- * The player list shows "no team" for players without a team. A team with
- * such a name would look the same, even more so in greyscale or read out by
+ * The player list shows "no team" for players without a team, and a match
+ * names a side without one after its color ("Red"). A team with such a name
+ * would look the same, even more so in greyscale or read out by
  * a screen reader, so the reserved names (team.reserved_names) are refused
  * however they are written.
  */
 final class TeamNameTypeTest extends KernelTestCase
 {
-    private const string MESSAGE = 'This name is not allowed: "no team", "none", and "teamless" stand for players without a team.';
+    private const string MESSAGE = 'This name is reserved for players and sides without a team. Choose another name.';
 
     /** @return iterable<string, array{string}> */
     public static function reservedSpellings(): iterable
     {
-        foreach (['no team', 'No Team', 'noteam', 'no-team', '(no team)', 'None', '(none)', 'TEAMLESS', 'team-less'] as $name) {
+        foreach (['no team', 'No Team', 'noteam', 'no-team', '(no team)', 'None', '(none)', 'TEAMLESS', 'team-less', 'Red', 'GREEN', '(blue)', 'Purple', 'rogue', 'No league team'] as $name) {
             yield $name => [$name];
         }
     }
@@ -34,7 +35,7 @@ final class TeamNameTypeTest extends KernelTestCase
     /** @return iterable<string, array{string}> */
     public static function ordinaryNames(): iterable
     {
-        foreach (['Night Shift', 'Team No', 'None Shall Pass', 'Teamless Wonders', 'no team 2'] as $name) {
+        foreach (['Night Shift', 'Team No', 'None Shall Pass', 'Teamless Wonders', 'no team 2', 'Red Baron', 'The Rogues'] as $name) {
             yield $name => [$name];
         }
     }
@@ -65,10 +66,7 @@ final class TeamNameTypeTest extends KernelTestCase
         $solo = $formFactory->create(TeamNameType::class);
         $solo->submit('Solo');
         self::assertFalse($solo->isValid());
-        self::assertSame(
-            'This name is not allowed: "solo" stands for players without a team.',
-            $solo->getErrors()[0]->getMessage(),
-        );
+        self::assertSame(self::MESSAGE, $solo->getErrors()[0]->getMessage());
 
         $none = $formFactory->create(TeamNameType::class);
         $none->submit('none');
@@ -100,10 +98,7 @@ final class TeamNameTypeTest extends KernelTestCase
         $form = $this->formFactoryWithReservedNames(['a' => 'none', 'b' => 'teamless'])->create(TeamNameType::class);
         $form->submit('Teamless');
 
-        self::assertSame(
-            'This name is not allowed: "none" and "teamless" stand for players without a team.',
-            $form->getErrors()[0]->getMessage(),
-        );
+        self::assertSame(self::MESSAGE, $form->getErrors()[0]->getMessage());
     }
 
     /** A configured name without letters or digits would refuse every such name. */

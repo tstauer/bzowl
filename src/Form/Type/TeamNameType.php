@@ -28,8 +28,9 @@ use Symfony\Component\Validator\Constraints\Regex;
  * - Letters, digits, spaces, punctuation, and symbols only: emoji
  *   and pictures differ from phone to phone, are read out as words, and do
  *   not show in the game; invisible characters make two names look the same.
- * - The player list shows "no team" for players without a team, so the names
- *   in team.reserved_names are refused, whatever their case, spaces, or
+ * - The player list shows "no team" for players without a team, and a match
+ *   names a side without one after its color ("Red"), so the names in
+ *   team.reserved_names are refused, whatever their case, spaces, or
  *   punctuation: only letters and digits count ("(No-Team)" is "noteam").
  *
  * Whether another team has the name already is checked by the forms
@@ -134,7 +135,7 @@ final class TeamNameType extends AbstractType
         if ($this->reservedNames !== []) {
             $rules[] = new Regex(
                 pattern: $this->pattern(),
-                message: $this->message(),
+                message: 'This name is reserved for players and sides without a team. Choose another name.',
                 match: false,
                 normalizer: self::lettersAndDigits(...),
             );
@@ -159,23 +160,5 @@ final class TeamNameType extends AbstractType
         );
 
         return '/^(?:' . implode('|', $names) . ')$/u';
-    }
-
-    /** 'This name is not allowed: "no team", "none", and "teamless" stand for players without a team.' */
-    private function message(): string
-    {
-        $quoted = array_map(static fn (string $name): string => '"' . $name . '"', $this->reservedNames);
-        $last = array_pop($quoted);
-        $list = match (count($quoted)) {
-            0 => $last,
-            1 => $quoted[0] . ' and ' . $last,
-            default => implode(', ', $quoted) . ', and ' . $last,
-        };
-
-        return sprintf(
-            'This name is not allowed: %s %s for players without a team.',
-            $list,
-            $quoted === [] ? 'stands' : 'stand',
-        );
     }
 }
