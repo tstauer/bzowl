@@ -662,20 +662,27 @@ test('a link on the page itself gets darker under the mouse, as every link', asy
   }
 });
 
-// docs/design/daylight.md "Legibility before style"; the initial of a picture is no text to read.
+// docs/design/daylight.md "Legibility before style". No words to read
+// (design/daylight README "No words below 14 px"): the initial of a picture,
+// and "New" in the message list, which is 12 px by an earlier decision.
+const smallWords = (page: Page): Promise<string[]> => page.locator('main *').evaluateAll((all) => [...new Set(all
+  .filter((el) => el.getClientRects().length && !el.closest('.visually-hidden, svg, [popover], .when__utc, .avatar, .unread-dot, .message-list .badge')
+    && [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())
+    && parseFloat(getComputedStyle(el).fontSize) < 14)
+  .map((el) => `${el.className} ${getComputedStyle(el).fontSize}`))]);
+
 for (const width of [375, 1280]) {
   test(`at ${width} px no words are smaller than 14 px`, async ({ page }) => {
     await loginAs(page, 'captain1');
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['/', '/news', '/teams', '/teams/11/show', '/matches', '/matches/517/show', '/users', '/users/5/show', '/messages', '/seasons', '/bans']) {
       await page.goto(path, { waitUntil: 'networkidle' });
-      const small = await page.locator('main *').evaluateAll((all) => [...new Set(all
-        .filter((el) => el.getClientRects().length && !el.closest('.visually-hidden, svg, [popover], .when__utc, .avatar, .unread-dot')
-          && [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())
-          && parseFloat(getComputedStyle(el).fontSize) < 14)
-        .map((el) => `${el.className} ${getComputedStyle(el).fontSize}`))]);
-      expect.soft(small, path).toEqual([]);
+      expect.soft(await smallWords(page), path).toEqual([]);
     }
+    // captain1 has an unread message only by chance; reader1 always has one.
+    await loginAs(page, 'reader1');
+    await page.goto('/messages', { waitUntil: 'networkidle' });
+    expect.soft(await smallWords(page), 'the list with an unread message').toEqual([]);
   });
 }
 
