@@ -320,13 +320,14 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 ## Match page
 
-- The head names type, date, length, server, and map ("Map: hix") in one line. Where the
-  content is narrower than 53rem, and at every width when there is a map, the date has a line
+- The head names type, date, length, server ("Server: Owl CTF"), and map ("Map: hix") in one
+  line. Where the content is narrower than 53rem, and at every width when there is a server or
+  a map, the date has a line
   of its own under the others: the viewer's zone makes it longer after the page is there, and
   nothing may move then.
-- "Recording on the game server: …" stands close under the entry line, without a link. The
-  name of a file is exempt from the rules for dates. A match without a map or a recording
-  says nothing about it. Decisions: `design/daylight/README.md`, "Match page: map and
+- "Recording on Owl CTF: …" stands close under the entry line, without a link. The
+  name of a file is exempt from the rules for dates. A match without a server, a map, or
+  a recording says nothing about it. Decisions: `design/daylight/README.md`, "Match page: map and
   recording".
 - The results table follows the room it has. Phones: one card per team. Tablets: five
   columns (#, Team, Score, Rating, Color), with the players on a second line under the team
@@ -339,9 +340,12 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 ## Match form
 
-- The first section is "Time and map". The map is a list of the maps played so far, with "Not
+- The first section is "Time, server, and map". The server is a list of the league's servers,
+  with "Not known" first. The map is a list of the maps played so far, with "Not
   known" first and "Another map…" last; that one shows the required field "Name of the map",
   without a script. Decisions: `design/daylight/README.md`, "Match form: the map".
+- Two names of one map are joined on a page of their own, "Maps", in the account menu of those
+  who correct matches. Decisions: `design/daylight/README.md`, "Maps: two names for one map".
 - A match has two teams or more. "Add a team" stands below the teams; a league may set the
   most teams per match, and at that limit only the line "A match can have at most N teams."
   is left, no button. "Remove team N" ends each team from three teams on; with two there

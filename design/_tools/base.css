@@ -70,7 +70,7 @@ main:focus { outline: none; }
 /* Breadcrumb, title and what the title names stand close, as in the app. */
 .site-main > .breadcrumb + *,
 .site-main > .breadcrumb + .page-head:not(:has(.page-head__lede)) + :is(.form, .deactivate, .quoted, .text-edit, .alert:has(+ .text-edit)) { margin-block-start: 1rem; }
-.site-main > .page-head + :is(.league-page, .table-wrap:has(> .league-pages)) { margin-block-start: 1rem; }
+.site-main > .page-head:not(:has(.page-head__lede)) + :is(.league-page, .table-wrap:has(> .league-pages)) { margin-block-start: 1rem; }
 
 .site-header__inner {
     display: flex; align-items: center; gap: var(--space-3, 0.75rem); min-height: var(--header-h, 4rem);
@@ -277,10 +277,10 @@ span.player-chip { position: relative; }
     .match__meta { margin-block-end: 0; }
     .match__meta time { flex-basis: auto; order: 0; }
 }
-/* A map can be as long as the line is wide, so with one the date keeps its own
+/* A server and a map can be as long as the line is wide, so with one the date keeps its own
    line at every width (the user, 2026-12-27). */
-.match__meta:has(.match__map) time { flex-basis: 100%; order: 1; }
-.match__map, .footnote--more { overflow-wrap: anywhere; }
+.match__meta:has(.match__map, .match__server) time { flex-basis: 100%; order: 1; }
+.match__map, .match__server, .footnote--more { overflow-wrap: anywhere; }
 /* Close to the line above it: both say where the match comes from. */
 .match > .footnote--more { margin-block-start: calc(var(--space-1, 0.25rem) - var(--space-5, 1.5rem)); }
 .lineup__list { display: grid; }
@@ -299,6 +299,7 @@ legend { padding: 0; }
 .field--grow { flex: 1 1 14rem; }
 .field--score { flex: 0 1 7rem; }
 /* The name of a new map shows with "Another map…" ("/") only. */
+.server-choice { max-width: 32rem; }
 .map-choice { display: grid; gap: var(--space-5, 1.5rem); max-width: 32rem; }
 .map-choice:not(:has(option[value="/"]:checked)) .map-choice__name { display: none; }
 /* min-width: 0: a field fits its column, not its content; a date field

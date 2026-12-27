@@ -63,6 +63,8 @@ example after a disagreement or when an operator leaves the league.
   that gave no answer waits that long too (remembered in the app cache): while it is down,
   each question can hold the page for up to 5 seconds. A changed address is asked at once.
 - Only admins can add, edit, or delete servers.
+- Matches name the server they were played on ([matches.md](matches.md)). Deleting a server leaves
+  them without one, and the page that asks first says so.
 - The tracker watches only the league's own game servers, so every server in it is trusted;
   there is no per-server switch (the project owner, 2026-12-11). Each answer stores the
   players' callsigns (`ServerEntity::$currentCallsigns`), and "Online now" matches a callsign

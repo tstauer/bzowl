@@ -8,6 +8,7 @@ use App\Entity\ServerEntity;
 use App\Enum\PermissionEnum;
 use App\Form\Type\ServerDeleteType;
 use App\Form\Type\ServerEditType;
+use App\Repository\MatchRepository;
 use App\Repository\ServerRepository;
 use App\Service\ServerApiTokenService;
 use App\Service\ServerListService;
@@ -92,6 +93,7 @@ final class ServerController extends AbstractController
         Request $request,
         ServerRepository $serverRepository,
         ServerApiTokenService $serverApiTokenService,
+        MatchRepository $matchRepository,
         int $id
     ): Response {
         $server = $serverRepository->find($id);
@@ -112,6 +114,7 @@ final class ServerController extends AbstractController
             'form' => $form,
             'server' => $server->toArray(),
             'reportsMatches' => $serverApiTokenService->hasToken($server),
+            'hasMatches' => $matchRepository->count(['server' => $server]) > 0,
         ]);
     }
 }

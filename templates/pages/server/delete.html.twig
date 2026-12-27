@@ -46,7 +46,7 @@
 
         {{ include('components/confirm_form.html.twig', {
             form,
-            effects: ['server.message.delete_effect.tracker'|trans]|merge(reportsMatches ? ['server.message.delete_effect.reports'|trans] : []),
+            effects: ['server.message.delete_effect.tracker'|trans]|merge(reportsMatches ? ['server.message.delete_effect.reports'|trans] : [])|merge(hasMatches ? ['server.message.delete_effect.matches'|trans] : []),
             final: 'server.message.delete_effect.final'|trans,
             label: 'server.action.delete'|trans,
             busy: 'common.busy.deleting'|trans,

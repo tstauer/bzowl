@@ -74,6 +74,8 @@ const PAGES: Entry[] = [
     { path: '/pages/edit/Rules/', persona: 'admin1' },
     { path: '/pages/add', persona: 'admin1' },
     { path: '/pages/rename/Rules/', persona: 'admin1' },
+    // maps.spec.ts has the longest names, and the form.
+    { path: '/matches/maps', persona: 'admin1' },
     { path: '/servers', persona: 'admin1' },
     { path: '/servers/add', persona: 'admin1' },
     { path: '/teams/create', persona: 'admin1' },
@@ -412,14 +414,14 @@ test('a long name of who entered a match wraps on its delete page', async ({ pag
     expect(await overflow(page)).toEqual({ by: 0, culprits: [] });
 });
 
-// A map may have 100 characters, the file of a recording 255, and none a place
-// to wrap. No fixture has either, so the page gets them here.
-test('the longest names of a map and a recording fit a match page at 320 px', async ({ page }) => {
+// A map and a server may have 100 characters, the file of a recording 255, and none
+// a place to wrap. No fixture has such names, so the page gets them here.
+test('the longest names of a server, a map, and a recording fit a match page at 320 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(await resolve(page, '/matches/{match}/show'));
     await page.evaluate(() => {
-        document.querySelector('.match-head__meta')!.insertAdjacentHTML('beforeend', `<span class="match-head__map">Map: <bdi>${'W'.repeat(100)}</bdi></span>`);
-        document.querySelector('.match-note')!.insertAdjacentHTML('afterend', `<p class="match-note match-note--recording">Recording on the game server: <bdi>${'W'.repeat(255)}</bdi></p>`);
+        document.querySelector('.match-head__meta')!.insertAdjacentHTML('beforeend', `<span class="match-head__server">Server: <bdi>${'W'.repeat(100)}</bdi></span> <span class="match-head__map">Map: <bdi>${'W'.repeat(100)}</bdi></span>`);
+        document.querySelector('.match-note')!.insertAdjacentHTML('afterend', `<p class="match-note match-note--recording">Recording on <bdi>${'W'.repeat(100)}</bdi>: <bdi>${'W'.repeat(255)}</bdi></p>`);
     });
 
     expect(await overflow(page)).toEqual({ by: 0, culprits: [] });

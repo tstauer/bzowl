@@ -39,6 +39,12 @@ class MatchEntity
     #[ORM\Column(length: MapName::MAX_LENGTH, nullable: true)]
     public ?string $map = null;
 
+    // Where it was played, from the report or a referee. Null when nobody said it, or once
+    // the server was deleted. For the match page only: a list would ask once per server.
+    #[ORM\ManyToOne(targetEntity: ServerEntity::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public ?ServerEntity $server = null;
+
     /** @var Collection<int, MatchResultEntity> */
     #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'match', cascade: ['persist', 'remove'], orphanRemoval: true)]
     public Collection $results;

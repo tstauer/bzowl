@@ -31,6 +31,9 @@
             {% if has_mail_server() %}
                 <li><a href="{{ path('app_email_notifications') }}">{{ 'email.title.page'|trans }}</a></li>
             {% endif %}
+            {% if is_granted(enum('App\\Enum\\PermissionEnum').MATCH_EDIT.value) %}
+                <li><a href="{{ path('app_map_list') }}">{{ 'map.title.list'|trans }}</a></li>
+            {% endif %}
             {% if is_granted(enum('App\\Enum\\PermissionEnum').EDIT_STATIC_PAGES.value) %}
                 <li><a href="{{ path('app_static_page_list') }}">{{ 'static_page.title.list'|trans }}</a></li>
             {% endif %}

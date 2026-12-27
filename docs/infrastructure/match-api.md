@@ -302,8 +302,8 @@ from the end of the match (`started_at` plus `duration_seconds`) to the arrival 
 - **Season standings:** only official matches in which every side is a league team count.
 - **Fun matches** change no rating. They count for the players' activity.
 - It keeps a receipt: the `id` of the report, the server that sent it, the sender address,
-  the map, and the recording. The match page shows the map and the name of the recording.
-- A referee can edit or delete the match afterwards, its map included. The ratings of all later matches are
+  the map, and the recording. The match page shows the server, the map, and the name of the recording.
+- A referee can edit or delete the match afterwards, its server and map included. The ratings of all later matches are
   then worked out again.
 
 ## Implementation Status
@@ -321,7 +321,7 @@ has not been run on any database with real data.
 | Storing a side without a league team, and rating the players of a colour against a team ([domain/matches.md](../domain/matches.md#business-rules), "Sides without a team") | Built and tested |
 | List of the teams (`src/Service/MatchApiTeams.php`) | Built and tested |
 | Storing a report, repeats included, with map, recording, and sender address (`src/Service/MatchReportService.php`, `src/Entity/MatchReportEntity.php`) | Built and tested |
-| Showing the map and the recording on the match page, and correcting the map in the match form (`src/Form/Type/MatchMapType.php`) | Built and tested |
+| Showing the server, the map, and the recording on the match page, and correcting the server and the map in the match form (`src/Form/Type/MatchMapType.php`) | Built and tested |
 | Reports in the format from before this API, off by default ([match-api-v0.md](match-api-v0.md)) | Built and tested |
 | The plugin for the game server ([gameserver/leagueMatches](../../gameserver/leagueMatches/README.md)) | Built and tested, also on a real BZFlag 2.4 server against this website. Not yet in use on a server of a league. |
 | **Creating a token in the website** | **Missing.** Only the console command `app:server:token` exists (`src/Command/ServerTokenCommand.php`). The page for league admins needs a design first. |

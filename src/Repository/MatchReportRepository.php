@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\RecordingViewData;
 use App\Entity\MatchEntity;
 use App\Entity\MatchReportEntity;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -35,16 +35,21 @@ class MatchReportRepository extends ServiceEntityRepository
     }
 
     /**
-     * The file name of the match's recording on the game server. For the match
+     * The match's recording, with the server that sent the report: the file is
+     * there, also when a referee corrected the server of the match. For the match
      * page only, and nothing else of the receipt: it holds the sender's address.
      */
-    public function recordingOf(MatchEntity $match): ?string
+    public function recordingOf(MatchEntity $match): ?RecordingViewData
     {
-        return $this->createQueryBuilder('r')
-            ->select('r.recording')
+        $recording = $this->createQueryBuilder('r')
+            ->select('r.recording AS file', 's.name AS server')
+            ->leftJoin('r.server', 's')
             ->where('r.match = :match')
+            ->andWhere('r.recording IS NOT NULL')
             ->setParameter('match', $match)
             ->getQuery()
-            ->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
+            ->getOneOrNullResult();
+
+        return $recording === null ? null : new RecordingViewData($recording['file'], $recording['server']);
     }
 }

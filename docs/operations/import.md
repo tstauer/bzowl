@@ -133,6 +133,12 @@ in the report or in an error.
   players of today, not a team. No e-mail is sent for them. Marks such as `**` stay in the text.
 - **Bans:** only public ones that keep a player out of matches. Of several running bans of one
   player the longest comes over. The report names the hidden ones that still run.
+- **Maps:** bzion has a list of maps, bz-owl none, so its matches come without one. Each match
+  keeps the name of its map. The alias is the name a game server reports, so it becomes a rule
+  "counts as" ([../domain/matches.md](../domain/matches.md), "Two names for one map"): matches
+  before and after the import show the same map. An alias that is the name of another map, or taken
+  already, stays out, and the report names it. Pictures, descriptions, and settings of maps stay
+  out, and so do the server and the recording of a match.
 - **Servers:** the active ones, without access to the match API: `app:server:token` gives it.
 - **News and pages** that were reachable by link only are listed here. The report names them.
 - **Pages** are Markdown on both sides, so each has a first version and can be edited at once.

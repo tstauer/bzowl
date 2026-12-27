@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{#- maps: list of MapListEntryViewData; canCountAs: there is another map to choose. -#}
+{% block title %}{{ 'map.title.list'|trans }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'map.title.list'|trans }}</h1>
+        {% if maps is not empty %}<p class="page-lede">{{ 'map.message.lede'|trans }}</p>{% endif %}
+    </header>
+
+    {% for flash in app.flashes('maps') %}
+        <div class="alert alert--success" data-turbo-temporary>
+            {{ ux_icon('lucide:circle-check', {class: 'alert__icon', 'aria-hidden': 'true'}) }}
+            <div class="alert__body" role="status">
+                <p class="alert__title">{{ ('map.done.' ~ flash.done)|trans({map: flash.map, as: flash.as}) }}</p>
+            </div>
+        </div>
+    {% endfor %}
+
+    {% if maps is empty %}
+        <p class="page-empty">{{ 'map.message.empty'|trans }}</p>
+    {% else %}
+        {#- A row stays a row on phones; what does not fit moves under the name, as on "Pages". -#}
+        <div class="table-wrapper" data-controller="scroll-region">
+            <table class="table table--striped league-pages">
+                <caption class="visually-hidden">{{ 'map.title.list'|trans }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'match.label.map_field'|trans }}</th>
+                        <th scope="col" class="col-wide col-num">{{ 'map.label.matches'|trans }}</th>
+                        <th scope="col" class="col-wide"><span class="visually-hidden">{{ 'common.label.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for map in maps %}
+                        {#- Shown twice, one hidden: under the name on phones, else in its own column. -#}
+                        {% set actions %}
+                            {% if map.ruleId is not null %}
+                                <form method="post" action="{{ path('app_map_count_separately', {id: map.ruleId}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                    {{ include('components/submit_button.html.twig', {
+                                        label: 'map.action.count_separately'|trans,
+                                        busy: 'common.busy.saving'|trans,
+                                        variant: 'secondary',
+                                        class: 'btn--small',
+                                        aria_label: 'map.action.count_separately'|trans ~ ': ' ~ map.name,
+                                    }, with_context = false) }}
+                                </form>
+                            {% elseif canCountAs %}
+                                <a class="btn btn--small btn--secondary" href="{{ path('app_map_count_as', {map: map.name}) }}"
+                                   aria-label="{{ 'map.action.count_as'|trans }}: {{ map.name }}">{{ 'map.action.count_as'|trans }}</a>
+                            {% endif %}
+                        {% endset %}
+                        <tr>
+                            <th scope="row" class="col-name">
+                                <bdi>{{ map.name }}</bdi>
+                                {% if map.countsAs is not null %}
+                                    <span class="league-pages__state">{{ 'map.label.counts_as'|trans({map: map.countsAs}) }}</span>
+                                {% elseif map.includes is not empty %}
+                                    {% set and = 'home.your_team.and'|trans %}
+                                    <span class="league-pages__state">{{ 'map.label.includes'|trans({maps: map.includes|join(', ', (map.includes|length > 2 ? ', ' : ' ') ~ and ~ ' ')}) }}</span>
+                                {% endif %}
+                                <span class="row-meta">{{ 'map.label.match_count'|trans({count: map.matches}) }}</span>
+                                <div class="row-action">{{ actions }}</div>
+                            </th>
+                            <td class="col-wide col-num">{{ map.matches }}</td>
+                            <td class="col-wide">{{ actions }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -6,6 +6,7 @@ namespace App\Tests\Application;
 
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
+use App\Entity\ServerEntity;
 use App\Entity\UserEntity;
 use App\Enum\UserStatusEnum;
 use App\Form\Type\MatchEditType;
@@ -79,17 +80,37 @@ final class MatchFormSectionsTest extends WebTestCase
         $crawler = $this->form($edit);
 
         self::assertSame(
-            ['Time and map', 'Type', 'Team 1', 'Team 2'],
+            ['Time, server, and map', 'Type', 'Team 1', 'Team 2'],
             self::texts($crawler->filter('form[name="match_edit"] .form-section > legend')),
         );
         // A text field would open no calendar, and no date picker on a phone.
         self::assertCount(1, $crawler->filter('.form-section')->eq(0)->filter('input[type="datetime-local"]#match_edit_timestamp'));
         self::assertCount(1, $crawler->filter('.form-section')->eq(0)->filter('#match_edit_duration'));
         self::assertSame(['Map optional', 'Name of the map'], self::texts($crawler->filter('.form-section')->eq(0)->filter('.match-map label')));
+        self::assertSame(['Server optional'], self::texts($crawler->filter('.form-section')->eq(0)->filter('.match-server label')));
         self::assertCount(2, $crawler->filter('[id^="match_edit_map_"]:is(select, input)'));
         foreach ([0, 1] as $row) {
             self::assertCount(1, $crawler->filter('.form-section')->eq(2 + $row)->filter(sprintf('#match_edit_results_%d_score', $row)));
         }
+    }
+
+    public function testANewMatchStartsWithoutAServerAndOffersTheLeaguesOwn(): void
+    {
+        foreach (['ZZ last', 'AA first'] as $name) {
+            $server = new ServerEntity();
+            $server->name = $name;
+            $server->owner = 'test';
+            $server->host = strtolower($name[0]) . '.example.org';
+            $this->entityManager->persist($server);
+        }
+        $this->entityManager->flush();
+
+        $field = $this->form(edit: false)->filter('#match_edit_server');
+
+        self::assertCount(0, $field->filter('option[selected]'));
+        $offered = self::texts($field->filter('option'));
+        self::assertSame('Not known', $offered[0]);
+        self::assertSame(['AA first', 'ZZ last'], array_values(array_intersect($offered, ['ZZ last', 'AA first'])));
     }
 
     public function testANewMatchStartsWithoutAMapAndOffersThoseOfEarlierMatches(): void

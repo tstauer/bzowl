@@ -20,6 +20,8 @@ final readonly class OldMatch
         public ?int $enteredBy,
         public ?DateTimeImmutable $enteredAt,
         public array $sides,
+        /** Null when unknown. */
+        public ?string $map = null,
     ) {
     }
 }

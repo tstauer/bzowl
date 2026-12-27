@@ -44,6 +44,7 @@ const surfaces: Array<{ label: string; path: string; persona?: string; follow?: 
     { label: 'seasons', path: '/seasons' },
     // The league's own pages: the overview with its second lines, a text beside its preview, the footer's links.
     { label: 'pages', path: '/pages', persona: 'admin1' },
+    { label: 'maps', path: '/matches/maps', persona: 'referee1' },
     { label: 'page-edit', path: '/pages/edit/Rules/', persona: 'admin1' },
 ];
 

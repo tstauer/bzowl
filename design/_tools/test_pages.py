@@ -3133,7 +3133,7 @@ class MatchPageTest(unittest.TestCase):
 
     def test_the_head_names_type_time_length_and_server(self):
         meta = self.article().find('p', 'match__meta').text()
-        self.assertEqual(meta, 'Official Sat, 26 Sep 2026, 21:30 UTC+2 30 min Owl CTF Map: hix')
+        self.assertEqual(meta, 'Official Sat, 26 Sep 2026, 21:30 UTC+2 30 min Server: Owl CTF Map: hix')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson beat Leffler-Stark 5–3')
 
     def test_the_result_lists_each_team_by_place(self):
@@ -3214,7 +3214,7 @@ class Match3PageTest(unittest.TestCase):
 
     def test_the_head_says_three_teams(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 3 teams Sun, 27 Sep 2026, 20:00 UTC+2 30 min Owl CTF Map: hix')
+                         'Official 3 teams Sun, 27 Sep 2026, 20:00 UTC+2 30 min Server: Owl CTF Map: hix')
         self.assertEqual(self.article().find('h1').text(),
                          'Treutel-Olson won ahead of Corwin Ltd and Leffler-Stark (6–4–1)')
 
@@ -3487,7 +3487,7 @@ class Match6PageTest(unittest.TestCase):
 
     def test_the_head(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 6 teams Sun, 30 Aug 2026, 21:00 UTC+2 30 min Owl CTF')
+                         'Official 6 teams Sun, 30 Aug 2026, 21:00 UTC+2 30 min')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson won 9–7 ahead of Leffler-Stark and 4 other teams')
 
     def test_the_result(self):
@@ -4092,13 +4092,19 @@ class AccountMenuTest(unittest.TestCase):
     def test_without_a_team_no_team_entry(self):
         self.assertEqual(self.entries('player-admin'), [('My profile', '#profile'), ('Team invitations', 'invitations.html'),
                                                        ('E-mail notifications', 'email-notifications.html'),
-                                                       ('Pages', 'pages.html'), ('Log out', '#logout')])
+                                                       ('Maps', 'maps.html'), ('Pages', 'pages.html'), ('Log out', '#logout')])
 
     def test_only_admins_have_the_pages(self):
         for name in self.signed_in_pages():
             with self.subTest(page=name):
                 admin = self.header(name).find(cls='account__name').text() == 'admin'
                 self.assertEqual(('Pages', 'pages.html') in self.entries(name), admin)
+
+    def test_only_those_who_correct_matches_have_the_maps(self):
+        for name in self.signed_in_pages():
+            with self.subTest(page=name):
+                corrects = self.header(name).find(cls='account__name').text() in ('admin', 'referee')
+                self.assertEqual(('Maps', 'maps.html') in self.entries(name), corrects)
 
     def test_every_signed_in_page_has_one_log_out(self):
         for name in self.signed_in_pages():
@@ -6274,7 +6280,7 @@ class FormRefusedTest(unittest.TestCase):
             self.assertIn(f'href="pages/{name}.html"', index)
 
 
-BUSY_WORDS = {
+BUSY_WORDS = {'Count separately': 'Saving…', 
     'Search': 'Searching…', 'Send confirmation link': 'Sending…', 'Send the link again': 'Sending…', 'Remove address': 'Removing…',
     'Turn off e-mails': 'Saving…', 'Turn on e-mails': 'Saving…',
     'Deactivate Treutel-Olson': 'Deactivating…', 'Send': 'Sending…', 'Save': 'Saving…',
@@ -6523,12 +6529,13 @@ class MapAndRecordingTest(unittest.TestCase):
                            ('match-3', '20260927-1800-official-Treutel-Olson-vs-Corwin-Ltd-vs-Leffler-Stark.rec')):
             entered, recording = load(name).find('article', 'match').find_all('p', 'footnote')
             self.assertTrue(entered.text().startswith('Entered '))
-            self.assertEqual((recording.text(), links(recording)), (f'Recording on the game server: {file}', []))
+            self.assertEqual((recording.text(), links(recording)), (f'Recording on Owl CTF: {file}', []))
 
     def test_a_match_without_them_says_nothing(self):
         for name in ('match-late', 'match-6'):
             match = load(name).find('article', 'match')
             self.assertIsNone(match.find(cls='match__map'))
+            self.assertIsNone(match.find(cls='match__server'))
             self.assertEqual(len(match.find_all('p', 'footnote')), 1)
 
     def test_the_form_offers_the_maps_played_and_another(self):
@@ -6538,11 +6545,56 @@ class MapAndRecordingTest(unittest.TestCase):
             self.assertEqual([o.text() for o in options], ['Not known', 'hix', 'Pillbox', 'Two Castles', 'Another map…'])
             self.assertEqual([o.text() for o in options if 'selected' in o.attrs], [chosen])
 
+    def test_the_form_asks_for_the_server_before_the_map(self):
+        for name, chosen in (('match-create', 'Owl CTF'), ('match-create-start', 'Not known'), ('match-edit-3', 'Owl CTF')):
+            page = load(name)
+            section = page.find('fieldset', 'form-section')
+            self.assertEqual(section.find('legend').text(), 'Time, server, and map')
+            self.assertEqual([x.attrs['for'] for x in section.find_all('label')], ['when', 'duration', 'server', 'map', 'map-name'])
+            options = by_id(page, 'server').find_all('option')
+            self.assertEqual([o.text() for o in options], ['Not known', 'Owl CTF', 'Owl CTF 2', 'Practice'])
+            self.assertEqual([o.text() for o in options if 'selected' in o.attrs], [chosen])
+
     def test_a_forgotten_name_is_asked_for_at_the_field(self):
         page = load('match-create-map')
         message = 'Enter the name of the map, or choose “Not known”.'
         self.assertEqual(links(page.find(cls='alert--error')), [('Name of the map: ' + message, '#map-name')])
         self.assertEqual(page.find('p', 'field__error').text(), message)
+
+
+class MapsPagesTest(unittest.TestCase):
+    """Those who correct matches let one name of a map count as another (the
+    user, 2026-12-27)."""
+
+    def test_the_specimen_lists_them(self):
+        index = (build.ROOT / 'daylight' / 'index.html').read_text()
+        for name in ('maps', 'maps-counted', 'maps-none', 'map-count-as'):
+            self.assertIn(f'href="pages/{name}.html"', index)
+
+    def rows(self, name: str) -> list[list[str]]:
+        return [[r.find('bdi').text(), r.find(cls='league-pages__state').text() if r.find(cls='league-pages__state') else '',
+                 r.find('td').text(), r.find_all('td')[1].find(cls='btn').attrs['aria-label']]
+                for r in load(name).find('tbody').find_all('tr')]
+
+    def test_the_list_says_what_counts_as_what(self):
+        self.assertEqual(self.rows('maps'), [
+            ['hix', '', '96', 'Count as…: hix'], ['hix-2026', '', '12', 'Count as…: hix-2026'],
+            ['Pillbox', '', '41', 'Count as…: Pillbox'], ['Two Castles', '', '7', 'Count as…: Two Castles']])
+        self.assertEqual(self.rows('maps-counted')[:2], [
+            ['hix', 'Includes hix-2026', '108', 'Count as…: hix'], ['hix-2026', 'Counts as hix', '12', 'Count separately: hix-2026']])
+        self.assertEqual(load('maps-counted').find(cls='alert--success').text(), 'hix-2026 now counts as hix.')
+
+    def test_the_form_names_the_effect_and_the_way_back(self):
+        page = load('map-count-as')
+        self.assertEqual(page.find('h1').text(), 'Count hix-2026 as another map')
+        self.assertEqual([o.text() for o in by_id(page, 'counts-as').find_all('option')], ['Choose a map', 'hix', 'Pillbox', 'Two Castles'])
+        self.assertEqual(by_id(page, 'counts-as-hint').text(), 'Its 12 matches and all new ones will show the map you choose. '
+                         'To undo this, choose “Count separately” on the Maps page.')
+
+    def test_without_maps_the_page_says_when_one_comes(self):
+        main = load('maps-none').find('main')
+        self.assertEqual(main.find('p', 'empty').text(), 'No maps yet. A map appears here once a match names it.')
+        self.assertIsNone(main.find('table'))
 
 
 class SideWithoutATeamTest(unittest.TestCase):

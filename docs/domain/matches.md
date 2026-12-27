@@ -18,7 +18,8 @@ players share one rule set and one replay mechanism.
 | timestamp      | DateTimeImmutable, UTC instant                | When the match was played              |
 | duration       | DateInterval, default PT30M                   | Match length (default 30 minutes)      |
 | type           | MatchTypeEnum (string(10), default `official`)| `official` counts toward the rating, `fun` is consequence-free |
-| map            | string(100), nullable                         | The name of the map, from the game server's report or a referee; null when nobody said it |
+| map            | string(100), nullable                         | The name of the map, from the game server's report or a referee; null when nobody said it. Shown through `MapRules`, see "Two names for one map" |
+| server         | ManyToOne -> ServerEntity, nullable           | Where it was played, from the report or a referee; null when nobody said it, or once the server was deleted (`ON DELETE SET NULL`) |
 | results        | OneToMany -> MatchResultEntity                | Cascade persist + remove, orphanRemoval|
 | createdBy      | ManyToOne -> UserEntity (public readonly, required) | Who entered the match; set in the constructor, never changed |
 | createdAt      | DateTimeImmutable, UTC instant, readonly, required | When the match was entered; legacy matches have the end of the match |
@@ -66,6 +67,16 @@ participant rows over with null ratings).
 
 Unique constraint on (match_result_id, user_id): a user participates at most once per
 team side.
+
+### MapAliasEntity (`src/Entity/MapAliasEntity.php`, table: `bzowl_map_alias`)
+
+One name of a map counts as another (see "Two names for one map" below).
+
+| Field    | Type / Mapping           | Notes                                            |
+|----------|--------------------------|--------------------------------------------------|
+| alias    | string(100)              | The name that counts as another                  |
+| aliasKey | ASCII string(64), unique | SHA-256 of the folded alias, so "HiX" and "hix" have one rule |
+| name     | string(100)              | The name it counts as; it may have a rule itself |
 
 ## Business rules
 
@@ -122,6 +133,16 @@ team side.
   map…" last, for a name typed by hand (`MatchMapType`). Names that differ in case or accents
   only stand there once. The match page shows the map, the match list does not (decided on
   2026-12-27).
+- **Server:** filled in and corrected like the map, from the list of servers. The recording on
+  the match page names the server of the receipt instead, as the file lies there whatever a
+  referee corrects.
+- **Two names for one map:** when a map gets a new file name, "hix-2026" would be another map than
+  "hix". On `/matches/maps` ("Maps" in the account menu) those with MATCH_EDIT let one name count as the
+  other. That stores a rule (`MapAliasEntity`), never automatically, and changes no match:
+  `match.map` stays as reported, and whoever shows or counts maps asks `MapRules::resolve()`. So
+  matches to come follow the rule, and taking it back undoes it exactly. Rules can follow each
+  other; a circle, possible only when two people save at once, ends by itself. A figure per map
+  has to group in PHP after resolving, not in SQL alone.
 - Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
 - The match form finds active players only; a participant who left since stays on the match
   when it is corrected (`PlayerAutocompleteType`, option `stored`).
@@ -391,6 +412,14 @@ later ratings were recalculated when `rated` (private, `no-store`;
 `templates/pages/match/_deleted_notice.html.twig`). The page links of the list
 leave the hint behind. The rule: `docs/design/daylight.md`, "Match list".
 
+### MapController (`src/Controller/MapController.php`)
+
+| Route name               | Methods  | Path                        | Access     |
+|--------------------------|----------|-----------------------------|------------|
+| app_map_list             | GET      | /matches/maps                       | MATCH_EDIT |
+| app_map_count_as         | GET/POST | /matches/maps/count-as?map=hix-2026 | MATCH_EDIT |
+| app_map_count_separately | POST     | /matches/maps/{id}/count-separately | MATCH_EDIT |
+
 ## Voter rules
 
 ### MatchVoter (`src/Security/MatchVoter.php`)
@@ -424,6 +453,8 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Form/Type/MatchEditType.php`
 - `src/Form/Type/MatchMapType.php`
 - `src/Service/MapName.php`
+- `src/Service/MapRules.php`, `src/Service/MapService.php`, `src/Repository/MapAliasRepository.php`
+- `src/Form/Type/MapCountAsType.php`, `templates/pages/map/`
 - `src/Form/Type/MatchDeleteType.php`
 - `src/Form/Type/MatchResultType.php`
 - `src/Factory/MatchParticipationEntityFactory.php`

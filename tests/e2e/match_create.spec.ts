@@ -28,6 +28,9 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await page.fill('#match_edit_timestamp', nextJanuary(1));
   // 30 minutes = fullScoreDuration, so the rating factor is 1.
   await page.selectOption('#match_edit_duration', { label: '30 minutes' });
+  // The style that hides the name of a new map must not hide a list.
+  await expect(page.getByLabel('Server optional')).toHaveValue('');
+  await expect(page.getByLabel('Map optional')).toHaveValue('');
   // No match was played on this map, so the referee types its name.
   await page.selectOption('#match_edit_map_known', { label: 'Another map…' });
   await page.getByLabel('Name of the map').fill('E2E Castles.bzw');

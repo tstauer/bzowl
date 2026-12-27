@@ -6,6 +6,7 @@ namespace App\Tests\Application;
 
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
+use App\Entity\ServerEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Repository\MatchRepository;
@@ -564,6 +565,30 @@ final class MatchFormPageTest extends WebTestCase
         self::assertResponseRedirects();
         self::assertNull($this->newestMatch()->map);
         self::assertSame('referee1', $this->newestMatch()->getLastModifiedBy()?->username);
+    }
+
+    public function testARefereeChoosesAndTakesBackTheServer(): void
+    {
+        $server = new ServerEntity();
+        $server->name = 'Form test ' . bin2hex(random_bytes(4));
+        $server->owner = $server->host = 'test';
+        $this->entityManager->persist($server);
+        $match = $this->persistMatch(...$this->twoTeams());
+        $this->entityManager->flush();
+        $this->logInAs('referee1');
+        $path = sprintf('/matches/%d/edit', $match->id);
+
+        $form = $this->client->request('GET', $path)->selectButton('Save changes')->form();
+        $form['match_edit[server]'] = (string) $server->id;
+        $this->client->submit($form);
+        self::assertSame('Server: ' . $server->name, $this->client->followRedirect()->filter('.match-head__server')->text());
+
+        $form = $this->client->request('GET', $path)->selectButton('Save changes')->form();
+        self::assertSame((string) $server->id, $form['match_edit[server]']->getValue());
+        $form['match_edit[server]'] = '';
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        self::assertNull($this->newestMatch()->server);
     }
 
     public function testAForgottenNameOfTheMapIsAskedForAtTheName(): void

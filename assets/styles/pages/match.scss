@@ -310,15 +310,16 @@
         }
     }
 
-    // A map can be as long as the line is wide, so with one the date keeps its
-    // own line at every width.
-    &:has(.match-head__map) time {
+    // The name of a map or a server can be as long as the line is wide, so with
+    // one the date keeps its own line at every width.
+    &:has(.match-head__map, .match-head__server) time {
         flex-basis: 100%;
         order: 1;
     }
 }
 
-.match-head__map {
+.match-head__map,
+.match-head__server {
     overflow-wrap: anywhere;
 }
 
@@ -726,7 +727,7 @@
     max-width: 60rem;
 }
 
-// The map: the list, and under "Another map…" the field for its name.
+.match-server,
 .match-map {
     display: grid;
     gap: var(--space-5);
@@ -736,7 +737,10 @@
     > .form-group {
         margin-block-end: 0;
     }
+}
 
+// The map: the list, and under "Another map…" the field for its name.
+.match-map {
     // "/" is MatchMapType::ANOTHER.
     &:not(:has(option[value="/"]:checked)) > .form-group + .form-group {
         display: none;

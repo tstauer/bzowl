@@ -15,10 +15,14 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
-- The match page shows the map and the name of the recording on the game server, when they are
-  known. Referees enter or correct the map in the match form: its list offers the maps of earlier
-  matches, and "Another map…" takes a new name. Reports of game servers fill it in. The column
-  `bzowl_match.map` is new; run the database migrations with this update.
+- The match page shows the server, the map, and the name of the recording on the game server, when
+  they are known. Referees enter or correct the server and the map in the match form: its list
+  offers the maps of earlier matches, and "Another map…" takes a new name. Reports of game servers
+  fill both in. The columns `bzowl_match.map` and `bzowl_match.server_id` are new; run the database
+  migrations with this update.
+- "Maps" in the account menu of referees and admins: one name of a map can count as another, such
+  as "hix-2026" as "hix", for all matches so far and to come. "Count separately" takes it back. The
+  table `bzowl_map_alias` is new; run the database migrations with this update.
 - A plugin for BZFlag servers that plays league matches and reports them through the match API.
   It keeps a report until the website has confirmed it, starts a fun match also when the website
   does not answer, and shows the league team next to each player (new: `GET /api/v1/teams`). A server
@@ -28,10 +32,10 @@ read-only under `web/` during the transition.
   token into the address of the website, and players read in the chat what became of the match. Off
   by default (`match_api.v0.enabled`). `app:server:token --prepare` makes tokens before a league
   moves here. See `docs/infrastructure/match-api-v0.md`.
-- `app:import:bzion` and `app:import:bz-owl` take over the data of an old website's database into
-  an empty website, all of it or nothing: players, teams, matches, private messages, bans, news,
-  pages, servers, and pictures. Each tries first, reports what it found, changed, and left out, and
-  asks before it writes. See `docs/operations/import.md`.
+- `app:import:bzion` and `app:import:bz-owl` take over the data of an old website's database into an
+  empty website, all of it or nothing: players, teams, matches with their maps, private messages,
+  bans, news, pages, servers, and pictures. Each tries first, reports what it found, changed, and
+  left out, and asks before it writes. See `docs/operations/import.md`.
 - Old links with a number, such as `/Players/?profile=12` or `/teams/12/name`, lead to the player,
   the team, or the match.
 - A side of a match can be without a league team and is named after its color: "Red", with its

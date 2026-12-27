@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Form\Type;
 
 use App\Form\Type\MatchMapType;
+use App\Repository\MapAliasRepository;
 use App\Repository\MatchRepository;
+use App\Service\MapRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\ChoiceList\View\ChoiceView;
@@ -30,7 +32,7 @@ final class MatchMapTypeTest extends TestCase
     {
         $known = $this->field($map, $played)->createView()['known'];
 
-        self::assertSame('match.label.map_not_known', $known->vars['placeholder']);
+        self::assertSame('match.label.not_known', $known->vars['placeholder']);
         self::assertSame(
             [...$offered, 'match.label.map_another'],
             array_values(array_map(static fn(ChoiceView $choice): string => (string) $choice->label, $known->vars['choices'])),
@@ -46,6 +48,9 @@ final class MatchMapTypeTest extends TestCase
         yield 'one entry for hix and HiX' => [['HiX', 'hix'], null, ['hix']];
         yield 'the spelling of the match itself' => [['HiX', 'hix'], 'HiX', ['HiX']];
         yield 'a map only this match has' => [['hix'], 'Pillbox', ['hix', 'Pillbox']];
+        yield 'a name that counts as another map' => [['hix-2026', 'hix'], null, ['hix']];
+        yield 'the other map without a match of its own' => [['hix-2026'], null, ['hix']];
+        yield 'a match with a name that counts as another map' => [['hix-2026', 'hix'], 'hix-2026', ['hix']];
         yield 'a name of digits' => [['2026', 'hix'], '2026', ['2026', 'hix']];
     }
 
@@ -106,9 +111,11 @@ final class MatchMapTypeTest extends TestCase
     {
         $matches = $this->createStub(MatchRepository::class);
         $matches->method('findMaps')->willReturn($played);
+        $aliases = $this->createStub(MapAliasRepository::class);
+        $aliases->method('rules')->willReturn(MapRules::of(['hix-2026' => 'hix']));
 
         return Forms::createFormFactoryBuilder()
-            ->addType(new MatchMapType($matches, new IdentityTranslator()))
+            ->addType(new MatchMapType($matches, $aliases, new IdentityTranslator()))
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->getFormFactory()
             ->create(MatchMapType::class, $map);

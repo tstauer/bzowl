@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Command;
 
+use App\Entity\MapAliasEntity;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\MessageEntity;
@@ -54,7 +55,8 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
             "CREATE TABLE servers (id INTEGER PRIMARY KEY, name TEXT, domain TEXT, port INTEGER DEFAULT 5154, owner INTEGER, status TEXT DEFAULT 'active')",
             "CREATE TABLE matches (id INTEGER PRIMARY KEY, team_a INTEGER, team_b INTEGER, team_a_points INTEGER DEFAULT 0, team_b_points INTEGER DEFAULT 0,
                 timestamp TEXT DEFAULT '2016-02-01 20:00:00', updated TEXT DEFAULT '2016-02-02 08:00:00', duration INTEGER DEFAULT 30, entered_by INTEGER,
-                status TEXT DEFAULT 'entered', team_a_color TEXT, team_b_color TEXT, match_type TEXT DEFAULT 'official')",
+                status TEXT DEFAULT 'entered', team_a_color TEXT, team_b_color TEXT, match_type TEXT DEFAULT 'official', map INTEGER)",
+            'CREATE TABLE maps (id INTEGER PRIMARY KEY, name TEXT, alias TEXT)',
             'CREATE TABLE match_participation (match_id INTEGER, user_id INTEGER, team_loyalty INTEGER)',
             "CREATE TABLE pages (id INTEGER PRIMARY KEY, name TEXT, alias TEXT, content TEXT, updated TEXT DEFAULT '2016-03-01 00:00:00', author INTEGER, home INTEGER, status TEXT DEFAULT 'live')",
             "CREATE TABLE conversations (id INTEGER PRIMARY KEY, subject TEXT, status TEXT DEFAULT 'active')",
@@ -360,6 +362,44 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
         self::assertSame(['Anna'], $this->names($tigers));
         self::assertGreaterThan($tigers->participations[0]->oldRating, $tigers->participations[0]->newRating);
         self::assertStringContainsString('Matches 2 1 1', $this->screen());
+    }
+
+    public function testAMatchKeepsItsMap(): void
+    {
+        $this->twoTeams();
+        $this->old->insert('maps', ['id' => 2, 'name' => ' Two  Castles ', 'alias' => null]);
+        $this->match(5, ['team_a' => 3, 'team_b' => 4, 'map' => 2]);
+        $this->match(6, ['team_a' => 3, 'team_b' => 4]);
+
+        $this->import();
+
+        self::assertSame(['Two Castles', null], [$this->entityManager->find(MatchEntity::class, 5)?->map, $this->entityManager->find(MatchEntity::class, 6)?->map]);
+        self::assertSame([], $this->mapRules());
+    }
+
+    /** Game servers report the alias, so matches to come show the map by the name of the old ones. */
+    public function testTheAliasOfAMapCountsAsTheMap(): void
+    {
+        $this->old->insert('maps', ['id' => 1, 'name' => 'Two Castles', 'alias' => 'castles']);
+        $this->old->insert('maps', ['id' => 2, 'name' => 'HiX', 'alias' => 'hix']);
+        $this->old->insert('maps', ['id' => 3, 'name' => 'Pillbox', 'alias' => '']);
+
+        $this->import();
+
+        self::assertSame(['castles' => 'Two Castles'], $this->mapRules());
+        self::assertStringNotContainsString('Aliases of maps', $this->screen());
+    }
+
+    public function testAnAliasThatMeansAnotherMapAlreadyStaysOut(): void
+    {
+        $this->old->insert('maps', ['id' => 1, 'name' => 'HiX', 'alias' => 'pillbox']);
+        $this->old->insert('maps', ['id' => 2, 'name' => 'Pillbox', 'alias' => 'box']);
+        $this->old->insert('maps', ['id' => 3, 'name' => 'Boxes', 'alias' => 'BOX']);
+
+        $this->import();
+
+        self::assertSame(['box' => 'Pillbox'], $this->mapRules());
+        self::assertStringContainsString('Aliases of maps that mean another map already, left out: 2', $this->screen());
     }
 
     public function testAnOfficialMatchOfATeamAgainstAColorRatesOnlyThePlayers(): void
@@ -837,6 +877,15 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
     private function copies(): array
     {
         return $this->stored("SELECT message_id || ' ' || user_id || ' ' || folder || ' ' || status FROM bzowl_message_recipient WHERE is_deleted = 0 ORDER BY message_id, user_id");
+    }
+
+    /** @return array<string, string> alias => name */
+    private function mapRules(): array
+    {
+        return array_column(array_map(
+            static fn(MapAliasEntity $rule): array => [$rule->alias, $rule->name],
+            $this->entityManager->getRepository(MapAliasEntity::class)->findBy([], ['id' => 'ASC']),
+        ), 1, 0);
     }
 
     /** Tigers (3) with Anna (7), and Lions (4) with Ben (8). */

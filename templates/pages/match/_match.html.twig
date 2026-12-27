@@ -128,5 +128,8 @@
 {{ include('pages/match/_entered.html.twig', {match}, with_context = false) }}
 {#- The operator of the game server has the file, so its name is text, not a link. -#}
 {% if recording is not null %}
-<p class="match-note match-note--recording">{{ 'match.label.recording'|trans({name: '<bdi>' ~ recording|e ~ '</bdi>'})|raw }}</p>
+<p class="match-note match-note--recording">
+    {%- set file = '<bdi>' ~ recording.file|e ~ '</bdi>' -%}
+    {{- (recording.server is null ? 'match.label.recording'|trans({name: file}) : 'match.label.recording_on'|trans({name: file, server: '<bdi>' ~ recording.server|e ~ '</bdi>'}))|raw -}}
+</p>
 {% endif %}

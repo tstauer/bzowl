@@ -181,30 +181,30 @@ test.describe('the date in the viewer\'s zone moves nothing', () => {
   }
 });
 
-// A map name can fill the line, so with a map the date has its own line at every
-// width. No fixture has a map, so the page gets one here. Without the rule only
-// two lengths per width move the headline, so every length is tried.
-for (const width of [1000, 1280]) {
-  test(`with a map of any length the date moves nothing at ${width} px`, async ({ page }) => {
+// The name of a map or a server can fill the line, so with one the date has its
+// own line at every width. Example data may have neither, so the page gets one here. Without
+// the rule only two lengths per width move the headline, so every length is tried.
+for (const [width, part] of [[1000, 'map'], [1280, 'map'], [1000, 'server'], [1280, 'server']] as const) {
+  test(`with a ${part} of any length the date moves nothing at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openMatch(page, DRAW_FIXTURE);
     await expect(page.locator('.match-head__meta time')).toHaveAttribute('data-when-zone', /./);
 
-    const moved = await page.evaluate(() => {
+    const moved = await page.evaluate((part) => {
       const [meta, headline] = [document.querySelector('.match-head__meta')!, document.querySelector('h1')!];
-      const [time, map] = [meta.querySelector('time')!, document.createElement('span')];
-      map.className = 'match-head__map';
-      meta.append(map);
+      const [time, name] = [meta.querySelector('time')!, document.createElement('span')];
+      name.className = `match-head__${part}`;
+      meta.append(name);
       return Array.from({ length: 98 }, (_, i) => i + 3).filter((length) => {
-        map.textContent = 'Map: ' + 'n'.repeat(length);
+        name.textContent = `${part}: ` + 'n'.repeat(length);
         const [before, after] = ['Sun, 3 May 2026, 18:03 UTC', 'Sun, 3 May 2026, 20:03 UTC+2'].map((date) => {
           time.textContent = date;
           return headline.getBoundingClientRect().top;
         });
         return before !== after;
       });
-    });
-    expect(moved, 'lengths of a map that move the headline').toEqual([]);
+    }, part);
+    expect(moved, 'lengths of a name that move the headline').toEqual([]);
   });
 }
 

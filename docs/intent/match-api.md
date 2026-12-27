@@ -65,8 +65,8 @@ assistant and was accepted.
 | Who counts as a player of a match is decided by the plugin, through a minimum play time. The game server reports only those players. | Only the game server knows who played for how long. |
 | The API has no rule for the size of a team. | Not needed in the contract. A plugin can have its own rule. |
 | The map and the name of the recording can be reported. Both are optional. | An operator may have switched the recording off by mistake. A match without a recording is still a match. |
-| The match page shows the map and the name of the recording to everyone, and nothing where there is none (decided on 2026-12-27). | The name of the recording says when, what kind, and who played, all public already. Whoever wants the file asks the operator. Every match from before the API has neither. |
-| A referee may correct the map. The receipt keeps what the server sent, and a repeated report changes nothing (decided on 2026-12-27). | A match entered by hand has a map too, and a server can report a wrong one. |
+| The match page shows the server, the map, and the name of the recording to everyone, and nothing where there is none (decided on 2026-12-27). | The name of the recording says when, what kind, and who played, all public already. Whoever wants the file asks the operator. Every match from before the API has neither. |
+| A referee may correct the server and the map. The receipt keeps what the server sent, and a repeated report changes nothing (decided on 2026-12-27). | A match entered by hand has a map too, and a server can report a wrong one. |
 
 ### Reports That Arrive Late
 

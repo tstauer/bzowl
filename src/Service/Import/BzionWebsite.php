@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Import;
 
+use App\Entity\MapAliasEntity;
 use App\Entity\NewsEntity;
 use App\Entity\PathEntity;
 use App\Entity\StaticPagesEntity;
@@ -15,6 +16,8 @@ use App\Enum\FixedPageEnum;
 use App\Enum\UserStatusEnum;
 use App\Service\DroppedPictureFinder;
 use App\Service\HomePageService;
+use App\Service\MapName;
+use App\Service\NameFolding;
 use App\Service\StaticPageAddressChecker;
 use App\Service\StaticPageRenderer;
 use DateTimeZone;
@@ -57,8 +60,9 @@ final readonly class BzionWebsite implements OldWebsite
             'pages' => ['id', 'name', 'alias', 'content', 'updated', 'author', 'home', 'status'],
             'matches' => [
                 'id', 'team_a', 'team_b', 'team_a_points', 'team_b_points', 'timestamp', 'updated', 'duration',
-                'entered_by', 'status', 'team_a_color', 'team_b_color', 'match_type',
+                'entered_by', 'status', 'team_a_color', 'team_b_color', 'match_type', 'map',
             ],
+            'maps' => ['id', 'name', 'alias'],
             'conversations' => ['id', 'subject', 'status'],
             'messages' => ['id', 'conversation_to', 'player_from', 'timestamp', 'message', 'status', 'event_type'],
             'player_conversations' => ['player', 'conversation', 'read'],
@@ -102,6 +106,7 @@ final readonly class BzionWebsite implements OldWebsite
         $this->importNews($old, $report);
         $this->importPages($old, $report);
         $this->messages->import($old, $report);
+        $this->importMapAliases($old, $report);
         $this->matches->import($old, $report);
     }
 
@@ -301,6 +306,42 @@ final readonly class BzionWebsite implements OldWebsite
     private function player(int $id): UserEntity
     {
         return $this->entityManager->getReference(UserEntity::class, $id);
+    }
+
+    /**
+     * The alias is the name of the map on the game servers, which they report.
+     * The matches have the name instead, so without a rule each map played
+     * before and after the import would be two.
+     */
+    private function importMapAliases(OldDatabase $old, ImportReport $report): void
+    {
+        $report->at('Maps');
+        /** @var array<string, string> $maps folded name => name */
+        $maps = [];
+        $rows = iterator_to_array($old->rows('SELECT id, name, alias FROM maps ORDER BY id'), false);
+        foreach ($rows as $row) {
+            if (($name = MapName::clean($row['name'])) !== null) {
+                $maps[NameFolding::fold($name)] = $name;
+            }
+        }
+        /** @var array<string, true> $taken folded aliases */
+        $taken = [];
+        foreach ($rows as $row) {
+            $report->at('Maps', (int) $row['id']);
+            $name = MapName::clean($row['name']);
+            $alias = MapName::clean($row['alias']);
+            if ($name === null || $alias === null || NameFolding::fold($alias) === NameFolding::fold($name)) {
+                continue;
+            }
+            $key = NameFolding::fold($alias);
+            if (isset($maps[$key]) || isset($taken[$key])) {
+                $report->note('Aliases of maps that mean another map already, left out', sprintf('%s for %s', $alias, $name));
+                continue;
+            }
+            $taken[$key] = true;
+            $this->entityManager->persist(new MapAliasEntity($alias, $name));
+        }
+        $this->entityManager->flush();
     }
 
     private function importNews(OldDatabase $old, ImportReport $report): void

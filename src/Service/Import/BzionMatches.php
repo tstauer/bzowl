@@ -29,7 +29,7 @@ final readonly class BzionMatches
             $players[(int) $row['match_id']][(int) $row['team_loyalty'] === 1 ? 1 : 0][] = (int) $row['user_id'];
         }
 
-        foreach ($old->rows("SELECT * FROM matches WHERE status IN ('entered', 'reported') ORDER BY id") as $row) {
+        foreach ($old->rows("SELECT m.*, maps.name AS map_name FROM matches m LEFT JOIN maps ON maps.id = m.map WHERE m.status IN ('entered', 'reported') ORDER BY m.id") as $row) {
             $id = (int) $row['id'];
             $report->at('Matches', $id);
             $first = self::side($row, 'a', $players[$id][0] ?? []);
@@ -48,6 +48,7 @@ final readonly class BzionMatches
                 $row['entered_by'] === null ? null : (int) $row['entered_by'],
                 OldDatabase::time($row['updated']),
                 [$first, $second],
+                $row['map_name'],
             );
         }
     }

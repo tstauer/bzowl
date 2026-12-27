@@ -6,9 +6,13 @@ namespace App\Form\Type;
 
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
+use App\Entity\ServerEntity;
 use App\Enum\MatchTypeEnum;
+use App\Repository\ServerRepository;
 use DateInterval;
+use Doctrine\ORM\QueryBuilder;
 use InvalidArgumentException;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -82,6 +86,15 @@ final class MatchEditType extends AbstractType
                 'constraints' => [
                     new NotBlank(),
                 ],
+            ])
+            ->add('server', EntityType::class, [
+                'class' => ServerEntity::class,
+                'label' => 'match.label.server_field',
+                'required' => false,
+                'placeholder' => 'match.label.not_known',
+                'choice_label' => 'name',
+                'choice_translation_domain' => false,
+                'query_builder' => static fn(ServerRepository $servers): QueryBuilder => $servers->createQueryBuilder('s')->orderBy('s.name'),
             ])
             ->add('map', MatchMapType::class)
             ->add('type', EnumType::class, [

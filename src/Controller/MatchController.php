@@ -12,6 +12,7 @@ use App\Enum\PermissionEnum;
 use App\Form\Type\MatchCreateType;
 use App\Form\Type\MatchDeleteType;
 use App\Form\Type\MatchEditType;
+use App\Repository\MapAliasRepository;
 use App\Repository\MatchReportRepository;
 use App\Service\MatchRatingService;
 use App\Service\MatchService;
@@ -137,6 +138,7 @@ final class MatchController extends AbstractController
     public function show(
         MatchEntity $matchEntity,
         MatchReportRepository $matchReportRepository,
+        MapAliasRepository $mapAliasRepository,
     ): Response {
         $match = $this->matchService->getViewData($matchEntity);
         $otherMatches = $this->matchService->getOtherMatchesBetween($matchEntity);
@@ -149,6 +151,8 @@ final class MatchController extends AbstractController
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,
             'otherMatches' => $otherMatches,
+            'server' => $matchEntity->server?->name,
+            'map' => $matchEntity->map === null ? null : $mapAliasRepository->rules()->resolve($matchEntity->map),
             'recording' => $matchReportRepository->recordingOf($matchEntity),
         ]);
     }

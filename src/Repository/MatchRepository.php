@@ -59,6 +59,23 @@ class MatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * How many matches each map has, by its written name. As above, databases
+     * differ in which names are the same.
+     *
+     * @return list<array{map: string, matches: int}>
+     */
+    public function countByMap(): array
+    {
+        return $this->createQueryBuilder('m')
+            ->select('m.map AS map', 'COUNT(m.id) AS matches')
+            ->where('m.map IS NOT NULL')
+            ->groupBy('m.map')
+            ->orderBy('m.map')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    /**
      * The match list narrowed by a search (App\Dto\MatchSearch), newest first,
      * with the list's fetch-joins: every result of each match stays. With a
      * second set of teams, a match counts only when one team of each set took

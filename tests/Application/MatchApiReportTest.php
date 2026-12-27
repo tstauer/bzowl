@@ -7,6 +7,7 @@ namespace App\Tests\Application;
 use App\Entity\MatchEntity;
 use App\Entity\MatchReportEntity;
 use App\Entity\MatchResultEntity;
+use App\Entity\ServerEntity;
 use App\Entity\MessageRecipientEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
@@ -24,6 +25,7 @@ final class MatchApiReportTest extends MatchApiTestCase
     private const string PATH = '/api/v1/matches';
     private const string FIXTURES = __DIR__ . '/../fixtures/match-api/';
 
+    private ServerEntity $server;
     private string $token;
     private TeamEntity $teamA;
     private TeamEntity $teamB;
@@ -35,7 +37,7 @@ final class MatchApiReportTest extends MatchApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        [, $this->token] = $this->persistServerWithToken();
+        [$this->server, $this->token] = $this->persistServerWithToken();
         $this->bzidsA = [$this->uniqueBzid(), $this->uniqueBzid()];
         $this->bzidsB = [$this->uniqueBzid(), $this->uniqueBzid()];
         $this->teamA = $this->persistTeam($this->bzidsA);
@@ -130,6 +132,7 @@ final class MatchApiReportTest extends MatchApiTestCase
         $stored = $this->entityManager->getRepository(MatchReportEntity::class)->findOneBy(['reportId' => $report['id']]);
         self::assertInstanceOf(MatchReportEntity::class, $stored);
         self::assertSame($server, $stored->server);
+        self::assertSame($server, $stored->match->server);
         self::assertSame($this->json()['match_id'], $stored->match->id);
     }
 
@@ -248,8 +251,62 @@ final class MatchApiReportTest extends MatchApiTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Map: hix', $page->filter('.match-head__map')->text());
-        self::assertSame('Recording on the game server: 20260901-1800-official.rec', $page->filter('.match-note')->last()->text());
+        self::assertSame('Server: ' . $this->server->name, $page->filter('.match-head__server')->text());
+        self::assertSame(sprintf('Recording on %s: 20260901-1800-official.rec', $this->server->name), $page->filter('.match-note')->last()->text());
         self::assertStringNotContainsString('203.0.113.7', (string) $this->client->getResponse()->getContent());
+    }
+
+    /** A referee may correct where it was played; the file stays where it was recorded. */
+    public function testACorrectedServerDoesNotMoveTheRecording(): void
+    {
+        $this->postJson(self::PATH, $this->report(['recording' => 'a.rec']), $this->token);
+        $matchId = $this->json()['match_id'];
+        $match = $this->entityManager->find(MatchEntity::class, $matchId);
+        $other = $this->persistServer();
+        $match->server = $other;
+        $this->entityManager->flush();
+
+        $page = $this->client->request('GET', sprintf('/matches/%d/show', $matchId));
+
+        self::assertSame('Server: ' . $other->name, $page->filter('.match-head__server')->text());
+        self::assertSame(sprintf('Recording on %s: a.rec', $this->server->name), $page->filter('.match-note')->last()->text());
+    }
+
+    public function testADeletedServerLeavesTheMatchWithoutOne(): void
+    {
+        $this->postJson(self::PATH, $this->report(['recording' => 'a.rec']), $this->token);
+        $matchId = $this->json()['match_id'];
+        $this->entityManager->clear();
+        $this->entityManager->remove($this->entityManager->find(ServerEntity::class, $this->server->id));
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $page = $this->client->request('GET', sprintf('/matches/%d/show', $matchId));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('.match-head__server'));
+        self::assertSame('Recording on the game server: a.rec', $page->filter('.match-note')->last()->text());
+    }
+
+    /** One query per server would slow the list with every server of the league. */
+    public function testTheMatchListAsksNothingAboutServers(): void
+    {
+        $this->postJson(self::PATH, $this->report(), $this->token);
+        $matchId = $this->json()['match_id'];
+        $queries = function (): int {
+            $this->entityManager->clear();
+            $holder = static::getContainer()->get('doctrine.debug_data_holder');
+            $holder->reset();
+            $this->client->request('GET', '/matches');
+            self::assertResponseIsSuccessful();
+
+            return count($holder->getData()['default']);
+        };
+        $with = $queries();
+        $this->entityManager->find(MatchEntity::class, $matchId)->server = null;
+        $this->entityManager->flush();
+
+        self::assertSame($queries(), $with);
     }
 
     public function testARepeatedReportKeepsTheCorrectedMap(): void

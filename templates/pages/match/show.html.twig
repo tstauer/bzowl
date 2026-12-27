@@ -17,7 +17,7 @@
     {% set hasActions = canEdit or canDelete %}
     <header class="match-head{{ hasActions ? ' has-page-actions' }}">
         <div class="match-head__title">
-            {#- What kind of match, how many teams from three on, when, how long
+            {#- What kind of match, how many teams from three on, when, how long, where
                 (design/daylight pages match and match-3). -#}
             <p class="match-head__meta">
                 <span class="badge badge--info badge--{{ match.type.value }}">{{ ('match.tag.' ~ match.type.value)|trans }}</span>
@@ -31,7 +31,8 @@
                     {%- endif -%}
                 </span>
                 {# |raw for <bdi>, which keeps a name in another script from turning the line around; the name is escaped. #}
-                {% if match.map is not null %}<span class="match-head__map">{{ 'match.label.map'|trans({name: '<bdi>' ~ match.map|e ~ '</bdi>'})|raw }}</span>{% endif %}
+                {% if server is not null %}<span class="match-head__server">{{ 'match.label.server'|trans({name: '<bdi>' ~ server|e ~ '</bdi>'})|raw }}</span>{% endif %}
+                {% if map is not null %}<span class="match-head__map">{{ 'match.label.map'|trans({name: '<bdi>' ~ map|e ~ '</bdi>'})|raw }}</span>{% endif %}
             </p>
             {#- headline is safe HTML: the service escapes every name. -#}
             <h1 class="match-head__headline">{{ headline ? headline|raw : matchNumber }}</h1>

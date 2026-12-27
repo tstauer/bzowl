@@ -9,6 +9,7 @@ use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
+use App\Service\MapName;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -63,6 +64,7 @@ final readonly class MatchImport
             $match->timestamp = $playedAt;
             $match->duration = self::minutes($old->minutes);
             $match->type = $type;
+            $match->map = MapName::clean($old->map);
             foreach ($old->sides as $side) {
                 $result = new MatchResultEntity();
                 $result->team = $side->team === null ? null : $this->entityManager->getReference(TeamEntity::class, $side->team);

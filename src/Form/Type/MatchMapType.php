@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Form\Type;
 
+use App\Repository\MapAliasRepository;
 use App\Repository\MatchRepository;
 use App\Service\MapName;
+use App\Service\MapRules;
 use App\Service\NameFolding;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataMapperInterface;
@@ -34,6 +36,7 @@ final class MatchMapType extends AbstractType implements DataMapperInterface
 
     public function __construct(
         private readonly MatchRepository $matches,
+        private readonly MapAliasRepository $aliases,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -59,12 +62,13 @@ final class MatchMapType extends AbstractType implements DataMapperInterface
             // PRE_SET_DATA, as the list also offers the map the match has.
             ->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
                 $map = $event->getData();
+                $rules = $this->aliases->rules();
                 $event->getForm()->add('known', ChoiceType::class, [
                     'label' => 'match.label.map_field',
                     'required' => false,
-                    'placeholder' => 'match.label.map_not_known',
-                    'choices' => [...$this->names(is_string($map) ? $map : null), self::ANOTHER],
-                    'choice_label' => fn(string $name): string => $name === self::ANOTHER ? $this->translator->trans('match.label.map_another') : $name,
+                    'placeholder' => 'match.label.not_known',
+                    'choices' => [...$this->names(is_string($map) ? $map : null, $rules), self::ANOTHER],
+                    'choice_label' => fn(string $name): string => $name === self::ANOTHER ? $this->translator->trans('match.label.map_another') : $rules->resolve($name),
                     'choice_translation_domain' => false,
                 ]);
             })
@@ -81,16 +85,21 @@ final class MatchMapType extends AbstractType implements DataMapperInterface
     }
 
     /**
-     * Each map once, however it is written, by the alphabet. The match's own
-     * spelling wins, so saving the form unchanged changes nothing.
+     * Each map once, however it is written, by the alphabet. The match keeps its
+     * own spelling, or a name that counts as another (MapRules), so saving the
+     * form unchanged changes nothing.
      *
      * @return list<string>
      */
-    private function names(?string $own): array
+    private function names(?string $own, MapRules $rules): array
     {
         $names = [];
-        foreach ([...$this->matches->findMaps(), ...($own === null ? [] : [$own])] as $name) {
+        foreach ($this->matches->findMaps() as $name) {
+            $name = $rules->resolve($name);
             $names[NameFolding::fold($name)] = $name;
+        }
+        if ($own !== null) {
+            $names[NameFolding::fold($rules->resolve($own))] = $own;
         }
         ksort($names, SORT_STRING);
 

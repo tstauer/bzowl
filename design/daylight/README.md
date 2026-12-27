@@ -2429,7 +2429,6 @@ Only the Daylight theme, unless it says otherwise.
 | Tables | Cells have 8 px at their sides, 12 or 16 px at the table's edges, and a 15 px header; before, 12 or 16 px throughout. |
 | Match page (every theme) | Above the headline: the tag "Official" or "Fun match", then "4 teams" from three on, the time and the length, parted by space, so no line starts with a dot; before, one sentence with dots. Players' names are bold, their ratings a little smaller. |
 | Players (every theme) | The page has its heading "Players"; before, it had none. |
-| Open | The match's server ("Owl CTF") is not recorded. |
 | Checks | `daylight_pages.spec.ts`, `MatchShowPageTest`, `match_show.spec.ts`. |
 
 ## The content column is 1216 px (2026-12-12)
@@ -3534,27 +3533,42 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 
 | Point | Decision |
 |---|---|
-| What | "Map: hix" in the head after the length and the server, "Recording on the game server: 2026….rec" close under the entry line. What is not known leaves no trace. The same for any number of teams. |
+| What | "Server: Owl CTF" and "Map: hix" in the head after the length, "Recording on Owl CTF: 2026….rec" close under the entry line. What is not known leaves no trace. The same for any number of teams. |
 | Why there | The map belongs to when, how long, and where. The name of the file is long and of use to the few who ask the operator for it. |
 | Rejected | Both below (the map is lost there) and both in the head (four lines on a phone). A UI designer gave 4.5 of 5 for this one, 2.5 and 1.5 for the others. |
-| The date | On a line of its own at every width when there is a map. In one line the headline moved at 47 to 50 of 2013 pairs of width and length of a name; so it never does. The head is 34 px higher on desktops then. |
+| The date | On a line of its own at every width when there is a server or a map. In one line the headline moved at 47 to 50 of 2013 pairs of width and length of a name; so it never does. The head is 34 px higher on desktops then. |
 | Match list | Without the map (the user): it is one click away, most older matches have none, and the list moved at 6 to 12 of 41 widths with it, at 4 without. |
 | Who sees it | Everyone, the recording too (the user). Its name holds the start, the kind, and the sides. |
 | Pages | `match`, `match-3`; `match-late` and `match-6` have neither |
-| For the app | In the app since 2026-12-27, but for the server: a match does not record it yet ("Match page: result, players, entry"). |
+| The server | The report fills it in, and referees choose or correct it. "Server:" stands before the name, as "Map:" does: beside a map, "Owl CTF" alone could be either. A deleted server leaves the match without one, and the page that asks first says so. The recording names the server that reported it, also when a referee corrected the match. |
+| For the app | In the app since 2026-12-27. |
 | Checks | `design/_tools/test_pages.py` `MapAndRecordingTest`, `design/_tools/test_match.mjs`; `MatchShowPageTest`, `tests/e2e/match_show.spec.ts`, `tests/e2e/min_width.spec.ts` |
 
 ## Match form: the map (2026-12-27)
 
 | Point | Decision |
 |---|---|
-| What | The section "When" is "Time and map". Under the date and the length a list, "Map" (optional): "Not known", the maps of earlier matches by the alphabet, "Another map…". The last one shows "Name of the map" with "As the game server names it, such as “hix”." A new match starts on "Not known". |
+| What | The section "When" is "Time, server, and map". Under the date and the length two lists. "Server" (optional): "Not known", then the servers of the league. "Map" (optional): "Not known", the maps of earlier matches by the alphabet, "Another map…". The last one shows "Name of the map" with "As the game server names it, such as “hix”." A new match starts on "Not known". |
 | Why | The list fills itself, so nobody maintains it, and a map is spelled the same way twice. |
 | Rejected | A text field with suggestions (two spellings split a map, and not every browser on phones shows the suggestions) and a list admins maintain (work for them, and a new map is missing on the evening it is played). An engineer preferred text, a designer proposed this one, eight simulated league people were split 4 to 4 between text and list; the user chose this. |
 | Errors | "Enter the name of the map, or choose “Not known”." and "A map name can have at most 100 characters (this one has 112)." "Another map…" stays chosen, so the field stays in view. |
 | Without scripts | Works the same: a style shows the field. |
 | Pages | `match-create`, `match-create-start`, `match-create-map` |
 | Checks | `design/_tools/test_pages.py` `MapAndRecordingTest`, `design/_tools/test_match.mjs`; `MatchMapTypeTest`, `MatchFormPageTest`, `tests/e2e/match_create.spec.ts` |
+
+## Maps: two names for one map (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| What | The page "Maps", in the account menu of those who correct matches: every name the matches have, how many matches, and "Count as…". The form asks for the map it counts as; then the row says "Counts as hix" and offers "Count separately", and the row of hix says "Includes hix-2026" and counts both. |
+| Why a rule | The matches keep the name the server reported. So "Count separately" undoes it exactly, and matches reported later follow the rule by themselves. |
+| Rejected | Renaming the map in all matches (cannot be undone), joining similar names by itself (nobody would know why), and a hint in the match form (one more line for something done once a year). |
+| A row of rules | hix-2026 counts as hix, hix as Pillbox: all three are Pillbox. Taking back the second leaves the first. |
+| No matches | "0 matches" for a name an import brought, else nobody could take its rule back. |
+| Alone | A single map has no button: there is none to count as. |
+| Phones | Matches and button under the name, as on "Pages". |
+| Pages | `maps`, `maps-counted`, `maps-none`, `map-count-as` |
+| Checks | `design/_tools/test_pages.py` `MapsPagesTest`; `MapPageTest`, `MapRulesTest`, `tests/e2e/maps.spec.ts`, `tests/e2e/min_width.spec.ts` |
 
 ## Form cards in Safari (2026-12-27)
 

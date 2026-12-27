@@ -188,13 +188,6 @@ specification, under "Implementation Status".
 
 - [ ] **Try the plugin on a server of a league.** So far it played on a test server only
   (`make trial-plugin`). Needs an operator, and a token for their server.
-- [ ] **The game server of a match.** Decided on 2026-12-15 (`design/daylight/README.md`, "Match
-  page: result, players, entry"): a column on the match, filled in by the report, a choice in
-  the match form, and the name in the head of the match page.
-- [ ] **Maps of old matches.** The import leaves out the map a match had on the old website
-  (`docs/operations/import.md`).
-- [ ] **One map, two names.** "hix-2026" can count as "hix", so the match form and later figures
-  see one map.
 
 ## Messaging
 

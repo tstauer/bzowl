@@ -86,7 +86,9 @@ final class ServerListPageTest extends WebTestCase
             'form' => $form->createView(),
             'server' => $server->toArray(),
             'reportsMatches' => false,
+            'hasMatches' => true,
         ]);
+        self::assertStringContainsString('Matches played on it no longer show a server.', $crawler->filter('.confirm')->text());
 
         // The row of the list: on phones the rest stands under the name.
         $this->assertLastUpdate($crawler->filter('tbody td.col-seen'));

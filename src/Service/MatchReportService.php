@@ -155,6 +155,7 @@ final readonly class MatchReportService
         $match->duration = $this->duration($report->durationSeconds);
         $match->type = $report->type;
         $match->map = MapName::clean($report->map);
+        $match->server = $server;
 
         foreach ($report->teams as $index => $side) {
             $result = new MatchResultEntity();
