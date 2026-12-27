@@ -54,7 +54,13 @@ final class UserEditType extends AbstractType
             $builder->add('username', TextType::class, [
                 'label' => 'profile.label.username',
                 'help' => 'profile.help.username',
-                'attr' => ['maxlength' => UserEntity::USERNAME_MAX_LENGTH],
+                'attr' => [
+                    'maxlength' => UserEntity::USERNAME_MAX_LENGTH,
+                    // A phone's keyboard leaves the name as it is typed.
+                    'autocapitalize' => 'none',
+                    'autocorrect' => 'off',
+                    'spellcheck' => 'false',
+                ],
                 // An empty name reaches the checks, not the database.
                 'empty_data' => '',
                 'constraints' => [

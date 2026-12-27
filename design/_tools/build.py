@@ -2315,7 +2315,7 @@ def page_player_edit(s, *, editor: str = 'self'):
     <legend class="form-section__legend">Admin</legend>
     <p class="section-lede">Only admins see and change these fields.</p>
     <div class="field"><label class="field__label" for="username">Username</label>
-      <input class="input" id="username" required value="{e(name)}" aria-describedby="username-hint">
+      <input class="input" id="username" required autocapitalize="none" autocorrect="off" spellcheck="false" value="{e(name)}" aria-describedby="username-hint">
       <p class="field__hint" id="username-hint">Changing this will desync it from BZBB if locked.</p></div>
     <div class="field"><label class="field__label" for="status">Account status</label>
       <select class="select" id="status" aria-describedby="status-hint"><option selected>Active</option><option>Login disabled</option><option>Deleted</option></select>
@@ -2709,7 +2709,7 @@ def player_search(q: str = '', show: str = 'all') -> str:
     options = ''.join(f'<option value="{value}"{" selected" if value == show != "all" else ""}>{label}</option>' for value, label in (
         ('all', 'All'), ('with', 'On a team'), ('without', 'No team')))
     return f'''<form class="player-search" method="get" action="players.html" role="search">
-  <div class="field player-search__text"><label for="player-q">Callsign, team or BZID</label><input class="input" id="player-q" name="q" type="search" value="{e(q)}" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+  <div class="field player-search__text"><label for="player-q">Callsign, team or BZID</label><input class="input" id="player-q" name="q" type="search" value="{e(q)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
   <div class="field player-search__show"><label for="player-show">Show</label><select class="select" id="player-show" name="show" autocomplete="off">{options}</select></div>
   {submit_button('Search', 'Searching…', 'secondary')}{send_lines('Searching…')}
 </form>'''
@@ -3605,7 +3605,7 @@ def picker(fid: str, label: str, chips=(), *, kind: str = 'player', query: str =
         attrs.append('aria-required="true"')
     if error:
         attrs.append('aria-invalid="true"')
-    combo = (f'<input class="ts-input" id="{fid}" type="text" autocomplete="off" enterkeyhint="done" '
+    combo = (f'<input class="ts-input" id="{fid}" type="text" autocomplete="off" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" '
              f'role="combobox" aria-haspopup="listbox" {" ".join(attrs)} value="{e(query)}">')
     items = ''.join(picker_chip(*c) if isinstance(c, tuple) else picker_chip(c, kind) for c in chips)
     opt = ' <span class="field__optional">optional</span>' if optional else ''
@@ -3913,8 +3913,8 @@ def match_search(team: str = '', against: str = '', when: str = '') -> str:
     options += [(str(year), str(year)) for year in d.MATCH_YEARS]
     select = ''.join(f'<option value="{v}"{" selected" if v == when != "" else ""}>{label}</option>' for v, label in options)
     return f'''<form class="match-search" method="get" action="matches.html" role="search">
-  <div class="field match-search__team"><label for="match-team">Team</label><input class="input" id="match-team" name="team" type="search" value="{e(team)}" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-  <div class="field match-search__against"><label for="match-against">Against <span class="field__optional">(optional)</span></label><input class="input" id="match-against" name="against" type="search" value="{e(against)}" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+  <div class="field match-search__team"><label for="match-team">Team</label><input class="input" id="match-team" name="team" type="search" value="{e(team)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+  <div class="field match-search__against"><label for="match-against">Against <span class="field__optional">(optional)</span></label><input class="input" id="match-against" name="against" type="search" value="{e(against)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
   <div class="field match-search__when"><label for="match-when">When</label><select class="select" id="match-when" name="when" autocomplete="off">{select}</select></div>
   {submit_button('Search', 'Searching…', 'secondary')}{send_lines('Searching…')}
 </form>'''

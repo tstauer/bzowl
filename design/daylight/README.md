@@ -3565,3 +3565,12 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | What | The cards here are no grid any more, as in the app. Every distance stays: 16 px under the heading, 24 px between fields, 8 px to a hint. |
 | Field for a picture | As high as the other fields here too. It had a padding of its own and was 2 px lower on wide screens. |
 | Checks | `design/_tools/test_forms.mjs`; every box of the 19 pages with a form card compared in Chromium before and after at 402 and 1280 px; an iPhone 17 (iOS 27.3, Simulator) |
+
+## A name stays as it is typed (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| Found | On an iPhone the "To" field of a message began with a capital and offered corrections. The two searches had capitals and spelling switched off, but not autocorrect. |
+| What | Every field that takes the name of a player or a team that exists has all three off: "To", "Players" in the match form, "Username" for admins, and the searches of players and matches. Here and in the app. |
+| Left as it is | A new team's name, a subject, and a text: there the keyboard's help is welcome. |
+| Checks | `tests/e2e/typed_names.spec.ts`, `design/_tools/test_forms.mjs`; "To" on an iPhone (Simulator): the keyboard now starts in lower case and offers no words |

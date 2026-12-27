@@ -190,6 +190,10 @@ document.addEventListener('autocomplete:connect', (event) => {
     const text = select.dataset;
 
     tomSelect.control_input.setAttribute('enterkeyhint', 'done');
+    // Names stay as typed: no capital, no autocorrect, no red line.
+    tomSelect.control_input.setAttribute('autocapitalize', 'none');
+    tomSelect.control_input.setAttribute('autocorrect', 'off');
+    tomSelect.control_input.setAttribute('spellcheck', 'false');
     // The original <select> only carries the value for the form; screen
     // readers use the field and its chips instead.
     select.setAttribute('aria-hidden', 'true');
