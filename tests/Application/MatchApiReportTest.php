@@ -223,6 +223,50 @@ final class MatchApiReportTest extends MatchApiTestCase
         self::assertInstanceOf(MatchReportEntity::class, $receipt);
         self::assertNull($receipt->map);
         self::assertNull($receipt->recording);
+        self::assertNull($receipt->match?->map);
+    }
+
+    public function testTheMatchGetsTheNameOfTheMapAndTheReceiptWhatWasSent(): void
+    {
+        $report = $this->report(['map' => 'maps/hix.bzw']);
+
+        $this->postJson(self::PATH, $report, $this->token);
+
+        self::assertResponseStatusCodeSame(201);
+        $receipt = $this->entityManager->getRepository(MatchReportEntity::class)->findOneBy(['reportId' => $report['id']]);
+        self::assertSame(['maps/hix.bzw', 'hix'], [$receipt?->map, $receipt?->match?->map]);
+    }
+
+    /** Signed in or not; the address of the sender is nobody's business. */
+    public function testEveryoneSeesTheMapAndTheRecordingOnTheMatchPage(): void
+    {
+        $this->client->setServerParameter('REMOTE_ADDR', '203.0.113.7');
+        $this->postJson(self::PATH, $this->report(['map' => 'hix', 'recording' => '20260901-1800-official.rec']), $this->token);
+        $matchId = $this->json()['match_id'];
+
+        $page = $this->client->request('GET', sprintf('/matches/%d/show', $matchId));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Map: hix', $page->filter('.match-head__map')->text());
+        self::assertSame('Recording on the game server: 20260901-1800-official.rec', $page->filter('.match-note')->last()->text());
+        self::assertStringNotContainsString('203.0.113.7', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testARepeatedReportKeepsTheCorrectedMap(): void
+    {
+        $report = $this->report(['map' => 'maps/hix.bzw']);
+        $this->postJson(self::PATH, $report, $this->token);
+        $matchId = $this->json()['match_id'];
+        $match = $this->entityManager->find(MatchEntity::class, $matchId);
+        self::assertInstanceOf(MatchEntity::class, $match);
+        $match->map = 'Two Castles';
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $this->postJson(self::PATH, $report, $this->token);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('Two Castles', $this->storedMatch($matchId)->map);
     }
 
     public function testSameIdWithOtherContentIsRefused(): void

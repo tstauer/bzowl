@@ -72,6 +72,19 @@ final class MatchEntityListenerDatabaseTest extends KernelTestCase
         $this->assertNull($later->getLastModifiedAt());
     }
 
+    public function testWhoeverCorrectsTheMapEditedTheMatch(): void
+    {
+        $match = $this->enterMatch($this->logIn('referee1'), $this->createTeam(), $this->createTeam(), '2030-03-01 12:00:00', [3, 1]);
+        $admin = $this->logIn('admin1');
+
+        $match->map = 'hix';
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $match = $this->entityManager->find(MatchEntity::class, $match->id);
+        $this->assertSame(['hix', $admin->id], [$match->map, $match->getLastModifiedBy()?->id]);
+    }
+
     /**
      * @param array{int, int} $scores
      */

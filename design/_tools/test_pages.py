@@ -3133,7 +3133,7 @@ class MatchPageTest(unittest.TestCase):
 
     def test_the_head_names_type_time_length_and_server(self):
         meta = self.article().find('p', 'match__meta').text()
-        self.assertEqual(meta, 'Official Sat, 26 Sep 2026, 21:30 UTC+2 30 min Owl CTF')
+        self.assertEqual(meta, 'Official Sat, 26 Sep 2026, 21:30 UTC+2 30 min Owl CTF Map: hix')
         self.assertEqual(self.article().find('h1').text(), 'Treutel-Olson beat Leffler-Stark 5–3')
 
     def test_the_result_lists_each_team_by_place(self):
@@ -3214,7 +3214,7 @@ class Match3PageTest(unittest.TestCase):
 
     def test_the_head_says_three_teams(self):
         self.assertEqual(self.article().find('p', 'match__meta').text(),
-                         'Official 3 teams Sun, 27 Sep 2026, 20:00 UTC+2 30 min Owl CTF')
+                         'Official 3 teams Sun, 27 Sep 2026, 20:00 UTC+2 30 min Owl CTF Map: hix')
         self.assertEqual(self.article().find('h1').text(),
                          'Treutel-Olson won ahead of Corwin Ltd and Leffler-Stark (6–4–1)')
 
@@ -6512,6 +6512,37 @@ class MatchFormTeamsTest(unittest.TestCase):
         self.assertEqual(when.attrs.get('value'), '2026-09-27T18:00')
         self.assertEqual([chosen(s) for s in self.sides('match-edit-3')],
                          [(x['team'], x['score'], x['color']) for x in build.d.MATCH3['sides']])
+
+
+class MapAndRecordingTest(unittest.TestCase):
+    """A match names its map and its recording when they are known, and says
+    nothing when they are not (the user, 2026-12-27)."""
+
+    def test_the_recording_stands_under_the_entry_line(self):
+        for name, file in (('match', '20260926-1930-official-Treutel-Olson-vs-Leffler-Stark.rec'),
+                           ('match-3', '20260927-1800-official-Treutel-Olson-vs-Corwin-Ltd-vs-Leffler-Stark.rec')):
+            entered, recording = load(name).find('article', 'match').find_all('p', 'footnote')
+            self.assertTrue(entered.text().startswith('Entered '))
+            self.assertEqual((recording.text(), links(recording)), (f'Recording on the game server: {file}', []))
+
+    def test_a_match_without_them_says_nothing(self):
+        for name in ('match-late', 'match-6'):
+            match = load(name).find('article', 'match')
+            self.assertIsNone(match.find(cls='match__map'))
+            self.assertEqual(len(match.find_all('p', 'footnote')), 1)
+
+    def test_the_form_offers_the_maps_played_and_another(self):
+        for name, chosen in (('match-create', 'hix'), ('match-create-start', 'Not known'), ('match-create-map', 'Another map…')):
+            field = by_id(load(name), 'map')
+            options = field.find_all('option')
+            self.assertEqual([o.text() for o in options], ['Not known', 'hix', 'Pillbox', 'Two Castles', 'Another map…'])
+            self.assertEqual([o.text() for o in options if 'selected' in o.attrs], [chosen])
+
+    def test_a_forgotten_name_is_asked_for_at_the_field(self):
+        page = load('match-create-map')
+        message = 'Enter the name of the map, or choose “Not known”.'
+        self.assertEqual(links(page.find(cls='alert--error')), [('Name of the map: ' + message, '#map-name')])
+        self.assertEqual(page.find('p', 'field__error').text(), message)
 
 
 class SideWithoutATeamTest(unittest.TestCase):

@@ -309,6 +309,17 @@
             order: 0;
         }
     }
+
+    // A map can be as long as the line is wide, so with one the date keeps its
+    // own line at every width.
+    &:has(.match-head__map) time {
+        flex-basis: 100%;
+        order: 1;
+    }
+}
+
+.match-head__map {
+    overflow-wrap: anywhere;
 }
 
 // The result as a sentence: balanced lines. A long team name stays whole
@@ -652,6 +663,11 @@
     }
 }
 
+.match-note--recording {
+    margin-block-start: var(--space-1);
+    overflow-wrap: anywhere;
+}
+
 .match-sides {
     min-inline-size: 0;
     margin: 0;
@@ -708,6 +724,23 @@
 // Teams side by side need more room than one column of fields.
 .match-form {
     max-width: 60rem;
+}
+
+// The map: the list, and under "Another map…" the field for its name.
+.match-map {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 32rem;
+    margin-block-start: var(--space-5);
+
+    > .form-group {
+        margin-block-end: 0;
+    }
+
+    // "/" is MatchMapType::ANOTHER.
+    &:not(:has(option[value="/"]:checked)) > .form-group + .form-group {
+        display: none;
+    }
 }
 
 .sectioned-form > .match-sides {

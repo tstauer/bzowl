@@ -33,6 +33,11 @@
             {{ form_row(form.timestamp) }}
             {{ form_row(form.duration) }}
         </div>
+        {#- The name shows only with "Another map…", without a script (match.scss). -#}
+        <div class="match-map">
+            {{ form_row(form.map.known) }}
+            {{ form_row(form.map.name) }}
+        </div>
     </fieldset>
     {{ form_row(form.type) }}
 

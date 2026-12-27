@@ -136,6 +136,7 @@ final readonly class MatchService
             $editor !== null ? new ParticipantViewData($editor->id, (string) $editor->username) : null,
             $matchEntity->getLastModifiedAt(),
             $matchEntity->type,
+            $matchEntity->map,
         );
     }
 

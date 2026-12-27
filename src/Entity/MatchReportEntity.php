@@ -63,6 +63,7 @@ class MatchReportEntity
     #[ORM\Column(type: Types::ASCII_STRING, length: 45, nullable: true)]
     public ?string $senderAddress = null;
 
+    /** As the server sent it. The match has the clean name, which a referee may correct. */
     #[ORM\Column(type: Types::STRING, length: 100, nullable: true)]
     public ?string $map = null;
 

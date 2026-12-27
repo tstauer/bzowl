@@ -79,15 +79,31 @@ final class MatchFormSectionsTest extends WebTestCase
         $crawler = $this->form($edit);
 
         self::assertSame(
-            ['When', 'Type', 'Team 1', 'Team 2'],
+            ['Time and map', 'Type', 'Team 1', 'Team 2'],
             self::texts($crawler->filter('form[name="match_edit"] .form-section > legend')),
         );
         // A text field would open no calendar, and no date picker on a phone.
         self::assertCount(1, $crawler->filter('.form-section')->eq(0)->filter('input[type="datetime-local"]#match_edit_timestamp'));
         self::assertCount(1, $crawler->filter('.form-section')->eq(0)->filter('#match_edit_duration'));
+        self::assertSame(['Map optional', 'Name of the map'], self::texts($crawler->filter('.form-section')->eq(0)->filter('.match-map label')));
+        self::assertCount(2, $crawler->filter('[id^="match_edit_map_"]:is(select, input)'));
         foreach ([0, 1] as $row) {
             self::assertCount(1, $crawler->filter('.form-section')->eq(2 + $row)->filter(sprintf('#match_edit_results_%d_score', $row)));
         }
+    }
+
+    public function testANewMatchStartsWithoutAMapAndOffersThoseOfEarlierMatches(): void
+    {
+        $this->persistMatch(30)->map = 'Pillbox';
+        $this->persistMatch(30)->map = 'hix';
+        $this->entityManager->flush();
+
+        $map = $this->form(edit: false)->filter('#match_edit_map_known');
+
+        self::assertCount(0, $map->filter('option[selected]'));
+        $offered = self::texts($map->filter('option'));
+        self::assertSame(['Not known', 'Another map…'], [$offered[0], end($offered)]);
+        self::assertSame(['hix', 'Pillbox'], array_values(array_intersect($offered, ['Pillbox', 'hix'])));
     }
 
     #[DataProvider('forms')]

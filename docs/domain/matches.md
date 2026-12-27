@@ -18,6 +18,7 @@ players share one rule set and one replay mechanism.
 | timestamp      | DateTimeImmutable, UTC instant                | When the match was played              |
 | duration       | DateInterval, default PT30M                   | Match length (default 30 minutes)      |
 | type           | MatchTypeEnum (string(10), default `official`)| `official` counts toward the rating, `fun` is consequence-free |
+| map            | string(100), nullable                         | The name of the map, from the game server's report or a referee; null when nobody said it |
 | results        | OneToMany -> MatchResultEntity                | Cascade persist + remove, orphanRemoval|
 | createdBy      | ManyToOne -> UserEntity (public readonly, required) | Who entered the match; set in the constructor, never changed |
 | createdAt      | DateTimeImmutable, UTC instant, readonly, required | When the match was entered; legacy matches have the end of the match |
@@ -114,6 +115,13 @@ team side.
 - A team's `matchHistory` collection determines whether the team can be hard-deleted or must be deactivated (see teams domain).
 - The match form offers 15, 20, 30, and 45 minutes, and the match's own length when a server
   reported another one, so a correction never changes the duration by itself.
+- **Map:** a game server's report fills it in, and referees enter or correct it in the match
+  form. `MapName::clean()` makes one name of `maps/hix.bzw`, `hix.conf`, and `hix`; the receipt
+  keeps what the server sent, and a repeated report never undoes a correction. The form offers
+  the maps of earlier matches, so no list has to be maintained: "Not known" first, "Another
+  map…" last, for a name typed by hand (`MatchMapType`). Names that differ in case or accents
+  only stand there once. The match page shows the map, the match list does not (decided on
+  2026-12-27).
 - Default match duration is 30 minutes; the rating change scales proportionally with the duration (`EloParameters::durationFactor()`).
 - The match form finds active players only; a participant who left since stays on the match
   when it is corrected (`PlayerAutocompleteType`, option `stored`).
@@ -336,7 +344,7 @@ The receipt of a reported match.
 | match         | OneToOne -> MatchEntity, nullable           | Null once the match was deleted (`ON DELETE SET NULL`) |
 | server        | ManyToOne -> ServerEntity, nullable         | Which server sent the match                  |
 | senderAddress | ASCII string(45), nullable                  | Where the request came from; not checked     |
-| map           | string(100), nullable                       | As the server reported it                    |
+| map           | string(100), nullable                       | As the server reported it; the match has the clean name |
 | recording     | string(255), nullable                       | File name on the game server; null without a recording |
 | receivedAt    | DateTimeImmutable, UTC instant              |                                              |
 
@@ -346,7 +354,9 @@ deleted is not stored again. The unique `reportId` decides when two requests wit
 report arrive together.
 
 A side reported as a plain colour is stored without a team; its messages and pages name the
-colour. Not built yet: showing the map and the recording on the match page.
+colour. The match page names the recording for everyone, without a link: the operator of the
+server has the file. It reads that one column only (`MatchReportRepository::recordingOf()`),
+never the address of the sender.
 
 ## Controller routes
 
@@ -412,6 +422,8 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 - `src/Security/MatchVoter.php`
 - `src/Enum/PermissionEnum.php` (MATCH_VIEW, MATCH_CREATE, MATCH_EDIT, MATCH_DELETE)
 - `src/Form/Type/MatchEditType.php`
+- `src/Form/Type/MatchMapType.php`
+- `src/Service/MapName.php`
 - `src/Form/Type/MatchDeleteType.php`
 - `src/Form/Type/MatchResultType.php`
 - `src/Factory/MatchParticipationEntityFactory.php`

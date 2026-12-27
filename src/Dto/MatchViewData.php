@@ -22,6 +22,7 @@ final readonly class MatchViewData
      * @param ParticipantViewData|null $lastModifiedBy who last changed the match after it was entered; null when nobody did
      * @param DateTimeImmutable|null $lastModifiedAt when that happened; null when nobody did
      * @param MatchTypeEnum $type what the match counts for; fun matches are unrated
+     * @param string|null $map the name of the map; null when nobody said it
      */
     public function __construct(
         public int $id,
@@ -35,6 +36,7 @@ final readonly class MatchViewData
         public ?ParticipantViewData $lastModifiedBy = null,
         public ?DateTimeImmutable $lastModifiedAt = null,
         public MatchTypeEnum $type = MatchTypeEnum::OFFICIAL,
+        public ?string $map = null,
     ) {
     }
 

@@ -186,6 +186,8 @@ for (const file of ['match', 'match-3', 'match-6', 'match-admin']) {
             });
             const before = await head();
             if (width < 900) assert.ok(before.time.top >= before.length.bottom - 1, 'the date is under the length');
+            // A map can fill the line, so with one the date is under it at every width (the user, 2026-12-27).
+            else if (file !== 'match-6') assert.ok(before.time.top >= before.length.bottom - 1, 'the date is under the length and the map');
             else assert.ok(before.time.right <= before.length.left && before.time.top < before.length.bottom, 'the date is before the length, in one line');
             await page.locator('.match__meta time').evaluate((el) => { el.textContent = 'Wed, 30 Sep 2026, 23:48 UTC+5:45'; });
             assert.equal((await head()).headline, before.headline);
@@ -193,6 +195,17 @@ for (const file of ['match', 'match-3', 'match-6', 'match-admin']) {
         });
     }
 }
+
+test('the name of a new map shows with "Another map…" only, without a script', async () => {
+    const page = await matchAt('match-create-start', 390);
+    const name = page.locator('#map-name');
+    assert.equal(await name.isVisible(), false);
+    await page.locator('#map').selectOption('Another map…');
+    assert.equal(await name.isVisible(), true);
+    await page.locator('#map').selectOption('hix');
+    assert.equal(await name.isVisible(), false);
+    await page.close();
+});
 
 // Safari takes a column of width 0 as one without a width: each hidden column
 // took a third of the table from the team names.

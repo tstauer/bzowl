@@ -15,6 +15,10 @@ codebase on a modern stack. The legacy PHP 5.3 / Smarty / custom-CMS code remain
 read-only under `web/` during the transition.
 
 ### Added
+- The match page shows the map and the name of the recording on the game server, when they are
+  known. Referees enter or correct the map in the match form: its list offers the maps of earlier
+  matches, and "Another map…" takes a new name. Reports of game servers fill it in. The column
+  `bzowl_match.map` is new; run the database migrations with this update.
 - A plugin for BZFlag servers that plays league matches and reports them through the match API.
   It keeps a report until the website has confirmed it, starts a fun match also when the website
   does not answer, and shows the league team next to each player (new: `GET /api/v1/teams`). A server

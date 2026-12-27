@@ -181,6 +181,33 @@ test.describe('the date in the viewer\'s zone moves nothing', () => {
   }
 });
 
+// A map name can fill the line, so with a map the date has its own line at every
+// width. No fixture has a map, so the page gets one here. Without the rule only
+// two lengths per width move the headline, so every length is tried.
+for (const width of [1000, 1280]) {
+  test(`with a map of any length the date moves nothing at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openMatch(page, DRAW_FIXTURE);
+    await expect(page.locator('.match-head__meta time')).toHaveAttribute('data-when-zone', /./);
+
+    const moved = await page.evaluate(() => {
+      const [meta, headline] = [document.querySelector('.match-head__meta')!, document.querySelector('h1')!];
+      const [time, map] = [meta.querySelector('time')!, document.createElement('span')];
+      map.className = 'match-head__map';
+      meta.append(map);
+      return Array.from({ length: 98 }, (_, i) => i + 3).filter((length) => {
+        map.textContent = 'Map: ' + 'n'.repeat(length);
+        const [before, after] = ['Sun, 3 May 2026, 18:03 UTC', 'Sun, 3 May 2026, 20:03 UTC+2'].map((date) => {
+          time.textContent = date;
+          return headline.getBoundingClientRect().top;
+        });
+        return before !== after;
+      });
+    });
+    expect(moved, 'lengths of a map that move the headline').toEqual([]);
+  });
+}
+
 // Who played in the win fixture: one list per team in rank order, the names sorted.
 const WIN_PLAYERS = [['player1', 'player2'], ['referee1', 'testuser']];
 

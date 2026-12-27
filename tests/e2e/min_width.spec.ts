@@ -412,6 +412,19 @@ test('a long name of who entered a match wraps on its delete page', async ({ pag
     expect(await overflow(page)).toEqual({ by: 0, culprits: [] });
 });
 
+// A map may have 100 characters, the file of a recording 255, and none a place
+// to wrap. No fixture has either, so the page gets them here.
+test('the longest names of a map and a recording fit a match page at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(await resolve(page, '/matches/{match}/show'));
+    await page.evaluate(() => {
+        document.querySelector('.match-head__meta')!.insertAdjacentHTML('beforeend', `<span class="match-head__map">Map: <bdi>${'W'.repeat(100)}</bdi></span>`);
+        document.querySelector('.match-note')!.insertAdjacentHTML('afterend', `<p class="match-note match-note--recording">Recording on the game server: <bdi>${'W'.repeat(255)}</bdi></p>`);
+    });
+
+    expect(await overflow(page)).toEqual({ by: 0, culprits: [] });
+});
+
 // A callsign may have 31 characters without a space; no fixture has one.
 for (const [path, name] of [
     ['/users/{user}/show', '.card__title > span:not(.avatar, .your-team-label)'],

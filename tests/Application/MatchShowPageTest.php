@@ -16,6 +16,7 @@ use App\Service\MatchService;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -634,16 +635,59 @@ class MatchShowPageTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('section.more-results'));
     }
 
-    private function twoTeams(string $winner, string $loser): MatchViewData
+    /**
+     * The map in the head, the recording under the entry line; whatever is
+     * missing leaves no trace (design/daylight README "Match page: map and
+     * recording").
+     */
+    #[DataProvider('mapsAndRecordings')]
+    public function testTheMapAndTheRecordingShowWhenTheyAreKnown(?string $map, ?string $recording): void
+    {
+        $crawler = $this->renderShow($this->twoTeams('Alpha', 'Bravo', $map), recording: $recording);
+
+        $meta = $this->squish($crawler->filter('.match-head__meta')->text());
+        $notes = $crawler->filter('.match-note')->each(fn (Crawler $note): string => $this->squish($note->text()));
+        $this->assertSame($map === null ? '30 min' : '30 min Map: ' . $map, substr($meta, (int) strpos($meta, '30 min')));
+        $this->assertSame($recording === null ? [] : ['Recording on the game server: ' . $recording], array_slice($notes, 1));
+        $this->assertStringStartsWith('Entered ', $notes[0]);
+        $this->assertCount($map === null ? 0 : 1, $crawler->filter('.match-head__map'));
+        $this->assertCount(0, $crawler->filter('.match-head__map a, .match-note--recording a'));
+    }
+
+    /** @return iterable<string, array{?string, ?string}> */
+    public static function mapsAndRecordings(): iterable
+    {
+        yield 'both' => ['hix', '20260926-1930-official-Alpha-vs-Bravo.rec'];
+        yield 'a map alone' => ['hix', null];
+        yield 'a recording alone' => [null, '20260926-1930-official-Alpha-vs-Bravo.rec'];
+        yield 'neither' => [null, null];
+        yield 'names with markup' => ['<b>hix</b>', '<script>x</script>.rec'];
+    }
+
+    public function testAMatchOfThreeTeamsShowsMapAndRecordingAlike(): void
+    {
+        $match = new MatchViewData(21, new DateTimeImmutable('2026-09-27 18:00:00 UTC'), new DateInterval('PT30M'), [
+            $this->teamResult(1, 'Alpha', 6, null, rank: 1, isWinner: true),
+            $this->teamResult(2, 'Bravo', 4, null, rank: 2, isWinner: false),
+            $this->teamResult(3, 'Charlie', 1, null, rank: 3, isWinner: false),
+        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-09-27 18:52:00 UTC'), map: 'hix');
+
+        $crawler = $this->renderShow($match, recording: '20260927-1800-official-3-teams.rec');
+
+        $this->assertSame('Map: hix', $this->squish($crawler->filter('.match-head__meta > span')->last()->text()));
+        $this->assertSame('Recording on the game server: 20260927-1800-official-3-teams.rec', $this->squish($crawler->filter('.match-note')->last()->text()));
+    }
+
+    private function twoTeams(string $winner, string $loser, ?string $map = null): MatchViewData
     {
         return new MatchViewData(20, new DateTimeImmutable('2026-09-26 19:30:00 UTC'), new DateInterval('PT30M'), [
             $this->teamResult(1, $winner, 5, null, rank: 1, isWinner: true),
             $this->teamResult(2, $loser, 3, null, rank: 2, isWinner: false),
-        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-09-26 20:31:00 UTC'));
+        ], createdBy: new ParticipantViewData(3, 'referee1'), createdAt: new DateTimeImmutable('2026-09-26 20:31:00 UTC'), map: $map);
     }
 
     /** @param list<MatchViewData> $otherMatches */
-    private function renderShow(MatchViewData $match, bool $canManage = false, array $otherMatches = []): Crawler
+    private function renderShow(MatchViewData $match, bool $canManage = false, array $otherMatches = [], ?string $recording = null): Crawler
     {
         static::bootKernel();
         $container = static::getContainer();
@@ -659,6 +703,7 @@ class MatchShowPageTest extends WebTestCase
             'canEdit' => $canManage,
             'canDelete' => $canManage,
             'otherMatches' => $otherMatches,
+            'recording' => $recording,
         ]);
 
         return new Crawler($html);

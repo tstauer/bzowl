@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\MatchTypeEnum;
+use App\Service\MapName;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -32,6 +33,11 @@ class MatchEntity
     // Official by default: legacy rows predate the column and were all rated.
     #[ORM\Column(length: 10, enumType: MatchTypeEnum::class, options: ['default' => 'official'])]
     public MatchTypeEnum $type = MatchTypeEnum::OFFICIAL;
+
+    // From the game server's report or typed by a referee, as MapName::clean() leaves it.
+    // Null when nobody said it. What the server sent stays on its receipt.
+    #[ORM\Column(length: MapName::MAX_LENGTH, nullable: true)]
+    public ?string $map = null;
 
     /** @var Collection<int, MatchResultEntity> */
     #[ORM\OneToMany(targetEntity: MatchResultEntity::class, mappedBy: 'match', cascade: ['persist', 'remove'], orphanRemoval: true)]

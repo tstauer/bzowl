@@ -50,9 +50,10 @@ final class MatchApiV0ReportTest extends MatchApiV0TestCase
 
     public function testTheMapIsKeptWhenTheServerSendsOne(): void
     {
-        $this->postForm($this->ordinaryMatch(['mapPlayed' => 'hix']), $this->token);
+        $this->postForm($this->ordinaryMatch(['mapPlayed' => 'hix.conf']), $this->token);
 
-        self::assertSame('hix', $this->receipts()[0]->map);
+        self::assertSame('hix.conf', $this->receipts()[0]->map);
+        self::assertSame('hix', $this->receipts()[0]->match?->map);
     }
 
     public function testAMatchWithoutARecordingIsStillAMatch(): void

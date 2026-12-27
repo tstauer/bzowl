@@ -28,6 +28,9 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await page.fill('#match_edit_timestamp', nextJanuary(1));
   // 30 minutes = fullScoreDuration, so the rating factor is 1.
   await page.selectOption('#match_edit_duration', { label: '30 minutes' });
+  // No match was played on this map, so the referee types its name.
+  await page.selectOption('#match_edit_map_known', { label: 'Another map…' });
+  await page.getByLabel('Name of the map').fill('E2E Castles.bzw');
   await teamSelectA.selectOption({ label: teamA });
   await page.fill('#match_edit_results_0_score', '7');
   await page.locator('#match_edit_results_0_teamColor').getByText('Purple').click();
@@ -40,6 +43,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   await expect(page.locator('h1')).toHaveText(new RegExp(`beat .+ 7–2$`));
   await expect(page.locator('.standing__row.is-winner .standing__name')).toHaveText(teamA);
   await expect(page.locator('.standing__row.is-winner .standing__colour')).toHaveText('Purple');
+  await expect(page.locator('.match-head__map')).toHaveText('Map: E2E Castles');
   const matchId = page.url().match(/\/matches\/(\d+)\/show/)?.[1];
   expect(matchId, 'match show URL must contain the match id').toBeTruthy();
 
@@ -54,6 +58,8 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   // A later correction by an admin keeps the entry and adds "last edited".
   await loginAs(page, 'admin1');
   await page.goto(`/matches/${matchId}/edit`);
+  // From now on the list offers the map.
+  await expect(page.locator('#match_edit_map_known option:checked')).toHaveText('E2E Castles');
   await page.fill('#match_edit_results_1_score', '3');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.locator('h1')).toHaveText(/ 7–3$/);
@@ -87,3 +93,27 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   const response = await page.goto(`/matches/${matchId}/show`);
   expect(response?.status()).toBe(404);
 });
+
+// Styles alone show the field for a new map (match.scss), so it works before
+// the scripts load and without them. Nothing is saved here.
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`the name of a new map, ${javaScriptEnabled ? 'with' : 'without'} scripts`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('shows with "Another map…" only', async ({ page }) => {
+      await loginAs(page, 'referee1');
+      await page.goto('/matches/create');
+      const [map, name] = [page.getByLabel('Map optional'), page.getByLabel('Name of the map')];
+      await expect(map).toHaveValue('');
+      await expect(name).toBeHidden();
+
+      await map.selectOption({ label: 'Another map…' });
+      await expect(name).toBeVisible();
+      await map.press('Tab');
+      await expect(name).toBeFocused();
+
+      await map.selectOption({ label: 'Not known' });
+      await expect(name).toBeHidden();
+    });
+  });
+}

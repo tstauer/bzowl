@@ -12,6 +12,7 @@ use App\Enum\PermissionEnum;
 use App\Form\Type\MatchCreateType;
 use App\Form\Type\MatchDeleteType;
 use App\Form\Type\MatchEditType;
+use App\Repository\MatchReportRepository;
 use App\Service\MatchRatingService;
 use App\Service\MatchService;
 use DateTimeImmutable;
@@ -135,6 +136,7 @@ final class MatchController extends AbstractController
     #[IsGranted(PermissionEnum::MATCH_VIEW->value, subject: 'matchEntity')]
     public function show(
         MatchEntity $matchEntity,
+        MatchReportRepository $matchReportRepository,
     ): Response {
         $match = $this->matchService->getViewData($matchEntity);
         $otherMatches = $this->matchService->getOtherMatchesBetween($matchEntity);
@@ -147,6 +149,7 @@ final class MatchController extends AbstractController
             'canEdit' => $canEdit,
             'canDelete' => $canDelete,
             'otherMatches' => $otherMatches,
+            'recording' => $matchReportRepository->recordingOf($matchEntity),
         ]);
     }
 

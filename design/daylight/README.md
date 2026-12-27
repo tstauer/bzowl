@@ -3530,6 +3530,32 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | What | They are 1 px wide. The names lose 2 px and get the rest of the row in every browser. |
 | Checks | `tests/e2e/match_list.spec.ts` (now in WebKit too), `design/_tools/test_match.mjs`; the match list of the app and of this reference on an iPhone 17 (iOS 27.3, Simulator), before and after |
 
+## Match page: map and recording (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| What | "Map: hix" in the head after the length and the server, "Recording on the game server: 2026….rec" close under the entry line. What is not known leaves no trace. The same for any number of teams. |
+| Why there | The map belongs to when, how long, and where. The name of the file is long and of use to the few who ask the operator for it. |
+| Rejected | Both below (the map is lost there) and both in the head (four lines on a phone). A UI designer gave 4.5 of 5 for this one, 2.5 and 1.5 for the others. |
+| The date | On a line of its own at every width when there is a map. In one line the headline moved at 47 to 50 of 2013 pairs of width and length of a name; so it never does. The head is 34 px higher on desktops then. |
+| Match list | Without the map (the user): it is one click away, most older matches have none, and the list moved at 6 to 12 of 41 widths with it, at 4 without. |
+| Who sees it | Everyone, the recording too (the user). Its name holds the start, the kind, and the sides. |
+| Pages | `match`, `match-3`; `match-late` and `match-6` have neither |
+| For the app | In the app since 2026-12-27, but for the server: a match does not record it yet ("Match page: result, players, entry"). |
+| Checks | `design/_tools/test_pages.py` `MapAndRecordingTest`, `design/_tools/test_match.mjs`; `MatchShowPageTest`, `tests/e2e/match_show.spec.ts`, `tests/e2e/min_width.spec.ts` |
+
+## Match form: the map (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| What | The section "When" is "Time and map". Under the date and the length a list, "Map" (optional): "Not known", the maps of earlier matches by the alphabet, "Another map…". The last one shows "Name of the map" with "As the game server names it, such as “hix”." A new match starts on "Not known". |
+| Why | The list fills itself, so nobody maintains it, and a map is spelled the same way twice. |
+| Rejected | A text field with suggestions (two spellings split a map, and not every browser on phones shows the suggestions) and a list admins maintain (work for them, and a new map is missing on the evening it is played). An engineer preferred text, a designer proposed this one, eight simulated league people were split 4 to 4 between text and list; the user chose this. |
+| Errors | "Enter the name of the map, or choose “Not known”." and "A map name can have at most 100 characters (this one has 112)." "Another map…" stays chosen, so the field stays in view. |
+| Without scripts | Works the same: a style shows the field. |
+| Pages | `match-create`, `match-create-start`, `match-create-map` |
+| Checks | `design/_tools/test_pages.py` `MapAndRecordingTest`, `design/_tools/test_match.mjs`; `MatchMapTypeTest`, `MatchFormPageTest`, `tests/e2e/match_create.spec.ts` |
+
 ## Form cards in Safari (2026-12-27)
 
 | Point | Decision |

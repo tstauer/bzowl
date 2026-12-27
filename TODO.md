@@ -174,7 +174,7 @@ is pursued at the configuration level, not by abstraction.
 
 Follow-ups from building seasons as calendar quarters (`docs/domain/seasons.md`).
 
-- [ ] **Maps in the season figures.** Once matches record their map, add "most played maps"
+- [ ] **Maps in the season figures.** Matches record their map since 2026-12-27; add "most played maps"
   as another block next to the season figures in `templates/pages/season/show.html.twig`.
 - [x] **Player activity outside a season.** (2026-10) The player list and profile show the
   activity of the last 45 days (the team window), the profile also the matches played;
@@ -188,10 +188,13 @@ specification, under "Implementation Status".
 
 - [ ] **Try the plugin on a server of a league.** So far it played on a test server only
   (`make trial-plugin`). Needs an operator, and a token for their server.
-- [ ] **Show the map and the recording on the match page.** A game server can report both;
-  the website stores them with the receipt of the report and shows neither yet. The page has
-  to cope with matches that have neither: every match from before the API has no recording,
-  and an operator may have switched recording off. Needs a design first.
+- [ ] **The game server of a match.** Decided on 2026-12-15 (`design/daylight/README.md`, "Match
+  page: result, players, entry"): a column on the match, filled in by the report, a choice in
+  the match form, and the name in the head of the match page.
+- [ ] **Maps of old matches.** The import leaves out the map a match had on the old website
+  (`docs/operations/import.md`).
+- [ ] **One map, two names.** "hix-2026" can count as "hix", so the match form and later figures
+  see one map.
 
 ## Messaging
 

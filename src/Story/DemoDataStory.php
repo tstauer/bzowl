@@ -29,6 +29,7 @@ final class DemoDataStory extends Story
 {
     /** Random match history — a league site holds hundreds to thousands of matches. */
     public const int MATCH_COUNT = 500;
+    private const array MAPS = ['hix', 'Pillbox', 'Two Castles'];
     private const int MATCHES_PER_DAY = 2;
 
     /** How long after the match the late fixture match is entered, in days. */
@@ -84,6 +85,8 @@ final class DemoDataStory extends Story
             if ($i % 7 === 3) {
                 $matchEntity->type = MatchTypeEnum::FUN;
             }
+            // Not every match says its map.
+            $matchEntity->map = self::MAPS[$i % 5] ?? null;
 
             $result1 = MatchResultEntityFactory::createOne([
                 'match' => $matchEntity,

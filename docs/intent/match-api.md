@@ -19,7 +19,7 @@ the API: the specification says *what* the API does, this page says *why*.
 | **Constraints** | The project owner makes the decisions. The order is: specification first, then what the game server can deliver, then the integration. Tests are written first. The game server stays as it is released; only a plugin is added. | A contract that is fixed before any plugin exists cannot be bent to fit the first implementation. A game server that stays standard keeps working: patches can break things. |
 | **The plugin** | Approved and built on 2026-12-26, in this repository ([gameserver/leagueMatches](../../gameserver/leagueMatches/README.md)). It was left out at first. | The contract had to be fixed before any plugin existed. The decisions for the plugin stand in [match-api-game-server.md](../infrastructure/match-api-game-server.md#decisions-for-the-plugin). |
 | **Later, as an addition** | A second endpoint that accepts the format of the existing plugin, and that an operator of the website can switch off in the configuration. Other games than BZFlag are a bonus. | Servers that run the existing plugin can then report to BZOWL without a new plugin. Built on 2026-12-26 and off by default ([match-api-v0.md](../infrastructure/match-api-v0.md)). |
-| **Out of scope** | A technical lock by sender address. An approval of matches by people. Showing the map and the recording on the match page. | See the reasons in the table of decisions. |
+| **Out of scope** | A technical lock by sender address. An approval of matches by people. | See the reasons in the table of decisions. |
 
 ## Decisions and Their Reasons
 
@@ -65,7 +65,8 @@ assistant and was accepted.
 | Who counts as a player of a match is decided by the plugin, through a minimum play time. The game server reports only those players. | Only the game server knows who played for how long. |
 | The API has no rule for the size of a team. | Not needed in the contract. A plugin can have its own rule. |
 | The map and the name of the recording can be reported. Both are optional. | An operator may have switched the recording off by mistake. A match without a recording is still a match. |
-| The map and the recording are stored with the receipt of the report. The match page does not show them yet. | Showing them comes later (see `TODO.md` in the repository root). The page then has to cope with matches that have neither: every match from before the API has no recording. |
+| The match page shows the map and the name of the recording to everyone, and nothing where there is none (decided on 2026-12-27). | The name of the recording says when, what kind, and who played, all public already. Whoever wants the file asks the operator. Every match from before the API has neither. |
+| A referee may correct the map. The receipt keeps what the server sent, and a repeated report changes nothing (decided on 2026-12-27). | A match entered by hand has a map too, and a server can report a wrong one. |
 
 ### Reports That Arrive Late
 

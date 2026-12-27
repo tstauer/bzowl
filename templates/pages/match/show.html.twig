@@ -30,6 +30,8 @@
                         {{ 'match.label.duration_short'|trans({count: match.duration.i}) }}
                     {%- endif -%}
                 </span>
+                {# |raw for <bdi>, which keeps a name in another script from turning the line around; the name is escaped. #}
+                {% if match.map is not null %}<span class="match-head__map">{{ 'match.label.map'|trans({name: '<bdi>' ~ match.map|e ~ '</bdi>'})|raw }}</span>{% endif %}
             </p>
             {#- headline is safe HTML: the service escapes every name. -#}
             <h1 class="match-head__headline">{{ headline ? headline|raw : matchNumber }}</h1>
@@ -49,7 +51,7 @@
         {% endif %}
     </header>
 
-    {% include 'pages/match/_match.html.twig' with {match: match} %}
+    {% include 'pages/match/_match.html.twig' with {match, recording} %}
 
     {# The other matches of these teams, in the match list's table (design/daylight
        README "Match page: result, players, entry", "Below the match"). Two teams

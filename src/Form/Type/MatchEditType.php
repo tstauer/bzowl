@@ -83,6 +83,7 @@ final class MatchEditType extends AbstractType
                     new NotBlank(),
                 ],
             ])
+            ->add('map', MatchMapType::class)
             ->add('type', EnumType::class, [
                 'class' => MatchTypeEnum::class,
                 'label' => 'match.label.type',

@@ -43,6 +43,22 @@ class MatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * The maps played so far. Two spellings of one name may both be here:
+     * whether they are the same depends on the database.
+     *
+     * @return list<string>
+     */
+    public function findMaps(): array
+    {
+        return $this->createQueryBuilder('m')
+            ->select('DISTINCT m.map')
+            ->where('m.map IS NOT NULL')
+            ->orderBy('m.map')
+            ->getQuery()
+            ->getSingleColumnResult();
+    }
+
+    /**
      * The match list narrowed by a search (App\Dto\MatchSearch), newest first,
      * with the list's fetch-joins: every result of each match stays. With a
      * second set of teams, a match counts only when one team of each set took

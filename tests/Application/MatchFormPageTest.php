@@ -529,6 +529,57 @@ final class MatchFormPageTest extends WebTestCase
         self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('private'));
     }
 
+    public function testARefereeEntersAMapThatWasNotPlayedYet(): void
+    {
+        $this->logInAs('referee1');
+        $form = $this->newMatchForm(...$this->twoTeams());
+        $form['match_edit[map][known]'] = '/';
+        $form['match_edit[map][name]'] = 'Two Castles.bzw';
+
+        $this->client->submit($form);
+        $page = $this->client->followRedirect();
+
+        self::assertSame('Map: Two Castles', $page->filter('.match-head__map')->text());
+        self::assertSame('Two Castles', $this->newestMatch()->map);
+    }
+
+    public function testARefereeCorrectsAndTakesBackTheMap(): void
+    {
+        $match = $this->persistMatch(...$this->twoTeams());
+        $match->map = 'HiX';
+        $this->entityManager->flush();
+        $this->logInAs('referee1');
+        $path = sprintf('/matches/%d/edit', $match->id);
+
+        // Nothing touched: the spelling stays, whatever other matches say.
+        $form = $this->client->request('GET', $path)->selectButton('Save changes')->form();
+        self::assertSame('HiX', $form['match_edit[map][known]']->getValue());
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        self::assertSame('HiX', $this->newestMatch()->map);
+
+        $form = $this->client->request('GET', $path)->selectButton('Save changes')->form();
+        $form['match_edit[map][known]'] = '';
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        self::assertNull($this->newestMatch()->map);
+        self::assertSame('referee1', $this->newestMatch()->getLastModifiedBy()?->username);
+    }
+
+    public function testAForgottenNameOfTheMapIsAskedForAtTheName(): void
+    {
+        $this->logInAs('referee1');
+        $form = $this->newMatchForm(...$this->twoTeams());
+        $form['match_edit[map][known]'] = '/';
+
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSummaryLinks($crawler, ['Name of the map: Enter the name of the map, or choose “Not known”.' => '#match_edit_map_name']);
+        self::assertSame('Enter the name of the map, or choose “Not known”.', trim($crawler->filter('.match-map .form-error')->text()));
+        self::assertSame('/', $crawler->filter('#match_edit_map_known option[selected]')->attr('value'));
+    }
+
     private function keyOf(Form $form): string
     {
         return (string) $form['match_edit[submissionKey]']->getValue();
@@ -562,6 +613,7 @@ final class MatchFormPageTest extends WebTestCase
 
     private function newestMatch(): MatchEntity
     {
+        $this->entityManager->clear();
         $match = static::getContainer()->get(MatchRepository::class)->findOneBy([], ['id' => 'DESC']);
         self::assertNotNull($match);
 

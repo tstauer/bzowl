@@ -140,6 +140,8 @@ MATCH = {
     'datetime': '2026-09-26T19:30Z',
     'duration': 30,
     'server': 'Owl CTF',
+    'map': 'hix',
+    'recording': '20260926-1930-official-Treutel-Olson-vs-Leffler-Stark.rec',
     'entered_by': 'candido.herzog',
     'entered_at': 'Sat, 26 Sep 2026, 20:31 UTC',
     'edited_by': 'referee',
@@ -157,6 +159,9 @@ MATCH = {
         },
     ],
 }
+
+# The maps of earlier matches, which the match form offers.
+MAPS = ['hix', 'Pillbox', 'Two Castles']
 
 # Big numbers (match-big-numbers): a 45-minute match won 27:25, with
 # ratings far from the start, as in the data proposal's overflow state.
@@ -587,6 +592,8 @@ MATCH3 = {
     'datetime': '2026-09-27T18:00Z',
     'duration': 30,
     'server': 'Owl CTF',
+    'map': 'hix',
+    'recording': '20260927-1800-official-Treutel-Olson-vs-Corwin-Ltd-vs-Leffler-Stark.rec',
     'entered_by': 'referee',
     'entered_at': 'Sun, 27 Sep 2026, 18:52 UTC',
     'sides': [

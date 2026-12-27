@@ -580,6 +580,7 @@
     "match.label.players_optional": "Recording them is optional; without them, player ratings stay as they were.",
     "match.label.entered_on_by": "Entered {when} by {name}",
     "match.label.last_edited_on_by": "last edited {when} by {name}",
+    "match.label.recording": "Recording on the game server: {name}",
     "match.title.other_matches_between": "Other matches between {first} and {second}",
     "match.title.other_matches_between_two": "Other matches between two of these teams",
     "match.label.by_date_played": "{between}, by date played",
@@ -632,7 +633,12 @@
     "match.title.new": "New match",
     "match.title.edit": "Edit match #{id}",
     "match.action.save_result": "Save result",
-    "match.section.when": "When",
+    "match.section.when": "Time and map",
+    "match.label.map_field": "Map",
+    "match.label.map_not_known": "Not known",
+    "match.label.map_another": "Another map…",
+    "match.label.map_name": "Name of the map",
+    "match.help.map_name": "As the game server names it, such as “hix”.",
     "match.section.team": "Team",
     "match.type.official_text": "{counts, select, season {Counts toward the season standings. Matches with more than two teams are not rated.} players {Counts only for the ratings of the players you enter, as one side has no league team.} nothing {Does not count toward ratings or the season standings.} needs_team {Needs at least one league team.} other {Counts toward the team and player ratings.}}",
     "match.type.fun_text": "Just for fun — ratings stay untouched.",
@@ -934,5 +940,6 @@
     "match.help.max_teams": "A match can have at most {count} teams.",
     "common.pagination.page": "Page {number}",
     "match.label.duration_short": "{count} min",
+    "match.label.map": "Map: {name}",
     "match.label.not_rated_cell": "not rated"
 }

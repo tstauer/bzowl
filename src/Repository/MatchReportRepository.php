@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\MatchEntity;
 use App\Entity\MatchReportEntity;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -30,5 +32,19 @@ class MatchReportRepository extends ServiceEntityRepository
             sprintf('SELECT 1 FROM %s WHERE %s = ?', $metadata->getTableName(), $metadata->getColumnName('reportId')),
             [$reportId],
         ) !== false;
+    }
+
+    /**
+     * The file name of the match's recording on the game server. For the match
+     * page only, and nothing else of the receipt: it holds the sender's address.
+     */
+    public function recordingOf(MatchEntity $match): ?string
+    {
+        return $this->createQueryBuilder('r')
+            ->select('r.recording')
+            ->where('r.match = :match')
+            ->setParameter('match', $match)
+            ->getQuery()
+            ->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
     }
 }
