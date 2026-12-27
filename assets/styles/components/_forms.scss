@@ -28,6 +28,17 @@ fieldset.form-group > legend {
     color: var(--label-color, var(--color-on-surface, var(--text-color)));
 }
 
+// An iPhone's own date field adds its padding to the width, and an empty one
+// has no height.
+input.form-input:is([type="date"], [type="datetime-local"]) {
+    appearance: none;
+
+    &::-webkit-date-and-time-value {
+        min-height: 1lh;
+        text-align: start;
+    }
+}
+
 .form-input,
 .form-textarea,
 .form-multiselect,

@@ -3574,3 +3574,13 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | What | Every field that takes the name of a player or a team that exists has all three off: "To", "Players" in the match form, "Username" for admins, and the searches of players and matches. Here and in the app. |
 | Left as it is | A new team's name, a subject, and a text: there the keyboard's help is welcome. |
 | Checks | `tests/e2e/typed_names.spec.ts`, `design/_tools/test_forms.mjs`; "To" on an iPhone (Simulator): the keyboard now starts in lower case and offers no words |
+
+## Date fields on iPhones (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| Found | On an iPhone "Date and time" in the match form was 28 px too wide and ran out of its card, here and in the app. Its text stood in the middle, and the field was higher than the others. |
+| Why | An iPhone draws a date field itself and adds the padding to its width. `min-width: 0` and `max-width: 100%` do not help. |
+| What | The field is drawn like the others (`appearance: none`): as wide, as high, the text on the left. The iPhone's date picker still opens. An empty one keeps its height: without a rule it was 26 px instead of 50 px high. |
+| Where | "Date and time" of a match and "Last day" of a ban. |
+| Checks | `tests/e2e/date_field.spec.ts` and `design/_tools/test_forms.mjs` ask for the rule, as no test browser shows the fault; an iPhone 17 (iOS 27.3, Simulator), before and after |

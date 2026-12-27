@@ -196,3 +196,14 @@ test('the keyboard leaves a name as it is typed', async () => {
     }
     await page.close();
 });
+
+// An iPhone draws its own date field, which adds its padding to the width and
+// runs out of the card. No browser here does, so the test asks for the rule.
+test('a date field is drawn like the other fields', async () => {
+    const page = await browser.newPage();
+    for (const [name, field] of [['match-create', '#when'], ['player-ban', '#last-day']]) {
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+        assert.equal(await page.locator(field).evaluate((input) => getComputedStyle(input).appearance), 'none', name);
+    }
+    await page.close();
+});

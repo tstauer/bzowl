@@ -308,6 +308,10 @@ legend { padding: 0; }
     background: var(--input-bg); color: var(--input-fg);
     border: var(--input-border-w, 2px) solid var(--input-border); border-radius: var(--input-radius, 0);
 }
+/* An iPhone's own date field adds its padding to the width, and an empty one
+   has no height. */
+.input:is([type="date"], [type="datetime-local"]) { appearance: none; }
+.input::-webkit-date-and-time-value { min-height: 1lh; text-align: start; }
 .select--small { width: auto; min-height: 44px; padding-block: 0.35rem; }
 .input--num { font-variant-numeric: tabular-nums; }
 .has-error .input, .has-error .select { border-color: var(--c-danger); }
