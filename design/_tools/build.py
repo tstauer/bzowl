@@ -3298,7 +3298,7 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
       <div class="field"><label class="field__label" for="map">Map <span class="field__optional">optional</span></label>
         <select class="select" id="map">{map_options}</select></div>
       <div class="field map-choice__name{' has-error' if new_map else ''}"><label class="field__label" for="map-name">Name of the map</label>
-        <input class="input" id="map-name" type="text" required aria-describedby="{map_described}">
+        <input class="input" id="map-name" type="text" required autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="{map_described}">
         <p class="field__hint" id="map-name-hint">As the game server names it, such as “hix”.</p>{map_error}</div>
     </div>
   </fieldset>

@@ -26,7 +26,8 @@ const overflow = (page: Page): Promise<number[]> => page.evaluate(() =>
 
 test('One name of a map counts as another, and separately again', async ({ page }) => {
   await loginAs(page, 'referee1');
-  const run = Date.now().toString(36);
+  // Parallel runs can start in the same millisecond.
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   // As long as a name can be, without a place to wrap.
   const [map, other] = [`E2E Castles ${run}`, `E2E-${run}-`.padEnd(100, 'W')];
   const matches: string[] = [];

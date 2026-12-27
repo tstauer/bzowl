@@ -6,6 +6,7 @@ import { loginAs } from './helpers/auth';
 for (const [persona, path, field] of [
   ['admin1', '/messages/create', '.ts-control input'],
   ['referee1', '/matches/create', '.ts-control input'],
+  ['referee1', '/matches/create', '#match_edit_map_name'],
   ['admin1', '/users/6/edit', '#user_edit_username'],
   ['player1', '/players', '#player-q'],
   ['player1', '/matches', '#match-team'],

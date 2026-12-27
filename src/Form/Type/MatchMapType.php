@@ -53,6 +53,8 @@ final class MatchMapType extends AbstractType implements DataMapperInterface
             ->add('name', TextType::class, [
                 'label' => 'match.label.map_name',
                 'help' => 'match.help.map_name',
+                // A phone's keyboard leaves the name as it is typed.
+                'attr' => ['autocapitalize' => 'none', 'autocorrect' => 'off', 'spellcheck' => 'false'],
                 'constraints' => [
                     new Length(max: MapName::MAX_LENGTH, maxMessage: 'A map name can have at most {{ limit }} characters (this one has {{ value_length }}).'),
                     new Callback(self::validateNotForgotten(...)),

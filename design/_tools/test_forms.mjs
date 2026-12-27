@@ -189,7 +189,7 @@ test('the field for a picture is as high as the other fields', async () => {
 // know into a word.
 test('the keyboard leaves a name as it is typed', async () => {
     const page = await browser.newPage();
-    for (const [name, field] of [['message-compose', '#to'], ['match-create', '#players1'], ['player-edit-admin', '#username'], ['players', '#player-q'], ['matches', '#match-team'], ['matches', '#match-against']]) {
+    for (const [name, field] of [['message-compose', '#to'], ['match-create', '#players1'], ['match-create-map', '#map-name'], ['player-edit-admin', '#username'], ['players', '#player-q'], ['matches', '#match-team'], ['matches', '#match-against']]) {
         await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
         const got = await page.locator(field).evaluate((input) => ['autocapitalize', 'autocorrect', 'spellcheck'].map((attribute) => input.getAttribute(attribute)));
         assert.deepEqual(got, ['none', 'off', 'false'], `${name} ${field}`);
