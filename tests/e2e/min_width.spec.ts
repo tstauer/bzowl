@@ -386,10 +386,10 @@ test('a long server name leaves the players in view at 320 px', async ({ page })
     await page.fill('#server_edit_port', String(20000 + Math.floor(Math.random() * 20000)));
     await page.getByRole('button', { name: 'Add server' }).click();
     const row = page.locator('tbody tr').filter({ hasText: name });
-    await expect(row).toBeVisible();
     const hidden = (): Promise<number> => page.locator('main .table-wrapper').evaluate((el) => el.scrollWidth - el.clientWidth);
     let hiddenOnDelete: number;
     try {
+        await expect(row).toBeVisible();
         expect(await hidden()).toBeLessThanOrEqual(0);
         await expect(row.locator('.row-meta')).toContainText('E2E suite · a-long-host-name.e2e.example.org:');
         await expect(row.locator('.row-action').getByRole('link', { name: 'Edit' })).toBeVisible();

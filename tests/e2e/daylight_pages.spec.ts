@@ -749,7 +749,9 @@ test('the heading of the last matches under "Your team" starts with the table', 
 test('the match page: one distance between its parts, quiet length, dots one can tell apart', async ({ page }) => {
   for (const width of [320, 375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    await openFirst(page, '/matches', '.match-table a[href*="/matches/"]');
+    // A fixture match of two league teams: a side without one has its dot in
+    // the larger text of the name, and the newest match may have such a side.
+    await openFirst(page, '/matches', '.match-table tbody:has-text("Win Team A") a[href*="/matches/"]');
     const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
     const [result, players, note] = [await box('.match-result'), await box('main section.card:nth-of-type(2)'), await box('.match-note')];
     expect(Math.round(players.y - result.y - result.height), `between the cards at ${width}`).toBe(24);

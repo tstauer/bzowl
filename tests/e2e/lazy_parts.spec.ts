@@ -374,6 +374,10 @@ test.describe('Online now on the player list', () => {
     const green = await dot(page);
     const line = section(page).locator('.online-players__stale');
     await expect(line).toBeHidden();
+    // With a game server in the database the list is as old as the last look at
+    // that server. Here it counts from now, whatever the database has.
+    await expect(section(page)).toHaveAttribute('data-updated-at', /^\d+$/);
+    await section(page).evaluate((el) => { el.dataset.updatedAt = el.dataset.loadedAt; });
 
     await context.setOffline(true);
     await expect(line).toHaveText(/^\s*Not updated for 1 min: no connection\.\s*Try again\s*$/, { useInnerText: true });
