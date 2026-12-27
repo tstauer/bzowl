@@ -63,6 +63,20 @@ final class MatchApiExampleAnswersTest extends MatchApiTestCase
         $this->assertLooksLike('report-answer.json');
     }
 
+    public function testTheListOfTeamsLooksLikeTheExample(): void
+    {
+        [, $token] = $this->persistServerWithToken();
+        $this->persistTeam([$this->uniqueBzid(), $this->uniqueBzid()]);
+
+        $this->client->request('GET', '/api/v1/teams', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+
+        $expected = json_decode((string) file_get_contents(self::FIXTURES . 'teams-answer.json'), true, flags: JSON_THROW_ON_ERROR);
+        $answer = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        // How many teams there are depends on the fixtures: the last one is the one from above.
+        $answer['teams'] = [end($answer['teams'])];
+        self::assertEquals($this->form($expected), $this->form($answer));
+    }
+
     public function testARefusedTokenLooksLikeTheExample(): void
     {
         $this->postJson('/api/v1/matches', [], str_repeat('0', 64));

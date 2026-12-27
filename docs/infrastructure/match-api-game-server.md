@@ -200,9 +200,15 @@ owner has not discussed them one by one:
 What is different from the plugin in use stands in
 [the guide for operators](../../gameserver/leagueMatches/README.md#if-you-had-the-league-plugin-from-before).
 
-**Open:** the plugin in use shows the name of a player's league team next to the player in the
-game. The match API has no address for that, so the new plugin cannot. It needs an addition to
-the specification.
+**Team names next to the players,** as with the plugin in use. Decided on 2026-12-27:
+
+| Rule | Reason |
+|---|---|
+| The plugin reads the [list of the teams](match-api.md#list-the-teams) at the start and every five minutes. | BZFS fixes the text (the "motto") when somebody joins (`bz_eGetPlayerMotto`). An answer about one player would come too late. |
+| Without an answer, the names stay as they were. | A name that is a little old is better than none |
+| Somebody without a team has no text, not their own one. | As with the plugin in use. Nobody can pass as a member of a team. |
+| A new team name shows after joining again. | BZFS cannot change the text of somebody who is there |
+| `TEAM_NAMES = off` switches it off. | The plugin in use has such a setting, too |
 
 ## See Also
 

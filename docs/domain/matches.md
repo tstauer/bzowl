@@ -298,7 +298,8 @@ A game server reports a match through the match API. The contract is
 [infrastructure/match-api.md](../infrastructure/match-api.md); the reasons behind it are
 in [intent/match-api.md](../intent/match-api.md).
 
-- `src/Controller/MatchApiController.php` -- the two endpoints: check a lineup, report a match.
+- `src/Controller/MatchApiController.php` -- the endpoints: check a lineup, report a match, and list
+  the teams (`src/Service/MatchApiTeams.php`), so that the game can show them next to the players.
 - `src/Service/MatchApiRequestParser.php` -- the only place that reads the JSON. The rules
   for a request that need nothing but the request live here, like the rules of a web page
   live in its form type. Rules that need the database stand in the two services below.

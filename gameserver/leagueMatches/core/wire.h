@@ -2,6 +2,8 @@
 
 #include "core/match_data.h"
 
+#include <map>
+
 /** Writes the requests of the match API and reads its answers. */
 namespace league
 {
@@ -46,4 +48,22 @@ struct ReportAnswer
 };
 
 ReportAnswer readReportAnswer(const std::string &body);
+
+struct TeamsAnswer
+{
+    enum Result
+    {
+        Listed,
+        Refused,
+        NoAnswer, ///< nothing, or something else than an answer of the match API
+    };
+
+    TeamsAnswer() : result(NoAnswer) {}
+
+    Result result;
+    std::map<std::string, std::string> names; ///< of the team, by the BZID of a player
+    std::string reason;                       ///< when the website refuses
+};
+
+TeamsAnswer readTeamsAnswer(const std::string &body);
 }

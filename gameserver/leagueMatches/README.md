@@ -46,7 +46,9 @@ make && sudo make install
 5. Start the server and look into its log. `leagueMatches: ready` means that the settings are
    complete. `leagueMatches: NOT WORKING:` is followed by what is missing; the server runs on
    without the plugin.
-6. Try the token: two players on two colors, both with an account on the league website, type
+   A moment later, `the league website answers` means that your token works. A line with
+   `no new team names` says why not.
+6. Try a match: two players on two colors, both with an account on the league website, type
    `/fm`. When the sides are announced, it works. `/cancel` stops the match again.
 
 Without `-time`, a match takes 30 minutes. The league has a minimum, usually 15 minutes; with a
@@ -88,6 +90,10 @@ start or end one.
   works again then. When the website goes down during a match, nothing is lost.
 - **A player is reported** after at least 5 minutes of play, on the color they were on longer.
   Pauses do not count, and neither does waiting to spawn. A player can join during a match.
+- **The league team is shown next to each player,** in place of the text they chose themselves.
+  Who has no team has no text. The names are read every five minutes; after a change of teams, a
+  player has to join again. Players need the permission `showMotto`, which everyone has unless you
+  took it away. `TEAM_NAMES = off` in the settings switches it off.
 - **A match that ends early counts** from the minimum of the league on, also when all players leave
   or the server stops. When a side is empty before the start, the countdown stops.
 - **The recording** is named after the start in UTC, the kind of match, and the sides:
@@ -121,7 +127,7 @@ seven days (the league sets this) the website takes them no more, and they move 
 | Players counted after 5 minutes, in a fun match after 2/7 of it. | After 5 minutes in every match |
 | `MAPCHANGE_PATH` had the name of the map. | `MAP`, else the name of the world file |
 | `DISABLE_MATCH_REPORT` switched reports off. | There is no such setting. Without the plugin, `/countdown` starts a match nobody reports. |
-| The game showed the league team next to a player. | Not possible yet: the website has no address for it. |
+| `DISABLE_TEAM_MOTTO` switched off the team names next to the players. | `TEAM_NAMES = off` |
 
 ## Work on the Plugin
 

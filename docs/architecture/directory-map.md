@@ -66,7 +66,7 @@ Final readonly service classes containing all business logic.
 - `MatchRanking.php` -- single source of truth for rank/draw/winner rules
 - `ListPaginator.php` -- the shared paginator behind the lists the database sorts (not the player list)
 - `MatchService.php` -- match creation, editing, result recording
-- `MatchApiRequestParser.php`, `MatchLineupService.php`, `MatchReportService.php`, `MatchApiRules.php` -- match API for game servers
+- `MatchApiRequestParser.php`, `MatchLineupService.php`, `MatchReportService.php`, `MatchApiRules.php`, `MatchApiTeams.php` -- match API for game servers
 - `ServerApiTokenService.php` -- issues, checks, and revokes match API tokens
 - `MessageService.php` -- private message sending and retrieval
 - `ServerListService.php` -- BZFlag server list fetching

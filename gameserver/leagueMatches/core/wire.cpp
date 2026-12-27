@@ -132,6 +132,31 @@ ReportAnswer reportAnswer(const json &answer)
 
     return result;
 }
+
+TeamsAnswer teamsAnswer(const json &answer)
+{
+    TeamsAnswer result;
+    if (answer.at("status") == "error")
+    {
+        if (answer.at("code") == "server_error")
+            return result;
+
+        result.reason = answer.at("message").get<std::string>();
+        result.result = TeamsAnswer::Refused;
+
+        return result;
+    }
+
+    for (const json &team : answer.at("teams"))
+    {
+        const std::string name = team.at("team_name").get<std::string>();
+        for (const json &player : team.at("players"))
+            result.names[player.at("bzid").get<std::string>()] = name;
+    }
+    result.result = TeamsAnswer::Listed;
+
+    return result;
+}
 }
 
 std::string writeLineup(Kind kind, const std::vector<Side> &sides)
@@ -190,6 +215,18 @@ ReportAnswer readReportAnswer(const std::string &body)
     catch (const json::exception &)
     {
         return ReportAnswer();
+    }
+}
+
+TeamsAnswer readTeamsAnswer(const std::string &body)
+{
+    try
+    {
+        return teamsAnswer(parse(body));
+    }
+    catch (const json::exception &)
+    {
+        return TeamsAnswer();
     }
 }
 }

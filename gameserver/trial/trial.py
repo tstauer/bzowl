@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-from player import GREEN, OBSERVER, RED, Player
+from player import GREEN, OBSERVER, OWN_TEXT, RED, Player
 
 SPEED = 20
 HERE = pathlib.Path(__file__).parent
@@ -17,11 +17,11 @@ WORK = pathlib.Path('/tmp/trial')
 
 
 class Server:
-    def __init__(self, *arguments, website='http://web', token=None, game=('-c', '-timemanual')):
+    def __init__(self, *arguments, website='http://web', token=None, game=('-c', '-timemanual'), settings=''):
         (WORK / 'recordings').mkdir(parents=True, exist_ok=True)
         (WORK / 'token').write_text(os.environ['TOKEN'] if token is None else token)
         (WORK / 'plugin.cfg').write_text(
-            f'[leagueMatches]\nWEBSITE = {website}\nTOKEN_FILE = {WORK}/token\nREPORTS = {WORK}/reports\n')
+            f'[leagueMatches]\nWEBSITE = {website}\nTOKEN_FILE = {WORK}/token\nREPORTS = {WORK}/reports\n{settings}\n')
         self.log = open(WORK / 'server.log', 'w+')
         self.process = subprocess.Popen(
             ['bzfs', *game, '-mp', '0,4,4,0,0,8', '-j', '-time', '900', '-p', '5154', '-publictitle', 'trial',
@@ -88,10 +88,12 @@ def settings():
 def whole_match():
     """An official match from the command to the match list."""
     server = Server()
-    server.wait_for('leagueMatches: ready')
+    server.wait_for('leagueMatches: the league website answers')
     alice, erin, bob, dave = players = join()
 
     guest = Player('Guest', RED)
+    time.sleep(.5)
+    assert guest.texts == {'Alice': 'Trial Reds', 'Erin': 'Trial Reds', 'Bob': 'Trial Greens', 'Dave': 'Trial Greens', 'Guest': ''}, guest.texts
     guest.say('/official')
     guest.wait_for('You may not use /official')
     alice.say('/official')
@@ -163,6 +165,17 @@ def outage():
     server.stop()
 
 
+def names_off():
+    """An operator can switch the team names off. Players keep the text they chose themselves."""
+    server = Server(token='x', settings='TEAM_NAMES = off')
+    server.wait_for('leagueMatches: ready')
+    alice = Player('Alice', RED, '800000001')
+    time.sleep(1)
+    assert alice.texts == {'Alice': OWN_TEXT}, alice.texts
+    assert 'team names' not in server.text()
+    server.stop()
+
+
 def score_limit():
     """The game stops at a score limit and tells nobody. The match still ends in time and is reported."""
     server = Server('-mts', '1')
@@ -200,6 +213,7 @@ def wrong_token():
     """Without access no match starts, and everybody reads why."""
     server = Server(token='0' * 64)
     server.wait_for('leagueMatches: ready')
+    server.wait_for('WARNING: no new team names. The server token is not valid.')
     players = join()
     players[0].say('/official')
     players[2].wait_for('The match does not start:')

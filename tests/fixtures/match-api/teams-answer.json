@@ -1,0 +1,13 @@
+{
+  "status": "ok",
+  "teams": [
+    {
+      "team_id": 10,
+      "team_name": "Maverics",
+      "players": [
+        { "bzid": "800000003" },
+        { "bzid": "800000004" }
+      ]
+    }
+  ]
+}

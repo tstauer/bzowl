@@ -10,6 +10,7 @@ use App\Enum\PermissionEnum;
 use App\Security\MatchServerUser;
 use App\Service\MatchApiRequestParser;
 use App\Service\MatchApiRules;
+use App\Service\MatchApiTeams;
 use App\Service\MatchLineupService;
 use App\Service\MatchReportService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,6 +32,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted(PermissionEnum::ROLE_MATCH_SERVER->value)]
 final class MatchApiController extends AbstractController
 {
+    /**
+     * At any time: who is in which league team? The game shows the name next to the player.
+     */
+    #[Route('/api/v1/teams', name: 'app_api_teams', methods: ['GET'])]
+    public function teams(MatchApiTeams $teams): JsonResponse
+    {
+        return new JsonResponse(['status' => 'ok', 'teams' => $teams->all()]);
+    }
+
     /**
      * Before a match: which league team plays on which colour? Stores nothing.
      */

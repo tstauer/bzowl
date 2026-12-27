@@ -15,12 +15,16 @@ teams are about to play, and how it reports a match that was played.
 | 1. Check the lineup | Before the countdown | `POST /api/v1/matches/lineup` | says which league team stands on each colour, or why the match cannot start. Stores nothing. |
 | 2. Report the match | After the match | `POST /api/v1/matches` | stores the match with its ratings. The same report sent twice is stored once. |
 
+Apart from matches, `GET /api/v1/teams` lists the league teams with their players, so that the
+game can show the team next to each player. No match needs it.
+
 ## Basics
 
 ### Transport
 
-- HTTPS, method `POST`, header `Content-Type: application/json`.
-- The body is one JSON object, in UTF-8.
+- HTTPS. A request that sends something uses the method `POST` with the header
+  `Content-Type: application/json`. Its body is one JSON object, in UTF-8.
+- The list of teams is read with `GET`, without a body.
 - The version of the API stands in the path (`/api/v1/`), and nowhere else. A change that
   would break a plugin gets a new path. Everything else is added as an optional field.
 
@@ -265,6 +269,26 @@ from the end of the match (`started_at` plus `duration_seconds`) to the arrival 
   teams, the website does not know whom it is about.
 - Every refused attempt sends a message. The website does not remember refused reports.
 
+## List the Teams
+
+`GET /api/v1/teams`
+
+```json
+{
+  "status": "ok",
+  "teams": [
+    { "team_id": 10, "team_name": "Maverics", "players": [ { "bzid": "800000003" }, { "bzid": "800000004" } ] }
+  ]
+}
+```
+
+- It has every team that is not deactivated, with its members whose account is active and has a
+  BZID. A team without such a member is left out.
+- It is only for showing names. Which team stands on a colour is up to the
+  [lineup](#check-the-lineup), so an old list spoils no match.
+- The game wants the text at the moment a player joins, too early to ask about one player. So a
+  game server reads the whole list when it starts, and again every few minutes.
+
 ## What the Website Does With a Report
 
 - It stores the match like a match a referee entered. The user who entered it is the
@@ -293,6 +317,7 @@ has not been run on any database with real data.
 | The rules for a report (`src/Service/MatchApiRequestParser.php`), league rules with the limits for its age (`src/Service/MatchApiRules.php`) | Built and tested |
 | Messages to the teams about a late and about a refused report (`src/Subscriber/MatchReportNotificationSubscriber.php`) | Built and tested |
 | Storing a side without a league team, and rating the players of a colour against a team ([domain/matches.md](../domain/matches.md#business-rules), "Sides without a team") | Built and tested |
+| List of the teams (`src/Service/MatchApiTeams.php`) | Built and tested |
 | Storing a report, repeats included, with map, recording, and sender address (`src/Service/MatchReportService.php`, `src/Entity/MatchReportEntity.php`) | Built and tested |
 | Reports in the format from before this API, off by default ([match-api-v0.md](match-api-v0.md)) | Built and tested |
 | The plugin for the game server ([gameserver/leagueMatches](../../gameserver/leagueMatches/README.md)) | Built and tested, also on a real BZFlag 2.4 server against this website. Not yet in use on a server of a league. |

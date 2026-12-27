@@ -7,6 +7,7 @@ import threading
 import time
 
 RED, GREEN, BLUE, OBSERVER = 1, 2, 3, 5
+OWN_TEXT = 'The best team'
 EVERYBODY = 254
 
 
@@ -14,10 +15,11 @@ class Player:
     def __init__(self, callsign, team, bzid='', port=5154):
         self.callsign, self.team = callsign, team
         self.chat, self.alive, self.lock = [], False, threading.Lock()
+        self.texts = {}  # what everybody reads next to a callsign
         self.socket = socket.create_connection(('127.0.0.1', port))
         self.socket.sendall(b'BZFLAG\r\n\r\n')
         self.slot = self._read(9)[8]
-        self._send(b'en', struct.pack('>Hh32s128s22s60s', 0, team, callsign.encode(), b'', bzid.encode(), b'2.4.30.trial'))
+        self._send(b'en', struct.pack('>Hh32s128s22s60s', 0, team, callsign.encode(), OWN_TEXT.encode(), bzid.encode(), b'2.4.30.trial'))
         threading.Thread(target=self._listen, daemon=True).start()
         self.wait_for('BZFlag server')
 
@@ -43,8 +45,11 @@ class Player:
                     self.chat.append(body[3:].split(b'\0')[0].decode(errors='replace'))
                 elif code == b'rj':
                     self.chat.append('REJECTED: ' + body[2:].split(b'\0')[0].decode(errors='replace'))
-                elif code == b'ap' and body[0] == self.slot:
-                    self.team = struct.unpack('>h', body[3:5])[0]
+                elif code == b'ap':
+                    callsign, text = (field.split(b'\0')[0].decode() for field in struct.unpack('>32s128s', body[11:171]))
+                    self.texts[callsign] = text
+                    if body[0] == self.slot:
+                        self.team = struct.unpack('>h', body[3:5])[0]
                 elif code == b'al' and body[0] == self.slot:
                     self.alive = True
                 elif code == b'kl' and body[0] == self.slot:

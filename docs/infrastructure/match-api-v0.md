@@ -125,7 +125,7 @@ The report passes the same checks and is stored the same way. But the format say
 | From the form to a report | `src/Service/MatchApiV0ReportService.php` |
 | Sentences for the chat | `src/Service/MatchApiV0Chat.php` |
 | Errors as sentences | `src/Subscriber/MatchApiV0Subscriber.php` |
-| Team names | `src/Service/MatchApiV0TeamNames.php` |
+| Team names | `src/Service/MatchApiV0TeamNames.php`, with the list from `src/Service/MatchApiTeams.php` |
 
 ## See Also
 

@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
+use App\Enum\UserStatusEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\QueryBuilder;
@@ -103,5 +104,26 @@ class TeamRepository extends ServiceEntityRepository
             ->setParameter('isDeactivated', true)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Every player of a team the game servers know by name, team by team. Plain
+     * rows, no entities: each server asks for all of them every few minutes.
+     *
+     * @return list<array{teamId: int, teamName: string, bzid: string}>
+     */
+    public function findPlayersOfActiveTeams(): array
+    {
+        return $this->createQueryBuilder('t')
+            ->select('t.id AS teamId', 't.name AS teamName', 'u.bzbbId AS bzid')
+            ->join('t.members', 'u')
+            ->andWhere('t.isDeactivated = false')
+            ->andWhere('u.status = :active')
+            ->andWhere('u.bzbbId IS NOT NULL')
+            ->setParameter('active', UserStatusEnum::ACTIVE)
+            ->orderBy('t.id')
+            ->addOrderBy('u.id')
+            ->getQuery()
+            ->getArrayResult();
     }
 }

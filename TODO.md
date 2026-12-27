@@ -188,9 +188,6 @@ specification, under "Implementation Status".
 
 - [ ] **Try the plugin on a server of a league.** So far it played on a test server only
   (`make trial-plugin`). Needs an operator, and a token for their server.
-- [ ] **Team names for the game server.** The plugin from before the match API shows a player's
-  league team next to their name in the game. The match API has no address for that, so the new
-  plugin cannot. Needs an addition to the specification, which the project owner decides.
 - [ ] **Show the map and the recording on the match page.** A game server can report both;
   the website stores them with the receipt of the report and shows neither yet. The page has
   to cope with matches that have neither: every match from before the API has no recording,

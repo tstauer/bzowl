@@ -10,6 +10,7 @@
 #include "core/chat_lines.h"
 #include "core/league_match.h"
 #include "core/outbox.h"
+#include "core/team_names.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -74,7 +75,10 @@ std::string nameOfFile(const std::string &path)
 class Request : public bz_URLHandler_V2
 {
 public:
-    Request(int question_, const std::string &reportId_) : question(question_), reportId(reportId_), isDone(false) {}
+    /** What the answer is for. */
+    enum Kind { Lineup, Report, Teams };
+
+    Request(Kind kind_, int question_, const std::string &reportId_) : kind(kind_), question(question_), reportId(reportId_), isDone(false) {}
 
     // The server calls these in the middle of its list of requests. Acting on the answer
     // here could add a request and move that list away under its feet, so it waits for
@@ -87,6 +91,7 @@ public:
     void URLTimeout(const char *, int) override { isDone = true; }
     void URLError(const char *, int, const char *) override { isDone = true; }
 
+    const Kind kind;
     const int question;         ///< for a lineup, else 0
     const std::string reportId; ///< for a report, else empty
     bz_APIStringList headers;   ///< the server keeps only a pointer to them
@@ -115,7 +120,10 @@ public:
     std::time_t utc() const override { return std::time(nullptr); }
     double timeLimit() const override { return bz_getTimeLimit(); }
     bool isClockRunning() const override { return bz_isCountDownActive() || bz_isCountDownInProgress(); }
-    void askForLineup(int question, const std::string &body) override { send("/api/v1/matches/lineup", body, question, ""); }
+    void askForLineup(int question, const std::string &body) override
+    {
+        send(Request::Lineup, "/api/v1/matches/lineup", body, question);
+    }
     void report(const std::string &id, const std::string &body, std::time_t endedAt, int maxAge) override;
     void startCountdown(int seconds) override { bz_startCountdown(seconds, bz_getTimeLimit(), BZ_SERVERPLAYER); }
     void cancelCountdown() override { bz_cancelCountdown(BZ_SERVERPLAYER); }
@@ -128,7 +136,8 @@ public:
 private:
     /** @return what keeps the plugin from working, or nothing */
     std::string setUp(const std::string &configFile);
-    void send(const std::string &path, const std::string &body, int question, const std::string &reportId);
+    /** @param body empty to read something, else it is sent */
+    void send(Request::Kind kind, const std::string &path, const std::string &body, int question = 0, const std::string &reportId = "");
     void tick();
     void chooseTeam(bz_GetAutoTeamEventData_V1 &choice) const;
     void welcome(const bz_BasePlayerRecord &record);
@@ -141,6 +150,8 @@ private:
     std::string map;
     league::LeagueMatch match;
     std::unique_ptr<league::Outbox> outbox;
+    bool hasTeamNames = true;
+    league::TeamNames teamNames;
     std::vector<std::unique_ptr<Request>> requests;
     double matchStarted = 0;
     /** Slots of those who are really in. The game lists people who are still logging in as well. */
@@ -167,6 +178,8 @@ void LeagueMatches::Init(const char *config)
              bz_ePlayerSpawnEvent, bz_ePlayerDieEvent, bz_eCaptureEvent, bz_eTeamScoreChanged, bz_eGameStartEvent, bz_eGameEndEvent,
              bz_eGamePauseEvent, bz_eGameResumeEvent, bz_eTickEvent})
         Register(event);
+    if (hasTeamNames)
+        Register(bz_eGetPlayerMotto);
     for (const char *command : commands)
         bz_registerCustomSlashCommand(command, this);
     MaxWaitTime = 0.5f; // An idle server ticks this often, so an answer does not wait for a player to move.
@@ -209,6 +222,7 @@ std::string LeagueMatches::setUp(const std::string &configFile)
         return "REPORTS has to be a directory for reports the website has not confirmed yet";
     outbox.reset(new league::Outbox(setting("REPORTS")));
     map = setting("MAP");
+    hasTeamNames = setting("TEAM_NAMES") != "off";
     match.playsOn(map);
 
     const std::string problem = outbox->open();
@@ -255,6 +269,13 @@ void LeagueMatches::Event(bz_EventData *data)
         if (map.empty())
             match.playsOn(nameOfFile(static_cast<bz_GetWorldEventData_V1 *>(data)->worldFile.c_str()).substr(0, 100));
         break;
+    case bz_eGetPlayerMotto:
+    {
+        // Also without a team: nobody should be able to pass a text of their own off as one.
+        bz_GetPlayerMottoData_V2 &shown = *static_cast<bz_GetPlayerMottoData_V2 *>(data);
+        shown.motto = shown.record ? teamNames.of(shown.record->bzID.c_str()) : "";
+        break;
+    }
     case bz_eGetAutoTeamEvent:
         chooseTeam(*static_cast<bz_GetAutoTeamEventData_V1 *>(data));
         break;
@@ -399,9 +420,9 @@ bool LeagueMatches::saveRecording(const std::string &name)
     return isSaved;
 }
 
-void LeagueMatches::send(const std::string &path, const std::string &body, int question, const std::string &reportId)
+void LeagueMatches::send(Request::Kind kind, const std::string &path, const std::string &body, int question, const std::string &reportId)
 {
-    std::unique_ptr<Request> request(new Request(question, reportId));
+    std::unique_ptr<Request> request(new Request(kind, question, reportId));
     request->url = website + path;
     request->headers.push_back(std::string("Content-Type: application/json"));
     request->headers.push_back(std::string("Accept: application/json"));
@@ -430,20 +451,35 @@ void LeagueMatches::tick()
 
     for (const std::unique_ptr<Request> &request : answered)
     {
-        if (request->reportId.empty())
+        switch (request->kind)
         {
+        case Request::Lineup:
             match.lineupAnswered(request->question, request->answer);
-            continue;
+            break;
+        case Request::Report:
+            for (const std::string &message : outbox->answered(request->reportId, request->answer, now()))
+                sayToAll(message);
+            break;
+        case Request::Teams:
+            const std::string news = teamNames.answered(request->answer);
+            if (!news.empty())
+                log(news);
+            break;
         }
-        for (const std::string &message : outbox->answered(request->reportId, request->answer, now()))
-            sayToAll(message);
     }
 
     for (const std::string &message : outbox->dropExpired(utc()))
         log("WARNING: " + message);
     league::OutgoingReport report;
     if (outbox->next(now(), report))
-        send("/api/v1/matches", report.body, 0, report.id);
+        send(Request::Report, "/api/v1/matches", report.body, 0, report.id);
+
+    // Last, and only when nothing else is asked: matches come first.
+    if (hasTeamNames && requests.empty() && teamNames.isDue(now()))
+    {
+        teamNames.asked(now());
+        send(Request::Teams, "/api/v1/teams", "");
+    }
 }
 
 void LeagueMatches::chooseTeam(bz_GetAutoTeamEventData_V1 &choice) const

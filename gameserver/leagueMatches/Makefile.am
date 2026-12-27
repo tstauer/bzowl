@@ -8,6 +8,7 @@ leagueMatches_la_SOURCES = \
 	core/match_data.cpp \
 	core/outbox.cpp \
 	core/roster.cpp \
+	core/team_names.cpp \
 	core/uuid.cpp \
 	core/wire.cpp
 leagueMatches_la_CPPFLAGS = -I$(top_srcdir)/include -I$(top_srcdir)/plugins/plugin_utils -I$(srcdir)

@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 name=bzowl-trial
-scenarios=${*:-settings whole_match outage score_limit stopped wrong_token silence}
+scenarios=${*:-settings whole_match outage score_limit stopped wrong_token names_off silence}
 work=$(mktemp -d)
 cleanup() {
     docker rm -f $name-php $name-web >/dev/null 2>&1 || true
@@ -33,6 +33,7 @@ website php gameserver/trial/seed.php
 token() { website php bin/console app:server:token "$1" | grep -oE '\b[0-9a-f]{64}\b'; }
 # The first request takes long, and the fast clock of the game server gives it only 3 seconds.
 for _ in 1 2 3; do docker exec $name-web wget -qO- --post-data '{}' http://127.0.0.1/api/v1/matches/lineup >/dev/null 2>&1 || true; done
+docker exec $name-web wget -qO- --header "Authorization: Bearer $(token whole_match)" http://127.0.0.1/api/v1/teams >/dev/null
 
 echo "Playing..."
 for scenario in $scenarios; do
