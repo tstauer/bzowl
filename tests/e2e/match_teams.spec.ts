@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
+import { nextJanuary } from './helpers/next_year';
 
 // A match has two teams or more (design/daylight "Matches: more than two teams
 // in the form"). "Add a team" adds a section; "Remove team N" ends each one
@@ -164,7 +165,7 @@ test('A match of three teams is entered, corrected to two, and deleted', async (
   await loginAs(page, 'referee1');
   await page.goto('/matches/create');
   await add(page).click();
-  await page.fill('#match_edit_timestamp', '2027-01-02T12:00');
+  await page.fill('#match_edit_timestamp', nextJanuary(2));
   const options = await sides(page).first().locator('select[name$="[team]"] option').allTextContents();
   const teams = options.slice(2, 5).map((o) => o.trim());
   for (const [n, score] of ['5', '3', '1'].entries()) {
@@ -194,7 +195,7 @@ test('A match of three teams is entered, corrected to two, and deleted', async (
 test('A match of a color against a team is entered, shown, and deleted', async ({ page }) => {
   await loginAs(page, 'referee1');
   await page.goto('/matches/create');
-  await page.fill('#match_edit_timestamp', '2027-01-03T12:00');
+  await page.fill('#match_edit_timestamp', nextJanuary(3));
   await sides(page).nth(0).locator('select[name$="[team]"]').selectOption({ label: 'No league team' });
   await sides(page).nth(0).locator('input[name$="[score]"]').fill('8');
   await sides(page).nth(1).locator('select[name$="[team]"]').selectOption({ label: 'Draw Team A' });

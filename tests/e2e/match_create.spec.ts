@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from './helpers/auth';
+import { nextJanuary } from './helpers/next_year';
 
 // Recording matches is the referee's core task and the fuel for the whole ELO
 // system: this spec walks the full GUI round trip — fill the two-team form,
@@ -24,7 +25,7 @@ test('A referee can record a two-team match with scores; an admin corrects and d
   const teamA = (await teamSelectA.locator('option').nth(2).textContent() ?? '').trim();
   const teamB = (await teamSelectB.locator('option').nth(3).textContent() ?? '').trim();
 
-  await page.fill('#match_edit_timestamp', '2027-01-01T12:00');
+  await page.fill('#match_edit_timestamp', nextJanuary(1));
   // 30 minutes = fullScoreDuration, so the rating factor is 1.
   await page.selectOption('#match_edit_duration', { label: '30 minutes' });
   await teamSelectA.selectOption({ label: teamA });
