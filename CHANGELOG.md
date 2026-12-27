@@ -18,7 +18,8 @@ read-only under `web/` during the transition.
 - A plugin for BZFlag servers that plays league matches and reports them through the match API.
   It keeps a report until the website has confirmed it, starts a fun match also when the website
   does not answer, and shows the league team next to each player (new: `GET /api/v1/teams`). A server
-  for practice can switch the reports off. For operators: `gameserver/leagueMatches/README.md`.
+  for practice can switch the reports off, and one that changes its maps can take the name of the map
+  from a file. For operators: `gameserver/leagueMatches/README.md`.
 - Game servers with the plugin from before the match API can report matches: their operator puts a
   token into the address of the website, and players read in the chat what became of the match. Off
   by default (`match_api.v0.enabled`). `app:server:token --prepare` makes tokens before a league

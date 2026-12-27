@@ -5,6 +5,7 @@ leagueMatches_la_SOURCES = \
 	core/captures.cpp \
 	core/chat_lines.cpp \
 	core/league_match.cpp \
+	core/map_file.cpp \
 	core/match_data.cpp \
 	core/outbox.cpp \
 	core/roster.cpp \

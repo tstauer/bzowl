@@ -113,8 +113,12 @@ def settings():
 
 def whole_match():
     """An official match from the command to the match list."""
-    server = Server()
+    WORK.mkdir(parents=True, exist_ok=True)
+    (WORK / 'map').write_text('hix.conf\n')
+    server = Server(settings=f'MAP_FILE = {WORK}/map')
+    server.wait_for('leagueMatches: the map is hix\n')
     server.wait_for('leagueMatches: the league website answers')
+    (WORK / 'map').write_text('next.conf\n')
     alice, erin, bob, dave = players = join()
 
     guest = Player('Guest', RED)
@@ -209,8 +213,10 @@ def unchecked():
 
 def names_off():
     """An operator can switch the team names off. Players keep the text they chose themselves."""
-    server = Server(token='x', settings='TEAM_NAMES = off')
+    server = Server(token='x', settings='TEAM_NAMES = off\nMAP_FILE = /no/such/file')
     server.wait_for('leagueMatches: ready')
+    server.wait_for('WARNING: MAP_FILE (/no/such/file) cannot be read')
+    server.wait_for('leagueMatches: the map is small\n')
     alice = Player('Alice', RED, '800000001')
     time.sleep(1)
     assert alice.texts == {'Alice': OWN_TEXT}, alice.texts

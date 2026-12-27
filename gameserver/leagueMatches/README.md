@@ -66,6 +66,21 @@ admin can raise that with `/record size <MB>`.
 Do not use the score limits `-mts` and `-mps`: the game stops at one, but the match is only over
 when its time is.
 
+## More Than One Map
+
+Every report names the map. The plugin finds the name when the server loads a map, and writes it into
+the log: `leagueMatches: the map is hix`. It takes the first of these that has a name:
+
+1. The first line of the file `MAP_FILE`. Use it when something changes the maps of your server and
+   writes the current one into a file. If you had `MAPCHANGE_PATH` before, it is the same file. It
+   has to be written before the map is loaded.
+2. `MAP`, for a server that always has the same map
+3. The name of the world file: `maps/hix.bzw` is `hix`. When every map has a world file of its own,
+   you need no setting.
+
+A folder, `.conf`, and `.bzw` in `MAP_FILE` are left out. Agree with the other operators on the names,
+so that a map is called the same on every server.
+
 ## A Server for Practice
 
 With `MATCH_REPORTS = off` in the settings, players can try all commands and break nothing, because
@@ -126,6 +141,7 @@ start or end one.
 | `could not be reported in time` | The website or the token did not work for a week. As above: the log names the file. |
 | `could not be written` | The user of the game server may not write to the directory, or the disk is full. |
 | `cannot be read and is left there` | A damaged file. If it still has a readable match, a referee can enter that by hand; then delete the file. |
+| `MAP_FILE` ... `cannot be read` | The path is wrong, the file is empty, or the user of the game server may not read it. Matches are reported all the same, with the name from `MAP` or of the world file. |
 | `has no recording` | Something else records already, or the directory for recordings is wrong. |
 
 Files in the directory for reports wait for the website. You do not have to touch them. After
@@ -142,7 +158,7 @@ seven days (the league sets this) the website takes them no more, and they move 
 | Two or more players on each side | One is enough. |
 | Players without a global login or an account could play. | They stop the start. |
 | Players counted after 5 minutes, in a fun match after 2/7 of it. | After 5 minutes in every match |
-| `MAPCHANGE_PATH` had the name of the map. | `MAP`, else the name of the world file |
+| `MAPCHANGE_PATH`, with `ROTATIONAL_LEAGUE`, was the file with the name of the map. | [`MAP_FILE`](#more-than-one-map), alone |
 | `DISABLE_MATCH_REPORT` switched reports off. | [`MATCH_REPORTS = off`](#a-server-for-practice). Players read that the match does not count. |
 | `DISABLE_TEAM_MOTTO` switched off the team names next to the players. | `TEAM_NAMES = off` |
 

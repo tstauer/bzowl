@@ -54,3 +54,7 @@ matches=$(website php bin/console dbal:run-sql --no-interaction \
 echo "$matches"
 [ "$(echo "$matches" | grep -cE ' (official|fun) ')" = 10 ] || { echo "The website should have five matches with two sides each."; exit 1; }
 echo "ok  all five matches are on the match list"
+
+maps=$(website php bin/console dbal:run-sql --no-interaction "SELECT map, COUNT(*) AS matches FROM bzowl_match_report GROUP BY map")
+echo "$maps" | grep -qE ' hix +1 ' && echo "$maps" | grep -qE ' small +4 ' || { echo "$maps"; echo "One match should be on the map hix, and four on small."; exit 1; }
+echo "ok  every match has its map"

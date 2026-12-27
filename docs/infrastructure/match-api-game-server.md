@@ -58,7 +58,7 @@ countdown. `bz_sendTextMessage()` to all players does that.
 | `id` | Nothing in BZFS makes a UUID. BZFS is built with C++11, so the plugin can use the random numbers of the standard library. | The plugin does it |
 | `started_at` | `bz_getUTCtime()` when `bz_eGameStartEvent` arrives. | Available |
 | `duration_seconds` | A match that runs to its end: the time limit, which `bz_eGameEndEvent` carries as `duration`. A match that ends early: the limit minus `bz_getCountdownRemaining()`. Read in the source: pauses are not counted, the server moves the start time forward by every pause. | Available, with a catch (see [Ending Early](#ending-early)) |
-| `map` | BZFS has no name for a map. `bz_eGetWorldEvent` gives the path of the world file; plugins are loaded before the world, so a plugin sees it. | The file name, or a setting of the plugin |
+| `map` | BZFS has no name for a map. `bz_eGetWorldEvent` gives the path of the world file, each time a map is loaded; plugins are loaded before the world, so a plugin sees it. | The file name, or a setting of the plugin |
 | `recording` | `bz_startRecBuf()`, `bz_saveRecBuf(name, seconds)`, and `bz_stopRecBuf()`. The plugin chooses the file name. | Available. `bz_startRecBuf()` answers `false` when recording could not start or was already running; then the field is left out. |
 | `teams[].team_id` | The lineup answer. | The plugin keeps it for the match |
 | `teams[].score` | The server's count of wins per team. See [Captures](#captures). | Available, but the plugin has to count along |
@@ -181,7 +181,7 @@ Approved by the project owner on 2026-12-26 with the plan for the plugin, as rec
 | No global login | Only watching while a match is on | They cannot be reported |
 | Who may use the commands? | Players with a global login and the permission `spawn` | As with the plugin in use |
 | Commands to start | `/official` (or `/offi`) and `/fm` | As with the plugin in use |
-| `map` | A setting, else the name of the world file. Shortened to what the website takes. | A match must not get lost over a name |
+| `map` | A setting, else the name of the world file. Shortened to what the website takes. More [below](#more-than-one-map). | A match must not get lost over a name |
 | Name of a recording | Start in UTC, kind of match, and sides | As with the plugin in use |
 | Other game types | The plugin does not work there and says so in the log | Elsewhere the counter counts kills, not captures |
 
@@ -232,6 +232,18 @@ league are in [intent/match-api.md](../intent/match-api.md):
 | No token is needed. When one is given, it has to work as on any server. | An operator does not have to ask an admin for practice. A mistyped path still shows at once. |
 | There is no minimum duration. | It decides what the league counts, and nothing counts here. |
 | A global login is still needed. | The plugin keeps the play time by BZID. |
+
+### More Than One Map
+
+The league plays on several maps, so every report has to name the right one. Decided on 2026-12-27:
+
+| Rule | Reason |
+|---|---|
+| `MAP_FILE` names a file with the map in its first line. | The plugin in use can read such a file (`MAPCHANGE_PATH`), and operators may have something that writes it. |
+| It goes before `MAP`, and that before the name of the world file. | The file knows about a change, a fixed setting does not |
+| It is read when BZFS loads a map, not when a match ends. | By then, the file may already have the next map |
+| Without a name in the file, the log has a warning, and the next source counts. The plugin in use reports an empty name and says nothing. | A match must not get lost over a name, but the operator has to know |
+| A folder, `.conf`, and `.bzw` are left out. | A map changer may write the name of a file. A map should be called the same on every server. |
 
 ## See Also
 

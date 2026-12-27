@@ -9,6 +9,7 @@
 
 #include "core/chat_lines.h"
 #include "core/league_match.h"
+#include "core/map_file.h"
 #include "core/outbox.h"
 #include "core/team_names.h"
 
@@ -138,6 +139,7 @@ private:
     std::string setUp(const std::string &configFile);
     /** @param body empty to read something, else it is sent */
     void send(Request::Kind kind, const std::string &path, const std::string &body, int question = 0, const std::string &reportId = "");
+    void nameMap(const std::string &worldFile);
     void tick();
     void chooseTeam(bz_GetAutoTeamEventData_V1 &choice) const;
     void welcome(const bz_BasePlayerRecord &record);
@@ -147,7 +149,9 @@ private:
     bool isReady;
     std::string website;
     std::string token;
-    std::string map;
+    std::string map;     ///< from the settings, as mapFile
+    std::string mapFile;
+    bool hasMap = false;
     league::LeagueMatch match;
     std::unique_ptr<league::Outbox> outbox; ///< none on a server that does not report
     bool hasTeamNames = true;
@@ -224,9 +228,9 @@ std::string LeagueMatches::setUp(const std::string &configFile)
     if (!bz_getPublic())
         log("WARNING: without -publictitle and -publicaddr nobody has a global login, and a match needs one");
 
+    mapFile = setting("MAP_FILE");
     map = setting("MAP");
     hasTeamNames = asksWebsite && setting("TEAM_NAMES") != "off";
-    match.playsOn(map);
     if (!hasReports)
     {
         match.reportsNothing();
@@ -241,6 +245,24 @@ std::string LeagueMatches::setUp(const std::string &configFile)
         log("WARNING: " + file + " in REPORTS cannot be read and is left there");
 
     return problem;
+}
+
+/** Only when a map is loaded: during a match, MAP_FILE may already have the map that comes next. */
+void LeagueMatches::nameMap(const std::string &worldFile)
+{
+    std::string name;
+    if (!mapFile.empty())
+    {
+        name = league::mapInFile(mapFile);
+        if (name.empty())
+            log("WARNING: MAP_FILE (" + mapFile + ") cannot be read, or its first line has no name");
+    }
+    if (name.empty())
+        name = map.empty() ? nameOfFile(worldFile) : map;
+
+    match.playsOn(name);
+    hasMap = true;
+    log(name.empty() ? "the map has no name, so reports leave it out" : "the map is " + name);
 }
 
 void LeagueMatches::Cleanup()
@@ -272,8 +294,7 @@ void LeagueMatches::Event(bz_EventData *data)
         tick();
         break;
     case bz_eGetWorldEvent:
-        if (map.empty())
-            match.playsOn(nameOfFile(static_cast<bz_GetWorldEventData_V1 *>(data)->worldFile.c_str()).substr(0, 100));
+        nameMap(static_cast<bz_GetWorldEventData_V1 *>(data)->worldFile.c_str());
         break;
     case bz_eGetPlayerMotto:
     {
@@ -445,6 +466,10 @@ void LeagueMatches::send(Request::Kind kind, const std::string &path, const std:
 
 void LeagueMatches::tick()
 {
+    // Loaded later than the server, the plugin was not there when the map was.
+    if (!hasMap)
+        nameMap("");
+
     match.watchTime();
 
     // Taken off the list first: what happens next can send another request.
