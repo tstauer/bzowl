@@ -1,0 +1,153 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { loginAs } from './helpers/auth';
+
+// A name never makes its box wider or the page scroll sideways
+// (docs/design/daylight.md, "Wide tables"). A team name may be one word of 50
+// letters, a callsign one of 31. Each test writes such a name into the page
+// itself, so it holds on any fixture load.
+const TEAM = 'Ateamnameofonesinglewordwithfiftylettersinarow1234';
+const CALLSIGN = 'averylongcallsignwithoutbreaks1';
+
+const sideways = (page: Page): Promise<number> =>
+    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+// How far the text of an element reaches past the right edge of the box around it.
+const past = (text: Locator, box: string): Promise<number> =>
+    text.evaluate((el, selector) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Math.round(range.getBoundingClientRect().right - el.closest(selector)!.getBoundingClientRect().right);
+    }, box);
+
+// How far the table of an element scrolls sideways inside its frame.
+const scroll = (inTable: Locator): Promise<number> =>
+    inTable.evaluate((el) => {
+        const frame = el.closest('.table-wrapper')!;
+        return frame.scrollWidth - frame.clientWidth;
+    });
+
+const write = (target: Locator, from: string | null, to: string): Promise<void> =>
+    target.evaluate((el, [old, name]) => {
+        el.textContent = old === null ? name : el.textContent!.replace(old, name);
+    }, [from, to] as const);
+
+const openMatch = async (page: Page, teams: [string, string]): Promise<void> => {
+    await page.goto('/matches');
+    await page.locator('table.match-table tbody').filter({ hasText: teams[0] }).filter({ hasText: teams[1] })
+        .locator('a[href^="/matches/"][href$="/show"]').click();
+    await page.waitForURL(/\/matches\/\d+\/show$/);
+    await expect(page.locator('h1')).toContainText(teams[0]);
+};
+
+const openTeam = async (page: Page, name: string): Promise<void> => {
+    await page.goto('/teams');
+    await page.getByRole('link', { name, exact: true }).first().click();
+    await page.waitForURL(/\/teams\/\d+\/show/);
+};
+
+test('the heading over the other matches of two teams holds a long team name at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/matches');
+    const matches = await page.locator('table.match-table a[href^="/matches/"][href$="/show"]')
+        .evaluateAll((all) => [...new Set(all.map((a) => a.getAttribute('href')!))].slice(0, 10));
+    const name = page.locator('#more-results-title .nobr').last();
+    for (const match of matches) {
+        await page.goto(match);
+        if (await name.count() > 0) {
+            break;
+        }
+    }
+    await expect(name, 'a match of two teams that met before').toBeVisible();
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+
+    await write(name, null, TEAM);
+
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+});
+
+test('the note about a late entry holds a long team name at 320 px, and its links stay underlined', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    // The late match is old, so the list of matches has it far down; the
+    // home page shows it under "Latest results".
+    await page.goto('/');
+    await page.locator('table.match-table tbody').filter({ hasText: 'Late Team' })
+        .locator('a[href^="/matches/"][href$="/show"]').click();
+    await page.waitForURL(/\/matches\/\d+\/show$/);
+    const name = page.locator('.match-late a .nobr').first();
+    await expect(name).toBeVisible();
+
+    await write(name, null, TEAM);
+
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+    await expect(name).toHaveCSS('text-decoration-line', 'underline');
+});
+
+test('a card under "Online now" holds a long team name at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await loginAs(page, 'player1');
+    await page.goto('/users');
+    const team = page.locator('.online-player__team').first();
+    await team.waitFor();
+
+    await write(team, null, TEAM);
+
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+});
+
+for (const width of [320, 1024]) {
+    test(`a team's players stand in their box under a long team name at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openMatch(page, ['Win Team A', 'Win Team B']);
+        const name = page.locator('.lineup__title .nobr').first();
+
+        await write(name, null, TEAM);
+
+        expect(await past(name, '.lineup'), 'the name ends inside its box').toBeLessThanOrEqual(0);
+        expect(await past(name, '.match-players'), 'and the box inside its card').toBeLessThanOrEqual(0);
+    });
+}
+
+test('the caption of a team\'s matches holds a long team name at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openTeam(page, 'Captain Team');
+    const caption = page.locator('.ledger__caption').first();
+    await caption.evaluate((el) => { el.closest('details')?.setAttribute('open', ''); });
+    await expect(caption).toBeVisible();
+    const before = await scroll(caption);
+
+    await write(caption, 'Captain Team', TEAM);
+
+    expect(await scroll(caption) - before).toBeLessThanOrEqual(1);
+});
+
+test('the link to the team page under "Your team" holds a long team name at 1024 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await loginAs(page, 'captain1');
+    await page.goto('/');
+    const link = page.locator('.your-team__more a');
+    await link.waitFor();
+
+    await write(link, 'Captain Team', TEAM);
+
+    expect(await past(link, '.card, section')).toBeLessThanOrEqual(0);
+});
+
+// On a full page of matches the callsign in one line made the table wider
+// than its frame; breaking, it cannot.
+test('who entered a match: a long callsign breaks in its column at 768 px, an ordinary one keeps its line', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 800 });
+    await openTeam(page, 'Captain Team');
+    const by = page.locator('.team-matches__entered a');
+    await expect(by.first()).toBeVisible();
+
+    await write(by.first(), null, CALLSIGN);
+    await write(by.nth(1), null, 'baumbach.clemens');
+
+    const lines = (link: Locator): Promise<number> => link.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+    });
+    expect(await lines(by.first())).toBeGreaterThan(1);
+    expect(await lines(by.nth(1))).toBe(1);
+});

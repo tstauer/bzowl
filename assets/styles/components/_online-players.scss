@@ -115,6 +115,8 @@ a.online-player__name::after {
 .online-player__meta {
     font-size: var(--text-sm);
     color: var(--color-on-surface);
+    // A team name in one word: unbroken, its card left the list on phones.
+    overflow-wrap: anywhere;
 }
 
 // ---- Each player once: a group per game server, then "Only on this website"

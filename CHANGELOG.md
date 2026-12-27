@@ -354,6 +354,12 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Long names: seven more places hold a team name in one word (up to 50 letters) or a long callsign.
+  On phones the match page (the heading over the other matches of its teams, the note about a late
+  entry) and "Online now" made the whole page scroll sideways; the team name over a match's players
+  ran out of its box at every width; the caption of a team's matches, the link under "Your team" and
+  the callsign of who entered a match made their table or card wider. The name breaks there now;
+  ordinary names look as before.
 - Player list: one long team name no longer takes the room of the callsigns. A team name in one
   word, which may have 50 letters, made every callsign on its page stand letter under letter on
   screens from 962 to about 1100 px wide, and pushed the list out of its box on phones. Such a name

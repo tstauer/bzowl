@@ -315,6 +315,15 @@ th.team-matches__change {
     color: var(--color-on-surface-variant);
 }
 
+// Who entered the match: a callsign in one word made the table wider. Only
+// one longer than this breaks; the others keep their line.
+.team-matches__entered a {
+    display: inline-block;
+    max-width: 9rem;
+    overflow-wrap: break-word;
+    vertical-align: top;
+}
+
 @container (width < 43rem) {
     .team-matches__played,
     .team-matches__change,
@@ -389,6 +398,11 @@ th.team-matches__change {
 
 .ledger__caption:focus {
     outline-offset: -2px;
+}
+
+// The caption names the team: a name in one word made the table wider.
+.ledger__caption {
+    overflow-wrap: anywhere;
 }
 
 // ---- Record against each opponent ------------------------------------------

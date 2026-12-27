@@ -604,6 +604,22 @@
     color: var(--color-on-surface-variant);
 }
 
+// A team name over its players and in the note about a late entry stays whole
+// while it fits its line, and breaks where it does not: unbroken, one long
+// name ran out of its box, and on phones the page scrolled sideways.
+.lineup__title .nobr,
+.match-late .nobr {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+// The name is a box of its own, which the underline of its link does not reach.
+.match-late a .nobr {
+    text-decoration: inherit;
+}
+
 .lineup__list {
     display: grid;
     margin: 0;

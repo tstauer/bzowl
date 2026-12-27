@@ -262,10 +262,13 @@
 .your-team__more {
     margin: var(--space-3) 0 0;
 
+    // The link names the team; a name in one word breaks inside the card.
     a {
         display: inline-block;
+        max-width: 100%;
         padding-block: 0.75rem;
         font-weight: var(--font-bold);
+        overflow-wrap: anywhere;
     }
 }
 
