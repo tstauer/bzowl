@@ -174,7 +174,7 @@ test('A refused form keeps the button locked until the answer is on screen, then
 // The error preview answers with the page visitors get, not the dev stack's
 // debug page. Turbo shows a 404 like any page, and a 500 by replacing the
 // whole document.
-for (const { status, title } of [{ status: 404, title: 'Not found' }, { status: 500, title: 'Error' }]) {
+for (const { status, title } of [{ status: 404, title: 'Page not found' }, { status: 500, title: 'An error occurred' }]) {
   test(`A form the server took whose next page fails (${status}) keeps the button locked until the error page is on screen`, async ({ page }) => {
     await openMessageForm(page);
     const { posts, release } = await holdPosts(page, { status: 303, location: `/_error/${status}` });

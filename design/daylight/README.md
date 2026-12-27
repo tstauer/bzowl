@@ -3483,7 +3483,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | The website's name | Every title ends with it, here "· Owl League", in the app "· BZOWL", added once in the layout. It says whose "Rules" or "player1" a bookmark, the history, a search result, or a link in a chat means. It stands last, so a narrow tab cuts it off first and a screen reader says the page first. The user chose it; seven of eight simulated players and admins (AI roles, not real users) agreed, most of them mildly. |
 | Before | In the app every player's page was "Show user", every message "View message", a team "Team: …", and the inactive teams "Teams". Here a match was "Match #20", and the questions had no question mark. |
 | Why | Whoever has several pages open, sets a bookmark, or listens to a screen reader knows a page by this title first. |
-| Checks | `design/_tools/test_pages.py` `PageTitleTest`; `testTheBrowsersTab…` in `UserShowPageTest`, `MessageShowPageTest`, and `TeamListTabsPageTest`; the error pages in `tests/e2e/submitting.spec.ts` |
+| Checks | `design/_tools/test_pages.py` `PageTitleTest`; `testTheBrowsersTab…` in `UserShowPageTest`, `MessageShowPageTest`, and `TeamListTabsPageTest`; the error pages in `tests/e2e/error_pages.spec.ts` |
 
 ## Players: one team name in one word (2026-12-27)
 
@@ -3498,3 +3498,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Open | Other tables with team names are not checked, the opponents on the team page among them. A word of more than nine letters can still be cut at 962 px, and words on phones at 320 px. |
 | Here | Not yet in this reference; its names are shorter, so it does not show the fault. |
 | Checks | `tests/e2e/user_list.spec.ts` ("the player list holds …"), in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPhone 17, iPad Air 13-inch), before and after. |
+
+## What the error pages say (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| What | Every error page says what happened and what to do next (the user chose these texts). 404: "Page not found", removed or a typo in the address. 403: "Access denied", the account is not allowed to do this, tell an admin if it should be. 401: "Login needed", log in. 500: "An error occurred", "Oopsy daisy, we crashed", try again, then tell an admin what you did just before. |
+| Before | "The content you are searching is not available.", "You don't have access to this content.", "You must be logged in to access this content." under "Access denied", and "If you have steps to reproduce". |
+| Why | The old texts named the fault, but most gave no next step. "May not" is avoided: it can be read as "perhaps not". |
+| Unchanged | The look, "Return to Home", and the joke. |
+| For the app | `templates/bundles/TwigBundle/Exception/`; no page here shows them. The 500 page's title in the browser's tab says its heading too; it was "Error". |
+| Checks | `tests/e2e/error_pages.spec.ts` |
