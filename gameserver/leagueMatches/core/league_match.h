@@ -95,6 +95,8 @@ private:
     bool mayPlay(const Seat &caller, const std::string &action);
     std::vector<Side> sidesNow() const;
     bool isSide(Color color) const;
+    /** Whether the website was asked about this player on this side. */
+    bool wasAnnounced(const Seat &seat) const;
     double played() const;
     std::string announcement() const;
     std::string recordingName() const;

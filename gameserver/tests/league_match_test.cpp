@@ -567,6 +567,48 @@ TEST_CASE("a side that is empty before the start stops the countdown")
     CHECK(table.game.said("Maverics"));
 }
 
+TEST_CASE("somebody the website was not asked about stops the countdown")
+{
+    Table table;
+    table.ask();
+    table.accept();
+    const Seat stranger(6, Color::Green, {"800000009", "Mallory"}, false);
+    table.game.players.push_back(stranger);
+    table.match.arrived(stranger);
+
+    CHECK(table.game.countdownCancelled);
+    CHECK_FALSE(table.match.isOn());
+    CHECK(table.game.said("Mallory"));
+
+    table.ask();
+    CHECK(table.game.lineups.size() == 2);
+}
+
+TEST_CASE("a player who changes to the other side stops the countdown")
+{
+    Table table;
+    table.game.players.push_back(Seat(4, Color::Red, {"800000004", "Dave"}, true));
+    table.ask();
+    table.accept();
+    table.match.arrived(Seat(4, Color::Green, {"800000004", "Dave"}, false));
+
+    CHECK(table.game.countdownCancelled);
+}
+
+TEST_CASE("an observer, or a player who comes back to their side, does not stop the countdown")
+{
+    Table table;
+    table.game.players.push_back(Seat(4, Color::Green, {"800000004", "Dave"}, true));
+    table.ask();
+    table.accept();
+    table.match.arrived(Seat(7, Color::None, {"800000009", "Mallory"}, false));
+    table.match.left(bob);
+    table.match.arrived(Seat(8, Color::Green, bob.player, false));
+
+    CHECK_FALSE(table.game.countdownCancelled);
+    CHECK(table.match.isOn());
+}
+
 TEST_CASE("a side that lost its flag is dead until it comes back")
 {
     Table table;

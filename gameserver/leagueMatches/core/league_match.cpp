@@ -306,6 +306,14 @@ void LeagueMatch::resumed()
 
 void LeagueMatch::arrived(const Seat &seat)
 {
+    if (state == State::Countdown && isSide(seat.color) && !wasAnnounced(seat))
+    {
+        // Else a side could swap all its players and still play for the team that was announced.
+        game.cancelCountdown();
+        state = State::Idle;
+        game.sayToAll(seat.player.callsign + " has joined, and the league website was not asked about them. Please start the match again.");
+        return;
+    }
     if (state != State::Running)
         return;
     if (seat.color == Color::None)
@@ -428,6 +436,14 @@ std::vector<Side> LeagueMatch::sidesNow() const
 bool LeagueMatch::isSide(Color color) const
 {
     return std::any_of(sides.begin(), sides.end(), [color](const Side &side) { return side.color == color; });
+}
+
+bool LeagueMatch::wasAnnounced(const Seat &seat) const
+{
+    return std::any_of(sides.begin(), sides.end(), [&seat](const Side &side) {
+        return side.color == seat.color && std::any_of(side.players.begin(), side.players.end(),
+            [&seat](const Player &player) { return player.bzid == seat.player.bzid; });
+    });
 }
 
 double LeagueMatch::played() const

@@ -119,7 +119,7 @@ std::vector<std::string> Outbox::dropExpired(std::time_t utc)
     for (auto entry = entries.begin(); entry != entries.end();)
     {
         const auto current = entry++;
-        if ((current->second.isWaiting && !current->second.needsOperator) || utc - current->second.endedAt <= current->second.maxAge)
+        if (current->second.isWaiting || utc - current->second.endedAt <= current->second.maxAge)
             continue;
 
         messages.push_back("A match could not be reported in time. The website does not take it any more: " + refusedPath(current->first));
@@ -133,13 +133,13 @@ bool Outbox::next(double now, OutgoingReport &report)
 {
     for (const auto &entry : entries)
     {
-        if (entry.second.isWaiting && !entry.second.needsOperator)
+        if (entry.second.isWaiting)
             return false;
     }
 
     for (auto &entry : entries)
     {
-        if (entry.second.isWaiting || entry.second.dueAt > now)
+        if (entry.second.dueAt > now)
             continue;
 
         // The disk was full, for example, and may not be any more.
@@ -174,7 +174,7 @@ std::vector<std::string> Outbox::answered(const std::string &id, const std::stri
         {
             if (entry.second.needsOperator)
             {
-                entry.second.needsOperator = entry.second.isWaiting = false;
+                entry.second.needsOperator = false;
                 entry.second.dueAt = now;
             }
         }
@@ -188,6 +188,12 @@ std::vector<std::string> Outbox::answered(const std::string &id, const std::stri
 
         return {"The league website cannot take the match right now. The game server keeps it and tries again."};
     case ReportAnswer::WrongSettings:
+        // Sent again all the same: it may be the website where somebody fixes it.
+        found->second.isWaiting = false;
+        found->second.dueAt = now + longestWait;
+        if (found->second.needsOperator)
+            return {};
+
         found->second.needsOperator = true;
         messages.push_back("The league website does not let this game server in. The match is kept until its operator has fixed that:");
         break;

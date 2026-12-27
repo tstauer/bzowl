@@ -27,7 +27,7 @@ final readonly class BzOwlMatches
     {
         // The match itself names who changed it last, the oldest entry of its history who entered it.
         $rows = $old->rows(
-            'SELECT m.*, u.id AS entered_by FROM matches m
+            'SELECT m.*, COALESCE(e.userid, m.userid) AS account, u.id AS entered_by FROM matches m
             LEFT JOIN matches_edit_stats e ON e.id = (SELECT MIN(first.id) FROM matches_edit_stats first WHERE first.match_id = m.id)
             LEFT JOIN users u ON u.id = COALESCE(e.userid, m.userid)
             ORDER BY m.id',
@@ -36,7 +36,8 @@ final readonly class BzOwlMatches
         $reported = 0;
         foreach ($rows as $row) {
             $report->at('Matches', (int) $row['id']);
-            if ($old->gameServerAccount !== null && (int) $row['entered_by'] === $old->gameServerAccount) {
+            // Not "entered_by": that is empty when the old website deleted the account.
+            if ($old->gameServerAccount !== null && $row['account'] !== null && (int) $row['account'] === $old->gameServerAccount) {
                 // The script for game servers stored the end of a match, and in UTC.
                 $playedAt = OldDatabase::time($row['timestamp'])?->modify(sprintf('-%d minutes', $row['duration']));
                 ++$reported;

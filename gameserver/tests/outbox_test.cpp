@@ -140,7 +140,37 @@ TEST_CASE("a refused report is kept for the admins, but not sent again")
     CHECK(files(directory + "/refused") == 1);
 }
 
-TEST_CASE("with a wrong token a report waits for the operator and the next start")
+TEST_CASE("a report the website does not let in is sent again every ten minutes")
+{
+    Opened opened(newDirectory());
+    opened.outbox.add("a", "the report", ended, week, 0);
+    OutgoingReport report;
+    REQUIRE(opened.outbox.next(0, report));
+    CHECK(opened.outbox.answered("a", example("unauthorized-answer.json"), 0).size() > 1);
+
+    CHECK_FALSE(opened.outbox.next(599, report));
+    REQUIRE(opened.outbox.next(600, report));
+    // The players know by now.
+    CHECK(opened.outbox.answered("a", example("unauthorized-answer.json"), 600).empty());
+
+    // An admin has entered the token on the website. Nobody touched the game server.
+    REQUIRE(opened.outbox.next(1200, report));
+    CHECK(opened.outbox.answered("a", example("report-answer.json"), 1200).front() == "The match is on the league website.");
+}
+
+TEST_CASE("players read that the server is not let in, also when the website was down before")
+{
+    Opened opened(newDirectory());
+    opened.outbox.add("a", "the report", ended, week, 0);
+    OutgoingReport report;
+    REQUIRE(opened.outbox.next(0, report));
+    opened.outbox.answered("a", "", 0);
+    REQUIRE(opened.outbox.next(30, report));
+
+    CHECK(opened.outbox.answered("a", example("unauthorized-answer.json"), 30).size() > 1);
+}
+
+TEST_CASE("with a wrong token a report goes out at the next start")
 {
     const std::string directory = newDirectory();
     OutgoingReport report;
@@ -148,8 +178,7 @@ TEST_CASE("with a wrong token a report waits for the operator and the next start
         Opened opened(directory);
         opened.outbox.add("a", "the report", ended, week, 0);
         REQUIRE(opened.outbox.next(0, report));
-        CHECK(opened.outbox.answered("a", example("unauthorized-answer.json"), 0).size() > 1);
-        CHECK_FALSE(opened.outbox.next(99999, report));
+        opened.outbox.answered("a", example("unauthorized-answer.json"), 0);
     }
 
     Opened again(directory);
@@ -176,12 +205,12 @@ TEST_CASE("once the website lets the server in again, the reports that waited go
     REQUIRE(opened.outbox.next(0, report));
     opened.outbox.answered("a", example("unauthorized-answer.json"), 0);
 
-    opened.outbox.add("b", "second", ended, week, 5000);
-    REQUIRE(opened.outbox.next(5000, report));
+    opened.outbox.add("b", "second", ended, week, 100);
+    REQUIRE(opened.outbox.next(100, report));
     REQUIRE(report.id == "b");
-    opened.outbox.answered("b", example("report-answer.json"), 5000);
+    opened.outbox.answered("b", example("report-answer.json"), 100);
 
-    REQUIRE(opened.outbox.next(5000, report));
+    REQUIRE(opened.outbox.next(100, report));
     CHECK(report.id == "a");
 }
 

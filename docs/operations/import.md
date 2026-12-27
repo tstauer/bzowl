@@ -161,10 +161,11 @@ in the report or in an error.
   under an account chosen in its settings. Name that account with `--game-server-account=NUMBER`, and
   such a match starts at the stored time minus the duration, with the limits described for bzion above.
   Without the option these matches come over at a wrong time, and nothing in the database gives them
-  away but the account. This shows who entered the most matches:
+  away but the account. This shows who entered the most matches. The name is empty when the old
+  website deleted the account; its number works all the same:
 
   ```sql
-  SELECT u.id, u.name, COUNT(*) FROM matches m JOIN users u ON u.id = m.userid GROUP BY u.id, u.name ORDER BY COUNT(*) DESC LIMIT 5;
+  SELECT m.userid, u.name, COUNT(*) FROM matches m LEFT JOIN users u ON u.id = m.userid GROUP BY m.userid, u.name ORDER BY COUNT(*) DESC LIMIT 5;
   ```
 - **Private messages** come over for whoever has a copy. A sender who deleted theirs does not get
   it back, but answers still reach them.

@@ -61,8 +61,8 @@ private:
         int maxAge;
         double dueAt;
         int attempts;
-        bool isWaiting;     ///< for an answer, or for the operator
-        bool needsOperator; ///< the website did not let this server in
+        bool isWaiting;     ///< for an answer
+        bool needsOperator; ///< the website did not let this server in, and the players know
         bool isStored;      ///< as a file
     };
 

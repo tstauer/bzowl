@@ -37,7 +37,7 @@ struct ReportAnswer
     {
         Stored,
         TryAgain,      ///< later: no answer, or the website had a problem
-        WrongSettings, ///< the token or the address: an operator has to act, then the report can go out
+        WrongSettings, ///< the token or the address: an operator or an admin has to act, then the report can go out
         Refused,       ///< for good
     };
 

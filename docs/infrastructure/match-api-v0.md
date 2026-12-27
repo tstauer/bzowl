@@ -95,7 +95,9 @@ only; the rest of the match API still wants `Authorization: Bearer`.
 When PHP is down or takes too long, the web server sends a sentence as plain text for every address
 below `/api/` (`docker/nginx/nginx.conf`): the plugin would keep a page in HTML to itself, and
 nobody would notice that a match was lost. It cannot tell a match from a player who joins, so
-everyone reads the sentence then, too. A web server or proxy of your own should do the same.
+everyone reads the sentence then, too. The sentence does not say that a match was lost: PHP may
+have stopped after it was saved, and somebody would enter it a second time. A web server or proxy
+of your own should do the same.
 
 ## What Is Different From the Match API
 

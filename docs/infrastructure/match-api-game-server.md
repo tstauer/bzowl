@@ -159,7 +159,7 @@ A plugin sends a request with
 | Several requests | One at a time, in the order they were added | A slow request holds up the next one |
 | Redirects | Not followed | The configured address has to be the final one |
 | HTTPS | Done by the curl library the server was built with | To be tested on the operators' systems |
-| Removing a request | `bz_removeURLJob()` on the running request takes one request too many off the list. Read in the source: with only one on it, the server crashes. | A plugin that is unloaded adds an empty request first |
+| Removing a request | `bz_removeURLJob()` on the running request takes one request too many off the list. Read in the source: with only one on it, the server crashes. | The plugin puts an empty request right behind each of its own. Added only when it is unloaded, it would stand behind the requests of other plugins, and one of those would go. |
 | Waiting requests | Kept in memory only | They are lost when the server stops. The plugin has to keep a report on disk until the website answered "ok". |
 
 BZFS has no JSON library, also not in the helpers that come with the plugins. The helpers
@@ -192,6 +192,8 @@ owner has not discussed them one by one:
 |---|---|---|
 | All players leave, or the server stops, after the minimum duration | Reports the time that was played | A match counts from the minimum on. Only `/cancel` throws one away. |
 | A side is empty before the start | Stops the countdown | Nobody plays against nobody |
+| Somebody joins a side during the countdown whom the website was not asked about | Stops the countdown. A player who comes back to their side does not. | A side could swap all its players and still play for the team that was announced |
+| The website does not let the server in | Sends the report again every ten minutes | The mistake may be on the website, where nobody can start the game server again |
 | An observer types `/pause` or `/resume` | Allowed | As with the plugin in use, for example for a referee |
 | A score limit ends the game (`-mts`, `-mps`) | Ends the match when its time is over | BZFS sets the game to over and sends no event. Read in the source, and tested. |
 | A captured side | Counts as dead until each player is back | BZFS sends no event for these deaths |

@@ -348,6 +348,32 @@ final class ImportBzOwlCommandTest extends ImportCommandTestCase
         $this->assertNothingStored();
     }
 
+    /** The old website deleted some accounts for good. Their number still stands with the matches. */
+    public function testFindsTheMatchesOfAGameServerAccountThatIsGone(): void
+    {
+        $this->player(7, 'Anna', ['teamid' => 3]);
+        $this->team(3, 'Tigers', 7);
+        $this->match(5, 12, 3, 99, 4, 1, '2012-07-01 21:00:00');
+        $this->match(6, 13, 3, 99, 4, 1, '2012-07-01 21:00:00');
+
+        $this->import(['--game-server-account' => '12']);
+
+        self::assertSame('2012-07-01T20:30:00+00:00', $this->entityManager->find(MatchEntity::class, 5)?->timestamp->format('c'));
+        self::assertSame('2012-07-01T19:00:00+00:00', $this->entityManager->find(MatchEntity::class, 6)?->timestamp->format('c'), 'by another account that is gone');
+    }
+
+    /** No account has the number 0. It must not stand for every account that is gone. */
+    public function testTheAccountZeroIsNotEveryAccountThatIsGone(): void
+    {
+        $this->player(7, 'Anna', ['teamid' => 3]);
+        $this->team(3, 'Tigers', 7);
+        $this->match(5, 12, 3, 99, 4, 1);
+
+        self::assertSame(Command::FAILURE, $this->runImport(options: ['--game-server-account' => '0']));
+
+        self::assertStringContainsString('Account 0 entered no match', $this->screen());
+    }
+
     /** The old website deleted such rows for good, and the match with them would be lost for the other team, too. */
     public function testAMatchOfAMissingTeamKeepsItsRating(): void
     {

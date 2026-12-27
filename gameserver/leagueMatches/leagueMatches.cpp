@@ -246,14 +246,9 @@ void LeagueMatches::Cleanup()
 
     for (const std::unique_ptr<Request> &request : requests)
     {
-        // The server takes one request too many off its list when it removes the running
-        // one, and crashes when there was only that. A second one, for nobody, prevents it.
-        // Seen in URLFetchHandler::removeJob(), src/bzfs/bzfsAPI.cxx of BZFlag 2.4.
+        // When this one is running, the empty one behind it goes as well: see send().
         if (!request->isDone)
-        {
-            bz_addURLJob("");
             bz_removeURLJob(request->url.c_str());
-        }
     }
     requests.clear();
 }
@@ -429,6 +424,11 @@ void LeagueMatches::send(Request::Kind kind, const std::string &path, const std:
     request->headers.push_back("Authorization: Bearer " + token);
     if (!bz_addURLJob(request->url.c_str(), request.get(), nullptr, body.c_str(), &request->headers))
         request->isDone = true;
+    // When the server removes the running request, it takes the next one off its list as well,
+    // and crashes when there is none. So an empty one, for nobody, stands right behind each of
+    // ours: else unloading this plugin could cost another plugin its request.
+    // Seen in URLFetchHandler::removeJob(), src/bzfs/bzfsAPI.cxx of BZFlag 2.4.
+    bz_addURLJob("");
     requests.push_back(std::move(request));
 }
 

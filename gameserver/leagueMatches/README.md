@@ -95,7 +95,8 @@ start or end one.
   player has to join again. Players need the permission `showMotto`, which everyone has unless you
   took it away. `TEAM_NAMES = off` in the settings switches it off.
 - **A match that ends early counts** from the minimum of the league on, also when all players leave
-  or the server stops. When a side is empty before the start, the countdown stops.
+  or the server stops. When a side is empty before the start, the countdown stops. It also stops when
+  a player joins a side after the website was asked: start the match again, so that they are checked.
 - **The recording** is named after the start in UTC, the kind of match, and the sides:
   `20261003-1800-official-Maverics-vs-Red.rec`. A cancelled match is recorded, too.
 
@@ -104,7 +105,7 @@ start or end one.
 | The players or the log say | What to do |
 |---|---|
 | `did not answer` | The website is down, or `WEBSITE` is wrong. It has to be the final address: a redirect is not followed. |
-| `The server token is not valid.` | Ask a league admin for a new token, replace the file, and start the server again. Reports that were waiting go out then. |
+| `The server token is not valid.` | Ask a league admin for a new token, replace the file, and start the server again. Reports that were waiting go out then. When an admin fixes it on the website instead, you do not have to do anything: they go out within ten minutes. |
 | `NOT take the match` | The reasons follow. The report is in the directory `refused` below your directory for reports. Send the file to a referee, who can enter the match by hand: it has the start in UTC (`started_at`), the length in seconds, and the captures (`score`) and players of each color. |
 | `could not be reported in time` | The website or the token did not work for a week. As above: the log names the file. |
 | `could not be written` | The user of the game server may not write to the directory, or the disk is full. |
