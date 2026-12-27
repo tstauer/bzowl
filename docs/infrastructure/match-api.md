@@ -137,6 +137,7 @@ Here Alice and Erin are in different league teams, so red is a plain colour:
   `team_id` and `team_name` name it. In every other case the side is the plain colour, and
   both are `null`.
 - A single guest is enough to make a side a plain colour.
+- In a fun match, a league team can train against itself. Its sides are plain colours then.
 - `rules.min_duration_seconds` is the shortest match the league counts, for official and
   for fun matches. The game server needs it to decide whether a match that ends early is
   reported.
@@ -166,10 +167,10 @@ The answer is `lineup_rejected`, with one entry per problem:
 | `unknown_player` | The BZID has no account on the website. This holds on every side, also on a plain colour. | `color`, `bzid`, `callsign` |
 | `duplicate_player` | The BZID is listed more than once | `color`, `bzid`, `callsign` |
 | `banned_player` | The player is banned from league matches (see [domain/users.md](../domain/users.md#bans)). Holds on every side and in every kind of match. The message names the player, the end in UTC (or "without an end"), and the reason. | `color`, `bzid`, `callsign`, `reason`, `ends_at` (ISO 8601 in UTC, `null` without an end) |
-| `same_team` | One league team stands on two colours | `color` |
+| `same_team` | The match is official, and one league team stands on two colours | `color` |
 | `no_league_team` | The match is official, but no side is a league team | none |
 
-A fun match can have any sides, also colour against colour.
+A fun match can have any sides, also colour against colour, or two colours of one team.
 
 BZFlag cuts a chat line at 127 bytes (`MessageLen` in `include/global.h`), and a reason can be
 500 characters. A game server that shows `message` in the chat has to split it into lines.

@@ -192,7 +192,29 @@ final class MatchLineupServiceTest extends TestCase
         self::assertSame(['unknown_player'], array_column($errors, 'code'));
     }
 
-    public function testTeamCannotPlayAgainstItself(): void
+    /** A team trains: its name would not tell the two sides apart. */
+    public function testATeamCanTrainAgainstItselfInAFunMatch(): void
+    {
+        $this->team(1, 'Ducks', ['10', '11']);
+
+        $resolved = $this->service()->resolve($this->lineup(['red' => ['10'], 'green' => ['11']], MatchTypeEnum::FUN));
+
+        self::assertSame([['red', null], ['green', null]], array_map(static fn($side) => [$side->color, $side->team], $resolved));
+    }
+
+    public function testAThirdSideKeepsItsTeamWhileAnotherTeamTrains(): void
+    {
+        $this->team(1, 'Ducks', ['10', '11']);
+        $owls = $this->team(2, 'Owls', ['20']);
+
+        $resolved = $this->service()->resolve(
+            $this->lineup(['red' => ['10'], 'green' => ['20'], 'blue' => ['11']], MatchTypeEnum::FUN),
+        );
+
+        self::assertSame([null, $owls, null], array_map(static fn($side) => $side->team, $resolved));
+    }
+
+    public function testTeamCannotPlayAnOfficialMatchAgainstItself(): void
     {
         $this->team(1, 'Ducks', ['10', '11']);
 

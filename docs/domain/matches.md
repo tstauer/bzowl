@@ -91,7 +91,8 @@ team side.
 - A team plays a match at most once. The form checks it for any number of rows
   (`MatchEditType::validateTeamsDiffer()`): each repeat gets the error at its own team
   field and names the row that chose the team first ("Choose a team other than team 1.").
-  The match API has the same rule for colours (`MatchLineupService`).
+  The match API refuses an official match of a team against itself (`MatchLineupService`). In a
+  fun match, a team that trains stands on both sides as a colour.
 - Every Team field of a new match starts on "Choose a team" and refuses to stay there.
   "No league team" is an answer of its own (`MatchResultType::NO_TEAM`), so the field is a
   `ChoiceType`: null alone could not tell the two apart. Such a side needs a color, no
@@ -303,7 +304,8 @@ in [intent/match-api.md](../intent/match-api.md).
   live in its form type. Rules that need the database stand in the two services below.
 - `src/Service/MatchLineupService.php` -- which league team stands on each colour. A colour
   is a league team when all its players are members of the same team; otherwise the side is
-  a plain colour without a team.
+  a plain colour without a team. A team that trains against itself in a fun match has plain
+  colours, too.
 - `src/Service/MatchReportService.php` -- stores a report like a match a referee entered,
   and rates it through `MatchRatingService::applyRatings()`. Nobody approves it. It refuses
   a report that is too old here, not in the parser: the teams are told about it, and they

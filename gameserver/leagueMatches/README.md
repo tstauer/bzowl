@@ -118,7 +118,6 @@ seven days (the league sets this) the website takes them no more, and they move 
 | A match started without the website. | The website is asked first and has to answer. |
 | Two or more players on each side | One is enough. |
 | Players without a global login or an account could play. | They stop the start. |
-| A fun match within one league team | The website refuses it. |
 | Players counted after 5 minutes, in a fun match after 2/7 of it. | After 5 minutes in every match |
 | `MAPCHANGE_PATH` had the name of the map. | `MAP`, else the name of the world file |
 | `DISABLE_MATCH_REPORT` switched reports off. | There is no such setting. Without the plugin, `/countdown` starts a match nobody reports. |

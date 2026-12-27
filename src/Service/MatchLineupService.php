@@ -34,7 +34,8 @@ use Psr\Clock\ClockInterface;
  *   everyone who played be recorded.
  * - A player banned from league matches cannot be in the line-up, on any
  *   side. Everyone on the server reads who, why, and until when.
- * - No league team stands on two colours.
+ * - No league team plays an official match against itself. In a fun match it can, to
+ *   train: its sides are plain colours then, as its name would not tell them apart.
  * - An official match needs at least one league team. A fun match can have any
  *   sides.
  */
@@ -101,21 +102,15 @@ final readonly class MatchLineupService
 
         // With a player nobody knows, the sides above are guesses. The players
         // fix that first; the rules about the sides are checked on the next try.
-        if ($errors === []) {
-            $errors = $this->teamsOnTwoColors($resolved);
-        }
-        if ($errors === [] && $lineup->type === MatchTypeEnum::OFFICIAL && !$this->hasLeagueTeam($resolved)) {
-            $errors[] = [
-                'code' => 'no_league_team',
-                'message' => 'An official match needs at least one league team. No side is a league team.',
-            ];
+        if ($errors === [] && $lineup->type === MatchTypeEnum::OFFICIAL) {
+            $errors = $this->officialMatchProblems($resolved);
         }
 
         if ($errors !== []) {
             throw MatchApiException::lineupRejected($errors);
         }
 
-        return $resolved;
+        return $lineup->type === MatchTypeEnum::FUN ? $this->withTrainingTeamsAsColors($resolved) : $resolved;
     }
 
     /**
@@ -152,11 +147,10 @@ final readonly class MatchLineupService
     /**
      * @param list<ResolvedLineupTeam> $resolved
      *
-     * @return list<array<string, string>>
+     * @return array<int, non-empty-list<ResolvedLineupTeam>> the sides of each team that stands on two or more, by its id
      */
     private function teamsOnTwoColors(array $resolved): array
     {
-        /** @var array<int, list<ResolvedLineupTeam>> $sidesByTeam */
         $sidesByTeam = [];
         foreach ($resolved as $side) {
             if ($side->team !== null) {
@@ -164,17 +158,48 @@ final readonly class MatchLineupService
             }
         }
 
+        return array_filter($sidesByTeam, static fn(array $sides): bool => count($sides) > 1);
+    }
+
+    /**
+     * @param list<ResolvedLineupTeam> $resolved
+     *
+     * @return list<ResolvedLineupTeam>
+     */
+    private function withTrainingTeamsAsColors(array $resolved): array
+    {
+        $training = $this->teamsOnTwoColors($resolved);
+
+        return array_map(
+            static fn(ResolvedLineupTeam $side): ResolvedLineupTeam => isset($training[(int) $side->team?->id])
+                ? new ResolvedLineupTeam($side->color, null)
+                : $side,
+            $resolved,
+        );
+    }
+
+    /**
+     * @param list<ResolvedLineupTeam> $resolved
+     *
+     * @return list<array<string, string>>
+     */
+    private function officialMatchProblems(array $resolved): array
+    {
+        if (!$this->hasLeagueTeam($resolved)) {
+            return [[
+                'code' => 'no_league_team',
+                'message' => 'An official match needs at least one league team. No side is a league team.',
+            ]];
+        }
+
         $errors = [];
-        foreach ($sidesByTeam as $sides) {
-            if (count($sides) < 2) {
-                continue;
-            }
+        foreach ($this->teamsOnTwoColors($resolved) as $sides) {
             $colors = array_map(static fn(ResolvedLineupTeam $side): string => $side->color, $sides);
             $errors[] = [
                 'code' => 'same_team',
                 'color' => $colors[1],
                 'message' => sprintf(
-                    '%s are both team %s. A team cannot play against itself.',
+                    '%s are both team %s. A team cannot play an official match against itself.',
                     ucfirst(implode(' and ', $colors)),
                     $sides[0]->team->name,
                 ),
