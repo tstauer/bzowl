@@ -3495,9 +3495,9 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Price | Team names wrap more often. Beside a one-word team name callsigns break at their seams ("abelardo." / "kuhic"). |
 | Rejected | Only the break in the team name: 15 of 50 callsigns stayed cut at 962 px. Seven columns only from about 1218 px: it takes back the seven columns at 1024 px. |
 | Decided by | The user on 2026-12-27, from a gallery with three variants; three reviewers (frontend, design, Symfony) voted 3 of 3 for this one. |
-| Open | Other tables with team names are not checked, the opponents on the team page among them. A word of more than nine letters can still be cut at 962 px, and words on phones at 320 px. |
-| Here | Not yet in this reference; its names are shorter, so it does not show the fault. |
-| Checks | `tests/e2e/user_list.spec.ts` ("the player list holds …"), in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPhone 17, iPad Air 13-inch), before and after. |
+| Open | Other tables with team names are not checked, the opponents on the team page among them. A word of more than nine letters can still be cut at 962 px, and words on phones at 320 px. 9ch is not nine wide letters: a reviewer saw "hammerman" cut in WebKit and none with 10ch; 9ch stays, as in the app. |
+| Here | The same fault with written-in names: beside a one-word team name the list ran 244 px out of its box at 320 px and 111 px at 1024 px. A callsign could not break inside a word here, unlike in the app: one of 31 letters without a seam ran 157 px out at 320 px. Now the team name and the callsign may break, and the callsign keeps room for about nine letters (9ch) where team and country have columns, from 60em. That range has six columns here and seven in the app, so the written rule names the columns of team and country. Three reviewers (frontend, design, maintainer) voted 3 of 3 for all three rules; the user left the choice to them. |
+| Checks | `tests/e2e/user_list.spec.ts` ("the player list holds …"), in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPhone 17, iPad Air 13-inch), before and after. Here: `design/_tools/test_players.mjs` ("a team name in one word", "a callsign of 31 letters", "a callsign of nine letters"), and the same two devices. |
 
 ## What the error pages say (2026-12-27)
 

@@ -789,6 +789,15 @@ th[aria-sort] .sort { text-decoration: none; }
     .players-table .row-meta { display: block; }
 }
 
+/* ---- Player list: long names (2026-12-27) --------------------------------- */
+/* A name never widens the list: a team name and a callsign may break inside a
+   word. A callsign still breaks at its own seams first. */
+.players-table :is(.col-team a, .row-meta, .player-cell__name) { overflow-wrap: anywhere; }
+/* Free to break, the callsign gave its room to the columns beside it. Where team
+   and country have columns it keeps room for nine letters; without this, three
+   callsigns of nine letters were cut at 960 px beside a team name in one word. */
+@media (min-width: 60em) { .players-table .player-cell__text { min-width: 9ch; } }
+
 /* ---- Team edit, from daylight-data-2 (2026-10-25) ----------------------- */
 .team-form, .profile-form, .page-form, .text-edit > .form { max-width: 48rem; }
 .picture-field { display: flex; align-items: center; gap: 1rem; }

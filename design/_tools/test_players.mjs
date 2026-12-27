@@ -402,3 +402,47 @@ test('the number beside a group under "Online now" is not smaller than 14 px', a
     const sizes = await page.locator('.online-group .count').evaluateAll((all) => all.map((count) => parseFloat(getComputedStyle(count).fontSize)));
     assert.ok(sizes.length > 0 && Math.min(...sizes) >= 14, String(sizes));
 });
+
+// Long names (2026-12-27): a name never widens the list. The test writes the
+// names itself, the page's own are too short to show it. How many lines a name
+// takes is free.
+const ONE_WORD_TEAM = 'Ateamnameofonesinglewordwithfiftylettersinarow1234';
+
+async function withNames(width, { team = null, callsigns = [] }) {
+    const page = await players(width);
+    return page.evaluate(({ team, callsigns }) => {
+        const table = document.querySelector('table.players-table');
+        const rows = [...table.tBodies[0].rows];
+        if (team) {
+            rows[0].querySelector('.col-team a').textContent = team;
+            rows[0].querySelector('.row-meta').textContent = `${team} · Germany`;
+        }
+        const names = callsigns.map((callsign, i) => {
+            const name = rows[i + 1].querySelector('.player-cell__name');
+            name.textContent = callsign;
+            return name;
+        });
+        const box = table.closest('.table-wrap');
+        // A box without width is no line of its own.
+        const lines = (name) => new Set([...name.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+        return { sideways: box.scrollWidth - box.clientWidth, cut: names.filter((name) => lines(name) > 1).map((name) => name.textContent) };
+    }, { team, callsigns });
+}
+
+for (const width of [320, 375, 768, 960, 1024]) {
+    test(`at ${width} px a team name in one word stays in the list's box`, async () => {
+        assert.equal((await withNames(width, { team: ONE_WORD_TEAM })).sideways, 0);
+    });
+}
+
+for (const width of [320, 375]) {
+    test(`at ${width} px a callsign of 31 letters without a seam stays in the list's box`, async () => {
+        assert.equal((await withNames(width, { callsigns: ['averylongcallsignwithoutbreaks1'] })).sideways, 0);
+    });
+}
+
+test('at 960 px a callsign of nine letters stays in one piece beside a team name in one word', async () => {
+    const list = await withNames(960, { team: ONE_WORD_TEAM, callsigns: ['GrumpyCow', 'MadMaxx99', 'Tankwomen'] });
+    assert.deepEqual(list.cut, []);
+    assert.equal(list.sideways, 0);
+});
