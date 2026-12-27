@@ -72,6 +72,7 @@ earlier:
 3. On the moving day, after the import: `app:server:token "<name>" --hash=<hash>` for every server.
 4. Check that every server gets in. The access log of the web server has the name from the address
    and the result, 200 or 401, as soon as a player with a global login joins or the server starts.
+   Matches and wrong tokens are also in [the log of the match API](match-api.md#the-log).
 
 If the domain changes, the operators can only change the address on the moving day.
 
@@ -114,7 +115,7 @@ The report passes the same checks and is stored the same way. But the format say
 | The duration is always the time limit, also when `/finish` ended the match early. | The plugin sends nothing else. The rating then counts the match as a full one. |
 | The start is the time of the report minus the duration. | The plugin sends the end only. After a pause, the start is a little too late. |
 | The same report twice is one match: server, address, and end make its id. The chat then says that it was reported before. | The format has no id. |
-| A server that names another address than the one on its entry is let in. This is a warning for the log, but with the log settings of `prod` it is only written when an error follows in the same request. | It can mean that two servers share a token, or only that a server is behind a router. |
+| A server that names another address than the one on its entry is let in. This is a warning in [the log of the match API](match-api.md#the-log). | It can mean that two servers share a token, or only that a server is behind a router. |
 | The IP addresses of the players in the form are not read. | Nobody here needs them. |
 
 ## Where It Is in the Code

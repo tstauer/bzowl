@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Subscriber;
 
 use App\Exception\MatchApiException;
+use App\Security\MatchServerUser;
+use Monolog\Attribute\WithMonologChannel;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,6 +16,7 @@ use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
  * Every answer of the match API is a JSON object with a "status".
@@ -21,9 +25,16 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * it treats an empty body as "no answer". So an error page in HTML would look
  * like a broken connection, and the server would send the same report forever.
  */
-final class MatchApiSubscriber
+#[WithMonologChannel('match_api')]
+final readonly class MatchApiSubscriber
 {
     public const string PATH_PREFIX = '/api/';
+
+    public function __construct(
+        private TokenStorageInterface $tokenStorage,
+        private LoggerInterface $logger,
+    ) {
+    }
 
     // After Symfony logged the exception (priority 0), before it renders its error page (-128).
     #[AsEventListener(event: KernelEvents::EXCEPTION, priority: -10)]
@@ -41,6 +52,7 @@ final class MatchApiSubscriber
                 $body['errors'] = $exception->errors;
             }
             $event->setResponse(new JsonResponse($body, $exception->statusCode));
+            $this->logRefusal($event->getRequest(), $exception);
 
             return;
         }
@@ -75,6 +87,21 @@ final class MatchApiSubscriber
         if ($this->isApiRequest($event->getRequest())) {
             $event->getResponse()->headers->set('Cache-Control', 'no-store');
         }
+    }
+
+    /**
+     * The players read the reasons in the game and forget them. An admin who is asked
+     * days later why a match is missing finds them here.
+     */
+    private function logRefusal(Request $request, MatchApiException $refusal): void
+    {
+        $caller = $this->tokenStorage->getToken()?->getUser();
+        $this->logger->notice('Game server {server} refused at {path}: {reason}', [
+            'server' => $caller instanceof MatchServerUser ? $caller->server->name : null,
+            'path' => $request->getPathInfo(),
+            'reason' => $refusal->getMessage(),
+            'errors' => $refusal->errors,
+        ]);
     }
 
     private function isApiRequest(Request $request): bool

@@ -12,6 +12,7 @@ use App\Repository\UserRepository;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
@@ -31,6 +32,7 @@ use Symfony\Component\HttpFoundation\ParameterBag;
  *
  * Source of the format: https://github.com/allejo/LeagueOverseer/blob/release/leagueOverSeer.cpp
  */
+#[WithMonologChannel('match_api')]
 final readonly class MatchApiV0ReportService
 {
     /** The plugin starts a match with two players on each side; this is what must be left of it. */

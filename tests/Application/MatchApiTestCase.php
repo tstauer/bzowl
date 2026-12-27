@@ -10,6 +10,7 @@ use App\Entity\UserEntity;
 use App\Service\ServerApiTokenService;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
+use Monolog\Handler\TestHandler;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -53,6 +54,17 @@ abstract class MatchApiTestCase extends WebTestCase
         $this->entityManager->rollback();
         $this->entityManager->close();
         parent::tearDown();
+    }
+
+    /**
+     * What the match API writes into its log from now on.
+     */
+    protected function recordLog(): TestHandler
+    {
+        $log = new TestHandler();
+        static::getContainer()->get('monolog.logger.match_api')->pushHandler($log);
+
+        return $log;
     }
 
     protected function persistServer(): ServerEntity

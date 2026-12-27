@@ -7,6 +7,7 @@ namespace App\Tests\Subscriber;
 use App\Subscriber\MatchApiSubscriber;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +16,7 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Throwable;
 
 /**
@@ -65,7 +67,7 @@ final class MatchApiSubscriberTest extends TestCase
             HttpKernelInterface::MAIN_REQUEST,
             $exception,
         );
-        new MatchApiSubscriber()->answerWithJson($event);
+        new MatchApiSubscriber(new TokenStorage(), new NullLogger())->answerWithJson($event);
 
         return $event->getResponse();
     }
@@ -74,7 +76,7 @@ final class MatchApiSubscriberTest extends TestCase
     {
         $response = new Response();
         $response->headers->remove('Cache-Control');
-        new MatchApiSubscriber()->forbidCaching(new ResponseEvent(
+        new MatchApiSubscriber(new TokenStorage(), new NullLogger())->forbidCaching(new ResponseEvent(
             $this->createStub(HttpKernelInterface::class),
             Request::create($path, 'POST'),
             HttpKernelInterface::MAIN_REQUEST,

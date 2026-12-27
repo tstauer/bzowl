@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application;
 
 use App\Enum\MatchTypeEnum;
-use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Psr\Log\LoggerInterface;
 
 /**
  * A match reported in the format from before the match API is stored like any other.
@@ -285,14 +283,6 @@ final class MatchApiV0ReportTest extends MatchApiV0TestCase
         $this->postForm($this->matchForm([$red], [$green]), $this->token);
 
         self::assertCount(1, $this->receipts());
-    }
-
-    private function recordLog(): TestHandler
-    {
-        $log = new TestHandler();
-        static::getContainer()->get(LoggerInterface::class)->pushHandler($log);
-
-        return $log;
     }
 
     /**

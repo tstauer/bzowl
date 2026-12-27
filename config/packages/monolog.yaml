@@ -63,6 +63,15 @@ when@prod:
                 path: "%kernel.logs_dir%/%kernel.environment%.errors.log"
                 level: error
                 formatter: monolog.formatter.json
+            # "main" writes only what surrounds an error. What became of a report from a
+            # game server is worth keeping without one: an admin is asked about it later.
+            match_api:
+                type: rotating_file
+                max_files: 30
+                path: "%kernel.logs_dir%/%kernel.environment%.match_api.log"
+                level: info
+                channels: [match_api]
+                formatter: monolog.formatter.json
             console:
                 type: console
                 process_psr_3_messages: false

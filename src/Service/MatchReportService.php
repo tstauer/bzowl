@@ -25,6 +25,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Throwable;
@@ -37,6 +38,7 @@ use Throwable;
  * lineup check answered them). Looking them up again by player would lose a
  * played match when someone left their team in the meantime.
  */
+#[WithMonologChannel('match_api')]
 final readonly class MatchReportService
 {
     /**

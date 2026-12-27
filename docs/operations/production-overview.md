@@ -73,6 +73,10 @@ unreachable, logins fail; local data is unaffected.
 | Check migration status      | `bin/console doctrine:migrations:status`               |
 | Regular upkeep              | `bin/console app:maintenance`                          |
 
+The logs are in `var/log/`, one file a day, 30 of each kind: `prod.errors` for failures,
+`prod.match_api` for what game servers sent and what became of it
+([match-api.md](../infrastructure/match-api.md#the-log)).
+
 Never load fixtures (`doctrine:fixtures:load`) in production — it purges data.
 
 `app:maintenance` deletes for good what nobody can reach any more; so far private messages

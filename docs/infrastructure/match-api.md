@@ -306,6 +306,23 @@ from the end of the match (`started_at` plus `duration_seconds`) to the arrival 
 - A referee can edit or delete the match afterwards, its server and map included. The ratings of all later matches are
   then worked out again.
 
+## The Log
+
+In production, the match API has a log of its own: `var/log/prod.match_api-<date>.log`, one file a
+day with one JSON object per line. The last 30 files are kept. Look there when a server says that
+its match is missing:
+
+| Entry | Level |
+|---|---|
+| `Match … reported by game server …` | `INFO` |
+| `Game server … refused at …`: a lineup or a report, with every reason in `errors` | `NOTICE` |
+| `Match API request refused`: no token, or a wrong one, with the address of the sender | `NOTICE` |
+| `… refused: the match ended more than … ago` | `WARNING` |
+| `The token of game server … was used by a server that calls itself …`: only with the [format from before](match-api-v0.md) | `WARNING` |
+
+A token is never in it. Failures of the website itself are in `var/log/prod.errors-<date>.log`. The
+settings are in `config/packages/monolog.yaml` (channel `match_api`).
+
 ## Implementation Status
 
 Nothing here is released yet, and the migration `migrations/Version20261010200000.php`

@@ -6,6 +6,7 @@ namespace App\Security;
 
 use App\Service\MatchApiV0Settings;
 use App\Service\ServerApiTokenService;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +30,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPasspor
  * It runs for every request of the "api" firewall, so nothing below /api/ can
  * be reached without a token, whatever a controller forgets to check.
  */
+#[WithMonologChannel('match_api')]
 final class ServerTokenAuthenticator extends AbstractAuthenticator
 {
     private const string SCHEME = 'Bearer ';
