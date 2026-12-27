@@ -1,8 +1,8 @@
 {
-  "name": "symfony/skeleton",
+  "name": "bzowl/bzowl",
   "type": "project",
   "license": "AGPL-3.0-only",
-  "description": "A minimal Symfony project recommended to create bare bones applications",
+  "description": "A league website for BZFlag",
   "minimum-stability": "stable",
   "prefer-stable": true,
   "require": {
