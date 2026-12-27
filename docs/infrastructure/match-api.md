@@ -150,6 +150,8 @@ Here Alice and Erin are in different league teams, so red is a plain colour:
 - **The game server announces the sides to all players before the countdown.** The match
   is stored the way it was announced: when it is reported, the website takes `team_id`
   from this answer and does not look again at who is a member of which team.
+- **Without an answer,** a game server can start a fun match of plain colours and report it with
+  every `team_id` as `null`. It must not start an official match.
 
 ### Rejection
 

@@ -19,6 +19,7 @@ public:
     std::vector<std::string> chat;
     std::vector<std::string> lineups;
     std::vector<std::string> reports;
+    std::vector<int> maxAges;
     std::vector<int> countdowns;
     std::string recording;
     bool canRecord = true;
@@ -39,7 +40,11 @@ public:
     double timeLimit() const override { return limit; }
     bool isClockRunning() const override { return false; }
     void askForLineup(int, const std::string &body) override { lineups.push_back(body); }
-    void report(const std::string &, const std::string &body, std::time_t, int) override { reports.push_back(body); }
+    void report(const std::string &, const std::string &body, std::time_t, int maxAge) override
+    {
+        reports.push_back(body);
+        maxAges.push_back(maxAge);
+    }
     void startCountdown(int seconds) override { countdowns.push_back(seconds); }
     void cancelCountdown() override { countdownCancelled = true; }
     void endGame() override
@@ -134,14 +139,110 @@ TEST_CASE("a refused lineup does not start, and everybody reads why")
     CHECK(table.game.lineups.size() == 2);
 }
 
-TEST_CASE("without an answer the match does not start")
+TEST_CASE("without an answer an official match does not start, and players read what they can do")
 {
     Table table;
     table.ask();
     table.match.lineupAnswered(1, "");
 
-    CHECK(table.game.said("did not answer"));
+    CHECK(table.game.said("does not answer"));
+    CHECK(table.game.said("/fm"));
     CHECK(table.game.countdowns.empty());
+    CHECK_FALSE(table.match.isOn());
+}
+
+TEST_CASE("without an answer a fun match starts as color against color, and is reported later")
+{
+    Table table;
+    table.ask(Kind::Fun);
+    table.match.lineupAnswered(1, "");
+
+    CHECK(table.game.said("not checked"));
+    CHECK(table.game.said("Fun match: Red against Green."));
+    CHECK(table.game.countdowns == std::vector<int>{10});
+
+    table.match.started();
+    table.wait(1800);
+    table.match.ended(false);
+    const json report = table.report();
+    CHECK(report["type"] == "fun");
+    CHECK(report["teams"][0]["team_id"].is_null());
+    CHECK(report["teams"][1]["team_id"].is_null());
+    CHECK(report["teams"][0]["players"][0]["bzid"] == "800000001");
+    CHECK(table.game.maxAges == std::vector<int>{604800});
+}
+
+TEST_CASE("a website that is slow counts as one that does not answer")
+{
+    Table table;
+    table.ask(Kind::Fun);
+    table.wait(14);
+    table.match.watchTime();
+    CHECK(table.game.countdowns.empty());
+
+    table.wait(1);
+    table.match.watchTime();
+    CHECK(table.game.countdowns.size() == 1);
+
+    // The answer comes after all. Everybody was told something else.
+    table.accept();
+    CHECK(table.game.countdowns.size() == 1);
+    CHECK_FALSE(table.game.said("Maverics"));
+}
+
+TEST_CASE("a refusal is an answer: a fun match does not start then")
+{
+    Table table;
+    table.ask(Kind::Fun);
+    table.match.lineupAnswered(1, example("unauthorized-answer.json"));
+
+    CHECK(table.game.said("The server token is not valid."));
+    CHECK(table.game.countdowns.empty());
+}
+
+TEST_CASE("without an answer nobody was checked, so a player who joins does not stop the countdown")
+{
+    Table table;
+    table.ask(Kind::Fun);
+    table.match.lineupAnswered(1, "");
+    const Seat dave(4, Color::Green, {"800000004", "Dave"}, false);
+    table.game.players.push_back(dave);
+    table.match.arrived(dave);
+
+    CHECK_FALSE(table.game.countdownCancelled);
+    CHECK(table.match.isOn());
+}
+
+TEST_CASE("without an answer the players still have to be the same")
+{
+    Table table;
+    table.ask(Kind::Fun);
+    table.game.players = {alice};
+    table.match.lineupAnswered(1, "");
+
+    CHECK(table.game.countdowns.empty());
+    CHECK(table.game.said("The players have changed"));
+}
+
+TEST_CASE("without an answer the rules of the league are those it said last, else the usual ones")
+{
+    Table usual;
+    usual.game.limit = 600;
+    usual.ask(Kind::Fun);
+    usual.match.lineupAnswered(1, "");
+    CHECK(usual.game.countdowns.empty());
+    CHECK(usual.game.said("15:00"));
+
+    Table known;
+    json answer = json::parse(example("lineup-answer.json"));
+    answer["rules"]["min_duration_seconds"] = 300;
+    known.ask();
+    known.match.lineupAnswered(1, answer.dump());
+    known.match.cancel(alice);
+    known.game.limit = 600;
+    known.ask(Kind::Fun);
+    known.match.lineupAnswered(2, "");
+    CHECK(known.game.countdowns.size() == 2);
 }
 
 TEST_CASE("players who change during the question have to ask again")

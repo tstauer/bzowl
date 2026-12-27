@@ -62,12 +62,36 @@ def join():
             Player('Bob', GREEN, '800000003'), Player('Dave', GREEN, '800000004')]
 
 
-def kick_off(players, command):
-    players[0].say(command)
-    players[0].wait_for('The match has started')
+def kick_off(players, command, website_answers=True):
+    """Starts a match. The plugin waits 15 seconds for the website, and the fast clock makes less than
+    one of it. A busy computer needs longer now and then, so the players ask again."""
+    caller = players[0]
+    for _ in range(5):
+        caller.chat.clear()
+        caller.say(command)
+        end = time.time() + 20
+        while not (caller.has_read(' against ') or caller.has_read('no official match can start')) and time.time() < end:
+            time.sleep(.05)
+        if not website_answers or not caller.has_read('does not answer'):
+            break
+        if caller.has_read(' against '):
+            caller.say('/cancel')
+            caller.wait_for('It is not reported.')
+        time.sleep(1)
+    caller.wait_for('The match has started')
     for player in players:
         player.alive = False
         player.spawn()
+
+
+def website_down():
+    subprocess.run(['cp', '/etc/hosts', '/tmp/hosts'], check=True)
+    with open('/etc/hosts', 'a') as hosts:
+        hosts.write('127.0.0.1 web\n')
+
+
+def website_up():
+    pathlib.Path('/etc/hosts').write_text(pathlib.Path('/tmp/hosts').read_text())
 
 
 def settings():
@@ -147,9 +171,7 @@ def outage():
     server.wait_for('leagueMatches: ready')
     players = join()
     kick_off(players, '/fm')
-    subprocess.run(['cp', '/etc/hosts', '/tmp/hosts'], check=True)
-    with open('/etc/hosts', 'a') as hosts:
-        hosts.write('127.0.0.1 web\n')
+    website_down()
     players[2].wait_for('The match is over: Trial Reds 0, Trial Greens 0.', 80)
     players[2].wait_for('The game server keeps it and tries again.', 30)
     assert len(reports()) == 1
@@ -158,9 +180,27 @@ def outage():
     server.stop()
     assert len(reports()) == 1
 
-    pathlib.Path('/etc/hosts').write_text(pathlib.Path('/tmp/hosts').read_text())
+    website_up()
     server = Server()
     server.wait_for('The match is on the league website.', 20)
+    assert reports() == []
+    server.stop()
+
+
+def unchecked():
+    """The website is down at the start. A fun match is played all the same, and reported once it is back."""
+    website_down()
+    server = Server()
+    server.wait_for('leagueMatches: ready')
+    players = join()
+    players[0].say('/official')
+    players[2].wait_for('so no official match can start')
+    kick_off(players, '/fm', website_answers=False)
+    players[2].wait_for('The fun match starts anyway and is reported later.')
+    players[2].wait_for('Fun match: Red against Green.')
+    website_up()
+    players[2].wait_for('The match is over: Red 0, Green 0.', 80)
+    players[2].wait_for('The match is on the league website.', 30)
     assert reports() == []
     server.stop()
 
@@ -223,13 +263,13 @@ def wrong_token():
 
 
 def silence():
-    """The website takes requests and never answers. The players are not left waiting, and the plugin can go."""
+    """The website takes requests and never answers. The players do not wait for long, and the plugin can go."""
     listener = socket.create_server(('127.0.0.1', 8002))
     server = Server('-passwd', 'trial', website='http://127.0.0.1:8002')
     server.wait_for('leagueMatches: ready')
     players = join()
-    players[0].say('/fm')
-    players[2].wait_for('The league website did not answer, so the match does not start.')
+    players[0].say('/official')
+    players[2].wait_for('so no official match can start')
 
     players[0].say('/password trial')
     players[0].wait_for('administrator')

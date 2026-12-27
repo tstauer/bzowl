@@ -84,7 +84,10 @@ public:
 
     /** The game tells nobody about the deaths of a side that lost its flag. */
     void captured(Color loser);
-    /** To be called often. The game does not say that a match is over when a score limit ended it. */
+    /**
+     * To be called often. A website that is slow counts as one that does not answer, and the
+     * game does not say that a match is over when a score limit ended it.
+     */
     void watchTime();
     /** The plugin has to go, and the players stay. */
     void abandon();
@@ -109,7 +112,9 @@ private:
     Kind kind;
     int question;
     int countdown;
-    int minDuration;
+    double askedAt;
+    bool isAnswered;  ///< else the match is one nobody has checked
+    int minDuration;  ///< as the website said last, like the next one
     int maxReportAge;
     std::vector<Side> sides;
 

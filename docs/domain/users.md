@@ -97,7 +97,8 @@ team, and stays captain. `LOGIN_DISABLED` is for the website.
 - **The line-up**: `MatchLineupService` refuses a line-up with a banned player, on any
   side and in every kind of match (`banned_player`, see
   [infrastructure/match-api.md](../infrastructure/match-api.md)). A match reported later is
-  stored: its line-up was checked before the countdown.
+  stored: its line-up was checked before the countdown. The exception is a fun match that started
+  while the website did not answer: a banned player can be in it.
 - **The player** gets a private message from the admin with the reason and the end, in UTC
   (`UserBanNotificationSubscriber`), if the account is active. Lifting and running out
   send none.

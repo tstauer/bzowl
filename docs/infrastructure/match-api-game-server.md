@@ -192,7 +192,7 @@ owner has not discussed them one by one:
 |---|---|---|
 | All players leave, or the server stops, after the minimum duration | Reports the time that was played | A match counts from the minimum on. Only `/cancel` throws one away. |
 | A side is empty before the start | Stops the countdown | Nobody plays against nobody |
-| Somebody joins a side during the countdown whom the website was not asked about | Stops the countdown. A player who comes back to their side does not. | A side could swap all its players and still play for the team that was announced |
+| Somebody joins a side during the countdown whom the website was not asked about | Stops the countdown. A player who comes back to their side does not, and nobody does in a fun match that started without the website. | A side could swap all its players and still play for the team that was announced |
 | The website does not let the server in | Sends the report again every ten minutes | The mistake may be on the website, where nobody can start the game server again |
 | An observer types `/pause` or `/resume` | Allowed | As with the plugin in use, for example for a referee |
 | A score limit ends the game (`-mts`, `-mps`) | Ends the match when its time is over | BZFS sets the game to over and sends no event. Read in the source, and tested. |
@@ -211,6 +211,17 @@ What is different from the plugin in use stands in
 | Somebody without a team has no text, not their own one. | As with the plugin in use. Nobody can pass as a member of a team. |
 | A new team name shows after joining again. | BZFS cannot change the text of somebody who is there |
 | `TEAM_NAMES = off` switches it off. | The plugin in use has such a setting, too |
+
+**When the website does not answer** before a match. Decided on 2026-12-27; the reasons for the
+league are in [intent/match-api.md](../intent/match-api.md):
+
+| Rule | Reason |
+|---|---|
+| The plugin waits for 15 seconds, then it goes on without the website. An answer after that is ignored. | BZFS waits for a minute, and a request that hangs before this one adds to it. |
+| A fun match starts as colour against colour. | The plugin does not know the teams for sure. |
+| An official match does not start. The plugin names `/fm`, but never changes the kind itself. | Players choose what they play. |
+| The minimum duration and the maximum age of a report are those the website said last, else 15 minutes and seven days. | They come with the answer that is missing. |
+| A refusal, for example of the token, is an answer: nothing starts. | An operator or an admin has to act. |
 
 ## See Also
 

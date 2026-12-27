@@ -35,7 +35,7 @@ foreach (['Trial Reds' => ['Alice', 'Erin'], 'Trial Greens' => ['Bob', 'Dave']] 
     }
 }
 
-foreach (['whole_match', 'outage', 'score_limit', 'stopped'] as $port => $name) {
+foreach (['whole_match', 'outage', 'unchecked', 'score_limit', 'stopped'] as $port => $name) {
     $server = new ServerEntity();
     $server->name = $name;
     $server->owner = 'trial';

@@ -13,6 +13,11 @@ namespace
 // The longest match the website takes: "duration_seconds" in docs/infrastructure/match-api.md.
 const double longestMatch = 14400;
 const double secondsOfGrace = 5;
+// BZFS itself waits for a minute. Nobody wants to stand around that long.
+const double secondsForAnAnswer = 15;
+// The rules of the league, until the website has said them: docs/infrastructure/match-api.md.
+const int usualMinDuration = 900;
+const int usualMaxReportAge = 604800;
 const Color colors[] = {Color::Red, Color::Green, Color::Blue, Color::Purple};
 
 /** 200 as "3:20". */
@@ -80,8 +85,9 @@ bool isSameLineup(const std::vector<Side> &one, const std::vector<Side> &other)
 }
 
 LeagueMatch::LeagueMatch(Game &game_)
-    : game(game_), state(State::Idle), kind(Kind::Fun), question(0), countdown(0), minDuration(0),
-      maxReportAge(0), startedAt(0), runningSince(-1), isResuming(false), playedBefore(0), isRecording(false)
+    : game(game_), state(State::Idle), kind(Kind::Fun), question(0), countdown(0), askedAt(0), isAnswered(false),
+      minDuration(usualMinDuration), maxReportAge(usualMaxReportAge), startedAt(0), runningSince(-1),
+      isResuming(false), playedBefore(0), isRecording(false)
 {
 }
 
@@ -132,6 +138,7 @@ void LeagueMatch::start(const Seat &caller, Kind kind_, int countdown_)
     kind = kind_;
     countdown = countdown_;
     state = State::Asking;
+    askedAt = game.now();
     game.sayToAll(kindName(kind) + " wanted by " + caller.player.callsign + ". Asking the league website who plays...");
     game.askForLineup(++question, writeLineup(kind, sides));
 }
@@ -143,9 +150,11 @@ void LeagueMatch::lineupAnswered(int question_, const std::string &body)
 
     const LineupAnswer answer = readLineupAnswer(body, sides.size());
     state = State::Idle;
-    if (answer.result == LineupAnswer::NoAnswer)
+    isAnswered = answer.result != LineupAnswer::NoAnswer;
+    if (!isAnswered && kind == Kind::Official)
     {
-        game.sayToAll("The league website did not answer, so the match does not start. Please try again.");
+        game.sayToAll("The league website does not answer, so no official match can start.");
+        game.sayToAll("Please try again later, or type /fm for a fun match.");
         return;
     }
     if (answer.result == LineupAnswer::Refused)
@@ -155,15 +164,20 @@ void LeagueMatch::lineupAnswered(int question_, const std::string &body)
             game.sayToAll(reason);
         return;
     }
+    if (isAnswered)
+    {
+        minDuration = answer.minDurationSeconds;
+        maxReportAge = answer.maxReportAgeSeconds;
+    }
     if (!isSameLineup(sides, sidesNow()))
     {
         game.sayToAll("The players have changed in the meantime. Please start the match again.");
         return;
     }
-    if (game.timeLimit() < answer.minDurationSeconds)
+    if (game.timeLimit() < minDuration)
     {
         game.sayToAll("The time limit of this server is too short: a match of the league counts from "
-            + minutes(answer.minDurationSeconds) + " minutes on.");
+            + minutes(minDuration) + " minutes on.");
         return;
     }
     if (game.timeLimit() > longestMatch)
@@ -172,10 +186,17 @@ void LeagueMatch::lineupAnswered(int question_, const std::string &body)
         return;
     }
 
-    for (std::size_t i = 0; i < sides.size(); ++i)
-        sides[i].team = answer.teams[i];
-    minDuration = answer.minDurationSeconds;
-    maxReportAge = answer.maxReportAgeSeconds;
+    if (isAnswered)
+    {
+        for (std::size_t i = 0; i < sides.size(); ++i)
+            sides[i].team = answer.teams[i];
+    }
+    else
+    {
+        // No rating is at stake, so the players may play all the same, as color against color.
+        game.sayToAll("The league website does not answer. The fun match starts anyway and is reported later.");
+        game.sayToAll("The players were not checked: who has no account on the league website will not be recorded.");
+    }
     state = State::Countdown;
     game.sayToAll(announcement());
     game.startCountdown(countdown);
@@ -306,7 +327,7 @@ void LeagueMatch::resumed()
 
 void LeagueMatch::arrived(const Seat &seat)
 {
-    if (state == State::Countdown && isSide(seat.color) && !wasAnnounced(seat))
+    if (state == State::Countdown && isAnswered && isSide(seat.color) && !wasAnnounced(seat))
     {
         // Else a side could swap all its players and still play for the team that was announced.
         game.cancelCountdown();
@@ -400,7 +421,9 @@ void LeagueMatch::captured(Color loser)
 
 void LeagueMatch::watchTime()
 {
-    if (state == State::Running && played() > game.timeLimit() + secondsOfGrace)
+    if (state == State::Asking && game.now() - askedAt >= secondsForAnAnswer)
+        lineupAnswered(question, "");
+    else if (state == State::Running && played() > game.timeLimit() + secondsOfGrace)
         game.endGame();
 }
 

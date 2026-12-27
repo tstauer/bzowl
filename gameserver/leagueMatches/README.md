@@ -85,9 +85,10 @@ start or end one.
 
 - **Everybody needs a global login and an account on the league website.** Without one, the match
   does not start. While a match is on, players without a global login can only watch.
-- **A match needs the website before it starts,** also a fun match. If the website is down for
-  long and people want to play without a report, take the `-loadplugin` line out: `/countdown`
-  works again then. When the website goes down during a match, nothing is lost.
+- **When the website does not answer** within 15 seconds, an official match does not start. A fun
+  match does, as color against color, and is reported once the website is back. Nobody was checked
+  then: a banned player can take part, and who has no account will not be recorded. When the website
+  goes down during a match, nothing is lost.
 - **A player is reported** after at least 5 minutes of play, on the color they were on longer.
   Pauses do not count, and neither does waiting to spawn. A player can join during a match.
 - **The league team is shown next to each player,** in place of the text they chose themselves.
@@ -104,7 +105,7 @@ start or end one.
 
 | The players or the log say | What to do |
 |---|---|
-| `did not answer` | The website is down, or `WEBSITE` is wrong. It has to be the final address: a redirect is not followed. |
+| `does not answer` | The website is down, or `WEBSITE` is wrong. It has to be the final address: a redirect is not followed. |
 | `The server token is not valid.` | Ask a league admin for a new token, replace the file, and start the server again. Reports that were waiting go out then. When an admin fixes it on the website instead, you do not have to do anything: they go out within ten minutes. |
 | `NOT take the match` | The reasons follow. The report is in the directory `refused` below your directory for reports. Send the file to a referee, who can enter the match by hand: it has the start in UTC (`started_at`), the length in seconds, and the captures (`score`) and players of each color. |
 | `could not be reported in time` | The website or the token did not work for a week. As above: the log names the file. |
@@ -122,12 +123,12 @@ seven days (the league sets this) the website takes them no more, and they move 
 | A cancelled fun match was reported. | `/cancel` never reports. `/finish` ends a fun match early and reports it. |
 | A match everybody left was thrown away. | It is reported from the minimum of the league on. |
 | `/finish` worked from half time on. | From the minimum of the league on, usually 15 minutes |
-| A match started without the website. | The website is asked first and has to answer. |
+| A match started without the website. | A fun match still does. An official one needs an answer. |
 | Two or more players on each side | One is enough. |
 | Players without a global login or an account could play. | They stop the start. |
 | Players counted after 5 minutes, in a fun match after 2/7 of it. | After 5 minutes in every match |
 | `MAPCHANGE_PATH` had the name of the map. | `MAP`, else the name of the world file |
-| `DISABLE_MATCH_REPORT` switched reports off. | There is no such setting. Without the plugin, `/countdown` starts a match nobody reports. |
+| `DISABLE_MATCH_REPORT` switched reports off. | There is no such setting. Without the plugin, players with the permission `countdown` can start a match nobody reports. By default, nobody has it. |
 | `DISABLE_TEAM_MOTTO` switched off the team names next to the players. | `TEAM_NAMES = off` |
 
 ## Work on the Plugin
