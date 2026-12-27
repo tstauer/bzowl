@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 name=bzowl-trial
-scenarios=${*:-settings whole_match outage unchecked score_limit stopped wrong_token names_off silence}
+scenarios=${*:-settings whole_match outage unchecked score_limit stopped wrong_token names_off practice silence}
 work=$(mktemp -d)
 cleanup() {
     docker rm -f $name-php $name-web >/dev/null 2>&1 || true

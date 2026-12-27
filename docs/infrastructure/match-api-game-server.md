@@ -223,6 +223,16 @@ league are in [intent/match-api.md](../intent/match-api.md):
 | The minimum duration and the maximum age of a report are those the website said last, else 15 minutes and seven days. | They come with the answer that is missing. |
 | A refusal, for example of the token, is an answer: nothing starts. | An operator or an admin has to act. |
 
+**A server for practice** (`MATCH_REPORTS = off`), as with the plugin in use. Decided on 2026-12-27:
+
+| Rule | Reason |
+|---|---|
+| Matches of both kinds start without asking the website and are never reported. | Players can learn all commands there without changing a rating. |
+| The chat says so before the countdown and at the end. The plugin in use says nothing. | When the setting is forgotten, two teams could play for their rating, and a referee would have to enter the match. They read it in time for `/cancel`. |
+| No token is needed. When one is given, it has to work as on any server. | An operator does not have to ask an admin for practice. A mistyped path still shows at once. |
+| There is no minimum duration. | It decides what the league counts, and nothing counts here. |
+| A global login is still needed. | The plugin keeps the play time by BZID. |
+
 ## See Also
 
 - [match-api.md](match-api.md) -- the specification

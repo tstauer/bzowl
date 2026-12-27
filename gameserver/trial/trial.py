@@ -20,8 +20,8 @@ class Server:
     def __init__(self, *arguments, website='http://web', token=None, game=('-c', '-timemanual'), settings=''):
         (WORK / 'recordings').mkdir(parents=True, exist_ok=True)
         (WORK / 'token').write_text(os.environ['TOKEN'] if token is None else token)
-        (WORK / 'plugin.cfg').write_text(
-            f'[leagueMatches]\nWEBSITE = {website}\nTOKEN_FILE = {WORK}/token\nREPORTS = {WORK}/reports\n{settings}\n')
+        league = f'WEBSITE = {website}\nTOKEN_FILE = {WORK}/token\nREPORTS = {WORK}/reports\n' if website else ''
+        (WORK / 'plugin.cfg').write_text(f'[leagueMatches]\n{league}{settings}\n')
         self.log = open(WORK / 'server.log', 'w+')
         self.process = subprocess.Popen(
             ['bzfs', *game, '-mp', '0,4,4,0,0,8', '-j', '-time', '900', '-p', '5154', '-publictitle', 'trial',
@@ -101,6 +101,8 @@ def settings():
         'TOKEN_FILE': {'token': ''},
         'league matches are capture the flag': {'game': ('-timemanual',)},
         'WEBSITE has to be the address': {'website': 'league.example.org'},
+        'WEBSITE has to': {'website': None},
+        'TOKEN_FILE (/no/such/file)': {'website': None, 'settings': 'WEBSITE = http://web\nTOKEN_FILE = /no/such/file\nMATCH_REPORTS = off'},
     }.items():
         server = Server(**arguments)
         server.wait_for('NOT WORKING: ' + problem)
@@ -213,6 +215,21 @@ def names_off():
     time.sleep(1)
     assert alice.texts == {'Alice': OWN_TEXT}, alice.texts
     assert 'team names' not in server.text()
+    server.stop()
+
+
+def practice():
+    """A server that reports nothing needs no website and no token. Players read that a match does not count."""
+    server = Server('-time', '120', website=None, token='', settings='MATCH_REPORTS = off')
+    server.wait_for('leagueMatches: ready, matches are NOT reported')
+    alice, erin, bob, dave = players = join()
+    kick_off(players, '/official')
+    bob.wait_for('Practice only: this server does not report matches. This official match does not count.')
+    assert alice.texts['Alice'] == OWN_TEXT, alice.texts
+    alice.capture(1, RED)
+    bob.wait_for('The match is over: Red 1, Green 0. It was for practice and is not reported.', 30)
+    assert not (WORK / 'reports').exists()
+    assert len(list((WORK / 'recordings').iterdir())) == 1
     server.stop()
 
 

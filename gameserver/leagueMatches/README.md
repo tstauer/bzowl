@@ -12,6 +12,7 @@ It talks to a BZOWL website through the [match API](../../docs/infrastructure/ma
 - A server for capture the flag (`-c`), started with `-timemanual`.
 - Global logins (`-publictitle`, `-publicaddr`, and `-publickey`): players are reported by their BZID.
 - A token for this server. A league admin gives it to you. It belongs to this one server; do not share it.
+  A [server for practice](#a-server-for-practice) needs none.
 
 ## Build
 
@@ -64,6 +65,20 @@ admin can raise that with `/record size <MB>`.
 
 Do not use the score limits `-mts` and `-mps`: the game stops at one, but the match is only over
 when its time is.
+
+## A Server for Practice
+
+With `MATCH_REPORTS = off` in the settings, players can try all commands and break nothing, because
+the server reports nothing:
+
+- `/official` and `/fm` start at once, also when the website is down. Before the countdown, everybody
+  reads `Practice only`, and that the match does not count. At the end they read it again.
+- A match can be as short as the players like: `/finish` works at any time. It is recorded as usual.
+- You need no token. Leave out `WEBSITE`, `TOKEN_FILE`, and `REPORTS`. When you have a token and keep
+  the first two, players still have their team names next to them.
+
+Before you switch it off on a server of the league, wait until its directory for reports is empty:
+reports that are still there are not sent.
 
 ## Commands
 
@@ -128,7 +143,7 @@ seven days (the league sets this) the website takes them no more, and they move 
 | Players without a global login or an account could play. | They stop the start. |
 | Players counted after 5 minutes, in a fun match after 2/7 of it. | After 5 minutes in every match |
 | `MAPCHANGE_PATH` had the name of the map. | `MAP`, else the name of the world file |
-| `DISABLE_MATCH_REPORT` switched reports off. | There is no such setting. Without the plugin, players with the permission `countdown` can start a match nobody reports. By default, nobody has it. |
+| `DISABLE_MATCH_REPORT` switched reports off. | [`MATCH_REPORTS = off`](#a-server-for-practice). Players read that the match does not count. |
 | `DISABLE_TEAM_MOTTO` switched off the team names next to the players. | `TEAM_NAMES = off` |
 
 ## Work on the Plugin

@@ -56,6 +56,8 @@ public:
 
     /** The name of the map for the report, or nothing. */
     void playsOn(const std::string &map);
+    /** For practice: matches of both kinds, without the website, and as short as the players like. */
+    void reportsNothing();
 
     /** From the question to the website until the end. */
     bool isOn() const;
@@ -103,10 +105,13 @@ private:
     double played() const;
     std::string announcement() const;
     std::string recordingName() const;
-    void sendReport(int seconds, const std::string &recording);
+    void startCountdown();
+    /** Tells everybody the result, and reports it. */
+    void close(int seconds, const std::string &recording);
 
     Game &game;
     std::string map;
+    bool hasReports;
 
     State state;
     Kind kind;

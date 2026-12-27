@@ -149,7 +149,7 @@ private:
     std::string token;
     std::string map;
     league::LeagueMatch match;
-    std::unique_ptr<league::Outbox> outbox;
+    std::unique_ptr<league::Outbox> outbox; ///< none on a server that does not report
     bool hasTeamNames = true;
     league::TeamNames teamNames;
     std::vector<std::unique_ptr<Request>> requests;
@@ -183,7 +183,7 @@ void LeagueMatches::Init(const char *config)
     for (const char *command : commands)
         bz_registerCustomSlashCommand(command, this);
     MaxWaitTime = 0.5f; // An idle server ticks this often, so an answer does not wait for a player to move.
-    log("ready, matches are reported to " + website);
+    log(outbox ? "ready, matches are reported to " + website : "ready, matches are NOT reported (MATCH_REPORTS = off)");
 }
 
 std::string LeagueMatches::setUp(const std::string &configFile)
@@ -194,17 +194,23 @@ std::string LeagueMatches::setUp(const std::string &configFile)
 
     const auto setting = [&config](const char *name) { return config.item("leagueMatches", name); };
 
-    website = setting("WEBSITE");
-    while (!website.empty() && website.back() == '/')
-        website.erase(website.size() - 1);
-    if (website.compare(0, 8, "https://") != 0 && website.compare(0, 7, "http://") != 0)
-        return "WEBSITE has to be the address of the league website, such as https://league.example.org";
-    if (website.compare(0, 7, "http://") == 0)
-        log("WARNING: WEBSITE has no https, so everybody on the way can read the token");
+    const bool hasReports = setting("MATCH_REPORTS") != "off";
+    // Without reports, only the team names need the website, and only an operator with a token can have them.
+    const bool asksWebsite = hasReports || !setting("TOKEN_FILE").empty();
+    if (asksWebsite)
+    {
+        website = setting("WEBSITE");
+        while (!website.empty() && website.back() == '/')
+            website.erase(website.size() - 1);
+        if (website.compare(0, 8, "https://") != 0 && website.compare(0, 7, "http://") != 0)
+            return "WEBSITE has to be the address of the league website, such as https://league.example.org";
+        if (website.compare(0, 7, "http://") == 0)
+            log("WARNING: WEBSITE has no https, so everybody on the way can read the token");
 
-    std::ifstream tokenFile(setting("TOKEN_FILE").c_str());
-    if (!(tokenFile >> token))
-        return "TOKEN_FILE (" + setting("TOKEN_FILE") + ") cannot be read, or there is no token in it. A league admin gives you one";
+        std::ifstream tokenFile(setting("TOKEN_FILE").c_str());
+        if (!(tokenFile >> token))
+            return "TOKEN_FILE (" + setting("TOKEN_FILE") + ") cannot be read, or there is no token in it. A league admin gives you one";
+    }
 
     if (!bz_isTimeManualStart())
         return "start the server with -timemanual. Without it, the clock runs as soon as somebody joins";
@@ -218,13 +224,18 @@ std::string LeagueMatches::setUp(const std::string &configFile)
     if (!bz_getPublic())
         log("WARNING: without -publictitle and -publicaddr nobody has a global login, and a match needs one");
 
+    map = setting("MAP");
+    hasTeamNames = asksWebsite && setting("TEAM_NAMES") != "off";
+    match.playsOn(map);
+    if (!hasReports)
+    {
+        match.reportsNothing();
+        return "";
+    }
+
     if (setting("REPORTS").empty())
         return "REPORTS has to be a directory for reports the website has not confirmed yet";
     outbox.reset(new league::Outbox(setting("REPORTS")));
-    map = setting("MAP");
-    hasTeamNames = setting("TEAM_NAMES") != "off";
-    match.playsOn(map);
-
     const std::string problem = outbox->open();
     for (const std::string &file : outbox->unreadable())
         log("WARNING: " + file + " in REPORTS cannot be read and is left there");
@@ -468,11 +479,14 @@ void LeagueMatches::tick()
         }
     }
 
-    for (const std::string &message : outbox->dropExpired(utc()))
-        log("WARNING: " + message);
-    league::OutgoingReport report;
-    if (outbox->next(now(), report))
-        send(Request::Report, "/api/v1/matches", report.body, 0, report.id);
+    if (outbox)
+    {
+        for (const std::string &message : outbox->dropExpired(utc()))
+            log("WARNING: " + message);
+        league::OutgoingReport report;
+        if (outbox->next(now(), report))
+            send(Request::Report, "/api/v1/matches", report.body, 0, report.id);
+    }
 
     // Last, and only when nothing else is asked: matches come first.
     if (hasTeamNames && requests.empty() && teamNames.isDue(now()))

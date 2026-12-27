@@ -245,6 +245,75 @@ TEST_CASE("without an answer the rules of the league are those it said last, els
     CHECK(known.game.countdowns.size() == 2);
 }
 
+TEST_CASE("on a server that does not report, a fun match starts at once, and everybody reads that it does not count")
+{
+    Table table;
+    table.match.reportsNothing();
+    table.ask(Kind::Fun);
+
+    CHECK(table.game.lineups.empty());
+    CHECK(table.game.said("Practice only: this server does not report matches. This fun match does not count."));
+    CHECK(table.game.said("Fun match: Red against Green."));
+    CHECK(table.game.countdowns == std::vector<int>{10});
+
+    table.match.started();
+    table.match.winsChanged(Color::Red, 0, 1);
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.game.reports.empty());
+    CHECK(table.game.said("The match is over: Red 1, Green 0. It was for practice and is not reported."));
+    CHECK_FALSE(table.game.recording.empty());
+    CHECK_FALSE(table.match.isOn());
+}
+
+TEST_CASE("on a server that does not report, players can practice an official match, and read that it does not count")
+{
+    Table table;
+    table.match.reportsNothing();
+    table.ask(Kind::Official);
+
+    CHECK(table.game.lineups.empty());
+    CHECK(table.game.said("Practice only: this server does not report matches. This official match does not count."));
+    CHECK(table.game.said("Official match: Red against Green."));
+    CHECK(table.game.countdowns == std::vector<int>{10});
+
+    table.match.started();
+    table.wait(1800);
+    table.match.ended(false);
+
+    CHECK(table.game.reports.empty());
+    CHECK(table.game.said("It was for practice and is not reported."));
+}
+
+TEST_CASE("on a server that does not report, a match can be as short as the players like")
+{
+    Table table;
+    table.match.reportsNothing();
+    table.game.limit = 300;
+    table.ask(Kind::Fun);
+    REQUIRE(table.game.countdowns.size() == 1);
+
+    table.match.started();
+    table.wait(60);
+    table.match.finish(alice);
+
+    CHECK(table.game.ended);
+    CHECK(table.game.reports.empty());
+    CHECK(table.game.said("It was for practice and is not reported."));
+}
+
+TEST_CASE("on a server that does not report, players still need a global login")
+{
+    Table table;
+    table.match.reportsNothing();
+    table.game.players.push_back(Seat(4, Color::Red, {"", "Guest"}, true));
+    table.ask(Kind::Fun);
+
+    CHECK(table.game.countdowns.empty());
+    CHECK(table.game.said("Guest"));
+}
+
 TEST_CASE("players who change during the question have to ask again")
 {
     Table table;

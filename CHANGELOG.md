@@ -17,8 +17,8 @@ read-only under `web/` during the transition.
 ### Added
 - A plugin for BZFlag servers that plays league matches and reports them through the match API.
   It keeps a report until the website has confirmed it, starts a fun match also when the website
-  does not answer, and shows the league team next to each player (new: `GET /api/v1/teams`). For
-  operators: `gameserver/leagueMatches/README.md`.
+  does not answer, and shows the league team next to each player (new: `GET /api/v1/teams`). A server
+  for practice can switch the reports off. For operators: `gameserver/leagueMatches/README.md`.
 - Game servers with the plugin from before the match API can report matches: their operator puts a
   token into the address of the website, and players read in the chat what became of the match. Off
   by default (`match_api.v0.enabled`). `app:server:token --prepare` makes tokens before a league
@@ -343,6 +343,11 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Player list: one long team name no longer takes the room of the callsigns. A team name in one
+  word, which may have 50 letters, made every callsign on its page stand letter under letter on
+  screens from 962 to about 1100 px wide, and pushed the list out of its box on phones. Such a name
+  breaks now. Beside seven columns a callsign keeps room for nine letters; before, half of the
+  callsigns were cut in the middle of a word at 962 px, also without a long name.
 - The command that takes over the data of a bz-owl database is called `app:import:bz-owl` (before:
   `app:migrate_v2`).
 - A deleted player who logs in again gets their account back, without a team; before, an admin had

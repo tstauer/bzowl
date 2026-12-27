@@ -85,7 +85,7 @@ bool isSameLineup(const std::vector<Side> &one, const std::vector<Side> &other)
 }
 
 LeagueMatch::LeagueMatch(Game &game_)
-    : game(game_), state(State::Idle), kind(Kind::Fun), question(0), countdown(0), askedAt(0), isAnswered(false),
+    : game(game_), hasReports(true), state(State::Idle), kind(Kind::Fun), question(0), countdown(0), askedAt(0), isAnswered(false),
       minDuration(usualMinDuration), maxReportAge(usualMaxReportAge), startedAt(0), runningSince(-1),
       isResuming(false), playedBefore(0), isRecording(false)
 {
@@ -94,6 +94,12 @@ LeagueMatch::LeagueMatch(Game &game_)
 void LeagueMatch::playsOn(const std::string &map_)
 {
     map = mapName(map_);
+}
+
+void LeagueMatch::reportsNothing()
+{
+    hasReports = false;
+    minDuration = 0;
 }
 
 bool LeagueMatch::isOn() const
@@ -137,6 +143,15 @@ void LeagueMatch::start(const Seat &caller, Kind kind_, int countdown_)
 
     kind = kind_;
     countdown = countdown_;
+    if (!hasReports)
+    {
+        // Else two teams could play for their rating here, and nothing would arrive.
+        game.sayToAll(std::string("Practice only: this server does not report matches. This ")
+            + (kind == Kind::Official ? "official" : "fun") + " match does not count.");
+        startCountdown();
+        return;
+    }
+
     state = State::Asking;
     askedAt = game.now();
     game.sayToAll(kindName(kind) + " wanted by " + caller.player.callsign + ". Asking the league website who plays...");
@@ -197,6 +212,11 @@ void LeagueMatch::lineupAnswered(int question_, const std::string &body)
         game.sayToAll("The league website does not answer. The fun match starts anyway and is reported later.");
         game.sayToAll("The players were not checked: who has no account on the league website will not be recorded.");
     }
+    startCountdown();
+}
+
+void LeagueMatch::startCountdown()
+{
     state = State::Countdown;
     game.sayToAll(announcement());
     game.startCountdown(countdown);
@@ -305,7 +325,7 @@ void LeagueMatch::ended(bool isEarly)
     else if (seconds < minDuration)
         game.sayToAll("The match ended before " + minutes(minDuration) + " minutes and is not reported.");
     else
-        sendReport(static_cast<int>(seconds), recording);
+        close(static_cast<int>(seconds), recording);
 }
 
 void LeagueMatch::paused()
@@ -502,7 +522,7 @@ std::string LeagueMatch::recordingName() const
         + (cancelledBecause.empty() ? "" : "-cancelled") + ".rec";
 }
 
-void LeagueMatch::sendReport(int seconds, const std::string &recording)
+void LeagueMatch::close(int seconds, const std::string &recording)
 {
     Report report;
     report.id = newUuid();
@@ -519,6 +539,12 @@ void LeagueMatch::sendReport(int seconds, const std::string &recording)
         side.score = captures.of(side.color);
         side.players = roster.playersOf(side.color);
         scores += (scores.empty() ? "" : ", ") + side.name() + " " + std::to_string(side.score);
+    }
+
+    if (!hasReports)
+    {
+        game.sayToAll("The match is over: " + scores + ". It was for practice and is not reported.");
+        return;
     }
 
     game.sayToAll("The match is over: " + scores + ". Reporting it to the league website...");
