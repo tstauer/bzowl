@@ -3176,6 +3176,7 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 |---|---|
 | Why | Found while looking at the app's pages without a page here (news entry, season, servers, the pages that ask first, the error pages). They keep the rules on widths and font sizes. |
 | Empty lists | As `.empty` here: one muted sentence on the page, no box. In the app "Bans" and "Messages" had a grey box with the sentence in its middle, "News", "Matches" and "Server Tracker" plain dark text. "Messages" has no empty page here and follows the others. Every theme (`.page-empty`). The season page mutes its two sentences on a card. |
+| Their sentences (2026-12-27) | "No news yet." and "No servers yet.", as "No matches yet." and as the home page says here; in the app they were "No news entries found." and "No servers found.". An empty message folder says "No messages here." (before "No messages to display"): the other folder may hold some, and deleted ones make "yet" wrong. |
 | Words | Buttons and headings are written like sentences: "Save changes", "Create match", "Delete message", "Leave team". The first is from here; most of the app's buttons were already ("Delete player", "Add server"). "Leave Team" was in capitals here too. The page names "Server Tracker" and "Home" keep theirs. |
 | Checks | `EmptyListPageTest`, `SentenceCaseTest`, `tests/e2e/daylight_pages.spec.ts` ("a list with nothing in it says so without a box"), `design/_tools/test_pages.py` |
 
@@ -3509,3 +3510,13 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Unchanged | The look, "Return to Home", and the joke. |
 | For the app | `templates/bundles/TwigBundle/Exception/`; no page here shows them. The 500 page's title in the browser's tab says its heading too; it was "Error". |
 | Checks | `tests/e2e/error_pages.spec.ts` |
+
+## The parts of a page as a screen reader names them (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| What | Headings, regions, tables, and groups of fields were compared on 30 pages of the app and of this reference, and the way of the Tab key on six. They agree but for three names; times are stops of their own in the app only, since they open their other zones. |
+| Main menu | "Main", as here. In the app it was "Main navigation", read as "Main navigation, navigation": the role is said anyway. |
+| Match form | The teams are a group, "Teams and scores", as in the app. Here they had no name. |
+| Match list | No region "Matches" here any more: it repeated the page's heading, and the app has none. |
+| Checks | `LayoutNavigationTest`; `design/_tools/test_pages.py` `RegionNameTest` |

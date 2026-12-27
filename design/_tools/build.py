@@ -3278,7 +3278,7 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
     </div>
     <p class="field__hint">Changing the type of an existing match recalculates all later ratings.</p>
   </fieldset>
-  <div class="sides-form">
+  <div class="sides-form" role="group" aria-label="Teams and scores">
     {sides}
   </div>
   {add_team_row(count, limit)}
@@ -3949,7 +3949,7 @@ def page_matches(s, filename='matches.html', deleted=None, search=None, number=1
     body = f'''
 {page_head("Matches", lede="Newest first. Each match lists its teams by place.")}{notice}
 {search_fold("Search matches", match_search(), False)}
-<section aria-label="Matches">
+<section>
 {match_table('Matches, newest first', rows)}
   {pager(number, 56, f'Matches {(number - 1) * 9 + 1} to {number * 9} of 503', 'Match pages', lambda p: f'#p{p}')}
 </section>'''

@@ -4190,6 +4190,22 @@ class PageTitleTest(unittest.TestCase):
                 self.assertEqual(page.find('title').text(), f'{page.find("h1").text()} · Owl League')
 
 
+class RegionNameTest(unittest.TestCase):
+    """What a screen reader hears of a page's parts, as in the app (2026-12-27)."""
+
+    def test_no_region_repeats_the_heading_of_the_page(self):
+        for page in sorted(PAGES_DIR.glob('*.html')):
+            with self.subTest(page=page.stem):
+                found = load(page.stem)
+                names = [section.attrs.get('aria-label') for section in found.find_all('section')]
+                self.assertNotIn(found.find('h1').text(), names)
+
+    def test_the_teams_of_the_match_form_are_a_group(self):
+        for name in ('match-create', 'match-edit-3'):
+            group = load(name).find(cls='sides-form')
+            self.assertEqual((group.attrs.get('role'), group.attrs.get('aria-label')), ('group', 'Teams and scores'))
+
+
 class ReaderTimesTest(unittest.TestCase):
     """Times stand in the zone the footer names, as the browser writes them in
     the app (the user, 2026-12-26). What people write keeps its own zone."""

@@ -57,10 +57,10 @@ final class EmptyListPageTest extends WebTestCase
     /** @return iterable<string, array{string, list<class-string>, string}> */
     public static function lists(): iterable
     {
-        yield 'news' => ['/news', [NewsEntity::class], 'No news entries found.'];
+        yield 'news' => ['/news', [NewsEntity::class], 'No news yet.'];
         yield 'matches' => ['/matches', [MatchParticipationEntity::class, MatchResultEntity::class, MatchReportEntity::class, MatchEntity::class], 'No matches yet.'];
-        yield 'servers' => ['/servers', [ServerEntity::class], 'No servers found.'];
-        yield 'messages' => ['/messages', [MessageRecipientEntity::class], 'No messages to display'];
+        yield 'servers' => ['/servers', [ServerEntity::class], 'No servers yet.'];
+        yield 'messages' => ['/messages', [MessageRecipientEntity::class], 'No messages here.'];
         yield 'bans' => ['/bans', [UserBanEntity::class, NewsEntity::class], 'Nobody is banned, and no ban ended in the last 12 months.'];
     }
 }
