@@ -192,7 +192,7 @@ for (const { status, title } of [{ status: 404, title: 'Not found' }, { status: 
 
     await page.evaluate(() => (window as TestWindow).resumeRender?.());
     // The error page takes the form's place; the address stays the form's.
-    await expect(page).toHaveTitle(title);
+    await expect(page).toHaveTitle(`${title} · BZOWL`);
     await expect(page.getByRole('button', { name: 'Send' })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${FORM}$`));
     await expect.poll(() => lockState(button)).toEqual({ locked: false, marked: false });

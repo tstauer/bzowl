@@ -41,7 +41,7 @@ final class StaticPageNamePageTest extends WebTestCase
         $this->logInAs('admin1');
         $crawler = $this->client->request('GET', '/pages/add');
 
-        self::assertPageTitleSame('Add page');
+        self::assertPageTitleSame('Add page · BZOWL');
         self::assertSame(['Pages', 'Add page'], $this->texts($crawler, 'nav.breadcrumb li'));
         self::assertSame(['Name', 'Address'], $this->texts($crawler, 'form[name="static_page_name"] label'));
         self::assertSame([
@@ -156,7 +156,7 @@ final class StaticPageNamePageTest extends WebTestCase
         $this->logInAs('admin1');
         $crawler = $this->client->request('GET', '/pages/rename/map-list');
 
-        self::assertPageTitleSame('Rename Map list');
+        self::assertPageTitleSame('Rename Map list · BZOWL');
         self::assertSame(['Pages', 'Map list', 'Rename'], $this->texts($crawler, 'nav.breadcrumb li'));
         $form = $crawler->filter('form[name="static_page_name"]')->form();
         self::assertSame(['Map list', 'Map-list'], [$form['static_page_name[title]']->getValue(), $form['static_page_name[address]']->getValue()]);
@@ -222,7 +222,7 @@ final class StaticPageNamePageTest extends WebTestCase
         $this->logInAs('admin1');
         $crawler = $this->client->request('GET', '/pages/delete/Winter-cup/');
 
-        self::assertPageTitleSame('Delete Winter cup?');
+        self::assertPageTitleSame('Delete Winter cup? · BZOWL');
         self::assertSame(['Pages', 'Winter cup', 'Delete'], $this->texts($crawler, 'nav.breadcrumb li'));
         self::assertSame([
             'The page, its text, and all older versions are deleted.',

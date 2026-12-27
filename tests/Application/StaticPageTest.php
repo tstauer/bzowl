@@ -42,7 +42,7 @@ final class StaticPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/test-rules/');
 
         self::assertResponseIsSuccessful();
-        self::assertPageTitleSame('Rules & fair play');
+        self::assertPageTitleSame('Rules & fair play · BZOWL');
         self::assertSame(['Rules & fair play'], $crawler->filter('h1')->each(static fn($title): string => $title->text()));
         // The text's own headings go below the title.
         self::assertSame('<h2>Matches</h2><p>Be <b>kind</b>.</p>', trim($crawler->filter('main .card .user-content')->html()));

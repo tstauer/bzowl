@@ -50,7 +50,7 @@ final class StaticPageListPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/pages');
 
         self::assertResponseIsSuccessful();
-        self::assertPageTitleSame('Pages');
+        self::assertPageTitleSame('Pages · BZOWL');
         self::assertSame([
             ['Home', 'Empty: the standard sentence shows', '–', 'Never', '–'],
             ['Rules', '', '2027-03-01', '2027-03-01', 'admin1'],

@@ -3479,6 +3479,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Point | Decision |
 |---|---|
 | What | A page's title says what its heading says: the player's callsign, the team's name, the subject of a message, the result of a match, the question of a page that asks first. The second tab of the team list is "Inactive teams", a search says what was asked. |
+| The website's name | Every title ends with it, here "· Owl League", in the app "· BZOWL", added once in the layout. It says whose "Rules" or "player1" a bookmark, the history, a search result, or a link in a chat means. It stands last, so a narrow tab cuts it off first and a screen reader says the page first. The user chose it; seven of eight simulated players and admins (AI roles, not real users) agreed, most of them mildly. |
 | Before | In the app every player's page was "Show user", every message "View message", a team "Team: …", and the inactive teams "Teams". Here a match was "Match #20", and the questions had no question mark. |
 | Why | Whoever has several pages open, sets a bookmark, or listens to a screen reader knows a page by this title first. |
-| Checks | `design/_tools/test_pages.py` `PageTitleTest`; `testTheBrowsersTab…` in `UserShowPageTest`, `MessageShowPageTest`, and `TeamListTabsPageTest` |
+| Checks | `design/_tools/test_pages.py` `PageTitleTest`; `testTheBrowsersTab…` in `UserShowPageTest`, `MessageShowPageTest`, and `TeamListTabsPageTest`; the error pages in `tests/e2e/submitting.spec.ts` |

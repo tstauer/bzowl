@@ -53,7 +53,7 @@ final class MessageShowPageTest extends WebTestCase
 
         $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
 
-        self::assertPageTitleSame($message->subject);
+        self::assertPageTitleSame($message->subject . ' · BZOWL');
     }
 
     public function testBreadcrumbOnReceivedMessageLeadsToTheInbox(): void

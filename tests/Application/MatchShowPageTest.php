@@ -78,7 +78,7 @@ class MatchShowPageTest extends WebTestCase
         ));
 
         // The result as a sentence (MatchHeadlineTest has every case), the score on one line.
-        $this->assertSame('Fay PLC beat Howe-Ernser 1–−6', trim($crawler->filter('title')->text()));
+        $this->assertSame('Fay PLC beat Howe-Ernser 1–−6 · BZOWL', trim($crawler->filter('title')->text()));
         $this->assertSame('Fay PLC beat Howe-Ernser 1–−6', $this->squish($crawler->filter('h1')->text()));
         $this->assertSame('1–−6', $crawler->filter('h1 .nobr')->last()->text());
         // Type · date and time (UTC) · duration; the number lives in the breadcrumb.

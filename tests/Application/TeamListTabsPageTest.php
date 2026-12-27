@@ -49,7 +49,7 @@ final class TeamListTabsPageTest extends WebTestCase
 
         foreach (['/teams' => 'Teams', '/teams/inactive' => 'Inactive teams', '/teams/' . $team->id . '/show' => $team->name] as $path => $title) {
             $this->client->request('GET', $path);
-            self::assertPageTitleSame($title);
+            self::assertPageTitleSame($title . ' · BZOWL');
         }
     }
 

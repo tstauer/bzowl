@@ -49,7 +49,7 @@ final class StaticPageEditPageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/pages/edit/Rules/');
 
         self::assertResponseIsSuccessful();
-        self::assertPageTitleSame('Edit Rules');
+        self::assertPageTitleSame('Edit Rules · BZOWL');
         self::assertSelectorTextSame('h1', 'Edit Rules');
         self::assertSame(['Pages', 'Rules', 'Edit'], $this->texts($crawler, 'nav.breadcrumb li'));
         self::assertSame('/Rules/', $crawler->filter('.form-actions a')->attr('href'));
@@ -314,7 +314,7 @@ final class StaticPageEditPageTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/pages/edit/Rules/?version=1');
 
-        self::assertPageTitleSame('Older version of Rules');
+        self::assertPageTitleSame('Older version of Rules · BZOWL');
         self::assertSame(['Pages', 'Rules', 'Edit', 'Older version'], $this->texts($crawler, 'nav.breadcrumb li'));
         self::assertStringContainsString('by referee1. Compare it with the current text.', $crawler->filter('.alert--info')->text());
         self::assertSame('Older version', trim($crawler->filter('label[for="static_page_edit_rawContent"]')->text()));

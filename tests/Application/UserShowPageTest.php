@@ -60,7 +60,7 @@ final class UserShowPageTest extends WebTestCase
 
         $this->client->request('GET', '/users/' . $player->id . '/show');
 
-        self::assertPageTitleSame('player1');
+        self::assertPageTitleSame('player1 · BZOWL');
     }
 
     /**
