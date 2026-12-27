@@ -3483,3 +3483,17 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Before | In the app every player's page was "Show user", every message "View message", a team "Team: …", and the inactive teams "Teams". Here a match was "Match #20", and the questions had no question mark. |
 | Why | Whoever has several pages open, sets a bookmark, or listens to a screen reader knows a page by this title first. |
 | Checks | `design/_tools/test_pages.py` `PageTitleTest`; `testTheBrowsersTab…` in `UserShowPageTest`, `MessageShowPageTest`, and `TeamListTabsPageTest`; the error pages in `tests/e2e/submitting.spec.ts` |
+
+## Players: one team name in one word (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| Found | In the app a team name in one word, which may have 50 letters, took the room of every callsign on its page: from 962 to about 1100 px they stood letter under letter, and on phones the list ran out of its box. Also without such a name, at 962 px 25 of 50 ordinary callsigns were cut in the middle of a word. |
+| Now | A team name may break inside a word, in its column and in the line under the callsign. Beside seven columns the callsign keeps room for nine letters; the avatar keeps its size. |
+| Lines | How many lines a name takes is free; a limit of four was rejected (the user). What counts: the list stays in its box, and from the tablet on no word of up to nine letters is cut. |
+| Price | Team names wrap more often. Beside a one-word team name callsigns break at their seams ("abelardo." / "kuhic"). |
+| Rejected | Only the break in the team name: 15 of 50 callsigns stayed cut at 962 px. Seven columns only from about 1218 px: it takes back the seven columns at 1024 px. |
+| Decided by | The user on 2026-12-27, from a gallery with three variants; three reviewers (frontend, design, Symfony) voted 3 of 3 for this one. |
+| Open | Other tables with team names are not checked, the opponents on the team page among them. A word of more than nine letters can still be cut at 962 px, and words on phones at 320 px. |
+| Here | Not yet in this reference; its names are shorter, so it does not show the fault. |
+| Checks | `tests/e2e/user_list.spec.ts` ("the player list holds …"), in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPhone 17, iPad Air 13-inch), before and after. |
