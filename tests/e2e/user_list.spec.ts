@@ -146,32 +146,133 @@ test('closed groups open by their button and say how many of your team are in th
   await expect(page.locator('#website button')).toHaveAttribute('aria-expanded', 'true');
 });
 
-// On tablets seven columns left the callsigns so little room that they stood
-// letter under letter, up to 400 px high.
-// The fixtures' callsigns are random, so the test writes two of its own into
-// the first rows: 31 characters, the longest the game allows, once in words
-// and once without a place to break. Neither has a dot, an underscore, or a
-// capital inside a word, so the list would show them as written.
-const LONGEST_CALLSIGNS = ['A Thirty-One Character Callsign', 'averylongcallsignwithoutbreaks1'];
+// One team name in one word, which the form allows up to 50 letters, took the
+// room of every callsign on its page: with seven columns they stood letter
+// under letter, and on a phone the list ran out of its box. With ordinary
+// names half of the callsigns were cut in the middle of a word at 962 px,
+// where the seven columns begin. Before that, seven columns on a tablet had
+// done the same.
+// What the fixtures give differs with every load, so the test writes every
+// row itself, as the list shows a player with a team and a country. Once the
+// longest of everything: the callsigns the game allows (31 characters; in
+// long words, in short words, and without a place to break) beside the
+// longest names in words. And once an ordinary page with one team name in one
+// word; long callsigns are left out there: they would win room for their own
+// column.
+// How many lines a callsign takes is free (the user, 2026-12-27). What counts:
+// the list stays in its box, and from the tablet on no short word is cut.
+const LISTS = {
+    'the longest names in words': {
+        callsigns: [['A Thirty-One Character Callsign'], ['Old Owl Flies By Night In Tanks'], ['averylongcallsignwithoutbreaks1']],
+        firstTeam: null,
+        every: {
+            team: 'A team name as long as a name may be: fifty marks.',
+            country: 'South Georgia & South Sandwich Islands',
+            rating: '2000',
+            activity: '100.00',
+            joined: 'Sep 2026',
+            seen: '11 months ago',
+        },
+    },
+    'one team name in one word': {
+        // In pieces, as the list breaks them at their seams (CallsignExtension).
+        callsigns: [['abelardo.', 'kuhic'], ['abigail.', 'hamill'], ['adelia33']],
+        firstTeam: 'Ateamnameofonesinglewordwithfiftylettersinarow1234',
+        every: { team: 'Captain Team', country: 'Germany', rating: '1200', activity: '12.50', joined: 'Sep 2026', seen: '3 days ago' },
+    },
+};
+// The callsign keeps room for nine letters beside the other columns
+// (components/_tables.scss); a longer word may break where it must.
+const SHORT_WORD = 9;
+// On a phone nine letters can be wider than the room beside the avatar.
+const TABLET_FROM = 640;
 
 for (const theme of ['daylight', '6x7']) {
-    for (const width of [640, 768, 900, 1024, 1280]) {
-        test(`callsigns keep their words at ${width} px in ${theme}`, async ({ page, context, baseURL }) => {
-            await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
-            await page.setViewportSize({ width, height: 900 });
-            await page.goto('/users?sort=callsign-asc');
+    for (const [name, list] of Object.entries(LISTS)) {
+        // 320 and 375 px are phones, 640 px a tablet with four columns; at
+        // 962 px the seven columns begin and the callsign has the least room.
+        for (const width of [320, 375, 640, 962, 1024, 1280]) {
+            test(`the player list holds ${name} at ${width} px in ${theme}`, async ({ page, context, baseURL }) => {
+                await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto('/users?sort=callsign-asc');
+                // A font that arrives later would change the widths.
+                await page.evaluate(() => document.fonts.ready);
 
-            const links = page.locator('#player-list tbody th a');
-            const lines = await links.evaluateAll((all, callsigns) => callsigns.map((callsign, row) => {
-                all[row].textContent = callsign;
+                const found = await page.locator('#player-list tbody tr').evaluateAll((rows, [list, shortWord]) => {
+                    // The last words of a cell, so what stands before them stays.
+                    const write = (cell: Element, words: string): void => {
+                        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                        let last: Node | null = null;
+                        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                            if (node.textContent!.trim()) {
+                                last = node;
+                            }
+                        }
+                        (last ?? cell).textContent = words;
+                    };
+                    rows.forEach((row, index) => {
+                        const pieces = list.callsigns[index % list.callsigns.length];
+                        row.querySelector('th a')!.replaceChildren(
+                            ...pieces.flatMap((piece, at) => (at ? [document.createElement('wbr'), piece] : [piece])),
+                        );
+                        const team = (0 === index && list.firstTeam) || list.every.team;
+                        row.querySelector('.row-meta')!.textContent = `${team} · ${list.every.country}`;
+                        const link = document.createElement('a');
+                        link.href = '#';
+                        link.textContent = team;
+                        row.querySelector('.col-team')!.replaceChildren(link);
+                        // The flag's box, which it keeps without its picture.
+                        const country = document.createElement('span');
+                        country.className = 'inline-flex items-center gap-2';
+                        const flag = document.createElement('img');
+                        flag.className = 'country-flag country-flag--small';
+                        flag.alt = '';
+                        country.append(flag, list.every.country);
+                        row.querySelector('.col-country')!.replaceChildren(country);
+                        for (const column of ['rating', 'activity', 'joined', 'seen'] as const) {
+                            write(row.querySelector(`.col-${column}`)!, list.every[column]);
+                        }
+                    });
 
-                return Math.round(all[row].getBoundingClientRect().height / parseFloat(getComputedStyle(all[row]).lineHeight));
-            }), LONGEST_CALLSIGNS);
-            // At 1024 px all seven columns stand side by side for the first
-            // time, and the callsign has the least room: three lines there.
-            expect(Math.max(...lines), lines.join(', ')).toBeLessThanOrEqual(width === 1024 ? 3 : 2);
-            const box = page.locator('#player-list .table-wrapper');
-            expect(await box.evaluate((element) => element.scrollWidth - element.clientWidth), 'nothing to scroll sideways').toBeLessThanOrEqual(1);
-        });
+                    const range = document.createRange();
+                    const cut: string[] = [];
+                    for (const row of rows.slice(0, list.callsigns.length)) {
+                        for (const piece of row.querySelector('th a')!.childNodes) {
+                            if (!(piece instanceof Text)) {
+                                continue;
+                            }
+                            // A word ends at a space, and after a hyphen.
+                            for (const word of piece.data.matchAll(/[^\s-]+-?/g)) {
+                                range.setStart(piece, word.index);
+                                range.setEnd(piece, word.index + word[0].length);
+                                const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+                                if (word[0].length <= shortWord && lines.size > 1) {
+                                    cut.push(word[0]);
+                                }
+                            }
+                        }
+                    }
+                    const box = document.querySelector('#player-list .table-wrapper')!;
+
+                    return {
+                        cut,
+                        sideways: box.scrollWidth - box.clientWidth,
+                        // Width and height of each avatar that shows.
+                        avatars: [...new Set([...document.querySelectorAll('#player-list tbody .avatar')]
+                            .map((avatar) => avatar.getBoundingClientRect())
+                            .filter((avatar) => avatar.width > 0)
+                            .map((avatar) => `${avatar.width} x ${avatar.height}`))],
+                    };
+                }, [list, SHORT_WORD] as const);
+
+                expect(found.sideways, 'nothing to scroll sideways').toBeLessThanOrEqual(1);
+                if (width >= TABLET_FROM) {
+                    expect(found.cut, 'short words cut in the middle').toEqual([]);
+                }
+                // A floor for the callsign must not reach the avatar before it.
+                expect(found.avatars).toEqual(['36 x 36']);
+            });
+        }
     }
 }

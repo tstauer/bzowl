@@ -311,6 +311,23 @@
     }
 }
 
+// A team name in one word may break, in its column and in the line under the
+// callsign. Unbroken, one such name took the room of every callsign on its
+// page, and on a phone it pushed the list out of its box.
+.players-table :is(.col-team a, .row-meta) {
+    overflow-wrap: anywhere;
+}
+
+// With seven columns the callsign keeps room for nine letters. It may break
+// anywhere, so the table gave its room to the columns beside it: at 962 px
+// 25 of 50 ordinary callsigns were cut in the middle of a word, with this
+// floor none. The avatar before it keeps its own size.
+@container (width >= 56rem) {
+    .players-table .player-cell > :not(.avatar) {
+        min-width: 9ch;
+    }
+}
+
 // An empty value in words ("no team"): the muted grey, never a link.
 .no-value {
     color: var(--color-on-surface-variant, #475569);
