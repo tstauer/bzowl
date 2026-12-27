@@ -4178,6 +4178,18 @@ class HomeUnreadFailedTest(unittest.TestCase):
         self.assertIn('href="pages/home-unread-failed.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
 
 
+class PageTitleTest(unittest.TestCase):
+    """The browser's tab says what the heading says, as in the app (2026-12-27):
+    whoever has several matches open tells them apart."""
+
+    def test_matches_and_questions_are_named_as_their_heading(self):
+        names = ['match', 'match-3', 'match-6', 'match-late', 'match-delete', 'team-deactivate', 'player-invite', 'page-delete']
+        for name in names:
+            with self.subTest(page=name):
+                page = load(name)
+                self.assertEqual(page.find('title').text(), f'{page.find("h1").text()} · Owl League')
+
+
 class ReaderTimesTest(unittest.TestCase):
     """Times stand in the zone the footer names, as the browser writes them in
     the app (the user, 2026-12-26). What people write keeps its own zone."""

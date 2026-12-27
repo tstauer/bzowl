@@ -45,6 +45,17 @@ final class MessageShowPageTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testTheBrowsersTabNamesTheSubject(): void
+    {
+        $player = $this->fixtureUser('player1');
+        $message = $this->persistMessageWithFolderCopy($this->fixtureUser('player2'), $player, $player, MessageFolderEnum::INBOX);
+        $this->logInAsFixturePersona('player1');
+
+        $this->client->request('GET', sprintf('/messages/%d/show', $message->id));
+
+        self::assertPageTitleSame($message->subject);
+    }
+
     public function testBreadcrumbOnReceivedMessageLeadsToTheInbox(): void
     {
         $player = $this->fixtureUser('player1');

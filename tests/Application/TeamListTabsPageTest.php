@@ -42,6 +42,17 @@ final class TeamListTabsPageTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testTheBrowsersTabTellsTheListsAndTheTeamsApart(): void
+    {
+        $team = $this->team('Tab & Name', founded: '-2 days');
+        $this->entityManager->flush();
+
+        foreach (['/teams' => 'Teams', '/teams/inactive' => 'Inactive teams', '/teams/' . $team->id . '/show' => $team->name] as $path => $title) {
+            $this->client->request('GET', $path);
+            self::assertPageTitleSame($title);
+        }
+    }
+
     public function testTheActiveTabRanksOnlyCurrentTeams(): void
     {
         $recent = $this->team('Recent', founded: '-10 years', lastMatch: '-3 days');

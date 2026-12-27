@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'user.action.show'|trans }}{% endblock %}
+{% block title %}{{ user.username }}{% endblock %}
 
 {% block content %}
     {% include 'components/breadcrumb.html.twig' with {

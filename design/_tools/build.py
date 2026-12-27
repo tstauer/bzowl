@@ -1974,7 +1974,7 @@ def page_team_deactivate(s, *, state: str | None = None, filename: str = 'team-d
   </form>
 </section>
 </div>'''
-    return page(s, filename, f'Deactivate {team}', body, active='teams', persona=captain)
+    return page(s, filename, f'Deactivate {team}?', body, active='teams', persona=captain)
 
 
 def page_team_deactivate_sending(s):
@@ -2279,7 +2279,7 @@ def page_player_invite(s, *, filename: str = 'player-invite.html', pl: dict | No
   </form>
 </section>
 </div>'''
-    return page(s, filename, f'Invite {player}', body, active='players', persona=viewer)
+    return page(s, filename, f'Invite {player} to {team}?', body, active='players', persona=viewer)
 
 
 def page_player_invite_on_team(s):
@@ -3033,7 +3033,7 @@ def page_match(s, *, m: dict | None = None, between: list | None = None, filenam
 {late_note}  {entered_line(m)}
 </article>
 {matches_between(m["sides"], between)}'''
-    return page(s, filename, f'Match #{m["id"]}', body, active='matches', persona=persona,
+    return page(s, filename, html.unescape(re.sub('<[^>]+>', '', headline(m['sides']))), body, active='matches', persona=persona,
                 page_class='match', unread=unread)
 
 
@@ -3105,7 +3105,7 @@ def page_match_delete(s, *, m: dict | None = None, filename: str = 'match-delete
   </form>
 </section>
 </div>'''
-    return page(s, filename, f'Delete match {number}', body, active='matches', persona='admin')
+    return page(s, filename, f'Delete match {number}?', body, active='matches', persona='admin')
 
 
 def page_match_delete6(s):
@@ -4502,7 +4502,7 @@ def page_page_delete(s):
   </form>
 </section>
 </div>'''
-    return page(s, 'page-delete.html', 'Delete Winter cup', body, persona='admin')
+    return page(s, 'page-delete.html', 'Delete Winter cup?', body, persona='admin')
 
 
 def page_rules(s, *, filename: str = 'rules.html', admin: bool = False):

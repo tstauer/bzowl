@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'team.label.teams'|trans }}{% endblock %}
+{% block title %}{{ (tab == 'active' ? 'team.label.teams' : 'team.title.inactive')|trans }}{% endblock %}
 
 {#-
     The team list in two folder tabs (design/daylight pages teams, teams-inactive):

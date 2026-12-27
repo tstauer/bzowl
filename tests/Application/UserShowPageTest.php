@@ -53,6 +53,16 @@ final class UserShowPageTest extends WebTestCase
         self::assertSelectorTextContains('.dl-grid', 'Matches played');
     }
 
+    /** Whoever has several players open tells the browser's tabs apart. */
+    public function testTheBrowsersTabNamesThePlayer(): void
+    {
+        $player = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player1']);
+
+        $this->client->request('GET', '/users/' . $player->id . '/show');
+
+        self::assertPageTitleSame('player1');
+    }
+
     /**
      * A player who filled in nothing yet (design/daylight README "Player:
      * nothing filled in yet", page player-new): "no team" in grey as in the

@@ -3473,3 +3473,12 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Asked | Independent Symfony and frontend reviewers and a panel of simulated players, with pictures of every page at 390 and 1100 px. Then the user. |
 | Pages here | `match-colour`, `match-colour-fun`, `matches-colours`, `match-create-start`, `match-create-colour` |
 | Checks | `design/_tools/test_pages.py` `SideWithoutATeamTest`, `design/_tools/test_match.mjs` |
+
+## The title in the browser's tab (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| What | A page's title says what its heading says: the player's callsign, the team's name, the subject of a message, the result of a match, the question of a page that asks first. The second tab of the team list is "Inactive teams", a search says what was asked. |
+| Before | In the app every player's page was "Show user", every message "View message", a team "Team: …", and the inactive teams "Teams". Here a match was "Match #20", and the questions had no question mark. |
+| Why | Whoever has several pages open, sets a bookmark, or listens to a screen reader knows a page by this title first. |
+| Checks | `design/_tools/test_pages.py` `PageTitleTest`; `testTheBrowsersTab…` in `UserShowPageTest`, `MessageShowPageTest`, and `TeamListTabsPageTest` |
