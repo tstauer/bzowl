@@ -441,3 +441,11 @@ test('on phones a time played wraps once, after the date', async () => {
     assert.deepEqual(lines.filter((n) => n > 2), []);
     await page.close();
 });
+
+test('the theme select in the footer is easy to hit, as in the app', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+    await page.goto(`${pages}teams.html`);
+    const { height } = await page.locator('.theme-picker select').boundingBox();
+    assert.ok(height >= 44, `${height} px high`);
+    await page.close();
+});

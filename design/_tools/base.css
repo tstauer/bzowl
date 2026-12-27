@@ -298,7 +298,7 @@ legend { padding: 0; }
     background: var(--input-bg); color: var(--input-fg);
     border: var(--input-border-w, 2px) solid var(--input-border); border-radius: var(--input-radius, 0);
 }
-.select--small { width: auto; min-height: 40px; padding-block: 0.35rem; }
+.select--small { width: auto; min-height: 44px; padding-block: 0.35rem; }
 .input--num { font-variant-numeric: tabular-nums; }
 .has-error .input, .has-error .select { border-color: var(--c-danger); }
 .field__error { display: flex; gap: 0.4rem; align-items: flex-start; color: var(--c-danger); font-weight: 600; }
