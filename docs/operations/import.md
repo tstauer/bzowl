@@ -139,6 +139,16 @@ in the report or in an error.
   `rules` and `faq` become "Rules" and "FAQ". The old front page stays out. A page at an address
   this website needs stops the import.
 
+### Only for bzion
+
+- **Start of a match:** a game server reported a match when it was over, and bzion stored that time.
+  Such a match names nobody who entered it, so its start is the stored time minus the duration. The
+  duration is the time limit: after a pause the start is a little too late, and for a match that was
+  finished early it is too early. When a referee corrected the time of such a match, the duration is
+  taken off all the same.
+- **Matches entered by hand** keep their time. The form did not say whether it asked for the start
+  or the end.
+
 ### Only for bz-owl
 
 - **Time zone:** it stored most times in the time zone of its settings, so `--timezone` is required.

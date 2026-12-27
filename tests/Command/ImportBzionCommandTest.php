@@ -432,6 +432,33 @@ final class ImportBzionCommandTest extends ImportCommandTestCase
         self::assertStringContainsString('same color or team on both sides: 2', $this->screen());
     }
 
+    /** A game server reported a match when it was over, and the old website stored that time. */
+    public function testAMatchFromAGameServerStartsItsDurationBeforeTheStoredTime(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['team_a' => 3, 'team_b' => 4, 'timestamp' => '2016-02-01 20:30:00', 'updated' => '2016-02-01 20:30:01', 'duration' => 30, 'entered_by' => null]);
+
+        $this->import();
+
+        $match = $this->entityManager->find(MatchEntity::class, 5);
+        self::assertSame('2016-02-01T20:00:00+00:00', $match?->timestamp->format('c'));
+        self::assertSame('2016-02-01T20:30:01+00:00', $match->createdAt->format('c'));
+    }
+
+    public function testRatingsFollowTheStartOfAMatchFromAGameServer(): void
+    {
+        $this->twoTeams();
+        $this->match(5, ['team_a' => 3, 'team_b' => 4, 'team_a_points' => 2, 'timestamp' => '2016-02-01 20:10:00', 'entered_by' => 8]);
+        $this->match(6, ['team_a' => 3, 'team_b' => 4, 'team_a_points' => 2, 'timestamp' => '2016-02-01 20:30:00', 'duration' => 30, 'entered_by' => null]);
+
+        $this->import();
+
+        $second = $this->entityManager->find(MatchEntity::class, 5)?->results[0];
+        $first = $this->entityManager->find(MatchEntity::class, 6)?->results[0];
+        self::assertNotNull($first?->newRating);
+        self::assertSame($first->newRating, $second?->oldRating);
+    }
+
     public function testAMatchNobodyIsNamedForWasEnteredByTheTechnicalAccount(): void
     {
         $this->twoTeams();

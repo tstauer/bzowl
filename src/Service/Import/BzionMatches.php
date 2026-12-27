@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Import;
 
 use App\Enum\MatchTypeEnum;
+use DateTimeImmutable;
 
 final readonly class BzionMatches
 {
@@ -42,13 +43,28 @@ final readonly class BzionMatches
             yield new OldMatch(
                 $id,
                 $row['match_type'] === 'official' ? MatchTypeEnum::OFFICIAL : MatchTypeEnum::FUN,
-                OldDatabase::time($row['timestamp']),
+                self::start($row),
                 (int) $row['duration'],
                 $row['entered_by'] === null ? null : (int) $row['entered_by'],
                 OldDatabase::time($row['updated']),
                 [$first, $second],
             );
         }
+    }
+
+    /**
+     * Nobody is named for a match that a game server reported. It did so when
+     * the match was over, and that time was stored: 20:30 for a match of 30
+     * minutes that started at 20:00. What a referee typed in stays as it is,
+     * since the form did not say whether it asked for the start or the end.
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function start(array $row): ?DateTimeImmutable
+    {
+        $stored = OldDatabase::time($row['timestamp']);
+
+        return $row['entered_by'] === null ? $stored?->modify(sprintf('-%d minutes', $row['duration'])) : $stored;
     }
 
     /**
