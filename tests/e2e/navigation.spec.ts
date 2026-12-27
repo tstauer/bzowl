@@ -113,6 +113,24 @@ test.describe('daylight theme navigation', () => {
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
 
+  // A phone on its side is too low for every entry.
+  test('a low screen scrolls the menu sheet as one list', async ({ page }) => {
+    await page.setViewportSize({ width: 750, height: 300 });
+    await page.goto('/teams');
+    await hideDebugToolbar(page);
+    const toggle = page.locator('.nav__toggle');
+    await toggle.click();
+
+    const entries = page.locator('#main-navigation-menu > li:visible');
+    const lefts = await entries.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().left)));
+    expect(new Set(lefts).size).toBe(1);
+    // The entries pass under the toggle.
+    await expect(toggle).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    const last = entries.last();
+    await last.scrollIntoViewIfNeeded();
+    await last.getByRole('link').click({ trial: true });
+  });
+
   // With a mouse the band's dark hover background must not reach the white
   // tab bar and sheet: grey text on it was unreadable.
   test('hovering a tab or a sheet entry keeps the white ground and turns the text blue', async ({ page }) => {

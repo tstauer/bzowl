@@ -1408,7 +1408,8 @@
             position: fixed;
             inset: auto 0 0;
             display: flex;
-            flex-direction: column;
+            // One list to scroll: wrapped, it broke into columns on a phone on its side.
+            flex-flow: column nowrap;
             align-items: stretch;
             max-height: calc(100vh - 6rem);
             overflow-y: auto;
@@ -1506,16 +1507,18 @@
             height: 1.5rem;
         }
 
-        &[aria-expanded="true"] {
-            color: #2d3ec9;
-        }
-
         // Same hover as the tabs beside it.
         @include bp.hover-capable {
             &:hover {
                 color: #2d3ec9;
                 background: none;
             }
+        }
+
+        // Its own ground: on a low screen the sheet's entries pass under it.
+        &[aria-expanded="true"] {
+            color: #2d3ec9;
+            background: #ffffff;
         }
 
         &:focus-visible {

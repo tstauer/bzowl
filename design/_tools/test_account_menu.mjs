@@ -137,3 +137,17 @@ test('desktop at 1024 px: no header grows past the window, whatever the callsign
     assert.deepEqual(wide, []);
     await ctx.close();
 });
+
+test('a low screen scrolls the menu sheet under the Menu tab', async () => {
+    const context = await browser.newContext({ viewport: { width: 750, height: 300 } });
+    const page = await context.newPage();
+    await page.goto(url('home'), { waitUntil: 'load' });
+    const toggle = page.locator('.site-nav__toggle');
+    await toggle.click();
+    // The entries pass under the tab.
+    assert.equal(await toggle.evaluate((tab) => getComputedStyle(tab).backgroundColor), 'rgb(255, 255, 255)');
+    const last = page.locator('.site-nav__list > li:visible').last();
+    await last.scrollIntoViewIfNeeded();
+    await last.getByRole('link').click({ trial: true });
+    await context.close();
+});

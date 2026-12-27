@@ -184,7 +184,8 @@ a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset:
     color: var(--c-muted); font-family: inherit; font-size: 0.875rem; font-weight: 700; line-height: inherit; background: none; border: 0;
 }
 .site-nav__toggle .icon, .site-nav__toggle-icon { width: 1.5rem; height: 1.5rem; }
-.site-nav__toggle[aria-expanded="true"] { color: var(--c-blue); }
+/* Its own ground: on a low screen the sheet's entries pass under it. */
+.site-nav .site-nav__toggle[aria-expanded="true"] { color: var(--c-blue); background: var(--c-surface); }
 .site-nav__toggle:focus-visible { outline: 3px solid var(--c-blue-deep); outline-offset: -4px; }
 /* Opened by "Menu": every entry as a sheet above the bar, with a scrim behind it. */
 .site-nav__list.is-open {

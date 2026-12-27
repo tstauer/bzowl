@@ -3598,3 +3598,13 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | What | The field is drawn like the others (`appearance: none`): as wide, as high, the text on the left. The iPhone's date picker still opens. An empty one keeps its height: without a rule it was 26 px instead of 50 px high. |
 | Where | "Date and time" of a match and "Last day" of a ban. |
 | Checks | `tests/e2e/date_field.spec.ts` and `design/_tools/test_forms.mjs` ask for the rule, as no test browser shows the fault; an iPhone 17 (iOS 27.3, Simulator), before and after |
+
+## The menu on a phone on its side (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| Found | On an iPhone in landscape the open menu of the app broke into columns: "Players" stood alone on the right. Here it was one list. |
+| Why | The list could wrap, and a low screen has no room for every entry. |
+| What | One list that scrolls, as here. |
+| "Menu" | The open tab has a white ground, here and in the app: the lines between the entries ran through its label while scrolling. In portrait nothing changes. |
+| Checks | `tests/e2e/navigation.spec.ts`, `design/_tools/test_account_menu.mjs`; the same places in Chromium, Firefox, and Safari's engine; an iPhone 17 (iOS 27.3, Simulator), before and after |
