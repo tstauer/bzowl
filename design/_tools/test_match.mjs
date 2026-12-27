@@ -200,6 +200,8 @@ test('on a phone the team names get all the width the place and the score leave,
     const safari = await webkit.launch();
     try {
         for (const name of ['matches', 'home', 'match-delete-6']) {
+            // A new tab each: with a window size of its own, WebKit 26.4 in the
+            // container often crashes on the next page, an empty one too.
             const page = await safari.newPage({ viewport: { width: 402, height: 800 } });
             await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
             const unused = await page.locator('.match-table').first().evaluate((table) => {

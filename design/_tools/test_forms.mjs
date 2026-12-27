@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
 
 const root = new URL('..', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -152,5 +152,35 @@ test('match-create: a choice has the focus frame around its whole card', async (
         }));
         assert.equal(frame, 'solid 3px 2px', card);
         assert.match(own, /^none/, card);
+    }
+});
+
+// Safari drops the float of a legend in a grid, and puts the legend on the
+// frame of its card.
+test('the heading of a form card stands in the card, not on its frame, in Safari too', async () => {
+    const safari = await webkit.launch();
+    try {
+        for (const name of ['player-edit-admin', 'match-create', 'team-reactivate']) {
+            const page = await safari.newPage();
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+            const tops = await page.locator('.form-section > legend, .side-form > legend')
+                .evaluateAll((legends) => legends.map((legend) => Math.round(legend.getBoundingClientRect().top - legend.parentElement.getBoundingClientRect().top)));
+            assert.ok(tops.length > 0, name);
+            assert.deepEqual(tops.filter((top) => top < 20), [], name);
+        }
+    } finally {
+        await safari.close();
+    }
+});
+
+test('the field for a picture is as high as the other fields', async () => {
+    for (const width of [402, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        for (const name of ['player-edit-admin', 'team-edit']) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+            const height = (field) => page.locator(field).first().evaluate((input) => input.getBoundingClientRect().height);
+            assert.equal(await height('input[type="file"]'), await height('input.input:not([type="file"])'), `${name}, ${width} px`);
+        }
+        await page.close();
     }
 });

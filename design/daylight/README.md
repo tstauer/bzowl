@@ -3529,3 +3529,13 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Why | On phones the two rating columns are not shown and had the width 0. Safari takes 0 as "no width given" and gave each a third of the table; Chrome and Firefox do not. |
 | What | They are 1 px wide. The names lose 2 px and get the rest of the row in every browser. |
 | Checks | `tests/e2e/match_list.spec.ts` (now in WebKit too), `design/_tools/test_match.mjs`; the match list of the app and of this reference on an iPhone 17 (iOS 27.3, Simulator), before and after |
+
+## Form cards in Safari (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| Found | In Safari the heading of every form card here ("Admin", "Team 1") stood on the card's frame, not in it. The app was right. |
+| Why | The card was a grid. In one, Safari drops the float that takes a legend off the frame. |
+| What | The cards here are no grid any more, as in the app. Every distance stays: 16 px under the heading, 24 px between fields, 8 px to a hint. |
+| Field for a picture | As high as the other fields here too. It had a padding of its own and was 2 px lower on wide screens. |
+| Checks | `design/_tools/test_forms.mjs`; every box of the 19 pages with a form card compared in Chromium before and after at 402 and 1280 px; an iPhone 17 (iOS 27.3, Simulator) |
