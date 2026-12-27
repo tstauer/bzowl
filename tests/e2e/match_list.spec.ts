@@ -222,6 +222,17 @@ for (const width of [768, 1024]) {
 test.describe('Phones (320px)', () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
+  // Safari gave a third of the table to each column that is not shown here.
+  test('the team names get all the width the place and the score leave', async ({ page }) => {
+    await page.goto(MATCH_LIST.path);
+
+    const table = page.locator('table.match-table');
+    const row = table.locator('tbody tr:nth-child(2)').first();
+    const width = async (cell: Locator) => (await cell.boundingBox())!.width;
+    const shown = await width(row.locator('.match-table__place')) + await width(row.locator('.match-table__team')) + await width(row.locator('.match-table__score'));
+    expect(await width(table) - shown).toBeLessThanOrEqual(3);
+  });
+
   test('the table fits without sideways scrolling and leaves the rating and the change out', async ({ page }) => {
     await page.goto(MATCH_LIST.path);
 

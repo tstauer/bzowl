@@ -696,7 +696,8 @@ legend.field__label { margin-block-end: 0.5rem; }
 .match-table .match-table__place { width: 2.25rem; text-align: end; color: var(--c-muted); }
 .match-table .match-table__score { width: 3.75rem; text-align: center; }
 .match-table__rating, .match-table__change { display: none; }
-.match-table__col-rating, .match-table__col-change { width: 0; }
+/* Not 0: Safari takes that as "auto" and gives each a third of the table. */
+.match-table__col-rating, .match-table__col-change { width: 1px; }
 .match-table tbody { border-block-start: 1px solid var(--c-line); }
 .match-table thead + tbody { border-block-start: 0; }
 /* The date shares the names' edge; labels wrap flush under it. */

@@ -3520,3 +3520,12 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Match form | The teams are a group, "Teams and scores", as in the app. Here they had no name. |
 | Match list | No region "Matches" here any more: it repeated the page's heading, and the app has none. |
 | Checks | `LayoutNavigationTest`; `design/_tools/test_pages.py` `RegionNameTest` |
+
+## Match tables on phones in Safari (2026-12-27)
+
+| Point | Decision |
+|---|---|
+| Found | On an iPhone every match table (match list, home, match page, before deleting) ended in the middle of its card, here and in the app: names broke after a few letters or ran into the score. |
+| Why | On phones the two rating columns are not shown and had the width 0. Safari takes 0 as "no width given" and gave each a third of the table; Chrome and Firefox do not. |
+| What | They are 1 px wide. The names lose 2 px and get the rest of the row in every browser. |
+| Checks | `tests/e2e/match_list.spec.ts` (now in WebKit too), `design/_tools/test_match.mjs`; the match list of the app and of this reference on an iPhone 17 (iOS 27.3, Simulator), before and after |

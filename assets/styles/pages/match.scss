@@ -94,9 +94,11 @@
         width: 3.75rem;
     }
 
+    // Not 0: Safari takes that as "auto" and gives each hidden column a third
+    // of the table.
     .match-table__col-rating,
     .match-table__col-change {
-        width: 0;
+        width: 1px;
     }
 
     .match-table__place {

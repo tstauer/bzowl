@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
 
 const root = new URL('..', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -193,3 +193,22 @@ for (const file of ['match', 'match-3', 'match-6', 'match-admin']) {
         });
     }
 }
+
+// Safari takes a column of width 0 as one without a width: each hidden column
+// took a third of the table from the team names.
+test('on a phone the team names get all the width the place and the score leave, in Safari too', async () => {
+    const safari = await webkit.launch();
+    try {
+        for (const name of ['matches', 'home', 'match-delete-6']) {
+            const page = await safari.newPage({ viewport: { width: 402, height: 800 } });
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+            const unused = await page.locator('.match-table').first().evaluate((table) => {
+                const row = table.querySelector('tbody tr:nth-child(2)');
+                return table.offsetWidth - [...row.cells].reduce((sum, cell) => sum + cell.getBoundingClientRect().width, 0);
+            });
+            assert.ok(unused <= 3, `${name}: ${unused} px unused`);
+        }
+    } finally {
+        await safari.close();
+    }
+});
