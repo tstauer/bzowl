@@ -90,17 +90,22 @@ abstract class ImportCommandTestCase extends KernelTestCase
         parent::tearDown();
     }
 
-    /** Answers the question for the password with nothing, and the one whether to write. */
-    protected function runImport(bool $write = true): int
+    /**
+     * Answers the question for the password with nothing, and the one whether to write.
+     *
+     * @param array<string, string> $options
+     */
+    protected function runImport(bool $write = true, array $options = []): int
     {
         $this->tester->setInputs(['', $write ? 'yes' : 'no']);
 
-        return $this->tester->execute($this->arguments());
+        return $this->tester->execute([...$this->arguments(), ...$options]);
     }
 
-    protected function import(): void
+    /** @param array<string, string> $options */
+    protected function import(array $options = []): void
     {
-        self::assertSame(Command::SUCCESS, $this->runImport(), $this->tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $this->runImport(options: $options), $this->tester->getDisplay());
         $this->entityManager->clear();
     }
 

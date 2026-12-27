@@ -312,6 +312,42 @@ final class ImportBzOwlCommandTest extends ImportCommandTestCase
         self::assertStringContainsString('The last match was at 2012-07-01 19:00 UTC, which was 21:00 there.', $this->screen());
     }
 
+    /** The script for game servers stored the end of a match, in UTC, under an account of its own. */
+    public function testAMatchFromAGameServerStartsItsDurationBeforeTheStoredTime(): void
+    {
+        $this->player(7, 'Anna', ['teamid' => 3]);
+        $this->player(8, 'Ben', ['teamid' => 4]);
+        $this->player(9, 'AutoReport');
+        $this->team(3, 'Tigers', 7);
+        $this->team(4, 'Lions', 8);
+        $this->match(5, 7, 3, 4, 4, 1, '2012-07-01 21:00:00');
+        // Anna corrected it later, so the match names her; its history names the account.
+        $this->old->insert('matches_edit_stats', ['id' => 1, 'match_id' => 5, 'userid' => 9]);
+        $this->match(6, 7, 3, 4, 4, 1, '2012-07-01 21:00:00');
+
+        $this->import(['--game-server-account' => '9']);
+
+        $reported = $this->entityManager->find(MatchEntity::class, 5);
+        self::assertSame('2012-07-01T20:30:00+00:00', $reported?->timestamp->format('c'));
+        self::assertSame(['2012-07-01T21:00:00+00:00', 'AutoReport'], [$reported->createdAt->format('c'), $reported->createdBy->username]);
+        self::assertSame('2012-07-01T19:00:00+00:00', $this->entityManager->find(MatchEntity::class, 6)?->timestamp->format('c'), 'entered by hand');
+        // Its time says nothing about the time zone.
+        self::assertStringContainsString('The last match entered by hand was at 2012-07-01 19:00 UTC, which was 21:00 there.', $this->screen());
+    }
+
+    /** A wrong number would leave every reported match at the wrong time, and nobody would notice. */
+    public function testStopsWhenTheAccountForGameServersEnteredNoMatch(): void
+    {
+        $this->player(7, 'Anna', ['teamid' => 3]);
+        $this->team(3, 'Tigers', 7);
+        $this->match(5, 7, 3, 99, 4, 1);
+
+        self::assertSame(Command::FAILURE, $this->runImport(options: ['--game-server-account' => '12']));
+
+        self::assertStringContainsString('Account 12 entered no match', $this->screen());
+        $this->assertNothingStored();
+    }
+
     /** The old website deleted such rows for good, and the match with them would be lost for the other team, too. */
     public function testAMatchOfAMissingTeamKeepsItsRating(): void
     {

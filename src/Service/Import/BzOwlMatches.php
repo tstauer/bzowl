@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Import;
 
 use App\Enum\MatchTypeEnum;
+use App\Exception\ImportStoppedException;
 
 /** Every match was an official one of two teams; the old website did not know who played. */
 final readonly class BzOwlMatches
@@ -32,10 +33,17 @@ final readonly class BzOwlMatches
             ORDER BY m.id',
         );
         $last = null;
+        $reported = 0;
         foreach ($rows as $row) {
             $report->at('Matches', (int) $row['id']);
-            $playedAt = $old->localTime($row['timestamp']);
-            $last = max($last, $playedAt);
+            if ($old->gameServerAccount !== null && (int) $row['entered_by'] === $old->gameServerAccount) {
+                // The script for game servers stored the end of a match, and in UTC.
+                $playedAt = OldDatabase::time($row['timestamp'])?->modify(sprintf('-%d minutes', $row['duration']));
+                ++$reported;
+            } else {
+                $playedAt = $old->localTime($row['timestamp']);
+                $last = max($last, $playedAt);
+            }
 
             yield new OldMatch(
                 (int) $row['id'],
@@ -51,8 +59,11 @@ final readonly class BzOwlMatches
                 ],
             );
         }
+        if ($old->gameServerAccount !== null && $reported === 0) {
+            throw new ImportStoppedException(sprintf('Account %d entered no match. Check the number after --game-server-account.', $old->gameServerAccount));
+        }
         if ($last !== null) {
-            $report->hint(sprintf('The last match was at %s UTC, which was %s there. If that is wrong, start again with another --timezone.', $last->format('Y-m-d H:i'), $old->toLocal($last)->format('H:i')));
+            $report->hint(sprintf('The last match%s was at %s UTC, which was %s there. If that is wrong, start again with another --timezone.', $reported === 0 ? '' : ' entered by hand', $last->format('Y-m-d H:i'), $old->toLocal($last)->format('H:i')));
         }
     }
 }

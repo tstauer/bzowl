@@ -21,6 +21,8 @@ final readonly class OldDatabase
     private function __construct(
         private Connection $connection,
         private DateTimeZone $zone,
+        /** The account under which game servers reported matches; null when none is known. */
+        public ?int $gameServerAccount,
     ) {
     }
 
@@ -29,7 +31,7 @@ final readonly class OldDatabase
      *
      * @throws ImportStoppedException when nothing answers at the address
      */
-    public static function open(string $address, ?string $password, DateTimeZone $zone): self
+    public static function open(string $address, ?string $password, DateTimeZone $zone, ?int $gameServerAccount = null): self
     {
         $parameters = self::parameters($address);
         if ($password !== null && $password !== '') {
@@ -53,7 +55,7 @@ final readonly class OldDatabase
             throw new ImportStoppedException(sprintf('The old database cannot be read (error %s). Check the address, the user, and the password.', $exception->getCode()));
         }
 
-        return new self($connection, $zone);
+        return new self($connection, $zone, $gameServerAccount);
     }
 
     /**

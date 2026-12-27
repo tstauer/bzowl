@@ -28,6 +28,8 @@ final readonly class ImportBzOwlCommand
         string $databaseUrl,
         #[Option(description: 'Time zone in the settings of the old website, such as Europe/Berlin')]
         ?string $timezone = null,
+        #[Option(description: 'Number of the account under which game servers reported matches, if they did')]
+        ?int $gameServerAccount = null,
     ): int {
         // Without it every match would be some hours off, and nobody would notice.
         if (!in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
@@ -36,6 +38,6 @@ final readonly class ImportBzOwlCommand
             return Command::FAILURE;
         }
 
-        return $this->importer->run($this->website, $databaseUrl, $io, new DateTimeZone($timezone));
+        return $this->importer->run($this->website, $databaseUrl, $io, new DateTimeZone($timezone), gameServerAccount: $gameServerAccount);
     }
 }

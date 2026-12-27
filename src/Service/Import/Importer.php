@@ -51,16 +51,17 @@ final readonly class Importer
     }
 
     /**
-     * @param DateTimeZone $zone       of the times the old website did not store in UTC
-     * @param string|null  $webAddress of the old website, when it stored its pictures as paths
+     * @param DateTimeZone $zone              of the times the old website did not store in UTC
+     * @param string|null  $webAddress        of the old website, when it stored its pictures as paths
+     * @param int|null     $gameServerAccount under which game servers reported matches, when the old website had such an account
      */
-    public function run(OldWebsite $website, string $databaseAddress, SymfonyStyle $io, DateTimeZone $zone = new DateTimeZone('UTC'), ?string $webAddress = null): int
+    public function run(OldWebsite $website, string $databaseAddress, SymfonyStyle $io, DateTimeZone $zone = new DateTimeZone('UTC'), ?string $webAddress = null, ?int $gameServerAccount = null): int
     {
         try {
             OldDatabase::refusePassword($databaseAddress);
             $this->stopInDebugMode();
             $this->stopUnlessEmpty();
-            $old = OldDatabase::open($databaseAddress, $io->askHidden('Password of the old database (empty for none)', static fn(?string $password): ?string => $password), $zone);
+            $old = OldDatabase::open($databaseAddress, $io->askHidden('Password of the old database (empty for none)', static fn(?string $password): ?string => $password), $zone, $gameServerAccount);
             $this->stopAtUnknownTables($website, $old);
         } catch (ImportStoppedException $exception) {
             $io->error($exception->getMessage());
