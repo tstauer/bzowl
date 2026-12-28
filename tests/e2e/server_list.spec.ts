@@ -73,3 +73,63 @@ test('the server list keeps the row of a phone until its columns fit', async ({ 
     expect.soft(stackedOnDelete, 'the delete page shows the row of a phone').toBe(true);
     expect.soft(hiddenOnDelete, 'and its table fits its frame').toBeLessThanOrEqual(0);
 });
+
+// People type an address off this list. It breaks only before one of its
+// dots, an owner at the seams of a callsign, and only where the table is tight.
+test('an address breaks before its dots, an owner at its seams', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await loginAs(page, 'admin1');
+    const name = `E2E League server ${Date.now().toString(36)}`;
+    const host = 'averylonghostnameofagameserver.league.example.org';
+    const port = String(20000 + Math.floor(Math.random() * 20000));
+    await page.goto('/servers/add');
+    await page.fill('#server_edit_name', name);
+    await page.fill('#server_edit_owner', OWNER);
+    await page.fill('#server_edit_host', host);
+    await page.fill('#server_edit_port', port);
+    await page.getByRole('button', { name: 'Add server' }).click();
+    const row = page.locator('tbody tr').filter({ hasText: name });
+    const owner = row.locator('td.col-wide').nth(0);
+    const address = row.locator('td.col-wide').nth(1);
+    // The pieces between the places to break at that stand on more than one line.
+    const cutPieces = (cell: Locator): Promise<string[]> => cell.evaluate((el) => {
+        const tall = (text: Text, from: number, to: number): number => {
+            const range = document.createRange();
+            range.setStart(text, from);
+            range.setEnd(text, to);
+            return range.getBoundingClientRect().height;
+        };
+        return [...el.childNodes]
+            .filter((node): node is Text => node.nodeType === Node.TEXT_NODE && node.data.trim() !== '')
+            .filter((text) => tall(text, 0, text.length) > 1.5 * tall(text, 0, 1))
+            .map((text) => text.data);
+    });
+    let seamsOnDelete: number;
+
+    try {
+        await expect(row).toBeVisible();
+        await expect.soft(address).toHaveText(`${host}:${port}`);
+        await expect.soft(address.locator('wbr'), 'a place to break before each dot').toHaveCount(3);
+        await expect.soft(owner).toHaveText(OWNER);
+        await expect.soft(owner.locator('wbr'), 'a place to break after the dot').toHaveCount(1);
+
+        const lines = await address.evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+        });
+        expect.soft(lines, 'the long address takes more than one line').toBeGreaterThan(1);
+        expect.soft(await cutPieces(address), 'and none of its parts is cut').toEqual([]);
+
+        await page.setViewportSize({ width: 768, height: 900 });
+        await expect.soft(row.locator('.row-meta')).toContainText(`${OWNER} · ${host}:${port}`);
+        await expect.soft(row.locator('.row-meta wbr'), 'the line under the name has the same places').toHaveCount(4);
+    } finally {
+        await page.goto((await row.locator('a[href*="/delete"]').first().getAttribute('href'))!);
+        seamsOnDelete = await page.locator('.confirm tbody wbr').count();
+        await page.getByRole('button', { name: 'Delete server' }).click();
+        await expect(page.locator('tbody tr').filter({ hasText: name })).toHaveCount(0);
+    }
+    // In the line under the name and in the two cells.
+    expect.soft(seamsOnDelete, 'the delete page has the same places').toBe(8);
+});

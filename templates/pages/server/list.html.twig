@@ -39,14 +39,17 @@
                             {%- if canEdit %}<a href="{{ path('app_server_list_edit', {id: server.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.edit'|trans }}</a>{% endif %}
                             {%- if canDelete %}<a href="{{ path('app_server_list_delete', {id: server.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.delete'|trans }}</a>{% endif -%}
                         {% endset %}
+                        {#- Both may break at their own seams only, where the list is tight. -#}
+                        {% set owner %}{{ server.owner|callsign }}{% endset %}
+                        {% set address %}{{ server.host|host }}:{{ server.port }}{% endset %}
                         <tr>
                             <th scope="row" class="col-name">
                                 {{ server.name }}
-                                <span class="row-meta">{{ server.owner }} · {{ server.host }}:{{ server.port }} · {{ updated }}</span>
+                                <span class="row-meta">{{ owner }} · {{ address }} · {{ updated }}</span>
                                 {% if canEdit or canDelete %}<span class="row-action"><span class="table__actions">{{ actions }}</span></span>{% endif %}
                             </th>
-                            <td class="col-wide">{{ server.owner }}</td>
-                            <td class="col-wide">{{ server.host }}:{{ server.port }}</td>
+                            <td class="col-wide">{{ owner }}</td>
+                            <td class="col-wide">{{ address }}</td>
                             <td class="col-num">{{ server.currentPlayers }}</td>
                             <td class="col-wide col-seen">{{ updated }}</td>
                             {% if canEdit or canDelete %}

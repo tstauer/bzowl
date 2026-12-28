@@ -358,6 +358,9 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Server list: a long address breaks before one of its dots and a long owner at the seams of a
+  callsign, only where the list is tight; the port stays with the end of the address. Before, one
+  long value pushed the last update, and for admins the buttons, out of view for every row.
 - Server list: on tablets a server keeps the row of phones, with owner, address, last update and
   the buttons under the name; the columns show from a window of about 1010 px. Before, the list
   scrolled sideways from 640 px and the name of a server stood in groups of letters. The page that

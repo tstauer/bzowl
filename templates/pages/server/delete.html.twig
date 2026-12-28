@@ -17,6 +17,8 @@
     <div class="confirm">
         {% set updated %}{{ server.lastPlayerUpdate ? time_tag(server.lastPlayerUpdate, 'datetime') : 'common.label.never'|trans }}{% endset %}
         {#- The row of the server list (pages/server/list.html.twig), without its buttons. -#}
+        {% set owner %}{{ server.owner|callsign }}{% endset %}
+        {% set address %}{{ server.host|host }}:{{ server.port }}{% endset %}
         <div class="table-wrapper" data-controller="scroll-region">
             <table class="table server-list">
                 <caption class="visually-hidden">{{ 'server.label.delete_caption'|trans }}</caption>
@@ -33,10 +35,10 @@
                     <tr>
                         <th scope="row">
                             {{ server.name }}
-                            <span class="row-meta">{{ server.owner }} · {{ server.host }}:{{ server.port }} · {{ updated }}</span>
+                            <span class="row-meta">{{ owner }} · {{ address }} · {{ updated }}</span>
                         </th>
-                        <td class="col-wide">{{ server.owner }}</td>
-                        <td class="col-wide">{{ server.host }}:{{ server.port }}</td>
+                        <td class="col-wide">{{ owner }}</td>
+                        <td class="col-wide">{{ address }}</td>
                         <td class="col-num">{{ server.currentPlayers }}</td>
                         <td class="col-wide col-seen">{{ updated }}</td>
                     </tr>

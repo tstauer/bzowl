@@ -3733,3 +3733,16 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Forgotten | "Enter the score." at the field and in the summary, beside "Choose a team." Before, a score emptied by hand led to an error page. A real 0 is typed. |
 | Decided by | The user, of two pictures. |
 | Checks | `tests/Form/Type/MatchResultTypeTest.php`, `tests/Application/MatchFormPageTest.php`, `tests/e2e/match_teams.spec.ts` ("A forgotten team or score") |
+
+## Server list: an address breaks before its dots (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Found | Where the list has its columns, a long owner or address made the table wider than its frame: an address of 54 characters by 155 px for a player and 273 px for an admin at 1024 px. It pushed "Last update", and for admins the buttons, out of view for every row. |
+| Now | No limit. An address may break before one of its dots, an owner at the seams of a callsign (after "." or "_", before a capital). Nothing breaks while the table fits. No sign is added, the port stays with the last part of the host (".example.org:5154"), and a copied address is exact. An address of numbers stays whole. The line under the name has the same places. |
+| Why | People type an address off the list or read it aloud. Broken inside a word ("…league.e / xample.org"), it left them unsure whether a sign is missing; a line that starts with a dot says that the address goes on. |
+| Measured | The long address takes two lines at 1024 px and nothing scrolls for a player (an admin's table by 3 px); at 1280 px it stands on one line, as before. |
+| Price | Where the table is tight, ordinary values break at their places too: beside the long address "kutch. / braeden", and for an admin with a long time zone ("UTC+8:45") ordinary addresses take two lines from 1010 to about 1140 px ("league.example / .org:5154"). A value without such a place still makes the table scroll: an owner of 31 letters without a dot beside the long address by 171 px for an admin at 1024 px (both from the frontend review). |
+| Not taken | A limit that grows with the table: it broke in the middle of a word, also at 1280 px where the address fits. A fixed limit of 14rem: it could split the port. No change: one value pushed columns out for all rows. A limit for the owner on top (the design review) waits; the frontend review found it not worth it yet. |
+| Decided by | The user on 2026-12-28. Three reviewers (frontend, design, maintainer) and six players in roles (on a laptop, league admin, owner of a server with a long address, low vision with keyboard, protanomaly, deuteranomaly) voted twice: first 4 for the growing limit, 1 for the fixed one, 4 for no change; with this way, which the design review proposed, 9 of 9. |
+| Checks | `tests/Twig/Extension/HostExtensionTest.php`; `tests/e2e/server_list.spec.ts` ("an address breaks before its dots") in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPad Air 13-inch), before and after. No page here shows the server list. |
