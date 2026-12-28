@@ -362,7 +362,8 @@ read-only under `web/` during the transition.
   date above the clock with its zone. Before, a date with a year or a zone such as "UTC+5:30" made
   the list wider than its box, so it scrolled sideways, and "Entered" broke inside its date. Where
   room is short, a date with a clock now breaks between the date and the clock only, on every page.
-  In every theme.
+  In every theme. In the other themes than Daylight the columns stand a little closer there, so that
+  a date with a year fits in Verdana too.
 - Daylight theme: the footer has 24 px of room above and below what it says (before: 16 px).
 - Seasons: "Season in numbers" shows each word above its number, as the record on the home, team and
   player pages does. "Previous season" starts at the edge of the page, and in the Daylight theme it is

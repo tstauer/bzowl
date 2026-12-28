@@ -594,7 +594,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   for both dates while the table has 43rem to 58rem, the widths of upright tablets and a
   little more; from 58rem the played date has its line. There the longest values fit beside
   it in Verdana too, the widest font of the themes (`tests/e2e/daylight_pages.spec.ts`; the
-  two lines: the user, 2026-12-28).
+  two lines: the user, 2026-12-28). In the same range its cells have 8 px at the sides in
+  every theme, as Daylight has everywhere: the 16 px of the other themes left no room for
+  a year on the date in Verdana (the user, 2026-12-28).
 - A table wider than its box scrolls sideways inside its frame, never up and down.
 - While it is wider (by more than a pixel), the frame is a tab stop named by the table's
   caption (`role="region"`), so the arrow keys scroll it, also where rows have no links.

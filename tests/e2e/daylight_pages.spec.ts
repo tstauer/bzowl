@@ -301,11 +301,52 @@ const expectTwoLines = async (matches: Locator, label: string): Promise<void> =>
       expect(date.parts, `${where}: two parts`).toBe(2);
       expect(date.lines, `${where}: no part breaks inside`).toEqual([1, 1]);
       expect(date.tops[1], `${where}: the second part stands below the first`).toBeGreaterThanOrEqual(date.bottoms[0] - 1);
+      expect(date.tops[1] - date.bottoms[0], `${where}: and right below, without an empty line`).toBeLessThan((date.bottoms[0] - date.tops[0]) / 2);
       expect(Math.abs(date.starts[1] - date.starts[0]), `${where}: both parts start at the same edge`).toBeLessThanOrEqual(1);
       expect(date.asWritten, `${where}: each part reads as it is written`).toEqual([true, true]);
     }
   }
 };
+
+// The themes beside Daylight. Where a column is as wide as its date, the space
+// after the date wrapped by itself in Chrome and the drawn break added an
+// empty line.
+test('the clock stands right below its date where the column is as wide as the date', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.context().addCookies([{ name: 'theme', value: 'skyblue', url: 'http://nginx', sameSite: 'Lax' }]);
+  await page.goto('/users/5/show', { waitUntil: 'networkidle' });
+  const matches = page.locator('.team-matches').first();
+  await writeValues(matches, { ...LONGEST, callsign: 'mlang' });
+  for (const width of [744, 768, 820, 880, 990]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectTwoLines(matches, `at ${width} px`);
+  }
+});
+
+// Five columns need room beside each other: on a tablet held upright the cells
+// have the padding they have in Daylight, in every theme. With 16 px at the
+// sides a year on the date was too much for the themes with Verdana. The
+// letters stand wider here, as above.
+test('on a tablet held upright the match list fits with letters as wide as Verdana', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.context().addCookies([{ name: 'theme', value: 'skyblue', url: 'http://nginx', sameSite: 'Lax' }]);
+  await page.goto('/users/5/show', { waitUntil: 'networkidle' });
+  const matches = page.locator('.team-matches').first();
+  await writeValues(matches, LONGEST);
+  await writeValues(matches, { ...LONGEST, callsign: LONG_CALLSIGN }, [1]);
+  await page.evaluate(() => document.styleSheets[0].insertRule('.team-matches__table, .team-matches__table button { letter-spacing: 0.09em; }'));
+  const padding = (cell: string): Promise<string[]> => matches.locator(cell).first().evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight]);
+
+  for (const width of [744, 768, 800, 820, 990]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect.soft(await sideways(matches), `at ${width} px`).toBeLessThanOrEqual(0);
+    expect.soft(await padding('td.team-matches__played'), `the cells at ${width} px`).toEqual(['8px', '8px']);
+    expect.soft(await padding('.team-matches__caption'), `the line above them at ${width} px`).toEqual(['8px', '8px']);
+  }
+  // With more room the theme's own.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  expect(await padding('td.team-matches__played'), 'the cells at 1000 px').toEqual(['16px', '16px']);
+});
 
 test('on a tablet held upright both dates of the match list stand on two lines', async ({ page }) => {
   await loginAs(page, 'admin1');

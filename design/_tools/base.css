@@ -662,6 +662,8 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
    (43rem to 58rem); here the window stands for it. */
 @media (min-width: 48em) and (max-width: 62.12em) {
     .matches-table :is(td.col-played, td.col-entered) .when__part + .when__part::before { content: "\A"; white-space: pre; }
+    /* Only the drawn break: the space after the date can wrap as well and leave an empty line. */
+    .matches-table td.col-entered time { white-space: nowrap; }
 }
 /* On phones the played time wraps after the date, so the match keeps its room. */
 @media (max-width: 47.99em) { .matches-table .col-played { white-space: normal; width: 7rem; min-width: 7rem; } }

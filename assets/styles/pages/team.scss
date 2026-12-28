@@ -356,6 +356,23 @@ th.team-matches__change {
         content: "\A";
         white-space: pre;
     }
+
+    // Only the drawn break: where the column is as wide as the date, the
+    // space after it wrapped as well in Chrome and left an empty line.
+    td.team-matches__entered .when {
+        white-space: nowrap;
+    }
+
+    // 8 px at the sides, as Daylight has everywhere. With the 16 px of the
+    // other themes a year on the date made the list too wide in Verdana. The
+    // line above starts where the cells do.
+    .team-matches__table {
+        --table-cell-padding: var(--space-3) var(--space-2);
+    }
+
+    .team-matches__table .team-matches__caption {
+        padding-inline: var(--space-2);
+    }
 }
 
 // ---- Rating: the line, with every match folded under it -------------------

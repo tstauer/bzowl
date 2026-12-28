@@ -386,6 +386,8 @@ const dateFaults = (page) => page.evaluate(() => {
             faults.push(`${text}: a part breaks inside`);
         } else if (words[1].box.top < words[0].box.bottom - 1) {
             faults.push(`${text}: on one line`);
+        } else if (words[1].box.top - words[0].box.bottom > words[0].box.height / 2) {
+            faults.push(`${text}: an empty line between the parts`);
         } else if (Math.abs((rtl ? words[1].box.right - words[0].box.right : words[1].box.left - words[0].box.left)) > 1) {
             faults.push(`${text}: the parts start at different edges`);
         }
