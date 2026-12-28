@@ -91,6 +91,8 @@ class SeasonTest extends TestCase
     {
         yield 'unknown period' => ['autumn-2026'];
         yield 'missing year' => ['summer'];
+        yield 'a line break behind it' => ["summer-2026\n"];
+        yield 'an end no date can write' => ['fall-9999'];
         yield 'two-digit year' => ['summer-26'];
         yield 'wrong order' => ['2026-summer'];
         yield 'upper case' => ['Summer-2026'];

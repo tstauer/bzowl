@@ -21,6 +21,12 @@ final readonly class MapService
     ) {
     }
 
+    /** The maps to choose from. Reads names and rules on each call. */
+    public function played(): PlayedMaps
+    {
+        return PlayedMaps::of($this->matches->findMaps(), $this->aliases->rules());
+    }
+
     /** @return list<MapListEntryViewData> by the alphabet */
     public function list(): array
     {

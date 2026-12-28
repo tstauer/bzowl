@@ -8,6 +8,7 @@ use App\Dto\MatchViewData;
 use App\Dto\NewsTeaserViewData;
 use App\Entity\MatchEntity;
 use App\Entity\NewsEntity;
+use App\Repository\MapAliasRepository;
 use App\Repository\MatchRepository;
 use App\Repository\NewsRepository;
 use DateTimeImmutable;
@@ -34,6 +35,7 @@ final readonly class HomePageService
         private ListPaginator $listPaginator,
         private MatchRepository $matchRepository,
         private MatchService $matchService,
+        private MapAliasRepository $mapAliasRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -63,7 +65,7 @@ final readonly class HomePageService
 
     /**
      * The most recently entered matches, newest entry first (by id, not by
-     * kickoff), so a match entered late still shows up.
+     * kickoff), so a match entered late still shows up. Each names its map.
      *
      * @return list<MatchViewData>
      */
@@ -79,7 +81,12 @@ final readonly class HomePageService
             return [];
         }
 
-        return array_map(fn (MatchEntity $match): MatchViewData => $this->matchService->getViewData($match), $list->items);
+        $rules = $this->mapAliasRepository->rules();
+
+        return array_map(
+            fn (MatchEntity $match): MatchViewData => $this->matchService->getViewData($match, $match->map === null ? null : $rules->resolve($match->map)),
+            $list->items,
+        );
     }
 
     /**

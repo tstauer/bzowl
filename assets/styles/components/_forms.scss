@@ -93,6 +93,8 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
 
 .form-select {
     cursor: pointer;
+    // WebKit widens the page by the rest of a choice too long for its field.
+    overflow: hidden;
     @include chevron.select;
 }
 

@@ -57,6 +57,53 @@ test('on a narrow phone every choice of When is shown whole', async ({ page }) =
     }
 });
 
+// The development data has no maps, but an address can ask for one: the page then
+// offers it, whatever it is called.
+const LONG = 'W'.repeat(100);
+for (const width of [320, 402, 960, 1280]) {
+    test(`the search with a map at ${width} px, whatever its name`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        for (const map of ['hix', LONG]) {
+            await page.goto(`/matches?map=${map}&when=fall-2026`);
+            await expect(title(page)).toHaveText(`No matches on ${map} in Fall 2026`);
+            await expect(form(page).getByLabel('Map')).toHaveValue(map);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), map).toBe(width);
+
+            const box = async (field: Locator) => (await field.boundingBox())!;
+            const [team, against, where, when, button] = await Promise.all([
+                form(page).getByLabel('Team'), form(page).getByLabel('Against (optional)'), form(page).getByLabel('Map'),
+                form(page).getByLabel('When'), form(page).getByRole('button', { name: 'Search' }),
+            ].map(box));
+            for (const field of [team, against, where, when, button]) {
+                expect(field.x).toBeGreaterThanOrEqual(0);
+                expect(field.x + field.width).toBeLessThanOrEqual(width);
+                expect(field.height).toBe(team.height);
+            }
+            if (width >= 960) {
+                expect([against.y, where.y, when.y, button.y], 'one line').toEqual(Array(4).fill(team.y));
+                expect(where.width).toBeLessThan(team.width);
+            } else {
+                expect(where.width, 'a line of its own').toBe(team.width);
+                expect(where.y).toBeGreaterThan(against.y);
+                expect(when.y).toBeGreaterThan(where.y);
+                // The narrowest phones have no room for both (see below).
+                expect(button.y === when.y).toBe(width >= 384);
+            }
+        }
+    });
+}
+
+test('on a phone the search leads to the matches of a map', async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 900 });
+    await page.goto('/matches?map=hix');
+
+    await form(page).getByLabel('Map').selectOption('');
+    await form(page).getByRole('button', { name: 'Search' }).click();
+
+    await expect(page).toHaveURL(/map=&when=$/);
+    await expect(title(page)).toHaveCount(0);
+});
+
 test('a year leads to its months', async ({ page }) => {
     // The newest year with matches, whatever the data.
     await page.goto('/matches');

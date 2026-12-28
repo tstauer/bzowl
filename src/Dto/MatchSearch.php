@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Dto;
 
 use App\Service\NameFolding;
+use App\Service\Season;
 use DateTimeImmutable;
 use DateTimeZone;
 
 /**
  * What the match list is searched for (design/daylight README "Matches: the
- * search"): a team, a second team it played against, and when. Every part is
- * optional; a second team alone is the team.
+ * search"): a team, a second team it played against, a map, and when. Every
+ * part is optional; a second team alone is the team.
  */
 final readonly class MatchSearch
 {
@@ -19,21 +20,23 @@ final readonly class MatchSearch
 
     public string $team;
     public string $against;
-    /** "", "last-12-months", a year ("2013") or a month ("2013-01", as the old website's links wrote it) */
+    public string $map;
+    /** "", "last-12-months", a year ("2013"), a month ("2013-01", as the old website's links wrote it), or a season ("fall-2026") */
     public string $when;
 
-    public function __construct(string $team = '', string $against = '', string $when = '')
+    public function __construct(string $team = '', string $against = '', string $when = '', string $map = '')
     {
         $team = self::text($team);
         $against = self::text($against);
         [$this->team, $this->against] = $team === '' ? [$against, ''] : [$team, $against];
-        $this->when = $when === self::LAST_12_MONTHS || preg_match('/^\d{4}(-(0[1-9]|1[0-2]))?$/D', $when) === 1 ? $when : '';
+        $this->map = self::text($map);
+        $this->when = $when === self::LAST_12_MONTHS || preg_match('/^\d{4}(-(0[1-9]|1[0-2]))?$/D', $when) === 1 || Season::fromSlug($when) !== null ? $when : '';
     }
 
     /** Without anything asked, the page is the whole list. */
     public function isActive(): bool
     {
-        return $this->team !== '' || $this->when !== '';
+        return $this->team !== '' || $this->map !== '' || $this->when !== '';
     }
 
     public function teamMatches(string $name): bool
@@ -55,6 +58,11 @@ final readonly class MatchSearch
     public function month(): ?DateTimeImmutable
     {
         return strlen($this->when) === 7 ? new DateTimeImmutable($this->when . '-01', new DateTimeZone('UTC')) : null;
+    }
+
+    public function season(): ?Season
+    {
+        return Season::fromSlug($this->when);
     }
 
     /** "January 2013", for the heading and the choice in When. */
@@ -96,11 +104,13 @@ final readonly class MatchSearch
         $utc = new DateTimeZone('UTC');
         $year = $this->year();
         $month = $this->month();
+        $season = $this->season();
 
         return match (true) {
             $this->when === self::LAST_12_MONTHS => [$now->setTimezone($utc)->modify('-12 months'), null],
             $year !== null => [new DateTimeImmutable("$year-01-01", $utc), new DateTimeImmutable(($year + 1) . '-01-01', $utc)],
             $month !== null => [$month, $month->modify('+1 month')],
+            $season !== null => [$season->startsAt, $season->endsAt],
             default => [null, null],
         };
     }
@@ -109,7 +119,7 @@ final readonly class MatchSearch
     public function parameters(): array
     {
         return array_filter(
-            ['team' => $this->team, 'against' => $this->against, 'when' => $this->when],
+            ['team' => $this->team, 'against' => $this->against, 'map' => $this->map, 'when' => $this->when],
             static fn(string $value): bool => $value !== '',
         );
     }

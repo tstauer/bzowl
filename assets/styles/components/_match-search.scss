@@ -2,7 +2,7 @@
 
 // The search of the match list (pages/match/_search.html.twig). It stands on
 // the page itself, so its labels take the page's ink. Phones: the two teams,
-// then When and the button on one line; wide screens: all four on one line.
+// the map, then When and the button on one line; wide screens: all on one line.
 .match-search {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -22,7 +22,7 @@
         font-weight: var(--font-normal);
     }
 
-    // One height for the four, whatever a theme's font needs.
+    // One height for all of them, whatever a theme's font needs.
     .form-input,
     .form-select,
     .btn {
@@ -56,8 +56,16 @@
     }
 }
 
+.match-search--map {
+    @media (min-width: 60em) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr) 12rem auto;
+        max-width: none;
+    }
+}
+
 .match-search__team,
-.match-search__against {
+.match-search__against,
+.match-search__map {
     grid-column: 1 / -1;
 
     @media (min-width: 60em) {

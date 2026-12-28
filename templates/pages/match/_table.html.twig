@@ -58,6 +58,7 @@
                         {% else %}
                             <a href="{{ path('app_match_show', {id: match.id}) }}">{{ time_tag(match.timestamp, 'datetime') }}</a>
                         {% endif %}
+                        {% if match.map is not null %}<span class="match-table__map">{{ 'match.label.map'|trans({name: '<bdi>' ~ match.map|e ~ '</bdi>'})|raw }}</span>{% endif %}
                         {% if not match.rated %}<span class="badge badge--info badge--{{ match.type.value }}">{{ ('match.type.' ~ match.type.value)|trans }}</span>{% endif %}
                         {% if match.isDraw %}<span class="badge badge--info">{{ 'match.label.draw'|trans }}</span>{% endif %}
                         {# Official matches with more than two sides are not rated yet (MatchRatingService).

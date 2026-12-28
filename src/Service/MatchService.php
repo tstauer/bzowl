@@ -77,7 +77,7 @@ final readonly class MatchService
         return $this->repository->findOneBy(['createdBy' => $match->createdBy, 'submissionKey' => $match->submissionKey]);
     }
 
-    public function getViewData(MatchEntity $matchEntity): MatchViewData
+    public function getViewData(MatchEntity $matchEntity, ?string $map = null): MatchViewData
     {
         $resultEntities = $matchEntity->results->toArray();
         $scores = array_map(static fn(MatchResultEntity $result): int => $result->score, $resultEntities);
@@ -136,6 +136,7 @@ final readonly class MatchService
             $editor !== null ? new ParticipantViewData($editor->id, (string) $editor->username) : null,
             $matchEntity->getLastModifiedAt(),
             $matchEntity->type,
+            $map,
         );
     }
 
@@ -143,11 +144,11 @@ final readonly class MatchService
      * One page of the match list, newest first, or null when the page does not
      * exist (the controller answers 404). A search narrows it: the teams whose
      * names hold its texts are picked here, where case and accents can be
-     * ignored on every database.
+     * ignored on every database. $maps knows the names of the map asked for.
      *
      * @return ListPageViewData<MatchViewData>|null
      */
-    public function getListPage(int $page, MatchSearch $search = new MatchSearch(), DateTimeImmutable $now = new DateTimeImmutable()): ?ListPageViewData
+    public function getListPage(int $page, MatchSearch $search = new MatchSearch(), DateTimeImmutable $now = new DateTimeImmutable(), ?PlayedMaps $maps = null): ?ListPageViewData
     {
         $query = $this->repository->createListQueryBuilder();
         if ($search->isActive()) {
@@ -156,6 +157,7 @@ final readonly class MatchService
             $query = $this->repository->createSearchQueryBuilder(
                 $search->team === '' ? null : $ids($search->teamMatches(...)),
                 $search->against === '' ? null : $ids($search->againstMatches(...)),
+                $search->map === '' ? null : $maps?->reportedAs($search->map) ?? [$search->map],
                 ...$search->period($now),
             );
         }

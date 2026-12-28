@@ -373,6 +373,7 @@ final class MatchListPageTest extends WebTestCase
             'deletedFrameId' => 'match-deleted',
             'deletedHint' => $deletedHint,
             'search' => new MatchSearch(),
+            'maps' => [],
             'years' => [],
             'months' => [],
         ]);

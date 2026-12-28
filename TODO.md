@@ -175,8 +175,8 @@ is pursued at the configuration level, not by abstraction.
 Follow-ups from building seasons as calendar quarters (`docs/domain/seasons.md`).
 
 - [x] **Maps in the season figures.** (2026-12-28) "Most played maps" on the season page.
-- [ ] **A filter by map in the match list, and maps on the home page.** Asked for by the user on
-  2026-12-28; both need mockups first.
+- [x] **A filter by map in the match list, and maps on the home page.** (2026-12-28) "Map" in the
+  match search, where the maps of a season lead; "Map: hix" in the latest results.
 - [x] **Player activity outside a season.** (2026-10) The player list and profile show the
   activity of the last 45 days (the team window), the profile also the matches played;
   no all-time score, which would mostly rank veterans.

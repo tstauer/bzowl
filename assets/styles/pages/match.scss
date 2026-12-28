@@ -143,6 +143,20 @@
         margin-inline: 0 var(--space-2);
     }
 
+    // "Map: hix" (home page): after the date, or the start of the next line
+    // where the table is narrow. No box of its own: the break would stay inside.
+    .match-table__map {
+        margin-inline-end: var(--space-2);
+        overflow-wrap: anywhere;
+
+        @container (width < 30rem) {
+            &::before {
+                content: "\A";
+                white-space: pre;
+            }
+        }
+    }
+
     // "Entered 85 days after the match" (home page): a framed note, so it
     // reads as a remark on the match, not as one more label.
     .match-table__note--late {

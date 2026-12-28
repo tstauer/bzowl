@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Entity\MapAliasEntity;
 use App\Entity\NewsEntity;
 use App\Entity\StaticPagesEntity;
 use App\Repository\MatchRepository;
@@ -11,6 +12,7 @@ use App\Repository\NewsRepository;
 use App\Service\HomePageService;
 use App\Story\DemoDataStory;
 use DateTimeImmutable;
+use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -231,6 +233,39 @@ final class HomePageTest extends WebTestCase
         );
         // Matches entered in time carry no note.
         self::assertCount(1, $crawler->filter('.home-results .match-table__note--late'));
+    }
+
+    /** tests/e2e/home_maps.spec.ts writes these into the page, as the development data has no maps. */
+    public function testLatestResultsNameTheMapOfAMatch(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->beginTransaction();
+        try {
+            $newest = static::getContainer()->get(MatchRepository::class)->findBy([], ['id' => 'DESC'], 4);
+            foreach (['hix-2026', null, '<b>Two Castles</b>', 'HiX-2026'] as $place => $map) {
+                $newest[$place]->map = $map;
+            }
+            $entityManager->persist(new MapAliasEntity('hix-2026', 'hix'));
+            $entityManager->flush();
+            $client->enableProfiler();
+            $rows = $client->request('GET', '/')->filter('.home-results .match-table__date-row th');
+
+            self::assertSame(
+                ['Map: hix', '', 'Map: <b>Two Castles</b>', 'Map: hix'],
+                $rows->each(static fn (Crawler $row): string => $row->filter('.match-table__map')->text('')),
+            );
+            self::assertSame('hix', $rows->eq(0)->filter('time + .match-table__map > bdi')->text(), 'right after the date');
+            self::assertCount(0, $rows->filter('.match-table__map :is(a, b)'));
+            $queries = $client->getProfile()->getCollector('db');
+            self::assertInstanceOf(DoctrineDataCollector::class, $queries);
+            self::assertCount(1, array_filter($queries->getQueries()['default'], static fn (array $query): bool => preg_match('/^SELECT.*map_alias/s', $query['sql']) === 1), 'the rules are read once');
+
+            self::assertCount(0, $client->request('GET', '/matches')->filter('.match-table__map'), 'only on the home page');
+        } finally {
+            $entityManager->rollback();
+        }
     }
 
     public function testVisitorGetsNoYourTeamFrame(): void

@@ -9,6 +9,7 @@ use App\Repository\MatchRepository;
 use App\Service\MapName;
 use App\Service\MapRules;
 use App\Service\NameFolding;
+use App\Service\PlayedMaps;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataMapperInterface;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -95,11 +96,7 @@ final class MatchMapType extends AbstractType implements DataMapperInterface
      */
     private function names(?string $own, MapRules $rules): array
     {
-        $names = [];
-        foreach ($this->matches->findMaps() as $name) {
-            $name = $rules->resolve($name);
-            $names[NameFolding::fold($name)] = $name;
-        }
+        $names = PlayedMaps::of($this->matches->findMaps(), $rules)->names();
         if ($own !== null) {
             $names[NameFolding::fold($rules->resolve($own))] = $own;
         }

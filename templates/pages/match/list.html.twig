@@ -1,17 +1,22 @@
 {% extends 'base.html.twig' %}
 
 {#- What the search found, as heading, title of the window and name of the table. -#}
+{% set season_name = search.season ? 'season.label.name'|trans({period: ('season.period.' ~ search.season.period.value)|trans, year: search.season.year ~ ''}) : '' %}
 {% if search.active %}
-    {% set period = search.when == 'last-12-months' ? 'last' : (search.year ? 'year' : (search.month ? 'month' : 'none')) %}
-    {% set list_title = 'match.search.title'|trans({
+    {% set period = search.when == 'last-12-months' ? 'last' : (search.year ? 'year' : (search.month ? 'month' : (search.season ? 'season' : 'none'))) %}
+    {% set found = {
         found: pagination.total ? 'yes' : 'no',
         who: search.team == '' ? 'none' : (search.against == '' ? 'one' : 'two'),
         team: search.team,
         against: search.against,
+        where: search.map == '' ? 'none' : 'map',
+        map: search.map,
         period: period,
         year: search.year ? search.year ~ '' : '',
         month: search.monthName ?? '',
-    }) %}
+        season: season_name,
+    } %}
+    {% set list_title = 'match.search.title'|trans(found) %}
 {% endif %}
 
 {% block title %}{{ search.active ? list_title : 'match.label.matches'|trans }}{% endblock %}
@@ -45,9 +50,11 @@
     {% if search.active %}
         <section aria-labelledby="matches-found-title">
             {#- After a search the reader stands at the answer; the count is read with it. -#}
-            <h2 class="section-head__title match-search__title" id="matches-found-title" tabindex="-1" aria-describedby="matches-found"{% if pagination.page == 1 %} autofocus{% endif %}>{{ list_title }}</h2>
+            <h2 class="section-head__title match-search__title" id="matches-found-title" tabindex="-1" aria-describedby="matches-found"{% if pagination.page == 1 %} autofocus{% endif %}>
+                {{- 'match.search.title'|trans(found|merge({team: search.team|e, against: search.against|e, map: '<bdi>' ~ search.map|e ~ '</bdi>'}))|raw -}}
+            </h2>
             <p class="match-search__found" id="matches-found">
-                {%- if pagination.total %}{{ 'match.search.found'|trans({count: pagination.total}) }} {% elseif search.team != '' %}{{ 'match.search.try_fewer'|trans }} {% endif -%}
+                {%- if pagination.total %}{{ 'match.search.found'|trans({count: pagination.total}) }} {% elseif search.team != '' %}{{ (search.map == '' ? 'match.search.try_fewer' : 'match.search.try_fewer_or_any_map')|trans }} {% endif -%}
                 <a href="{{ path('app_match_list') }}">{{ 'match.search.show_everyone'|trans }}</a></p>
             {#- A year with matches leads to its months, up to this one. -#}
             {% if months and pagination.total %}

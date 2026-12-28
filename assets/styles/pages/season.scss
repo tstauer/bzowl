@@ -47,7 +47,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-// A map has no page, so its name is no link: nothing else breaks or colours it.
+// Who may not see the matches gets a name without a link: nothing else breaks or colours it.
 .season-maps tbody th {
     overflow-wrap: anywhere;
     color: var(--color-on-surface);

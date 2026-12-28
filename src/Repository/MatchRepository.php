@@ -84,8 +84,9 @@ class MatchRepository extends ServiceEntityRepository
      *
      * @param list<int>|null $teams   null: any team
      * @param list<int>|null $against null: no second team asked for
+     * @param non-empty-list<string>|null $maps every name of the map asked for; null: any map
      */
-    public function createSearchQueryBuilder(?array $teams, ?array $against, ?DateTimeImmutable $from, ?DateTimeImmutable $until): QueryBuilder
+    public function createSearchQueryBuilder(?array $teams, ?array $against, ?array $maps, ?DateTimeImmutable $from, ?DateTimeImmutable $until): QueryBuilder
     {
         $queryBuilder = $this->createListQueryBuilder();
         if ($teams !== null) {
@@ -99,6 +100,9 @@ class MatchRepository extends ServiceEntityRepository
                 $queryBuilder->setParameter('against', $against ?: [0]);
             }
             $queryBuilder->andWhere($queryBuilder->expr()->in('m.id', $found->getDQL()))->setParameter('teams', $teams ?: [0]);
+        }
+        if ($maps !== null) {
+            $queryBuilder->andWhere('m.map IN (:maps)')->setParameter('maps', $maps);
         }
         if ($from !== null) {
             $queryBuilder->andWhere('m.timestamp >= :from')->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE);

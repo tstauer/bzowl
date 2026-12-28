@@ -22,6 +22,8 @@ read-only under `web/` during the transition.
   migrations with this update.
 - The page of a season lists the most played maps, with their official and fun matches. Two names that
   count as one map are counted together; a season without any known map has no such list.
+- The match list can be searched by map, together with teams and time. The maps of a season lead to
+  their matches of that season, and the latest results on the home page name the map of each match.
 - "Maps" in the account menu of referees and admins: one name of a map can count as another, such
   as "hix-2026" as "hix", for all matches so far and to come. "Count separately" takes it back. The
   table `bzowl_map_alias` is new; run the database migrations with this update.

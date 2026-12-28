@@ -29,7 +29,9 @@ async function openWithMaps(page: Page, width: number, theme = 'daylight'): Prom
       }
       const name = document.createElement('bdi');
       name.textContent = i === 1 ? long : `Map ${i + 1}`;
-      row.querySelector('.col-name > a')!.replaceWith(name);
+      const link = row.querySelector<HTMLAnchorElement>('.col-name > a')!;
+      link.href = `/matches?map=${encodeURIComponent(name.textContent)}&when=fall-2026`;
+      link.replaceChildren(name);
       row.querySelector('.col-rank')!.textContent = String(i + 1);
       row.querySelector('.col-points')!.textContent = String(120 - i);
     });
@@ -37,8 +39,11 @@ async function openWithMaps(page: Page, width: number, theme = 'daylight'): Prom
   }, LONG);
 }
 
-const color = (page: Page, selector: string): Promise<string> =>
-  page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
+const look = (page: Page, selector: string): Promise<string[]> =>
+  page.locator(selector).first().evaluate((el) => {
+    const { color, fontWeight, textDecorationLine } = getComputedStyle(el);
+    return [color, fontWeight, textDecorationLine];
+  });
 
 for (const width of [320, 390, 640, 1280]) {
   test(`the maps of a season are a table at ${width} px, the longest name in its box`, async ({ page }) => {
@@ -63,10 +68,10 @@ for (const width of [320, 390, 640, 1280]) {
 }
 
 for (const theme of THEMES) {
-  test(`the maps of a season in ${theme}: no sideways scrolling, a name is text and no heading`, async ({ page }) => {
+  test(`the maps of a season in ${theme}: no sideways scrolling, a name is a link as a player's`, async ({ page }) => {
     await openWithMaps(page, 320, theme);
 
     expect(await page.locator('.season-maps').evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth)).toBe(0);
-    expect(await color(page, '.season-maps tbody bdi')).toBe(await color(page, '.season-maps .col-points'));
+    expect(await look(page, '.season-maps .col-name > a')).toEqual(await look(page, '.season-leaderboard .col-name > a'));
   });
 }

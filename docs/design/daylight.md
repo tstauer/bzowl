@@ -388,7 +388,9 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - Latest results: the four most recently **entered** matches (by id, not by kickoff), in
   the match-list table, so a match entered late shows up too. Its date row starts with
   "Match #N" and says "Entered N days after the match" (amber note) when it was entered
-  more than 7 days after it ended (`MatchViewData::daysEnteredLate`). The match list
+  more than 7 days after it ended (`MatchViewData::daysEnteredLate`). "Map: hix" follows
+  the date, in its grey and without a link; in a narrow table (below 30rem) it starts the
+  next line. An unknown map is not mentioned. The match list
   itself stays in kickoff order.
 - Your team: signed-in players only, loaded on its own (see Lazy parts). Team name with
   rating and place ("rank 5 of 20"); Won, Drawn, Lost, and Official matches as numbers,
@@ -574,7 +576,7 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 - A table's lines end 16 px before the edge of its card, 8 px in cards under 20rem. The
   shadow of a wide table still reaches the edge.
 - In a row only the name it is about is bold; other links in it are not.
-  A map has no page: its name is plain text in regular weight.
+  A map has no page: where a row is about a map, its name leads to its matches.
 - A name never widens a table. Team names and callsigns wrap inside their cell: a callsign
   at its own seams first, a word in the middle only where a piece does not fit. How many
   lines a name takes is free; no dots, and letters never stand one under the other. In the
@@ -651,16 +653,20 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
 
 ## Match search
 
-- Three fields on top of the match list, folded behind "Search matches": "Team", "Against
-  (optional)" and "When" (Any time, Last 12 months, each year with matches), with a secondary
-  button "Search". On wide screens all four stand on one line; on phones the two teams have
-  lines of their own and When stands beside the button, below 24em on a line of its own.
+- Four fields on top of the match list, folded behind "Search matches": "Team", "Against
+  (optional)", "Map" (Any map, each map played, by the alphabet), and "When" (Any time, Last
+  12 months, each year with matches), with a secondary button "Search". On wide screens all
+  stand on one line; on phones the teams and the map have lines of their own and When stands
+  beside the button, below 24em on a line of its own. No known map, no field "Map".
 - A part of a team's name, whatever the case and the accents. With Against, both teams took
   part, two different teams.
 - The result is a page with an address: a heading that says what was asked, the number found
   ("newest first"), "Show all matches", the list. A year links its months; a month from an
-  address is offered in When. Years and months are UTC.
-- Nobody found: "No matches of teams matching “kreutz”", "Try fewer letters.", no empty table.
+  address, or a season from its page, is offered in When. All are UTC.
+- The map stands in the heading without quotation marks, as it is chosen, not typed:
+  "Matches of teams matching “kreutz” on hix in Fall 2026".
+- Nobody found: "No matches of teams matching “kreutz”", "Try fewer letters." ("Try fewer
+  letters or any map." with both), no empty table.
 - Decisions and pages: `design/daylight/README.md`, "Matches: the search".
 
 ## Bans

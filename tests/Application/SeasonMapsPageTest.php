@@ -8,6 +8,7 @@ use App\Entity\MapAliasEntity;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Enum\MatchTypeEnum;
+use App\Enum\PermissionEnum;
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
 use App\Service\Season;
@@ -73,7 +74,7 @@ final class SeasonMapsPageTest extends WebTestCase
             $table->filter('thead th')->each(static fn(Crawler $head): array => [(string) $head->attr('scope'), (string) $head->attr('class'), $head->text()]),
         );
         self::assertSame('Position', $table->filter('thead abbr')->attr('title'));
-        self::assertSame('hix', $table->filter('tbody th.col-name[scope="row"] > bdi')->text());
+        self::assertSame('hix', $table->filter('tbody th.col-name[scope="row"] > a > bdi')->text());
         self::assertSame('1 official · 0 fun', $table->filter('tbody th.col-name > .row-meta')->text());
     }
 
@@ -110,6 +111,38 @@ final class SeasonMapsPageTest extends WebTestCase
         $this->entityManager->flush();
 
         self::assertSame([['1', 'hix', '1', '0', '1'], ['1', 'hix-2026', '1', '0', '1']], $this->rows($this->client->request('GET', '/seasons')));
+    }
+
+    public function testANameLeadsToTheMatchesTheRowCounts(): void
+    {
+        $this->play('HiX');
+        $this->play('hix', MatchTypeEnum::FUN);
+        $this->play('hix-2026');
+        $this->play('Pillbox');
+        $this->play('hix', season: Season::containing(new DateTimeImmutable())->previous());
+        $this->entityManager->persist(new MapAliasEntity('hix-2026', 'hix'));
+        $this->entityManager->flush();
+        $season = Season::containing(new DateTimeImmutable())->slug();
+
+        $page = $this->client->request('GET', '/seasons');
+        self::assertSame(['/matches?map=hix&when=' . $season, '/matches?map=Pillbox&when=' . $season], $page->filter('.season-maps a')->each(static fn(Crawler $link): string => (string) $link->attr('href')));
+
+        self::assertSame([['1', 'hix', '2', '1', '3'], ['2', 'Pillbox', '1', '0', '1']], $this->rows($page));
+        $found = $this->client->click($page->filter('.season-maps a')->first()->link());
+        self::assertStringStartsWith('Matches on hix in ', $found->filter('#matches-found-title')->text());
+        self::assertStringStartsWith('3 matches found', $found->filter('#matches-found')->text());
+    }
+
+    public function testWithoutTheRightToSeeMatchesANameIsNoLink(): void
+    {
+        $this->play('hix');
+        $viewer = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'player1']);
+        $this->client->loginUser($viewer->setPermissions([PermissionEnum::SEASON_VIEW->value]));
+
+        $page = $this->client->request('GET', '/seasons');
+
+        self::assertSame('hix', $page->filter('.season-maps th > bdi')->text());
+        self::assertCount(0, $page->filter('.season-maps a'));
     }
 
     /** @return list<list<string>> position, map, official, fun, matches */

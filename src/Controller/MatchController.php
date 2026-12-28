@@ -14,6 +14,7 @@ use App\Form\Type\MatchDeleteType;
 use App\Form\Type\MatchEditType;
 use App\Repository\MapAliasRepository;
 use App\Repository\MatchReportRepository;
+use App\Service\MapService;
 use App\Service\MatchRatingService;
 use App\Service\MatchService;
 use DateTimeImmutable;
@@ -49,15 +50,18 @@ final class MatchController extends AbstractController
     public function list(
         Request $request,
         ClockInterface $clock,
+        MapService $mapService,
         #[MapQueryParameter] int $page = 1,
         #[MapQueryParameter] string $team = '',
         #[MapQueryParameter] string $against = '',
+        #[MapQueryParameter] string $map = '',
         // A time it cannot read shows the whole list instead of an error.
         #[MapQueryParameter] string $when = '',
     ): Response {
-        $search = new MatchSearch($team, $against, $when);
+        $maps = $mapService->played();
+        $search = new MatchSearch($team, $against, $when, $maps->spelling($map));
         $now = $clock->now();
-        $list = $this->matchService->getListPage($page, $search, $now);
+        $list = $this->matchService->getListPage($page, $search, $now, $maps);
         if ($list === null) {
             throw $this->createNotFoundException(sprintf('Match list page %d does not exist.', $page));
         }
@@ -69,6 +73,7 @@ final class MatchController extends AbstractController
             'pagination' => $list->pagination,
             'canCreateMatch' => $canCreateMatch,
             'search' => $search,
+            'maps' => $maps->names(),
             'years' => $this->matchService->getYears(),
             'months' => $search->months($now),
             // Back after a deletion: the frame that says so. Passed on as it

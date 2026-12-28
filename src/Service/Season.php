@@ -17,7 +17,8 @@ use DateTimeZone;
  */
 final readonly class Season
 {
-    private const string SLUG_PATTERN = '/^(winter|spring|summer|fall)-(\d{4})$/';
+    // Without 9999: its fall would end in a year of five digits.
+    private const string SLUG_PATTERN = '/^(winter|spring|summer|fall)-(?!9999)(\d{4})$/D';
 
     public DateTimeImmutable $startsAt;
     public DateTimeImmutable $endsAt;

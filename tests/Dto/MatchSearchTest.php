@@ -47,6 +47,11 @@ final class MatchSearchTest extends TestCase
         yield 'a year' => ['2013', '2013', '2013-01-01 00:00', '2014-01-01 00:00'];
         yield 'a month, as the old website wrote it' => ['2013-01', '2013-01', '2013-01-01 00:00', '2013-02-01 00:00'];
         yield 'December ends with the year' => ['2026-12', '2026-12', '2026-12-01 00:00', '2027-01-01 00:00'];
+        yield 'a season' => ['fall-2026', 'fall-2026', '2026-10-01 00:00', '2027-01-01 00:00'];
+        yield 'a season ends where the next one starts' => ['winter-2026', 'winter-2026', '2026-01-01 00:00', '2026-04-01 00:00'];
+        yield 'no fifth season' => ['autumn-2026', '', null, null];
+        yield 'a line break is no part of a season' => ["fall-2026\n", '', null, null];
+        yield 'no season without an end' => ['fall-9999', '', null, null];
         yield 'no thirteenth month' => ['2013-13', '', null, null];
         yield 'no day' => ['2013-01-05', '', null, null];
         yield 'not a time' => ['soon', '', null, null];
@@ -68,6 +73,40 @@ final class MatchSearchTest extends TestCase
         self::assertSame([2013, null], [(new MatchSearch(when: '2013'))->year(), (new MatchSearch(when: '2013'))->month()?->format('Y-m')]);
         self::assertSame([null, '2013-01'], [(new MatchSearch(when: '2013-01'))->year(), (new MatchSearch(when: '2013-01'))->month()?->format('Y-m')]);
         self::assertSame([null, null], [(new MatchSearch(when: 'last-12-months'))->year(), (new MatchSearch(when: 'last-12-months'))->month()]);
+    }
+
+    public function testAMapAloneIsASearch(): void
+    {
+        $search = new MatchSearch(map: ' HiX ');
+
+        self::assertTrue($search->isActive());
+        self::assertSame('HiX', $search->map);
+        self::assertSame(['map' => 'HiX'], $search->parameters());
+    }
+
+    public function testAMapCalledZeroIsAMap(): void
+    {
+        $search = new MatchSearch(map: '0');
+
+        self::assertTrue($search->isActive());
+        self::assertSame(['map' => '0'], $search->parameters());
+    }
+
+    public function testLinksKeepEveryPart(): void
+    {
+        self::assertSame(
+            ['team' => 'treu', 'against' => 'leff', 'map' => 'hix', 'when' => 'fall-2026'],
+            (new MatchSearch('treu', 'leff', 'fall-2026', 'hix'))->parameters(),
+        );
+    }
+
+    public function testASeasonIsNoYear(): void
+    {
+        $search = new MatchSearch(when: 'fall-2026');
+
+        self::assertSame('fall-2026', $search->season()?->slug());
+        self::assertSame([null, null, []], [$search->year(), $search->month(), $search->months(new DateTimeImmutable())]);
+        self::assertNull((new MatchSearch(when: '2026'))->season());
     }
 
     public function testAMonthHasItsName(): void
@@ -92,6 +131,6 @@ final class MatchSearchTest extends TestCase
 
     public function testTextThatIsNoTextIsIgnored(): void
     {
-        self::assertFalse((new MatchSearch("\xC3\x28", "\xFF"))->isActive());
+        self::assertFalse((new MatchSearch("\xC3\x28", "\xFF", map: "\xFF"))->isActive());
     }
 }

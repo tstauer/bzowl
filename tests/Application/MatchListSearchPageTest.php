@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Entity\MapAliasEntity;
 use App\Entity\MatchEntity;
 use App\Entity\MatchResultEntity;
 use App\Entity\TeamEntity;
@@ -66,7 +67,7 @@ final class MatchListSearchPageTest extends WebTestCase
         self::assertCount(1, $fold->filter('summary svg[aria-hidden="true"]'));
         $form = $fold->filter('form.match-search');
         self::assertSame(['/matches', 'get', 'search'], [$form->attr('action'), $form->attr('method'), $form->attr('role')]);
-        self::assertSame(['Team', 'Against (optional)', 'When'], $form->filter('label')->each(static fn(Crawler $label): string => trim(preg_replace('/\s+/', ' ', $label->text()))));
+        self::assertSame(['Team', 'Against (optional)', 'Map', 'When'], $this->labels($page));
         self::assertCount(1, $page->filter('details.search-fold ~ table.match-table, details.search-fold ~ * table.match-table'));
         self::assertCount(1, $page->filter('.match-list-intro'), 'the whole list keeps its introduction');
         self::assertCount(0, $page->filter('#matches-found-title'));
@@ -188,7 +189,7 @@ final class MatchListSearchPageTest extends WebTestCase
 
     public function testWhatMakesNoSenseShowsTheWholeList(): void
     {
-        foreach (['/matches?when=soon', '/matches?when=2013-13', '/matches?team=%20%20', "/matches?team=%C3%28"] as $address) {
+        foreach (['/matches?when=soon', '/matches?when=2013-13', '/matches?team=%20%20', '/matches?team=%C3%28', '/matches?map=%20', '/matches?map=%C3%28', '/matches?when=fall-9999'] as $address) {
             $page = $this->client->request('GET', $address);
             self::assertResponseIsSuccessful($address);
             self::assertNull($page->filter('details.search-fold')->attr('open'), $address);
@@ -202,6 +203,150 @@ final class MatchListSearchPageTest extends WebTestCase
 
         self::assertSame('No matches of teams matching “<b>qzx”', $this->title($page));
         self::assertCount(0, $page->filter('#matches-found-title b'));
+    }
+
+    public function testAMapFindsItsMatchesHoweverItIsWritten(): void
+    {
+        $this->playedOn(['two' => 'QzxHix', 'three' => 'qzxhix', 'new year' => 'QzxPillbox']);
+
+        foreach (['QzxHix', 'QZXHIX', '%20qzxhix%20'] as $asked) {
+            $page = $this->search('map=' . $asked);
+            self::assertSame('Matches on qzxhix', $this->title($page), $asked);
+            self::assertSame('2 matches found, newest first. Show all matches', $this->found($page));
+            self::assertSame(['three', 'two'], $this->rows($page), 'not the match without a map');
+            self::assertSame([['qzxhix', 'qzxhix']], $this->chosen($page, 'map'));
+        }
+        self::assertCount(3, $page->filter('table.match-table tbody')->first()->filter('.match-table__team'), 'every side of a match');
+    }
+
+    public function testAMapGoesTogetherWithTheTeamsAndWhen(): void
+    {
+        $this->playedOn(['two' => 'QzxHix', 'three' => 'QzxHix', 'new year' => 'QzxHix', 'stranger' => 'QzxPillbox']);
+
+        $page = $this->search('team=ornen&map=QzxHix');
+        self::assertSame('Matches of teams matching “ornen” on QzxHix', $this->title($page));
+        self::assertSame(['three', 'two'], $this->rows($page));
+
+        $page = $this->search('team=ornen&against=third&map=QzxHix&when=1999');
+        self::assertSame('Matches of “ornen” against “third” on QzxHix in 1999', $this->title($page));
+        self::assertSame(['three'], $this->rows($page));
+        self::assertSame('/matches?team=ornen&against=third&map=QzxHix&when=1999-12', $page->filter('nav.match-search__months a')->last()->attr('href'));
+    }
+
+    public function testASeasonIsOfferedWhileChosen(): void
+    {
+        $this->playedOn(['two' => 'QzxHix', 'three' => 'QzxHix', 'stranger' => 'QzxHix']);
+
+        $page = $this->search('map=QzxHix&when=winter-1999');
+
+        self::assertSame('Matches on QzxHix in Winter 1999', $this->title($page));
+        self::assertSame(['two', 'stranger'], $this->rows($page));
+        self::assertSame([['winter-1999', 'Winter 1999']], $this->chosen($page, 'when'));
+        self::assertCount(0, $page->filter('nav.match-search__months'));
+        self::assertStringNotContainsString('Winter', $this->client->request('GET', '/matches')->filter('#match-when')->text());
+    }
+
+    public function testNamesThatCountAsOneMapAreFoundTogetherUntilTheRuleIsTakenBack(): void
+    {
+        $this->playedOn(['two' => 'QzxHix', 'three' => 'QzxHix-2026']);
+        $this->entityManager->persist(new MapAliasEntity('QzxHix-2026', 'QzxHix'));
+        $this->entityManager->flush();
+
+        foreach (['QzxHix', 'qzxhix-2026'] as $asked) {
+            $page = $this->search('map=' . $asked);
+            self::assertSame('Matches on QzxHix', $this->title($page), $asked);
+            self::assertSame(['three', 'two'], $this->rows($page), $asked);
+        }
+        self::assertStringNotContainsString('QzxHix-2026', $page->filter('#match-map')->text());
+
+        $this->entityManager->createQuery('DELETE FROM ' . MapAliasEntity::class)->execute();
+        self::assertSame(['three'], $this->rows($this->search('map=QzxHix-2026')));
+        self::assertSame(['two'], $this->rows($this->search('map=QzxHix')));
+    }
+
+    public function testMapsOfferEachMapOnceByTheAlphabet(): void
+    {
+        $this->entityManager->createQuery('UPDATE ' . MatchEntity::class . ' m SET m.map = NULL')->execute();
+        $this->playedOn(['two' => 'pillbox', 'three' => 'HiX', 'new year' => '2026', 'stranger' => '0']);
+
+        $page = $this->client->request('GET', '/matches');
+
+        self::assertSame(['Team', 'Against (optional)', 'Map', 'When'], $this->labels($page));
+        self::assertSame(
+            [['', 'Any map'], ['0', '0'], ['2026', '2026'], ['HiX', 'HiX'], ['pillbox', 'pillbox']],
+            $page->filter('#match-map option')->each(static fn(Crawler $option): array => [$option->attr('value'), $option->text()]),
+        );
+        foreach (['0' => 'stranger', '2026' => 'new year'] as $map => $match) {
+            self::assertSame([$match], $this->rows($this->search('map=' . $map)), (string) $map);
+        }
+        // As numbers, these two would be the same.
+        self::assertSame([['02026', '02026']], $this->chosen($this->search('map=02026'), 'map'));
+    }
+
+    public function testWithoutAnyKnownMapThereIsNoFieldUnlessOneIsAskedFor(): void
+    {
+        $this->entityManager->createQuery('UPDATE ' . MatchEntity::class . ' m SET m.map = NULL')->execute();
+
+        $page = $this->client->request('GET', '/matches');
+        self::assertCount(0, $page->filter('#match-map'));
+        self::assertCount(0, $page->filter('.match-search--map'));
+
+        $page = $this->search('map=foo');
+        self::assertSame('No matches on foo', $this->title($page));
+        self::assertSame('Show all matches', $this->found($page));
+        self::assertSame([['foo', 'foo']], $this->chosen($page, 'map'));
+        self::assertCount(1, $page->filter('form.match-search--map'));
+    }
+
+    public function testNoMatchOfATeamOnAMapAsksForFewerLettersOrAnyMap(): void
+    {
+        $this->playedOn(['new year' => 'QzxHix']);
+
+        self::assertSame('Try fewer letters or any map. Show all matches', $this->found($this->search('team=ornen&map=QzxHix')));
+        self::assertSame('No matches on QzxHix in Fall 1999', $this->title($this->search('map=QzxHix&when=fall-1999')));
+    }
+
+    public function testThePagesKeepTheMap(): void
+    {
+        $this->entityManager->createQuery('UPDATE ' . MatchEntity::class . " m SET m.map = 'QzxHix'")->execute();
+
+        $page = $this->search('map=qzxhix');
+
+        self::assertGreaterThan(0, $page->filter('nav.pagination a[href*="page=2"]')->count(), 'the fixtures hold more than one page of matches');
+        self::assertStringContainsString('map=qzxhix', (string) $page->filter('nav.pagination a[href*="page=2"]')->attr('href'));
+    }
+
+    public function testTheNameOfAMapIsText(): void
+    {
+        $this->playedOn(['two' => '<b>qzx</b>']);
+
+        $page = $this->search('team=%3Ci%3E&map=' . rawurlencode('<b>qzx</b>'));
+
+        self::assertSame('No matches of teams matching “<i>” on <b>qzx</b>', $this->title($page));
+        self::assertSame('<b>qzx</b>', $page->filter('#matches-found-title > bdi')->text());
+        self::assertCount(0, $page->filter('#matches-found-title b, #matches-found-title i, #match-map b'));
+        self::assertStringStartsWith('No matches of teams matching “<i>” on <b>qzx</b>', $page->filter('title')->text());
+    }
+
+    /** @param array<string, string> $maps match of this test => map */
+    private function playedOn(array $maps): void
+    {
+        foreach ($maps as $match => $map) {
+            $this->entityManager->find(MatchEntity::class, $this->matches[$match])->map = $map;
+        }
+        $this->entityManager->flush();
+    }
+
+    /** @return list<array{string, string}> value and text of what a field has chosen */
+    private function chosen(Crawler $page, string $field): array
+    {
+        return $page->filter("#match-$field option[selected]")->each(static fn(Crawler $option): array => [(string) $option->attr('value'), $option->text()]);
+    }
+
+    /** @return list<string> */
+    private function labels(Crawler $page): array
+    {
+        return $page->filter('form.match-search label')->each(static fn(Crawler $label): string => trim(preg_replace('/\s+/', ' ', $label->text())));
     }
 
     private function search(string $query): Crawler
