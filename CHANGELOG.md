@@ -358,6 +358,7 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Daylight theme: the footer has 24 px of room above and below what it says (before: 16 px).
 - Seasons: "Season in numbers" shows each word above its number, as the record on the home, team and
   player pages does. "Previous season" starts at the edge of the page, and in the Daylight theme it is
   blue as every link.

@@ -1606,6 +1606,18 @@ for (const width of [375, 1280]) {
   });
 }
 
+for (const width of [320, 402, 768, 1280]) {
+  test(`the footer has 24 px above and below what it says at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/teams');
+    const room = await page.locator('.site-footer').evaluate((footer) => {
+      const [box, links, theme] = [footer, footer.querySelector('.site-footer__pages')!, footer.querySelector('select')!].map((el) => el.getBoundingClientRect());
+      return [links.top - box.top - footer.clientTop, box.bottom - theme.bottom].map(Math.round);
+    });
+    expect(room).toEqual([24, 24]);
+  });
+}
+
 test('the lines between read messages end 16 px before the edges of the list, an unread one reaches them', async ({ page }) => {
     await loginAs(page, 'player1');
     await page.goto('/messages');

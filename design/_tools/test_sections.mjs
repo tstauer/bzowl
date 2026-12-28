@@ -537,3 +537,16 @@ test('the page of a season keeps the distances and columns of the app', async ()
     assert.equal(await line('.season-standings tbody .col-name'), 1.3);
     await page.close();
 });
+
+for (const width of [320, 402, 768, 1280]) {
+    test(`the footer has 24 px above and below what it says at ${width} px`, async () => {
+        const page = await browser.newPage({ viewport: { width, height: 800 } });
+        await page.goto(`${pages}teams.html`);
+        const room = await page.locator('.site-footer').evaluate((footer) => {
+            const [box, links, theme] = [footer, footer.querySelector('.site-footer__pages'), footer.querySelector('select')].map((el) => el.getBoundingClientRect());
+            return [links.top - box.top - footer.clientTop, box.bottom - theme.bottom].map(Math.round);
+        });
+        assert.deepEqual(room, [24, 24]);
+        await page.close();
+    });
+}

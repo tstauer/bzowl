@@ -98,7 +98,7 @@ main:focus { outline: none; }
     .site-nav__list, .site-nav__list.is-open { display: flex; }
 }
 
-.site-footer__inner { display: grid; gap: 0.5rem; padding-block: var(--space-6, 2rem); }
+.site-footer__inner { display: grid; gap: 0.5rem; padding-block: 1.5rem; }
 .site-footer__pages { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
 .site-footer__pages li { display: flex; align-items: center; gap: 0.5rem; }
 .site-footer__pages a { display: inline-flex; align-items: center; min-height: 44px; }
