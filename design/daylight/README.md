@@ -3620,3 +3620,12 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Band | 64 px on a screen lower than 480 px. The page is wide enough there for the 76 px of a tablet, and a phone on its side has no height to spare. |
 | Only Daylight | The app's other themes do not ask for it. They would get wide enough to trade the burger for a row of links, which takes more height. |
 | Checks | `tests/e2e/screen_edges.spec.ts`, `design/_tools/test_account_menu.mjs`; an iPhone 17 (iOS 27.3, Simulator) in both rotations, upright unchanged. Not checked on an Android phone. |
+
+## The size of the text on a phone on its side (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Found | On an iPhone in landscape the app showed "League table" and the sentence under the title of the team list about half as big again, the tabs beside them not. Here all of it kept its size. |
+| Why | Safari enlarges paragraphs it finds long. This reference had the rule against it (`text-size-adjust: 100%`), the app did not. |
+| What | The rule stands in the app too, in every theme. |
+| Checks | `tests/e2e/text_size.spec.ts` asks for the rule, as no test browser shows the fault; an iPhone 17 (iOS 27.3, Simulator), before and after |

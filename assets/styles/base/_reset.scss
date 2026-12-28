@@ -17,6 +17,9 @@
 html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    // On its side, an iPhone would enlarge some paragraphs and not the text beside them.
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     // A jump to a field (a link in the error summary) leaves room above it for its label, as the reference.
     scroll-padding-top: 5rem;
 }
