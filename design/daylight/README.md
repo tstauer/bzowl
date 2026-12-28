@@ -2568,7 +2568,7 @@ Only the Daylight theme, unless it says otherwise.
 
 | Point | Decision |
 |---|---|
-| Why | These two have no page here, so they follow the written rules (`docs/design/daylight.md`, "Cards only for things") and the pages that do. |
+| Why | These two had no page here (the season has one since 2026-12-28), so they follow the written rules (`docs/design/daylight.md`, "Cards only for things") and the pages that do. |
 | Season page | The season's name, "Running" or "Ended", its months and the points stand on the page as its head; "Team standings", "Season in numbers", "Most active players" and "Past seasons" are headings on the page with one surface each. Before, every part was a card with its heading inside. The sentence about the rating and the one about activity stand above their table instead of at its end. Wins, draws, losses and rating keep room between them on wide screens. |
 | Server list | One row per server on phones too: owner, address, last update, and the buttons stand under the name, the number of players beside it. Before, each server fell apart into a card of label lines, the last list to do so. The name is the row's heading; "Last update" in sentence case. |
 | Tags on the page | "Running" was dark on dark in the theme 42, and "Official" in the head of a match had been all along (6x7 and Blossom draw a gradient too, which the contrast check leaves undecided). The tag brings the surface of a card now, in every theme. |
@@ -3662,3 +3662,17 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Room inside | 20 px at the sides on phones and 28 px from 768 px on, as in every other card, here and in the app. Here this one card had 24 px at every width. |
 | The app | Daylight only. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("buttons stand beside the name"), `design/_tools/test_cards.mjs` ("the room inside"); an iPhone 17 (iOS 27.3, Simulator), upright and on its side |
+
+## Seasons: the most played maps (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Asked | The user: the maps in the figures of a season, and a page of a season here. |
+| Drafts | Four layouts on the app's real page at 375 and 1280 px: a table with official, fun, and all matches; a table with all matches only; a list in the card "Season in numbers"; bars. Designer, frontend reviewer, and eight players, two of them with a red-green weakness, all played by an AI, preferred the shorter table; the user chose the one with official and fun matches, which reads like the list of players below it. |
+| Which matches | Official and fun matches both count, and every map is listed (the user). |
+| Order | Most matches first. Equal numbers share a position and stand by name. |
+| Unknown maps | The maps can add up to less than the matches above them; no sentence says so. A season without any known map has no heading either (both the user). |
+| The name | Plain text in regular weight: a map has no page, and there is no filter by map yet. A long name breaks inside its cell, so the number stays in view at 320 px. |
+| On phones | Position, name, and all matches; "21 official · 4 fun" stands under the name, as for the players. |
+| Page here | `seasons`: a running season, and the entry "Seasons" of the menu leads there. Its look follows the app's page, which follows "Seasons and the server list in the app (2026-12-13)". |
+| Checks | `tests/Application/SeasonMapsPageTest.php`, `tests/e2e/season_maps.spec.ts` (320 to 1280 px, every theme), `design/_tools/test_pages.py` (`SeasonPageTest`) |

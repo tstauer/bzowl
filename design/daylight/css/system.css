@@ -847,6 +847,12 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .standings--inactive td.col-rating { font-weight: 400; font-size: 1rem; }
 .standings .col-date .ago { display: block; font-size: var(--text-sm); }
 
+/* ---- The page of a season (2026-12-28) ----------------------------------- */
+.season-head__rules, .past-seasons a, .season-pager a { font-weight: 700; }
+.standings td.col-points { font-weight: 700; }
+.past-seasons li + li { border-block-start: 1px solid var(--c-line); }
+.past-seasons__meta { font-size: var(--text-sm); color: var(--c-muted); }
+
 /* ---- Player page: the website's card (2026-10-25) ----------------------- */
 .card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
 .card__header { border-block-end: 1px solid var(--c-line); }

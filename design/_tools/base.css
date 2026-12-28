@@ -868,6 +868,18 @@ th[aria-sort] .sort { text-decoration: none; }
 .team-tabs, .tab-lede, .tab-lede + .table-wrap { margin-block-start: 1rem; }
 .tab-lede { max-width: 70ch; }
 
+/* ---- The page of a season (2026-12-28) ----------------------------------- */
+.season-section { min-width: 0; }
+.season-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0; }
+.season-head__rules { margin: 0; }
+/* A name may be one long word; the numbers beside it stay in view. */
+.standings .col-name { overflow-wrap: anywhere; }
+.season-stats { container-type: inline-size; }
+.season-pager a { display: inline-flex; align-items: center; min-height: 44px; }
+.past-seasons { list-style: none; margin: 0; padding: 0; }
+.past-seasons li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0.5rem 1rem; }
+.past-seasons a { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* ---- Player page: head and facts in one card, as on the website (2026-10-25) */
 .card__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 1.25rem; }
 .card__header .page-head__actions { margin: 0; }

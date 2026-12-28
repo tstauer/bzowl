@@ -6597,6 +6597,58 @@ class MapsPagesTest(unittest.TestCase):
         self.assertIsNone(main.find('table'))
 
 
+class SeasonPageTest(unittest.TestCase):
+    """The running season (the user, 2026-12-28): head, standings, figures, maps, players, past seasons."""
+
+    def setUp(self):
+        self.page = load('seasons').find('main')
+
+    def rows(self, caption: str) -> list[list[str]]:
+        table = next(t for t in self.page.find_all('table') if t.find('caption').text() == caption)
+        return [[c.text() for c in r.children if isinstance(c, Node)] for r in table.find('tbody').find_all('tr')]
+
+    def test_the_specimen_and_the_menu_lead_there(self):
+        self.assertIn('href="pages/seasons.html"', (build.ROOT / 'daylight' / 'index.html').read_text())
+        for name in ('home', 'seasons'):
+            self.assertIn('seasons.html', [a.attrs.get('href') for a in load(name).find('header', 'site-header').find_all('a')])
+
+    def test_the_sections_in_their_order(self):
+        self.assertEqual(self.page.find('h1').text(), 'Summer 2026')
+        self.assertEqual([h.text() for h in self.page.find_all('h2')],
+                         ['Team standings', 'Season in numbers', 'Most played maps', 'Most active players', 'Past seasons'])
+
+    def test_the_maps_say_how_many_matches_were_official_and_fun(self):
+        self.assertEqual(self.rows('Most played maps'), [
+            ['1', 'hix 21 official · 4 fun', '21', '4', '25'],
+            ['2', 'Pillbox 9 official · 2 fun', '9', '2', '11'],
+            ['3', 'Two Castles 3 official · 1 fun', '3', '1', '4'],
+        ])
+
+    def test_no_map_is_a_link(self):
+        table = self.page.find('table', 'season-maps')
+        self.assertEqual(table.find_all('a'), [])
+        self.assertEqual([b.text() for b in table.find_all('bdi')], build.d.MAPS)
+
+    def test_the_figures_agree_with_the_lists(self):
+        figures = {i.find('dt').text(): int(i.find('dd').text()) for i in self.page.find_all(cls='stats__item')}
+        standings = self.rows('Team standings')
+        self.assertEqual(figures['Official matches'], sum(int(r[2]) for r in standings) / 2)
+        self.assertEqual(figures['Active teams'], len(standings))
+        self.assertEqual(figures['Active players'], len(self.rows('Most active players')))
+        # Not every match names its map, and no sentence says so.
+        maps = self.rows('Most played maps')
+        self.assertLess(sum(int(r[2]) for r in maps), figures['Official matches'])
+        self.assertLess(sum(int(r[3]) for r in maps), figures['Fun matches'])
+
+    def test_the_standings_add_up(self):
+        rows = self.rows('Team standings')
+        for r in rows:
+            won, drawn, lost = map(int, r[3:6])
+            self.assertEqual([int(r[2]), int(r[7])], [won + drawn + lost, 4 * won + 2 * drawn + lost])
+        self.assertEqual(sum(int(r[3]) for r in rows), sum(int(r[5]) for r in rows))
+        self.assertEqual([r[0] for r in rows], ['1', '2', '3', '4', '5', '6', '7', '7', '9'])
+
+
 class SideWithoutATeamTest(unittest.TestCase):
     """A side without a league team is named after its colour: a dot and "Red",
     never a link (the user, 2026-12-26)."""

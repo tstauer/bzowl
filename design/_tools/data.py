@@ -163,6 +163,27 @@ MATCH = {
 # The maps of earlier matches, which the match form offers.
 MAPS = ['hix', 'Pillbox', 'Two Castles']
 
+# The running season (seasons): each team's wins, draws, and losses. The wins
+# add up to the losses, as every match has two teams.
+SEASON_STANDINGS = [
+    ('Wilkinson, Swift and Fadel', 9, 2, 3), ('Leffler-Stark', 8, 1, 3), ('Treutel-Olson', 7, 2, 3),
+    ('Abbott, Dach and Marquardt', 5, 1, 4), ('Corwin Ltd', 3, 1, 2), ('Halvorson-Gulgowski', 2, 1, 3),
+    ('Koelpin-Batz', 1, 1, 6), ('Runte-Fadel', 1, 1, 6), ('Johnston-Hand', 0, 0, 6),
+]
+SEASON_FUN_MATCHES = 9
+# Official and fun matches on each map; some matches name none.
+SEASON_MAPS = [('hix', 21, 4), ('Pillbox', 9, 2), ('Two Castles', 3, 1)]
+# Official and fun matches of each player, 30 minutes each.
+SEASON_PLAYERS = [
+    ('candido.herzog', 10, 3), ('Løkke', 11, 2), ('Zoë_K', 10, 2), ('tankgirl', 9, 2), ('Mirabelle', 8, 2), ('vhackett', 7, 1),
+    ('Kreuzfeuer', 7, 0), ('player', 5, 2), ('Ştefan.P', 4, 1), ('Łukasz.W', 3, 0), ('randi.borer', 2, 1), ('nth_degree', 0, 2),
+]
+PAST_SEASONS = [
+    ('Spring 2026', 'Winner: Leffler-Stark · 41 points · 38 official matches'),
+    ('Winter 2026', 'Winners (shared): Treutel-Olson, Wilkinson, Swift and Fadel · 36 points · 35 official matches'),
+    ('Fall 2025', 'Winner: Treutel-Olson · 44 points · 40 official matches'),
+]
+
 # Big numbers (match-big-numbers): a 45-minute match won 27:25, with
 # ratings far from the start, as in the data proposal's overflow state.
 MATCH_BIG = {**MATCH, 'duration': 45, 'sides': [
