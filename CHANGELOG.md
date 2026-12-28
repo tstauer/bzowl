@@ -358,6 +358,10 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Server list: on tablets a server keeps the row of phones, with owner, address, last update and
+  the buttons under the name; the columns show from a window of about 1010 px. Before, the list
+  scrolled sideways from 640 px and the name of a server stood in groups of letters. The page that
+  asks before deleting a server shows the same row.
 - Team page: in the record against each opponent a name breaks in its cell. On phones the table
   fits without scrolling sideways, and a team name in one word no longer makes it wider.
 - Long names: seven more places hold a team name in one word (up to 50 letters) or a long callsign.

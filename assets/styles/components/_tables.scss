@@ -252,11 +252,32 @@
     }
 }
 
-// The server list and the league's pages: a name of up to 100 characters and a host wrap on phones.
+// The server list and the league's pages: a name of up to 100 characters and a host wrap.
 :is(.server-list, .league-pages) tbody th {
     color: var(--color-on-surface, var(--text-color));
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+// The server list has five columns, six for admins: they need about 930 px.
+// Before that its row stays as on phones. In columns from 600 px the name
+// stood in groups of letters and the list scrolled sideways.
+@container (37.5rem <= width < 59rem) {
+    .server-list {
+        .col-wide {
+            display: none;
+        }
+
+        .row-meta,
+        .row-action {
+            display: block;
+        }
+    }
+}
+
+// Beside a long owner or address the name keeps room for its words.
+.server-list tbody th {
+    min-width: 8rem;
 }
 
 // The invitation list: the team is the row header, but reads like data.

@@ -16,7 +16,7 @@
     {% if stats|length < 1 %}
         <p class="page-empty">{{ 'server.message.not_found'|trans }}</p>
     {% else %}
-        {#- A row stays a row on phones; what does not fit moves under the name (.row-meta). -#}
+        {#- A row stays a row where its columns do not fit; they move under the name (.row-meta). -#}
         <div class="table-wrapper" data-controller="scroll-region">
             <table class="table table--striped server-list">
                 <caption class="visually-hidden">{{ 'server.title.active'|trans }}</caption>

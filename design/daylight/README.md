@@ -3711,3 +3711,15 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | "Team 1" | The heading stands 16 px above its first field again, as decided on 2026-12-17; since 2026-12-27 it was 20 px, by mistake. |
 | "Fun match" | Its sentence stays right under the title when the card beside it is taller. At 768 px it stood 12 px lower. |
 | Checks | `design/_tools/test_sections.mjs` ("16 px above its first field", "stays under its title") |
+
+## Server list: the row of phones until the columns fit (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Found | From 600 px the list showed its five columns, six for admins, which need about 930 px. At 640 and 768 px it scrolled sideways with ordinary values (an admin's by 214 and 156 px, a player's by 127 and 69 px), and the name was squeezed to 56 px, in groups of letters ("Leag / ue / serv / er"). An owner of 31 letters or a long address did the same up to 1024 px. |
+| Now | Until the table has 59rem (a window of about 1010 px) the row stays the row of phones: owner, address, last update, and the buttons under the name, the number of players beside it. From there the columns. The name keeps at least 8rem, so beside a long owner or address it is never taken apart. |
+| Delete page | The box that asks before deleting is 48rem wide, less than the columns need: it always shows the row of phones. |
+| Price | Between 600 and about 1010 px the headings "Owner", "Server", and "Last update" are gone, as on phones. |
+| Open | Where the columns show, a long value still makes the table scroll in its frame: an address of 54 characters, an owner of 31 letters, and for an admin at 1010 to 1024 px already a long time zone ("UTC+8:45": 21 and 7 px). A limit for owner and address waits for the user's decision. |
+| Decided by | The user on 2026-12-28, from a gallery of today and the proposal at 375 to 1280 px; three reviewers (frontend, design, maintainer) approved both points. The frontend review moved the switch from 58rem to 59rem. |
+| Checks | `tests/e2e/server_list.spec.ts` in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPad Air 11-inch), before and after. No page here shows the server list. |
