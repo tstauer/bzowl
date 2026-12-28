@@ -179,7 +179,10 @@ test('Home page in Daylight: nothing covers the frame of a focused link beside a
   await expect(link).toBeFocused();
   const box = (await link.boundingBox())!;
   const { offset, width } = await link.evaluate((el) => ({ offset: parseFloat(getComputedStyle(el).outlineOffset), width: parseFloat(getComputedStyle(el).outlineWidth) }));
-  const clip = { x: box.x + 12, y: box.y + box.height + offset, width: box.width - 24, height: width };
+  // Whole pixels inside the frame: WebKit takes a part of a pixel as all of it,
+  // and with it a line of the content below.
+  const clip = { x: box.x + 12, y: Math.ceil(box.y + box.height + offset), width: box.width - 24, height: Math.floor(width) - 1 };
+  expect(clip.height).toBeGreaterThan(0);
   const seen = await page.screenshot({ clip });
   await page.locator('.news-feed').evaluate((feed) => { feed.style.visibility = 'hidden'; });
   expect(seen.equals(await page.screenshot({ clip }))).toBe(true);
