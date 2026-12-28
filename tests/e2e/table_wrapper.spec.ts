@@ -74,9 +74,12 @@ test.describe('on a phone', () => {
 
     test('a table wider than its box still scrolls sideways', async ({ page }) => {
         await openActiveTeam1(page);
+        // Every table of the team page fits a phone, so one is made wider here.
+        // Through the CSSOM: the CSP refuses an added style element.
+        await page.evaluate(() => document.styleSheets[0].insertRule('.team-opponents { min-width: 40rem !important; }'));
 
         const wide = (await wrappers(page)).filter((w) => w.wide);
-        expect(wide.length, 'a team page table is wider than a phone').toBeGreaterThan(0);
+        expect(wide.length, 'the widened table is wider than a phone').toBeGreaterThan(0);
         for (const wrapper of wide) {
             expect(wrapper.x, `${wrapper.name}: overflow-x`).toBe('auto');
         }

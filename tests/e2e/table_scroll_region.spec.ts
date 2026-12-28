@@ -6,9 +6,9 @@ import { loginAs } from './helpers/auth';
 // it, also where its rows have no links. A table that fits is no tab stop.
 // Runs in WebKit too: Safari does not focus scroll boxes on its own.
 //
-// Active Team1 (fixture viewer1's team): on a 375 px phone its opponents
-// table is wider than its box. Its roster fits, because long callsigns wrap,
-// and its match list, because the rating stands under the match there.
+// Active Team1 (fixture viewer1's team): on a 375 px phone its tables all
+// fit. Names and callsigns break in their cells, and in the match list the
+// rating stands under the match. So a test makes its table wide itself.
 
 const OPPONENTS = /^Record of Active Team1 against each opponent/;
 const MATCHES = /^Newest entry first/;
@@ -21,6 +21,14 @@ const openActiveTeam1 = async (page: Page): Promise<void> => {
     await page.goto('/teams');
     await page.getByRole('link', { name: 'Active Team1', exact: true }).first().click();
     await page.waitForURL(/\/teams\/\d+\/show/);
+};
+
+// The record against each opponent, wider than its box.
+// Through the CSSOM: the CSP refuses an added style element.
+const openWithWideOpponents = async (page: Page): Promise<void> => {
+    await openActiveTeam1(page);
+    await page.evaluate(() => document.styleSheets[0].insertRule('.team-opponents { min-width: 40rem !important; }'));
+    await expect(page.getByRole('region', { name: OPPONENTS })).toBeVisible();
 };
 
 // Focus the element that comes right before the region in the tab order, so
@@ -50,7 +58,7 @@ test.describe('on a phone', () => {
     test.use({ viewport: { width: 375, height: 812 } });
 
     test('pressing Tab reaches the wide opponents table, named by its caption', async ({ page }) => {
-        await openActiveTeam1(page);
+        await openWithWideOpponents(page);
         const region = page.getByRole('region', { name: OPPONENTS });
 
         await focusJustBefore(region);
@@ -60,7 +68,7 @@ test.describe('on a phone', () => {
     });
 
     test('the right arrow key scrolls the focused table', async ({ page }) => {
-        await openActiveTeam1(page);
+        await openWithWideOpponents(page);
         const region = page.getByRole('region', { name: OPPONENTS });
         await focusJustBefore(region);
         await page.keyboard.press('Tab');
@@ -87,7 +95,7 @@ test.describe('on a phone', () => {
     });
 
     test('a mouse click on the table shows no focus ring', async ({ page }) => {
-        await openActiveTeam1(page);
+        await openWithWideOpponents(page);
         const region = page.getByRole('region', { name: OPPONENTS });
         await region.scrollIntoViewIfNeeded();
 
@@ -98,7 +106,7 @@ test.describe('on a phone', () => {
     });
 
     test('a focused table that comes to fit keeps the focus until it is left', async ({ page }) => {
-        await openActiveTeam1(page);
+        await openWithWideOpponents(page);
         const region = page.getByRole('region', { name: OPPONENTS });
         await focusJustBefore(region);
         await page.keyboard.press('Tab');
@@ -127,7 +135,7 @@ test.describe('edge shadows on a phone', () => {
     test.use({ viewport: { width: 375, height: 812 } });
 
     test('show only on the side where more of the table is hidden', async ({ page }) => {
-        await openActiveTeam1(page);
+        await openWithWideOpponents(page);
         const region = page.getByRole('region', { name: OPPONENTS });
         await region.scrollIntoViewIfNeeded();
         await expect.poll(() => edges(region)).toEqual({ start: '0', end: '1' });
@@ -154,7 +162,7 @@ test.describe('edge shadows with reduced motion', () => {
     test.use({ viewport: { width: 375, height: 812 }, contextOptions: { reducedMotion: 'reduce' } });
 
     test('appear without a transition', async ({ page }) => {
-        await openActiveTeam1(page);
+        await openWithWideOpponents(page);
         const region = page.getByRole('region', { name: OPPONENTS });
 
         const duration = await region.evaluate((el) => window.getComputedStyle(el, '::after').transitionDuration);

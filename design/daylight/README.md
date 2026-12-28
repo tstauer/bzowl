@@ -3629,3 +3629,17 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Why | Safari enlarges paragraphs it finds long. This reference had the rule against it (`text-size-adjust: 100%`), the app did not. |
 | What | The rule stands in the app too, in every theme. |
 | Checks | `tests/e2e/text_size.spec.ts` asks for the rule, as no test browser shows the fault; an iPhone 17 (iOS 27.3, Simulator), before and after |
+
+## Team page: an opponent's name breaks in its cell (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Found | In the app an opponent's name stood on one line. On phones the record against each opponent scrolled sideways with ordinary names (93 px at 320 px, 54 px at 375 px), and a name in one word of 50 letters made it wider up to tablets (300 px at 320 px, 53 to 68 px at 768 px). |
+| Now | The name breaks in its cell: after a space or its own hyphen, a word in the middle only where it does not fit. With ordinary names and numbers the table fits at 320 px, so W, D, L and the rating change are in view without scrolling. |
+| Replaces | For this table, "Tables and every other place keep a team name on one line: the record against each opponent still scrolls at 320 px" of "Match page: long team names (2026-10-31)". The list of matches keeps a hyphenated name on one line. |
+| Price | On phones a name of several words takes two or three lines ("Stark and / Sons"), and a hyphenated name that does not fit breaks after its hyphen ("Halvorson- / Gulgowski"). |
+| Words | The footer ("8 opponents") keeps the column at about 117 px, room for some 13 letters. A longer word is cut on the smallest phones. Wide numbers (three digits for W, D, L and four for the change) still make the table scroll at 375 px. |
+| Not taken | One line up to a limit of about 28 letters, a longer name breaking: ordinary names would keep the table scrolling on phones. Not built. |
+| Decided by | The user on 2026-12-28, from pictures of both ways at 375 px; three reviewers (frontend, design, maintainer) found the break better. |
+| Here | Names of several words broke already. A hyphenated name stood on one line and kept the table 52 px wider than its frame at 320 px (13 px at 375 px); now it breaks after its hyphen. The checks of a wide table use the list of matches, which still scrolls at 320 px. |
+| Checks | `tests/e2e/long_names.spec.ts` ("the record against each opponent …"), in Chromium, once in Firefox and WebKit; `tests/e2e/table_scroll_region.spec.ts` and `daylight_pages.spec.ts` make the table wide themselves. Here: `design/_tools/test_teams.mjs` ("the record against each opponent fits its frame"), `design/_tools/test_wide_tables.mjs`. Safari on iOS 27.3 in the Simulator (iPhone 17), before and after; the page here looks the same on it before and after, the difference shows under 390 px. |

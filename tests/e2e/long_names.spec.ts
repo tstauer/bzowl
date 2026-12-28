@@ -151,3 +151,45 @@ test('who entered a match: a long callsign breaks in its column at 768 px, an or
     expect(await lines(by.first())).toBeGreaterThan(1);
     expect(await lines(by.nth(1))).toBe(1);
 });
+
+// The record against each opponent: a name breaks in its cell, so the table
+// is no wider for it (design/daylight README, 2026-12-28).
+for (const width of [320, 768]) {
+    test(`the record against each opponent holds a long team name at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openTeam(page, 'Captain Team');
+        const names = page.locator('.team-opponents tbody th a');
+        await expect(names.first()).toBeVisible();
+        const before = await scroll(names.first());
+
+        await write(names.first(), null, TEAM);
+
+        expect(await scroll(names.first()) - before).toBeLessThanOrEqual(1);
+    });
+}
+
+test('the record against each opponent fits a phone of 375 px: names break between their words', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await openTeam(page, 'Captain Team');
+    const names = page.locator('.team-opponents tbody th a');
+    await expect(names.nth(1)).toBeVisible();
+
+    await write(names.first(), null, 'Runolfsdottir and Sons');
+    await write(names.nth(1), null, 'Halvorson-Gulgowski');
+
+    expect(await scroll(names.first()), 'the table fits its frame').toBeLessThanOrEqual(1);
+    // A word, or the part of a name up to its hyphen, is cut when it stands on two lines.
+    const cut = await names.evaluateAll((links) => links.flatMap((link) => {
+        const text = link.firstChild as Text;
+        const tall = (from: number, to: number): number => {
+            const range = document.createRange();
+            range.setStart(text, from);
+            range.setEnd(text, to);
+            return range.getBoundingClientRect().height;
+        };
+        return [...text.data.matchAll(/[^\s-]+-?/g)]
+            .filter((part) => tall(part.index, part.index + part[0].length) > 1.5 * tall(part.index, part.index + 1))
+            .map((part) => part[0]);
+    }));
+    expect(cut).toEqual([]);
+});

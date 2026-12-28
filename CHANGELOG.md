@@ -354,6 +354,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Team page: in the record against each opponent a name breaks in its cell. On phones the table
+  fits without scrolling sideways, and a team name in one word no longer makes it wider.
 - Long names: seven more places hold a team name in one word (up to 50 letters) or a long callsign.
   On phones the match page (the heading over the other matches of its teams, the note about a late
   entry) and "Online now" made the whole page scroll sideways; the team name over a match's players

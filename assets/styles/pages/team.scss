@@ -416,6 +416,9 @@ th.team-matches__change {
 
     tbody th {
         font-weight: var(--font-normal);
+        // A name breaks in its cell: on one line it made phones scroll the
+        // table, and a name in one word made it wider on tablets too.
+        white-space: normal;
         overflow-wrap: anywhere;
     }
 
