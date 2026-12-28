@@ -5,10 +5,15 @@
     width: 100%;
     max-width: var(--container-xl);
     margin-inline: auto;
-    padding-inline: var(--space-4);
+    // Clear of a phone's cut-out where the page reaches the edge of the screen.
+    padding-inline:
+        calc(var(--space-4) + env(safe-area-inset-left, 0px))
+        calc(var(--space-4) + env(safe-area-inset-right, 0px));
 
     @include bp.md {
-        padding-inline: var(--space-6);
+        padding-inline:
+            max(var(--space-6), calc(var(--space-4) + env(safe-area-inset-left, 0px)))
+            max(var(--space-6), calc(var(--space-4) + env(safe-area-inset-right, 0px)));
     }
 }
 

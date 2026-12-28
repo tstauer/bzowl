@@ -6,7 +6,9 @@
       {%- if app.user and app.user.timezone %} data-user-timezone="{{ app.user.timezone|escape('html_attr') }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# On a phone on its side Daylight's bars reach the edge of the screen. The other
+       themes would get wide enough there to trade the burger for a row of links. #}
+    <meta name="viewport" content="width=device-width, initial-scale=1{% if theme_current() == enum('App\\Enum\\ThemeEnum').DAYLIGHT.value %}, viewport-fit=cover{% endif %}">
     <title>{% block title %}{{ 'common.label.welcome'|trans }}{% endblock %} · {{ 'common.label.site_name'|trans }}</title>
     {% block meta %}{% endblock %}
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">

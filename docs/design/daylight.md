@@ -115,6 +115,9 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   other themes (the user, 2026-12-12).
 - Up to there header, content and footer use the whole window: 16 px stay free on each side,
   from 768 px on 32 px. No steps between, in every theme (the user, 2026-12-24).
+- On a phone on its side the header band and the tab bar reach the edge of the screen; what is
+  read or tapped stays 16 px clear of the cut-out. There the band is 64 px high, as on a phone
+  upright, not 76 px (the user, 2026-12-28).
 
 ## Mobile
 

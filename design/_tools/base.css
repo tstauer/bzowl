@@ -34,7 +34,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
     overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 .skip-link {
-    position: absolute; left: 0.5rem; top: -10rem; z-index: 100;
+    position: absolute; left: calc(0.5rem + env(safe-area-inset-left)); top: -10rem; z-index: 100;
 }
 .skip-link:focus { top: 0.5rem; }
 /* Hyphenated names stay whole ("Leffler-Stark", not "Leffler-/Stark"). */
@@ -63,7 +63,9 @@ main:focus { outline: none; }
 /* ---- Layout shell ---------------------------------------------------- */
 
 .site-header__inner, .site-main, .site-footer__inner {
-    width: 100%; max-width: var(--container, 76rem); margin-inline: auto; padding-inline: var(--gutter, 1rem);
+    width: 100%; max-width: var(--container, 76rem); margin-inline: auto;
+    /* Clear of a phone's cut-out: the page reaches the edge of the screen. */
+    padding-inline: max(var(--gutter, 1rem), 1rem + env(safe-area-inset-left)) max(var(--gutter, 1rem), 1rem + env(safe-area-inset-right));
 }
 .site-main { flex: 1; padding-block: var(--space-6, 2rem) var(--space-8, 4rem); }
 .site-main > * + * { margin-block-start: var(--flow, 2rem); }

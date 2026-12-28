@@ -424,7 +424,7 @@ def page(system: dict, filename: str, title: str, body: str, *, active: str | No
 <html lang="en" data-theme="{system.get("theme_attr", system["id"])}" data-variant="{system["id"]}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{e(title)} · {e(d.LEAGUE)}</title>
 <link rel="stylesheet" href="../css/system.css">
 <script src="../js/menu.js" defer></script>
@@ -4798,7 +4798,7 @@ def specimen(s: dict) -> str:
 <html lang="en" data-theme="{s.get("theme_attr", s["id"])}" data-variant="{s["id"]}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{e(s["name"])} · Design system</title>
 <link rel="stylesheet" href="css/system.css">
 <link rel="stylesheet" href="css/specimen-swatches.css">

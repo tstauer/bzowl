@@ -3608,3 +3608,15 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | What | One list that scrolls, as here. |
 | "Menu" | The open tab has a white ground, here and in the app: the lines between the entries ran through its label while scrolling. In portrait nothing changes. |
 | Checks | `tests/e2e/navigation.spec.ts`, `design/_tools/test_account_menu.mjs`; the same places in Chromium, Firefox, and Safari's engine; an iPhone 17 (iOS 27.3, Simulator), before and after |
+
+## To the edge of the screen on a phone on its side (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Found | On an iPhone in landscape the header band and the tab bar ended 62 px before each edge, with the page's ground beside them. |
+| Why | Safari keeps a page clear of the cut-out unless the page asks for the whole screen. |
+| Asked | Four roles played by an AI (visual design, accessibility, maintenance, mobile engineering), each on its own, about three pictures: as it was, to the edge with a band of 76 px, to the edge with a band of 64 px. All four put the last one first; three of them called it largely a matter of taste. |
+| What | `viewport-fit=cover`: the bars reach the edge, their content and the page's stay clear of the cut-out (the user, 2026-12-28). So do the open menu, the skip link, and the UTC time of a date. |
+| Band | 64 px on a screen lower than 480 px. The page is wide enough there for the 76 px of a tablet, and a phone on its side has no height to spare. |
+| Only Daylight | The app's other themes do not ask for it. They would get wide enough to trade the burger for a row of links, which takes more height. |
+| Checks | `tests/e2e/screen_edges.spec.ts`, `design/_tools/test_account_menu.mjs`; an iPhone 17 (iOS 27.3, Simulator) in both rotations, upright unchanged. Not checked on an Android phone. |

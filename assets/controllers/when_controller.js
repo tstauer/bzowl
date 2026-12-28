@@ -202,10 +202,10 @@ export default class extends Controller {
         if (top + height > window.innerHeight - EDGE_PX && anchor.top - GAP_PX - height >= EDGE_PX) {
             top = anchor.top - GAP_PX - height;
         }
-        const centered = anchor.left + anchor.width / 2 - width / 2;
-        const left = Math.min(Math.max(centered, EDGE_PX), window.innerWidth - width - EDGE_PX);
+        const centered = Math.round(anchor.left + anchor.width / 2 - width / 2);
 
         this.tip.style.top = `${Math.round(top)}px`;
-        this.tip.style.left = `${Math.round(Math.max(left, EDGE_PX))}px`;
+        // Only CSS knows a phone's cut-out.
+        this.tip.style.left = `clamp(${EDGE_PX}px + env(safe-area-inset-left, 0px), ${centered}px, 100% - ${width + EDGE_PX}px - env(safe-area-inset-right, 0px))`;
     }
 }

@@ -151,3 +151,38 @@ test('a low screen scrolls the menu sheet under the Menu tab', async () => {
     await last.getByRole('link').click({ trial: true });
     await context.close();
 });
+
+// docs/design/daylight.md "Width": 62 px is an iPhone's cut-out on its side.
+test('on a phone on its side the bars reach the edges and nothing lies under the cut-out', async () => {
+    const context = await browser.newContext({ viewport: { width: 874, height: 300 } });
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 62, leftMax: 62, right: 62, rightMax: 62, bottom: 20, bottomMax: 20 } });
+    await page.goto(url('home'), { waitUntil: 'load' });
+    assert.match(await page.locator('meta[name="viewport"]').getAttribute('content'), /viewport-fit=cover/);
+
+    const sides = (selector, inner = false) => page.locator(selector).first().evaluate((el, padding) => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const [left, right] = padding ? [parseFloat(style.paddingLeft), parseFloat(style.paddingRight)] : [0, 0];
+        return [box.left + left, document.documentElement.clientWidth - box.right + right].map(Math.round);
+    }, inner);
+    for (const part of ['.site-header__inner', '.site-main', '.site-footer__inner']) {
+        assert.deepEqual(await sides(part, true), [78, 78], part);
+    }
+    assert.equal(Math.round((await page.locator('.site-header__inner').boundingBox()).height), 64);
+    assert.deepEqual(await sides('.site-nav'), [0, 0]);
+    assert.deepEqual(await sides('.site-nav__item--primary'), [62, 662]);
+    assert.deepEqual(await sides('.site-nav__toggle'), [662, 62]);
+
+    await page.locator('.skip-link').focus();
+    assert.equal((await sides('.skip-link'))[0], 70);
+
+    await page.locator('.site-nav__toggle').click();
+    assert.deepEqual(await sides('.site-nav__list'), [0, 0]);
+    assert.deepEqual(await sides('.site-nav__list > li:visible'), [78, 78]);
+
+    await page.setViewportSize({ width: 874, height: 900 });
+    assert.equal(Math.round((await page.locator('.site-header__inner').boundingBox()).height), 76);
+    await context.close();
+});
