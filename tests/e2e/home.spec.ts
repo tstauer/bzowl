@@ -139,6 +139,52 @@ test('Home page: Your team is short in one column and full beside Latest results
   }
 });
 
+// The link beside a heading is a tall target; that must not push the heading.
+for (const theme of ['daylight', 'skyblue']) {
+  test(`Home page in ${theme}: a link beside a heading does not move it`, async ({ page }) => {
+    await page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
+    await loginAs(page, 'captain1');
+    for (const width of [320, 402, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await expect(page.locator('.your-team__line, .your-team__details').filter({ visible: true }).first()).toBeVisible();
+      const heads = await page.locator('main .section-head').evaluateAll((all) => all.map((head) => {
+        const title = head.querySelector('.section-head__title')!.getBoundingClientRect();
+        const next = head.nextElementSibling!.getBoundingClientRect();
+        const link = head.querySelector('.section-head__more')?.getBoundingClientRect();
+        return { top: title.top, below: Math.round(next.top - title.bottom), tall: link?.height ?? 44, over: link ? link.bottom - next.top : 0 };
+      }));
+      expect(heads, `at ${width} px`).toHaveLength(3);
+      for (const head of heads) {
+        expect(Math.abs(head.below - 12), `room under a heading at ${width} px: ${head.below}`).toBeLessThanOrEqual(1);
+        expect(head.tall).toBeGreaterThanOrEqual(44);
+        expect(head.over, 'the target ends where the content starts').toBeLessThanOrEqual(1);
+      }
+      if (width >= 1024) {
+        expect(Math.abs(heads[1].top - heads[2].top), `one height at ${width} px`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+}
+
+// The frame of a focused link beside a heading reaches over the content below:
+// it looks the same with and without that content.
+test('Home page in Daylight: nothing covers the frame of a focused link beside a heading', async ({ page }) => {
+  await page.context().addCookies([{ name: 'theme', value: 'daylight', url: 'http://nginx', sameSite: 'Lax' }]);
+  await page.setViewportSize({ width: 402, height: 900 });
+  await page.goto('/');
+  const link = page.locator('.news-strip .section-head__more');
+  await page.locator('main .home-intro__actions a').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  const box = (await link.boundingBox())!;
+  const { offset, width } = await link.evaluate((el) => ({ offset: parseFloat(getComputedStyle(el).outlineOffset), width: parseFloat(getComputedStyle(el).outlineWidth) }));
+  const clip = { x: box.x + 12, y: box.y + box.height + offset, width: box.width - 24, height: width };
+  const seen = await page.screenshot({ clip });
+  await page.locator('.news-feed').evaluate((feed) => { feed.style.visibility = 'hidden'; });
+  expect(seen.equals(await page.screenshot({ clip }))).toBe(true);
+});
+
 // In the narrowest column that shows them, the last matches must fit the box:
 // no column cut off and no word split across two lines ("agains t"). Breaks at
 // a hyphen are fine.

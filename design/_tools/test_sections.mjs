@@ -265,6 +265,44 @@ test('"Your team" is short beside nothing, and full beside "Latest results"', as
     await page.close();
 });
 
+// The user, 2026-12-28: the link beside a heading is a tall target, and does
+// not push the heading.
+test('a link beside a heading does not move it', async () => {
+    for (const width of [320, 402, 768, 1024, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        await page.goto(`${pages}home.html`);
+        const heads = await page.locator('main .section-head').evaluateAll((all) => all.map((head) => {
+            const title = head.querySelector('.section-head__title').getBoundingClientRect();
+            const next = head.nextElementSibling.getBoundingClientRect();
+            const link = head.querySelector('.section-head__more')?.getBoundingClientRect();
+            return { top: title.top, below: next.top - title.bottom, tall: link?.height ?? 44, over: link ? link.bottom - next.top : 0 };
+        }));
+        assert.equal(heads.length, 3);
+        for (const { below, tall, over } of heads) {
+            assert.ok(Math.abs(below - 12) <= 1.5, `${below} px under a heading at ${width}`);
+            assert.ok(tall >= 44 && over <= 1, `the target at ${width}: ${tall} px, ${over} px over the content`);
+        }
+        if (width >= 1024) assert.ok(Math.abs(heads[1].top - heads[2].top) <= 1, `one height at ${width}`);
+        await page.close();
+    }
+});
+
+test('nothing covers the frame of a focused link beside a heading', async () => {
+    const page = await browser.newPage({ viewport: { width: 402, height: 900 } });
+    await page.goto(`${pages}home.html`);
+    const link = page.locator('.news-strip .section-head__more');
+    await page.locator('main .home-intro__actions a').last().focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await link.evaluate((el) => el === document.activeElement));
+    const box = await link.boundingBox();
+    const [offset, width] = await link.evaluate((el) => [getComputedStyle(el).outlineOffset, getComputedStyle(el).outlineWidth].map(parseFloat));
+    const clip = { x: box.x + 12, y: box.y + box.height + offset, width: box.width - 24, height: width };
+    const seen = await page.screenshot({ clip });
+    await page.locator('.news-feed').evaluate((feed) => { feed.style.visibility = 'hidden'; });
+    assert.ok(seen.equals(await page.screenshot({ clip })));
+    await page.close();
+});
+
 test('the way off a deactivated team is as wide as its words, 12 px under them', async () => {
     for (const width of [320, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });

@@ -45,13 +45,22 @@
 }
 
 .section-head__more {
+    // Touch target: at least 44px tall, without moving the title beside it.
+    --target-room: 0.75rem;
+
     display: inline-block;
-    // Touch target: at least 44px tall.
-    padding-block: 0.75rem;
+    margin-block: calc(-1 * var(--target-room));
+    padding-block: var(--target-room);
     font-weight: 700;
     font-size: var(--text-sm);
     // The link sits on the page background, not on a card.
     @include links.on-page;
+
+    // The card below would cover the lower edge of the frame.
+    &:focus-visible {
+        position: relative;
+        z-index: 1;
+    }
 }
 
 // The head of a list page: what it belongs to, above the title, and what it

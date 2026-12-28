@@ -3676,3 +3676,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | On phones | Position, name, and all matches; "21 official · 4 fun" stands under the name, as for the players. |
 | Page here | `seasons`: a running season, and the entry "Seasons" of the menu leads there. Its look follows the app's page, which follows "Seasons and the server list in the app (2026-12-13)". |
 | Checks | `tests/Application/SeasonMapsPageTest.php`, `tests/e2e/season_maps.spec.ts` (320 to 1280 px, every theme), `design/_tools/test_pages.py` (`SeasonPageTest`) |
+
+## Headings with a link beside them (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Found | On the home page, here and in the app: "Latest results" stood 9 px lower than "Your team" beside it, and 24 px above its content instead of 12 px. The room that makes "All matches" easy to hit pushed the heading. |
+| Choice | The user, of three pictures: the link no longer moves the heading. Not chosen: as it was, and "Your team" moved down to 24 px as well. Four roles played by an AI (designer, accessibility, maintainer, usability), asked separately, ranked them in the same order. |
+| Now | 12 px under every heading, with or without a link, in every theme. The target is as tall as before and ends where the content starts. |
+| Focus | The frame of the link lies over the card below. Without this the card covered its lower edge. |
+| Left as it is | On phones and tablets more room can stand above "Latest results" than above "Your team": it is kept while "Your team" loads. |
+| Checks | `tests/e2e/home.spec.ts` and `design/_tools/test_sections.mjs` ("a link beside a heading does not move it", "nothing covers the frame"); every theme in three browser engines; an iPhone 17 (iOS 27.3, Simulator), upright |

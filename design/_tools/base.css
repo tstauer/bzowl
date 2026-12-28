@@ -432,7 +432,10 @@ legend { padding: 0; }
 .home-intro__text.user-content :is(h2, h3) { font-size: 1.25rem; color: var(--c-ink); }
 .home-intro__actions { margin-block-start: 0.5rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-block-end: 0.75rem; }
-.section-head__more { display: inline-block; padding-block: 0.75rem; }
+/* A tall target that does not move the title beside it. */
+.section-head__more { --target-room: 0.75rem; display: inline-block; margin-block: calc(-1 * var(--target-room)); padding-block: var(--target-room); }
+/* The card below would cover the lower edge of the frame. */
+.section-head__more:focus-visible { position: relative; z-index: 1; }
 .news-strip { margin-block-end: 2rem; }
 .news-feed { display: grid; gap: 1rem; }
 .news-entry { display: grid; gap: 0.5rem; min-width: 0; }
