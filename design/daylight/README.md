@@ -3618,6 +3618,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Asked | Four roles played by an AI (visual design, accessibility, maintenance, mobile engineering), each on its own, about three pictures: as it was, to the edge with a band of 76 px, to the edge with a band of 64 px. All four put the last one first; three of them called it largely a matter of taste. |
 | What | `viewport-fit=cover`: the bars reach the edge, their content and the page's stay clear of the cut-out (the user, 2026-12-28). So do the open menu, the skip link, and the UTC time of a date. |
 | Band | 64 px on a screen lower than 480 px. The page is wide enough there for the 76 px of a tablet, and a phone on its side has no height to spare. |
+| Tab bar | Stays as upright, the icon above the word (the user, 2026-12-28). With the icon beside it the bar would be 20 px lower. |
 | Only Daylight | The app's other themes do not ask for it. They would get wide enough to trade the burger for a row of links, which takes more height. |
 | Checks | `tests/e2e/screen_edges.spec.ts`, `design/_tools/test_account_menu.mjs`; an iPhone 17 (iOS 27.3, Simulator) in both rotations, upright unchanged. Not checked on an Android phone. |
 
