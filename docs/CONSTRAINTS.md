@@ -121,6 +121,12 @@ legacy `web/` and `Documentation/` folders, and not to generated files such as
 - Watch for sentences a reader (or a grammar checker) can misparse. If a sentence
   needs a second read, restructure it rather than adding commas.
 - Write ranges in words ("page 1 to the last page"), not as `1..n`.
+- "Every", "only", "always", and "never" are claims when they say what the code or
+  a browser does, not when they set a rule ("every page fits 20rem"). Write such a
+  claim only when a test or a search you ran shows it; otherwise say what you
+  checked ("in Daylight and two other themes"). In `docs/`, name the test beside
+  the claim. What a CSS property does is such a claim too: write it after you saw
+  it in a browser.
 
 ## Architecture Rules
 
@@ -157,6 +163,21 @@ legacy `web/` and `Documentation/` folders, and not to generated files such as
   itself), then fix the code until it passes. Test at the level where the bug is
   visible (e.g. a page test in `tests/Application/` for a wrong badge), plus a unit
   or repository test when the fix adds logic there.
+- **Every new or changed test is seen failing for the fault it guards.** Written
+  before the code, it fails at its assertion, not at a missing method or selector.
+  Where that was its only red, or the test came after the code or passed on its
+  first run, break the code on purpose (remove the rule, swap two parts), see the
+  test fail, and restore the code. Name the fault in your report. Write expected
+  values out by hand: a test that builds them the way the code does cannot fail.
+- **A check that finds nothing is no check.** A test that acts on "row 4" or on
+  every row of a list, or expects a pattern to match nothing, first asserts that
+  the row, the rows, or the searched text is there.
+- **A rule for every place needs a search of every place.** When a change sets a
+  rule meant to hold everywhere ("a date with a clock is written in two parts"),
+  search templates, PHP, scripts, and styles for every place that does the same
+  thing another way, and name the search and what it found in your report. Where
+  a text search can decide the rule, keep it as a test, as
+  `tests/Twig/TemplateDateUsageTest.php` does for dates in templates.
 - Unit and integration tests live in `tests/` mirroring the `src/` structure.
 - E2E tests use Playwright and live in `tests/e2e/`.
 - Test factories use Zenstruck Foundry and live in `src/Factory/`.
@@ -183,7 +204,8 @@ If you hit a wall, prefer surfacing the problem to the user over taking destruct
 Before reporting a task complete, walk this checklist. The pattern docs add task-specific items on top of these.
 
 - [ ] `make run-tests` passes locally (static analysis, PHPUnit, and relevant integration tests).
-- [ ] Every bugfix comes with a regression test that failed before the fix.
+- [ ] Every new or changed test was seen failing for the fault it guards; every bugfix has a regression test that failed before the fix.
+- [ ] A new rule meant to hold everywhere has a test, or the report names the search that was run.
 - [ ] `make install` was run after any SCSS change (recompiles the prod-served assets).
 - [ ] No new direct imports from `src/Integration/` in controllers or services.
 - [ ] Every new PHP file begins with `declare(strict_types=1);`.

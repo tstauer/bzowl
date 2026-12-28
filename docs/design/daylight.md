@@ -119,6 +119,12 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - On a phone on its side the header band and the tab bar reach the edge of the screen; what is
   read or tapped stays 16 px clear of the cut-out. There the band is 64 px high, as on a phone
   upright, not 76 px (the user, 2026-12-28).
+- Prefer a layout rule without a measured width, one that lets the content decide: it holds
+  in every theme, with larger text, and with longer words. Where a width must be taken from
+  how wide a text runs, check it in every theme before you propose it
+  (`tests/e2e/tools/theme-shots.mjs`), and say in which themes and browsers you checked. The
+  themes differ in font and in the padding of table cells, and the test browsers draw a
+  stand-in for the fonts they lack (Verdana, Helvetica Neue, a phone's system font).
 
 ## Mobile
 

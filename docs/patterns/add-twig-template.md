@@ -181,6 +181,7 @@ docker compose exec php bash -c './bin/console lint:twig templates/' && make run
 - [ ] File placed in the correct `templates/` subdirectory
 - [ ] Links, buttons, forms, and dynamic regions have accessible names and preserve keyboard navigation
 - [ ] Layout is checked on mobile and desktop so text does not overlap or escape containers
+- [ ] Where the markup of an existing element changed (in a template, or in what a PHP class or a script writes): `tests/` and `design/_tools/` were searched for its classes, selectors, and text, and each test or helper found there still reads what the app writes. A test that sets the element's whole text itself, or a pattern written for the old markup, no longer does.
 
 ## See also
 

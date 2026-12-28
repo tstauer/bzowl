@@ -190,6 +190,7 @@ make run-tests
 - [ ] `declare(strict_types=1)` at the top of the file
 - [ ] Data providers used for combinatorial test cases
 - [ ] No warnings or deprecations (strict mode is on in `phpunit.xml`)
+- [ ] Each new or changed test was seen failing for the fault it guards (see CONSTRAINTS, "Testing")
 - [ ] Test runs green with `make run-tests`
 - [ ] Foundry factory created if testing a new entity
 - [ ] Any skipped or incomplete coverage is called out explicitly in the final response
