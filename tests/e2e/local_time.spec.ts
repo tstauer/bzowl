@@ -363,32 +363,93 @@ test.describe('UTC tooltip on a phone', () => {
   });
 });
 
-// Whether the clock and its zone stand on one line, however narrow the place is.
-test.describe('Where there is little room', () => {
+// A date with a clock is two parts, the date and the clock with its zone
+// (docs/design/daylight.md, "Dates day first"). The order comes from
+// localParts() in assets/lib/local_time.js; here only the expected texts of
+// the English order name it.
+type Part = { kind: string; text: string };
+
+async function partsOf(time: Locator): Promise<{ parts: Part[]; between: string[] }> {
+  return time.evaluate((element) => {
+    const spans = [...element.querySelectorAll('.when__part')];
+    return {
+      parts: spans.map((span) => ({ kind: span.className, text: span.textContent ?? '' })),
+      // What stands between two parts in the page.
+      between: spans.slice(1).map((span) => span.previousSibling?.nodeType === Node.TEXT_NODE ? span.previousSibling.textContent ?? '' : '(no text)'),
+    };
+  });
+}
+
+test.describe('A date with a clock', () => {
   test.use({ timezoneId: 'Europe/Berlin' });
 
-  test('the zone stays on the line of its clock time', async ({ page }) => {
+  test('is written as two parts with one space between, however it is shown', async ({ page }) => {
+    await openNews(page);
+
+    const expected = (date: string): Part[] => [
+      { kind: 'when__part when__part--date', text: date },
+      { kind: 'when__part when__part--clock', text: '01:30\u00a0UTC+2' },
+    ];
+    // As a button for its tooltip, and inside a link, where it has a title.
+    for (const [style, inLink, date] of [['datetime', false, 'Sun 27 Sep,'], ['full', false, 'Sun, 27 Sep 2026,'], ['datetime', true, 'Sun 27 Sep,']] as const) {
+      const written = await partsOf(await probe(page, LATE_SATURDAY, style, inLink));
+      expect(written.parts, `${style}${inLink ? ' in a link' : ''}`).toEqual(expected(date));
+      expect(written.between, style).toEqual([' ']);
+    }
+
+    // A date without a clock is one piece of text, as before.
+    for (const style of ['short', 'month', 'day', 'ago', 'age']) {
+      await expect((await probe(page, LATE_SATURDAY, style)).locator('.when__part'), style).toHaveCount(0);
+    }
+  });
+
+  test('breaks only between its two parts where there is little room', async ({ page }) => {
     await openNews(page);
 
     for (const [style, inLink] of [['full', false], ['datetime', false], ['datetime', true]] as const) {
       const time = await probe(page, LATE_SATURDAY, style, inLink);
-      const tops = await time.evaluate((element) => {
-        const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode() as Text;
-        const box = (from: string, to = from): DOMRect => {
-          const range = document.createRange();
-          range.setStart(text, text.data.indexOf(from));
-          range.setEnd(text, text.data.indexOf(to) + to.length);
-          return range.getBoundingClientRect();
-        };
-        const top = (part: string): number => Math.round(box(part).top);
-        // Room for the day and the clock, but not for the zone.
-        (element.closest('p') as HTMLElement).style.width = `${box('Sun', '01:30').width + 8}px`;
-        return { day: top('27'), clock: top('01:30'), zone: top('UTC+2') };
+      const lines = await time.evaluate((element) => {
+        // Room for the longer part and a little more, but not for both.
+        const parts = [...element.querySelectorAll<HTMLElement>('.when__part')];
+        const widest = Math.max(...parts.map((part) => part.getBoundingClientRect().width));
+        (element.closest('p') as HTMLElement).style.width = `${widest + 12}px`;
+        return parts.map((part) => ({ boxes: part.getClientRects().length, top: Math.round(part.getBoundingClientRect().top) }));
       });
-      expect(tops.zone, `${style}${inLink ? ' in a link' : ''}`).toBe(tops.clock);
-      expect(tops.clock, `${style}: the text wraps, or this proves nothing`).toBeGreaterThan(tops.day);
+      const label = `${style}${inLink ? ' in a link' : ''}`;
+      expect(lines.map((line) => line.boxes), `${label}: no part breaks inside`).toEqual([1, 1]);
+      expect(lines[1].top, `${label}: the line breaks between the parts, or this proves nothing`).toBeGreaterThan(lines[0].top);
     }
   });
+});
+
+test.describe('A date with a clock, for a viewer on UTC time', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test('has the same two parts, without a button', async ({ page }) => {
+    await openNews(page);
+
+    const written = await partsOf(await probe(page, LATE_SATURDAY, 'datetime'));
+    expect(written.parts).toEqual([
+      { kind: 'when__part when__part--date', text: 'Sat 26 Sep,' },
+      { kind: 'when__part when__part--clock', text: '23:30\u00a0UTC' },
+    ]);
+    expect(written.between).toEqual([' ']);
+  });
+});
+
+test('the server writes the two parts in the order the script does, so nothing moves when it connects', async ({ page, request }) => {
+  const html = await (await request.get('/matches')).text();
+  const server = [...html.matchAll(/<time class="when"[^>]*data-when-style-value="(?:full|datetime)"[^>]*>(.*?)<\/time>/gs)]
+    .map(([, inner]) => [...inner.matchAll(/class="(when__part when__part--[a-z]+)"/g)].map(([, kind]) => kind));
+  expect(server.length, 'the match list shows dates with a clock').toBeGreaterThan(0);
+
+  await page.goto('/matches');
+  await expect(page.locator('time.when:not([data-when-zone])')).toHaveCount(0);
+  const script = await page.locator('time.when[data-when-style-value="full"], time.when[data-when-style-value="datetime"]').evaluateAll((times) =>
+    times.map((time) => [...time.querySelectorAll('.when__part')].map((part) => part.className)));
+
+  expect(server.every((kinds) => kinds.length === 2), 'two parts from the server').toBe(true);
+  expect(script).toEqual(server);
 });
 
 // ---------------------------------------------------------------------------

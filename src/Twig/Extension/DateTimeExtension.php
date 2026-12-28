@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Extension;
 
+use App\Enum\DatePartEnum;
 use App\Enum\DateStyleEnum;
 use App\Service\DateTimeFormatter;
 use DateTimeInterface;
@@ -17,6 +18,7 @@ use Twig\TwigFunction;
  * It writes a <time> element in UTC. The "when" Stimulus controller then shows the
  * viewer's local time and keeps the UTC time in a tooltip. Without JavaScript the
  * UTC text stays, and it says "UTC", so it is never misread as local time.
+ * A date with a clock is written as two parts (DatePartEnum).
  */
 final class DateTimeExtension extends AbstractExtension
 {
@@ -50,8 +52,32 @@ final class DateTimeExtension extends AbstractExtension
             '<time class="when" datetime="%s" data-controller="when" data-when-style-value="%s">%s</time>',
             $this->escape($this->formatter->isoUtc($value)),
             $this->escape($dateStyle->value),
-            $this->escape($this->formatter->format($value, $dateStyle)),
+            $this->written($this->formatter->parts($value, $dateStyle)),
         );
+    }
+
+    /**
+     * A date of one part is plain text. Two parts are marked, in the order
+     * given, with one space between: neither breaks inside, and a narrow list
+     * breaks the line between them. assets/controllers/when_controller.js
+     * writes the same.
+     *
+     * @param list<array{kind: DatePartEnum, text: string}> $parts
+     */
+    private function written(array $parts): string
+    {
+        if (count($parts) === 1) {
+            return $this->escape($parts[0]['text']);
+        }
+
+        return implode(' ', array_map(
+            fn (array $part): string => sprintf(
+                '<span class="when__part when__part--%s">%s</span>',
+                $part['kind']->value,
+                $this->escape($part['text']),
+            ),
+            $parts,
+        ));
     }
 
     /**

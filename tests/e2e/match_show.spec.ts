@@ -163,8 +163,13 @@ test.describe('the date in the viewer\'s zone moves nothing', () => {
       const [length, headline] = [page.locator('.match-head__meta > span').last(), page.locator('h1')];
 
       const tops = [];
-      for (const text of ['Sun, 3 May 2026, 18:03 UTC', 'Sun, 3 May 2026, 20:03 UTC+2']) {
-        await time.evaluate((el, date) => { el.textContent = date; }, text);
+      // Into the date's two parts, as the app writes it: one text in their
+      // place could break where a date never does.
+      for (const [date, clock] of [['Sun, 3 May 2026,', '18:03\u00a0UTC'], ['Sun, 3 May 2026,', '20:03\u00a0UTC+2']]) {
+        await time.evaluate((el, [date, clock]) => {
+          el.querySelector('.when__part--date')!.textContent = date;
+          el.querySelector('.when__part--clock')!.textContent = clock;
+        }, [date, clock]);
         tops.push((await box(headline)).y);
       }
       expect(tops[1]).toBe(tops[0]);
@@ -197,8 +202,10 @@ for (const [width, part] of [[1000, 'map'], [1280, 'map'], [1000, 'server'], [12
       meta.append(name);
       return Array.from({ length: 98 }, (_, i) => i + 3).filter((length) => {
         name.textContent = `${part}: ` + 'n'.repeat(length);
-        const [before, after] = ['Sun, 3 May 2026, 18:03 UTC', 'Sun, 3 May 2026, 20:03 UTC+2'].map((date) => {
-          time.textContent = date;
+        // Into the date's two parts, as the app writes it.
+        const [before, after] = [['Sun, 3 May 2026,', '18:03\u00a0UTC'], ['Sun, 3 May 2026,', '20:03\u00a0UTC+2']].map(([date, clock]) => {
+          time.querySelector('.when__part--date')!.textContent = date;
+          time.querySelector('.when__part--clock')!.textContent = clock;
           return headline.getBoundingClientRect().top;
         });
         return before !== after;

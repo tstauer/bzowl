@@ -51,6 +51,25 @@ test.describe('in Berlin', () => {
     await expect(sentence(page)).toHaveText('The ban has no end.');
   });
 
+  // A date with a clock is two parts wherever one is written
+  // (docs/design/daylight.md, "Dates day first"), so this one breaks between
+  // them too. Read aloud it is still one sentence.
+  test('the end is a date in two parts, and reads as before', async ({ page }) => {
+    await openGroup(page);
+    await page.getByLabel('1 week', { exact: true }).check();
+
+    const end = page.locator('[data-ban-end-target="end"]');
+    expect(await end.evaluate((el) => [...el.childNodes].map((node) => node.nodeType === Node.TEXT_NODE ? node.textContent : (node as Element).className)))
+      .toEqual(['when__part when__part--date', ' ', 'when__part when__part--clock']);
+    await expect(sentence(page)).toHaveText('The ban ends Sun, 4 Oct 2026, 20:30 UTC+2.');
+
+    await page.clock.runFor(600);
+    await expect(status(page)).toHaveText('The ban ends Sun, 4 Oct 2026, 20:30 UTC+2.');
+
+    await page.getByLabel('No end').check();
+    await expect(end.locator('.when__part')).toHaveCount(0);
+  });
+
   test('"Until a date" ends when that day is over in UTC', async ({ page }) => {
     await openGroup(page);
     await page.getByLabel('Until a date').check();

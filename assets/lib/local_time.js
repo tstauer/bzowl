@@ -128,28 +128,72 @@ export function localClock(date, zone) {
  * @returns {string|null} null for an unknown style
  */
 export function formatLocal(date, style, zone, now = new Date()) {
+    const parts = localParts(date, style, zone, now);
+
+    return parts === null ? null : parts.map((part) => part.text).join(' ');
+}
+
+/**
+ * The same text in its parts, in reading order: a date with a clock is the date
+ * and the clock with its zone, any other date is one part. A page may break the
+ * line between two parts and nowhere else. The order, and the comma that leads
+ * from one part to the next, are decided here only; nothing else may know which
+ * part comes first. The server's side is DateTimeFormatter::parts().
+ *
+ * @param {Date} date
+ * @param {string} style
+ * @param {string} zone
+ * @param {Date} now
+ * @returns {{kind: 'date'|'clock', text: string}[]|null} null for an unknown style
+ */
+export function localParts(date, style, zone, now = new Date()) {
     const p = partsOf(date, zone);
     const year = p.year !== partsOf(now, zone).year ? ` ${p.year}` : '';
-    const time = localClock(date, zone);
+    const only = (text) => [{ kind: 'date', text }];
+    const withClock = (text) => [{ kind: 'date', text }, { kind: 'clock', text: localClock(date, zone) }];
 
     switch (style) {
         case 'full':
-            return `${p.weekday}, ${p.day} ${p.month} ${p.year}, ${time}`;
+            return withClock(`${p.weekday}, ${p.day} ${p.month} ${p.year},`);
         case 'datetime':
-            return `${p.weekday} ${p.day} ${p.month}${year}, ${time}`;
+            return withClock(`${p.weekday} ${p.day} ${p.month}${year},`);
         case 'short':
-            return `${p.day} ${p.month}${year}`;
+            return only(`${p.day} ${p.month}${year}`);
         case 'month':
-            return `${p.month} ${p.year}`;
+            return only(`${p.month} ${p.year}`);
         case 'day':
-            return `${p.weekday} ${p.day} ${p.month}${year}`;
+            return only(`${p.weekday} ${p.day} ${p.month}${year}`);
         case 'ago':
-            return calendarDays(date, now, zone) <= 7 ? age(date, zone, now) : `${p.day} ${p.month}${year}`;
+            return only(calendarDays(date, now, zone) <= 7 ? age(date, zone, now) : `${p.day} ${p.month}${year}`);
         case 'age':
-            return age(date, zone, now);
+            return only(age(date, zone, now));
         default:
             return null;
     }
+}
+
+/**
+ * The nodes that show a date's parts in a page. One part is plain text. Two
+ * are marked, in the order given, with one space between, as time_tag()
+ * writes them: neither breaks inside (components/_time.scss), and a narrow
+ * list breaks the line between them. Read aloud or copied it is the same text
+ * as formatLocal() gives.
+ *
+ * @param {{kind: string, text: string}[]} parts from localParts()
+ * @returns {(string|HTMLSpanElement)[]}
+ */
+export function writtenParts(parts) {
+    if (parts.length === 1) {
+        return [parts[0].text];
+    }
+
+    return parts.flatMap((part, index) => {
+        const span = document.createElement('span');
+        span.className = `when__part when__part--${part.kind}`;
+        span.textContent = part.text;
+
+        return index === 0 ? [span] : [' ', span];
+    });
 }
 
 // Calendar days between two moments in one zone (summer time does not matter:

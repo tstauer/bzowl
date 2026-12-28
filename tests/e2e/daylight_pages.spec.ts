@@ -152,34 +152,177 @@ test('a player\'s buttons stand beside the name while it fits on one line', asyn
   expect(await beside(), 'a long name keeps its line').toBe(false);
 });
 
-// A column is as wide as its longest value, and the fixtures leave three to
-// chance: the zone of who looks ("UTC+8:45"), the year on a date of another
-// year, and the callsign of who entered a match. The test writes ordinary
-// ones. Longer ones need more than the 43rem the columns start at, up to
-// about 50rem; until then the list scrolls in its frame.
-const writeOrdinaryValues = async (matches: Locator): Promise<void> => {
+// The match list of a player or a team (components/match_list.html.twig).
+// What its columns need hangs on values the fixtures leave to chance: the
+// viewer's zone, a year on the date, the callsign of who entered a match.
+// The tests write the values they mean into the list.
+type ListValues = { date: string; clock: string; short: string; callsign: string };
+
+// The widest day with a year and the longest zone.
+const LONGEST: ListValues = { date: 'Wed 30 May 2030,', clock: '20:00\u00a0UTC+13:45', short: '30 May 2030', callsign: 'keeling.carson' };
+// The shortest date a list shows: a one-digit day of this year, for a viewer on UTC time.
+const SHORTEST: ListValues = { date: 'Fri 1 May,', clock: '15:41\u00a0UTC', short: '1 May', callsign: 'mlang' };
+// A callsign at the limit of its column (9rem).
+const LONG_CALLSIGN = 'Grandmasterflashback';
+
+// rows: the rows to write into, counted from 0; without it, every row.
+const writeValues = async (matches: Locator, values: ListValues, rows?: number[]): Promise<void> => {
   // Written before its script has shown a date, a value would be replaced.
   await expect(matches.locator('time[data-when-style-value="datetime"]').first()).toHaveAttribute('data-when-zone');
-  await matches.evaluate((list) => {
-    const write = (parts: string, text: string) => list.querySelectorAll(parts).forEach((part) => {
-      // The date itself, not the UTC time beside it for screen readers.
-      (part.querySelector('.when__trigger') ?? part).firstChild!.textContent = text;
+  await matches.evaluate((list, { values, rows }) => {
+    [...list.querySelectorAll('tbody tr')].filter((_, index) => !rows || rows.includes(index)).forEach((row) => {
+      row.querySelectorAll('time[data-when-style-value="datetime"]').forEach((time) => {
+        time.querySelector('.when__part--date')!.textContent = values.date;
+        time.querySelector('.when__part--clock')!.textContent = values.clock;
+      });
+      row.querySelectorAll('time[data-when-style-value="short"]').forEach((time) => {
+        // The date itself, not the UTC time beside it for screen readers.
+        (time.querySelector('.when__trigger') ?? time).firstChild!.textContent = values.short;
+      });
+      row.querySelectorAll('.team-matches__entered a').forEach((link) => { link.textContent = values.callsign; });
+      // The row of phones names who entered the match as plain text.
+      row.querySelector('.team-matches__meta')!.lastChild!.textContent = ` by ${values.callsign}`;
     });
-    write('time[data-when-style-value="datetime"]', 'Wed 23 Sep, 20:30\u00a0UTC+2');
-    write('time[data-when-style-value="short"]', '23 Sep');
-    write('.team-matches__entered a', 'keeling.carson');
-  });
+  }, { values, rows });
 };
+
+const sideways = (matches: Locator): Promise<number> => matches.evaluate((el) => el.scrollWidth - el.clientWidth);
 
 test('the matches of a player or a team fit their box at every width', async ({ page }) => {
   await loginAs(page, 'admin1');
   for (const path of ['/users/5/show', '/teams/11/show']) {
     await page.goto(path, { waitUntil: 'networkidle' });
-    await writeOrdinaryValues(page.locator('.team-matches').first());
-    for (let width = 660; width <= 800; width += 10) {
+    const matches = page.locator('.team-matches').first();
+
+    // With the longest date and zone, from the row of phones to the wide table.
+    await writeValues(matches, LONGEST);
+    for (let width = 660; width <= 900; width += 10) {
       await page.setViewportSize({ width, height: 900 });
-      expect.soft(await page.locator('.team-matches').first().evaluate((el) => el.scrollWidth - el.clientWidth), `${path} at ${width} px`).toBeLessThanOrEqual(0);
+      expect.soft(await sideways(matches), `${path} at ${width} px`).toBeLessThanOrEqual(0);
     }
+
+    // A callsign at its limit on top: from the smallest tablet held upright.
+    // Narrower, with a match number of five digits as well, up to 14 px are
+    // left to scroll (design/daylight README, "Match list: a date in two parts").
+    // Rows that every list here has: the team's holds four matches.
+    await writeValues(matches, { ...LONGEST, callsign: LONG_CALLSIGN }, [1, 3]);
+    for (const width of [744, 768, 820, 880, 900]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await sideways(matches), `${path} with a long callsign at ${width} px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+// Between the row of phones (below 43rem of room) and the wide table (from
+// 51rem) both dates stand on two lines, the line broken between their two
+// parts (docs/design/daylight.md, "Dates day first"). The checks go by the
+// place of a part in the page, never by its name: another language may put
+// the clock first, or run from right to left.
+type DateLines = { parts: number; lines: number[]; tops: number[]; bottoms: number[]; starts: number[]; asWritten: boolean[] };
+
+const dateLines = (matches: Locator, column: string): Promise<DateLines[]> =>
+  matches.locator(`td.team-matches__${column} time`).evaluateAll((times) => times.map((time) => {
+    const parts = [...time.querySelectorAll('.when__part')];
+    const rtl = getComputedStyle(time).direction === 'rtl';
+    // Where the words of a part stand. Its element also holds the break the
+    // style sheet draws before it, on the line above.
+    const words = parts.map((part) => {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      return range;
+    });
+    const boxes = words.map((range) => range.getBoundingClientRect());
+    return {
+      parts: parts.length,
+      // Text from right to left comes in several boxes on one line.
+      lines: words.map((range) => new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size),
+      tops: boxes.map((box) => Math.round(box.top)),
+      bottoms: boxes.map((box) => Math.round(box.bottom)),
+      // Where a part starts in reading direction.
+      starts: boxes.map((box) => Math.round(rtl ? box.right : box.left)),
+      // Its words from left to right in the order they are written: an
+      // English part read from right to left would say "UTC+2 20:00".
+      asWritten: parts.map((part) => {
+        const text = part.firstChild as Text;
+        const lefts = [...text.data.matchAll(/[^\s\u00a0]+/g)].map((word) => {
+          const range = document.createRange();
+          range.setStart(text, word.index!);
+          range.setEnd(text, word.index! + word[0].length);
+          return range.getBoundingClientRect().left;
+        });
+        return lefts.every((left, at) => at === 0 || left > lefts[at - 1]);
+      }),
+    };
+  }));
+
+const expectTwoLines = async (matches: Locator, label: string): Promise<void> => {
+  for (const column of ['played', 'entered']) {
+    const dates = await dateLines(matches, column);
+    expect(dates.length, `${label}: ${column} has dates`).toBeGreaterThan(0);
+    for (const [row, date] of dates.entries()) {
+      const where = `${label}, ${column}, row ${row + 1}`;
+      expect(date.parts, `${where}: two parts`).toBe(2);
+      expect(date.lines, `${where}: no part breaks inside`).toEqual([1, 1]);
+      expect(date.tops[1], `${where}: the second part stands below the first`).toBeGreaterThanOrEqual(date.bottoms[0] - 1);
+      expect(Math.abs(date.starts[1] - date.starts[0]), `${where}: both parts start at the same edge`).toBeLessThanOrEqual(1);
+      expect(date.asWritten, `${where}: each part reads as it is written`).toEqual([true, true]);
+    }
+  }
+};
+
+test('on a tablet held upright both dates of the match list stand on two lines', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  for (const path of ['/users/5/show', '/teams/11/show']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const matches = page.locator('.team-matches').first();
+
+    // A list in January: short dates of the new year above long ones of the
+    // old, and one callsign at its limit. Left to itself a short date would
+    // stand on one line beside the others.
+    await writeValues(matches, LONGEST);
+    await writeValues(matches, SHORTEST, [0, 2]);
+    await writeValues(matches, { ...LONGEST, callsign: LONG_CALLSIGN }, [1]);
+
+    for (const width of [744, 768, 820, 880]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectTwoLines(matches, `${path} at ${width} px`);
+      expect(await sideways(matches), `${path} at ${width} px`).toBeLessThanOrEqual(0);
+    }
+
+    // "by" keeps the line of the callsign it leads to: it starts less than
+    // half a line below where the callsign's box starts. On the line above
+    // it would stand a whole line higher.
+    await page.setViewportSize({ width: 768, height: 900 });
+    const by = await matches.locator('.team-matches__by').evaluateAll((lines) => lines.map((line) => {
+      const word = document.createRange();
+      word.selectNodeContents(line.firstChild!);
+      const apart = Math.abs(word.getBoundingClientRect().top - line.querySelector('a')!.getBoundingClientRect().top);
+      return apart / parseFloat(getComputedStyle(line).lineHeight);
+    }));
+    expect(by.length, `${path}: the list names who entered a match`).toBeGreaterThan(0);
+    expect(Math.max(...by), `${path}: "by" on the line of its callsign`).toBeLessThan(0.5);
+
+    // From 51rem of room the played date has its one line again.
+    for (const width of [900, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const date of await dateLines(matches, 'played')) {
+        expect(date.tops[1], `${path} at ${width} px: played on one line`).toBe(date.tops[0]);
+      }
+      expect(await sideways(matches), `${path} at ${width} px`).toBeLessThanOrEqual(0);
+    }
+
+    // The rule knows no order: with the clock first, and from right to left.
+    await page.setViewportSize({ width: 768, height: 900 });
+    await matches.evaluate((list) => list.querySelectorAll('td time').forEach((time) => {
+      const parts = time.querySelectorAll('.when__part');
+      if (parts.length === 2) {
+        parts[0].before(parts[1], ' ');
+      }
+    }));
+    await expectTwoLines(matches, `${path}, the clock first`);
+    await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+    await expectTwoLines(matches, `${path}, from right to left`);
+    await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
   }
 });
 

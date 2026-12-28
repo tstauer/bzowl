@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { formatLocal, viewerTimeZone } from '../lib/local_time.js';
+import { localParts, viewerTimeZone, writtenParts } from '../lib/local_time.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -53,7 +53,8 @@ export default class extends Controller {
         const end = this.endOf(length);
         this.endsTarget.hidden = end === null;
         this.noEndTarget.hidden = length !== 'none';
-        this.endTarget.textContent = end === null ? '' : formatLocal(end, 'full', viewerTimeZone());
+        // In its two parts, as every date with a clock; say() reads it as one text.
+        this.endTarget.replaceChildren(...(end === null ? [] : writtenParts(localParts(end, 'full', viewerTimeZone()))));
     }
 
     // Not with every minute: that would interrupt whoever is still writing.

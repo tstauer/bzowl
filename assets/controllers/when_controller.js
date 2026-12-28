@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { formatLocal, viewerTimeZone, zoneLabel } from '../lib/local_time.js';
+import { formatLocal, localParts, viewerTimeZone, writtenParts, zoneLabel } from '../lib/local_time.js';
 
 // Not lazy on purpose: dates are on almost every page, and a lazy controller would
 // load later, so the UTC text would show for longer before it turns into local time.
@@ -22,7 +22,9 @@ let nextId = 0;
  *
  *   <time class="when" datetime="2026-09-26T23:30:00+00:00" …>
  *     <button type="button" class="when__trigger" popovertarget="when-tip-1">
- *       Sun, 27 Sep 2026, 01:30 UTC+2<span class="when__utc"> (Sat, 26 Sep 2026, 23:30 UTC)</span>
+ *       <span class="when__part when__part--date">Sun, 27 Sep 2026,</span>
+ *       <span class="when__part when__part--clock">01:30 UTC+2</span
+ *       ><span class="when__utc"> (Sat, 26 Sep 2026, 23:30 UTC)</span>
  *     </button>
  *     <span id="when-tip-1" class="when__tip" popover aria-hidden="true">Sat, 26 Sep 2026, 23:30 UTC</span>
  *   </time>
@@ -45,8 +47,8 @@ export default class extends Controller {
         }
 
         const zone = viewerTimeZone();
-        const local = formatLocal(date, this.styleValue, zone);
-        if (local === null) {
+        const parts = localParts(date, this.styleValue, zone);
+        if (parts === null) {
             return;
         }
         // The zone this date is shown in; also tells tests the conversion is done.
@@ -55,23 +57,23 @@ export default class extends Controller {
         if (zoneLabel(zone, date) === 'UTC') {
             // Same clock as UTC at that moment (a UTC viewer, or London in winter):
             // nothing to explain, only drop the year if it is this year.
-            this.element.textContent = local;
+            this.element.replaceChildren(...writtenParts(parts));
             return;
         }
         if (this.styleValue === 'age') {
             // The date beside it has the UTC time at hand.
-            this.element.textContent = local;
+            this.element.replaceChildren(...writtenParts(parts));
             return;
         }
 
         const utc = formatLocal(date, 'full', 'UTC');
         if (!supportsPopover || this.element.closest('a, button')) {
-            this.element.replaceChildren(local, this.hiddenUtc(utc));
+            this.element.replaceChildren(...writtenParts(parts), this.hiddenUtc(utc));
             this.element.title = utc;
             return;
         }
 
-        this.buildTooltip(local, utc);
+        this.buildTooltip(parts, utc);
     }
 
     disconnect() {
@@ -113,7 +115,7 @@ export default class extends Controller {
         return span;
     }
 
-    buildTooltip(local, utc) {
+    buildTooltip(parts, utc) {
         const id = `when-tip-${++nextId}`;
 
         const trigger = document.createElement('button');
@@ -122,7 +124,7 @@ export default class extends Controller {
         // Tap, click, Enter, and Space toggle the tooltip natively; Escape or a tap
         // elsewhere closes it, and only one is open at a time.
         trigger.setAttribute('popovertarget', id);
-        trigger.append(local, this.hiddenUtc(utc));
+        trigger.append(...writtenParts(parts), this.hiddenUtc(utc));
 
         const tip = document.createElement('span');
         tip.id = id;

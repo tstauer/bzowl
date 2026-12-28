@@ -369,21 +369,26 @@ LEAGUE_PAGES = [('Rules', 'rules.html', True), ('FAQ', '#faq', False), ('Contact
 
 
 READER_ZONE = 'Europe/Berlin'
-CLOCK = re.compile(r'(<time[^>]*>[^<]*?)(\d{1,2} [A-Z][a-z]{2})( \d{4})?(, )(\d\d:\d\d) UTC(?=</time>)')
-DATE_AND_MARK = re.compile(r'(<time[^>]*>[^<]*</time>[,.;:!?)]+)')
+CLOCK = re.compile(r'(<time[^>]*>)([^<]*?)(\d{1,2} [A-Z][a-z]{2})( \d{4})?, (\d\d:\d\d) UTC(?=</time>)')
+DATE_AND_MARK = re.compile(r'(<time[^>]*>(?:[^<]|</?span[^>]*>)*</time>[,.;:!?)]+)')
 
 
 def reader_times(html: str) -> str:
     """The website's times in the reader's zone, as the app's browser writes
     them (the user, 2026-12-26); the data stay in UTC. What people write is no
-    <time> and keeps its zone. A line break never parts clock and zone, nor a
-    date and the comma after it."""
+    <time> and keeps its zone. A date with a clock is two parts, the date and
+    the clock with its zone, with one space between: neither breaks inside
+    (.when__part), and a line breaks only between them (the user, 2026-12-28).
+    Nor does a line part a date and the comma after it."""
     def local(m: re.Match) -> str:
-        utc = datetime.strptime(f'{m[2]}{m[3] or parse_iso(d.NOW_ISO).strftime(" %Y")} {m[5]} +0000', '%d %b %Y %H:%M %z')
+        tag, lead, day, year, clock = m.groups()
+        utc = datetime.strptime(f'{day}{year or parse_iso(d.NOW_ISO).strftime(" %Y")} {clock} +0000', '%d %b %Y %H:%M %z')
         there = utc.astimezone(ZoneInfo(READER_ZONE))
         if there.date() != utc.date():
             raise ValueError(f'{m[0]}: the reader sees another day; choose an earlier time')
-        return f'{m[1]}{m[2]}{m[3] or ""}{m[4]}{there:%H:%M}\u00a0UTC{int(there.utcoffset().total_seconds() // 3600):+d}'
+        zone = f'UTC{int(there.utcoffset().total_seconds() // 3600):+d}'
+        return (f'{tag}<span class="when__part when__part--date">{lead}{day}{year or ""},</span>'
+                f' <span class="when__part when__part--clock">{there:%H:%M}\u00a0{zone}</span>')
     return DATE_AND_MARK.sub(r'<span class="nobr">\1</span>', CLOCK.sub(local, html))
 
 

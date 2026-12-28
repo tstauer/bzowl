@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Enum\DatePartEnum;
 use App\Enum\DateStyleEnum;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -31,17 +32,39 @@ final readonly class DateTimeFormatter
      */
     public function format(DateTimeInterface $value, DateStyleEnum $style, ?string $timezone = null): string
     {
+        return implode(' ', array_column($this->parts($value, $style, $timezone), 'text'));
+    }
+
+    /**
+     * The same text in its parts, in reading order: a date with a clock is the
+     * date and the clock with its zone, any other date is one part. A page may
+     * break the line between two parts and nowhere else. The order and what
+     * leads from one part to the next (the comma) are decided here only.
+     *
+     * @param string|null $timezone as for format()
+     *
+     * @return list<array{kind: DatePartEnum, text: string}>
+     */
+    public function parts(DateTimeInterface $value, DateStyleEnum $style, ?string $timezone = null): array
+    {
         if ($style === DateStyleEnum::AGO) {
-            return $this->ago($value, new DateTimeImmutable());
+            return [['kind' => DatePartEnum::DATE, 'text' => $this->ago($value, new DateTimeImmutable())]];
         }
         if ($style === DateStyleEnum::AGE) {
-            return $this->age($value, new DateTimeImmutable());
+            return [['kind' => DatePartEnum::DATE, 'text' => $this->age($value, new DateTimeImmutable())]];
         }
 
         $local = DateTimeImmutable::createFromInterface($value)->setTimezone($this->zone($timezone));
-        $text = $local->format($style->pattern());
+        $date = $local->format($style->datePattern());
+        if (!$style->hasTime()) {
+            return [['kind' => DatePartEnum::DATE, 'text' => $date]];
+        }
 
-        return $style->hasTime() ? $text . ' ' . $this->zoneLabel($local) : $text;
+        return [
+            // The comma leads over to the clock and ends the date's line.
+            ['kind' => DatePartEnum::DATE, 'text' => $date . ','],
+            ['kind' => DatePartEnum::CLOCK, 'text' => $local->format('H:i') . ' ' . $this->zoneLabel($local)],
+        ];
     }
 
     /**

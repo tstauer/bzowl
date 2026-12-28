@@ -189,7 +189,11 @@ for (const file of ['match', 'match-3', 'match-6', 'match-admin']) {
             // A server or a map can fill the line, so with one the date is under it at every width (the user, 2026-12-27).
             else if (file !== 'match-6') assert.ok(before.time.top >= before.length.bottom - 1, 'the date is under the length, the server, and the map');
             else assert.ok(before.time.right <= before.length.left && before.time.top < before.length.bottom, 'the date is before the length, in one line');
-            await page.locator('.match__meta time').evaluate((el) => { el.textContent = 'Wed, 30 Sep 2026, 23:48 UTC+5:45'; });
+            // Into the date's two parts: one text in their place could break where a date never does.
+            await page.locator('.match__meta time').evaluate((el) => {
+                el.querySelector('.when__part--date').textContent = 'Wed, 30 Sep 2026,';
+                el.querySelector('.when__part--clock').textContent = '23:48\u00a0UTC+5:45';
+            });
             assert.equal((await head()).headline, before.headline);
             await page.close();
         });

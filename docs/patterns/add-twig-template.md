@@ -100,6 +100,20 @@ fails on them):
   zone, and the footer names the zone of the page ("Times in Europe/Berlin
   (UTC+2)"). A match list uses `datetime`, not `short`: players refer to matches by
   day, and the clock time shows why a day may differ from UTC.
+- **Two parts:** a date with a clock (`full`, `datetime`) is written as two
+  parts, the date and the clock with its zone, each a
+  `<span class="when__part">`, with one space between. A second class says
+  what a part is (`when__part--date`, `when__part--clock`), never where it
+  stands. Neither part breaks inside; a line breaks only between them
+  (`assets/styles/components/_time.scss`). A list short of room draws that
+  break itself, as the match list of a team does for upright tablets
+  (`assets/styles/pages/team.scss`): `.when__part + .when__part::before`, so
+  the rule holds whichever part comes first. The order and the comma are
+  decided in `DateTimeFormatter::parts()` and `localParts()`
+  (`assets/lib/local_time.js`) only; keep both in step. A script that shows a
+  date itself writes it with `writtenParts(localParts(…))`, as the end of a
+  ban does (`assets/controllers/ban_end_controller.js`). Never cut a written
+  date apart, in a template, a script, or a test.
 - **Who converts:** the server always writes UTC, so the HTML is the same for every
   visitor and can be cached (`src/Service/DateTimeFormatter.php`). The `when`
   Stimulus controller shows it in the viewer's zone: the profile zone of a

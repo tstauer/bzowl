@@ -27,7 +27,27 @@ final class DateTimeExtensionTest extends TestCase
         $html = $this->extension()->timeTag(new DateTimeImmutable('2026-09-26T23:30:00Z'), 'datetime');
 
         self::assertSame(
-            '<time class="when" datetime="2026-09-26T23:30:00+00:00" data-controller="when" data-when-style-value="datetime">Sat 26 Sep 2026, 23:30 UTC</time>',
+            '<time class="when" datetime="2026-09-26T23:30:00+00:00" data-controller="when" data-when-style-value="datetime">'
+            . '<span class="when__part when__part--date">Sat 26 Sep 2026,</span> <span class="when__part when__part--clock">23:30 UTC</span>'
+            . '</time>',
+            $html,
+        );
+    }
+
+    /** Read aloud or copied, a date in two parts is the same text as before. */
+    public function testTheTwoPartsReadAsOneText(): void
+    {
+        $time = (new Crawler($this->extension()->timeTag(new DateTimeImmutable('2026-09-26T23:30:00Z'), 'datetime')))->filter('time');
+
+        self::assertSame('Sat 26 Sep 2026, 23:30 UTC', $time->getNode(0)?->textContent);
+    }
+
+    public function testADateWithoutAClockStaysPlainText(): void
+    {
+        $html = $this->extension()->timeTag(new DateTimeImmutable('2026-09-26T23:30:00Z'), 'short');
+
+        self::assertSame(
+            '<time class="when" datetime="2026-09-26T23:30:00+00:00" data-controller="when" data-when-style-value="short">26 Sep 2026</time>',
             $html,
         );
     }

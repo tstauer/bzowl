@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Enum\DatePartEnum;
 use App\Enum\DateStyleEnum;
 use App\Service\DateTimeFormatter;
 use App\Tests\Repository\DefaultTimezoneTrait;
@@ -135,6 +136,64 @@ final class DateTimeFormatterTest extends TestCase
             'Sat, 26 Sep 2026, 23:30 UTC',
             $this->formatter->format($this->lateSaturdayUtc(), DateStyleEnum::FULL, $zone),
         );
+    }
+
+    /**
+     * A date with a clock comes as two parts, so a narrow column can break the
+     * line between them and nowhere else (docs/design/daylight.md, "Dates day
+     * first"). The order and the comma are decided here, in one place.
+     *
+     * @return iterable<string, array{DateStyleEnum, string|null, string, string}>
+     */
+    public static function clockStyles(): iterable
+    {
+        yield 'datetime' => [DateStyleEnum::DATETIME, null, 'Sat 26 Sep 2026,', '23:30 UTC'];
+        yield 'full' => [DateStyleEnum::FULL, null, 'Sat, 26 Sep 2026,', '23:30 UTC'];
+        yield 'full, in a zone with minutes' => [DateStyleEnum::FULL, 'Asia/Kolkata', 'Sun, 27 Sep 2026,', '05:00 UTC+5:30'];
+    }
+
+    #[DataProvider('clockStyles')]
+    public function testADateWithAClockComesAsTheDateAndTheClockWithItsZone(DateStyleEnum $style, ?string $zone, string $date, string $clock): void
+    {
+        self::assertSame(
+            [['kind' => DatePartEnum::DATE, 'text' => $date], ['kind' => DatePartEnum::CLOCK, 'text' => $clock]],
+            $this->formatter->parts($this->lateSaturdayUtc(), $style, $zone),
+        );
+    }
+
+    public function testADateWithoutAClockIsOnePart(): void
+    {
+        foreach ([DateStyleEnum::SHORT, DateStyleEnum::MONTH, DateStyleEnum::DAY, DateStyleEnum::AGO, DateStyleEnum::AGE] as $style) {
+            $parts = $this->formatter->parts($this->lateSaturdayUtc(), $style);
+
+            self::assertCount(1, $parts, $style->value);
+            self::assertSame(DatePartEnum::DATE, $parts[0]['kind'], $style->value);
+        }
+    }
+
+    /**
+     * A mail gets the text, a page the parts: one date written twice. Both
+     * are held to the same words, written out by hand, so neither can drift
+     * from the other.
+     *
+     * @return iterable<string, array{DateStyleEnum, string}>
+     */
+    public static function writtenForKolkata(): iterable
+    {
+        yield 'full' => [DateStyleEnum::FULL, 'Sun, 27 Sep 2026, 05:00 UTC+5:30'];
+        yield 'datetime' => [DateStyleEnum::DATETIME, 'Sun 27 Sep 2026, 05:00 UTC+5:30'];
+        yield 'short' => [DateStyleEnum::SHORT, '27 Sep 2026'];
+        yield 'month' => [DateStyleEnum::MONTH, 'Sep 2026'];
+        yield 'day' => [DateStyleEnum::DAY, 'Sun 27 Sep 2026'];
+    }
+
+    #[DataProvider('writtenForKolkata')]
+    public function testTheTextIsThePartsWithOneSpaceBetween(DateStyleEnum $style, string $expected): void
+    {
+        $parts = $this->formatter->parts($this->lateSaturdayUtc(), $style, 'Asia/Kolkata');
+
+        self::assertSame($expected, implode(' ', array_column($parts, 'text')));
+        self::assertSame($expected, $this->formatter->format($this->lateSaturdayUtc(), $style, 'Asia/Kolkata'));
     }
 
     public function testOnlyStylesWithAClockTimeCarryAZone(): void

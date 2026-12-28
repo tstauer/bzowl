@@ -31,15 +31,17 @@ enum DateStyleEnum: string
     // "in 5 days" – when a pending invitation expires.
     case AGE = 'age';
 
-    /** PHP date() pattern, without the time zone label. */
-    public function pattern(): string
+    /**
+     * PHP date() pattern of the date part, without what leads over to a clock:
+     * DateTimeFormatter::parts() alone decides that.
+     */
+    public function datePattern(): string
     {
         return match ($this) {
-            self::FULL => 'D, j M Y, H:i',
-            self::DATETIME => 'D j M Y, H:i',
+            self::FULL => 'D, j M Y',
+            self::DATETIME, self::DAY => 'D j M Y',
             self::SHORT, self::AGO, self::AGE => 'j M Y',
             self::MONTH => 'M Y',
-            self::DAY => 'D j M Y',
         };
     }
 

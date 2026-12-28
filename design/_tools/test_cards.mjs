@@ -84,8 +84,13 @@ const brokenDates = () => {
     const out = [];
     for (const time of document.querySelectorAll('time')) {
         if (!time.getClientRects().length || getComputedStyle(time).textDecorationLine !== 'underline') continue;
-        const text = time.firstChild;
-        const rects = lineOf(text, 0, text.length);
+        // All its words, text by text: a date with a clock is two parts
+        // (2026-12-28), and a range over them would count each part's box
+        // and its text, twice the width.
+        const text = { data: time.textContent };
+        const rects = [];
+        const walk = document.createTreeWalker(time, NodeFilter.SHOW_TEXT);
+        for (let node = walk.nextNode(); node; node = walk.nextNode()) rects.push(...lineOf(node, 0, node.length));
         const box = time.parentElement;
         const { paddingLeft, paddingRight } = getComputedStyle(box);
         const room = box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);

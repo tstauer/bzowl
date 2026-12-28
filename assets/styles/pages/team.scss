@@ -293,10 +293,12 @@ th.team-matches__change {
     white-space: normal;
 }
 
+// "by" keeps the line of the callsign it leads to; only the callsign breaks.
 .team-matches__by {
     display: block;
     font-size: var(--text-sm);
     color: var(--color-on-surface-variant);
+    white-space: nowrap;
 }
 
 // A match entered more than a week after it was played: tinted, and it says
@@ -307,7 +309,7 @@ th.team-matches__change {
 
 // Narrow boxes: only No. and Match stay; the played date, the rating change,
 // and the entry stand under the match instead. Wider boxes show the columns
-// and hide the copies: the five need about 680 px.
+// and hide the copies.
 .team-matches__when,
 .team-matches__meta {
     display: block;
@@ -322,6 +324,7 @@ th.team-matches__change {
     max-width: 9rem;
     overflow-wrap: break-word;
     vertical-align: top;
+    white-space: normal;
 }
 
 @container (width < 43rem) {
@@ -336,6 +339,20 @@ th.team-matches__change {
     .team-matches__when,
     .team-matches__meta {
         display: none;
+    }
+}
+
+// Up to 51rem the five columns have no room for a date on one line: a year
+// or a zone such as "UTC+5:30" made the list wider than its box. There both
+// dates stand on two lines, broken between their two parts
+// (components/_time.scss), whichever comes first. No width is measured, so
+// it holds in every font and theme. The break is drawn, not written: a
+// copied date is still one line.
+@container (width >= 43rem) and (width < 51rem) {
+    td.team-matches__played .when__part + .when__part::before,
+    td.team-matches__entered .when__part + .when__part::before {
+        content: "\A";
+        white-space: pre;
     }
 }
 

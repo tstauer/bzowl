@@ -21,6 +21,16 @@
     }
 }
 
+// A date with a clock is two parts, the date and the clock with its zone
+// (time_tag, when_controller.js). Neither breaks inside; a line breaks only
+// between them. Each takes its direction from its own first letter, so
+// "20:00 UTC+2" reads as written also in a text that runs from right to
+// left; with "isolate" it stood there as "UTC+2 20:00".
+.when__part {
+    white-space: nowrap;
+    unicode-bidi: plaintext;
+}
+
 // The date and the comma or full stop after it, on one line (when_controller.js).
 .when__glue {
     white-space: nowrap;

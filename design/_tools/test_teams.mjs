@@ -364,3 +364,74 @@ for (const file of ['teams', 'teams-inactive', 'teams-deactivated', 'players', '
         assert.deepEqual(aligned, ['end']);
     });
 }
+
+// Upright tablets (2026-12-28): both dates of the matches stand on two lines,
+// the line broken between a date's two parts. The checks go by the place of a
+// part in the page, never by its name: another language may put the clock
+// first, or run from right to left.
+const dateFaults = (page) => page.evaluate(() => {
+    const faults = [];
+    for (const time of document.querySelectorAll('.matches-table :is(td.col-played, td.col-entered) time')) {
+        const rtl = getComputedStyle(time).direction === 'rtl';
+        // Where the words of a part stand; its element also holds the drawn break.
+        const words = [...time.querySelectorAll('.when__part')].map((part) => {
+            const range = document.createRange();
+            range.selectNodeContents(part);
+            return { lines: new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size, box: range.getBoundingClientRect() };
+        });
+        const text = time.textContent;
+        if (words.length !== 2) {
+            faults.push(`${text}: ${words.length} parts`);
+        } else if (words.some((part) => part.lines !== 1)) {
+            faults.push(`${text}: a part breaks inside`);
+        } else if (words[1].box.top < words[0].box.bottom - 1) {
+            faults.push(`${text}: on one line`);
+        } else if (Math.abs((rtl ? words[1].box.right - words[0].box.right : words[1].box.left - words[0].box.left)) > 1) {
+            faults.push(`${text}: the parts start at different edges`);
+        }
+        // Its words from left to right in the order written: an English part
+        // read from right to left would say "UTC+2 20:00".
+        for (const part of time.querySelectorAll('.when__part')) {
+            const node = part.firstChild;
+            const lefts = [...node.data.matchAll(/[^\s\u00a0]+/g)].map((word) => {
+                const range = document.createRange();
+                range.setStart(node, word.index);
+                range.setEnd(node, word.index + word[0].length);
+                return range.getBoundingClientRect().left;
+            });
+            if (lefts.some((left, at) => at > 0 && left <= lefts[at - 1])) faults.push(`${part.textContent}: not in the order written`);
+        }
+    }
+    return faults;
+});
+
+for (const file of ['team-captain', 'player-many-matches']) {
+    test(`${file} on an upright tablet: both dates of the matches stand on two lines`, async () => {
+        const page = await rosterAt(file, 768);
+        const sideways = () => page.evaluate(() => { const wrap = document.querySelector('.matches-table').closest('.table-wrap'); return wrap.scrollWidth - wrap.clientWidth; });
+        for (const width of [768, 820, 880]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.waitForTimeout(100);
+            assert.deepEqual(await dateFaults(page), [], `at ${width} px`);
+            assert.ok(await sideways() <= 0, `scrolls sideways at ${width} px`);
+        }
+
+        // From there on the played date has its one line.
+        await page.setViewportSize({ width: 900, height: 900 });
+        const tops = await page.evaluate(() => [...document.querySelectorAll('.matches-table td.col-played time')].map((time) => [...time.querySelectorAll('.when__part')].map((part) => Math.round(part.getBoundingClientRect().top))));
+        assert.ok(tops.length > 0 && tops.every(([first, second]) => first === second), 'played on two lines at 900 px');
+
+        // The rule knows no order: with the clock first, and from right to left.
+        await page.setViewportSize({ width: 768, height: 900 });
+        await page.evaluate(() => document.querySelectorAll('.matches-table td time').forEach((time) => {
+            const parts = time.querySelectorAll('.when__part');
+            if (parts.length === 2) {
+                parts[0].before(parts[1], ' ');
+            }
+        }));
+        assert.deepEqual(await dateFaults(page), [], 'the clock first');
+        await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+        assert.deepEqual(await dateFaults(page), [], 'from right to left');
+        await page.close();
+    });
+}
