@@ -37,13 +37,14 @@ after(async () => {
     server.close();
 });
 
-// The record against each opponent on the captain's page is wider than the
-// smallest phone. (The roster fits since its callsigns break, 2026-10-31.)
+// The list of matches on the captain's page is wider than the smallest
+// phone. (The roster fits since its callsigns break, 2026-10-31, and the
+// record against each opponent since its names break, 2026-12-28.)
 async function roster(width) {
     const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
     await page.goto(`http://127.0.0.1:${port}/daylight/pages/team-captain.html`, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
-    const frame = page.locator('table.team-opponents').locator('xpath=..');
+    const frame = page.locator('table.matches-table').locator('xpath=..');
     await frame.scrollIntoViewIfNeeded();
     return { page, frame };
 }

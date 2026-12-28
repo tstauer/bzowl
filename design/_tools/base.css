@@ -679,6 +679,9 @@ th[aria-sort] .sort { text-decoration: none; }
 .data-table .team-opponents__num { text-align: end; white-space: nowrap; }
 .team-opponents abbr { text-decoration: none; }
 .team-opponents tbody th { overflow-wrap: anywhere; }
+/* A name breaks in its cell, a hyphenated one after its hyphen: on one line
+   it made the smallest phones scroll the table. */
+.team-opponents tbody th .nobr { white-space: normal; }
 /* Phones keep the record and the change; Matches and Last go. */
 @container (width < 36rem) { .team-opponents .team-opponents__wide { display: none; } }
 

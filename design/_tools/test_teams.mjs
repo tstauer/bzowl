@@ -209,14 +209,42 @@ for (const [file, width] of [['team', 320], ['team-roster-17', 375], ['team-rost
 }
 
 // Outside the match headline and result a hyphenated team name stays on one
-// line (2026-10-31): the opponents table keeps scrolling instead.
-test('team-captain at 320 px: hyphenated team names in tables stay on one line', async () => {
+// line (2026-10-31). Not in the record against each opponent (2026-12-28).
+test('team-captain at 320 px: hyphenated team names in the list of matches stay on one line', async () => {
     const page = await rosterAt('team-captain', 320);
-    const broken = await page.evaluate(() => [...document.querySelectorAll('td .nobr, th .nobr')].filter((span) => {
+    const names = await page.evaluate(() => document.querySelectorAll('.matches-table .nobr').length);
+    assert.ok(names > 0, 'no hyphenated name in the list of matches');
+    const broken = await page.evaluate(() => [...document.querySelectorAll('td .nobr, th .nobr')].filter((span) => !span.closest('.team-opponents')).filter((span) => {
         const r = document.createRange(); r.selectNodeContents(span);
         return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1;
     }).map((span) => span.textContent));
     assert.deepEqual(broken, []);
+    await page.close();
+});
+
+// The record against each opponent (2026-12-28): a name breaks in its cell,
+// after a space or its own hyphen, so the table fits the smallest phone.
+test('team-captain at 320 px: the record against each opponent fits its frame, names break in their cells', async () => {
+    const page = await rosterAt('team-captain', 320);
+    const r = await page.evaluate(() => {
+        const table = document.querySelector('table.team-opponents');
+        const cut = [];
+        for (const link of table.querySelectorAll('tbody th a')) {
+            const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+            for (let text; (text = walker.nextNode());) {
+                const tall = (from, to) => { const range = document.createRange(); range.setStart(text, from); range.setEnd(text, to); return range.getBoundingClientRect().height; };
+                // A word, or the part up to a hyphen, is cut when it stands on two lines.
+                for (const part of text.data.matchAll(/[^\s-]+-?/g)) {
+                    if (tall(part.index, part.index + part[0].length) > 1.5 * tall(part.index, part.index + 1)) cut.push(part[0]);
+                }
+            }
+        }
+        const lines = (el) => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size; };
+        return { over: table.parentElement.scrollWidth - table.parentElement.clientWidth, cut, broken: [...table.querySelectorAll('tbody th a')].filter((a) => lines(a) > 1).length };
+    });
+    assert.ok(r.over <= 1, `the table is ${r.over} px wider than its frame`);
+    assert.deepEqual(r.cut, []);
+    assert.ok(r.broken > 0, 'no name takes two lines, so the page shows no break');
     await page.close();
 });
 
