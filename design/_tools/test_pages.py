@@ -4560,19 +4560,21 @@ class PagerLineTest(unittest.TestCase):
 
 class MatchesSearchTest(unittest.TestCase):
     """The match list's search, folded behind one line: a team, optionally a
-    second one it played against, and when (the user, 2026-12-15, out of
-    four drafts; folded like the player search)."""
+    second one it played against, a map (2026-12-28), and when (the user,
+    2026-12-15, out of four drafts; folded like the player search)."""
 
     FOUND = {
-        'matches-search': (('treutel', 'leffler', ''), 'Matches of “treutel” against “leffler”',
+        'matches-search': (('treutel', 'leffler', '', ''), 'Matches of “treutel” against “leffler”',
                            '2 matches found, newest first. Show all matches', [21, 20]),
-        'matches-search-team': (('treutel', '', ''), 'Matches of teams matching “treutel”',
+        'matches-search-team': (('treutel', '', '', ''), 'Matches of teams matching “treutel”',
                                 '3 matches found, newest first. Show all matches', [21, 20, 15]),
-        'matches-year': (('', '', '2026'), 'Matches in 2026',
+        'matches-year': (('', '', '', '2026'), 'Matches in 2026',
                          '9 matches found, newest first. Show all matches', [21, 20, 19, 18, 17, 16, 15, 14, 13]),
-        'matches-month': (('', '', '2026-09'), 'Matches in September 2026',
+        'matches-month': (('', '', '', '2026-09'), 'Matches in September 2026',
                           '9 matches found, newest first. Show all matches', [21, 20, 19, 18, 17, 16, 15, 14, 13]),
-        'matches-search-none': (('kreutz', '', ''), 'No matches of teams matching “kreutz”',
+        'matches-map': (('', '', 'hix', 'summer-2026'), 'Matches on hix in Summer 2026',
+                        '4 matches found, newest first. Show all matches', [21, 20, 17, 14]),
+        'matches-search-none': (('kreutz', '', '', ''), 'No matches of teams matching “kreutz”',
                                 'Try fewer letters. Show all matches', []),
     }
 
@@ -4600,25 +4602,30 @@ class MatchesSearchTest(unittest.TestCase):
         for name in ('matches', *self.FOUND):
             form = self.form(name)
             labels = {l.attrs['for']: l.text() for l in form.find_all('label')}
-            self.assertEqual(labels, {'match-team': 'Team', 'match-against': 'Against (optional)', 'match-when': 'When'}, name)
+            self.assertEqual(labels, {'match-team': 'Team', 'match-against': 'Against (optional)', 'match-map': 'Map', 'match-when': 'When'}, name)
             self.assertEqual((form.attrs['method'], form.attrs['role']), ('get', 'search'))
             self.assertIn('btn--secondary', form.find('button').classes)
 
     def test_when_offers_any_time_the_last_twelve_months_and_each_year(self):
-        options = [(o.attrs['value'], o.text()) for o in self.form('matches').find('select').find_all('option')]
+        options = [(o.attrs['value'], o.text()) for o in by_id(load('matches'), 'match-when').find_all('option')]
         self.assertEqual(options, [('', 'Any time'), ('last-12-months', 'Last 12 months'), ('2026', '2026'), ('2025', '2025'), ('2024', '2024')])
 
-    def test_a_month_from_an_address_is_offered_too(self):
-        options = [(o.attrs['value'], o.text(), 'selected' in o.attrs) for o in self.form('matches-month').find('select').find_all('option')]
-        self.assertIn(('2026-09', 'September 2026', True), options)
+    def test_a_month_and_a_season_from_an_address_are_offered_too(self):
+        for name, asked in (('matches-month', ('2026-09', 'September 2026', True)), ('matches-map', ('summer-2026', 'Summer 2026', True))):
+            options = [(o.attrs['value'], o.text(), 'selected' in o.attrs) for o in by_id(load(name), 'match-when').find_all('option')]
+            self.assertIn(asked, options)
+
+    def test_map_offers_any_map_and_each_one_by_the_alphabet(self):
+        options = [(o.attrs['value'], o.text()) for o in by_id(load('matches'), 'match-map').find_all('option')]
+        self.assertEqual(options, [('', 'Any map'), ('hix', 'hix'), ('Pillbox', 'Pillbox'), ('Two Castles', 'Two Castles')])
 
     def test_the_result_page_keeps_what_was_asked(self):
-        for name, ((team, against, when), *_) in self.FOUND.items():
+        for name, ((team, against, where, when), *_) in self.FOUND.items():
             form = self.form(name)
             values = {i.attrs['name']: i.attrs.get('value', '') for i in form.find_all('input')}
             self.assertEqual(values, {'team': team, 'against': against}, name)
             chosen = [o.attrs['value'] for o in form.find_all('option') if 'selected' in o.attrs]
-            self.assertEqual(chosen, [when] if when else [], name)
+            self.assertEqual(chosen, [value for value in (where, when) if value], name)
 
     def test_the_result_page_says_what_it_shows(self):
         for name, (_, title, line, _numbers) in self.FOUND.items():
@@ -4646,6 +4653,23 @@ class MatchesSearchTest(unittest.TestCase):
         index = (build.ROOT / 'daylight' / 'index.html').read_text()
         for name in self.FOUND:
             self.assertIn(f'href="pages/{name}.html"', index)
+
+
+class MapsInLatestResultsTest(unittest.TestCase):
+    """The home page names the map of a match after its date (the user, 2026-12-28)."""
+
+    def test_a_known_map_follows_the_date_and_is_no_link(self):
+        for name in ('home', 'home-no-news', 'home-admin'):
+            rows = load(name).find_all('tr', 'match-table__date-row')
+            maps = [row.find('span', 'match-table__map') for row in rows]
+            self.assertEqual([m and m.text() for m in maps], ['Map: hix', 'Map: hix', None, 'Map: Two Castles'], name)
+            for m in filter(None, maps):
+                self.assertIsNotNone(m.find('bdi'))
+                self.assertEqual(m.find_all('a'), [])
+
+    def test_the_match_list_does_not_name_it(self):
+        for name in ('matches', 'matches-map', 'match'):
+            self.assertEqual(load(name).find_all(cls='match-table__map'), [], name)
 
 
 class PlayersOnlyYouOnlineTest(unittest.TestCase):
@@ -6624,10 +6648,11 @@ class SeasonPageTest(unittest.TestCase):
             ['3', 'Two Castles 3 official · 1 fun', '3', '1', '4'],
         ])
 
-    def test_no_map_is_a_link(self):
-        table = self.page.find('table', 'season-maps')
-        self.assertEqual(table.find_all('a'), [])
-        self.assertEqual([b.text() for b in table.find_all('bdi')], build.d.MAPS)
+    def test_a_map_leads_to_its_matches_of_the_season(self):
+        links = self.page.find('table', 'season-maps').find_all('a')
+        self.assertEqual([a.find('bdi').text() for a in links], build.d.MAPS)
+        self.assertEqual(links[0].attrs['href'], 'matches-map.html')
+        self.assertEqual(by_id(load('matches-map'), 'matches-found-title').text(), 'Matches on hix in Summer 2026')
 
     def test_the_figures_agree_with_the_lists(self):
         figures = {i.find('dt').text(): int(i.find('dd').text()) for i in self.page.find_all(cls='stats__item')}

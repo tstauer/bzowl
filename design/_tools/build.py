@@ -841,7 +841,7 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
                      '<a class="btn btn--secondary" href="teams.html">Find a team</a></div>')
     else:
         your_team = your_team_block(deactivated=deactivated)
-    groups = ''.join(match_list_group(*m, mine=mine) for m in d.MATCH_LIST[:4])
+    groups = ''.join(match_list_group(*m, mine=mine, played_on=d.MATCH_LIST_MAPS.get(m[0])) for m in d.MATCH_LIST[:4])
     intro = (f'<div class="home-intro__text user-content">{shift_headings(HOME_OWN_TEXT, 1)}</div>' if own_text else
              '<p class="home-intro__text">A league website for BZFlag teams: find a team, arrange your matches, and keep score.</p>')
     title = f'<h1 class="home-intro__title" id="home-intro-title">Welcome to {e(d.LEAGUE)}</h1>'
@@ -1135,7 +1135,7 @@ def page_seasons(s):
                            [(won + drawn + lost, 'col-num'), (won, wide), (drawn, wide), (lost, wide), (rating, wide),
                             (4 * won + 2 * drawn + lost, 'col-num col-points')])
     both = lambda official, fun: f'{official} official · {fun} fun'
-    maps = ''.join(cells(position, f'<bdi>{e(name)}</bdi>', both(official, fun), [(official, wide), (fun, wide), (official + fun, 'col-num col-points')])
+    maps = ''.join(cells(position, f'<a href="{"matches-map.html" if name == "hix" else "#map"}"><bdi>{e(name)}</bdi></a>', both(official, fun), [(official, wide), (fun, wide), (official + fun, 'col-num col-points')])
                    for position, (name, official, fun) in ranked(d.SEASON_MAPS, lambda m: m[1] + m[2]))
     players = ''.join(cells(position, f'<a class="player-cell__name" href="#u">{callsign(name)}</a>', both(official, fun),
                             [(official, wide), (fun, wide), (f'{2 * (official + fun):.2f}', 'col-num col-points')])
@@ -3888,7 +3888,7 @@ def page_match_colour_fun(s):
     return page_match(s, m=d.MATCH_COLOUR_FUN, between=[], filename='match-colour-fun.html')
 
 
-def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None) -> str:
+def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None, played_on: str | None = None) -> str:
     """One match of the match list as a row group of one table: a date row
     that spans every column (date link, labels, a note), then one row per team
     by place (the same order and place numbers as the match page), so two
@@ -3896,7 +3896,8 @@ def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | Non
     on a tangerine tile; a draw marks nothing; screen readers hear ", winner".
     The numbers stand at the right edge, each in its own column: score, rating
     after the match, and its change (rated two-team matches only). The
-    viewer's team (`mine`, home page) gets the "Your team" label and edge."""
+    viewer's team (`mine`, home page) gets the "Your team" label and edge;
+    the home page also names the map (`played_on`), where it is known."""
     scores = [side[1] for side in sides]
     single = len(sides) < 2
     draw = not single and len(set(scores)) == 1
@@ -3929,10 +3930,11 @@ def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | Non
                  f'<td class="match-table__team">{side_label(team)}{mark}{label}</td>'
                  f'<td class="match-table__score"><span class="score-tile num">{num(score)}</span></td>'
                  f'<td class="match-table__rating">{rating}</td><td class="match-table__change">{change}</td></tr>')
+    place = f'<span class="match-table__map">Map: <bdi>{e(played_on)}</bdi></span> ' if played_on else ''
     target = {d.MATCH3['id']: 'match-3.html', d.MATCH6['id']: 'match-6.html', d.MATCH_COLOUR['id']: 'match-colour.html',
               d.MATCH_COLOUR_FUN['id']: 'match-colour-fun.html'}.get(mid, 'match.html')
     return (f'<tbody><tr class="match-table__date-row"><th scope="rowgroup" colspan="5">'
-            f'<a href="{target}"><time>{played}</time></a> {labels}</th></tr>{rows}</tbody>')
+            f'<a href="{target}"><time>{played}</time></a> {place}{labels}</th></tr>{rows}</tbody>')
 
 
 def match_table(caption: str, matches) -> str:
@@ -3969,25 +3971,34 @@ def month_name(when: str) -> str:
     return f'{MONTHS[int(month) - 1]} {year}'
 
 
-def match_search(team: str = '', against: str = '', when: str = '') -> str:
+def season_name(slug: str) -> str:
+    return slug.replace('-', ' ').capitalize()
+
+
+def match_search(team: str = '', against: str = '', where: str = '', when: str = '') -> str:
     """A team, a second team it played against, and when (the user, 2026-12-15,
     out of four drafts). When: any time, the last twelve months, or a year; a
     month comes from an address (a year's result, the old website's links)
-    and is offered while it is chosen."""
+    and is offered while it is chosen, as a season from its page is. A map
+    since 2026-12-28 (the user, out of three drafts), one of those played."""
+    maps = ''.join(f'<option value="{e(m)}"{" selected" if m == where else ""}>{e(m)}</option>' for m in d.MAPS)
     options = [('', 'Any time'), ('last-12-months', 'Last 12 months')]
     if re.fullmatch(r'\d{4}-\d{2}', when):
         options.append((when, month_name(when)))
+    elif re.fullmatch(r'[a-z]+-\d{4}', when):
+        options.append((when, season_name(when)))
     options += [(str(year), str(year)) for year in d.MATCH_YEARS]
     select = ''.join(f'<option value="{v}"{" selected" if v == when != "" else ""}>{label}</option>' for v, label in options)
-    return f'''<form class="match-search" method="get" action="matches.html" role="search">
+    return f'''<form class="match-search match-search--map" method="get" action="matches.html" role="search">
   <div class="field match-search__team"><label for="match-team">Team</label><input class="input" id="match-team" name="team" type="search" value="{e(team)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
   <div class="field match-search__against"><label for="match-against">Against <span class="field__optional">(optional)</span></label><input class="input" id="match-against" name="against" type="search" value="{e(against)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+  <div class="field match-search__map"><label for="match-map">Map</label><select class="select" id="match-map" name="map" autocomplete="off"><option value="">Any map</option>{maps}</select></div>
   <div class="field match-search__when"><label for="match-when">When</label><select class="select" id="match-when" name="when" autocomplete="off">{select}</select></div>
   {submit_button('Search', 'Searching…', 'secondary')}{send_lines('Searching…')}
 </form>'''
 
 
-def matches_found(team: str, against: str, when: str) -> list:
+def matches_found(team: str, against: str, where: str, when: str) -> list:
     """The matches a search finds: a team whose name holds the text took part,
     and another team whose name holds the second text. One team never fills
     both. The fixtures all fall in September 2026."""
@@ -3996,7 +4007,9 @@ def matches_found(team: str, against: str, when: str) -> list:
 
     def asked(match) -> bool:
         sides = match[3]
-        if when not in ('', 'last-12-months', '2026', '2026-09'):
+        if when not in ('', 'last-12-months', '2026', '2026-09', 'summer-2026'):
+            return False
+        if where and d.MATCH_LIST_MAPS.get(match[0]) != where:
             return False
         if not team:
             return True
@@ -4006,12 +4019,16 @@ def matches_found(team: str, against: str, when: str) -> list:
     return [m for m in d.MATCH_LIST if asked(m)]
 
 
-def match_search_title(team: str, against: str, when: str, found: int) -> str:
+def match_search_title(team: str, against: str, where: str, when: str, found: int) -> str:
     who = (f' of “{e(team)}” against “{e(against)}”' if against else f' of teams matching “{e(team)}”') if team else ''
+    if where:
+        who += f' on <bdi>{e(where)}</bdi>'
     if when == '':
         period = ''
     elif when == 'last-12-months':
         period = ' in the last 12 months'
+    elif re.fullmatch(r'[a-z]+-\d{4}', when):
+        period = f' in {season_name(when)}'
     else:
         period = f' in {month_name(when)}' if '-' in when else f' in {when}'
     return ('Matches' if found else 'No matches') + who + period
@@ -4029,7 +4046,7 @@ def page_matches(s, filename='matches.html', deleted=None, search=None, number=1
         found = matches_found(*search)
         title = match_search_title(*search, len(found))
         count = f'{len(found)} match{"es" if len(found) != 1 else ""} found, newest first.' if found else 'Try fewer letters.'
-        months = match_months(search[2]) if re.fullmatch(r'\d{4}', search[2]) else ''
+        months = match_months(search[3]) if re.fullmatch(r'\d{4}', search[3]) else ''
         body = f'''
 {page_head("Matches")}
 {search_fold("Search matches", match_search(*search), True)}
@@ -4037,9 +4054,9 @@ def page_matches(s, filename='matches.html', deleted=None, search=None, number=1
   <h2 class="section-title" id="matches-found-title" tabindex="-1" aria-describedby="matches-found">{title}</h2>
   <p class="match-search__found" id="matches-found">{count} <a href="matches.html">Show all matches</a></p>
   {months}
-  {match_table(title, found) if found else ''}
+  {match_table(html.unescape(re.sub(r'</?bdi>', '', title)), found) if found else ''}
 </section>'''
-        return page(s, filename, html.unescape(title), body, active='matches')
+        return page(s, filename, html.unescape(re.sub(r'</?bdi>', '', title)), body, active='matches')
     rows = [m for m in matches or d.MATCH_LIST if not deleted or m[0] != deleted[0]]
     notice = ('\n' + match_deleted(*deleted)) if deleted else ''
     body = f'''
@@ -4068,24 +4085,29 @@ def page_matches_page_5(s):
 
 def page_matches_search(s):
     """Two teams: the matches in which both took part."""
-    return page_matches(s, 'matches-search.html', search=('treutel', 'leffler', ''))
+    return page_matches(s, 'matches-search.html', search=('treutel', 'leffler', '', ''))
 
 
 def page_matches_search_team(s):
-    return page_matches(s, 'matches-search-team.html', search=('treutel', '', ''))
+    return page_matches(s, 'matches-search-team.html', search=('treutel', '', '', ''))
 
 
 def page_matches_year(s):
-    return page_matches(s, 'matches-year.html', search=('', '', '2026'))
+    return page_matches(s, 'matches-year.html', search=('', '', '', '2026'))
 
 
 def page_matches_month(s):
     """From a year's months, or an address of the old website."""
-    return page_matches(s, 'matches-month.html', search=('', '', '2026-09'))
+    return page_matches(s, 'matches-month.html', search=('', '', '', '2026-09'))
+
+
+def page_matches_map(s):
+    """From the season's most played maps."""
+    return page_matches(s, 'matches-map.html', search=('', '', 'hix', 'summer-2026'))
 
 
 def page_matches_search_none(s):
-    return page_matches(s, 'matches-search-none.html', search=('kreutz', '', ''))
+    return page_matches(s, 'matches-search-none.html', search=('kreutz', '', '', ''))
 
 
 def page_matches_deleted(s):
@@ -4792,9 +4814,9 @@ def page_home_text_edit(s):
                           html='<p>We play 2v2 and 3v3 matches all year. Read the <a href="rules.html">rules</a>, find a team, and have fun.</p>')
 
 
-PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_admin, page_home_text_edit, page_league_pages, page_page_add, page_page_add_taken, page_page_rename, page_page_delete, page_seasons, page_maps, page_maps_counted, page_maps_none, page_map_count_as, page_rules, page_rules_admin, page_rules_rename, page_rules_edit, page_rules_edit_first, page_rules_edit_conflict, page_rules_version, page_rules_version_old, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_colours, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_colour, page_match_colour_fun, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_create_start, page_match_create_colour, page_match_create_map, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
+PAGES = [page_home, page_home_team_deactivated, page_home_no_news, page_home_own_text, page_home_admin, page_home_text_edit, page_league_pages, page_page_add, page_page_add_taken, page_page_rename, page_page_delete, page_seasons, page_maps, page_maps_counted, page_maps_none, page_map_count_as, page_rules, page_rules_admin, page_rules_rename, page_rules_edit, page_rules_edit_first, page_rules_edit_conflict, page_rules_version, page_rules_version_old, page_home_loading, page_home_failed, page_home_unread_failed, page_home_account_remembered, page_home_account_open, page_teams, page_teams_big_numbers, page_teams_inactive, page_teams_inactive_none, page_teams_deactivated, page_team, page_team_visitor, page_team_captain, page_team_admin, page_team_actions_failed, page_team_invitations_failed, page_team_sorted, page_team_sorting, page_team_member_removed, page_team_roster_17, page_team_many_rated, page_team_many_rated_20, page_team_edit, page_team_edit_error, page_team_edit_empty, page_team_edit_preview_failed, page_team_deactivate, page_team_deactivate_sending, page_team_deactivate_waiting, page_team_deactivate_no_answer, page_team_deactivated, page_team_reactivate, page_team_new, page_player, page_player_many_matches, page_player_new, page_player_invite, page_player_invite_on_team, page_player_invited, page_player_invited_by_teammate, page_player_inviting, page_player_invite_late, page_player_invite_refused, page_invitations, page_invitations_none, page_team_invited, page_team_invited_on_team, page_team_invitation_ended, page_team_invitation_accepted, page_team_invitation_accept, page_team_invitation_decline, page_player_self, page_player_admin, page_player_ban, page_player_ban_error, page_player_ban_placed, page_player_banned, page_player_banned_self, page_player_ban_already, page_player_ban_lift, page_player_ban_lifted, page_bans, page_bans_none, page_player_edit, page_player_edit_admin, page_players, page_players_loading, page_players_failed, page_players_offline, page_players_stale, page_players_server_silent, page_players_guest, page_players_long_callsign, page_players_crowd, page_players_nobody_online, page_players_only_you, page_players_search, page_players_search_bzid, page_players_without_team, page_players_search_none, page_matches, page_matches_colours, page_matches_page_4, page_matches_page_5, page_matches_search, page_matches_search_team, page_matches_year, page_matches_month, page_matches_map, page_matches_search_none, page_matches_deleted, page_matches_deleted_unrated, page_match, page_match3, page_match6, page_match6_long, page_match_big_numbers, page_match_late, page_match_colour, page_match_colour_fun, page_match_referee, page_match_admin, page_match_delete, page_match_delete6, page_match_delete_no_results, page_match_create, page_match_create_refused, page_match_create_start, page_match_create_colour, page_match_create_map, page_match_edit3, page_match_edit_limit, page_messages, page_messages_all_read, page_message, page_message_invitation, page_message_invitation_ended, page_message_compose, page_message_compose_sending, page_message_compose_offline, page_message_compose_refused, page_message_reply, page_news, page_email_notifications, page_email_notifications_start, page_email_notifications_sent, page_email_notifications_off]
 PAGE_TITLES = {
-    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-own-text': 'Home page with a text the league wrote', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-page-4': 'Matches, page 4 of 56: the page links', 'matches-page-5': 'Matches, page 5 of 56: the page links', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-search-none': 'Matches: a search finds none',
+    'home': 'Home page (welcome, news, your team, results)', 'home-no-news': 'Home page before the first news', 'home-own-text': 'Home page with a text the league wrote', 'home-loading': 'Home page: Your team before it arrives', 'home-failed': 'Home page: Your team when it could not load', 'home-unread-failed': 'Home page: the unread count could not load', 'home-account-remembered': 'Home page: the header from the last visit, before the check', 'home-account-open': 'Home page: the account menu behind the avatar, open', 'teams': 'Teams / league table (Active tab)', 'teams-big-numbers': 'Teams: ratings from 1735 down to 1060, each with its own rank image', 'teams-inactive': 'Teams: the Inactive tab', 'teams-inactive-none': 'Teams: the Inactive tab when every team is active', 'teams-deactivated': 'Deactivated teams (behind a link under Inactive)', 'team': 'Team page, seen by a member', 'team-visitor': 'Team page, seen by a visitor who is not logged in', 'team-captain': 'Team page, seen by its captain', 'team-admin': 'Team page, seen by an admin', 'team-actions-failed': 'Team page, seen by its captain, when the head buttons could not load', 'team-invitations-failed': 'Team page, seen by its captain, when the pending invitations could not load', 'team-sorted': 'Team page, matches sorted by date played', 'team-sorting': 'Team page right after a tap on "Played", before the sorted list arrives', 'team-member-removed': 'Team page after its captain removed a member', 'team-roster-17': 'Team page with a roster of 17, one callsign of 30 characters', 'team-many-rated': 'Team page with 64 rated matches: the line without dots, every match in the fold', 'team-many-rated-20': 'Team page with 64 rated matches, 20 rows per page chosen: the fold open, page links', 'team-edit': 'Edit a team (captain)', 'team-edit-error': 'Edit a team: the name is taken', 'team-edit-empty': 'Edit a team without a description', 'team-edit-preview-failed': 'Edit a team: the preview could not load', 'team-deactivate': 'Deactivate a team (captain)', 'team-deactivate-sending': 'Deactivate a team: half a second after the press, the button says Deactivating…', 'team-deactivate-waiting': 'Deactivate a team: eight seconds without an answer', 'team-deactivate-no-answer': 'Deactivate a team: no answer after thirty seconds, the button free again', 'team-deactivated': 'A deactivated team, seen by an admin', 'team-reactivate': 'Reactivate a team (admin)', 'team-new': 'A new team before its first match, seen by its captain', 'player': 'Another player\'s page (head and facts as on the website)', 'player-many-matches': 'A player with 14 matches: pages of 10', 'player-new': 'A player with nothing filled in yet: no team, time zone, description, or match', 'player-invite': 'Invite a player to your team: the page that asks first', 'player-invite-on-team': 'Invite a player who is on another team: the page that asks first', 'invitations': 'Team invitations: the overview, each team leads to its page', 'invitations-none': 'Team invitations of a player who has none: the sentence only', 'team-invited': 'Team page seen by a player it invited: the invitation under the head', 'team-invited-on-team': 'Team page seen by an invited player on another team: leave first, Decline only', 'team-invitation-ended': 'Team page from an old invitation link: why it is no longer open', 'team-invitation-accepted': 'Team page right after Accept: it says so, for 30 days', 'team-invitation-accept': 'Accept an invitation: the page that asks first', 'team-invitation-decline': 'Decline an invitation: the page that asks first', 'player-invited': 'A player\'s page right after you invited them', 'player-invited-by-teammate': 'A player\'s page right after you invited them, when a teammate had invited them a moment earlier', 'player-inviting': 'A player\'s page right after you invited them, while the invitation is on its way', 'player-invite-late': 'The invitation has not gone out after 2 minutes', 'player-invite-refused': 'The invitation could not be sent: why', 'player-self': 'The own player page (You, Edit profile)', 'player-admin': 'A player page seen by an admin (actions, admin comments)', 'player-edit': 'Edit the own profile (picture can be removed)', 'player-edit-admin': 'Edit a player as an admin (username, status, comments on top)', 'players': 'Players + online', 'players-loading': 'Players: Online now before the list arrives', 'players-failed': 'Players: Online now when its list could not load', 'players-offline': 'Players: Online now on a page opened without a connection', 'players-stale': 'Players: Online now when the connection was lost after it loaded', 'players-server-silent': 'Players: Online now when a game server does not answer', 'players-guest': 'Players: Online now with a callsign that matches no league account', 'players-long-callsign': 'Players: Online now with a callsign of 30 characters', 'players-crowd': 'Players: Online now on a busy evening, 32 online, every group closed', 'players-nobody-online': 'Players when nobody is online (seen by a visitor)', 'players-only-you': 'Players when only you are online', 'players-search': 'Players: a search finds the members of a team', 'players-search-bzid': 'Players: a search by BZID', 'players-without-team': 'Players without a team', 'players-search-none': 'Players: a search finds nobody', 'matches-page-4': 'Matches, page 4 of 56: the page links', 'matches-page-5': 'Matches, page 5 of 56: the page links', 'matches-search': 'Matches: the search for two teams', 'matches-search-team': 'Matches: the search for one team', 'matches-year': 'Matches of a year, with links to its months', 'matches-month': 'Matches of a month', 'matches-map': 'Matches on a map in a season', 'matches-search-none': 'Matches: a search finds none',
     'matches': 'Match list (2 to n teams)', 'matches-match-deleted': 'Matches right after an admin deleted a rated match',
     'matches-match-deleted-unrated': 'Matches right after an admin deleted an unrated match',
     'matches-colours': 'Matches with sides that have no league team', 'match-colour': 'Match of a colour against a team', 'match-colour-fun': 'Fun match of two colours', 'match-create-start': 'Enter a match: the empty form', 'match-create-colour': 'Enter a match: a side without a league team, its colour forgotten', 'match-create-map': 'Enter a match: a new map, its name forgotten', 'match': 'Match detail', 'match-create': 'Enter a match (form)', 'match-create-refused': 'Enter a match: the form had expired', 'match-edit-3': 'Edit a match of three teams', 'match-edit-limit': 'Edit a match at the league\'s limit of teams', 'messages': 'Inbox', 'messages-all-read': 'Inbox when every message is read',

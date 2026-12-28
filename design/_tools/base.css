@@ -765,11 +765,11 @@ th[aria-sort] .sort { text-decoration: none; }
 .search-fold .player-search { margin-block: 0.25rem 0; }
 
 /* ---- Match list: the search (2026-12-15) --------------------------------- */
-/* Phones: the two teams, then When and the button on one line, at 320 px too;
-   wide screens: all four on one line. */
+/* Phones: the two teams, the map, then When and the button on one line; wide
+   screens: all on one line. */
 .match-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 0.5rem; max-width: 60rem; margin-block: 0.25rem 0; }
 .match-search .field__optional { font-weight: 400; color: var(--c-muted); }
-.match-search__team, .match-search__against, .match-search .send-lines { grid-column: 1 / -1; }
+.match-search__team, .match-search__against, .match-search__map, .match-search .send-lines { grid-column: 1 / -1; }
 /* The button keeps room for "Searching…": below 24em "September 2026" and
    "Last 12 months" would be cut, so When takes a line of its own. */
 @media (max-width: 23.99em) {
@@ -781,8 +781,10 @@ th[aria-sort] .sort { text-decoration: none; }
 .match-search .btn { padding-inline: 1rem; }
 @media (min-width: 60em) {
     .match-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 12rem auto; }
-    .match-search__team, .match-search__against { grid-column: auto; }
+    .match-search--map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr) 12rem auto; max-width: none; }
+    .match-search__team, .match-search__against, .match-search__map { grid-column: auto; }
 }
+#matches-found-title { overflow-wrap: anywhere; }
 .match-search__found { margin: 0.75rem 0; overflow-wrap: anywhere; }
 .match-search__found:last-child { margin-block-end: 0; }
 .match-search__months ul { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }

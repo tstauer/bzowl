@@ -750,6 +750,9 @@ MATCH_LIST = [
     (13, 'Thu 17 Sep, 20:00 UTC', 'official', [('Leffler-Stark', 4)]),
 ]
 
+# The maps of these matches, by number; the others are not known.
+MATCH_LIST_MAPS = {21: 'hix', 20: 'hix', 18: 'Two Castles', 17: 'hix', 15: 'Pillbox', 14: 'hix'}
+
 
 # ---- Pickers (message compose, match form) ---------------------------------
 

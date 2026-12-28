@@ -2528,10 +2528,11 @@ Only the Daylight theme, unless it says otherwise.
 | Finds | A part of a team's name, without regard to case and accents ("ornen" finds "Ørnen"), deactivated teams included. |
 | When | Any time, Last 12 months, then each year from the newest match to the oldest. A year's result links its months up to this one ("Jan" to "Dec", each named "January 2026" for screen readers), only when it found matches. A month (`when=2013-01`, the old website's way) is offered in When while it is chosen. Years and months are counted in UTC, as the list writes its times. |
 | Result | A page of its own with an address: the heading says what was asked ("Matches of “treutel” against “leffler” in 2026"), then "2 matches found, newest first." and "Show all matches"; no introduction. The focus goes to the heading on the first page, without a ring. Page links keep the search. |
-| Nobody found | "No matches of teams matching “kreutz”", "Try fewer letters." when a name was asked, and no empty table. |
-| Phones | Team and Against on lines of their own; When beside the button from 24em. Narrower, the button's room for "Searching…" would cut "September 2026" and "Last 12 months", so When takes its own line there. |
+| Nobody found | "No matches of teams matching “kreutz”", "Try fewer letters." when a name was asked ("Try fewer letters or any map." with a map as well), and no empty table. |
+| Map (2026-12-28) | A fourth field; see "Matches: a map in the search and in the latest results". |
+| Phones | Team, Against, and Map on lines of their own; When beside the button from 24em. Narrower, the button's room for "Searching…" would cut "September 2026" and "Last 12 months", so When takes its own line there. |
 | Not taken | Proposal 1 (the three fields always open) pushes the first match on phones about a screen half down. Proposals 3 and 4 (Team and When only, Against on the result page or via a link on the match page) were shorter, but two teams need two steps. |
-| Pages | `matches` (folded), `matches-search`, `matches-search-team`, `matches-year`, `matches-month`, `matches-search-none` (open) |
+| Pages | `matches` (folded), `matches-search`, `matches-search-team`, `matches-year`, `matches-month`, `matches-map`, `matches-search-none` (open) |
 | For the app | Done with it: `App\Dto\MatchSearch`, `MatchRepository::createSearchQueryBuilder()`, `templates/pages/match/_search.html.twig`. |
 | Checks | `MatchesSearchTest`, `test_players.mjs`; `MatchSearchTest`, `MatchListSearchPageTest`, `match_search.spec.ts` |
 
@@ -3672,10 +3673,25 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Which matches | Official and fun matches both count, and every map is listed (the user). |
 | Order | Most matches first. Equal numbers share a position and stand by name. |
 | Unknown maps | The maps can add up to less than the matches above them; no sentence says so. A season without any known map has no heading either (both the user). |
-| The name | Plain text in regular weight: a map has no page, and there is no filter by map yet. A long name breaks inside its cell, so the number stays in view at 320 px. |
+| The name | A link to the map's matches of this season, since the match list can be searched by map (the same day; before that plain text). A long name breaks inside its cell, so the number stays in view at 320 px. |
 | On phones | Position, name, and all matches; "21 official · 4 fun" stands under the name, as for the players. |
 | Page here | `seasons`: a running season, and the entry "Seasons" of the menu leads there. Its look follows the app's page, which follows "Seasons and the server list in the app (2026-12-13)". |
 | Checks | `tests/Application/SeasonMapsPageTest.php`, `tests/e2e/season_maps.spec.ts` (320 to 1280 px, every theme), `design/_tools/test_pages.py` (`SeasonPageTest`) |
+
+## Matches: a map in the search and in the latest results (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Asked | The user: a filter by map in the match list, and maps on the home page. |
+| Field | "Map" with "Any map" and each map played, by the alphabet; two names of one map stand there once. The user, out of three drafts at 402 and 1280 px: on phones on a line of its own. Not chosen: Map and When side by side, with the button below them; and no field, only links from the season. |
+| Season | A map in the season's table leads to its matches of that season, or the row would say 25 and the list show every match ever played there. When offers a season only while it is chosen, as a month. |
+| Heading | "Matches on hix in Summer 2026". No quotation marks: the map is chosen, not typed. |
+| Home page | "Map: hix" after the date of each match, in the grey of the date, on phones at the start of the next line. No link: it is a detail there. An unknown map is not mentioned, as on the match page. The user, out of the page as it was, a table of the most played maps, one line of them, and this. |
+| Asked about it | Twelve users played by an AI, in two groups: this 3.5 of 5, the page as it was 3.0, the table 2.0, the line 1.9. Their own ideas (the name in dark ink, all on one line without "Map:", "Map: unknown", a sentence with a link) were at best as good; the user kept the draft. |
+| Not here | The match list does not name the map, and "Map: hix" on the match page is no link. |
+| Pages | `matches` and its search pages, `matches-map`, `seasons`, and the pages `home` |
+| For the app | Done with it: `App\Service\PlayedMaps`, `App\Dto\MatchSearch`, `templates/pages/match/_search.html.twig`, `_table.html.twig`. |
+| Checks | `MatchesSearchTest`, `MapsInLatestResultsTest`, `test_maps.mjs`; `PlayedMapsTest`, `MatchListSearchPageTest`, `SeasonMapsPageTest`, `HomePageTest`, `match_search.spec.ts`, `season_maps.spec.ts`, `home_maps.spec.ts` |
 
 ## Headings with a link beside them (2026-12-28)
 
