@@ -43,6 +43,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 /* As in the app, where a tap shows the time in UTC. Not in a link, nor for an age. */
 time { text-decoration: underline dotted 1px; text-underline-offset: 0.2em; }
 :is(a, button, .ago, .person--invitation) time { text-decoration: none; }
+/* A button there, so it moves to the next line whole. */
+time:not(:is(a, button, .ago, .person--invitation) *) { display: inline-block; }
 
 /* Focus: one ring for everything. Colour and width are resolved on the
  * focused element (not on :root), so a dark surface can switch the ring to a

@@ -3644,3 +3644,12 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Decided by | The user on 2026-12-28, from pictures of both ways at 375 px; three reviewers (frontend, design, maintainer) found the break better. |
 | Here | Names of several words broke already. A hyphenated name stood on one line and kept the table 52 px wider than its frame at 320 px (13 px at 375 px); now it breaks after its hyphen. The checks of a wide table use the list of matches, which still scrolls at 320 px. |
 | Checks | `tests/e2e/long_names.spec.ts` ("the record against each opponent …"), in Chromium, once in Firefox and WebKit; `tests/e2e/table_scroll_region.spec.ts` and `daylight_pages.spec.ts` make the table wide themselves. Here: `design/_tools/test_teams.mjs` ("the record against each opponent fits its frame"), `design/_tools/test_wide_tables.mjs`. Safari on iOS 27.3 in the Simulator (iPhone 17), before and after; the page here looks the same on it before and after, the difference shows under 390 px. |
+
+## A date stays on one line (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Found | On phones a date broke inside: "last match 27 / Sep" in the list of teams, and the same on the pages of teams, players, matches, and bans. |
+| In the app | A date is a button for its UTC time. A button moves to the next line whole, and only breaks where it is longer than the line. |
+| What | The dates here do the same, with the comma or full stop after them. Dates in a link and ages ("2 days ago") are no buttons there and stay as they were. |
+| Checks | `design/_tools/test_cards.mjs`, every page at 320, 360, and 402 px |

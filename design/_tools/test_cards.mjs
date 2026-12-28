@@ -72,6 +72,50 @@ for (const width of [320, 375]) {
     });
 }
 
+// In the app a date is a button for its UTC time, and a button moves to the
+// next line whole. Only one longer than the line breaks.
+const brokenDates = () => {
+    const lineOf = (node, from, to) => {
+        const range = document.createRange();
+        range.setStart(node, from);
+        range.setEnd(node, to);
+        return [...range.getClientRects()].filter((r) => r.width > 1);
+    };
+    const out = [];
+    for (const time of document.querySelectorAll('time')) {
+        if (!time.getClientRects().length || getComputedStyle(time).textDecorationLine !== 'underline') continue;
+        const text = time.firstChild;
+        const rects = lineOf(text, 0, text.length);
+        const box = time.parentElement;
+        const { paddingLeft, paddingRight } = getComputedStyle(box);
+        const room = box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+        const width = rects.reduce((sum, r) => sum + r.width, 0);
+        if (new Set(rects.map((r) => Math.round(r.top))).size > 1 && box.clientWidth && width < room) {
+            out.push(`"${text.data}" breaks in ${box.tagName.toLowerCase()}.${box.className}`);
+        }
+        const next = time.nextSibling;
+        if (next?.nodeType === Node.TEXT_NODE && /^[,.;:!?)]/.test(next.data)) {
+            const [mark] = lineOf(next, 0, 1);
+            if (mark && mark.top > rects.at(-1).bottom - 4) out.push(`"${next.data[0]}" after "${text.data}" starts a line`);
+        }
+    }
+    return out;
+};
+
+for (const width of [320, 360, 402]) {
+    test(`at ${width} px a date stays on one line`, async () => {
+        const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+        const bad = [];
+        for (const file of pages) {
+            await page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}`, { waitUntil: 'load' });
+            await page.evaluate(() => document.fonts.ready);
+            for (const date of new Set(await page.evaluate(brokenDates))) bad.push(`${file}: ${date}`);
+        }
+        assert.deepEqual(bad, []);
+        await page.close();
+    });
+}
+
 // A red button that is a link kept its white text only until the mouse came.
 test('a red button keeps its white text under the mouse', async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
