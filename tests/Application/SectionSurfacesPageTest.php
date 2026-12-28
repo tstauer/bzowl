@@ -78,15 +78,29 @@ final class SectionSurfacesPageTest extends WebTestCase
         });
     }
 
-    /** The tips are plain text. */
+    /**
+     * The tips are plain text: the script sets them as text, so a tag would show
+     * as written. The league's names are random and may hold the word of a tag
+     * ("Armstrong Group"), so the test gives every other team such a name, with
+     * an ampersand, and takes it back.
+     */
     #[TestWith(['team'])]
     #[TestWith(['player'])]
     public function testTheTipsOfTheRatingLineHoldNoMarkup(string $page): void
     {
-        $tips = (string) $this->client->request('GET', $this->url($page))->filter('figure.rline')->attr('data-tips');
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getConnection()->beginTransaction();
+        try {
+            $entityManager->createQuery("UPDATE App\\Entity\\TeamEntity t SET t.name = CONCAT('Armstrong & Sons ', t.id) WHERE t.name <> 'League Team'")->execute();
+            $tips = json_decode((string) $this->client->request('GET', $this->url($page))->filter('figure.rline')->attr('data-tips'), true, flags: \JSON_THROW_ON_ERROR);
+        } finally {
+            $entityManager->getConnection()->rollBack();
+        }
 
-        self::assertStringContainsString(' against ', $tips);
-        self::assertStringNotContainsString('strong', $tips);
+        self::assertNotEmpty(array_filter($tips, static fn(string $tip): bool => str_contains($tip, ' Armstrong & Sons ')), 'a name stands as it is written');
+        foreach ($tips as $tip) {
+            self::assertSame(strip_tags($tip), $tip);
+        }
     }
 
     /** On phones the columns go, so the line under the callsign says it. */

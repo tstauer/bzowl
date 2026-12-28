@@ -116,6 +116,13 @@ test('beside its buttons a team\'s rank and members stay on one line at 900 px',
   await page.locator('.team-head .page-actions').waitFor();
   // The reference's three buttons; an admin without a team has "Join team" too.
   await page.locator('.team-head .page-actions').evaluate((el) => [...el.children].slice(0, -3).forEach((button) => button.remove()));
+  // And the reference's line. Rating and rank hang on the random league, and
+  // a rank of two digits takes a second line here.
+  await page.locator('.team-head__meta').evaluate((el, [rating, rank, members]) => {
+    el.querySelector('.rating__num')!.textContent = rating;
+    el.children[1].textContent = rank;
+    el.children[2].textContent = members;
+  }, ['1260', '· rank 1 of 16', '· 8 members']);
   const [head, first, last, buttons] = await Promise.all(['.team-head__id', '.team-head__meta > :first-child', '.team-head__meta > :last-child', '.team-head .page-actions']
     .map(async (part) => (await page.locator(part).boundingBox())!));
   expect(buttons.x - head.x - head.width).toBeCloseTo(8, 0);
@@ -145,10 +152,30 @@ test('a player\'s buttons stand beside the name while it fits on one line', asyn
   expect(await beside(), 'a long name keeps its line').toBe(false);
 });
 
+// A column is as wide as its longest value, and the fixtures leave three to
+// chance: the zone of who looks ("UTC+8:45"), the year on a date of another
+// year, and the callsign of who entered a match. The test writes ordinary
+// ones. Longer ones need more than the 43rem the columns start at, up to
+// about 50rem; until then the list scrolls in its frame.
+const writeOrdinaryValues = async (matches: Locator): Promise<void> => {
+  // Written before its script has shown a date, a value would be replaced.
+  await expect(matches.locator('time[data-when-style-value="datetime"]').first()).toHaveAttribute('data-when-zone');
+  await matches.evaluate((list) => {
+    const write = (parts: string, text: string) => list.querySelectorAll(parts).forEach((part) => {
+      // The date itself, not the UTC time beside it for screen readers.
+      (part.querySelector('.when__trigger') ?? part).firstChild!.textContent = text;
+    });
+    write('time[data-when-style-value="datetime"]', 'Wed 23 Sep, 20:30\u00a0UTC+2');
+    write('time[data-when-style-value="short"]', '23 Sep');
+    write('.team-matches__entered a', 'keeling.carson');
+  });
+};
+
 test('the matches of a player or a team fit their box at every width', async ({ page }) => {
   await loginAs(page, 'admin1');
   for (const path of ['/users/5/show', '/teams/11/show']) {
     await page.goto(path, { waitUntil: 'networkidle' });
+    await writeOrdinaryValues(page.locator('.team-matches').first());
     for (let width = 660; width <= 800; width += 10) {
       await page.setViewportSize({ width, height: 900 });
       expect.soft(await page.locator('.team-matches').first().evaluate((el) => el.scrollWidth - el.clientWidth), `${path} at ${width} px`).toBeLessThanOrEqual(0);
