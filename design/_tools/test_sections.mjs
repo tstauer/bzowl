@@ -550,3 +550,11 @@ for (const width of [320, 402, 768, 1280]) {
         await page.close();
     });
 }
+
+test('the sentence of an empty list stands 16 px under a title without a sentence, as a list does', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`${pages}maps-none.html`);
+    const [head, empty] = [await page.locator('.page-head').boundingBox(), await page.locator('.site-main > .empty').boundingBox()];
+    assert.equal(Math.round(empty.y - head.y - head.height), 16);
+    await page.close();
+});

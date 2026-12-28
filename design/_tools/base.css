@@ -74,7 +74,7 @@ main:focus { outline: none; }
 /* Breadcrumb, title and what the title names stand close, as in the app. */
 .site-main > .breadcrumb + *,
 .site-main > .breadcrumb + .page-head:not(:has(.page-head__lede)) + :is(.form, .deactivate, .quoted, .text-edit, .alert:has(+ .text-edit)) { margin-block-start: 1rem; }
-.site-main > .page-head:not(:has(.page-head__lede)) + :is(.league-page, .table-wrap:has(> .league-pages)) { margin-block-start: 1rem; }
+.site-main > .page-head:not(:has(.page-head__lede)) + :is(.league-page, .empty, .table-wrap:has(> .league-pages)) { margin-block-start: 1rem; }
 
 .site-header__inner {
     display: flex; align-items: center; gap: var(--space-3, 0.75rem); min-height: var(--header-h, 4rem);

@@ -3767,3 +3767,10 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Decided by | The user left it to eight roles played by an AI, each asked alone with the same pictures of 16, 24 and 32 px without a word on which is which today (the frontend reviewer also got the numbers). Seven chose 24 px: designer, frontend and usability reviewer, a player on the phone, one on the desktop, a league admin, and a first-time visitor with deuteranomaly. A player with low vision chose 16 px, as an empty strip fills an enlarged view. All gave it 1 of 5 in weight, the usability reviewer up to 2 on phones. |
 | Not taken | 20 and 28 px as in the cards (the frontend reviewer): nearly the same, but two values. Less room above than below, since the link's touch target adds some 10 px to the eye (the designer, the player on the phone). The first link and the time zone on one line (the player on the desktop, the admin). |
 | Checks | `tests/e2e/daylight_pages.spec.ts` and `design/_tools/test_sections.mjs` ("the footer has 24 px"); an iPhone 17 (iOS 27.3, Simulator) |
+
+## Maps: the empty list stands under its title (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| What | "No maps yet." stands 16 px under the title on `maps-none`, as in the app and as every list or form under a title without a sentence. Before: 32 px. |
+| Checks | `design/_tools/test_sections.mjs` ("the sentence of an empty list") |
