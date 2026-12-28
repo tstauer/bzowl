@@ -235,7 +235,7 @@ final class HomePageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.home-results .match-table__note--late'));
     }
 
-    /** tests/e2e/home_maps.spec.ts writes these into the page, as the development data has no maps. */
+    /** tests/e2e/home_maps.spec.ts writes these into the page, as the newest matches of the development data name no map. */
     public function testLatestResultsNameTheMapOfAMatch(): void
     {
         $client = static::createClient();

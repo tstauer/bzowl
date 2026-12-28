@@ -1,15 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 
-// "Map: hix" in "Latest results". The development data has no maps, and a match
-// stored for the test would have every later rating recalculated. So the spec
-// writes the markup that HomePageTest pins into the page.
+// "Map: hix" in "Latest results". The newest matches of the development data name
+// no map, a match entered later may name any, and a match stored for the test
+// would have every later rating recalculated. So the spec writes the markup that
+// HomePageTest pins into the page, in the place of a map the page shows.
 const LONG = 'W'.repeat(100);
 
 async function nameMaps(page: Page, maps: string[]): Promise<void> {
   await expect(page.locator('.home-results tbody')).toHaveCount(4);
   await page.locator('.home-results .match-table__date-row time').evaluateAll((dates, names) => {
     dates.forEach((date, i) => {
+      date.closest('th')!.querySelector('.match-table__map')?.remove();
       const map = document.createElement('span');
       map.className = 'match-table__map';
       const name = document.createElement('bdi');
