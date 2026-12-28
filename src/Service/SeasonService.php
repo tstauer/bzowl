@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\SeasonListItemViewData;
+use App\Dto\SeasonMapViewData;
 use App\Dto\SeasonPlayerActivityViewData;
 use App\Dto\SeasonStandingRowViewData;
 use App\Dto\SeasonViewData;
 use App\Entity\TeamEntity;
 use App\Enum\MatchTypeEnum;
+use App\Repository\MapAliasRepository;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchRepository;
 use App\Repository\MatchResultRepository;
@@ -28,7 +30,9 @@ final readonly class SeasonService
         private MatchResultRepository $matchResultRepository,
         private MatchParticipationRepository $participationRepository,
         private TeamRepository $teamRepository,
+        private MapAliasRepository $mapAliasRepository,
         private SeasonCalendar $calendar,
+        private MatchRanking $matchRanking,
         private SeasonStandingsCalculator $standingsCalculator,
         private ActivityScore $activityScore,
         private SeasonParameters $parameters,
@@ -75,6 +79,7 @@ final readonly class SeasonService
             $this->buildPlayerLeaderboard($season),
             $matchCounts[MatchTypeEnum::OFFICIAL->value] ?? 0,
             $matchCounts[MatchTypeEnum::FUN->value] ?? 0,
+            $this->buildMaps($season),
         );
     }
 
@@ -193,6 +198,53 @@ final readonly class SeasonService
         }
 
         return $leaderboard;
+    }
+
+    /**
+     * Every map of the season, the most played first. Names that count as one
+     * map (App\Service\MapRules) and its spellings are counted together.
+     *
+     * @return list<SeasonMapViewData>
+     */
+    private function buildMaps(Season $season): array
+    {
+        $matches = $this->matchRepository->findMapsBetween($season->startsAt, $season->endsAt);
+        if ($matches === []) {
+            return [];
+        }
+
+        $rules = $this->mapAliasRepository->rules();
+        /** @var array<string, array{spellings: list<string>, official: int, fun: int}> $maps */
+        $maps = [];
+        foreach ($matches as ['map' => $reported, 'type' => $type]) {
+            $name = $rules->resolve($reported);
+            $key = NameFolding::fold($name);
+            $maps[$key] ??= ['spellings' => [], 'official' => 0, 'fun' => 0];
+            $maps[$key]['spellings'][] = $name;
+            $maps[$key][$type === MatchTypeEnum::OFFICIAL ? 'official' : 'fun']++;
+        }
+
+        $rows = [];
+        foreach ($maps as $key => $map) {
+            $spellings = array_count_values($map['spellings']);
+            // By the alphabet first, so that of two as frequent it is always the same one.
+            ksort($spellings, SORT_STRING);
+            $rows[] = [
+                'key' => (string) $key,
+                'name' => (string) array_search(max($spellings), $spellings, true),
+                'official' => $map['official'],
+                'fun' => $map['fun'],
+            ];
+        }
+        usort($rows, static fn(array $a, array $b): int => $b['official'] + $b['fun'] <=> $a['official'] + $a['fun']
+            ?: strcmp($a['key'], $b['key']));
+        $positions = $this->matchRanking->ranks(array_map(static fn(array $row): int => $row['official'] + $row['fun'], $rows));
+
+        return array_map(
+            static fn(array $row, int $position): SeasonMapViewData => new SeasonMapViewData($position, $row['name'], $row['official'], $row['fun']),
+            $rows,
+            $positions,
+        );
     }
 
     /**

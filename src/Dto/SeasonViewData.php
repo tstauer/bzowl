@@ -24,6 +24,8 @@ final readonly class SeasonViewData
         public array $players,
         public int $officialMatches,
         public int $funMatches,
+        /** @var list<SeasonMapViewData> */
+        public array $maps,
     ) {
     }
 

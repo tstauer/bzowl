@@ -174,8 +174,9 @@ is pursued at the configuration level, not by abstraction.
 
 Follow-ups from building seasons as calendar quarters (`docs/domain/seasons.md`).
 
-- [ ] **Maps in the season figures.** Matches record their map since 2026-12-27; add "most played maps"
-  as another block next to the season figures in `templates/pages/season/show.html.twig`.
+- [x] **Maps in the season figures.** (2026-12-28) "Most played maps" on the season page.
+- [ ] **A filter by map in the match list, and maps on the home page.** Asked for by the user on
+  2026-12-28; both need mockups first.
 - [x] **Player activity outside a season.** (2026-10) The player list and profile show the
   activity of the last 45 days (the team window), the profile also the matches played;
   no all-time score, which would mostly rank veterans.

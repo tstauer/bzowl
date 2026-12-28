@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Dto\SeasonListItemViewData;
+use App\Dto\SeasonMapViewData;
 use App\Dto\SeasonPlayerActivityViewData;
 use App\Dto\SeasonStandingRowViewData;
 use App\Entity\MatchEntity;
@@ -12,6 +13,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Enum\MatchTypeEnum;
 use App\Enum\SeasonPeriodEnum;
+use App\Repository\MapAliasRepository;
 use App\Repository\MatchParticipationRepository;
 use App\Repository\MatchRepository;
 use App\Repository\MatchResultRepository;
@@ -19,6 +21,7 @@ use App\Repository\TeamRepository;
 use App\Service\ActivityScore;
 use App\Service\EloCalculator;
 use App\Service\EloParameters;
+use App\Service\MapRules;
 use App\Service\MatchRanking;
 use App\Service\Season;
 use App\Service\SeasonCalendar;
@@ -27,6 +30,7 @@ use App\Service\SeasonService;
 use App\Service\SeasonStandingsCalculator;
 use DateInterval;
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class SeasonServiceTest extends TestCase
@@ -134,6 +138,51 @@ class SeasonServiceTest extends TestCase
         $this->assertSame(2, $viewData->activeTeams());
     }
 
+    /**
+     * @param list<string>                          $official
+     * @param list<string>                          $fun
+     * @param array<string, string>                 $rules    alias => name
+     * @param list<array{int, string, int, int, int}> $expected position, name, official, fun, all
+     */
+    #[DataProvider('playedMaps')]
+    public function testRanksTheMapsOfTheSeason(array $official, array $fun, array $rules, array $expected): void
+    {
+        $season = new Season(SeasonPeriodEnum::SUMMER, 2026);
+        $matchRepository = $this->createMock(MatchRepository::class);
+        $matchRepository->method('findFirst')->willReturn($this->matchAt(self::FIRST_MATCH));
+        $matchRepository->method('countByTypeBetween')->willReturn(['official' => 0, 'fun' => 0]);
+        $matchRepository->expects($this->once())->method('findMapsBetween')
+            ->with($season->startsAt, $season->endsAt)
+            ->willReturn([
+                ...array_map(static fn(string $map): array => ['map' => $map, 'type' => MatchTypeEnum::OFFICIAL], $official),
+                ...array_map(static fn(string $map): array => ['map' => $map, 'type' => MatchTypeEnum::FUN], $fun),
+            ]);
+
+        $maps = $this->buildService(matchRepository: $matchRepository, mapRules: $rules)
+            ->getViewData($season, new DateTimeImmutable(self::NOW))->maps;
+
+        $this->assertSame($expected, array_map(
+            static fn(SeasonMapViewData $map): array => [$map->position, $map->name, $map->officialMatches, $map->funMatches, $map->matches()],
+            $maps,
+        ));
+    }
+
+    /** @return iterable<string, array{list<string>, list<string>, array<string, string>, list<array{int, string, int, int, int}>}> */
+    public static function playedMaps(): iterable
+    {
+        yield 'none' => [[], [], [], []];
+        yield 'official and fun matches both count' => [['hix', 'Pillbox'], ['Pillbox'], [], [[1, 'Pillbox', 1, 1, 2], [2, 'hix', 1, 0, 1]]];
+        yield 'equal counts share a position, by name' => [['Zed', 'hix', 'hix', 'babel'], [], [], [[1, 'hix', 2, 0, 2], [2, 'babel', 1, 0, 1], [2, 'Zed', 1, 0, 1]]];
+        yield 'a position follows the shared ones' => [['a', 'a', 'b', 'b', 'c'], [], [], [[1, 'a', 2, 0, 2], [1, 'b', 2, 0, 2], [3, 'c', 1, 0, 1]]];
+        yield 'one name counts as another' => [['hix-2026', 'hix'], ['hix-2026'], ['hix-2026' => 'hix'], [[1, 'hix', 2, 1, 3]]];
+        yield 'through two rules' => [['hix-1', 'hix-2', 'hix'], [], ['hix-1' => 'hix-2', 'hix-2' => 'hix'], [[1, 'hix', 3, 0, 3]]];
+        yield 'one map in two spellings has the more frequent one' => [['HiX', 'hix', 'hix'], [], [], [[1, 'hix', 3, 0, 3]]];
+        yield 'two spellings as frequent: always the same one' => [['hix', 'HiX'], [], [], [[1, 'HiX', 2, 0, 2]]];
+        // Databases take these two letters for the same.
+        yield 'another letter is another map' => [['ё', 'е'], [], [], [[1, 'е', 1, 0, 1], [1, 'ё', 1, 0, 1]]];
+        yield 'a name of digits' => [['2026', '2026'], [], [], [[1, '2026', 2, 0, 2]]];
+    }
+
     public function testTheScoringRuleTravelsWithTheSeason(): void
     {
         $viewData = $this->buildService(parameters: new SeasonParameters(pointsWin: 3, pointsDraw: 1, pointsLoss: 0))
@@ -212,6 +261,7 @@ class SeasonServiceTest extends TestCase
         ?MatchParticipationRepository $participationRepository = null,
         array $teams = [],
         SeasonParameters $parameters = new SeasonParameters(),
+        array $mapRules = [],
     ): SeasonService {
         if ($matchRepository === null) {
             $matchRepository = $this->createStub(MatchRepository::class);
@@ -222,12 +272,17 @@ class SeasonServiceTest extends TestCase
         $teamRepository = $this->createStub(TeamRepository::class);
         $teamRepository->method('findBy')->willReturn($teams);
 
+        $mapAliasRepository = $this->createStub(MapAliasRepository::class);
+        $mapAliasRepository->method('rules')->willReturn(MapRules::of($mapRules));
+
         return new SeasonService(
             $matchRepository,
             $matchResultRepository ?? $this->createStub(MatchResultRepository::class),
             $participationRepository ?? $this->createStub(MatchParticipationRepository::class),
             $teamRepository,
+            $mapAliasRepository,
             new SeasonCalendar(),
+            new MatchRanking(),
             new SeasonStandingsCalculator(new MatchRanking(), $parameters),
             new ActivityScore(),
             $parameters,

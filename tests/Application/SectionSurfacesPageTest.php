@@ -32,7 +32,7 @@ final class SectionSurfacesPageTest extends WebTestCase
     {
         yield 'team' => ['team', ['team-about-title', 'team-stats-title', 'team-roster-title', 'team-matches-title', 'team-rating-title', 'team-opponents-title']];
         yield 'player' => ['player', ['player-stats-title', 'player-matches-title', 'player-rating-title']];
-        yield 'season' => ['season', ['season-standings-title', 'season-stats-title', 'season-leaderboard-title', 'past-seasons-title']];
+        yield 'season' => ['season', ['season-standings-title', 'season-stats-title', 'season-maps-title', 'season-leaderboard-title', 'past-seasons-title']];
     }
 
     /** The season's name and dates are the page's head, not a box of their own. */

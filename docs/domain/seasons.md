@@ -5,8 +5,8 @@
 A season is a calendar quarter: Winter (January to March), Spring (April to June), Summer
 (July to September), and Fall (October to December). Seasons follow the calendar so admins
 have no work with them: nothing to create, close, or recalculate (product decision 2026-10).
-A season shows team standings, a few season figures, and the most active players, to inform
-players and spur them on.
+A season shows team standings, a few season figures, the most played maps, and the most active
+players, to inform players and spur them on.
 
 Nothing about a season is stored. Every page is computed from the recorded matches, so a
 match entered late, corrected, or deleted changes its season at once.
@@ -23,7 +23,8 @@ match entered late, corrected, or deleted changes its season at once.
 | The rating column shows each team's rating at the season end, which is today's rating while the season runs. | `MatchResultRepository::findLatestRatingsPerTeam($before)` |
 | **Activity score:** one point per 15 minutes of match time, official and fun matches alike. Teams and players share this rule: per season on the season page, and over the last 45 days (`ActivityScore::RECENT_WINDOW`) on the team list, the player list, and the profile. The profile also counts every match the player was recorded in. | `src/Service/ActivityScore.php` |
 | The **most active players** list every player recorded in at least one match of the season, by activity score; equal scores share a position. Participants are recorded best effort, so the page says that only recorded players count. Deleted accounts are left out. | `SeasonService`, `MatchParticipationRepository::findActivityRowsBetween()` |
-| Season figures: official matches, fun matches, active teams (teams in the standings), and active players (players in the list). Each figure is its own block, so later figures (for example the maps played, once BZOWL has maps) can join. | `templates/pages/season/show.html.twig` |
+| Season figures: official matches, fun matches, active teams (teams in the standings), and active players (players in the list). | `templates/pages/season/show.html.twig` |
+| The **most played maps** list every map of the season's matches, official and fun, by the number of matches; equal numbers share a position and are listed by name. Names that count as one map ([matches.md](matches.md#business-rules), "Two names for one map") are counted together, and so are "HiX" and "hix": the spelling most matches have is shown. A match without a map counts in the season figures only, so the maps can add up to less; the page has no sentence about it. A season without any map has no such section (all decided by the user, 2026-12-28). | `SeasonService::buildMaps()`, `MatchRepository::findMapsBetween()` |
 
 ## Routes
 
@@ -47,7 +48,7 @@ in the menu sheet.
 
 ## Layout
 
-Mobile first: each section is a card. Standings and the player list stay real tables on
+Mobile first: each section is a card. Standings, maps, and the player list stay real tables on
 phones (`.table--ranking`, `assets/styles/components/_standings.scss`): position, name, and
 one or two numbers; the columns that do not fit move into a second line under the name. From
 a container width of 37.5rem the extra columns show and the second line goes. Season pages
@@ -59,6 +60,7 @@ render no per-viewer text, so the HTML is the same for every anonymous visitor.
 - `tests/Service/SeasonStandingsCalculatorTest.php`, `tests/Service/ActivityScoreTest.php`, `tests/Service/SeasonServiceTest.php`
 - `tests/Repository/MatchResultRepositoryTest.php`, `MatchRepositoryTest.php`, `MatchParticipationRepositoryTest.php` — the season queries
 - `tests/Application/SeasonPageTest.php`, `tests/e2e/season.spec.ts` — pages, phone layout, navigation
+- `tests/Application/SeasonMapsPageTest.php`, `tests/e2e/season_maps.spec.ts` — the maps, long names, every theme
 
 ## Related files
 
@@ -66,10 +68,10 @@ render no per-viewer text, so the HTML is the same for every anonymous visitor.
 - `src/Service/Season.php`, `src/Service/SeasonCalendar.php`, `src/Service/SeasonParameters.php`
 - `src/Service/SeasonStanding.php`, `src/Service/SeasonStandingsCalculator.php`, `src/Service/SeasonService.php`
 - `src/Service/ActivityScore.php`
-- `src/Dto/SeasonViewData.php`, `src/Dto/SeasonStandingRowViewData.php`, `src/Dto/SeasonPlayerActivityViewData.php`, `src/Dto/SeasonListItemViewData.php`
+- `src/Dto/SeasonViewData.php`, `src/Dto/SeasonStandingRowViewData.php`, `src/Dto/SeasonPlayerActivityViewData.php`, `src/Dto/SeasonMapViewData.php`, `src/Dto/SeasonListItemViewData.php`
 - `templates/pages/season/show.html.twig`, `assets/styles/pages/season.scss`
 
 ## See also
 
-- [matches.md](matches.md) — match types, `MatchRanking`, ratings
+- [matches.md](matches.md) — match types, `MatchRanking`, ratings, maps
 - [teams.md](teams.md) — team activity

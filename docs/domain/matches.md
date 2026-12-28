@@ -468,6 +468,6 @@ Uses `AnonVoterTrait` and `AdminVoterTrait`.
 ## See also
 
 - [docs/domain/teams.md](teams.md) -- team ELO scores and match history affecting deletion
-- [docs/domain/seasons.md](seasons.md) -- season standings count official matches via `MatchRanking`
+- [docs/domain/seasons.md](seasons.md) -- season standings count official matches via `MatchRanking`; the maps of a season
 - [docs/domain/users.md](users.md) -- createdBy and lastModifiedBy point at users
 - [docs/patterns/](../patterns/) -- service layer patterns

@@ -253,4 +253,24 @@ class MatchRepository extends ServiceEntityRepository
 
         return $counts;
     }
+
+    /**
+     * The map of each match played from $from up to, but not including, $until;
+     * matches without one are left out. Not counted here: a database takes
+     * "HiX" and "hix" for one name and answers with either.
+     *
+     * @return list<array{map: string, type: MatchTypeEnum}>
+     */
+    public function findMapsBetween(DateTimeImmutable $from, DateTimeImmutable $until): array
+    {
+        return $this->createQueryBuilder('m')
+            ->select('m.map', 'm.type')
+            ->andWhere('m.map IS NOT NULL')
+            ->andWhere('m.timestamp >= :from')
+            ->andWhere('m.timestamp < :until')
+            ->setParameter('from', $from, Types::DATETIME_UTC_IMMUTABLE)
+            ->setParameter('until', $until, Types::DATETIME_UTC_IMMUTABLE)
+            ->getQuery()
+            ->getArrayResult();
+    }
 }

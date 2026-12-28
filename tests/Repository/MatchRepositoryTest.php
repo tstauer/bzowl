@@ -255,6 +255,26 @@ class MatchRepositoryTest extends KernelTestCase
         $this->assertSame(['official' => 0, 'fun' => 0], $counts);
     }
 
+    public function testFindMapsBetweenListsTheMapOfEachMatch(): void
+    {
+        foreach (['2999-03-31T23:59:59Z' => 'before', '2999-04-01T00:00:00Z' => 'hix', '2999-05-01T12:00:00Z' => 'HiX', '2999-06-30T23:59:59Z' => 'hix', '2999-07-01T00:00:00Z' => 'after'] as $playedAt => $map) {
+            $this->createMatch($playedAt, $map === 'HiX' ? MatchTypeEnum::FUN : MatchTypeEnum::OFFICIAL, resultCount: 2)->map = $map;
+        }
+        $this->createMatch('2999-05-02T12:00:00Z');
+        $this->entityManager->flush();
+
+        $maps = $this->repository->findMapsBetween(
+            new DateTimeImmutable('2999-04-01T00:00:00Z'),
+            new DateTimeImmutable('2999-07-01T00:00:00Z'),
+        );
+
+        $this->assertEqualsCanonicalizing([
+            ['map' => 'hix', 'type' => MatchTypeEnum::OFFICIAL],
+            ['map' => 'HiX', 'type' => MatchTypeEnum::FUN],
+            ['map' => 'hix', 'type' => MatchTypeEnum::OFFICIAL],
+        ], $maps);
+    }
+
     /**
      * A page of the match list, restricted to the probes (played in 2999) so
      * the fixture history does not interfere.

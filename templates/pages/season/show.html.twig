@@ -73,7 +73,6 @@
         {% endif %}
     </section>
 
-    {# Each figure is its own block, so more season figures (for example the maps played) can join later. #}
     <section class="page-section" aria-labelledby="season-stats-title">
         <div class="section-head"><h2 class="section-head__title" id="season-stats-title">{{ 'season.title.stats'|trans }}</h2></div>
         <div class="card card__body">
@@ -97,6 +96,41 @@
             </dl>
         </div>
     </section>
+
+    {# The maps of the matches that name one; without any there is nothing to say. #}
+    {% if season.maps is not empty %}
+        <section class="page-section" aria-labelledby="season-maps-title">
+            <div class="section-head"><h2 class="section-head__title" id="season-maps-title">{{ 'season.title.maps'|trans }}</h2></div>
+            <div class="table-wrapper" data-controller="scroll-region">
+                <table class="table table--ranking season-maps">
+                    <caption class="visually-hidden">{{ 'season.title.maps'|trans }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="col-rank"><abbr title="{{ 'season.label.position'|trans }}">#</abbr></th>
+                            <th scope="col">{{ 'season.label.map'|trans }}</th>
+                            <th scope="col" class="col-num col-wide">{{ 'season.label.official'|trans }}</th>
+                            <th scope="col" class="col-num col-wide">{{ 'season.label.fun'|trans }}</th>
+                            <th scope="col" class="col-num">{{ 'season.label.matches'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for map in season.maps %}
+                            <tr>
+                                <td class="col-rank">{{ map.position }}</td>
+                                <th scope="row" class="col-name">
+                                    <bdi>{{ map.name }}</bdi>
+                                    <span class="row-meta">{{ 'season.label.player_matches'|trans({official: map.officialMatches, fun: map.funMatches}) }}</span>
+                                </th>
+                                <td class="col-num col-wide">{{ map.officialMatches }}</td>
+                                <td class="col-num col-wide">{{ map.funMatches }}</td>
+                                <td class="col-num col-points">{{ map.matches }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
 
     <section class="page-section season-leaderboard" aria-labelledby="season-leaderboard-title">
         <div class="section-head"><h2 class="section-head__title" id="season-leaderboard-title">{{ 'season.title.leaderboard'|trans }}</h2></div>

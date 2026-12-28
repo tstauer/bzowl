@@ -20,6 +20,8 @@ read-only under `web/` during the transition.
   offers the maps of earlier matches, and "Another map…" takes a new name. Reports of game servers
   fill both in. The columns `bzowl_match.map` and `bzowl_match.server_id` are new; run the database
   migrations with this update.
+- The page of a season lists the most played maps, with their official and fun matches. Two names that
+  count as one map are counted together; a season without any known map has no such list.
 - "Maps" in the account menu of referees and admins: one name of a map can count as another, such
   as "hix-2026" as "hix", for all matches so far and to come. "Count separately" takes it back. The
   table `bzowl_map_alias` is new; run the database migrations with this update.
