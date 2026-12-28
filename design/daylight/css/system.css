@@ -388,7 +388,6 @@ body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
 /* 16 px to the first field, closer than the 24 px between fields, as in the app
    (the user, 2026-12-17). */
 .form-section__legend, .side-form__legend { font-size: 1.25rem; font-weight: 800; float: left; width: 100%; margin-block-end: 1rem; }
-.side-form__legend { margin-block-end: 1.25rem; }
 .form-section__legend + *, .side-form__legend + * { clear: both; }
 /* As in the app (the user, 2026-12-16): labels at the hint's size, so the
    values stand out; 8 px to the field and its hint, 24 px to the next field. */

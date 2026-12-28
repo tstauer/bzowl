@@ -3687,3 +3687,11 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Focus | The frame of the link lies over the card below. Without this the card covered its lower edge. |
 | Left as it is | On phones and tablets more room can stand above "Latest results" than above "Your team": it is kept while "Your team" loads. |
 | Checks | `tests/e2e/home.spec.ts` and `design/_tools/test_sections.mjs` ("a link beside a heading does not move it", "nothing covers the frame"); every theme in three browser engines; an iPhone 17 (iOS 27.3, Simulator), upright |
+
+## The form for a match here, as in the app (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| "Team 1" | The heading stands 16 px above its first field again, as decided on 2026-12-17; since 2026-12-27 it was 20 px, by mistake. |
+| "Fun match" | Its sentence stays right under the title when the card beside it is taller. At 768 px it stood 12 px lower. |
+| Checks | `design/_tools/test_sections.mjs` ("16 px above its first field", "stays under its title") |

@@ -303,6 +303,35 @@ test('nothing covers the frame of a focused link beside a heading', async () => 
     await page.close();
 });
 
+test('the heading of a form card stands 16 px above its first field', async () => {
+    const page = await browser.newPage({ viewport: { width: 768, height: 900 } });
+    for (const name of ['match-create-start', 'match-edit-3', 'team-edit']) {
+        await page.goto(`${pages}${name}.html`);
+        const found = await page.locator('main :is(.form-section__legend, .side-form__legend)').evaluateAll((all) => all.map((legend) =>
+            `${legend.textContent.trim()}: ${Math.round(legend.nextElementSibling.getBoundingClientRect().top - legend.getBoundingClientRect().bottom)}`));
+        assert.ok(found.length, name);
+        assert.deepEqual(found.filter((gap) => !gap.endsWith(': 16')), [], name);
+    }
+    await page.close();
+});
+
+// At 768 px the sentence of the first card breaks, so the second is stretched.
+test('the sentence of a choice stays under its title when the card beside it is taller', async () => {
+    const page = await browser.newPage({ viewport: { width: 768, height: 900 } });
+    await page.goto(`${pages}match-create-start.html`);
+    const gaps = await page.locator('.choice-card').evaluateAll((all) => all.map((card) => {
+        const [title, text] = ['.choice-card__title', '.choice-card__text'].map((part) => {
+            const words = document.createRange();
+            words.selectNodeContents(card.querySelector(part));
+            return words.getBoundingClientRect();
+        });
+        return Math.round(text.top - title.bottom);
+    }));
+    assert.equal(gaps.length, 2);
+    assert.equal(gaps[1], gaps[0]);
+    await page.close();
+});
+
 test('the way off a deactivated team is as wide as its words, 12 px under them', async () => {
     for (const width of [320, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
