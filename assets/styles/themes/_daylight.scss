@@ -726,6 +726,16 @@
         }
     }
 
+    .season-rules,
+    .season-pager__link,
+    .past-seasons__name {
+        font-weight: var(--font-bold);
+    }
+
+    .season-pager__link {
+        color: var(--link-color);
+    }
+
     .pagination__status,
     .home-results__help,
     .match-list-intro {
@@ -865,7 +875,6 @@
     .score-tile,
     .table--ranking tbody .col-rank,
     .table--ranking tbody .col-num,
-    .season-stats__value,
     .team-about__num,
     .facts__num {
         font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;

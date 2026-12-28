@@ -105,3 +105,55 @@ test.describe('seasons in the daylight navigation', () => {
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
 });
+
+const inDaylight = (page: Page) =>
+  page.context().addCookies([{ name: 'theme', value: 'daylight', url: 'http://nginx', sameSite: 'Lax' }]);
+
+test('the figures of a season look like the record of a team', async ({ page }) => {
+  await inDaylight(page);
+  const look = () => page.locator('.stats__item').first().evaluate((item) => {
+    const [word, number] = ['dt', 'dd'].map((tag) => item.querySelector(tag)!);
+    const font = (el: Element) => { const s = getComputedStyle(el); return [s.fontFamily, s.fontSize, s.fontWeight, s.color]; };
+    return { word: font(word), number: font(number), wordFirst: word.getBoundingClientRect().bottom <= number.getBoundingClientRect().top + 1 };
+  });
+  await page.goto('/teams/11/show');
+  const record = await look();
+  await page.goto('/seasons');
+  expect(await look()).toEqual(record);
+  expect(record.wordFirst).toBe(true);
+});
+
+for (const [width, inOneRow] of [[320, 2], [402, 2], [768, 4], [1200, 4]]) {
+  test(`the four figures of a season stand in rows of ${inOneRow} at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await inDaylight(page);
+    await page.goto('/seasons');
+    const numbers = await page.locator('.stats__item dd').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(numbers).toHaveLength(4);
+    expect(numbers.filter((top) => top === numbers[0])).toHaveLength(inOneRow);
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  });
+}
+
+test('the head of a season keeps the distances of every page head', async ({ page }) => {
+  await inDaylight(page);
+  await page.goto('/users');
+  const under = (above: string, below: string) => page.evaluate(([a, b]) =>
+    Math.round(document.querySelector(b)!.getBoundingClientRect().top - document.querySelector(a)!.getBoundingClientRect().bottom), [above, below]);
+  const lede = await under('h1', '.page-lede');
+  await page.goto('/seasons');
+  expect(await under('h1', '.season-header__meta')).toBe(lede);
+  expect(await under('.season-header__meta', '.season-rules')).toBe(lede);
+});
+
+test('the way to the previous season starts at the edge of the page and looks like a link', async ({ page }) => {
+  await inDaylight(page);
+  await page.goto('/seasons');
+  const link = page.getByRole('link', { name: 'Previous season' });
+  const text = await link.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.round(r.getBoundingClientRect().left); });
+  expect(text).toBe(Math.round((await page.locator('h1').boundingBox())!.x));
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const look = (el: Element) => { const s = getComputedStyle(el); return [s.color, s.fontWeight]; };
+  expect(await link.evaluate(look)).toEqual(await page.locator('.standings .col-name > a').first().evaluate(look));
+  expect(await page.locator('.past-seasons a').first().evaluate(look)).toEqual(await link.evaluate(look));
+});

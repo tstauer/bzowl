@@ -1,5 +1,6 @@
 // A row of counts with their labels (templates/pages/home/_your_team.html.twig:
-// Won, Drawn, Lost, Official matches). The total stands apart behind a rule.
+// Won, Drawn, Lost, Official matches; the figures of a season). The total
+// stands apart behind a rule.
 // Two by two in a narrow box, in one row from 24rem (the nearest query
 // container, e.g. .your-team).
 
@@ -18,6 +19,11 @@
             border-inline-start: 1px solid var(--color-border);
         }
     }
+}
+
+// Alone in a card its padding is room enough.
+.card__body > .stats:first-child {
+    margin-block-start: 0;
 }
 
 .stats__item {

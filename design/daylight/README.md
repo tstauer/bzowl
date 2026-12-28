@@ -3746,3 +3746,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Not taken | A limit that grows with the table: it broke in the middle of a word, also at 1280 px where the address fits. A fixed limit of 14rem: it could split the port. No change: one value pushed columns out for all rows. A limit for the owner on top (the design review) waits; the frontend review found it not worth it yet. |
 | Decided by | The user on 2026-12-28. Three reviewers (frontend, design, maintainer) and six players in roles (on a laptop, league admin, owner of a server with a long address, low vision with keyboard, protanomaly, deuteranomaly) voted twice: first 4 for the growing limit, 1 for the fixed one, 4 for no change; with this way, which the design review proposed, 9 of 9. |
 | Checks | `tests/Twig/Extension/HostExtensionTest.php`; `tests/e2e/server_list.spec.ts` ("an address breaks before its dots") in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPad Air 13-inch), before and after. No page here shows the server list. |
+
+## Seasons: the page here and in the app (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Figures | In the app "Season in numbers" has the word above its number, as here and as every record of a team or player (`.stats`). Before, this one place had the number first, smaller and lighter. |
+| Head | 8 px under the title and between its lines, as under every title (before: 16 and 12 px in the app). |
+| Previous season | Starts at the edge of the page in every theme (before: 12 px further in). In Daylight it is a blue, bold link as the past seasons below it. |
+| Columns here | As in the app since 2026-12-13: wins, draws, losses and rating have 6.5rem each from 1024 px on, every other number is as wide as its heading. Before, the browser shared out the free width: "Points" stood far from the rating, and W, D and L close together. |
+| Names here | Lines of a long name stand 1.3 apart, as in the app; the card of the figures has the room of a card without a title (`1.1rem 1.25rem`). |
+| Checks | `tests/e2e/season.spec.ts`, `design/_tools/test_sections.mjs` ("the page of a season"); an iPhone 17 (iOS 27.3, Simulator) |

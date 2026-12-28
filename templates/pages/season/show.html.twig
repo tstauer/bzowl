@@ -76,22 +76,22 @@
     <section class="page-section" aria-labelledby="season-stats-title">
         <div class="section-head"><h2 class="section-head__title" id="season-stats-title">{{ 'season.title.stats'|trans }}</h2></div>
         <div class="card card__body">
-            <dl class="season-stats">
-                <div class="season-stats__item">
+            <dl class="stats">
+                <div class="stats__item">
                     <dt>{{ 'season.label.official_matches'|trans }}</dt>
-                    <dd class="season-stats__value">{{ season.officialMatches }}</dd>
+                    <dd class="stats__num">{{ season.officialMatches }}</dd>
                 </div>
-                <div class="season-stats__item">
+                <div class="stats__item">
                     <dt>{{ 'season.label.fun_matches'|trans }}</dt>
-                    <dd class="season-stats__value">{{ season.funMatches }}</dd>
+                    <dd class="stats__num">{{ season.funMatches }}</dd>
                 </div>
-                <div class="season-stats__item">
+                <div class="stats__item">
                     <dt>{{ 'season.label.active_teams'|trans }}</dt>
-                    <dd class="season-stats__value">{{ season.activeTeams }}</dd>
+                    <dd class="stats__num">{{ season.activeTeams }}</dd>
                 </div>
-                <div class="season-stats__item">
+                <div class="stats__item">
                     <dt>{{ 'season.label.active_players'|trans }}</dt>
-                    <dd class="season-stats__value">{{ season.activePlayers }}</dd>
+                    <dd class="stats__num">{{ season.activePlayers }}</dd>
                 </div>
             </dl>
         </div>

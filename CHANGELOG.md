@@ -358,6 +358,9 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Seasons: "Season in numbers" shows each word above its number, as the record on the home, team and
+  player pages does. "Previous season" starts at the edge of the page, and in the Daylight theme it is
+  blue as every link.
 - Server list: a long address breaks before one of its dots and a long owner at the seams of a
   callsign, only where the list is tight; the port stays with the end of the address. Before, one
   long value pushed the last update, and for admins the buttons, out of view for every row.

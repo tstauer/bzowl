@@ -8,43 +8,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    margin: 0;
+    // 8 px under the title, whose own margin is 16 px.
+    margin: calc(-1 * var(--space-2)) 0 0;
 }
 
 .season-rules {
-    margin: var(--space-3) 0 0;
+    margin: var(--space-2) 0 0;
     font-weight: var(--font-semibold);
-}
-
-.season-stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-    margin: 0;
-
-    @container (width >= 37.5rem) {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-// The number first for the eye, the label first for screen readers.
-.season-stats__item {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: var(--space-1);
-    margin: 0;
-
-    dt {
-        font-size: var(--text-sm);
-        color: var(--color-on-surface-variant, #475569);
-    }
-}
-
-.season-stats__value {
-    margin: 0;
-    font-size: var(--text-2xl, 1.5rem);
-    font-weight: var(--font-semibold);
-    font-variant-numeric: tabular-nums;
 }
 
 // Who may not see the matches gets a name without a link: nothing else breaks or colours it.
@@ -65,7 +35,6 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 var(--space-3);
     font-weight: var(--font-semibold);
     color: var(--color-on-background);
     text-decoration: underline;

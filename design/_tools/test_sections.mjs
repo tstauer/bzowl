@@ -516,3 +516,24 @@ test('the theme select in the footer is easy to hit, as in the app', async () =>
     assert.ok(height >= 44, `${height} px high`);
     await page.close();
 });
+
+test('the page of a season keeps the distances and columns of the app', async () => {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+    await page.goto(`${pages}seasons.html`);
+    const widths = (table) => page.locator(`.${table} thead th`).evaluateAll((all) => Object.fromEntries(all.map((th) => [th.textContent, Math.round(th.getBoundingClientRect().width)])));
+    const teams = await widths('season-standings');
+    assert.deepEqual([teams.W, teams.D, teams.L], [104, 104, 104]);
+    assert.ok(teams.Points < 80 && teams.Played < 80, JSON.stringify(teams));
+    for (const table of ['season-maps', 'season-players']) {
+        const { Official, Fun } = await widths(table);
+        assert.ok(Official < 80 && Fun < 60, `${table}: ${Official}, ${Fun}`);
+    }
+    // A card without a title inside, as the record of a team.
+    const [card, figures] = [await page.locator('.season-stats').boundingBox(), await page.locator('.season-stats .stats').boundingBox()];
+    assert.equal(Math.round(figures.x - card.x), 21);
+    assert.equal(Math.round(card.height - figures.height), 37);
+    // Two lines of a name belong together.
+    const line = (part) => page.locator(part).first().evaluate((el) => { const s = getComputedStyle(el); return Math.round(10 * parseFloat(s.lineHeight) / parseFloat(s.fontSize)) / 10; });
+    assert.equal(await line('.season-standings tbody .col-name'), 1.3);
+    await page.close();
+});
