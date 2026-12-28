@@ -63,8 +63,13 @@ final class MatchResultType extends AbstractType
             // is the server-side rule.
             ->add('score', IntegerType::class, [
                 'label' => 'Score',
+                // Empty until it is typed: a forgotten score must not be stored as 0.
+                'getter' => static fn(MatchResultEntity $result): ?int => $result->id === null ? null : $result->score,
+                'setter' => static function (MatchResultEntity $result, ?int $score): void {
+                    $result->score = $score ?? $result->score;
+                },
                 'attr' => ['min' => 0],
-                'constraints' => [new PositiveOrZero()],
+                'constraints' => [new NotNull(message: 'Enter the score.'), new PositiveOrZero()],
             ]);
 
         // PRE_SET_DATA, as these two follow the stored result: its color may be

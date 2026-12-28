@@ -10,6 +10,7 @@ use App\Entity\TeamEntity;
 use App\Entity\UserEntity;
 use App\Form\Type\MatchResultType;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
 
@@ -161,6 +162,31 @@ final class MatchResultTypeTest extends KernelTestCase
         self::assertTrue($form->isSynchronized());
         self::assertFalse($form->isValid());
         self::assertSame('Choose a team.', $form->get('team')->getErrors()[0]->getMessage());
+    }
+
+    /** A 0 nobody typed would store a forgotten score as a draw. */
+    public function testANewSideHasNoScoreYetAndAStoredOneShowsIts(): void
+    {
+        $value = fn (MatchResultEntity $result): string => $this->formFactory->create(MatchResultType::class, $result)->createView()['score']->vars['value'];
+
+        $stored = new MatchResultEntity();
+        $stored->id = 7;
+
+        self::assertSame(['', '0'], [$value(new MatchResultEntity()), $value($stored)]);
+    }
+
+    #[TestWith([null], 'new')]
+    #[TestWith([7], 'stored')]
+    public function testAnEmptyScoreIsRefused(?int $id): void
+    {
+        $result = new MatchResultEntity();
+        $result->id = $id;
+        $form = $this->formFactory->create(MatchResultType::class, $result, ['csrf_protection' => false]);
+        $form->submit(['team' => (string) $this->persistTeam()->id, 'score' => '', 'teamColor' => 'red', 'participants' => []]);
+
+        self::assertFalse($form->isValid());
+        self::assertSame(['Enter the score.'], array_map(static fn ($error): string => $error->getMessage(), [...$form->get('score')->getErrors()]));
+        self::assertSame('', $form->createView()['score']->vars['value']);
     }
 
     public function testSubmitRejectsNegativeScore(): void

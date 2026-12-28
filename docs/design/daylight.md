@@ -353,8 +353,8 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   most teams per match, and at that limit only the line "A match can have at most N teams."
   is left, no button. "Remove team N" ends each team from three teams on; with two there
   is nothing to remove, and another opponent is chosen in the Team field.
-- Every side starts on "Choose a team", so a forgotten field is noticed. "No league team"
-  comes next, then the teams. A side without a league team needs a color, and no other side
+- Every side starts on "Choose a team" and with an empty score, so a forgotten field is
+  noticed. "No league team" comes next, then the teams. A side without a league team needs a color, and no other side
   may have the same one; an official match needs at least one league team.
 - The official card says what a match of these sides counts toward: two teams "Counts
   toward the team and player ratings.", more "Counts toward the season standings. Matches

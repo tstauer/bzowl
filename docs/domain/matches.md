@@ -111,6 +111,7 @@ One name of a map counts as another (see "Two names for one map" below).
   other side may have the same one (two league teams may), and an official match needs at
   least one league team (`MatchEditType::validateSidesWithoutTeam()`).
 - Team match scores are never negative (BZFlag rule, `PositiveOrZero` in `MatchResultType`); individual player scores can be, but are not modelled yet.
+- In the form a new result has no score until one is typed (`MatchResultType`); an empty one is refused, so a forgotten score is never stored as 0.
 - Match results cascade on persist and remove; orphan removal is enabled.
 - Every match has a `type` (`MatchTypeEnum`): **official** matches feed the ELO team rating, **fun** matches are consequence-free and carry null ratings (product decision 2026-09; a `special` type can be added as a single enum case later). The type is editable; changing it recalculates the chain (see replay below).
 - Ratings are applied on create and edit, and the whole later chain is replayed (see `MatchRatingService` below) — also after deletions.

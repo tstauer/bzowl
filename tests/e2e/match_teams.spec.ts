@@ -92,10 +92,15 @@ test.describe('as a referee', () => {
     await expect(officialText(page)).toHaveText(TWO);
   });
 
-  test('A forgotten team is asked for by the page, not by the browser', async ({ page }) => {
+  test('A forgotten team or score is asked for by the page, not by the browser', async ({ page }) => {
+    await add(page).click();
+    await expect(sides(page)).toHaveCount(3);
+    for (const score of await sides(page).locator('input[name$="[score]"]').all()) {
+      await expect(score).toHaveValue('');
+    }
     await page.getByRole('button', { name: 'Save result' }).click();
 
-    await expect(page.locator('.alert--error a')).toHaveText(['Team 1: Choose a team.', 'Team 2: Choose a team.']);
+    await expect(page.locator('.alert--error a')).toHaveText([1, 2, 3].flatMap((n) => [`Team ${n}: Choose a team.`, `Score ${n}: Enter the score.`]));
   });
 
   test('An added team finds the members of its team', async ({ page }) => {

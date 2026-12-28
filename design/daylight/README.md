@@ -3723,3 +3723,13 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Open | Where the columns show, a long value still makes the table scroll in its frame: an address of 54 characters, an owner of 31 letters, and for an admin at 1010 to 1024 px already a long time zone ("UTC+8:45": 21 and 7 px). A limit for owner and address waits for the user's decision. |
 | Decided by | The user on 2026-12-28, from a gallery of today and the proposal at 375 to 1280 px; three reviewers (frontend, design, maintainer) approved both points. The frontend review moved the switch from 58rem to 59rem. |
 | Checks | `tests/e2e/server_list.spec.ts` in Chromium, once in Firefox and WebKit; Safari on iOS 27.3 in the Simulator (iPad Air 11-inch), before and after. No page here shows the server list. |
+
+## Match form: the score starts empty (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Now | The scores of a new match are empty, as on `match-create-start`. In the app they started at 0. |
+| Why | A forgotten score was stored as 0, and two of them as a draw, which moves the ratings of an official match. |
+| Forgotten | "Enter the score." at the field and in the summary, beside "Choose a team." Before, a score emptied by hand led to an error page. A real 0 is typed. |
+| Decided by | The user, of two pictures. |
+| Checks | `tests/Form/Type/MatchResultTypeTest.php`, `tests/Application/MatchFormPageTest.php`, `tests/e2e/match_teams.spec.ts` ("A forgotten team or score") |

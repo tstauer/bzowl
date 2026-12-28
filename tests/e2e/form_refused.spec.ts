@@ -19,6 +19,8 @@ async function sendMatchWithoutItsKey(page: Page): Promise<void> {
     // The first two teams, after "Choose a team" and "No league team".
     await page.selectOption('#match_edit_results_0_team', { index: 2 });
     await page.selectOption('#match_edit_results_1_team', { index: 3 });
+    await page.fill('#match_edit_results_0_score', '2');
+    await page.fill('#match_edit_results_1_score', '1');
     await page.locator('input[name="match_edit[submissionKey]"]').evaluate((key) => key.remove());
     await page.getByRole('button', { name: 'Save result' }).click();
 }

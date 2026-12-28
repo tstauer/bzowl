@@ -67,10 +67,45 @@ final class MatchFormPageTest extends WebTestCase
         $crawler = $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(['Choose a team.'], $this->errorsOfRow($crawler, 0));
-        self::assertSame(['Choose a team.'], $this->errorsOfRow($crawler, 1));
-        self::assertSummaryLinks($crawler, ['Team 1: Choose a team.' => '#match_edit_results_0_team', 'Team 2: Choose a team.' => '#match_edit_results_1_team']);
+        self::assertSame(['Choose a team.', 'Enter the score.'], $this->errorsOfRow($crawler, 0));
+        self::assertSame(['Choose a team.', 'Enter the score.'], $this->errorsOfRow($crawler, 1));
+        self::assertSummaryLinks($crawler, [
+            'Team 1: Choose a team.' => '#match_edit_results_0_team',
+            'Score 1: Enter the score.' => '#match_edit_results_0_score',
+            'Team 2: Choose a team.' => '#match_edit_results_1_team',
+            'Score 2: Enter the score.' => '#match_edit_results_1_score',
+        ]);
         self::assertSame($before, $matches->count([]));
+    }
+
+    public function testADrawWithoutPointsIsEntered(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $this->logInAs('referee1');
+        $form = $this->newMatchForm($first, $second);
+        $form['match_edit[results][0][score]'] = '0';
+        $form['match_edit[results][1][score]'] = '0';
+
+        $this->client->submit($form);
+
+        $match = $this->newestMatch();
+        self::assertResponseRedirects(sprintf('/matches/%d/show', $match->id));
+        self::assertSame([0, 0], [$match->results->first()->score, $match->results->last()->score]);
+    }
+
+    public function testAnEmptiedScoreOfAStoredMatchIsAskedFor(): void
+    {
+        [$first, $second] = $this->twoTeams();
+        $match = $this->persistMatch($first, $second);
+        $this->logInAs('referee1');
+        $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save changes')->form();
+        self::assertSame('0', $form['match_edit[results][1][score]']->getValue());
+        $form['match_edit[results][1][score]'] = '';
+
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSummaryLinks($crawler, ['Score 2: Enter the score.' => '#match_edit_results_1_score']);
     }
 
     /** design/daylight page match-create-colour. */
