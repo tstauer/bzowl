@@ -409,7 +409,7 @@ for (const file of ['team-captain', 'player-many-matches']) {
     test(`${file} on an upright tablet: both dates of the matches stand on two lines`, async () => {
         const page = await rosterAt(file, 768);
         const sideways = () => page.evaluate(() => { const wrap = document.querySelector('.matches-table').closest('.table-wrap'); return wrap.scrollWidth - wrap.clientWidth; });
-        for (const width of [768, 820, 880]) {
+        for (const width of [768, 820, 880, 990]) {
             await page.setViewportSize({ width, height: 900 });
             await page.waitForTimeout(100);
             assert.deepEqual(await dateFaults(page), [], `at ${width} px`);
@@ -417,9 +417,9 @@ for (const file of ['team-captain', 'player-many-matches']) {
         }
 
         // From there on the played date has its one line.
-        await page.setViewportSize({ width: 900, height: 900 });
+        await page.setViewportSize({ width: 1000, height: 900 });
         const tops = await page.evaluate(() => [...document.querySelectorAll('.matches-table td.col-played time')].map((time) => [...time.querySelectorAll('.when__part')].map((part) => Math.round(part.getBoundingClientRect().top))));
-        assert.ok(tops.length > 0 && tops.every(([first, second]) => first === second), 'played on two lines at 900 px');
+        assert.ok(tops.length > 0 && tops.every(([first, second]) => first === second), 'played on two lines at 1000 px');
 
         // The rule knows no order: with the clock first, and from right to left.
         await page.setViewportSize({ width: 768, height: 900 });

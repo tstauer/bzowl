@@ -659,8 +659,8 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 /* Upright tablets: the five columns have no room for a date on one line, so
    both dates stand on two, the break drawn between their parts, whichever
    comes first. No width is measured. The app asks the room of the table
-   (43rem to 51rem); here the window stands for it. */
-@media (min-width: 48em) and (max-width: 55.12em) {
+   (43rem to 58rem); here the window stands for it. */
+@media (min-width: 48em) and (max-width: 62.12em) {
     .matches-table :is(td.col-played, td.col-entered) .when__part + .when__part::before { content: "\A"; white-space: pre; }
 }
 /* On phones the played time wraps after the date, so the match keeps its room. */

@@ -342,13 +342,15 @@ th.team-matches__change {
     }
 }
 
-// Up to 51rem the five columns have no room for a date on one line: a year
+// Up to 58rem the five columns have no room for a date on one line: a year
 // or a zone such as "UTC+5:30" made the list wider than its box. There both
 // dates stand on two lines, broken between their two parts
-// (components/_time.scss), whichever comes first. No width is measured, so
-// it holds in every font and theme. The break is drawn, not written: a
-// copied date is still one line.
-@container (width >= 43rem) and (width < 51rem) {
+// (components/_time.scss), whichever comes first. The break itself needs no
+// width; its end does: with the longest values and the date on one line the
+// columns need 905 px in Verdana, the widest font of the themes, and 831 px
+// in Daylight. The break is drawn, not written: a copied date is still one
+// line.
+@container (width >= 43rem) and (width < 58rem) {
     td.team-matches__played .when__part + .when__part::before,
     td.team-matches__entered .when__part + .when__part::before {
         content: "\A";

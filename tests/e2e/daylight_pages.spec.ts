@@ -156,7 +156,7 @@ test('a player\'s buttons stand beside the name while it fits on one line', asyn
 // What its columns need hangs on values the fixtures leave to chance: the
 // viewer's zone, a year on the date, the callsign of who entered a match.
 // The tests write the values they mean into the list.
-type ListValues = { date: string; clock: string; short: string; callsign: string };
+type ListValues = { date: string; clock: string; short: string; callsign: string; number?: string };
 
 // The widest day with a year and the longest zone.
 const LONGEST: ListValues = { date: 'Wed 30 May 2030,', clock: '20:00\u00a0UTC+13:45', short: '30 May 2030', callsign: 'keeling.carson' };
@@ -180,6 +180,9 @@ const writeValues = async (matches: Locator, values: ListValues, rows?: number[]
         (time.querySelector('.when__trigger') ?? time).firstChild!.textContent = values.short;
       });
       row.querySelectorAll('.team-matches__entered a').forEach((link) => { link.textContent = values.callsign; });
+      if (values.number) {
+        row.querySelector('.team-matches__no a')!.textContent = values.number;
+      }
       // The row of phones names who entered the match as plain text.
       row.querySelector('.team-matches__meta')!.lastChild!.textContent = ` by ${values.callsign}`;
     });
@@ -213,8 +216,42 @@ test('the matches of a player or a team fit their box at every width', async ({ 
   }
 });
 
+// The played date takes one line again only where the longest values fit
+// beside it. Measured with the themes' real fonts the columns need up to
+// 905 px, in the themes with Verdana (Daylight: 831 px). No test browser has
+// Verdana, so in skyblue the letters stand wider here, for the same width.
+for (const { theme, spacing, need } of [{ theme: 'daylight', spacing: '0', need: 820 }, { theme: 'skyblue', spacing: '0.09em', need: 900 }]) {
+  test(`above a tablet's width the match list holds the longest values in ${theme}`, async ({ page }) => {
+    await loginAs(page, 'admin1');
+    await page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
+    await page.goto('/users/5/show', { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const matches = page.locator('.team-matches').first();
+    await writeValues(matches, { ...LONGEST, callsign: LONG_CALLSIGN, number: '#48888' });
+    // A date is a button, which does not take the spacing from the table.
+    await page.evaluate((spacing) => document.styleSheets[0].insertRule(`.team-matches__table, .team-matches__table button { letter-spacing: ${spacing}; }`), spacing);
+
+    // The width of the table when nothing gives it more: the values are as
+    // long as they are meant to be, or the rest proves nothing.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const needed = await matches.locator('table').evaluate((table: HTMLElement) => {
+      table.style.width = 'min-content';
+      const { width } = table.getBoundingClientRect();
+      const { marginLeft, marginRight } = getComputedStyle(table);
+      table.style.width = '';
+      return width + parseFloat(marginLeft) + parseFloat(marginRight);
+    });
+    expect(needed, 'the columns with a date on one line').toBeGreaterThan(need);
+
+    for (const width of [870, 882, 890, 910, 930, 950, 970, 990, 1000, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await sideways(matches), `at ${width} px`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
 // Between the row of phones (below 43rem of room) and the wide table (from
-// 51rem) both dates stand on two lines, the line broken between their two
+// 58rem) both dates stand on two lines, the line broken between their two
 // parts (docs/design/daylight.md, "Dates day first"). The checks go by the
 // place of a part in the page, never by its name: another language may put
 // the clock first, or run from right to left.
@@ -283,7 +320,7 @@ test('on a tablet held upright both dates of the match list stand on two lines',
     await writeValues(matches, SHORTEST, [0, 2]);
     await writeValues(matches, { ...LONGEST, callsign: LONG_CALLSIGN }, [1]);
 
-    for (const width of [744, 768, 820, 880]) {
+    for (const width of [744, 768, 820, 880, 990]) {
       await page.setViewportSize({ width, height: 900 });
       await expectTwoLines(matches, `${path} at ${width} px`);
       expect(await sideways(matches), `${path} at ${width} px`).toBeLessThanOrEqual(0);
@@ -302,8 +339,8 @@ test('on a tablet held upright both dates of the match list stand on two lines',
     expect(by.length, `${path}: the list names who entered a match`).toBeGreaterThan(0);
     expect(Math.max(...by), `${path}: "by" on the line of its callsign`).toBeLessThan(0.5);
 
-    // From 51rem of room the played date has its one line again.
-    for (const width of [900, 1280]) {
+    // From 58rem of room the played date has its one line again.
+    for (const width of [1000, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       for (const date of await dateLines(matches, 'played')) {
         expect(date.tops[1], `${path} at ${width} px: played on one line`).toBe(date.tops[0]);
