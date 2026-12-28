@@ -122,6 +122,29 @@ test('beside its buttons a team\'s rank and members stay on one line at 900 px',
   expect(last.y).toBeLessThan(first.y + first.height / 2);
 });
 
+// design/daylight player-admin: the name takes the room it needs, no more.
+test('a player\'s buttons stand beside the name while it fits on one line', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.goto('/users/6/show');
+  const name = page.locator('.player-card h1 > span:not(.avatar)').first();
+  const button = page.locator('.player-card .page-actions .btn').first();
+  const beside = async () => {
+    const [text, first] = [(await name.boundingBox())!, (await button.boundingBox())!];
+    return first.y < text.y + text.height;
+  };
+
+  for (const [width, expected] of [[402, false], [768, true], [860, true], [1280, true]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    expect.soft(await beside(), `${width} px`).toBe(expected);
+  }
+  const middle = async (part: typeof name) => { const box = (await part.boundingBox())!; return box.y + box.height / 2; };
+  expect(Math.abs(await middle(name) - await middle(button)), 'on one height').toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  await name.evaluate((el) => { el.textContent = 'xX_ThunderPyramidTeleporter_Xx'; });
+  expect(await beside(), 'a long name keeps its line').toBe(false);
+});
+
 test('the matches of a player or a team fit their box at every width', async ({ page }) => {
   await loginAs(page, 'admin1');
   for (const path of ['/users/5/show', '/teams/11/show']) {

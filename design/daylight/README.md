@@ -3653,3 +3653,12 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | In the app | A date is a button for its UTC time. A button moves to the next line whole, and only breaks where it is longer than the line. |
 | What | The dates here do the same, with the comma or full stop after them. Dates in a link and ages ("2 days ago") are no buttons there and stay as they were. |
 | Checks | `design/_tools/test_cards.mjs`, every page at 320, 360, and 402 px |
+
+## The head of a player's card (2026-12-28)
+
+| Point | Decision |
+|---|---|
+| Buttons | They stand beside the name while it fits on one line, as here, and both on one height. In the app they went below it up to about 870 px, since 20 rem were kept free for any name. A long name still has the line to itself. |
+| Room inside | 20 px at the sides on phones and 28 px from 768 px on, as in every other card, here and in the app. Here this one card had 24 px at every width. |
+| The app | Daylight only. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("buttons stand beside the name"), `design/_tools/test_cards.mjs` ("the room inside"); an iPhone 17 (iOS 27.3, Simulator), upright and on its side |

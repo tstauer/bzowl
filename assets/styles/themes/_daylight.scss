@@ -543,6 +543,13 @@
     .player-card > .card__header {
         border-bottom-width: 1px;
         padding-block-end: 1.25rem;
+        align-items: center;
+        column-gap: var(--space-4);
+
+        // The buttons stand beside the name while it fits on one line.
+        > .card__title {
+            flex-basis: auto;
+        }
     }
 
     .player-card > .card__header + .card__body {

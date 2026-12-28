@@ -116,6 +116,19 @@ for (const width of [320, 360, 402]) {
     });
 }
 
+test('a player\'s card has the room inside that every card has', async () => {
+    const page = await browser.newPage();
+    const inside = (file, selector) => page.goto(`http://127.0.0.1:${port}/daylight/pages/${file}`)
+        .then(() => page.locator(selector).first().evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight, getComputedStyle(el).paddingBottom]));
+    for (const width of [402, 768]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [left, right, bottom] = await inside('player-edit.html', '.form-section');
+        assert.deepEqual(await inside('player.html', '.card__body'), [left, right, bottom], `${width} px, facts`);
+        assert.deepEqual((await inside('player.html', '.card__header')).slice(0, 2), [left, right], `${width} px, head`);
+    }
+    await page.close();
+});
+
 // A red button that is a link kept its white text only until the mouse came.
 test('a red button keeps its white text under the mouse', async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
