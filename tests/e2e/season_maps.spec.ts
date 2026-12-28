@@ -1,8 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// "Most played maps" of a season. The development data has no maps, and a match
-// stored for the test would have every later rating recalculated. So the spec
-// turns the player list of the page into the table that SeasonMapsPageTest pins.
+// "Most played maps" of a season. The development data has a few maps with short
+// names, a database loaded before them has none, and a match stored for the test
+// would have every later rating recalculated. So the spec turns the player list
+// of the page into the table that SeasonMapsPageTest pins, with values of its
+// own, and puts it in the place of the page's table.
 const THEMES = ['daylight', 'dark', 'skyblue', 'snow', 'white', 'eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', '42', '6x7'];
 const LONG = 'W'.repeat(100);
 
@@ -11,6 +13,7 @@ async function openWithMaps(page: Page, width: number, theme = 'daylight'): Prom
   await page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
   await page.goto('/seasons');
   await page.locator('.season-leaderboard').evaluate((players, long) => {
+    document.querySelector('section[aria-labelledby="season-maps-title"]')?.remove();
     const maps = players.cloneNode(true) as HTMLElement;
     maps.className = 'page-section';
     maps.setAttribute('aria-labelledby', 'season-maps-title');

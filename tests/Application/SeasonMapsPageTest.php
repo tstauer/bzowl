@@ -59,7 +59,7 @@ final class SeasonMapsPageTest extends WebTestCase
         );
     }
 
-    /** tests/e2e/season_maps.spec.ts builds this table in the page, as the development data has no maps. */
+    /** tests/e2e/season_maps.spec.ts builds this table in the page, with more maps and longer names than the development data has. */
     public function testTheTableHasTheMarkupOfARanking(): void
     {
         $this->play('hix');

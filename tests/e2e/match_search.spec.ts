@@ -57,13 +57,15 @@ test('on a narrow phone every choice of When is shown whole', async ({ page }) =
     }
 });
 
-// The development data has no maps, but an address can ask for one: the page then
-// offers it, whatever it is called.
+// An address can ask for a map that no match names: the page then offers it,
+// whatever it is called. A map of the development data would not do: it finds
+// matches, and none in a database loaded before the data had maps.
+const UNPLAYED = 'zzzz-none';
 const LONG = 'W'.repeat(100);
 for (const width of [320, 402, 960, 1280]) {
     test(`the search with a map at ${width} px, whatever its name`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
-        for (const map of ['hix', LONG]) {
+        for (const map of [UNPLAYED, LONG]) {
             await page.goto(`/matches?map=${map}&when=fall-2026`);
             await expect(title(page)).toHaveText(`No matches on ${map} in Fall 2026`);
             await expect(form(page).getByLabel('Map')).toHaveValue(map);
@@ -128,9 +130,11 @@ test.describe('without JavaScript', () => {
         await unfold(page);
         await form(page).getByLabel('Team').fill(team);
         await form(page).getByLabel('Against (optional)').fill('zzzz-none');
+        // The form asks for a map only when a match names one.
+        const map = await form(page).getByLabel('Map').count() ? '&map=' : '';
         await form(page).getByLabel('Team').press('Enter');
 
-        await expect(page).toHaveURL(new RegExp(`/matches\\?team=${team}&against=zzzz-none&when=$`));
+        await expect(page).toHaveURL(new RegExp(`/matches\\?team=${team}&against=zzzz-none${map}&when=$`));
         await expect(title(page)).toHaveText(`No matches of “${team}” against “zzzz-none”`);
     });
 });
