@@ -1834,11 +1834,22 @@ for (const width of [320, 402, 768, 1280]) {
   test(`the footer has 24 px above and below what it says at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/teams');
+    // The links are there only when a page of the league has a text, so the test
+    // takes them away and writes its own.
     const room = await page.locator('.site-footer').evaluate((footer) => {
-      const [box, links, theme] = [footer, footer.querySelector('.site-footer__pages')!, footer.querySelector('select')!].map((el) => el.getBoundingClientRect());
-      return [links.top - box.top - footer.clientTop, box.bottom - theme.bottom].map(Math.round);
+      const measure = (): number[] => {
+        const box = footer.getBoundingClientRect();
+        const said = [...footer.querySelectorAll('.site-footer__pages, .site-footer__timezone, select')].map((el) => el.getBoundingClientRect());
+        return [Math.min(...said.map((el) => el.top)) - box.top - footer.clientTop, box.bottom - Math.max(...said.map((el) => el.bottom))].map(Math.round);
+      };
+      footer.querySelector('nav')?.remove();
+      const without = measure();
+      const nav = document.createElement('nav');
+      nav.innerHTML = '<ul class="site-footer__pages"><li><a href="/rules">Rules</a></li><li><a href="/faq">FAQ</a></li></ul>';
+      footer.querySelector('.container')!.prepend(nav);
+      return { without, withLinks: measure() };
     });
-    expect(room).toEqual([24, 24]);
+    expect(room).toEqual({ without: [24, 24], withLinks: [24, 24] });
   });
 }
 
