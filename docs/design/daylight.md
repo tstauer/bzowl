@@ -601,6 +601,12 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   two lines: the user, 2026-12-28). In the same range its cells have 8 px at the sides in
   every theme, as Daylight has everywhere: the 16 px of the other themes left no room for
   a year on the date in Verdana (the user, 2026-12-28).
+- The server list keeps its row of phones (owner, address, last update and the buttons under
+  the name) until its table has 59rem: its columns need that much. In columns the name keeps
+  at least 8rem. An address has places to break before its dots, an address of numbers has
+  none; an owner has the seams of a callsign. A hyphen in an address can break too, and under
+  the name so can a part longer than its line. No sign is added, and a copied address is
+  exact (the user, 2026-12-28).
 - A table wider than its box scrolls sideways inside its frame, never up and down.
 - While it is wider (by more than a pixel), the frame is a tab stop named by the table's
   caption (`role="region"`), so the arrow keys scroll it, also where rows have no links.
