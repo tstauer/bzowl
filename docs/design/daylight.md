@@ -128,7 +128,9 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
 - A team name or a callsign never leaves its box and never makes the page scroll sideways,
   in a heading, a note, a card, a caption or a link: it stays whole while it fits its line
   and breaks where it does not. How many lines it takes is free; no dots, no added sign,
-  and a linked name keeps its underline (the user, 2026-12-29).
+  and a linked name keeps its underline (the user, 2026-12-29). Three places have one line
+  only and cut a name with "…": the callsign in the header, the team in the account menu, and
+  a chosen entry of a picker (the user, 2026-12-29).
 
 ## Mobile
 
