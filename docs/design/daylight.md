@@ -125,6 +125,10 @@ darker edge. All text pairs reach WCAG AA or better; the theme file lists the ra
   (`tests/e2e/tools/theme-shots.mjs`), and say in which themes and browsers you checked. The
   themes differ in font and in the padding of table cells, and the test browsers draw a
   stand-in for the fonts they lack (Verdana, Helvetica Neue, a phone's system font).
+- A team name or a callsign never leaves its box and never makes the page scroll sideways,
+  in a heading, a note, a card, a caption or a link: it stays whole while it fits its line
+  and breaks where it does not. How many lines it takes is free; no dots, no added sign,
+  and a linked name keeps its underline (the user, 2026-12-29).
 
 ## Mobile
 
