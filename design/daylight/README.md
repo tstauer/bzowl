@@ -3818,3 +3818,20 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Decided by | The user on 2026-12-28, from a gallery of the ways at 375 to 1280 px; three reviewers (design, maintainer, frontend), played by an AI, put this way first. |
 | Replaces | "Open" of "Match list: two lines up to 58rem". |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("the clock stands right below its date", "the match list fits with letters as wide as Verdana"), `design/_tools/test_teams.mjs` ("on an upright tablet"). With the real Verdana and Helvetica Neue: all twelve themes in Chromium, four in Firefox and WebKit. Safari on iOS 27.3 in the Simulator (iPad mini upright, `skyblue`), before and after. |
+
+## Long names outside tables (2026-12-29)
+
+| Point | Decision |
+|---|---|
+| Found | In the app on 2026-12-27, by writing a team name of 50 letters in one word and a callsign of 31 into 73 pages: at seven places the name left its box or made the page or its table scroll sideways. They were the heading over the other matches of a match's teams, the note about a late entry, the team name over a match's players, a card under "Online now", the link under "Your team", the caption of a team's matches, and who entered a match. |
+| Now | A name stays whole while it fits its line and breaks where it does not. How many lines it takes is free; no dots, no added sign, and a linked name keeps its underline. Written as a rule in `docs/design/daylight.md`, "Width". |
+| Here | The pages had the same faults and more: some thirty kinds of places, with page titles, notices, messages, the lists of a confirmation, and the choices of a picker among them. Two causes: a paragraph or heading did not break a word longer than its line, as it does in the app, and a stack (grid or flex) never got narrower than its longest word. `base.css` has the rules at its end, under "Long names". |
+| Ordinary names | Three changes. The cards under "Only on this website" write name and team as one text, as the app does. In a match's line-up, the list of invitations and "by" under "Entered", a callsign has its seams, so it breaks as "candido. / herzog" and inside a piece only where that alone is too long. With four-digit ratings the line-up no longer reaches 9 px past its box at 320 px. |
+| Price | In the list of invitations at 768 px "candido.herzog" takes two lines where it had one: a cell that lets a long name break gives up room to the others. |
+| With a hyphen | A hyphenated name is kept on one line, so a long one had to be freed in every place of its own: titles, sentences, results, lists of matches. Found in the review; the first check had replaced such names by one without a hyphen. |
+| In Safari | Beside a callsign of two lines, the rating of a line-up stood 12 px outside its column. Only Safari's engine does so; the rating keeps its width now. |
+| Open | Three names are still cut with "…", which the rule for the other places does not allow: the callsign in the header from 80em (written down under "Mobile"), the team in the account menu, a chosen entry of a picker. Left for the user to decide. The one line of a message in the inbox is cut too, but it is a text, not a name. |
+| For the app | A callsign has no seams yet in a match's line-up, in the list of invitations, and in "by" under "Entered". |
+| Also written down | The two decisions of 2026-12-28 on the server list, under "Wide tables" of the rules. |
+| Decided by | The seven places in the app: the user on 2026-12-27. The rule: the user on 2026-12-29. The rest was left to a review: three reviewers (design, frontend, maintainer), played by an AI, once at the end. |
+| Checks | `design/_tools/test_long_names.mjs`: each name, with a hyphen and without, in one place at a time, on every page that shows it, at 320, 768 and 1280 px; the rating in Safari's engine. Safari on iOS 27.3 in the Simulator (iPhone 17), five pages before and after. In the app `tests/e2e/long_names.spec.ts`. |

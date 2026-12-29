@@ -289,7 +289,7 @@ span.player-chip { position: relative; }
 .match > .footnote--more { margin-block-start: calc(var(--space-1, 0.25rem) - var(--space-5, 1.5rem)); }
 .lineup__list { display: grid; }
 .lineup__player { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; }
-.lineup__rating { display: inline-flex; gap: 0.5rem; align-items: baseline; }
+.lineup__rating { display: inline-flex; flex: none; gap: 0.5rem; align-items: baseline; }
 
 /* ---- Forms ------------------------------------------------------------ */
 
@@ -962,3 +962,26 @@ th[aria-sort] .sort { text-decoration: none; }
     .text-edit__back { display: none; }
     .text-edit .league-text { max-height: 38rem; overflow-y: auto; }
 }
+
+/* ---- Long names: a team name or a callsign in one long word never leaves its
+   box and never makes the page scroll sideways (docs/design/daylight.md, "Width").
+   As in the app, a word longer than its line breaks in a paragraph or heading. */
+p, h1, h2, h3, h4, h5, h6, .user-content { overflow-wrap: break-word; }
+/* A grid or flex item is never narrower than its longest word unless told so:
+   one long name made these stacks wider than the page. Without weight, so a
+   width set elsewhere still counts. */
+:where(.page-head, .match__head, .preview, .message, .news-list, .news-item, .match, .alert, .alert__body, .lineups, .your-team, .confirm, .confirm__list, .form, .field, .online, .online-group, .message-list, .thread__list, .section-title, .ts-control) > * { min-width: 0; }
+/* Where the box takes its width from the text, the name may break anywhere. */
+.your-team__name, .ledger__caption, .confirm__list li, .past-seasons__meta, .field__error,
+.player-chip__team, .lineup__player a, .thread-item__from, .quoted__from,
+.message-item__from, .message-item__to, .picker__meta, .optgroup-header { overflow-wrap: anywhere; }
+/* The link names the team; a name in one word breaks inside the card. */
+.your-team__more a { max-width: 100%; overflow-wrap: anywhere; }
+/* A hyphenated name stays whole while it fits its line and breaks where it does
+   not. Its link keeps the underline, which a box of its own would lose. */
+:is(h1, h2, h3, p, li, .standing__name, .mt__against, .match-table__team, .ledger__match) .nobr { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+a .nobr { text-decoration: inherit; }
+/* In tables a name never widens its table (see "Wide tables"). */
+.team-cell__name, .invitations-table :is(tbody th, .col-wide), .mt__against, .mt__meta { overflow-wrap: anywhere; }
+/* Who entered a match: only a callsign longer than this breaks. */
+.mt__by a { display: inline-block; max-width: 9rem; overflow-wrap: break-word; vertical-align: top; }

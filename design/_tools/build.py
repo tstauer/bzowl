@@ -1410,7 +1410,7 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
   <th scope="row" class="mt__match">{match_result(m)}
     <span class="row-meta mt__meta">{match_change(m)} · entered {when(m["entered"], "short")} by {e(m["by"])}</span>{late}</th>
   <td class="col-wide col-change">{match_change(m)}</td>
-  <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{e(m["by"])}</a></span></td>
+  <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{callsign(m["by"])}</a></span></td>
 </tr>'''
     total = len(matches)
     pages = match_pages(total, sort)
@@ -1473,7 +1473,7 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
   <th scope="row" class="mt__match">{match_result(m, pl["team"])}
     <span class="row-meta mt__meta">{cell} · entered {when(m["entered"], "short")} by {e(m["by"])}</span>{late}</th>
   <td class="col-wide col-change">{cell}</td>
-  <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{e(m["by"])}</a></span></td>
+  <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{callsign(m["by"])}</a></span></td>
 </tr>'''
     return f'''<section class="team-section player-matches" aria-labelledby="player-matches-title">
   <header class="section-head"><h2 class="section-head__title" id="player-matches-title">Recent matches ({len(matches)})</h2></header>
@@ -2610,7 +2610,8 @@ def online_chips(names, viewer: str, *, where: bool = False, on_site: set | None
             mate = ' <span class="your-team-label">Your team</span>' if mine and team[n] == mine else ''
             t = f'<span class="player-chip__team">{e(team[n]) if team[n] else "no team"}</span>{mate}'
         if not where:
-            return f'{avatar(n)}{name}{t}'
+            # One text, as in the app: side by side, a long name left the card.
+            return f'{avatar(n)}<span class="player-chip__text"><span>{name} {t}</span></span>'
         note = 'also on this website' if n in on_site else 'not on this website'
         return (f'{avatar(n)}<span class="player-chip__text"><span>{name} {t}</span>'
                 f'<span class="player-chip__where">{note}</span></span>')
@@ -2973,9 +2974,9 @@ def lineups(sides) -> str:
     the player ratings stay (nine people chose so, 2026-10-27)."""
     def player(p) -> str:
         if isinstance(p, str):
-            return f'<li class="lineup__player"><a href="#u">{e(p)}</a></li>'
+            return f'<li class="lineup__player"><a href="#u">{callsign(p)}</a></li>'
         n, old, new = p
-        return f'<li class="lineup__player"><a href="#u">{e(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
+        return f'<li class="lineup__player"><a href="#u">{callsign(n)}</a><span class="lineup__rating"><span class="num">{new}</span> {delta(old, new)}</span></li>'
     recorded = [x for x in sides if x['players']]
     teams = ''.join(
         f'<div class="lineup"><h3 class="lineup__title">{team_name(x["team"])}</h3><ul class="lineup__list">'
@@ -4268,8 +4269,8 @@ def page_invitations(s, *, filename: str = 'invitations.html', persona: str = 'b
     for name, inviter, when_sent, expires in d.RECEIVED_INVITATIONS[persona]:
         href = 'team-invited.html#invitation' if name == d.YOUR_TEAM['team'] else '#team'
         rows += f'''<tr>
-  <th scope="row"><a href="{href}">{e(name)}</a><span class="row-meta">invited by {e(inviter)} · <span class="nobr">expires {when(expires, "short")}</span></span></th>
-  <td class="col-wide"><a href="#u">{e(inviter)}</a></td>
+  <th scope="row"><a href="{href}">{e(name)}</a><span class="row-meta">invited by {callsign(inviter)} · <span class="nobr">expires {when(expires, "short")}</span></span></th>
+  <td class="col-wide"><a href="#u">{callsign(inviter)}</a></td>
   <td class="col-wide col-date">{when(when_sent)}</td><td class="col-wide col-date">{when(expires)}</td>
 </tr>'''
     if not rows:
