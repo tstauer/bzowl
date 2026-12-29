@@ -39,12 +39,13 @@
                                     <a href="{{ path('app_team_show', {id: invitation.team.id, _fragment: 'invitation'}) }}">{{ invitation.team.name }}</a>
                                     {# Phones show the columns that do not fit as a second line. #}
                                     <span class="row-meta">
-                                        {{- 'team.label.invited_by_name'|trans({name: invitation.inviter.username}) }} ·
+                                        {#- |raw for the seams; callsign escapes the name. -#}
+                                        {{- 'team.label.invited_by_name'|trans({name: invitation.inviter.username|callsign})|raw }} ·
                                         <span class="nobr">{{ 'team.label.expires_on'|trans({date: time_tag(invitation.expiresAt, 'short')})|raw }}</span>
                                     </span>
                                 </th>
                                 <td class="col-wide">
-                                    <a href="{{ path('app_user_show', {id: invitation.inviter.id}) }}">{{ invitation.inviter.username }}</a>
+                                    <a href="{{ path('app_user_show', {id: invitation.inviter.id}) }}">{{ invitation.inviter.username|callsign }}</a>
                                 </td>
                                 <td class="col-wide">{{ time_tag(invitation.createdAt, 'datetime') }}</td>
                                 <td class="col-wide">{{ time_tag(invitation.expiresAt, 'datetime') }}</td>

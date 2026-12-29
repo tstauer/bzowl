@@ -377,6 +377,9 @@ read-only under `web/` during the transition.
   asks before deleting a server shows the same row.
 - Team page: in the record against each opponent a name breaks in its cell. On phones the table
   fits without scrolling sideways, and a team name in one word no longer makes it wider.
+- An ordinary callsign no longer breaks inside a word in three more places: a match's players, the
+  list of team invitations, and who entered a match. Where it does not fit its line, it breaks after
+  a "." or "_" or before a capital, as in the player list. No sign is added.
 - Long names: seven more places hold a team name in one word (up to 50 letters) or a long callsign.
   On phones the match page (the heading over the other matches of its teams, the note about a late
   entry) and "Online now" made the whole page scroll sideways; the team name over a match's players

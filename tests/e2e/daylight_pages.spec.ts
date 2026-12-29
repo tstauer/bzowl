@@ -184,7 +184,10 @@ const writeValues = async (matches: Locator, values: ListValues, rows?: number[]
         row.querySelector('.team-matches__no a')!.textContent = values.number;
       }
       // The row of phones names who entered the match as plain text.
-      row.querySelector('.team-matches__meta')!.lastChild!.textContent = ` by ${values.callsign}`;
+      // The name may stand in pieces, so all after the date is written anew.
+      const meta = row.querySelector('.team-matches__meta')!;
+      while (meta.lastChild !== meta.querySelector('time')) meta.lastChild!.remove();
+      meta.append(` by ${values.callsign}`);
     });
   }, { values, rows });
 };

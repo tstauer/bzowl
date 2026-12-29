@@ -1408,7 +1408,7 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
   <td class="col-no"><a href="match.html">#{m["id"]}</a></td>
   <td class="col-played">{when(m["played"])}</td>
   <th scope="row" class="mt__match">{match_result(m)}
-    <span class="row-meta mt__meta">{match_change(m)} · entered {when(m["entered"], "short")} by {e(m["by"])}</span>{late}</th>
+    <span class="row-meta mt__meta">{match_change(m)} · entered {when(m["entered"], "short")} by {callsign(m["by"])}</span>{late}</th>
   <td class="col-wide col-change">{match_change(m)}</td>
   <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{callsign(m["by"])}</a></span></td>
 </tr>'''
@@ -1471,7 +1471,7 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
   <td class="col-no"><a href="match.html">#{m["id"]}</a></td>
   <td class="col-played">{when(m["played"])}</td>
   <th scope="row" class="mt__match">{match_result(m, pl["team"])}
-    <span class="row-meta mt__meta">{cell} · entered {when(m["entered"], "short")} by {e(m["by"])}</span>{late}</th>
+    <span class="row-meta mt__meta">{cell} · entered {when(m["entered"], "short")} by {callsign(m["by"])}</span>{late}</th>
   <td class="col-wide col-change">{cell}</td>
   <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{callsign(m["by"])}</a></span></td>
 </tr>'''

@@ -37,14 +37,14 @@
                                 {{- team_match.outcome(row) -}}
                                 {#- Narrow boxes drop the other columns; what they say moves here. -#}
                                 <span class="team-matches__when">{{ time_tag(row.timestamp, 'datetime') }}</span>
-                                <span class="team-matches__meta">{{ team_match.change(row) }} · {{ 'team.label.entered_line'|trans({date: time_tag(row.enteredAt, 'short'), name: row.enteredBy.name|e})|raw }}</span>
+                                <span class="team-matches__meta">{{ team_match.change(row) }} · {{ 'team.label.entered_line'|trans({date: time_tag(row.enteredAt, 'short'), name: row.enteredBy.name|callsign})|raw }}</span>
                                 {%- if row.daysEnteredLate %}{{ include('components/late_tag.html.twig', {days: row.daysEnteredLate}, with_context = false) }}{% endif -%}
                             </th>
                             <td class="team-matches__change">{{ team_match.change(row) }}</td>
                             <td class="team-matches__entered">
                                 {{ time_tag(row.enteredAt, 'datetime') }}
-                                {# |raw for the link; the captured name is escaped. #}
-                                {% set enterer %}<a href="{{ path('app_user_show', {id: row.enteredBy.id}) }}">{{ row.enteredBy.name }}</a>{% endset %}
+                                {# |raw for the link; callsign escapes the name. #}
+                                {% set enterer %}<a href="{{ path('app_user_show', {id: row.enteredBy.id}) }}">{{ row.enteredBy.name|callsign }}</a>{% endset %}
                                 <span class="team-matches__by">{{ 'team.label.entered_by'|trans({name: enterer})|raw }}</span>
                             </td>
                         </tr>
