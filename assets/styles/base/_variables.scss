@@ -18,7 +18,10 @@
 
     // Borders and outlines
     --color-border: #e5e7eb;             // Dividers and borders
-    --color-outline: #3b82f6;            // Focus outlines and highlights
+
+    // What the keyboard has reached (base/_focus.scss), on a card. A theme
+    // with light cards on a dark page names a second colour here.
+    --focus-on-surface-color: var(--focus-color);
 
     // Hairline around a country flag. Mixed from the text colour where the
     // flag sits, so it stands out from that surface in a theme that sets

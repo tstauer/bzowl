@@ -61,11 +61,17 @@ mixed from `--color-on-background`; leave it unset unless the theme wants a line
 own character (6x7) or none (Daylight's header). `tests/e2e/theme_contrast.spec.ts`
 ("the lines under the header") measures it as painted.
 
+`--focus-color` is the line around the link, button or field the keyboard has reached
+(`assets/styles/base/_focus.scss`). It needs 3:1 on the page and on a card and must not look
+like the red of an error (`--input-error-border-color`), also with a red-green deficiency.
+Unset, it is Skyblue's blue; a theme with an orange, brown or red accent takes
+`var(--color-on-background)`.
+A theme with light cards on a dark page also sets `--focus-on-surface-color`. A new light
+surface goes into the list in `_focus.scss`. Add the theme to `focusColours` in
+`tests/e2e/theme_contrast.spec.ts` ("whatever the keyboard reaches").
+
 Form fields: `--input-border-color` is mixed from the field's own text colour and reaches
-3:1 by itself; set it only for a tint of the theme. `--input-focus-border-color` is the
-line around the field in use. It needs 3:1 on the card and must not look like the red of
-an error (`--input-error-border-color`), also with a red-green deficiency: a theme with an
-orange, brown or red accent takes `var(--color-on-surface)`.
+3:1 by itself; set it only for a tint of the theme.
 `--input-placeholder-color`, the example in an empty field, is mixed from the text's colour
 too; a tint of its own needs 4.5:1 and stays clearly weaker than typed text.
 `tests/e2e/theme_contrast.spec.ts` measures them ("a field shows its frame and its arrow",

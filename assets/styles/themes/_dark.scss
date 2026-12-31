@@ -14,7 +14,7 @@
     --color-on-primary: #0f172a;
     --color-primary-hover: #0ea5e9;
     --color-border: #374151;
-    --color-outline: #38bdf8;
+    --focus-color: #38bdf8;
 
     // Background properties (theme-specific)
     --background-image: url('../images/bg-dark-tile.svg');
@@ -75,7 +75,6 @@
     // Forms
     --input-bg: #2d2d2d;
     --input-text-color: #e2e8f0;
-    --input-focus-border-color: #38bdf8;
     --input-disabled-bg: #252525;
     --label-color: #f1f5f9;
     --help-text-color: #9ca3af;

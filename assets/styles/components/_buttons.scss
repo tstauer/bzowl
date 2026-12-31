@@ -16,11 +16,6 @@
     cursor: pointer;
     white-space: nowrap;
 
-    &:focus-visible {
-        outline: var(--focus-width, 2px) solid var(--focus-color, var(--primary-color));
-        outline-offset: 2px;
-    }
-
     &:disabled {
         opacity: 0.5;
         cursor: not-allowed;

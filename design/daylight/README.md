@@ -3873,8 +3873,8 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Arrow | Lighter in Dark: 5.4 instead of 2.85. |
 | Decided by | The user on 2026-12-31, from pictures. Before, the eight roles played by an AI named in "The lines of the other themes" judged in three rounds. All chose the line with a gap; the frame was 5 for 55 % and 3 for 70 %. |
 | Not taken | One thick frame without a gap, also with a soft shadow: seven had proposed the frame themselves, but beside an error it differs by colour alone, and on a field with an error the two run together. A light fill: with a clear frame it hardly looks locked, but an empty field might, and it adds nothing. A shadow inside: not to be seen in Dark. |
-| Against it | Five of the eight wanted blue for the three themes, since it is farthest from red. The user took the text's colour: it fits every theme. A second reason given to the user, that buttons are dark in use already, was wrong: see "Open". Blossom is the closest case. |
-| Open | The theme select keeps its own colour in use. Buttons show no line at all when reached by keyboard in nine themes, all but Fabulous, Blossom and Daylight: the colour their rule names (`--primary-color` in `assets/styles/components/_buttons.scss`) is set only in Daylight, so the browser drops the line. The example in an empty field was too faint: see "The example in an empty field". |
+| Against it | Five of the eight wanted blue for the three themes, since it is farthest from red. The user took the text's colour: it fits every theme. A second reason given to the user, that buttons are dark in use already, was wrong: in nine themes they had no line at all. Blossom is the closest case. |
+| Then | The line got one colour per theme for fields, links and buttons alike: see "The line around what the keyboard has reached". |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("a field shows its frame and its arrow", "the field in use has a line around it that is not like an error", "a field with an error keeps its red while in use"), in Chromium and Firefox. WebKit measured by hand in all twelve themes. Safari on iOS 27.3 in the Simulator (iPhone 17): Cream before and after. |
 
 ## The example in an empty field: 70 % of the text's colour (2026-12-31)
@@ -3887,3 +3887,17 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Not taken | Just enough in each theme, about 4.6: nearly the same to the eye, but a value for every theme. Italics: harder to read. |
 | Against it | In Dark the example is closest to a typed name, 6.3 to 11.2. All four named it and held a mix-up unlikely. |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("the example in an empty field can be read and does not look typed"), in Chromium and Firefox. WebKit measured by hand in all twelve themes. Safari on iOS 27.3 in the Simulator (iPhone 17): Dark before and after. |
+
+## The line around what the keyboard has reached: one colour per theme (2026-12-31)
+
+| Point | Decision |
+|---|---|
+| Found | In nine themes, all but Daylight, Fabulous and Blossom, a button reached by keyboard had no line: its rule named a colour that only Daylight sets, so the browser dropped the line. Links had the same blue in those themes, with 2.1 to the page of Skyblue; the theme select in the footer had 2.4 there and 2.5 in 42. Three names stood for one thing, and the rule was copied into seven components. |
+| What | One rule (`assets/styles/base/_focus.scss`) and one colour per theme (`--focus-color`) for links, buttons and fields: a line of 2 px with a gap of 2 px. |
+| Colours | The theme's own where it is far from the red of an error: Dark `#38bdf8`, Skyblue `#0369a1`, Snow and White `#0284c7`, Eggshell `#5f6f52`, 6x7 `#4a9eff` on the page and `#0284c7` on a card. The text's colour in 42, Cream and Simple orange. At least 3 to the ground everywhere measured. |
+| Unchanged | The colours and the width in Daylight, Fabulous and Blossom. Their menu button and foldable lines had the browser's line in Fabulous and Blossom and have the theme's now. |
+| Inside the box | In the list of messages and at "What do the rank images mean?" the line lies inside: the box cut off 3 px of it. Daylight keeps its gap of 2 px outside ("Focus" in `docs/design/daylight.md`); there the box no longer cuts, and an unread message at the end of the list rounds its own corners. |
+| Decided by | The user on 2026-12-31, from pictures: the theme's colour. |
+| Against it | Three of four roles played by an AI (design, accessibility, a player with protanomaly) preferred the text's colour in all nine, mostly by a little: one rule, at least 8.4, and it stands apart from a filled button like "Save", where the theme's colour looks like part of the button. The player with deuteranomaly preferred the theme's colour. All four found it the more natural one within a theme. |
+| Renamed | `--color-outline` is gone; `--focus-color` says the same. `--focus-on-surface-color` is new, for a light card on a dark page. |
+| Checks | `tests/e2e/theme_contrast.spec.ts` ("whatever the keyboard reaches has the line of the theme around it"): seven pages, wide and narrow, twelve themes. By hand: all 44 kinds of pages found from the menu, as admin and as player, in 42, 6x7, Skyblue and Daylight. In Chromium and Firefox; WebKit measured by hand in all twelve themes. Safari on iOS 27.3 in the Simulator (iPhone 17): the theme select in 42 before and after. |

@@ -63,13 +63,13 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
 
     &:focus {
         outline: none;
-        border-color: var(--input-focus-border-color);
+        border-color: var(--input-focus-border-color, var(--focus-color));
     }
 
     // A line with a gap: a thicker frame would look like an
     // error's, and forced colours drop a shadow.
     &:focus-visible {
-        outline: var(--focus-width, 2px) solid var(--input-focus-border-color);
+        outline: var(--focus-width, 2px) solid var(--input-focus-border-color, var(--focus-color));
         outline-offset: 2px;
     }
 
@@ -128,7 +128,7 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
     }
 
     &:focus-visible {
-        outline: var(--focus-width, 2px) solid var(--input-focus-border-color);
+        outline: var(--focus-width, 2px) solid var(--input-focus-border-color, var(--focus-color));
         outline-offset: 2px;
     }
 }

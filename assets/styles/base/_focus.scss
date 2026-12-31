@@ -1,0 +1,29 @@
+// The line around whatever the keyboard has reached: one rule, one colour per
+// theme. A form field may name its own (--input-focus-border-color), and a
+// component with a :focus rule has the last word.
+:focus-visible {
+    outline: var(--focus-width, 2px) solid var(--focus-color);
+    outline-offset: 2px;
+}
+
+// What stands on a card or a table: a light one on a dark page needs another
+// colour. Not the surface itself, whose own line lies on the page.
+:where(
+    .account-menu,
+    .alert,
+    .card,
+    .folder-tabs,
+    .form-section,
+    .match-table-wrapper,
+    .message-list,
+    .message-view,
+    .news-entry,
+    .online-players,
+    .preview__body,
+    .quoted,
+    .recipient,
+    .table,
+    .your-team
+) > * {
+    --focus-color: var(--focus-on-surface-color);
+}

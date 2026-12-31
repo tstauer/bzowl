@@ -370,6 +370,8 @@ read-only under `web/` during the transition.
   arrow of a select is lighter in Dark. The field in use has a line around it in every theme;
   Daylight had one. In Simple orange, Cream and Blossom that line has the text's colour:
   the old one was too close to the red of an error.
+- Buttons show a line around them when reached by keyboard. In nine themes they had none. Links,
+  buttons and fields have the same line within a theme, clear to see on every page.
 - The example in the empty name of a team ("think of a good name") is easier to read in nine themes.
 - A field that suggests names stays red while in use, if it has an error.
 - The lines under the header and above the footer show in nine themes where they were faint, or in

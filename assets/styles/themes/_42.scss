@@ -12,7 +12,9 @@
     --color-on-primary: white;
     --color-primary-hover: #a33311;
     --color-border: #c84015;
-    --color-outline: #c84015;
+    // The text's colour: the theme's accent is too close to the red of an error.
+    --focus-color: white;
+    --focus-on-surface-color: var(--color-on-surface);
 
     // Background properties (theme-specific)
     --background-image: url('../images/bg-dark.svg');
@@ -103,6 +105,8 @@
 
     .nav {
         border-bottom: var(--nav-border-width, 4px) solid var(--nav-border-color);
+        // The bar is light, unlike the page.
+        --focus-color: var(--focus-on-surface-color);
     }
 
     // The brand takes the old logo banner's place: white on the dark body,

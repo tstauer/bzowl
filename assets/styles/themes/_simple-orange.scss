@@ -31,7 +31,8 @@
     --color-on-primary: #1a1a1a;
     --color-primary-hover: #d68a10;
     --color-border: #e0d5c8;
-    --color-outline: #c2410c;
+    // The text's colour: the theme's accent is too close to the red of an error.
+    --focus-color: var(--color-on-background);
 
     // Background properties (soft warm gradient, no decoration)
     --background-image: linear-gradient(165deg in srgb, #fffaf5 0%, #ffedd5 55%, #ffe8cc 100%);
@@ -102,8 +103,6 @@
     --input-bg: #ffffff;
     --input-text-color: #1a1a1a;
     --input-border-color: #9c8a78;
-    // The text's colour: the theme's accent is too close to the red of an error.
-    --input-focus-border-color: var(--color-on-surface);
     --input-disabled-bg: #f5ede2;
     --input-placeholder-color: #7a6a5c;
     --label-color: #1a1a1a;

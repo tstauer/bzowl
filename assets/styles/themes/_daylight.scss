@@ -135,7 +135,6 @@
     --color-on-primary: #ffffff;
     --color-primary-hover: #1f2c99;
     --color-border: #dde1ee;
-    --color-outline: #1f2c99;
     --focus-color: #1f2c99;
     --focus-width: 3px;
 
@@ -987,6 +986,25 @@
         padding: var(--space-1) var(--space-4);
     }
 
+    // The frame of the focus lies outside here, so the box must not cut it
+    // off; what fills a corner rounds it itself.
+    .legend,
+    .message-list {
+        overflow: visible;
+    }
+
+    .legend__summary,
+    .message-list-item__link {
+        &:focus-visible {
+            outline-offset: 2px;
+        }
+    }
+
+    // Not "inherit": a summary inherits from a slot of the browser, not the card.
+    .legend__summary {
+        border-radius: var(--radius-lg);
+    }
+
     .message-list-item:not(.message-list-item--unread) {
         border-inline-start: 0;
 
@@ -1001,11 +1019,15 @@
         &:first-child {
             margin-block-start: calc(-1 * var(--space-1));
             padding-block-start: var(--space-1);
+            border-start-start-radius: 21px;
+            border-start-end-radius: 21px;
         }
 
         &:last-child {
             margin-block-end: calc(-1 * var(--space-1));
             padding-block-end: var(--space-1);
+            border-end-start-radius: 21px;
+            border-end-end-radius: 21px;
         }
 
         .message-list-item__link {
@@ -1747,13 +1769,6 @@
             }
         }
     }
-}
-
-// Whatever has no frame of its own gets it too; :where() leaves a component's
-// own :focus rule the last word.
-:where(:root[data-theme="daylight"]) :focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: 2px;
 }
 
 // The record pie (components/_record-pie.scss): won and lost are the rating gain and

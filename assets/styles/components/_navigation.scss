@@ -21,11 +21,6 @@
     color: var(--nav-link-color, var(--text-color));
     border-radius: var(--radius-md);
 
-    &:focus-visible {
-        outline: var(--focus-width, 2px) solid var(--focus-color, var(--color-primary, #3b82f6));
-        outline-offset: 2px;
-    }
-
     // The menu's colours: a link's own hover colour is made for the page, not
     // for the header. Also on touch, where :hover stays after a tap.
     &:hover {

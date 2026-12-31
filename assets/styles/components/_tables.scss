@@ -27,13 +27,6 @@
     // --table-shadow; otherwise the table inherits the card shadow.
     box-shadow: var(--table-shadow, var(--card-shadow, var(--shadow-sm)));
 
-    // A wide table is a tab stop (scroll_region_controller.js): the same ring
-    // as links and buttons says "this box scrolls, use the arrow keys".
-    &[tabindex]:focus-visible {
-        outline: var(--focus-width, 2px) solid var(--focus-color, var(--primary-color));
-        outline-offset: 2px;
-    }
-
     // Edge shadows: while the table is wide (scroll_region_controller.js), a
     // strip at each side shows there is more to scroll there. The strips
     // stick to the box's sides over the table, so the frame and the focus

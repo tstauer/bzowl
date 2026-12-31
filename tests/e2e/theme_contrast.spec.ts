@@ -104,6 +104,84 @@ const expectReadable = (results: Awaited<ReturnType<AxeBuilder['analyze']>>): vo
     expect(results.violations, summary).toEqual([]);
 };
 
+// The line around whatever the keyboard has reached: on the page, on a light
+// surface (only where the page is dark), and in a field that has its own.
+const focusColours: Record<string, string[]> = {
+    'skyblue': ['#0369a1'],
+    'snow': ['#0284c7'],
+    'white': ['#0284c7'],
+    'eggshell': ['#5f6f52'],
+    'cream': ['#3e2f1c'],
+    'simple-orange': ['#1a1a1a'],
+    'fabulous': ['#6d28d9', '#8b5cf6'],
+    'blossom': ['#78294f', '#422b40'],
+    'daylight': ['#1f2c99', '#ffffff'],
+    'dark': ['#38bdf8'],
+    '42': ['#ffffff', '#333333'],
+    '6x7': ['#4a9eff', '#0284c7'],
+};
+
+// Focuses one stop of the page after the other and reads its line. A wrapper
+// may draw it for a control inside, e.g. the card around a radio button.
+const focusLines = (page: Page): Promise<Array<{ kind: string; name: string; style: string; line: string; ground: string; cut: number }>> =>
+    page.evaluate(() => {
+        const pixel = document.createElement('canvas').getContext('2d')!;
+        const painted = (colours: string[]): string => {
+            for (const colour of ['white', ...colours]) {
+                pixel.fillStyle = colour;
+                pixel.fillRect(0, 0, 1, 1);
+            }
+            return `rgb(${[...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`;
+        };
+        const stops = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex="0"]')]
+            .filter((el) => !el.closest('.sf-toolbar') && !el.matches(':disabled') && el.checkVisibility({ visibilityProperty: true }));
+        return stops.flatMap((el) => {
+            el.focus({ focusVisible: true } as FocusOptions);
+            if (document.activeElement !== el) {
+                return [];
+            }
+            let ring: Element = el;
+            while (getComputedStyle(ring).outlineStyle !== 'solid' && ring.parentElement) {
+                ring = ring.parentElement;
+            }
+            const drawn = getComputedStyle(ring).outlineStyle === 'solid';
+            const style = getComputedStyle(drawn ? ring : el);
+            const under: string[] = [];
+            for (let part: Element | null = parseFloat(style.outlineOffset) < 0 ? ring : ring.parentElement; part; part = part.parentElement) {
+                under.unshift(getComputedStyle(part).backgroundColor);
+            }
+            const box = ring.getBoundingClientRect();
+            if (style.position === 'fixed') {
+                // It lies over the page, not on its parents: Daylight's menu button on the bottom bar.
+                const below = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2).filter((part) => !el.contains(part) && !part.closest('.sf-toolbar'));
+                under.push(...below.reverse().map((part) => getComputedStyle(part).backgroundColor));
+            }
+            // How far a box with hidden overflow cuts into the line.
+            const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+            let cut = 0;
+            for (let part = ring.parentElement; part && part !== document.body; part = part.parentElement) {
+                const { overflowX, overflowY } = getComputedStyle(part);
+                const edge = part.getBoundingClientRect();
+                if (/hidden|clip/.test(overflowX)) {
+                    cut = Math.max(cut, edge.left - box.left + reach, box.right + reach - edge.right);
+                }
+                if (/hidden|clip/.test(overflowY)) {
+                    cut = Math.max(cut, edge.top - box.top + reach, box.bottom + reach - edge.bottom);
+                }
+            }
+            const place = el.closest('header, footer')?.tagName.toLowerCase() ?? 'main';
+            const kind = el.matches('.btn') ? 'button' : el.matches('input, select, textarea') ? 'field' : el.matches('a') ? 'link' : 'other';
+            return [{
+                kind: `${place} ${kind}`,
+                name: `${el.className || el.tagName} "${(el.textContent ?? '').trim().slice(0, 20)}"`,
+                style: drawn ? 'solid' : style.outlineStyle,
+                line: painted([style.outlineColor]),
+                ground: painted(under),
+                cut,
+            }];
+        });
+    });
+
 // The colours of every visible field, as painted: a frame is a share of the ink.
 const fieldColours = (page: Page): Promise<Array<{ kind: string; name: string; frame: string; inside: string; arrow: string | null; typed: string; example: string | null }>> =>
     page.evaluate(() => {
@@ -314,6 +392,31 @@ for (const theme of themes) {
             expect(contrast(line, card), `${line} on ${card}`).toBeGreaterThanOrEqual(3);
             for (const [eyes, matrix] of Object.entries(eyesOf)) {
                 expect.soft(difference(line, error, matrix), `${line} and the error's ${error}, ${eyes}`).toBeGreaterThanOrEqual(23);
+            }
+        });
+
+        test('whatever the keyboard reaches has the line of the theme around it', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            const seen = new Set<string>();
+            const faults = new Set<string>();
+            const allowed = focusColours[theme].map(hexToRgb);
+            for (const width of [1200, 390]) {
+                await page.setViewportSize({ width, height: 900 });
+                for (const path of ['/', '/teams', '/teams/create', '/users?q=e', '/matches', '/messages', '/seasons']) {
+                    await page.goto(path);
+                    await page.addStyleTag({ content: '* { transition: none !important; }' });
+                    for (const { kind, name, style, line, ground, cut } of await focusLines(page)) {
+                        seen.add(kind);
+                        if (style !== 'solid' || !allowed.includes(line) || contrast(line, ground) < 3 || cut > 1) {
+                            faults.add(`${kind} ${name}: ${style} ${line} on ${ground}, ${Math.round(cut)}px cut off, ${path} at ${width}`);
+                        }
+                    }
+                }
+            }
+            expect([...faults]).toEqual([]);
+            for (const kind of ['header link', 'main link', 'main button', 'main field', 'footer link', 'footer field']) {
+                expect([...seen]).toContain(kind);
             }
         });
 

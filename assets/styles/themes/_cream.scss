@@ -12,7 +12,8 @@
     --color-on-primary: #fffaf0;
     --color-primary-hover: #82471f;
     --color-border: #e3d5b8;
-    --color-outline: #a05e2c;
+    // The text's colour: the theme's accent is too close to the red of an error.
+    --focus-color: var(--color-on-background);
 
     // Background properties (theme-specific)
     --background-image: none;
@@ -60,8 +61,6 @@
     // Forms
     --input-bg: #fffdf7;
     --input-text-color: #3e2f1c;
-    // The text's colour: the theme's accent is too close to the red of an error.
-    --input-focus-border-color: var(--color-on-surface);
     --label-color: #6b5233;
     --error-text-color: #b91c1c;
 
