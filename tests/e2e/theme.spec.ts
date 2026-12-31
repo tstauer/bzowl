@@ -311,17 +311,13 @@ test('Blossom keyboard focus is visible and disabled controls remain identifiabl
     await page.keyboard.press('Shift+Tab');
     await expect(element).toBeFocused();
     await element.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
-    const input = await element.evaluate(node => node.matches('.form-input, .form-textarea, .form-select'));
-    if (input) {
+    if (await element.evaluate(node => node.matches('.form-input, .form-textarea, .form-select'))) {
       await assertContrast(element, 'border-top-color', 3);
-      const ring = await assertContrast(element, 'box-shadow', 3, true);
-      expect(ring.shadow).toContain('0px 0px 0px 3px');
-    } else {
-      const outline = await assertContrast(element, 'outline-color', 3, true);
-      expect(outline.outlineStyle).toBe('solid');
-      expect(outline.outlineWidth).toBeGreaterThanOrEqual(2);
-      expect(outline.outlineOffset).toBeGreaterThanOrEqual(2);
     }
+    const outline = await assertContrast(element, 'outline-color', 3, true);
+    expect(outline.outlineStyle).toBe('solid');
+    expect(outline.outlineWidth).toBeGreaterThanOrEqual(2);
+    expect(outline.outlineOffset).toBeGreaterThanOrEqual(2);
   }
   await expect(page.locator('#blossom-fixture input:disabled')).toHaveCSS('opacity', '0.6');
   await expect(page.locator('#blossom-fixture button:disabled')).toHaveCSS('opacity', '0.5');

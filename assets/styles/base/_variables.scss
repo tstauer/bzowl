@@ -27,6 +27,9 @@
     // The lines under the header and above the footer: a share of the text's
     // colour, so they show on the page of every theme.
     --nav-border-color: color-mix(in srgb, var(--color-on-background) 25%, transparent);
+    // The frame of a field: a share of its text's colour, enough for 3:1 against
+    // the field in every theme.
+    --input-border-color: color-mix(in srgb, currentColor 55%, transparent);
 }
 
 // Spacing scale (8px base)

@@ -1,3 +1,5 @@
+@use "../utilities/_chevron.scss" as chevron;
+
 :root[data-theme="dark"] {
     // The warning symbol of a failed send: a light amber on the dark page.
     --send-line-icon-color: #f5b544;
@@ -73,9 +75,7 @@
     // Forms
     --input-bg: #2d2d2d;
     --input-text-color: #e2e8f0;
-    --input-border-color: #374151;
     --input-focus-border-color: #38bdf8;
-    --input-focus-ring-color: rgba(56, 189, 248, 0.2);
     --input-disabled-bg: #252525;
     --input-placeholder-color: #6b7280;
     --label-color: #f1f5f9;
@@ -108,4 +108,9 @@
     --outcome-won: #4ade80; // 7.9:1
     --outcome-drawn: #7f8794; // 3.8:1
     --outcome-lost: #f0abfc; // 7.83:1
+}
+
+// 5.4:1 on the field; the grey of the other themes has 2.85:1.
+:root[data-theme="dark"] .form-select {
+    @include chevron.stroke("9ca3af");
 }

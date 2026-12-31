@@ -16,7 +16,7 @@
         font-size: var(--text-sm);
         color: var(--color-on-surface, #333);
         background-color: var(--color-surface, white);
-        border: 1px solid var(--input-border-color, var(--color-border, var(--border-color)));
+        border: 1px solid var(--input-border-color);
         border-radius: var(--radius-md);
         cursor: pointer;
 

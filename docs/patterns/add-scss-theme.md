@@ -61,6 +61,14 @@ mixed from `--color-on-background`; leave it unset unless the theme wants a line
 own character (6x7) or none (Daylight's header). `tests/e2e/theme_contrast.spec.ts`
 ("the lines under the header") measures it as painted.
 
+Form fields: `--input-border-color` is mixed from the field's own text colour and reaches
+3:1 by itself; set it only for a tint of the theme. `--input-focus-border-color` is the
+line around the field in use. It needs 3:1 on the card and must not look like the red of
+an error (`--input-error-border-color`), also with a red-green deficiency: a theme with an
+orange, brown or red accent takes `var(--color-on-surface)`.
+`tests/e2e/theme_contrast.spec.ts` measures all three ("a field shows its frame and its
+arrow", "the field in use has a line around it that is not like an error").
+
 ### 3. Import the theme in `_all.scss`
 
 Edit `assets/styles/themes/_all.scss` to include the new partial:

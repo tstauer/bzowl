@@ -3859,5 +3859,20 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Price | The line loses its tint, seen most in Fabulous and Blossom. |
 | Decided by | The user on 2026-12-31, from a picture of all nine themes. Before, eight roles played by an AI, each asked alone with four ways under neutral letters: designer, frontend and accessibility reviewer, a player on the phone, one on the desktop with protanomaly, a first-time visitor with deuteranomaly (both with simulated pictures), a league admin, and a player with low vision. Seven chose 25 %, the player with low vision 40 %. All gave it 2 of 5 in weight. |
 | Not taken | As it was: it looks like a mistake. 40 %: the least important line becomes the strongest. No line: the gap separates the footer, but under the header the bar runs into the title. |
-| Open | The frame of the theme select has a contrast below 3 to the page in eight of these themes. |
+| Then | The frame of the theme select was as faint: see "The fields of the other themes". |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("the lines under the header and above the footer are visible"), in Chromium and Firefox. WebKit has the same colours. Safari on iOS 27.3 in the Simulator (iPhone 17): Eggshell before and after. |
+
+## The fields of the other themes: a clear frame, a line around the one in use (2026-12-31)
+
+| Point | Decision |
+|---|---|
+| Found | In nine themes a field's frame had a contrast of 1.3 to 2.5 to the field; [WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) is commonly read as asking 3. The field in use showed by the colour of a thin line and a glow of 1.1 to 1.5. In Simple orange, Cream and Blossom that colour was close to the red of an error: 19, 45 and 24 apart (CIE Lab), with deuteranomaly 7, 16 and 22. |
+| Frame | 55 % of the text's colour, one default (`--input-border-color` in `assets/styles/base/_variables.scss`): 3.2 to 4.5. Daylight, Simple orange and Blossom keep their own, which had 3.3 to 5.3. The tag "Deactivated" and the note on a picture that saving removes use the same colour. |
+| In use | A line of 2 px with a gap of 2 px, as around a button. Daylight keeps its own of 3 px. A field with an error stays red inside it. |
+| Its colour | As it was, but the text's colour in Simple orange, Cream and Blossom: 90, 76 and 46 from the error's red, at least 25 with a deficiency. |
+| Arrow | Lighter in Dark: 5.4 instead of 2.85. |
+| Decided by | The user on 2026-12-31, from pictures. Before, the eight roles played by an AI named in "The lines of the other themes" judged in three rounds. All chose the line with a gap; the frame was 5 for 55 % and 3 for 70 %. |
+| Not taken | One thick frame without a gap, also with a soft shadow: seven had proposed the frame themselves, but beside an error it differs by colour alone, and on a field with an error the two run together. A light fill: with a clear frame it hardly looks locked, but an empty field might, and it adds nothing. A shadow inside: not to be seen in Dark. |
+| Against it | Five of the eight wanted blue for the three themes, since it is farthest from red. The user took the text's colour: it fits every theme, and the buttons of Simple orange and Cream are dark in use already. Blossom is the closest case. |
+| Open | The theme select keeps its own colour in use. Words standing in for an empty field's text have a contrast of 2.5 to 3.2 in nine themes. |
+| Checks | `tests/e2e/theme_contrast.spec.ts` ("a field shows its frame and its arrow", "the field in use has a line around it that is not like an error", "a field with an error keeps its red while in use"), in Chromium and Firefox. WebKit measured by hand in all twelve themes. Safari on iOS 27.3 in the Simulator (iPhone 17): Cream before and after. |

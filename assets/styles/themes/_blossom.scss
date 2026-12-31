@@ -76,10 +76,9 @@
     --input-bg: #ffffff;
     --input-text-color: #422b40;
     --input-border-color: #856079;
-    --input-focus-border-color: #78294f;
-    --input-focus-ring-color: #78294f;
+    // The text's colour: the theme's accent is too close to the red of an error.
+    --input-focus-border-color: var(--color-on-surface);
     --input-error-border-color: #a52b46;
-    --input-error-ring-color: #a52b46;
     --input-disabled-bg: #eddff5;
     --input-placeholder-color: #715269;
     --label-color: #602949;

@@ -104,6 +104,60 @@ const expectReadable = (results: Awaited<ReturnType<AxeBuilder['analyze']>>): vo
     expect(results.violations, summary).toEqual([]);
 };
 
+// The colours of every visible field, as painted: a frame is a share of the ink.
+const fieldColours = (page: Page): Promise<Array<{ kind: string; name: string; frame: string; inside: string; arrow: string | null }>> =>
+    page.evaluate(() => {
+        const pixel = document.createElement('canvas').getContext('2d')!;
+        const painted = (colours: string[]): string => {
+            for (const colour of ['white', ...colours]) {
+                pixel.fillStyle = colour;
+                pixel.fillRect(0, 0, 1, 1);
+            }
+            return `rgb(${[...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`;
+        };
+        const kinds = ['form-input', 'form-select', 'form-textarea', 'ts-control'];
+        return [...document.querySelectorAll('.form-input, .form-select, .form-textarea, .ts-control, .theme-switcher select')]
+            .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getBoundingClientRect().width > 4)
+            .map((el) => {
+                const boxes: string[] = [];
+                for (let part: Element | null = el; part; part = part.parentElement) {
+                    boxes.unshift(getComputedStyle(part).backgroundColor);
+                }
+                const style = getComputedStyle(el);
+                const stroke = style.backgroundImage.match(/stroke='%23([0-9a-f]{6})'/)?.[1];
+                return {
+                    kind: kinds.find((kind) => el.classList.contains(kind)) ?? 'theme-switcher',
+                    name: el.id || el.className,
+                    frame: painted([...boxes, style.borderTopColor]),
+                    inside: painted(boxes),
+                    arrow: stroke ? painted([`#${stroke}`]) : null,
+                };
+            });
+    });
+
+// How far apart two colours look (CIE Lab), also to eyes with a red-green
+// deficiency: Machado et al. 2009, https://doi.org/10.1109/TVCG.2009.113
+const eyesOf: Record<string, number[]> = {
+    'full colour vision': [1, 0, 0, 0, 1, 0, 0, 0, 1],
+    protanomaly: [0.385450, 0.769005, -0.154455, 0.100526, 0.829802, 0.069673, -0.007442, -0.022190, 1.029632],
+    deuteranomaly: [0.498864, 0.674741, -0.173604, 0.205199, 0.754872, 0.039929, -0.011131, 0.030969, 0.980162],
+};
+const difference = (a: string, b: string, matrix: number[]): number => {
+    const lab = (rgb: string): number[] => {
+        const linear = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((c) => {
+            const v = Number(c) / 255;
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        const [r, g, bl] = [0, 3, 6].map((row) => Math.min(1, Math.max(0, linear.reduce((sum, v, at) => sum + v * matrix[row + at], 0))));
+        const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * bl, (0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.089]
+            .map((v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116));
+        return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    };
+    const other = lab(b);
+
+    return Math.hypot(...lab(a).map((v, at) => v - other[at]));
+};
+
 const useTheme = (page: Page, theme: string): Promise<void> =>
     page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
 
@@ -204,6 +258,73 @@ for (const theme of themes) {
                 });
             });
             expect(contrast(line, ground)).toBeGreaterThanOrEqual(3);
+        });
+
+        test('a field shows its frame and its arrow', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            const seen: string[] = [];
+            for (const path of ['/teams/create', '/messages/create', '/users?q=e']) {
+                await page.goto(path);
+                if (path === '/messages/create') {
+                    await expect(page.locator('.ts-control').first()).toBeVisible();
+                }
+                for (const field of await fieldColours(page)) {
+                    seen.push(field.kind);
+                    expect.soft(contrast(field.frame, field.inside), `${path}: frame of ${field.name}`).toBeGreaterThanOrEqual(3);
+                    if (field.arrow) {
+                        expect.soft(contrast(field.arrow, field.inside), `${path}: arrow of ${field.name}`).toBeGreaterThanOrEqual(3);
+                    }
+                }
+            }
+            expect([...new Set(seen)].sort()).toEqual(['form-input', 'form-select', 'form-textarea', 'theme-switcher', 'ts-control']);
+        });
+
+        test('the field in use has a line around it that is not like an error', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            await page.goto('/teams/create');
+            const name = page.locator('input.form-input').first();
+            await name.focus();
+            await expect(name).toHaveCSS('outline-style', 'solid');
+            await expect(name).toHaveCSS('outline-offset', '2px');
+            await expect(name).toHaveCSS('outline-width', theme === 'daylight' ? '3px' : '2px');
+            await expect(name).toHaveCSS('box-shadow', 'none');
+            const [line, card, error] = await name.evaluate((el) => {
+                const probe = document.createElement('i');
+                probe.style.color = 'var(--input-error-border-color, #dc2626)';
+                el.parentElement!.append(probe);
+                const red = getComputedStyle(probe).color;
+                probe.remove();
+                return [getComputedStyle(el).outlineColor, getComputedStyle(el.closest('.form-section')!).backgroundColor, red];
+            });
+            expect(contrast(line, card), `${line} on ${card}`).toBeGreaterThanOrEqual(3);
+            for (const [eyes, matrix] of Object.entries(eyesOf)) {
+                expect.soft(difference(line, error, matrix), `${line} and the error's ${error}, ${eyes}`).toBeGreaterThanOrEqual(23);
+            }
+        });
+
+        test('a field with an error keeps its red while in use', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            await page.goto('/messages/create');
+            const picker = page.locator('.ts-control').first();
+            await expect(picker).toBeVisible();
+            for (const [field, focused] of [[page.locator('input.form-input').first(), null], [picker, picker.locator('> input')]] as const) {
+                const input = focused ?? field;
+                await input.evaluate((el) => el.setAttribute('aria-invalid', 'true'));
+                await input.focus();
+                const red = await field.evaluate((el) => {
+                    const probe = document.createElement('i');
+                    probe.style.color = 'var(--input-error-border-color, #dc2626)';
+                    el.parentElement!.append(probe);
+                    const colour = getComputedStyle(probe).color;
+                    probe.remove();
+                    return colour;
+                });
+                await expect(field).toHaveCSS('border-top-color', red);
+                await expect(field).toHaveCSS('outline-style', 'solid');
+            }
         });
 
         // 42 has no such lines, Daylight sets head and foot apart by their own surfaces.

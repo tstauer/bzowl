@@ -391,6 +391,6 @@ a.recipient:hover {
 .badge--quiet {
     color: var(--help-text-color, #4b5563);
     background-color: var(--color-surface, #fff);
-    border: 1px solid var(--input-border-color, currentColor);
+    border: 1px solid var(--input-border-color);
     border-radius: var(--radius-md);
 }

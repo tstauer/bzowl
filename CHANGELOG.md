@@ -366,6 +366,11 @@ read-only under `web/` during the transition.
   a date with a year fits in Verdana too.
 - The footer has 24 px of room above and below what it says, in every theme (before: 16 px). The
   links "Rules" and "FAQ" no longer stand lower than that because of their touch target.
+- Form fields have a clear frame in nine themes where it was faint, in Dark hardly to be seen; the
+  arrow of a select is lighter in Dark. The field in use has a line around it, as buttons have, in every
+  theme but Daylight, which had one. In Simple orange, Cream and Blossom that line has the text's colour:
+  the old one was too close to the red of an error.
+- A field that suggests names stays red while in use, if it has an error.
 - The lines under the header and above the footer show in nine themes where they were faint, or in
   Eggshell not to be seen at all. Daylight, 6x7 and 42 stay as they were.
 - Seasons: "Season in numbers" shows each word above its number, as the record on the home, team and

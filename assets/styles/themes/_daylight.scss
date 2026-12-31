@@ -632,10 +632,6 @@
     .form-select,
     .form-checkbox,
     .form-radio {
-        &:focus {
-            box-shadow: none;
-        }
-
         &:focus-visible {
             outline: var(--focus-width) solid var(--focus-color);
             outline-offset: 2px;
@@ -645,7 +641,6 @@
     .ts-wrapper.focus .ts-control {
         outline: var(--focus-width) solid var(--focus-color);
         outline-offset: 2px;
-        box-shadow: none;
     }
 
     .choice-card__title {

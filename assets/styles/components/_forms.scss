@@ -53,7 +53,7 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
     line-height: var(--leading-normal);
     color: var(--input-text-color, var(--color-on-surface, var(--text-color)));
     background-color: var(--input-bg, var(--color-surface, white));
-    border: 1px solid var(--input-border-color, var(--color-border, #d1d5db));
+    border: 1px solid var(--input-border-color);
     border-radius: var(--radius-md);
     transition: all var(--transition-fast);
 
@@ -63,8 +63,14 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
 
     &:focus {
         outline: none;
-        border-color: var(--input-focus-border-color, var(--primary-color, #3b82f6));
-        box-shadow: 0 0 0 3px var(--input-focus-ring-color, rgba(59, 130, 246, 0.1));
+        border-color: var(--input-focus-border-color);
+    }
+
+    // A line with a gap, as around a button: a thicker frame would look like an
+    // error's, and forced colours drop a shadow.
+    &:focus-visible {
+        outline: var(--focus-width, 2px) solid var(--input-focus-border-color);
+        outline-offset: 2px;
     }
 
     &:disabled {
@@ -79,10 +85,6 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
         background-color: var(--input-error-bg, var(--input-bg, var(--color-surface, white)));
         border-color: var(--input-error-border-color, #dc2626);
         border-width: 3px;
-
-        &:focus {
-            box-shadow: 0 0 0 3px var(--input-error-ring-color, rgba(220, 38, 38, 0.1));
-        }
     }
 }
 
@@ -123,7 +125,11 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
 
     &:focus {
         outline: none;
-        box-shadow: 0 0 0 3px var(--input-focus-ring-color, rgba(59, 130, 246, 0.1));
+    }
+
+    &:focus-visible {
+        outline: var(--focus-width, 2px) solid var(--input-focus-border-color);
+        outline-offset: 2px;
     }
 }
 

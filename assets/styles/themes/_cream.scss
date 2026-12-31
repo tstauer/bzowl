@@ -60,8 +60,8 @@
     // Forms
     --input-bg: #fffdf7;
     --input-text-color: #3e2f1c;
-    --input-border-color: #c9b48d;
-    --input-focus-border-color: #a05e2c;
+    // The text's colour: the theme's accent is too close to the red of an error.
+    --input-focus-border-color: var(--color-on-surface);
     --label-color: #6b5233;
     --error-text-color: #b91c1c;
 
