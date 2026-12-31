@@ -58,7 +58,7 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
     transition: all var(--transition-fast);
 
     &::placeholder {
-        color: var(--input-placeholder-color, #9ca3af);
+        color: var(--input-placeholder-color);
     }
 
     &:focus {

@@ -105,7 +105,7 @@ const expectReadable = (results: Awaited<ReturnType<AxeBuilder['analyze']>>): vo
 };
 
 // The colours of every visible field, as painted: a frame is a share of the ink.
-const fieldColours = (page: Page): Promise<Array<{ kind: string; name: string; frame: string; inside: string; arrow: string | null }>> =>
+const fieldColours = (page: Page): Promise<Array<{ kind: string; name: string; frame: string; inside: string; arrow: string | null; typed: string; example: string | null }>> =>
     page.evaluate(() => {
         const pixel = document.createElement('canvas').getContext('2d')!;
         const painted = (colours: string[]): string => {
@@ -131,6 +131,8 @@ const fieldColours = (page: Page): Promise<Array<{ kind: string; name: string; f
                     frame: painted([...boxes, style.borderTopColor]),
                     inside: painted(boxes),
                     arrow: stroke ? painted([`#${stroke}`]) : null,
+                    typed: painted([...boxes, style.color]),
+                    example: el.getAttribute('placeholder') ? painted([...boxes, getComputedStyle(el, '::placeholder').color]) : null,
                 };
             });
     });
@@ -278,6 +280,17 @@ for (const theme of themes) {
                 }
             }
             expect([...new Set(seen)].sort()).toEqual(['form-input', 'form-select', 'form-textarea', 'theme-switcher', 'ts-control']);
+        });
+
+        test('the example in an empty field can be read and does not look typed', async ({ page }) => {
+            await useTheme(page, theme);
+            await loginAs(page, 'player1');
+            await page.goto('/teams/create');
+            const fields = (await fieldColours(page)).filter((field) => field.example !== null);
+            expect(fields.map((field) => field.name)).toEqual(['team_create_name']);
+            const { example, typed, inside } = fields[0];
+            expect(contrast(example!, inside)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(typed, inside) / contrast(example!, inside)).toBeGreaterThanOrEqual(1.5);
         });
 
         test('the field in use has a line around it that is not like an error', async ({ page }) => {

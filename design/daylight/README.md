@@ -3874,5 +3874,16 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Decided by | The user on 2026-12-31, from pictures. Before, the eight roles played by an AI named in "The lines of the other themes" judged in three rounds. All chose the line with a gap; the frame was 5 for 55 % and 3 for 70 %. |
 | Not taken | One thick frame without a gap, also with a soft shadow: seven had proposed the frame themselves, but beside an error it differs by colour alone, and on a field with an error the two run together. A light fill: with a clear frame it hardly looks locked, but an empty field might, and it adds nothing. A shadow inside: not to be seen in Dark. |
 | Against it | Five of the eight wanted blue for the three themes, since it is farthest from red. The user took the text's colour: it fits every theme, and the buttons of Simple orange and Cream are dark in use already. Blossom is the closest case. |
-| Open | The theme select keeps its own colour in use. Words standing in for an empty field's text have a contrast of 2.5 to 3.2 in nine themes. |
+| Open | The theme select keeps its own colour in use. The example in an empty field was too faint: see "The example in an empty field". |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("a field shows its frame and its arrow", "the field in use has a line around it that is not like an error", "a field with an error keeps its red while in use"), in Chromium and Firefox. WebKit measured by hand in all twelve themes. Safari on iOS 27.3 in the Simulator (iPhone 17): Cream before and after. |
+
+## The example in an empty field: 70 % of the text's colour (2026-12-31)
+
+| Point | Decision |
+|---|---|
+| Found | "think of a good name" in the empty name of a team had a contrast of 2.5 to 3.2 to the field in nine themes; [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) asks 4.5 for text. In Cream and Eggshell its blue-grey was foreign to the theme. On the pages looked through, it is the only text field with an example. |
+| Colour | 70 % of the text's colour, one default (`--input-placeholder-color` in `assets/styles/base/_variables.scss`): 4.8 to 6.5. Simple orange, Blossom and Daylight keep their own, which have 4.8 to 6.8. |
+| Decided by | The user on 2026-12-31, from pictures. Before, four roles played by an AI (design, accessibility, a player with protanomaly, one with deuteranomaly) judged apart from each other: all put 70 % first. |
+| Not taken | Just enough in each theme, about 4.6: nearly the same to the eye, but a value for every theme. Italics: harder to read. |
+| Against it | In Dark the example is closest to a typed name, 6.3 to 11.2. All four named it and held a mix-up unlikely. |
+| Checks | `tests/e2e/theme_contrast.spec.ts` ("the example in an empty field can be read and does not look typed"), in Chromium and Firefox. WebKit measured by hand in all twelve themes. Safari on iOS 27.3 in the Simulator (iPhone 17): Dark before and after. |

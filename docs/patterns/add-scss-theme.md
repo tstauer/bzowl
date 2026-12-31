@@ -66,8 +66,11 @@ Form fields: `--input-border-color` is mixed from the field's own text colour an
 line around the field in use. It needs 3:1 on the card and must not look like the red of
 an error (`--input-error-border-color`), also with a red-green deficiency: a theme with an
 orange, brown or red accent takes `var(--color-on-surface)`.
-`tests/e2e/theme_contrast.spec.ts` measures all three ("a field shows its frame and its
-arrow", "the field in use has a line around it that is not like an error").
+`--input-placeholder-color`, the example in an empty field, is mixed from the text's colour
+too; a tint of its own needs 4.5:1 and stays clearly weaker than typed text.
+`tests/e2e/theme_contrast.spec.ts` measures them ("a field shows its frame and its arrow",
+"the field in use has a line around it that is not like an error", "the example in an empty
+field can be read and does not look typed").
 
 ### 3. Import the theme in `_all.scss`
 

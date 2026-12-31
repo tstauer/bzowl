@@ -370,6 +370,7 @@ read-only under `web/` during the transition.
   arrow of a select is lighter in Dark. The field in use has a line around it, as buttons have, in every
   theme but Daylight, which had one. In Simple orange, Cream and Blossom that line has the text's colour:
   the old one was too close to the red of an error.
+- The example in the empty name of a team ("think of a good name") is easier to read in nine themes.
 - A field that suggests names stays red while in use, if it has an error.
 - The lines under the header and above the footer show in nine themes where they were faint, or in
   Eggshell not to be seen at all. Daylight, 6x7 and 42 stay as they were.

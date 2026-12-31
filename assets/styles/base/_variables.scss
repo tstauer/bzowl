@@ -30,6 +30,9 @@
     // The frame of a field: a share of its text's colour, enough for 3:1 against
     // the field in every theme.
     --input-border-color: color-mix(in srgb, currentColor 55%, transparent);
+    // The example in an empty field: 4.5:1 in every theme, still weaker than
+    // what is typed.
+    --input-placeholder-color: color-mix(in srgb, currentColor 70%, transparent);
 }
 
 // Spacing scale (8px base)
