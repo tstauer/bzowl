@@ -945,6 +945,7 @@ const smallWords = (page: Page): Promise<string[]> => page.locator('main *').eva
 
 for (const width of [375, 1280]) {
   test(`at ${width} px no words are smaller than 14 px`, async ({ page }) => {
+    test.slow(); // twelve pages
     await loginAs(page, 'captain1');
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['/', '/news', '/teams', '/teams/11/show', '/matches', '/matches/517/show', '/users', '/users/5/show', '/messages', '/seasons', '/bans']) {
