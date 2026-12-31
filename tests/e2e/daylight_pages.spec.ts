@@ -1069,6 +1069,8 @@ for (const [zone, date, lines] of [
     test.use({ timezoneId: zone });
     test(`stands on ${lines} line(s) inside the notice at 320 px`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 800 });
+      // A date of another year names its year and is longer.
+      await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
       await page.goto('/teams');
       await page.evaluate((iso) => {
         const time = `<time class="when" datetime="${iso}" data-controller="when" data-when-style-value="datetime">x</time>`;
