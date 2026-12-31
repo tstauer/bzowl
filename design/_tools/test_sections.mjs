@@ -543,10 +543,15 @@ for (const width of [320, 402, 768, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
         await page.goto(`${pages}teams.html`);
         const room = await page.locator('.site-footer').evaluate((footer) => {
-            const [box, links, theme] = [footer, footer.querySelector('.site-footer__pages'), footer.querySelector('select')].map((el) => el.getBoundingClientRect());
-            return [links.top - box.top - footer.clientTop, box.bottom - theme.bottom].map(Math.round);
+            const link = footer.querySelector('.site-footer__pages a');
+            const letters = document.createRange();
+            letters.selectNodeContents(link);
+            const [box, words, theme] = [footer, letters, footer.querySelector('select')].map((el) => el.getBoundingClientRect());
+            return { above: words.top - box.top - footer.clientTop, below: Math.round(box.bottom - theme.bottom), target: Math.round(link.getBoundingClientRect().height) };
         });
-        assert.deepEqual(room, [24, 24]);
+        assert.deepEqual([room.below, room.target], [24, 44]);
+        // From the edge to the letters, not to the taller touch target.
+        assert.ok(Math.abs(room.above - 24) <= 2, `${room.above} px above the links`);
         await page.close();
     });
 }

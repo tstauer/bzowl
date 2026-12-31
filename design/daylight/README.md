@@ -3762,7 +3762,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 
 | Point | Decision |
 |---|---|
-| What | 24 px above and below what the footer says, at every width, here and in the app's Daylight theme. Before: 32 px here, 16 px in the app. |
+| What | 24 px above and below what the footer says, at every width, here and in the app's Daylight theme. Before: 32 px here, 16 px in the app. Since 2026-12-31 in every theme and even to the eye, see "The footer: even room in every theme". |
 | Why | With 16 px the theme select stands close to the edge of the window, on phones to the tab bar. 32 px is much for three small things on a phone. |
 | Decided by | The user left it to eight roles played by an AI, each asked alone with the same pictures of 16, 24 and 32 px without a word on which is which today (the frontend reviewer also got the numbers). Seven chose 24 px: designer, frontend and usability reviewer, a player on the phone, one on the desktop, a league admin, and a first-time visitor with deuteranomaly. A player with low vision chose 16 px, as an empty strip fills an enlarged view. All gave it 1 of 5 in weight, the usability reviewer up to 2 on phones. |
 | Not taken | 20 and 28 px as in the cards (the frontend reviewer): nearly the same, but two values. Less room above than below, since the link's touch target adds some 10 px to the eye (the designer, the player on the phone). The first link and the time zone on one line (the player on the desktop, the admin). |
@@ -3835,3 +3835,16 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Also written down | The two decisions of 2026-12-28 on the server list, under "Wide tables" of the rules. |
 | Decided by | The seven places in the app: the user on 2026-12-27. The rule: the user on 2026-12-29. The rest was left to a review: three reviewers (design, frontend, maintainer), played by an AI, once at the end. |
 | Checks | `design/_tools/test_long_names.mjs`: each name, with a hyphen and without, in one place at a time, on every page that shows it, at 320, 768 and 1280 px; the rating in Safari's engine. Safari on iOS 27.3 in the Simulator (iPhone 17), five pages before and after. In the app `tests/e2e/long_names.spec.ts`. |
+
+## The footer: even room in every theme (2026-12-31)
+
+| Point | Decision |
+|---|---|
+| Found | With 24 px in Daylight and 16 px in the eleven other themes, the letters of the first link stood 34 px (Daylight) and 28 to 29 px (the others) below the footer's edge: its touch target is 44 px tall, its letters are about 19 px. The footer looked emptier above than below. |
+| What | 24 px in every theme, measured to the letters above and to the theme select below. The footer is 2 px taller than with 16 px in the other themes; in Daylight it is about 11 px shorter than before. The touch target stays 44 px. |
+| How | The list of links moves up by half of what the target is taller than the letters: `min(0px, (1.2em - 44px) / 2)`. It follows the size of the letters, so no font is measured, and letters twice as large do not move to the edge. |
+| Decided by | The user on 2026-12-31, from a picture of two ways, after preferring 16 px before. Eight roles played by an AI discussed it in two rounds: designer, frontend and usability reviewer, a player on the phone, one on the desktop with protanomaly, a first-time visitor with deuteranomaly (both with pictures simulated for their eyes), a league admin, a player with low vision. First 16 or 24 px: all for 24 px on the desktop, split on the phone. Then four ways: all eight for this one, at every width and in every theme. They knew of the user's 16 px and said they set it aside. |
+| Not taken | 16 px as it was: the select stands close to the edge of the window. 16 px even to the eye: "FAQ" stands close under a faint line, worst in Skyblue. 24 px as it was in Daylight: 10 px more above than below. 16 px on phones and 24 px on the desktop: one rule is simpler, and the difference is 2 to 5 px. |
+| Replaces | "Not taken: less room above than below" of "The room in the footer (2026-12-28)". |
+| Open | Three roles hardly see the line above the footer in Skyblue and Dark. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("the footer has 24 px", all twelve themes, with and without links; "letters twice as large") and `design/_tools/test_sections.mjs` ("the footer has 24 px"). Measured in Firefox and WebKit in all twelve themes at 320, 402, 768 and 1200 px. Safari on iOS 27.3 in the Simulator (iPhone 17): Skyblue before and after, Daylight after. |

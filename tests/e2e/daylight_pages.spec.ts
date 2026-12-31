@@ -1832,27 +1832,58 @@ for (const width of [375, 1280]) {
 }
 
 for (const width of [320, 402, 768, 1280]) {
-  test(`the footer has 24 px above and below what it says at ${width} px`, async ({ page }) => {
+  test(`the footer has 24 px above and below what it says in every theme at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/teams');
     // The links are there only when a page of the league has a text, so the test
     // takes them away and writes its own.
-    const room = await page.locator('.site-footer').evaluate((footer) => {
-      const measure = (): number[] => {
-        const box = footer.getBoundingClientRect();
-        const said = [...footer.querySelectorAll('.site-footer__pages, .site-footer__timezone, select')].map((el) => el.getBoundingClientRect());
-        return [Math.min(...said.map((el) => el.top)) - box.top - footer.clientTop, box.bottom - Math.max(...said.map((el) => el.bottom))].map(Math.round);
-      };
+    const rooms = await page.locator('.site-footer').evaluate((footer) => {
+      const links = document.createElement('nav');
+      links.innerHTML = '<ul class="site-footer__pages"><li><a href="/rules">Rules</a></li><li><a href="/faq">FAQ</a></li></ul>';
       footer.querySelector('nav')?.remove();
-      const without = measure();
-      const nav = document.createElement('nav');
-      nav.innerHTML = '<ul class="site-footer__pages"><li><a href="/rules">Rules</a></li><li><a href="/faq">FAQ</a></li></ul>';
-      footer.querySelector('.container')!.prepend(nav);
-      return { without, withLinks: measure() };
+      const select = footer.querySelector('select')!;
+      const top = (el: Element): number => el.getBoundingClientRect().top - footer.getBoundingClientRect().top - footer.clientTop;
+      const below = (): number => Math.round(footer.getBoundingClientRect().bottom - select.getBoundingClientRect().bottom);
+
+      return [...select.options].map(({ value }) => {
+        document.documentElement.dataset.theme = value;
+        const without = [Math.round(Math.min(top(footer.querySelector('.site-footer__timezone')!), top(select))), below()];
+        footer.querySelector('.container')!.prepend(links);
+        const link = links.querySelector('a')!;
+        const letters = document.createRange();
+        letters.selectNodeContents(link);
+        const above = letters.getBoundingClientRect().top - footer.getBoundingClientRect().top - footer.clientTop;
+        const withLinks = { above, below: below(), target: Math.round(link.getBoundingClientRect().height) };
+        links.remove();
+
+        return { theme: value, without, withLinks };
+      });
     });
-    expect(room).toEqual({ without: [24, 24], withLinks: [24, 24] });
+    expect(rooms).toHaveLength(12);
+    for (const { theme, without, withLinks } of rooms) {
+      expect.soft(without, `${theme} without links`).toEqual([24, 24]);
+      expect.soft([withLinks.below, withLinks.target], `${theme} with links`).toEqual([24, 44]);
+      // From the edge to the letters, not to the taller touch target; fonts differ by a pixel or two.
+      expect.soft(Math.abs(withLinks.above - 24), `${theme}: ${withLinks.above} px above the links`).toBeLessThanOrEqual(2);
+    }
   });
 }
+
+test('letters twice as large do not push the footer\'s links to its edge', async ({ page }) => {
+  await page.goto('/teams');
+  const above = await page.locator('.site-footer').evaluate((footer) => {
+    document.documentElement.style.fontSize = '200%';
+    footer.querySelector('nav')?.remove();
+    const links = document.createElement('nav');
+    links.innerHTML = '<ul class="site-footer__pages"><li><a href="/faq">FAQ</a></li></ul>';
+    footer.querySelector('.container')!.prepend(links);
+    const letters = document.createRange();
+    letters.selectNodeContents(links.querySelector('a')!);
+
+    return letters.getBoundingClientRect().top - footer.getBoundingClientRect().top - parseFloat(getComputedStyle(footer).paddingTop);
+  });
+  expect(above).toBeGreaterThanOrEqual(0);
+});
 
 test('the lines between read messages end 16 px before the edges of the list, an unread one reaches them', async ({ page }) => {
     await loginAs(page, 'player1');

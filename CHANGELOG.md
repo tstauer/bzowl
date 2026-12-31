@@ -364,7 +364,8 @@ read-only under `web/` during the transition.
   room is short, a date with a clock now breaks between the date and the clock only, on every page.
   In every theme. In the other themes than Daylight the columns stand a little closer there, so that
   a date with a year fits in Verdana too.
-- Daylight theme: the footer has 24 px of room above and below what it says (before: 16 px).
+- The footer has 24 px of room above and below what it says, in every theme (before: 16 px). The
+  links "Rules" and "FAQ" no longer stand lower than that because of their touch target.
 - Seasons: "Season in numbers" shows each word above its number, as the record on the home, team and
   player pages does. "Previous season" starts at the edge of the page, and in the Daylight theme it is
   blue as every link.
