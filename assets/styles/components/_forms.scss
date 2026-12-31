@@ -66,7 +66,7 @@ input.form-input:is([type="date"], [type="datetime-local"]) {
         border-color: var(--input-focus-border-color);
     }
 
-    // A line with a gap, as around a button: a thicker frame would look like an
+    // A line with a gap: a thicker frame would look like an
     // error's, and forced colours drop a shadow.
     &:focus-visible {
         outline: var(--focus-width, 2px) solid var(--input-focus-border-color);

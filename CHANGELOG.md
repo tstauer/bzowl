@@ -367,8 +367,8 @@ read-only under `web/` during the transition.
 - The footer has 24 px of room above and below what it says, in every theme (before: 16 px). The
   links "Rules" and "FAQ" no longer stand lower than that because of their touch target.
 - Form fields have a clear frame in nine themes where it was faint, in Dark hardly to be seen; the
-  arrow of a select is lighter in Dark. The field in use has a line around it, as buttons have, in every
-  theme but Daylight, which had one. In Simple orange, Cream and Blossom that line has the text's colour:
+  arrow of a select is lighter in Dark. The field in use has a line around it in every theme;
+  Daylight had one. In Simple orange, Cream and Blossom that line has the text's colour:
   the old one was too close to the red of an error.
 - The example in the empty name of a team ("think of a good name") is easier to read in nine themes.
 - A field that suggests names stays red while in use, if it has an error.
