@@ -61,6 +61,12 @@ mixed from `--color-on-background`; leave it unset unless the theme wants a line
 own character (6x7) or none (Daylight's header). `tests/e2e/theme_contrast.spec.ts`
 ("the lines under the header") measures it as painted.
 
+A dark theme with dark fields sets `color-scheme: dark`, so that the browser draws its own
+symbols light, such as the calendar of a date, and names a lighter arrow for the selects
+(`_dark.scss`). 42 and 6x7 have light fields and leave it. The tests "the calendar symbol of
+a date shows" and "a field shows its frame and its arrow" in
+`tests/e2e/theme_contrast.spec.ts` measure both.
+
 `--focus-color` is the line around the link, button or field the keyboard has reached
 (`assets/styles/base/_focus.scss`). It needs 3:1 on the page and on a card and must not look
 like the red of an error (`--input-error-border-color`), also with a red-green deficiency.

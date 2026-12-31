@@ -3901,3 +3901,15 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Against it | Three of four roles played by an AI (design, accessibility, a player with protanomaly) preferred the text's colour in all nine, mostly by a little: one rule, at least 8.4, and it stands apart from a filled button like "Save", where the theme's colour looks like part of the button. The player with deuteranomaly preferred the theme's colour. All four found it the more natural one within a theme. |
 | Renamed | `--color-outline` is gone; `--focus-color` says the same. `--focus-on-surface-color` is new, for a light card on a dark page. |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("whatever the keyboard reaches has the line of the theme around it"): seven pages, wide and narrow, twelve themes. By hand: all 44 kinds of pages found from the menu, as admin and as player, in 42, 6x7, Skyblue and Daylight. In Chromium and Firefox; WebKit measured by hand in all twelve themes. Safari on iOS 27.3 in the Simulator (iPhone 17): the theme select in 42 before and after. |
+
+## What the browser draws itself in Dark (2026-12-31)
+
+| Point | Decision |
+|---|---|
+| Found | On the iPhone the arrow of the theme select was nearly black on the dark field, and it stood in the middle of the select instead of at its end (seen in Dark and 42). In Chrome the calendar symbol of a match's date had 1.5 to the field. No theme told the browser that its page is dark. |
+| Arrow | The theme select draws the arrow of the form fields in every theme, as Daylight did already. |
+| Symbols | Dark sets `color-scheme: dark`. It also covers what else the browser draws there, such as scroll bars. |
+| Decided by | The user on 2026-12-31, from a picture of both ways and the two together. |
+| Not taken | Only the arrow: the calendar symbol stays dark. Only the setting: the arrow stays in the middle. |
+| Unchanged | 42 and 6x7: their pages are dark, but their fields are light, so the dark symbols show. |
+| Checks | `tests/e2e/theme_contrast.spec.ts` ("a field shows its frame and its arrow", "the calendar symbol of a date shows"), in Chromium and Firefox; WebKit draws no calendar symbol. By hand: the colours of all elements on 44 kinds of pages in Dark, with and without the setting; no visible one changed on a whole page. Safari on iOS 27.3 in the Simulator (iPhone 17): Dark before and after. |

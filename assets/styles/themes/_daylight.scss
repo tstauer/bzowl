@@ -1,5 +1,4 @@
 @use "../utilities/_breakpoints.scss" as bp;
-@use "../utilities/_chevron.scss" as chevron;
 
 // Atkinson Hyperlegible Next + Mono (Braille Institute, SIL OFL 1.1 — license
 // texts in assets/fonts/). Self-hosted, so the strict CSP (default-src 'self')
@@ -507,7 +506,6 @@
         }
 
         select {
-            @include chevron.select;
             font-size: inherit;
             border-radius: 10px;
         }

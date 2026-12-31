@@ -158,7 +158,7 @@ async function paint(locator: Locator, property = 'color', outside = false, pseu
       if (style.backgroundImage !== 'none') {
         for (const layer of layers(style.backgroundImage).reverse()) {
           // The shared select arrow does not cover the text/background region.
-          if (node.matches('.form-select') && layer.startsWith('url(')) continue;
+          if (node.matches('.form-select, #theme-switcher') && layer.startsWith('url(')) continue;
           // Chromium omits the default sRGB interpolation clause when serializing.
           if (!/^(radial|linear)-gradient\(/.test(layer) || /\bin (?!srgb\b)/.test(layer)) {
             throw new Error(`Unbounded background image: ${layer}`);

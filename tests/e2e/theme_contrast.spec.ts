@@ -352,12 +352,44 @@ for (const theme of themes) {
                 for (const field of await fieldColours(page)) {
                     seen.push(field.kind);
                     expect.soft(contrast(field.frame, field.inside), `${path}: frame of ${field.name}`).toBeGreaterThanOrEqual(3);
+                    if (field.kind === 'form-select' || field.kind === 'theme-switcher') {
+                        expect.soft(field.arrow, `${path}: ${field.name} draws its arrow itself`).not.toBeNull();
+                    }
                     if (field.arrow) {
                         expect.soft(contrast(field.arrow, field.inside), `${path}: arrow of ${field.name}`).toBeGreaterThanOrEqual(3);
                     }
                 }
             }
             expect([...new Set(seen)].sort()).toEqual(['form-input', 'form-select', 'form-textarea', 'theme-switcher', 'ts-control']);
+        });
+
+        // The browser draws the symbol, so only the painted picture tells.
+        test('the calendar symbol of a date shows', async ({ page, browserName }) => {
+            test.skip(browserName === 'webkit', 'WebKit draws no symbol');
+            await useTheme(page, theme);
+            await loginAs(page, 'referee1');
+            await page.goto('/matches/create');
+            const date = page.locator('input[type="datetime-local"]').first();
+            await expect(date).toBeVisible();
+            const picture = (await date.screenshot({ animations: 'disabled' })).toString('base64');
+            const [symbol, inside] = await page.evaluate(async (data) => {
+                const image = new Image();
+                image.src = `data:image/png;base64,${data}`;
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                [canvas.width, canvas.height] = [image.width, image.height];
+                const context = canvas.getContext('2d')!;
+                context.drawImage(image, 0, 0);
+                // The last 50 px without the frame: the symbol and the field behind it.
+                const { data: dots } = context.getImageData(image.width - 50, 6, 44, image.height - 12);
+                const colours = new Map<string, number>();
+                for (let i = 0; i < dots.length; i += 4) {
+                    const colour = `rgb(${dots[i]}, ${dots[i + 1]}, ${dots[i + 2]})`;
+                    colours.set(colour, (colours.get(colour) ?? 0) + 1);
+                }
+                return [...colours].sort((a, b) => b[1] - a[1]).map(([colour]) => colour).slice(0, 2).reverse();
+            }, picture);
+            expect(contrast(symbol, inside), `${symbol} on ${inside}`).toBeGreaterThanOrEqual(3);
         });
 
         test('the example in an empty field can be read and does not look typed', async ({ page }) => {

@@ -1,6 +1,9 @@
 @use "../utilities/_chevron.scss" as chevron;
 
 :root[data-theme="dark"] {
+    // Light symbols in what the browser draws itself, such as a date's calendar.
+    color-scheme: dark;
+
     // The warning symbol of a failed send: a light amber on the dark page.
     --send-line-icon-color: #f5b544;
     // Semantic color system
@@ -109,6 +112,6 @@
 }
 
 // 5.4:1 on the field; the grey of the other themes has 2.85:1.
-:root[data-theme="dark"] .form-select {
+:root[data-theme="dark"] :is(.form-select, .theme-switcher select) {
     @include chevron.stroke("9ca3af");
 }
