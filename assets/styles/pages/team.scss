@@ -464,6 +464,10 @@ th.team-matches__change {
     }
 
     @container (width < 36rem) {
+        // As Daylight has everywhere: with the 16 px of the other themes the
+        // change of the rating was cut off on phones.
+        --table-cell-padding: var(--space-3) var(--space-2);
+
         .team-opponents__wide {
             display: none;
         }

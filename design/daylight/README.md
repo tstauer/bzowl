@@ -3802,7 +3802,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Now | Both dates stand on two lines until the table has 58rem of room, a window of about 994 px. From there the played date has its line. A window of 1024 px, a tablet held sideways, looks as before. |
 | Why 58rem | With a date on one line and all of the longest values the columns need 831 px in Daylight and 905 px in Verdana, the widest font of the themes; 58rem is 928 px. Measured in all twelve themes with Verdana and Helvetica Neue from a Mac, on the pages of a player and of a team. The themes with the system font were drawn in Verdana too, which is wider than the system font of iOS. |
 | Price | Between windows of 882 and 994 px the played date stands on two lines where it had one. |
-| Open | The start of the columns, 43rem, was worked out in Daylight's font as well. With the real Verdana the player's list still scrolls inside the band: with a year on the date by 22 px at a window of 724 px, 2 px at 744 px, and 10 px at 768 px; with all of the longest values by up to 58 px at 768 px. In Daylight only all of the longest values together scroll, by 7 px at 768 px. The team's list holds a year in both. Not decided. |
+| Then | In the other themes the list still scrolled between 43rem and 58rem: see "Match list: closer columns on tablets in the other themes". |
 | Replaces | 51rem, and "windows of 768 to 881 px" for the pages here (now 768 to 993 px). |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("above a tablet's width the match list holds the longest values"; no test browser has Verdana, so its letters stand wider in `skyblue`), `design/_tools/test_teams.mjs` ("on an upright tablet"). With the real Verdana above the band: all twelve themes in Chromium, three in Firefox and WebKit. Safari on iOS 27.3 in the Simulator in `skyblue`, with a year and "UTC+5:30": a page 890 px wide before and after, and an iPad Pro 13-inch upright (1032 px) with the date on one line. |
 
@@ -3913,3 +3913,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Not taken | Only the arrow: the calendar symbol stays dark. Only the setting: the arrow stays in the middle. |
 | Unchanged | 42 and 6x7: their pages are dark, but their fields are light, so the dark symbols show. |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("a field shows its frame and its arrow", "the calendar symbol of a date shows"), in Chromium and Firefox; WebKit draws no calendar symbol. By hand: the colours of all elements on 44 kinds of pages in Dark, with and without the setting; no visible one changed on a whole page. Safari on iOS 27.3 in the Simulator (iPhone 17): Dark before and after. |
+
+## Opponents: closer columns on phones in the other themes (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Found | The record against each opponent was to fit phones (the user, 2026-12-28), seen in Daylight only. The other eleven themes have 16 px at the sides of a cell instead of 8. In the five with Verdana the table was 53 px too wide at 360 px and 23 px at 390 px, in the other six 8 to 24 px at 360 px. The rating change was cut off. |
+| Now | Up to 36rem of room, where the table leaves out two columns, its cells have 8 px at the sides in every theme. Daylight and wide screens stay as they were. |
+| Decided by | Not asked: the same way as the user chose on 2026-12-28 for the match list. |
+| Left | At 320 px, in the five themes with Verdana, 13 to 15 px to scroll. |
+| Price | On phones the columns stand closer, and the names start 8 px further out. |
+| Checks | `tests/e2e/long_names.spec.ts` ("the record against each opponent fits phones in the themes with …"), in Chromium. By hand with the real Verdana: all twelve themes in Chromium, five in Firefox and WebKit. Safari on iOS 27.3 in the Simulator (iPhone 17): Dark before and after. |

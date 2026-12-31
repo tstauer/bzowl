@@ -193,3 +193,27 @@ test('the record against each opponent fits a phone of 375 px: names break betwe
     }));
     expect(cut).toEqual([]);
 });
+
+// Seen in Daylight only, the table was 53 px too wide for a phone of 360 px in
+// the themes with Verdana. No test browser has that font, so there the letters
+// stand wider, for the same width (379 px at 375 px).
+for (const [font, themes, widths] of [
+    ['Verdana', ['skyblue', 'snow', 'white', 'dark', '42'], [344, 360, 375, 390, 430]],
+    ['another font', ['eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', '6x7', 'daylight'], [320, 360, 375, 390, 430]],
+] as const) {
+    test(`the record against each opponent fits phones in the themes with ${font}`, async ({ page }) => {
+        await openTeam(page, 'Captain Team');
+        const name = page.locator('.team-opponents tbody th a').first();
+        await expect(name).toBeVisible();
+        if (font === 'Verdana') {
+            await page.evaluate(() => document.styleSheets[0].insertRule('.team-opponents { letter-spacing: 0.09em; }'));
+        }
+        for (const theme of themes) {
+            await page.evaluate((chosen) => { document.documentElement.dataset.theme = chosen; }, theme);
+            for (const width of widths) {
+                await page.setViewportSize({ width, height: 800 });
+                expect.soft(await scroll(name), `${theme} at ${width} px`).toBeLessThanOrEqual(1);
+            }
+        }
+    });
+}
