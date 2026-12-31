@@ -206,6 +206,42 @@ for (const theme of themes) {
             expect(contrast(line, ground)).toBeGreaterThanOrEqual(3);
         });
 
+        // 42 has no such lines, Daylight sets head and foot apart by their own surfaces.
+        if (!['42', 'daylight'].includes(theme)) {
+            test('the lines under the header and above the footer are visible', async ({ page }) => {
+                await page.setViewportSize({ width: 1600, height: 900 });
+                await useTheme(page, theme);
+                await page.goto('/seasons');
+                // As painted, beside the content: some themes have a pattern on the page.
+                const seen = async (part: string, edge: 'top' | 'bottom'): Promise<number> => {
+                    const y = await page.locator(part).evaluate((el, side) => {
+                        el.scrollIntoView({ block: 'center' });
+                        const box = el.getBoundingClientRect();
+                        return Math.round(side === 'top' ? box.top : box.bottom - 1);
+                    }, edge);
+                    const picture = await page.screenshot({ clip: { x: 0, y: y - 6, width: 100, height: 13 } });
+                    const rows = await page.evaluate(async (base64) => {
+                        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (sign) => sign.charCodeAt(0))]));
+                        const canvas = document.createElement('canvas');
+                        [canvas.width, canvas.height] = [image.width, image.height];
+                        const context = canvas.getContext('2d')!;
+                        context.drawImage(image, 0, 0);
+                        return [...Array(image.height).keys()].map((row) => {
+                            const { data } = context.getImageData(0, row, image.width, 1);
+                            return [0, 1, 2].map((channel) => data.reduce((sum, value, at) => (at % 4 === channel ? sum + value : sum), 0) / image.width);
+                        });
+                    }, picture.toString('base64'));
+                    const colour = (of: number[][]): string => `rgb(${[0, 1, 2].map((at) => Math.round(of.reduce((sum, row) => sum + row[at], 0) / of.length)).join(', ')})`;
+                    const line = colour([rows[6]]);
+
+                    return Math.min(contrast(line, colour(rows.slice(0, 4))), contrast(line, colour(rows.slice(9))));
+                };
+                // Fabulous has a darker band there.
+                expect.soft(await seen('.site-header', 'bottom'), 'under the header').toBeGreaterThanOrEqual(1.45);
+                expect.soft(await seen('.site-footer', 'top'), 'above the footer').toBeGreaterThanOrEqual(1.5);
+            });
+        }
+
         // axe cannot judge text on a patterned page (42, 6x7): links there
         // need a colour of their own, the cards' is too dark.
         test('a link on the page itself is readable', async ({ page }) => {

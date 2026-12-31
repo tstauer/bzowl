@@ -56,6 +56,11 @@ the text colour and suits most light themes; set it when the theme's surfaces ne
 stronger line (a dark theme needs a light one). Add the theme to the list in
 `tests/e2e/country_flag.spec.ts`, which checks the line against the surface.
 
+`--nav-border-color` is the line under the header and above the footer. Its default is
+mixed from `--color-on-background`; leave it unset unless the theme wants a line of its
+own character (6x7) or none (Daylight's header). `tests/e2e/theme_contrast.spec.ts`
+("the lines under the header") measures it as painted.
+
 ### 3. Import the theme in `_all.scss`
 
 Edit `assets/styles/themes/_all.scss` to include the new partial:

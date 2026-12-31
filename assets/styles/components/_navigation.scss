@@ -121,7 +121,7 @@
 .site-header {
     margin-block-end: var(--space-6);
     background-color: var(--header-bg-color, transparent);
-    border-bottom: var(--nav-border-width, 1px) solid var(--nav-border-color, var(--border-color, #e5e7eb));
+    border-bottom: var(--nav-border-width, 1px) solid var(--nav-border-color);
 }
 
 // Site footer: quiet utility area, home of the theme switcher.
@@ -129,7 +129,7 @@
 .site-footer {
     margin-block-start: var(--space-8);
     padding-block: var(--space-5);
-    border-top: var(--nav-border-width, 1px) solid var(--nav-border-color, var(--border-color, #e5e7eb));
+    border-top: var(--nav-border-width, 1px) solid var(--nav-border-color);
 }
 
 .site-header__inner {

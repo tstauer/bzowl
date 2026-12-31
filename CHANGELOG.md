@@ -366,6 +366,8 @@ read-only under `web/` during the transition.
   a date with a year fits in Verdana too.
 - The footer has 24 px of room above and below what it says, in every theme (before: 16 px). The
   links "Rules" and "FAQ" no longer stand lower than that because of their touch target.
+- The lines under the header and above the footer show in nine themes where they were faint, or in
+  Eggshell not to be seen at all. Daylight, 6x7 and 42 stay as they were.
 - Seasons: "Season in numbers" shows each word above its number, as the record on the home, team and
   player pages does. "Previous season" starts at the edge of the page, and in the Daylight theme it is
   blue as every link.

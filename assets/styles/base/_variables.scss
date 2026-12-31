@@ -24,6 +24,9 @@
     // flag sits, so it stands out from that surface in a theme that sets
     // nothing; a theme whose surfaces need a stronger line sets its own colour.
     --flag-border-color: color-mix(in srgb, currentColor 25%, transparent);
+    // The lines under the header and above the footer: a share of the text's
+    // colour, so they show on the page of every theme.
+    --nav-border-color: color-mix(in srgb, var(--color-on-background) 25%, transparent);
 }
 
 // Spacing scale (8px base)

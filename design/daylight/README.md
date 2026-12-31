@@ -3846,5 +3846,18 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Decided by | The user on 2026-12-31, from a picture of two ways, after preferring 16 px before. Eight roles played by an AI discussed it in two rounds: designer, frontend and usability reviewer, a player on the phone, one on the desktop with protanomaly, a first-time visitor with deuteranomaly (both with pictures simulated for their eyes), a league admin, a player with low vision. First 16 or 24 px: all for 24 px on the desktop, split on the phone. Then four ways: all eight for this one, at every width and in every theme. They knew of the user's 16 px and said they set it aside. |
 | Not taken | 16 px as it was: the select stands close to the edge of the window. 16 px even to the eye: "FAQ" stands close under a faint line, worst in Skyblue. 24 px as it was in Daylight: 10 px more above than below. 16 px on phones and 24 px on the desktop: one rule is simpler, and the difference is 2 to 5 px. |
 | Replaces | "Not taken: less room above than below" of "The room in the footer (2026-12-28)". |
-| Open | Three roles hardly see the line above the footer in Skyblue and Dark. |
+| Then | Three roles hardly saw the line above the footer in Skyblue and Dark: see "The lines of the other themes". |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("the footer has 24 px", all twelve themes, with and without links; "letters twice as large") and `design/_tools/test_sections.mjs` ("the footer has 24 px"). Measured in Firefox and WebKit in all twelve themes at 320, 402, 768 and 1200 px. Safari on iOS 27.3 in the Simulator (iPhone 17): Skyblue before and after, Daylight after. |
+
+## The lines of the other themes: a share of the ink (2026-12-31)
+
+| Point | Decision |
+|---|---|
+| Found | The line under the header and above the footer had a colour picked by hand per theme. Painted, it had a contrast to the page of 1.0 in Eggshell, 1.2 in Skyblue, 1.2 to 1.5 in Cream, Simple orange, Fabulous, Snow, White and Blossom, and 1.6 in Dark. In one theme it showed, in the next it did not. |
+| What | In these nine themes 25 % of the text's colour on the page, as the frame of a country flag: 1.5 to 2.1 everywhere. One default (`--nav-border-color` in `assets/styles/base/_variables.scss`), so a new theme gets a fitting line by itself. |
+| Unchanged | 6x7 keeps its light line (13), 42 has none, Daylight sets head and foot apart by their own surfaces. |
+| Price | The line loses its tint, seen most in Fabulous and Blossom. |
+| Decided by | The user on 2026-12-31, from a picture of all nine themes. Before, eight roles played by an AI, each asked alone with four ways under neutral letters: designer, frontend and accessibility reviewer, a player on the phone, one on the desktop with protanomaly, a first-time visitor with deuteranomaly (both with simulated pictures), a league admin, and a player with low vision. Seven chose 25 %, the player with low vision 40 %. All gave it 2 of 5 in weight. |
+| Not taken | As it was: it looks like a mistake. 40 %: the least important line becomes the strongest. No line: the gap separates the footer, but under the header the bar runs into the title. |
+| Open | The frame of the theme select has a contrast below 3 to the page in eight of these themes. |
+| Checks | `tests/e2e/theme_contrast.spec.ts` ("the lines under the header and above the footer are visible"), in Chromium and Firefox. WebKit has the same colours. Safari on iOS 27.3 in the Simulator (iPhone 17): Eggshell before and after. |
