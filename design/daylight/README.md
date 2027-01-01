@@ -323,7 +323,7 @@ agreed with the user on its own.
 | As in the proposal | Markup, texts, and look; the late tint and tag use Daylight's warning colours, the values the proposal names as tokens. Team names in the list only keep a hyphen together ("Leffler-Stark"), so long names wrap and the table fits a phone. |
 | Data | The team's 15 matches fit this mockup: 9 won, 2 drawn, 3 lost, and the rating line of the home page (`TEAM_HISTORY` in `_tools/data.py`, numbers in entry order, #15, #20, #21 as in the match list). Times read in UTC, as everywhere here. |
 | Sorted by date played | Taken over the same day: see "Team page: matches sorted by date played". |
-| For the app | The list itself is in the app. Phones since 2026-12-11, on the team and the player page (`components/match_list.html.twig`): the change and "entered … by …" stand under the match, and the list no longer scrolls at 320 px. Different from here: the app's boxes leave 220 px for the list at 320 px (here 286), too little for a column "Played"; the date stands under the match too, so a phone has no heading to sort by date played. Found while checking: the line between rows broke off at each row's heading (player list, roster, match lists, opponents); it runs through now (`_tables.scss`). Check: `tests/e2e/min_width.spec.ts`. |
+| For the app | The list itself is in the app. Phones since 2026-12-11, on the team and the player page (`components/match_list.html.twig`): the change and "entered … by …" stand under the match, and the list no longer scrolls at 320 px. The app's boxes leave 220 px for the list at 320 px, too little for a column "Played"; the date stands under the match too, so a phone has no heading to sort by date played. Here too since 2027-01-01 (the user). Found while checking: the line between rows broke off at each row's heading (player list, roster, match lists, opponents); it runs through now (`_tables.scss`). Check: `tests/e2e/min_width.spec.ts`. |
 | Agreed | By the user on 2026-10-25. |
 | Checks | `design/_tools/test_pages.py` (the data adds up; the list's rows, late tag, sort heading, paging, phone line) |
 
@@ -691,7 +691,7 @@ Agreed with the user on its own, the third part of `player`, from the
 
 | Point | Decision |
 |---|---|
-| What | Below the statistics "Recent matches (3)", "Matches with player in the line-up.", then the team page's list: newest entry first, No. and Played as sortable headings, each match with the team they played for ("Won 5:3 for Treutel-Olson against Leffler-Stark"), "Their rating" with the player's own change (+12, −20, "not rated"), and who entered it when. On phones the change and the entry move under the result. |
+| What | Below the statistics "Recent matches (3)", "Matches with player in the line-up.", then the team page's list: newest entry first, No. and Played as sortable headings, each match with the team they played for ("Won 5:3 for Treutel-Olson against Leffler-Stark"), "Their rating" with the player's own change (+12, −20, "not rated"), and who entered it when. On phones the date, the change and the entry move under the result. |
 | Data | Treutel-Olson's #7, #20, and #21 have player in the line-up: from 1200 to 1180 and on to 1192. They make the card's "Matches played 3" and the statistics' 1 won, 1 lost. |
 | Why | The website shows no matches on a player's page; the list explains the numbers above it, with the parts players know from the team page. |
 | Agreed | By the user on 2026-10-25. |
@@ -3456,7 +3456,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Dotted line | A time has it where the app does: a tap there shows the time in UTC. Not in a link. An age has it where a tap shows its time ("last seen 2 min ago"), not beside its own date. Here it is only drawn; nothing opens. |
 | Unchanged | What people write keeps its own zone ("Can both captains confirm 19:30 UTC?"), and so does the field "Date and time", which takes UTC. |
 | How | The demo data stay in UTC; `reader_times` in `design/_tools/build.py` moves every `<time>` while building. It stops when a time would fall on another day for the reader, since dates stand alone elsewhere. |
-| Phones | The column "Played" of the matches is 7rem wide instead of 6.25rem: the longer time still wraps only once, after the date. |
+| Phones | The column "Played" of the matches was 7rem wide instead of 6.25rem, so the longer time wrapped only once. Since 2027-01-01 phones have no such column: the date stands under the match. |
 | One line | "21:30 UTC+2" never breaks; where room is short, the line ends after the date. Before, app and pages could leave "UTC+2" alone on the next line. In the app the browser does it (`localClock` in `assets/lib/local_time.js`), so messages, e-mails, and pages without JavaScript keep a normal space. |
 | Head of a match | "Sat, 26 Sep 2026, 21:30 UTC+2" with a comma, as everywhere (docs/design/daylight.md); before, a dot stood between day and time. |
 | Agreed | By the user on 2026-12-26: the app's times over UTC, and clock and zone together, both here and in the app. |
@@ -4034,6 +4034,16 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Here | No page shows a search without an answer. Nothing to change. |
 | Decided by | The user, 2027-01-01. |
 | Checks | `tests/e2e/busy_button.spec.ts` ("only asks to try again") in Chromium, Firefox and WebKit; `tests/Twig/SubmitButtonTemplateTest.php` (both searches, and no other form). |
+
+## Matches on a phone: the date under the match (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| What | In the matches of a team or player, windows below 722 px show "No." and "Match"; the date played stands in a line of its own under the result, above the rating change and the entry, as in the app. |
+| Why | The column "Played" made the list 10 px wider than a window of 390 px, so it scrolled sideways, and left the results little room. |
+| Price | A phone has no heading to sort by date played, and no spinner while that order loads; the line above the table still names the order. |
+| Decided by | The user, 2027-01-01, from pictures. |
+| Checks | `design/_tools/test_as_the_app.mjs` ("the matches of"), `design/_tools/test_sections.mjs` ("has one line, under the match") |
 
 ## Both ways: what the app decided, here too (2027-01-01)
 

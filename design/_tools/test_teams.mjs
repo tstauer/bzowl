@@ -111,8 +111,8 @@ test('team-edit: without JavaScript there is no preview box', async () => {
 
 // Sorting, before the tapped order arrives (the user, 2026-10-29): a small
 // spinner beside the arrow on "Played"; with reduced motion the arrow alone.
-// The spinner takes no room, so nothing in the heading row is squeezed
-// (the phone's Played column is narrow) or moves when it goes.
+// The spinner takes no room, so nothing in the heading row is squeezed or
+// moves when it goes. A phone has no column "Played"; the narrowest is a tablet.
 async function sorting(name, options) {
     const page = await (await browser.newContext(options)).newPage();
     await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
@@ -131,7 +131,7 @@ const head = (page) => page.evaluate(() => {
              turning, sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth };
 });
 
-for (const [kind, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 375, height: 812 } }]]) {
+for (const [kind, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['tablet', { viewport: { width: 744, height: 1133 } }]]) {
     test(`team-sorting (${kind}): a small spinner turns beside the arrow on "Played"`, async () => {
         const now = await head(await sorting('team-sorting', options));
         assert.notEqual(now.turning, 'none');

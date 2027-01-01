@@ -1393,8 +1393,8 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
                        sorting: str | None = None) -> str:
     """Recent matches (templates/pages/team/show.html.twig, from the data
     proposal): newest entry first, or sorted by date played; 10 per page; a
-    late entry is tinted and says how late. On phones the change and the
-    entry move under the result. Without matches, the section stays (every
+    late entry is tinted and says how late. On phones the date, the change and
+    the entry move under the result. Without matches, the section stays (every
     team page has the same parts) and says so; nine people chose so (the
     user, 2026-10-28). sorting: the order just tapped, before its list
     arrives; the heading and the line above the table show it at once, the
@@ -1414,6 +1414,7 @@ def team_matches_block(sort: str = 'no-desc', matches: list[dict] | None = None,
   <td class="col-no"><a href="match.html">#{m["id"]}</a></td>
   <td class="col-played">{when(m["played"])}</td>
   <th scope="row" class="mt__match">{match_result(m)}
+    <span class="row-meta mt__when">{when(m["played"])}</span>
     <span class="row-meta mt__meta">{match_change(m)} · entered {when(m["entered"], "short")} by {callsign(m["by"])}</span>{late}</th>
   <td class="col-wide col-change">{match_change(m)}</td>
   <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{callsign(m["by"])}</a></span></td>
@@ -1477,6 +1478,7 @@ def player_matches_block(sort: str = 'no-desc', pl: dict | None = None) -> str:
   <td class="col-no"><a href="match.html">#{m["id"]}</a></td>
   <td class="col-played">{when(m["played"])}</td>
   <th scope="row" class="mt__match">{match_result(m, pl["team"])}
+    <span class="row-meta mt__when">{when(m["played"])}</span>
     <span class="row-meta mt__meta">{cell} · entered {when(m["entered"], "short")} by {callsign(m["by"])}</span>{late}</th>
   <td class="col-wide col-change">{cell}</td>
   <td class="col-wide col-entered">{when(m["entered"])} <span class="mt__by">by <a href="#u">{callsign(m["by"])}</a></span></td>

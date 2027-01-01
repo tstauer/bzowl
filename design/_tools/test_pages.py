@@ -332,7 +332,12 @@ class TeamMatchListTest(unittest.TestCase):
         self.assertTrue(row.find('th').text().startswith('1st of 3 with Corwin Ltd and Leffler-Stark'))
         self.assertEqual(row.find('td', 'col-change').text(), 'not rated')
 
-    def test_phones_get_change_and_entry_under_the_result(self):
+    def test_phones_get_date_change_and_entry_under_the_result(self):
+        for name in ('team', 'player'):
+            rows = load(name).find('table', 'matches-table').find('tbody').find_all('tr')
+            self.assertTrue(rows, name)
+            for row in rows:
+                self.assertEqual(row.find('th').find(cls='mt__when').text(), row.find('td', 'col-played').text())
         meta = self.rows()[20].find(cls='mt__meta').text()
         self.assertTrue(meta.endswith('+14 · entered 26 Sep by referee'), meta)
 

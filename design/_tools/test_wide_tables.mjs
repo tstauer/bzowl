@@ -37,11 +37,16 @@ after(async () => {
     server.close();
 });
 
-// The list of matches on the captain's page is wider than the smallest
-// phone. (The roster fits since its callsigns break, 2026-10-31, and the
-// record against each opponent since its names break, 2026-12-28.)
-async function roster(width) {
+// No table of a page is wider than a phone any more: the last was this list,
+// until its date moved under the match (2027-01-01). Larger letters or longer
+// names can still make one wide, so the test asks for the room itself.
+const WIDE = '\n.matches-table { min-width: 35rem; }';
+async function matches(width) {
     const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
+    await page.route('**/css/system.css', async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: await response.text() + WIDE });
+    });
     await page.goto(`http://127.0.0.1:${port}/daylight/pages/team-captain.html`, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     const frame = page.locator('table.matches-table').locator('xpath=..');
@@ -50,7 +55,7 @@ async function roster(width) {
 }
 
 test('a table wider than its frame becomes a tab stop named by its caption', async () => {
-    const { frame } = await roster(320);
+    const { frame } = await matches(320);
     assert.equal(await frame.getAttribute('tabindex'), '0');
     assert.equal(await frame.getAttribute('role'), 'region');
     const caption = await frame.locator('caption').getAttribute('id');
@@ -59,7 +64,7 @@ test('a table wider than its frame becomes a tab stop named by its caption', asy
 });
 
 test('a shadow marks the side where more of the table is hidden', async () => {
-    const { frame } = await roster(320);
+    const { frame } = await matches(320);
     assert.deepEqual(await frame.evaluate((el) => [el.classList.contains('has-more-start'), el.classList.contains('has-more-end')]), [false, true]);
     await frame.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await frame.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -67,7 +72,7 @@ test('a shadow marks the side where more of the table is hidden', async () => {
 });
 
 test('the arrow keys scroll a wide table', async () => {
-    const { page, frame } = await roster(320);
+    const { page, frame } = await matches(320);
     await frame.focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
@@ -77,7 +82,7 @@ test('the arrow keys scroll a wide table', async () => {
 });
 
 test('a table that fits is no tab stop and shows no shadow', async () => {
-    const { frame } = await roster(1280);
+    const { frame } = await matches(1280);
     assert.equal(await frame.getAttribute('tabindex'), null);
     assert.equal(await frame.getAttribute('role'), null);
     assert.equal(await frame.evaluate((el) => el.classList.contains('is-wide')), false);
@@ -87,7 +92,7 @@ test('a table that fits is no tab stop and shows no shadow', async () => {
 // wide state the frame's padding moves to the table, which must not make the
 // table wider than the frame it had.
 test('a table that was wide fits again when the window widens', async () => {
-    const { page } = await roster(1280);
+    const { page } = await matches(1280);
     const wide = () => page.evaluate(() => [...document.querySelectorAll('.table-wrap')]
         .filter((box) => box.classList.contains('is-wide') || box.scrollWidth - box.clientWidth > 1)
         .map((box) => `${box.querySelector('table').className}: +${box.scrollWidth - box.clientWidth}`));

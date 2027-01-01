@@ -496,16 +496,16 @@ test('a time has a dotted line, but not in a link, and not as an age', async () 
     await page.close();
 });
 
-test('on phones a time played wraps once, after the date', async () => {
+test('on phones the date a match was played has one line, under the match', async () => {
     const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
     await page.goto(`${pages}team.html`);
-    const lines = await page.locator('.matches-table td.col-played time').evaluateAll((times) => times.map((time) => {
+    const lines = await page.locator('.matches-table .mt__when time').evaluateAll((times) => times.map((time) => {
         const range = document.createRange();
         range.selectNodeContents(time);
         return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
     }));
     assert.ok(lines.length > 0);
-    assert.deepEqual(lines.filter((n) => n > 2), []);
+    assert.deepEqual([...new Set(lines)], [1]);
     await page.close();
 });
 

@@ -114,15 +114,19 @@ test('the focus frame of a ban length goes around the button and its text', asyn
 });
 
 // 43rem of room in the box, as the app asks it; there the window is 722 px wide.
-for (const name of ['team', 'player']) {
-    for (const [width, columns] of [[721, 3], [722, 5], [768, 5]]) {
+// Below, the date stands under the match (the user, 2027-01-01).
+for (const name of ['team', 'player', 'player-many-matches']) {
+    for (const [width, columns] of [[320, 2], [390, 2], [721, 2], [722, 5], [768, 5]]) {
         test(`the matches of ${name} have ${columns} columns at ${width} px`, async () => {
             const found = await on(name, width, (page) => page.evaluate(() => ({
                 columns: [...document.querySelectorAll('.matches-table thead th')].filter((head) => head.offsetWidth).length,
-                under: [...document.querySelectorAll('.matches-table .mt__meta')].filter((line) => line.offsetWidth).length > 0,
+                rows: document.querySelectorAll('.matches-table tbody tr').length > 0,
+                // How many lines a row has under the result, and how often it says when.
+                under: [...new Set([...document.querySelectorAll('.matches-table tbody tr')].map((row) => [...row.querySelectorAll('.mt__when, .mt__meta')].filter((line) => line.offsetWidth).length))],
+                when: [...new Set([...document.querySelectorAll('.matches-table tbody tr')].map((row) => [...row.querySelectorAll('.col-played time, .mt__when time')].filter((time) => time.offsetWidth).length))],
                 wider: document.querySelector('.matches-table').parentElement.scrollWidth - document.querySelector('.matches-table').parentElement.clientWidth,
             })));
-            assert.deepEqual(found, { columns, under: columns === 3, wider: 0 });
+            assert.deepEqual(found, { columns, rows: true, under: [columns === 2 ? 2 : 0], when: [1], wider: 0 });
         });
     }
 }
