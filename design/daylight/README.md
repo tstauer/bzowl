@@ -4057,7 +4057,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Room | 16 px above and below the text of a message in the list (before: 14.4), 8 px before the arrow of a folded search and between picture and name in the header (before: 6.4), 12 px between the parts of "Replying to" and 8 px above and below them (before: 9.6). |
 | Links | The line stands 2 px under the letters (before: 0.2em, 3 to 5 px), under a sortable heading too. The breadcrumb, the time, quiet buttons, and the way to another season keep 0.2em, the teams in a result 0.15em. |
 | Price | The line of a link nearly touches an underscore in a callsign, as in the app. At 320 px a list of ten matches is about 50 px longer. |
-| Not included | What one sees at once: the arrow of a select (decided the same day, see "The arrow of a select"), the Login button, the room between a title and its buttons on phones, the typeface of score and number in the match list. |
+| Not included | What one sees at once: the arrow of a select and the Login button (both decided the same day, see below), the room between a title and its buttons on phones, the typeface of score and number in the match list. |
 | Decided by | The user, 2027-01-01, from a table of examples. |
 | Checks | `design/_tools/test_as_the_app.mjs` (from "the lines of" on) |
 
@@ -4072,6 +4072,16 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Considered | The app takes the smaller arrow from here: narrower fields. |
 | Decided by | The user, 2027-01-01, from a picture of both. |
 | Checks | `design/_tools/test_as_the_app.mjs` ("the arrow of", "the choice of a theme"); what is drawn is measured in the picture |
+
+## A guest's Login button: as in the app (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| What | From 1024 px on, beside the menu, its words are 16 px like the menu's and it has no edge: 101 px wide (before: 18 px and 109). Below that it has the room of every button at its sides: 111 px on a phone, 113 on a tablet (before: 106 and 109). The sign is 20 px, the height stays 44 px. |
+| Why | On a desktop it matches the menu beside it. The app does not change. |
+| Considered | The app takes the button from here, a little stronger on a desktop. |
+| Decided by | The user, 2027-01-01, from a picture of both. |
+| Checks | `design/_tools/test_as_the_app.mjs` ("a guest's Login button") |
 
 ## Both ways: what the app decided, here too (2027-01-01)
 

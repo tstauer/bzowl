@@ -334,3 +334,17 @@ test('"Duration" and the choice of a theme are as large as in the app', async ()
     assert.deepEqual(await on('match-create', 390, (page) => style(page, '.theme-picker .select', 'paddingInlineStart', 'height')), ['12px 45.2']);
     assert.deepEqual(await on('match-create', 1280, (page) => style(page, '.theme-picker .select', 'paddingInlineStart', 'height')), ['12px 46.8']);
 });
+
+// Beside the menu, from 1024 px on, its words are as large as the menu's.
+for (const [width, text, side, edge, whole] of [[390, '17px', '17.6px', '2px', 111.2], [1023, '18px', '17.6px', '2px', 113.2], [1024, '16px', '16px', '0px', 101], [1280, '16px', '16px', '0px', 101]]) {
+    test(`a guest's Login button at ${width} px is ${whole} px wide, its words ${text}`, async () => {
+        const [button, sign, beside] = await on('teams', width, async (page) => [
+            await style(page, '.account__login', 'fontSize', 'paddingInlineStart', 'borderInlineStartWidth', 'height'),
+            await style(page, '.account__login .btn__icon', 'width', 'height'),
+            await page.locator('.account__login').evaluate((el) => Math.round(10 * el.getBoundingClientRect().width) / 10),
+        ]);
+        assert.deepEqual(button, [`${text} ${side} ${edge} 44`]);
+        assert.deepEqual(sign, ['20px 20']);
+        assert.ok(Math.abs(beside - whole) <= 0.2, `${beside}`);
+    });
+}

@@ -134,7 +134,9 @@ a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset:
 .brand__mark { width: 2.25rem; height: 2.25rem; padding: 3px; background: #fff; border-radius: 50%; }
 .brand__name { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.01em; }
 .site-header .account__login { color: var(--c-ink); }
-.account__login { min-height: 44px; padding-inline: 0.9rem; }
+.account__login .btn__icon { width: 1.25rem; height: 1.25rem; }
+/* Beside the menu it is one of its entries. */
+@media (min-width: 64em) { .account__login { padding-inline: 1rem; border-width: 0; font-size: 1rem; } }
 .account__count { position: absolute; top: 2px; right: -2px; min-width: 1.4rem; height: 1.4rem; border-radius: 0.7rem; background: var(--c-tangerine); color: var(--c-ink); font: 700 0.8rem/1 var(--font-mono); display: grid; place-items: center; padding: 0 0.3rem; box-shadow: 0 0 0 2px var(--c-blue); }
 /* The unread count could not load: grey, never the orange of a count. */
 .account__count--unknown { background: var(--c-line); color: var(--c-muted); }
