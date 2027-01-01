@@ -358,6 +358,15 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Tables in written texts (pages, news, descriptions) have room between their columns, headings
+  that start with their column, and thin lines between the rows. The cells used to touch.
+- The news form calls its fields "Text" and "Author" (before: "Raw content" and "Author override")
+  and says whose name shows without an author.
+- Editing a team or a profile without a picture offers "Add a picture", and no longer to remove the
+  picture that is not there.
+- Banning a player without a team no longer says that they stay on their team.
+- Daylight: the tab bar is not printed, fields darken their line under the mouse, and the box of
+  the preview fills its frame on tablets.
 - Team and player pages: on tablets held upright both dates of a match stand on two lines, the
   date above the clock with its zone. Before, a date with a year or a zone such as "UTC+5:30" made
   the list wider than its box, so it scrolled sideways, and "Entered" broke inside its date. Where

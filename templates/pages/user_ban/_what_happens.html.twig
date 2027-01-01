@@ -8,7 +8,7 @@
         {% set teamLink %}<a href="{{ path('app_team_show', {id: player.team.id}) }}">{{ player.team.name|team_name }}</a>{% endset %}
         <li>{{ 'ban.message.effect.captain'|trans({team: teamLink})|raw }}</li>
     {% else %}
-        <li>{{ 'ban.message.effect.stays'|trans }}</li>
+        <li>{{ (player.team ? 'ban.message.effect.stays' : 'ban.message.effect.can_log_in')|trans }}</li>
     {% endif %}
     <li>{{ 'ban.message.effect.message'|trans }}</li>
     <li>{{ 'ban.message.effect.public'|trans }}</li>

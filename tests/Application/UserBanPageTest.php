@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application;
 
 use App\Entity\MessageEntity;
+use App\Entity\TeamEntity;
 use App\Entity\UserBanEntity;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
@@ -316,6 +317,27 @@ final class UserBanPageTest extends WebTestCase
         self::assertCount(1, $sentences->eq(0)->filter('[data-ban-end-target="ends"] > strong[data-ban-end-target="end"]'));
         self::assertSame('noEnd', $sentences->eq(1)->attr('data-ban-end-target'));
         self::assertSame('', $group->filter('.visually-hidden[role="status"][data-ban-end-target="status"]')->text());
+    }
+
+    /** "They stay on their team" was said of a player without one, too. */
+    public function testOnlyAPlayerOnATeamStaysOnIt(): void
+    {
+        $this->logInAs($this->persistAdmin());
+        $player = $this->persistPlayer();
+        $says = fn(): array => $this->client->request('GET', sprintf('/users/%d/ban', $player->id))->filter('.confirm__list li')
+            ->each(static fn(Crawler $line): string => trim($line->text()));
+
+        self::assertContains('They can still log in.', $says());
+        self::assertNotContains('They stay on their team and can still log in.', $says());
+
+        // A request leaves the entities of the one before behind.
+        $player = $this->entityManager->find(UserEntity::class, $player->id);
+        self::assertNotNull($player);
+        $player->team = $this->entityManager->getRepository(TeamEntity::class)->findOneBy([]);
+        self::assertNotNull($player->team);
+        $this->entityManager->flush();
+        self::assertContains('They stay on their team and can still log in.', $says());
+        self::assertNotContains('They can still log in.', $says());
     }
 
     public function testAnAdminCanBanFromThePlayerPage(): void

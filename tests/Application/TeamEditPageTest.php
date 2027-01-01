@@ -79,8 +79,7 @@ final class TeamEditPageTest extends WebTestCase
     {
         yield 'name' => ['Team', 'team_edit_name', 'Name', 'Up to 50 characters. It appears in the table and in every result.'];
         yield 'captain' => ['Team', 'team_edit_owner', 'Captain', 'Only members can be captain. The previous captain stays on the team as a member; everyone involved gets a message.'];
-        yield 'picture' => ['Picture', 'team_edit_avatar', 'Replace the picture optional', 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.'];
-        yield 'remove picture' => ['Picture', 'team_edit_removeAvatar', 'Remove the current picture', null];
+        yield 'picture' => ['Picture', 'team_edit_avatar', 'Add a picture optional', 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.'];
         yield 'description' => ['Description', 'team_edit_rawDescription', 'About the team optional', 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, # headings, > quotes, links.'];
     }
 
@@ -107,6 +106,21 @@ final class TeamEditPageTest extends WebTestCase
         $section = $crawler->filter('fieldset.form-section')->reduce(static fn(Crawler $f): bool => trim($f->filter('legend')->first()->text()) === 'Picture');
         self::assertCount(1, $section->filter('.picture-field .team-avatar, .picture-field img'));
         self::assertSame('The current picture. Without one, the team’s initials stand in.', trim($section->filter('.picture-field .form-help')->text()));
+    }
+
+    public function testOnlyAPictureThatIsThereCanBeRemoved(): void
+    {
+        self::assertCount(0, $this->editPage()->filter('#team_edit_removeAvatar'));
+
+        // A request leaves the entities of the one before behind.
+        $team = $this->entityManager->find(TeamEntity::class, $this->team()->id);
+        self::assertNotNull($team);
+        $team->avatarFilename = 'a-team.png';
+        $this->entityManager->flush();
+        $crawler = $this->editPage();
+        self::assertSame('Replace the picture optional', trim($crawler->filter('label[for="team_edit_avatar"]')->text()));
+        self::assertSame('Remove the current picture', trim($crawler->filter('label[for="team_edit_removeAvatar"]')->text()));
+        self::assertCount(0, $crawler->filter('#team_edit_removeAvatar_help'));
     }
 
     public function testThereIsNoLogoLink(): void

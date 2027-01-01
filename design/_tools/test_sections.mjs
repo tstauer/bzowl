@@ -563,3 +563,12 @@ test('the sentence of an empty list stands 16 px under a title without a sentenc
     assert.equal(Math.round(empty.y - head.y - head.height), 16);
     await page.close();
 });
+
+test('the tab bar is not printed', async () => {
+    const page = await browser.newPage({ viewport: { width: 794, height: 1000 } });
+    await page.goto(`${pages}teams.html`);
+    assert.equal(await page.locator('.site-nav').isVisible(), true);
+    await page.emulateMedia({ media: 'print' });
+    assert.deepEqual([await page.locator('.site-nav').isVisible(), await page.locator('main h1').isVisible()], [false, true]);
+    await page.close();
+});

@@ -108,3 +108,17 @@ test('the welcome text is as far from the title for an admin as for everybody', 
         }
     });
 });
+
+test('the columns of a table in a text stand apart, each under its heading', async () => {
+    await each(['rules', 'news', 'rules-edit'], async (page, name) => {
+        const gap = await page.locator('.user-content').first().evaluate((text) => {
+            text.innerHTML = '<table><thead><tr><th>Team</th><th>Points</th></tr></thead><tbody><tr><td>Corwin Ltd</td><td>9</td></tr></tbody></table>';
+            const words = (cell) => { const range = document.createRange(); range.selectNodeContents(cell); return range.getBoundingClientRect(); };
+            const [[team, points], [corwin, nine]] = [...text.querySelectorAll('tr')].map((row) => [...row.cells].map(words));
+            return [nine.left - corwin.right, Math.round(team.left - corwin.left), Math.round(points.left - nine.left)];
+        });
+        // A column takes whole pixels.
+        assert.ok(gap[0] >= 16 && gap[0] <= 17, `${name}: ${gap[0]} px`);
+        assert.deepEqual(gap.slice(1), [0, 0], name);
+    });
+});

@@ -14,7 +14,7 @@ Navigation: the main nav in `templates/base.html.twig` includes a public "News" 
 | `id`             | `id`              | Auto increment PK                                        |
 | `title`          | `title`           | string(256), default `'News'`                            |
 | `author`         | `author_id`       | Nullable `ManyToOne` to `UserEntity`, `ON DELETE SET NULL` |
-| `authorOverride` | `author_override` | Nullable string; display name shown instead of the author |
+| `authorOverride` | `author_override` | Nullable string; display name shown instead of the author ("Author" in the form) |
 | `content`        | `content`         | Rendered, sanitized HTML (never edited directly)         |
 | `rawContent`     | `raw_content`     | Markdown source                                          |
 | `page`           | `page`            | string(100), default `'news'` (legacy multi-page support), indexed |

@@ -34,12 +34,14 @@ final class NewsEditType extends AbstractType
 
         $builder
             ->add('title', TextType::class, [
+                'label' => 'news.label.title',
                 // Blank: for the entity a text, so the message stands at the field.
                 'empty_data' => '',
                 'attr' => ['maxlength' => 256],
                 'constraints' => [new NotBlank()],
             ])
             ->add('rawContent', TextareaType::class, [
+                'label' => 'news.label.text',
                 'empty_data' => '',
                 'attr' => ['rows' => 12],
                 // No images: the sanitizer removes them (app.news_content).
@@ -49,6 +51,8 @@ final class NewsEditType extends AbstractType
 
         if ($options['allow_author_override']) {
             $builder->add('authorOverride', TextType::class, [
+                'label' => 'news.label.author',
+                'help' => 'news.help.author',
                 'required' => false,
                 'attr' => ['maxlength' => 255],
             ]);

@@ -368,6 +368,11 @@ legend { padding: 0; }
 /* A heading belongs to what follows it. */
 .user-content * + :is(h2, h3, h4, h5, h6) { margin-block-start: 1.5rem; }
 .user-content :is(h2, h3, h4, h5, h6) + * { margin-block-start: 0.5rem; }
+/* Room between the columns; the first stays in line with the text. Old texts
+   also use tables without headings to place things: no lines there. */
+.user-content table :is(th, td) { padding-block: 0.25rem; text-align: start; vertical-align: top; }
+.user-content table :is(th, td) + :is(th, td) { padding-inline-start: 1rem; }
+.user-content table:has(thead) tr:not(tbody > :last-child) > * { border-block-end: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
 
 /* ---- Messages --------------------------------------------------------- */
 

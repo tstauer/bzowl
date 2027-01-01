@@ -3961,3 +3961,16 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Players, Activity | 48 px between the number and the next column, as agreed on 2026-10-26 (the app had 16 px, so "9.47 just now" read as one value). 24 px at windows of about 960 to 1100 px, where seven columns leave the callsigns little room. Daylight only; the other themes have 32 px. |
 | Decided by | Not asked: faults, or agreed before. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("is not squeezed beside its buttons", "the keyboard reaches nothing behind the tab bar", "the number of a player's activity"), `design/_tools/test_match.mjs` (the first two), in Chromium. |
+
+## Small faults beside the app (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Found | The same five checks (played by an AI) as above. |
+| Tables in written texts | The cells touched ("Corwin Ltd9") and headings stood centred over their column, here too. Now 16 px between the columns, the first in line with the text, headings at the start of their column, a thin line under each row but the last. Tables without a row of headings get no lines: old texts use them to place things. Every theme. |
+| Preview of a page | In Daylight its white box stopped at 65 characters, with the grey frame empty beside it at windows of about 900 to 1020 px. It fills the frame as here; the lines in it keep their measure. |
+| Words | The news form says "Text" and "Author", not "Raw content" and "Author override". Without a picture, a team or player is offered "Add a picture" and no removal. Who bans a player without a team reads "They can still log in." |
+| As here now | "Never" in the roster and the sentence in a box ("Bans", "Admin comments") in the quiet ink, 12 px below that sentence, a line of 2 px above the sum of the record against each opponent, 6 rows for admin comments, and a darker line around a field under the mouse. |
+| Printing | The tab bar is not printed: it covered rows at the foot of a sheet, here too. |
+| Decided by | Not asked: faults, or as here before. The user may still choose other words for the news form. |
+| Checks | `tests/e2e/static_page_edit.spec.ts` ("the columns of a table in a text stand apart", "the white box of the preview fills its frame"), `tests/e2e/daylight_pages.spec.ts` (four tests at its end), `tests/Application/` (`NewsAddPageTest`, `UserBanPageTest`, `TeamEditPageTest`, `UserProfileEditPageTest`, `SectionSurfacesPageTest`), `design/_tools/test_league_pages.mjs` ("the columns of a table in a text"), all in Chromium. |

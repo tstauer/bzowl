@@ -130,6 +130,22 @@ code {
     table {
         width: auto;
         max-width: 100%;
+
+        :is(th, td) {
+            padding-block: var(--space-1);
+            text-align: start;
+            vertical-align: top;
+        }
+
+        // Room between the columns; the first stays in line with the text.
+        :is(th, td) + :is(th, td) {
+            padding-inline-start: var(--space-4);
+        }
+
+        // Old texts also use tables without headings to place things: no lines there.
+        &:has(thead) tr:not(tbody > :last-child) > * {
+            border-block-end: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+        }
     }
 
     // Room for the marks, so they do not hang out of the text.

@@ -204,6 +204,8 @@ a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset:
 .site-nav__list.is-open .site-nav__icon { width: 1.25rem; height: 1.25rem; color: var(--c-blue); }
 .nav-open .site-header::after { content: ""; position: fixed; inset: 0; z-index: 29; background: rgb(23 26 43 / 0.4); }
 body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
+/* On paper the bar would cover the rows at the foot of every sheet. */
+@media print { .site-nav { display: none; } body { padding-block-end: 0; } }
 /* What the keyboard reaches is scrolled clear of the bar, its focus line too. */
 html { scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom)); }
 

@@ -139,6 +139,49 @@ test('a wide table and a long address stay in their box at 320 px', async ({ pag
     }
 });
 
+// Without room between the columns a row read "Corwin Ltd9". Nothing is saved here.
+test('the columns of a table in a text stand apart, each under its heading', async ({ page, browserName }) => {
+    await loginAs(page, 'admin1');
+    await openEdit(page, pageOf(browserName));
+    await field(page).fill('| Team | Points |\n|---|---|\n| Corwin Ltd | 9 |\n| Pagac, Kuhlman and Swift | 12 |');
+    const table = preview(page).locator('table');
+    await expect(table).toContainText('Corwin Ltd');
+
+    for (const theme of ['daylight', 'skyblue', 'dark', '6x7']) {
+        const seen = await table.evaluate((of: HTMLTableElement, chosen) => {
+            document.documentElement.dataset.theme = chosen;
+            const words = (cell: Element): DOMRect => { const range = document.createRange(); range.selectNodeContents(cell); return range.getBoundingClientRect(); };
+            const [names, points] = [0, 1].map((column) => [...of.rows].map((row) => words(row.cells[column])));
+            return {
+                gap: Math.min(...points.map((box) => box.left)) - Math.max(...names.map((box) => box.right)),
+                starts: [names, points].map((column) => new Set(column.map((box) => Math.round(box.left))).size),
+                edge: names[0].left - of.parentElement!.getBoundingClientRect().left - parseFloat(getComputedStyle(of.parentElement!).paddingLeft),
+                lines: [...of.rows].map((row) => getComputedStyle(row.cells[0]).borderBottomWidth),
+            };
+        }, theme);
+        expect.soft(seen.gap, theme).toBeGreaterThanOrEqual(15);
+        expect.soft(seen.starts, theme).toEqual([1, 1]);
+        expect.soft(seen.edge, `${theme}: in line with the text`).toBeLessThanOrEqual(2);
+        expect.soft(seen.lines, theme).toEqual(['1px', '1px', '0px']);
+    }
+});
+
+test('the white box of the preview fills its frame on tablets', async ({ page, browserName }) => {
+    await page.context().addCookies([{ name: 'theme', value: 'daylight', url: 'http://nginx', sameSite: 'Lax' }]);
+    await loginAs(page, 'admin1');
+    await openEdit(page, pageOf(browserName));
+    await field(page).fill('A match counts when both teams agreed on it.');
+    await expect(preview(page)).toContainText('both teams');
+    for (const width of [820, 1000, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [before, after] = await preview(page).evaluate((box) => {
+            const [inner, frame] = [box.getBoundingClientRect(), box.parentElement!.getBoundingClientRect()];
+            return [Math.round(inner.left - frame.left), Math.round(frame.right - inner.right)];
+        });
+        expect.soft(after, `${width} px`).toBe(before);
+    }
+});
+
 test('without JavaScript there is no preview, and the field takes the width', async ({ browser, browserName }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();

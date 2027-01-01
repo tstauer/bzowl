@@ -50,8 +50,8 @@
         <fieldset class="form-section">
             <legend class="form-section__legend">{{ 'team.section.picture'|trans }}</legend>
             {#- The stored name: a refused one may be empty. -#}
-            {{ form_row(form.avatar, {team_name: name}) }}
-            {{ form_row(form.removeAvatar) }}
+            {{ form_row(form.avatar, {team_name: name}|merge(avatar_url(team) ? {} : {label: 'common.label.add_picture'})) }}
+            {% if avatar_url(team) %}{{ form_row(form.removeAvatar) }}{% else %}{% do form.removeAvatar.setRendered() %}{% endif %}
         </fieldset>
         {#- The preview follows the typing; without JavaScript it stays hidden
             (description_preview_controller.js, TeamController::descriptionPreview). -#}

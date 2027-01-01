@@ -258,7 +258,7 @@
                                                 <a class="player-cell__name" href="{{ path('app_user_show', {id: member.id}) }}">{{ member.username|callsign }}</a>
                                                 {% if member.isOwner %}<span class="badge badge--primary badge--captain">{{ 'team.label.captain'|trans }}</span>{% endif %}
                                                 {#- On phones instead of the two columns. -#}
-                                                <span class="row-meta">{% if member.country %}{{ nation }} · {% endif %}{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</span>
+                                                <span class="row-meta">{% if member.country %}{{ nation }} · {% endif %}{% if member.lastSeenAt %}{{ time_tag(member.lastSeenAt, 'ago') }}{% else %}<span class="no-value">{{ 'common.label.never'|trans }}</span>{% endif %}</span>
                                             </span>
                                         </span>
                                     </th>
@@ -270,7 +270,7 @@
                                         {% endif %}
                                     </td>
                                     <td class="roster__rating">{{ include('components/rating.html.twig', {score: teamPage.memberRatings[member.id] ?? form.startRating}) }}</td>
-                                    <td class="col-wide">{{ member.lastSeenAt ? time_tag(member.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
+                                    <td class="col-wide">{% if member.lastSeenAt %}{{ time_tag(member.lastSeenAt, 'ago') }}{% else %}<span class="no-value">{{ 'common.label.never'|trans }}</span>{% endif %}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

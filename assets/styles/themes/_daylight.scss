@@ -621,6 +621,18 @@
         background-color: #fff1d6;
     }
 
+    // A field answers the mouse; an error stays red.
+    :is(.form-input, .form-textarea, .form-multiselect, .form-select):hover:not(:disabled, [aria-invalid="true"], .is-invalid),
+    .theme-switcher select:hover,
+    .ts-wrapper .ts-control:hover:not(:has(> input[aria-invalid="true"])) {
+        border-color: #171a2b;
+    }
+
+    .team-opponents tfoot :is(th, td) {
+        color: #171a2b;
+        border-block-start-width: 2px;
+    }
+
     // One frame for whatever has the focus. An outline, since forced colours
     // drop a shadow.
     .form-input,
@@ -946,6 +958,11 @@
     .user-content {
         max-width: 65ch;
         line-height: var(--leading-normal);
+    }
+
+    // The white box fills its frame; the lines in it keep the measure.
+    .preview__body.league-text {
+        max-width: none;
     }
 
     // ---- Home: a short welcome (no decorative hero: the data is the page),
@@ -1781,6 +1798,13 @@
                 margin: 0;
             }
         }
+    }
+}
+
+// On paper the tab bar would cover the rows at the foot of every sheet.
+@media print {
+    :root[data-theme="daylight"] :is(.nav, .nav__toggle) {
+        display: none;
     }
 }
 

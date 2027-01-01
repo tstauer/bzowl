@@ -127,6 +127,17 @@ final class SectionSurfacesPageTest extends WebTestCase
         });
     }
 
+    /** "Never" is no time: in the roster it stands back as every empty value. */
+    public function testAMemberNeverSeenStandsBackInTheRoster(): void
+    {
+        $cells = $this->client->request('GET', $this->url('team'))->filter('.roster tbody tr td:last-child');
+        $never = $cells->reduce(static fn(Crawler $cell): bool => trim($cell->text()) === 'Never');
+
+        self::assertGreaterThan(0, $never->count(), 'a member never seen');
+        self::assertCount($never->count(), $never->filter('.no-value'));
+        self::assertCount($never->count(), $cells->filter('.no-value'), 'a time is no empty value');
+    }
+
     private function url(string $page): string
     {
         if ($page === 'seasons') {

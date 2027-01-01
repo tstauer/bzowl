@@ -17,6 +17,12 @@
     color: var(--tab-lede-color, var(--color-on-background, var(--color-on-surface-variant)));
 }
 
+// In a box, with the quiet ink of the box.
+.page-section > .card__body > .section-lede {
+    margin-block-end: var(--space-3);
+    color: var(--color-on-surface-variant, var(--help-text-color, #6b7280));
+}
+
 // Four numbers would stand far apart on the full width.
 .page-section--narrow {
     max-width: 34rem;

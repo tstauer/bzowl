@@ -2071,3 +2071,46 @@ test('the number of a player\'s activity keeps its distance from the next column
     expect.soft(gap, `${width} px`).toBe(room);
   }
 });
+
+test('a sentence in a box is as quiet as one on the page, with 12 px below it', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await page.goto('/users/5/show');
+  const lede = page.locator('section[aria-labelledby="player-bans-title"] .section-lede');
+  await expect(lede).toHaveCSS('color', 'rgb(78, 84, 112)');
+  expect(await lede.evaluate((line) => Math.round(line.nextElementSibling!.getBoundingClientRect().top - line.getBoundingClientRect().bottom))).toBe(12);
+});
+
+test('the sum of the record against each opponent stands out', async ({ page }) => {
+  await openFirst(page, '/teams', 'main table a[href$="/show"]');
+  const sum = page.locator('.team-opponents tfoot tr > *');
+  expect(await sum.count()).toBeGreaterThan(4);
+  expect(await sum.evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell).borderTopWidth))])).toEqual(['2px']);
+  await expect(page.locator('.team-opponents tfoot th')).toHaveCSS('color', 'rgb(23, 26, 43)');
+});
+
+test('a field answers the mouse, one with an error stays red', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  for (const field of [page.getByRole('textbox', { name: 'Subject' }), page.locator('.ts-control').first(), page.locator('#theme-switcher')]) {
+    await expect(field).toHaveCSS('border-top-color', 'rgb(107, 113, 144)');
+    await field.hover();
+    await expect(field).toHaveCSS('border-top-color', 'rgb(23, 26, 43)');
+  }
+  const subject = page.getByRole('textbox', { name: 'Subject' });
+  await page.mouse.move(0, 0);
+  await subject.evaluate((input) => { input.setAttribute('aria-invalid', 'true'); input.classList.add('is-invalid'); });
+  await expect(subject).toHaveCSS('border-top-color', 'rgb(196, 43, 43)');
+  await subject.hover();
+  await page.waitForTimeout(300);
+  await expect(subject).toHaveCSS('border-top-color', 'rgb(196, 43, 43)');
+});
+
+test('the tab bar is not printed', async ({ page }) => {
+  await page.setViewportSize({ width: 794, height: 1000 });
+  await page.goto('/teams');
+  await expect(page.locator('.nav')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.nav')).toBeHidden();
+  await expect(page.locator('.nav__toggle')).toBeHidden();
+  await expect(page.locator('main h1')).toBeVisible();
+});

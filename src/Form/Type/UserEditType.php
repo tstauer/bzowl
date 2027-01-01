@@ -134,7 +134,7 @@ final class UserEditType extends AbstractType
                 'label' => 'profile.label.admin_comments',
                 'help' => 'profile.help.admin_comments',
                 'required' => false,
-                'attr' => ['rows' => 3],
+                'attr' => ['rows' => 6],
                 'empty_data' => '',
             ]);
         }

@@ -56,9 +56,9 @@ final class UserProfileEditPageTest extends WebTestCase
         self::assertSame('Shown with its flag on your profile, in your team’s roster, and in the player list.', $this->help($crawler, 'user_edit_country'));
         self::assertSame('Time zone optional', $this->label($crawler, 'user_edit_timezone'));
         self::assertSame('Others see your local time on your profile, so they know when to write to you.', $this->help($crawler, 'user_edit_timezone'));
-        self::assertSame('Replace the picture optional', $this->label($crawler, 'user_edit_avatar'));
+        self::assertSame('Add a picture optional', $this->label($crawler, 'user_edit_avatar'));
         self::assertSame('JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best.', $this->help($crawler, 'user_edit_avatar'));
-        self::assertSame('Remove the current picture', $this->label($crawler, 'user_edit_removeAvatar'));
+        self::assertCount(0, $crawler->filter('#user_edit_removeAvatar'), 'no picture, nothing to remove');
         self::assertSame('Profile text optional', $this->label($crawler, 'user_edit_description'));
         self::assertSame('Plain text, shown as you type it. What you play, when you are around, what you are looking for.', $this->help($crawler, 'user_edit_description'));
         self::assertSame('The current picture. Without one, your initial stands in.', $this->squash($crawler->filter('.picture-field .form-help')->text()));
@@ -68,6 +68,19 @@ final class UserProfileEditPageTest extends WebTestCase
         self::assertSame('Cancel', $this->squash($cancel->text()));
         self::assertSame(sprintf('/users/%d/show', $player->id), $cancel->attr('href'));
         self::assertCount(0, $crawler->filter('[name="user_edit[username]"], [name="user_edit[status]"], [name="user_edit[adminComments]"]'), 'no admin fields for a player');
+    }
+
+    public function testAPictureThatIsThereCanBeRemoved(): void
+    {
+        $player = $this->persona('player1');
+        $player->avatarFilename = 'a-player.png';
+        $this->entityManager->flush();
+        $this->client->request('GET', '/login/test/player1');
+
+        $crawler = $this->client->request('GET', sprintf('/users/%d/edit', $player->id));
+
+        self::assertSame('Replace the picture optional', $this->label($crawler, 'user_edit_avatar'));
+        self::assertSame('Remove the current picture', $this->label($crawler, 'user_edit_removeAvatar'));
     }
 
     public function testAnAdminSeesTheirOwnSectionFirst(): void
@@ -90,6 +103,7 @@ final class UserProfileEditPageTest extends WebTestCase
         // Deleting has its own page, which asks first.
         self::assertSame(['Active', 'Login disabled'], $crawler->filter('#user_edit_status option')->each(fn (Crawler $o): string => $o->text()));
         self::assertSame('Admin comments optional', $this->label($crawler, 'user_edit_adminComments'));
+        self::assertSame('6', $crawler->filter('#user_edit_adminComments')->attr('rows'));
         self::assertSame('Notes for other admins, such as earlier names.', $this->help($crawler, 'user_edit_adminComments'));
     }
 

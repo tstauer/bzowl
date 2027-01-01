@@ -10,6 +10,7 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 
 /**
@@ -38,6 +39,19 @@ final class NewsAddPageTest extends WebTestCase
         $this->entityManager->rollback();
         $this->entityManager->close();
         parent::tearDown();
+    }
+
+    /** The labels were the names of the properties ("Raw content", "Author override"). */
+    public function testTheFieldsSayWhatTheyAreFor(): void
+    {
+        $this->logInAs('admin1');
+        $page = $this->client->request('GET', '/news/add');
+
+        self::assertSame(
+            ['Title', 'Text', 'Author optional'],
+            $page->filter('form[name="news_edit"] label')->each(static fn(Crawler $label): string => trim((string) preg_replace('/\s+/', ' ', $label->text()))),
+        );
+        self::assertSame('Shown as the author. Without it, the callsign of whoever added the entry.', trim($page->filter('#news_edit_authorOverride_help')->text()));
     }
 
     public function testAddingTheSameEntryTwiceStoresItOnce(): void

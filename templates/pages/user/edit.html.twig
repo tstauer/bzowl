@@ -42,8 +42,8 @@
                 {{ include('components/avatar.html.twig', {user: user, size: 64}, with_context = false) }}
                 <p class="form-help">{{ 'profile.help.current_picture'|trans }}</p>
             </div>
-            {{ form_row(form.avatar) }}
-            {{ form_row(form.removeAvatar) }}
+            {{ form_row(form.avatar, avatar_url(user) ? {} : {label: 'common.label.add_picture'}) }}
+            {% if avatar_url(user) %}{{ form_row(form.removeAvatar) }}{% else %}{% do form.removeAvatar.setRendered() %}{% endif %}
         </fieldset>
         <fieldset class="form-section">
             <legend class="form-section__legend">{{ 'profile.section.about'|trans }}</legend>
