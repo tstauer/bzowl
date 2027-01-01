@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { loginAs } from './helpers/auth';
+import { previousSeason } from './helpers/season';
 
 // Readability contract for the themes: text must keep enough contrast to be
 // readable, in every theme, on every key surface. axe-core runs the WCAG
@@ -42,6 +43,7 @@ const surfaces: Array<{ label: string; path: string; persona?: string; follow?: 
     { label: 'match-list', path: '/matches' },
     // Rankings: two tables with second lines, figures, and the season pager on the page band.
     { label: 'seasons', path: '/seasons' },
+    { label: 'a season with matches', path: previousSeason() },
     // The league's own pages: the overview with its second lines, a text beside its preview, the footer's links.
     { label: 'pages', path: '/pages', persona: 'admin1' },
     { label: 'maps', path: '/matches/maps', persona: 'referee1' },
@@ -435,7 +437,7 @@ for (const theme of themes) {
             const allowed = focusColours[theme].map(hexToRgb);
             for (const width of [1200, 390]) {
                 await page.setViewportSize({ width, height: 900 });
-                for (const path of ['/', '/teams', '/teams/create', '/users?q=e', '/matches', '/messages', '/seasons']) {
+                for (const path of ['/', '/teams', '/teams/create', '/users?q=e', '/matches', '/messages', '/seasons', previousSeason()]) {
                     await page.goto(path);
                     await page.addStyleTag({ content: '* { transition: none !important; }' });
                     for (const { kind, name, style, line, ground, cut } of await focusLines(page)) {

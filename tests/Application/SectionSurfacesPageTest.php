@@ -6,6 +6,8 @@ namespace App\Tests\Application;
 
 use App\Repository\TeamRepository;
 use App\Repository\UserRepository;
+use App\Service\Season;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -32,7 +34,8 @@ final class SectionSurfacesPageTest extends WebTestCase
     {
         yield 'team' => ['team', ['team-about-title', 'team-stats-title', 'team-roster-title', 'team-matches-title', 'team-rating-title', 'team-opponents-title']];
         yield 'player' => ['player', ['player-stats-title', 'player-matches-title', 'player-rating-title']];
-        yield 'season' => ['season', ['season-standings-title', 'season-stats-title', 'season-maps-title', 'season-leaderboard-title', 'past-seasons-title']];
+        yield 'season' => ['season', ['season-standings-title', 'season-stats-title', 'season-maps-title', 'season-leaderboard-title']];
+        yield 'seasons' => ['seasons', ['season-standings-title', 'season-stats-title', 'season-leaderboard-title', 'past-seasons-title']];
     }
 
     /** The season's name and dates are the page's head, not a box of their own. */
@@ -52,6 +55,10 @@ final class SectionSurfacesPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $sections = $crawler->filter('main section.page-section');
+        if ($page === 'seasons') {
+            // The running season lists its maps once a match has named one.
+            $sections = $sections->reduce(static fn(Crawler $section): bool => $section->attr('aria-labelledby') !== 'season-maps-title');
+        }
         self::assertSame($titles, $sections->each(static fn(Crawler $section): string => (string) $section->attr('aria-labelledby')));
         $sections->each(static function (Crawler $section): void {
             $title = (string) $section->attr('aria-labelledby');
@@ -122,8 +129,12 @@ final class SectionSurfacesPageTest extends WebTestCase
 
     private function url(string $page): string
     {
-        if ($page === 'season') {
+        if ($page === 'seasons') {
             return '/seasons';
+        }
+        if ($page === 'season') {
+            // The one before: the running one has no matches on its first days.
+            return '/seasons/' . Season::containing(new DateTimeImmutable())->previous()->slug();
         }
 
         $repository = static::getContainer()->get($page === 'team' ? TeamRepository::class : UserRepository::class);

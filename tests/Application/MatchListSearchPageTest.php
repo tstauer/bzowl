@@ -80,11 +80,15 @@ final class MatchListSearchPageTest extends WebTestCase
         $options = $this->client->request('GET', '/matches')->filter('#match-when option')
             ->each(static fn(Crawler $option): array => [$option->attr('value'), trim($option->text())]);
 
-        $newest = (int) (new DateTimeImmutable())->format('Y');
         self::assertSame([['', 'Any time'], ['last-12-months', 'Last 12 months']], array_slice($options, 0, 2));
-        self::assertSame(['1999', '1999'], $options[array_key_last($options) - 1]);
-        self::assertSame(['1998', '1998'], $options[array_key_last($options)]);
-        self::assertGreaterThanOrEqual($newest - 1998 + 1, count($options) - 2, 'every year from the newest match to the oldest');
+        $years = array_slice($options, 2);
+        // The newest match need not be of this year: not in January.
+        self::assertGreaterThanOrEqual(2026, (int) $years[0][0]);
+        self::assertSame(
+            array_map(static fn(int $year): array => [(string) $year, (string) $year], range((int) $years[0][0], 1998)),
+            $years,
+            'every year from the newest match to the oldest',
+        );
     }
 
     public function testATeamFindsItsMatchesWhateverTheCaseAndTheAccents(): void

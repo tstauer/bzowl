@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { previousSeason } from './helpers/season';
 
 // "Most played maps" of a season. The development data has a few maps with short
 // names, a database loaded before them has none, and a match stored for the test
@@ -11,7 +12,7 @@ const LONG = 'W'.repeat(100);
 async function openWithMaps(page: Page, width: number, theme = 'daylight'): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.context().addCookies([{ name: 'theme', value: theme, url: 'http://nginx', sameSite: 'Lax' }]);
-  await page.goto('/seasons');
+  await page.goto(previousSeason());
   await page.locator('.season-leaderboard').evaluate((players, long) => {
     document.querySelector('section[aria-labelledby="season-maps-title"]')?.remove();
     const maps = players.cloneNode(true) as HTMLElement;

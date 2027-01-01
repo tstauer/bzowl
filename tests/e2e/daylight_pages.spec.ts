@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
+import { previousSeason } from './helpers/season';
 
 // What every Daylight page shares (design/daylight/css/system.css): the size
 // of the headings, cards whose title stands on the card without a band, and
@@ -738,7 +739,7 @@ test('the lines of a table end 16 px before the edge of its card, 8 px on the na
   await loginAs(page, 'admin1');
   for (const [width, inset] of [[320, 8], [375, 16], [1280, 16]]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/teams', '/teams/inactive', '/users', '/teams/11/show', '/users/5/show', '/seasons', '/teams/11/deactivate']) {
+    for (const path of ['/teams', '/teams/inactive', '/users', '/teams/11/show', '/users/5/show', previousSeason(), '/teams/11/deactivate']) {
       await page.goto(path);
       const boxes = await page.locator('main .table-wrapper:not(.is-wide, .match-table-wrapper) > .table:not(.ledger)').evaluateAll((tables) => tables.map((table) => {
         const card = table.parentElement!.getBoundingClientRect();
@@ -775,7 +776,7 @@ test('a table that scrolls keeps the 16 px before its first and after its last c
 
 // The name a row is about is bold; other links in the row are not.
 test('the name of a row is bold in the lists of teams and players', async ({ page }) => {
-  for (const [path, names] of [['/teams', '.col-name > a'], ['/teams/inactive', '.col-name > a'], ['/users', '.col-player a'], ['/teams/11/show', '.player-cell__name'], ['/seasons', '.col-name > a']]) {
+  for (const [path, names] of [['/teams', '.col-name > a'], ['/teams/inactive', '.col-name > a'], ['/users', '.col-player a'], ['/teams/11/show', '.player-cell__name'], [previousSeason(), '.col-name > a']]) {
     await page.goto(path);
     expect(await css(page.locator(`main tbody ${names}`), 'font-weight'), path).toBe(700);
   }
@@ -786,9 +787,11 @@ test('the name of a row is bold in the lists of teams and players', async ({ pag
 // A callsign may break at its seams (<wbr>), so each piece is a word.
 test('names in the lists of players and the season keep their words whole at 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  for (const path of ['/users', '/seasons']) {
+  for (const path of ['/users', previousSeason()]) {
     await page.goto(path);
-    const broken = await page.locator('main .table tbody th a').evaluateAll((links) => links.flatMap((link) => [...link.childNodes]
+    const names = page.locator('main .table tbody th a');
+    await expect(names.first(), path).toBeVisible();
+    const broken = await names.evaluateAll((links) => links.flatMap((link) => [...link.childNodes]
       .filter((piece) => piece.nodeType === Node.TEXT_NODE)
       .flatMap((piece) => [...piece.textContent!.matchAll(/[^\s-]+/g)].filter((word) => {
         const range = document.createRange();
@@ -948,7 +951,7 @@ for (const width of [375, 1280]) {
     test.slow(); // twelve pages
     await loginAs(page, 'captain1');
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/news', '/teams', '/teams/11/show', '/matches', '/matches/517/show', '/users', '/users/5/show', '/messages', '/seasons', '/bans']) {
+    for (const path of ['/', '/news', '/teams', '/teams/11/show', '/matches', '/matches/517/show', '/users', '/users/5/show', '/messages', '/seasons', previousSeason(), '/bans']) {
       await page.goto(path, { waitUntil: 'networkidle' });
       expect.soft(await smallWords(page), path).toEqual([]);
     }
@@ -1988,7 +1991,7 @@ test('the bin on Delete is as large as its text needs', async ({ page }) => {
 // A dotted line says "there is more here" (components/_time.scss); a heading
 // has nothing to open.
 test('short headings such as # and W stand without a line', async ({ page }) => {
-    for (const path of ['/teams', '/seasons', '/teams/11/show']) {
+    for (const path of ['/teams', previousSeason(), '/teams/11/show']) {
         await page.goto(path);
         const lines = await page.locator('main th abbr[title]').evaluateAll((all) => all.map((abbr) => getComputedStyle(abbr).textDecorationLine));
         expect(lines.length, path).toBeGreaterThan(0);

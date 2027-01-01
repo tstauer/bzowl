@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth';
+import { previousSeason } from './helpers/season';
 
 // Seasons follow the calendar quarters, so these specs read whatever season
 // the demo history falls into today instead of fixed names or numbers.
@@ -154,6 +155,8 @@ test('the way to the previous season starts at the edge of the page and looks li
   expect(text).toBe(Math.round((await page.locator('h1').boundingBox())!.x));
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const look = (el: Element) => { const s = getComputedStyle(el); return [s.color, s.fontWeight]; };
-  expect(await link.evaluate(look)).toEqual(await page.locator('.standings .col-name > a').first().evaluate(look));
-  expect(await page.locator('.past-seasons a').first().evaluate(look)).toEqual(await link.evaluate(look));
+  const own = await link.evaluate(look);
+  expect(await page.locator('.past-seasons a').first().evaluate(look)).toEqual(own);
+  await page.goto(previousSeason());
+  expect(await page.locator('.standings .col-name > a').first().evaluate(look)).toEqual(own);
 });
