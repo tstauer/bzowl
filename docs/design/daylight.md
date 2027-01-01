@@ -647,6 +647,15 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   (`assets/controllers/your_team_controller.js`): a tangerine "Your team" label and a
   tangerine bar at the row's start ("you / here / act").
 
+## Page changes
+
+- After a link, Back, or a form that leads to another page, a visually hidden `role="status"`
+  line says the page's title once, as a browser does for a page it loads itself
+  (`tests/e2e/page_title_said.spec.ts`; the user, 2027-01-01).
+- A page that puts the focus on its own message does not say the title too: the error summary of
+  a refused form, the heading of search results.
+- A list sorted or paged in place keeps its own line.
+
 ## Sort headings
 
 - A sortable heading is a link; the sorted column has an arrow and `aria-sort`, and a

@@ -358,6 +358,7 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Screen readers hear the title of the page after a link, Back, or a form. They heard nothing.
 - "Online now" gives the silence of a game server in minutes, hours, or days ("no answer for 5 h"),
   and a server that never answered reads "no answer yet". It said "no answer for 29980212 min".
 - Screen readers hear which rows came after a page link in the matches of a team or a player, "No

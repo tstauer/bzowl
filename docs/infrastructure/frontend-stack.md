@@ -147,8 +147,8 @@ Notable controllers:
 
 Shared modules that are not controllers live in `assets/lib/` and are imported by
 relative path (e.g. `assets/lib/local_time.js`). Listeners for the whole page that
-belong to no element (`assets/lazy_parts.js`, `assets/picker.js`, `assets/player_change.js`,
-`assets/submitting.js`) sit next to `assets/app.js`, which imports them. Dates and times are covered in
+belong to no element (`assets/lazy_parts.js`, `assets/page_title.js`, `assets/picker.js`,
+`assets/player_change.js`, `assets/submitting.js`) sit next to `assets/app.js`, which imports them. Dates and times are covered in
 [patterns/add-twig-template.md](../patterns/add-twig-template.md#dates-and-times).
 
 ## Autocomplete (pickers)
@@ -314,6 +314,14 @@ number (rules: [design/daylight.md](../design/daylight.md#mobile)).
   after Turbo has put the page in place and before the browser paints it, so nothing flashes.
   Work that waits for anything (a fetch, a timer) would come a frame too late.
 - The message pages bring the count along in `data-inbox-count-known-value`.
+
+### The title after a page change
+
+Turbo swaps the body without a word to screen readers. `assets/page_title.js` writes the title
+into the line `[data-page-title]` of `base.html.twig`, 200 ms after the page is in place, so the
+line is known before it changes (Daylight rule [Page changes](../design/daylight.md#page-changes)).
+It leaves out copies from Turbo's memory (the page itself follows), lists that load in a frame
+(the same body stays), and pages with an `autofocus`.
 
 ### When the signed-in player changes
 

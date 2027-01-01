@@ -2,6 +2,7 @@
 import './lazy_parts.js';
 import './stimulus_bootstrap.js';
 import './player_change.js';
+import './page_title.js';
 import './picker.js';
 import './submitting.js';
 /*

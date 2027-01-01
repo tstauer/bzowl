@@ -4011,3 +4011,13 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Left alone | "e-mail" may break after its hyphen in running text, as here. 24 px more above "Ban player" until a length is chosen. The suggestions for a new captain have no heading: every row says "no team". |
 | Decided by | Not asked: faults, or agreed before. |
 | Checks | `tests/e2e/rare_states.spec.ts`, `tests/e2e/team_sort.spec.ts` ("its page is announced", "names the rows that came"), `tests/e2e/messages.spec.ts` ("have names for a screen reader"), `tests/e2e/busy_button.spec.ts` ("A new press"), in Chromium, `team_sort` and `busy_button` in WebKit too; `tests/Application/` (`OnlineNowServersTest`, `MenuSectionTest`, `BanListPageTest`, `TeamInvitationsFragmentTest`, `UserBanPageTest`, `UserListPageTest`, `ServerListPageTest`, `MatchFormPageTest`, `EmailNotificationsPageTest`). What a screen reader says was read from the page, not heard. |
+
+## The title is said after a link (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| What | After a link inside the website a screen reader heard nothing: Turbo only swaps the body of the page. A hidden line says the page's title now ("Teams · BZOWL"), once, also after Back and after a form that leads on. |
+| Not said | When the page puts the focus on its own message (a refused form, search results), and when a list is sorted or paged in place: both are heard already. |
+| Here | The pages here load whole, so the browser reads their titles itself. Nothing to change. |
+| Decided by | The user, 2027-01-01. |
+| Checks | `tests/e2e/page_title_said.spec.ts` in Chromium, Firefox and WebKit. It reads the line, not a screen reader. |
