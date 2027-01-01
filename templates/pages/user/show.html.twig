@@ -136,7 +136,9 @@
     {% import 'components/sort_headings.html.twig' as sort_headings %}
     <section class="page-section" aria-labelledby="player-matches-title">
         <header class="section-head"><h2 class="section-head__title" id="player-matches-title">{{ 'team.title.recent_matches'|trans({count: playerPage.pagination.total}) }}</h2></header>
-        <p class="section-lede">{{ 'player.message.matches_lede'|trans({name: user.username}) }}</p>
+        {% if playerPage.pagination.total > 0 %}
+            <p class="section-lede">{{ 'player.message.matches_lede'|trans({name: user.username}) }}</p>
+        {% endif %}
         <div data-controller="sortable-list"
              data-sortable-list-orders-value="{{ sort_headings.orders(enum_cases('App\\Enum\\TeamMatchSortEnum'), 'app_user_show', {id: user.id}) }}"
              data-sortable-list-spinner-class="spinner">

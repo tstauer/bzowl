@@ -238,17 +238,16 @@ final class TeamListTabsPageTest extends WebTestCase
         self::assertStringNotContainsString(' of ', $meta);
     }
 
-    /** The team page keeps its own wording for a team that never played. */
-    public function testATeamPageWithoutMatchesSaysNoMatchYet(): void
+    /** In the grey and lower case of every missing value (design/daylight README "Team: a new team before its first match"). */
+    public function testATeamPageWithoutMatchesSaysNoneYet(): void
     {
         $never = $this->team('Never', founded: '-10 years');
 
         $crawler = $this->client->request('GET', sprintf('/teams/%d/show', $never->id));
 
-        self::assertSame(['No match yet'], array_values(array_filter(
-            $crawler->filter('section[aria-labelledby="team-about-title"] dd')->each(fn(Crawler $dd): string => $this->squash($dd->text())),
-            static fn(string $text): bool => str_contains(strtolower($text), 'no match'),
-        )));
+        $lastMatch = $crawler->filterXPath('//section[@aria-labelledby="team-about-title"]//dt[normalize-space()="Last match"]/following-sibling::dd[1]');
+        self::assertSame('none yet', $this->squash($lastMatch->text()));
+        self::assertSame('none yet', $this->squash($lastMatch->filter('.no-value')->text()));
     }
 
     private function team(string $label, string $founded, ?string $lastMatch = null): TeamEntity

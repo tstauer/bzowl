@@ -9,7 +9,7 @@
     {% include 'components/breadcrumb.html.twig' with {
         items: [
             {label: 'player.title.list'|trans, url: path('app_user_list')},
-            {label: player.username|callsign, url: path('app_user_show', {id: player.id})},
+            {label: player.username, url: path('app_user_show', {id: player.id})},
         ],
         current: 'ban.action.lift'|trans,
     } only %}

@@ -29,7 +29,6 @@ final class StaticPageEditType extends AbstractType
             'attr' => [
                 'class' => 'sectioned-form',
                 // Our message at the field, not the browser's.
-                'novalidate' => 'novalidate',
                 // Else Safari's Back restores the typed text beside a fresh
                 // openedNumber, and the save passes the check for other admins.
                 'autocomplete' => 'off',

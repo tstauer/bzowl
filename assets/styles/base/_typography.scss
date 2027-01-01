@@ -120,6 +120,11 @@ code {
         border-inline-start: 4px solid color-mix(in srgb, currentColor 55%, transparent);
     }
 
+    // A long address must not widen the box around the text; words in a table stay whole.
+    :is(p, li, h1, h2, h3, h4, h5, h6):not(table *) {
+        overflow-wrap: anywhere;
+    }
+
     pre {
         white-space: pre-wrap;
         overflow-wrap: anywhere;

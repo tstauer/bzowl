@@ -1726,7 +1726,7 @@ test('a heading in a description is as large as the text, on the team page and i
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/teams/11/edit');
     await page.locator('textarea').first().fill('We play.\n\n# Practice\n\nOn Sundays.\n\n## Times\n\nAt 19:00.\n\n### Zone\n\nUTC.');
-    const body = page.locator('.preview__body');
+    const body = page.locator('.preview__body:not([hidden])');
     await expect(body.locator('h5')).toHaveText('Zone');
     const look = (box: Element): string[][] => [...box.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) => [heading.tagName, String(parseFloat(getComputedStyle(heading).fontSize) / parseFloat(getComputedStyle(box).fontSize))]);
     const expected = [['H3', '1'], ['H4', '1'], ['H5', '1']];
@@ -1744,7 +1744,7 @@ test('a heading in a description is as large as the text, on the team page and i
 test('the preview of a description stands 8 px below its note, with the same room on every side', async ({ page }) => {
   await loginAs(page, 'admin1');
   await page.goto('/teams/11/edit');
-  const body = page.locator('.preview__body');
+  const body = page.locator('.preview__body:not([hidden])');
   await expect(body).toBeVisible();
   expect(await gap(page.locator('.preview__note'), body)).toBe(8);
   await expect(body).toHaveCSS('padding-top', '16px');

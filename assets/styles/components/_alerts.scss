@@ -44,6 +44,21 @@
     overflow-wrap: anywhere;
 }
 
+// In a white box: a card sets its own distance between paragraphs, and the
+// box has less room around its parts than the page.
+.card__body .alert--error {
+    margin-block-end: var(--space-5);
+
+    .alert__body p {
+        margin-block-end: 0;
+    }
+}
+
+// On a page that asks first it follows a sentence, not a heading.
+.confirm form:not(:has(.form-group)) .alert--error {
+    margin-block-start: var(--space-5);
+}
+
 .alert__actions {
     display: flex;
     flex-wrap: wrap;

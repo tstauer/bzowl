@@ -18,7 +18,6 @@
 {%- endfor -%}
 {%- set controller = {
     class: 'sectioned-form match-form',
-    novalidate: 'novalidate',
     'data-controller': 'collection',
     'data-collection-prototype-value': '' ~ include('pages/match/_side.html.twig', {side: teams.prototype, number: ''}, with_context = false),
     'data-collection-min-value': min,

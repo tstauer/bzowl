@@ -102,11 +102,6 @@ async function openMessageForm(page: Page): Promise<void> {
   await page.goto('/messages/create');
   await page.fill('#message_edit_subject', 'E2E busy button, never sent');
   await page.fill('#message_edit_content', 'Written by the Playwright E2E suite and never sent.');
-  // The picker's hidden select is "required"; without this the browser would
-  // stop the form before it is sent.
-  await page.locator('form[name="message_edit"]').evaluate((form: HTMLFormElement) => {
-    form.noValidate = true;
-  });
 }
 
 const statusLine = (page: Page) => page.locator('main .send-lines [role="status"]');
@@ -153,6 +148,13 @@ test('Turbo’s progress bar stays hidden while a form is on its way', async ({ 
 
   // Turbo shows its bar after half a second; it is there, but not seen. Its
   // width starts at 0, so the style itself is checked.
+  await expect(page.locator('.turbo-progress-bar')).toHaveCount(1);
+  await expect(page.locator('.turbo-progress-bar')).toHaveCSS('visibility', 'hidden');
+
+  // The page gives up after 30 seconds, but the request goes on: a bar that
+  // grows then would contradict the alert.
+  await page.clock.fastForward(30_000);
+  await expect(alertLine(page)).not.toHaveText('');
   await expect(page.locator('.turbo-progress-bar')).toHaveCount(1);
   await expect(page.locator('.turbo-progress-bar')).toHaveCSS('visibility', 'hidden');
 });
@@ -226,8 +228,37 @@ test('When the request fails the button is free at once and the alert keeps what
   await expect(send).not.toHaveAttribute('aria-disabled');
   await expect(send).toBeFocused();
   await expect(page.locator('#message_edit_subject')).toHaveValue('E2E busy button, never sent');
-  await expect(page.locator('html')).not.toHaveAttribute('data-submitting');
 });
+
+// The sentence that warns against pressing again stood below the screen's edge,
+// on phones behind the tab bar.
+for (const [name, width, height] of [['a phone', 390, 844], ['a desktop', 1280, 800]] as const) {
+  test(`After a failed send the alert is on the screen of ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openMessageForm(page);
+    await page.route('**/messages/create', (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.continue()));
+    const send = page.getByRole('button', { name: 'Send' });
+    const bar = page.locator('.nav');
+    const floor = (): Promise<number> => bar.evaluate((nav) => {
+      const box = nav.getBoundingClientRect();
+      return getComputedStyle(nav).position === 'fixed' && box.top > 0 ? box.top : window.innerHeight;
+    });
+    // The button ends 16 px above the bar or the window's edge.
+    const edge = await floor();
+    await send.evaluate((button, end) => window.scrollBy({ top: button.getBoundingClientRect().bottom - end + 16, behavior: 'instant' }), edge);
+    const button = (await send.boundingBox())!;
+    expect(Math.abs(button.y + button.height - (edge - 16))).toBeLessThan(2);
+
+    await send.click();
+
+    await expect(alertLine(page)).toContainText('No answer from the website.');
+    await expect.poll(async () => {
+      const line = (await alertLine(page).boundingBox())!;
+      return line.y + line.height;
+    }).toBeLessThanOrEqual(edge);
+    await expect(send).toBeFocused();
+  });
+}
 
 test('While one form is on its way no other form on the page is sent', async ({ page }) => {
   const path = await openMessageDelete(page);

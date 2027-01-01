@@ -182,10 +182,15 @@ test('A team shows its initials, then its picture, which keeps its box when it d
   const label = page.locator('.form-check label', { hasText: 'Remove the current picture' });
   for (const [width, size] of [[375, '17px'], [1280, '18px']] as const) {
     await page.setViewportSize({ width, height: 900 });
+    // Both in one moment: the page may still settle after the new width.
+    const apart = () => label.evaluate((el) => {
+      const [box, text] = [document.querySelector('.form-checkbox')!, el].map((part) => part.getBoundingClientRect());
+      return Math.abs(box.y + box.height / 2 - text.y - text.height / 2);
+    });
+    await expect.poll(apart, 'on one line').toBeLessThanOrEqual(1);
     const box = (await page.locator('.form-checkbox').boundingBox())!;
     const text = (await label.boundingBox())!;
     expect(Math.round(box.width)).toBe(19);
-    expect(Math.abs(box.y + box.height / 2 - text.y - text.height / 2), 'on one line').toBeLessThanOrEqual(1);
     expect(text.height, 'easy to hit').toBeGreaterThanOrEqual(44);
     await expect(label).toHaveCSS('font-weight', '400');
     await expect(label).toHaveCSS('font-size', size);

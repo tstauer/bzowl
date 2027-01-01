@@ -7,6 +7,14 @@
     template cannot reach (invalid controls inside a group, the focus after a
     refused save) are in src/Form/Extension/FieldErrorAttributesExtension.php. -#}
 
+{#- The website checks, not the browser: all problems show at once, at their
+    fields and in the website's own words. So a field the browser used to ask
+    for needs a check of its own (FormsSayWhatIsMissingTest). -#}
+{%- block form_start -%}
+    {%- set attr = {novalidate: 'novalidate'}|merge(attr) -%}
+    {{- parent() -}}
+{%- endblock form_start -%}
+
 {%- block form_row -%}
     {%- if compound and label is not same as(false) -%}
         {%- set described_by -%}{{ block('field_described_by') }}{%- endset -%}

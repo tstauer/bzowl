@@ -3974,3 +3974,20 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Printing | The tab bar is not printed: it covered rows at the foot of a sheet, here too. |
 | Decided by | Not asked: faults, or as here before. The user may still choose other words for the news form. |
 | Checks | `tests/e2e/static_page_edit.spec.ts` ("the columns of a table in a text stand apart", "a table keeps the alignment its writer chose", "the white box of the preview fills its frame"), `tests/e2e/daylight_pages.spec.ts` (four tests at its end), `tests/Application/` (`NewsAddPageTest`, `UserBanPageTest`, `TeamEditPageTest`, `UserProfileEditPageTest`, `SectionSurfacesPageTest`), `design/_tools/test_league_pages.mjs` ("the columns of a table in a text"), all in Chromium. |
+
+## Rare states beside the app (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Found | Five checks (played by an AI) put refused forms, failed loads, notices, extreme windows, and the computed styles of the app beside these pages; two more repeated each measurement. 24 differences were real and worth a change. |
+| Who checks a form | The website, not the browser, on every form, as the pages here have it (`novalidate`). Six forms of the app showed the browser's bubble, one field at a time and in its own words. New messages: "Enter the date and time.", "Use 0 or more.", "Use a smaller number.", "Enter a name.", "Enter the owner.", "Enter the host.", "Use a number from 1 to 65535.", "Enter a title.", "Write the text.", "Choose a captain.", "Choose a JPEG, PNG or WEBP picture.", and two for a server another one has. |
+| An emptied date | The match form ended on an error page, and everything typed was lost. Now refused at the field. |
+| On the screen | The summary of a refused form, and the line "No answer from the website.", scroll into view. On the ban page on a phone nothing of the summary could be seen. Turbo's progress bar stays hidden after the 30 seconds too. |
+| Names | The title trail shows a callsign as it is; on five pages it read `hyatt.<wbr>jamison`. |
+| Long addresses | In written texts they break, here too: news and the preview of a team made a phone's page scroll sideways. Words in a table stay whole. |
+| Spinner in a heading | 0.8em and nearer to the arrow, here too: beside "No." it ran 3 px into the next heading. |
+| As here now | The room in empty boxes, above and below the summary in a white box, and between "Nobody is online right now." and the first server; the white box of a failed preview; "Last match: none yet" in grey; no line above a player's matches without one; darker links in the trail and the footer under the mouse, a white "Log in"; the mono font for "Rating after" and "Activity"; 8 px at the sides of the ledger's cells; the arrow of a rating change with forced colours; a long name in "Past seasons". |
+| Price | Enter in an empty field of a form that is not complete now sends it, and the page comes back with its summary; before, the browser stopped it. |
+| Left alone | 8 px more room under the note of a late entry. |
+| Decided by | Not asked: faults, or as here before. |
+| Checks | `tests/Application/FormsSayWhatIsMissingTest.php`, `tests/Application/PlayerTrailTest.php`, `tests/e2e/rare_states.spec.ts`, `tests/e2e/form_refused.spec.ts` ("A summary far down the page"), `tests/e2e/busy_button.spec.ts` ("the alert is on the screen", "progress bar stays hidden"), in Chromium; the last one in Firefox and WebKit too. |

@@ -22,11 +22,11 @@ test('the preview shows the text as the team page will, and follows the typing',
     await expect(preview(page)).toBeVisible();
 
     await description(page).fill('**Summer cup** winners\n\n# Practice');
-    await expect(preview(page).locator('.preview__body strong')).toHaveText('Summer cup');
-    await expect(preview(page).locator('.preview__body h3')).toHaveText('Practice');
+    await expect(preview(page).locator('.preview__body:not([hidden]) strong')).toHaveText('Summer cup');
+    await expect(preview(page).locator('.preview__body:not([hidden]) h3')).toHaveText('Practice');
 
     await description(page).fill('');
-    await expect(preview(page).locator('.preview__body')).toHaveText('Empty, so the team page shows no description.');
+    await expect(preview(page).locator('.preview__body:not([hidden])')).toHaveText('Empty, so the team page shows no description.');
 });
 
 test('a picture is named instead of shown, and the note fits at 320 px', async ({ page }) => {
@@ -45,29 +45,31 @@ test('a picture is named instead of shown, and the note fits at 320 px', async (
 
 test('a failed preview says so and loads again on "Try again"', async ({ page }) => {
     await openEdit(page);
-    await expect(preview(page).locator('.preview__body')).toBeVisible();
+    await expect(preview(page).locator('.preview__body:not([hidden])')).toBeVisible();
 
     await page.route('**/description-preview', (route) => route.abort());
     await description(page).fill('Wednesdays on Practice');
     const failed = preview(page).locator('.failed-line');
     await expect(failed).toBeVisible();
     await expect(failed).toContainText('Could not load the preview.');
-    await expect(preview(page).locator('.preview__body')).toHaveCount(0);
+    // In the box of the text, as the only one.
+    await expect(preview(page).locator('.preview__body:visible')).toHaveCount(1);
+    await expect(preview(page).locator('.preview__body:not([hidden]) .failed-line')).toBeVisible();
 
     await page.unroute('**/description-preview');
     await failed.getByRole('button', { name: 'Try again: the preview' }).click();
     await expect(failed).toBeHidden();
-    await expect(preview(page).locator('.preview__body')).toHaveText('Wednesdays on Practice');
+    await expect(preview(page).locator('.preview__body:not([hidden])')).toHaveText('Wednesdays on Practice');
 });
 
 test('a preview answered by a redirect (the session ran out) shows the failed line, not that page', async ({ page }) => {
     await openEdit(page);
-    await expect(preview(page).locator('.preview__body')).toBeVisible();
+    await expect(preview(page).locator('.preview__body:not([hidden])')).toBeVisible();
 
     await page.route('**/description-preview', (route) => route.fulfill({ status: 302, headers: { location: '/teams' } }));
     await description(page).fill('After the session');
     await expect(preview(page).locator('.failed-line')).toBeVisible();
-    await expect(preview(page).locator('.preview__body')).toHaveCount(0);
+    await expect(preview(page).locator('[data-description-preview-target="body"]')).toBeEmpty();
 });
 
 test('without JavaScript there is no preview box', async ({ browser }) => {

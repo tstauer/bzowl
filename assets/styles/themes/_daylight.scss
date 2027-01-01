@@ -358,6 +358,10 @@
     // the link colour holds on it (other themes keep the band's ink).
     .breadcrumb__link {
         color: var(--link-color);
+
+        &:hover {
+            color: var(--link-hover-color);
+        }
     }
 
     // "What happens" heads its card as a card title does (design/daylight
@@ -759,6 +763,11 @@
         color: #4e5470;
     }
 
+    // The room every table here has at the sides of a cell.
+    .ledger :is(th, td) {
+        padding-inline: var(--space-2);
+    }
+
     .ledger .ledger__match,
     .team-matches__table .team-matches__match {
         color: var(--color-on-surface);
@@ -782,7 +791,8 @@
     }
 
     // Without a title inside, a card needs less air.
-    .page-section > .card__body {
+    .page-section > .card__body,
+    .page-section turbo-frame > .card__body {
         padding: 1.1rem 1.25rem;
     }
 
@@ -890,6 +900,8 @@
     .table--ranking tbody .col-rank,
     .table--ranking tbody .col-num,
     .team-about__num,
+    .ledger__after,
+    .players-table tbody .col-activity,
     .facts__num {
         font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
     }
@@ -943,6 +955,12 @@
             margin-inline-end: 0.2em;
             background-color: currentColor;
             mask: var(--rating-arrow) center / contain no-repeat;
+
+            // Forced colours repaint the background in the page's own, and the arrow was gone.
+            @media (forced-colors: active) {
+                forced-color-adjust: none;
+                background-color: CanvasText;
+            }
         }
     }
 
@@ -1770,7 +1788,7 @@
         }
 
         .nav .nav__user .nav__user--login:hover {
-            background: #ffa04d;
+            background: #ffffff;
             color: #171a2b;
         }
     }
@@ -1784,6 +1802,11 @@
         // On the white band the link colour holds.
         .site-footer__timezone a {
             color: var(--link-color);
+        }
+
+        .site-footer__timezone a:hover,
+        .site-footer__pages a:hover {
+            color: var(--link-hover-color);
         }
 
         // The time zone at the start, the theme at the end.

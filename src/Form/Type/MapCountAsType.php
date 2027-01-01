@@ -16,7 +16,7 @@ final class MapCountAsType extends AbstractType
 {
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['attr' => ['class' => 'sectioned-form', 'novalidate' => 'novalidate']]);
+        $resolver->setDefaults(['attr' => ['class' => 'sectioned-form']]);
         $resolver->setRequired(['entry', 'maps']);
         $resolver->setAllowedTypes('entry', MapListEntryViewData::class);
         $resolver->setAllowedTypes('maps', 'string[]');

@@ -99,7 +99,10 @@ function showFailure(button, key) {
     }
     const full = lines.dataset.kept ? `${text} ${lines.dataset.kept}` : text;
     lines.querySelector('[role="status"]').replaceChildren();
-    lines.querySelector('[role="alert"]').replaceChildren(lineText(full, lines.querySelector('template')));
+    const alert = lines.querySelector('[role="alert"]');
+    alert.replaceChildren(lineText(full, lines.querySelector('template')));
+    // It warns against pressing again, so it must not stand below the edge.
+    alert.scrollIntoView({ block: 'nearest' });
 }
 
 function lock(target, submission) {
@@ -138,13 +141,11 @@ function release(target) {
         delete target.dataset.submitting;
         linesOf(target)?.querySelector('[role="status"]')?.replaceChildren();
     }
-    if (locked.size === 0) {
-        delete root.dataset.submitting;
-    }
 }
 
 function releaseAll() {
     [...locked.keys()].forEach(release);
+    delete root.dataset.submitting;
 }
 
 // Before Turbo or the browser keep a copy of the page: no lock, word or line
@@ -196,10 +197,24 @@ document.addEventListener('turbo:submit-end', ({ detail }) => {
     }
 });
 
+// A request given up after 30 seconds goes on, and Turbo's bar with it: it
+// stays hidden (_send-lines.scss) until the next page or link.
+document.addEventListener('turbo:click', () => {
+    delete root.dataset.submitting;
+});
+
 // Every page Turbo shows fires turbo:render, also a refused form or an error
 // page, which get no turbo:load. A cached copy shown before the next page
 // fires it too; the old page is gone by then.
 document.addEventListener('turbo:render', releaseAll);
+// A refused form's summary has the focus, but Turbo scrolls to the top after
+// focusing it, and the summary can stand further down.
+// https://github.com/hotwired/turbo/blob/v7.3.0/src/core/drive/navigator.ts
+document.addEventListener('turbo:render', () => {
+    requestAnimationFrame(() => {
+        document.querySelector('.alert--error[autofocus]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+});
 // Turbo caches a copy of the page, which this Map does not know: a locked
 // copy would come back on Back and never be freed.
 document.addEventListener('turbo:before-cache', forgetAll);

@@ -358,6 +358,22 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- Forms are checked by the website alone: every problem shows at once, at its field and in the words
+  of the website. Creating a team, editing a team or a profile, messages, news, and servers showed
+  the browser's own bubble, one field at a time. Messages name the fix ("Use 0 or more.", "Enter the
+  host.").
+- An emptied date in the match form, and a score too large to store, are refused at their field. They
+  ended on an error page, and everything typed was lost.
+- After a refused form the summary is on the screen also where it stands far down (banning a player,
+  pages that ask first), and so is the line "No answer from the website."
+- The title trail over a player's edit, delete, and ban pages showed `<wbr>` inside names such as
+  "hyatt.jamison".
+- Long web addresses in news and in the preview of a team's text no longer make the page scroll
+  sideways on phones, and a long name of a season's winner is no longer cut off.
+- The page of a team or a player without a match: even boxes, "Last match: none yet" in grey, and no
+  line about a list that is not there.
+- Daylight: links in the title trail and the footer get darker under the mouse, "Log in" turns white,
+  and the "Rating after" and "Activity" numbers use the font of the other numbers.
 - Tables in written texts (pages, news, descriptions) have room between their columns, headings
   that start with their column, and thin lines between the rows. The cells used to touch. A
   column can be aligned: "|---:|" puts numbers to the right, ":---:" centres. Texts saved before

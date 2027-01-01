@@ -14,6 +14,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\NotNull;
 
 final class TeamCreateType extends AbstractType
 {
@@ -34,6 +35,7 @@ final class TeamCreateType extends AbstractType
                 'class' => UserEntity::class,
                 'choice_label' => 'username',
                 'placeholder' => 'Select a captain',
+                'constraints' => [new NotNull(message: 'Choose a captain.')],
                 'query_builder' => function (EntityRepository $er) {
                     return $er->createQueryBuilder('u')
                         ->where('u.team IS NULL')
@@ -54,7 +56,7 @@ final class TeamCreateType extends AbstractType
                             'image/png',
                             'image/webp',
                         ],
-                        mimeTypesMessage: 'Please upload a valid image (JPEG, PNG, WEBP)',
+                        mimeTypesMessage: 'Choose a JPEG, PNG or WEBP picture.',
                     ),
                 ],
             ])

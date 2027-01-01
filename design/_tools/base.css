@@ -364,6 +364,8 @@ legend { padding: 0; }
 /* What people write: news, descriptions, messages, the league's own texts. */
 .user-content > * + * { margin-block-start: 0.75em; }
 .user-content :is(ul, ol) { padding-inline-start: 1.25em; }
+/* A long address must not widen the box around the text; words in a table stay whole. */
+.user-content :is(p, li, h1, h2, h3, h4, h5, h6):not(table *) { overflow-wrap: anywhere; }
 .user-content :is(h3, h4, h5, h6) { font-size: 1em; }
 /* A heading belongs to what follows it. */
 .user-content * + :is(h2, h3, h4, h5, h6) { margin-block-start: 1.5rem; }
@@ -686,8 +688,8 @@ th[aria-sort] .sort { text-decoration: none; }
    Out of the flow: the phone's Played column has no room for it, and
    nothing may move when it goes. */
 .sort { position: relative; }
-.sort .spinner { position: absolute; inset-inline-start: 100%; top: 50%; width: 0.9em; height: 0.9em;
-                 margin-block-start: -0.45em; margin-inline: 0.35em 0; }
+.sort .spinner { position: absolute; inset-inline-start: 100%; top: 50%; width: 0.8em; height: 0.8em;
+                 margin-block-start: -0.4em; margin-inline: 0.1em 0; }
 .late-tag { display: flex; width: fit-content; align-items: center; gap: 0.3rem; margin-block-start: 0.3rem; padding: 0.05rem 0.5rem 0.05rem 0.35rem; }
 .late-tag__icon { width: 1rem; height: 1rem; flex: none; }
 

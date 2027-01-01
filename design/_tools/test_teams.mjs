@@ -141,6 +141,22 @@ for (const [kind, options] of [['desktop', { viewport: { width: 1280, height: 90
         assert.equal(now.sideways, false, 'the page scrolls sideways');
     });
 
+    test(`team-sorting (${kind}): beside "No." the spinner leaves the next heading free`, async () => {
+        const page = await sorting('team-sorting', options);
+        const gap = await page.evaluate(() => {
+            const [no, ...others] = document.querySelectorAll('.matches-table thead th');
+            const played = document.querySelector('.matches-table th.col-played');
+            const link = no.querySelector('.sort');
+            link.append(played.querySelector('.sort__icon'), played.querySelector('.spinner'));
+            const spinner = link.querySelector('.spinner');
+            spinner.getAnimations().forEach((a) => a.cancel());
+            const words = document.createRange();
+            words.selectNodeContents(others.find((th) => th.getClientRects().length));
+            return words.getBoundingClientRect().left - spinner.getBoundingClientRect().right;
+        });
+        assert.ok(gap >= 1, `${gap} px`);
+    });
+
     test(`team-sorting (${kind}): the spinner takes no room in the heading`, async () => {
         const now = await head(await sorting('team-sorting', options));
         const then = await head(await sorting('team-sorted', options));

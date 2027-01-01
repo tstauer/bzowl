@@ -21,7 +21,7 @@
         <p class="page-lede">{{ email.address ? 'email.message.change_confirmed'|trans({address: email.address}) : 'email.message.change_pending'|trans({address: email.pendingAddress}) }}</p>
     </header>
 
-    {{ form_start(form, {attr: {class: 'sectioned-form', novalidate: 'novalidate'}}) }}
+    {{ form_start(form, {attr: {class: 'sectioned-form'}}) }}
         {{ form_errors(form) }}
         <div class="form-section">
             {{ form_row(form.address) }}

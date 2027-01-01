@@ -15,8 +15,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: ServerRepository::class)]
 #[ORM\Table(name: 'bzowl_server')]
 #[ORM\UniqueConstraint(columns: ['host', 'port'])]
-#[UniqueEntity(fields: ['name'])]
-#[UniqueEntity(fields: ['host', 'port'])]
+#[UniqueEntity(fields: ['name'], message: 'Another server has this name. Choose another name.')]
+#[UniqueEntity(fields: ['host', 'port'], message: 'Another server has this host and port. Change one of them.')]
 class ServerEntity
 {
     private const int BZFLAG_STANDARD_PORT = 5154;

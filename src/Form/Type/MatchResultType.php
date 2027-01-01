@@ -15,6 +15,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\LessThanOrEqual;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Constraints\PositiveOrZero;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,6 +24,8 @@ final class MatchResultType extends AbstractType
 {
     /** The answer "No league team"; an empty field is a forgotten one. */
     public const string NO_TEAM = 'none';
+    /** The most the database column holds; more ended on an error page. */
+    private const int MAX_SCORE = 2_147_483_647;
 
     public function __construct(
         private readonly TeamRepository $teams,
@@ -69,7 +72,11 @@ final class MatchResultType extends AbstractType
                     $result->score = $score ?? $result->score;
                 },
                 'attr' => ['min' => 0],
-                'constraints' => [new NotNull(message: 'Enter the score.'), new PositiveOrZero()],
+                'constraints' => [
+                    new NotNull(message: 'Enter the score.'),
+                    new PositiveOrZero(message: 'Use 0 or more.'),
+                    new LessThanOrEqual(self::MAX_SCORE, message: 'Use a smaller number.'),
+                ],
             ]);
 
         // PRE_SET_DATA, as these two follow the stored result: its color may be

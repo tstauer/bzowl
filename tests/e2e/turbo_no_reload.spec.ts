@@ -38,16 +38,9 @@ test('A form that fails validation shows its errors and keeps the input', async 
   await page.goto('/messages/create');
   await watchForInPlaceRender(page);
 
-  // No recipient: the server rejects the message and answers with 422. The
-  // picker's hidden select is "required", so the browser would stop the form
-  // before it is sent. Switch that check off to reach the server's validation,
-  // the way it happens for rules only the server knows (e.g. a team that was
-  // deactivated after it was picked).
+  // No recipient: the server rejects the message and answers with 422.
   await page.fill('#message_edit_subject', subject);
   await page.fill('#message_edit_content', content);
-  await page.locator('form[name="message_edit"]').evaluate((form: HTMLFormElement) => {
-    form.noValidate = true;
-  });
   // Match the form's own POST: other requests (e.g. the presence heartbeat) post too.
   const responsePromise = page.waitForResponse((response) => response.request().method() === 'POST'
     && new URL(response.url()).pathname === '/messages/create');

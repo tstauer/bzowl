@@ -204,3 +204,18 @@ test('match: beside a long callsign the rating stays in its column', async () =>
         await context.close();
     }
 });
+
+// A long address in a text somebody wrote: the page of a phone scrolled sideways.
+test('a long address in the news and in a preview wraps at 320 px', async () => {
+    const page = await (await browser.newContext({ viewport: { width: 320, height: 700 } })).newPage();
+    for (const [name, text] of [['home', '.news-entry__text'], ['team-edit', '.preview .user-content']]) {
+        await page.goto(`http://127.0.0.1:${port}/daylight/pages/${name}.html`, { waitUntil: 'load' });
+        assert.ok(await page.locator(text).count() > 0, `${name} has such a text`);
+        const sideways = await page.locator(text).first().evaluate((el) => {
+            const address = 'https://league.example.org/recordings/20260926-1930-official-TreutelOlson-vs-LefflerStark.rec';
+            el.innerHTML = `<p>${address}</p><ul><li>${address}</li></ul><h3>${address}</h3>`;
+            return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        });
+        assert.ok(sideways <= 0, `${name} scrolls ${sideways} px`);
+    }
+});

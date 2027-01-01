@@ -38,7 +38,7 @@ final class NewsEditType extends AbstractType
                 // Blank: for the entity a text, so the message stands at the field.
                 'empty_data' => '',
                 'attr' => ['maxlength' => 256],
-                'constraints' => [new NotBlank()],
+                'constraints' => [new NotBlank(message: 'Enter a title.')],
             ])
             ->add('rawContent', TextareaType::class, [
                 'label' => 'news.label.text',
@@ -46,7 +46,7 @@ final class NewsEditType extends AbstractType
                 'attr' => ['rows' => 12],
                 // No images: the sanitizer removes them (app.news_content).
                 'help' => 'Markdown formatting is supported: **bold**, *italic*, lists, headings, and links.',
-                'constraints' => [new NotBlank()],
+                'constraints' => [new NotBlank(message: 'Write the text.')],
             ]);
 
         if ($options['allow_author_override']) {

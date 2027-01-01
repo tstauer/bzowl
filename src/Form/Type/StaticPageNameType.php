@@ -31,7 +31,7 @@ final class StaticPageNameType extends AbstractType
             // The page to rename, null for a new one.
             'page' => null,
             // Else the browser offers the admin's own name and postal address.
-            'attr' => ['class' => 'sectioned-form', 'novalidate' => 'novalidate', 'autocomplete' => 'off'],
+            'attr' => ['class' => 'sectioned-form', 'autocomplete' => 'off'],
         ]);
         $resolver->setAllowedTypes('page', [StaticPageViewData::class, 'null']);
     }

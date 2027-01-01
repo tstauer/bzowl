@@ -10,6 +10,8 @@ use App\Entity\ServerEntity;
 use App\Enum\MatchTypeEnum;
 use App\Repository\ServerRepository;
 use DateInterval;
+use DateTimeImmutable;
+use DateTimeInterface;
 use Doctrine\ORM\QueryBuilder;
 use InvalidArgumentException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -75,8 +77,14 @@ final class MatchEditType extends AbstractType
                 'view_timezone' => 'UTC',
                 'label' => 'match.label.date_time_utc',
                 'label_html' => true,
+                // The match takes no missing date: the form refuses it first.
+                'setter' => static function (MatchEntity $match, ?DateTimeInterface $timestamp): void {
+                    if ($timestamp !== null) {
+                        $match->timestamp = DateTimeImmutable::createFromInterface($timestamp);
+                    }
+                },
                 'constraints' => [
-                    new NotBlank(),
+                    new NotBlank(message: 'Enter the date and time.'),
                 ],
             ])
             ->add('duration', ChoiceType::class, [

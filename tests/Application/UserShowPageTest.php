@@ -305,6 +305,7 @@ final class UserShowPageTest extends WebTestCase
         $section = $crawler->filter('section[aria-labelledby="player-matches-title"]');
         self::assertSame('No matches yet. A match shows up here as soon as its result is recorded.', trim($section->filter('.team-empty')->text()));
         self::assertSame('Recent matches', trim($section->filter('#player-matches-title')->text()), 'no count without a match');
+        self::assertCount(0, $section->filter('.section-lede'), 'no line about a list that is not there');
         self::assertCount(0, $section->filter('table'));
     }
 

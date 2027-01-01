@@ -10,7 +10,7 @@
     {% include 'components/breadcrumb.html.twig' with {
         items: [
             {label: 'player.title.list'|trans, url: path('app_user_list')},
-            {label: player.username|callsign, url: path('app_user_show', {id: player.id})},
+            {label: player.username, url: path('app_user_show', {id: player.id})},
         ],
         current: 'ban.label.ban'|trans,
     } only %}
@@ -24,8 +24,7 @@
             <div class="card__body">
                 {{ include('pages/user_ban/_what_happens.html.twig', {player}, with_context = false) }}
 
-                {#- The website checks, so all problems show at once, in its own words. -#}
-                {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_start(form) }}
                     {{ form_errors(form) }}
                     {{ form_row(form.reason) }}
                     {%- set length_described_by -%}

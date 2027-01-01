@@ -7,8 +7,8 @@ namespace App\Form\Type;
 use App\Entity\UserEntity;
 use App\Enum\PermissionEnum;
 use App\Enum\UserStatusEnum;
+use App\Validator\UsernameTaken;
 use LogicException;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -36,8 +36,7 @@ final class UserEditType extends AbstractType
         $resolver->setDefaults([
             'data_class' => UserEntity::class,
             'constraints' => [
-                // Deleted players keep their name, so it is taken too.
-                new UniqueEntity(fields: ['username'], message: '{{ value }} is already taken. Choose another name.'),
+                new UsernameTaken(),
             ],
         ]);
     }
@@ -106,7 +105,7 @@ final class UserEditType extends AbstractType
         ]);
 
         $builder->add('avatar', FileType::class, [
-            'label' => 'profile.label.avatar',
+            'label' => ($editedUser->avatarFilename ?? '') === '' ? 'common.label.add_picture' : 'profile.label.avatar',
             'help' => 'profile.help.avatar',
             'mapped' => false,
             'required' => false,
@@ -118,7 +117,7 @@ final class UserEditType extends AbstractType
                         'image/png',
                         'image/webp',
                     ],
-                    mimeTypesMessage: 'Please upload a valid image (JPEG, PNG, WEBP)',
+                    mimeTypesMessage: 'Choose a JPEG, PNG or WEBP picture.',
                 )
             ],
         ]);

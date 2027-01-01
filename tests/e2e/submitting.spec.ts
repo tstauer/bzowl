@@ -27,11 +27,6 @@ async function openMessageForm(page: Page): Promise<void> {
   await page.goto(FORM);
   await page.fill('#message_edit_subject', 'E2E submit lock, never sent');
   await page.fill('#message_edit_content', 'Written by the Playwright E2E suite and never sent.');
-  // The picker's hidden select is "required"; without this the browser would
-  // stop the form before it is sent.
-  await page.locator('form[name="message_edit"]').evaluate((form: HTMLFormElement) => {
-    form.noValidate = true;
-  });
 
   // The app listens on document; a listener on window runs after it, so it
   // sees the button as the app left it.

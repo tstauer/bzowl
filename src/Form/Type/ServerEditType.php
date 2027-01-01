@@ -26,15 +26,20 @@ final class ServerEditType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         // Blank: for the entity a text, so the message stands at the field.
-        $text = ['empty_data' => '', 'constraints' => [new NotBlank()]];
+        $text = static fn(int $maxLength, string $message): array => [
+            'empty_data' => '',
+            'attr' => ['maxlength' => $maxLength],
+            'constraints' => [new NotBlank(message: $message)],
+        ];
+        $portMessage = 'Use a number from 1 to 65535.';
 
         $builder
-            ->add('name', TextType::class, $text + ['attr' => ['maxlength' => 100]])
-            ->add('owner', TextType::class, $text + ['attr' => ['maxlength' => 180]])
-            ->add('host', TextType::class, $text + ['attr' => ['maxlength' => 255]])
+            ->add('name', TextType::class, $text(100, 'Enter a name.'))
+            ->add('owner', TextType::class, $text(180, 'Enter the owner.'))
+            ->add('host', TextType::class, $text(255, 'Enter the host.'))
             ->add('port', IntegerType::class, [
                 'attr' => ['min' => 1, 'max' => 65535],
-                'constraints' => [new NotNull(), new Range(min: 1, max: 65535)],
+                'constraints' => [new NotNull(message: $portMessage), new Range(notInRangeMessage: $portMessage, min: 1, max: 65535)],
                 // The entity takes no port that is missing or below zero: the form refuses it first.
                 'setter' => static function (ServerEntity $server, ?int $port): void {
                     if ($port !== null && $port > 0) {

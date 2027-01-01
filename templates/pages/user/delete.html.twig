@@ -6,7 +6,7 @@
     {% include 'components/breadcrumb.html.twig' with {
         items: [
             {label: 'player.title.list'|trans, url: path('app_user_list')},
-            {label: user.username|callsign, url: path('app_user_show', {id: user.id})},
+            {label: user.username, url: path('app_user_show', {id: user.id})},
         ],
         current: 'common.action.delete'|trans,
     } only %}

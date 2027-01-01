@@ -312,7 +312,7 @@ for (const theme of themes) {
             for (const words of ['.preview__title', '.preview__note', '.preview-blocked']) {
                 await readable(page.locator(words).last(), '.preview');
             }
-            await page.locator('.preview__body').evaluate((text) => text.insertAdjacentHTML('beforeend', '<h2>Rules</h2>'));
+            await page.locator('.preview__body:not([hidden])').evaluate((text) => text.insertAdjacentHTML('beforeend', '<h2>Rules</h2>'));
             await readable(page.locator('.preview__body h2').last(), '.preview__body');
         });
 

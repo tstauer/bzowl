@@ -137,6 +137,11 @@ fails on them):
 The project uses a custom form theme at `templates/form/form_theme.html.twig`. Forms
 automatically pick it up -- no per-template configuration needed.
 
+It switches the browser's own check off (`novalidate`): the website checks, so every problem
+shows at once, at its field and in its own words. `required`, `min`, and the like guide the
+browser only. Give each such field a constraint with a message that names the fix, and add the
+form to `tests/Application/FormsSayWhatIsMissingTest.php`.
+
 ### 6. Style with SCSS classes only
 
 - Reference existing classes from `assets/styles/components/` and `assets/styles/base/`.

@@ -364,6 +364,8 @@ test('An answer that comes after the field was emptied shows no list, and Enter 
   await letGo();
   await page.waitForTimeout(300);
   await expect(page.locator('.ts-dropdown .option')).toHaveCount(0);
+  // Without a list, Enter sends the form, as in any field: here the page stays.
+  await page.evaluate(() => window.addEventListener('submit', (event) => { event.preventDefault(); event.stopImmediatePropagation(); }, true));
   await to.press('Enter');
   await expect(page.locator('.ts-control .item')).toHaveCount(0);
 

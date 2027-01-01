@@ -97,7 +97,7 @@ final class UserRenamePageTest extends WebTestCase
 
     /** The database holds none of these: without a check the page would break. */
     #[TestWith(['', 'A player needs a username.'])]
-    #[TestWith(['player2', '"player2" is already taken. Choose another name.'])]
+    #[TestWith(['admin1', '“admin1” is already taken. Choose another name.'])]
     #[TestWith([self::TOO_LONG, 'A username can have at most 180 characters (this one has 181).'])]
     public function testANameThatCannotBeStoredIsRefusedAtItsField(string $name, string $message): void
     {
@@ -111,6 +111,8 @@ final class UserRenamePageTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame($message, trim($crawler->filter('#user_edit_username_error1')->text()));
         self::assertCount(1, $crawler->filter('.form-error'));
+        // The picture box stays the player's own, like the title trail.
+        self::assertSame('P', trim($crawler->filter('.picture-field .avatar')->text()));
         $this->entityManager->clear();
         self::assertSame('player1', $this->entityManager->find(UserEntity::class, $player->id)?->username);
     }

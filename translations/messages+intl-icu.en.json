@@ -369,7 +369,7 @@
     "team.label.joining_invite": "Invite only: players join when the captain invites them",
     "team.help.activity": "match minutes in the last {days} days, divided by {minutes}",
     "team.label.last_match": "Last match",
-    "team.label.no_match_yet": "No match yet",
+    "team.label.no_match_yet": "none yet",
     "team.label.member_count": "{count, plural, one {# member} other {# members}}",
     "team.label.you": "You",
     "team.label.callsign": "Callsign",

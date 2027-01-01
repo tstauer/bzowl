@@ -76,6 +76,32 @@ test('A confirmation page refused by the origin check says the same', async ({ p
     await expect(summary).toBeFocused();
 });
 
+// The summary stands below "What happens" on this page: Turbo focuses it, then
+// scrolls to the top, and the page looked as if nothing had happened.
+for (const [width, height] of [[360, 740], [390, 844], [1280, 640]]) {
+    test(`A summary far down the page is shown after the answer (${width} × ${height})`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await loginAs(page, 'admin1');
+        await page.goto('/users');
+        const show = await page.getByRole('link', { name: 'player2', exact: true }).first().getAttribute('href');
+        await page.goto(show!.replace(/show$/, 'ban'));
+        // No reason: refused, so nobody is banned.
+        await page.getByRole('button', { name: 'Ban player' }).click();
+
+        const summary = page.locator('form[name="user_ban"] .alert--error');
+        await expect(summary).toContainText('Give a reason.');
+        await expect(summary).toBeFocused();
+        const floor = await page.locator('.nav').evaluate((nav) => {
+            const box = nav.getBoundingClientRect();
+            return getComputedStyle(nav).position === 'fixed' && box.top > 0 ? box.top : window.innerHeight;
+        });
+        await expect.poll(async () => {
+            const box = (await summary.boundingBox())!;
+            return box.y >= 0 && box.y + box.height <= floor;
+        }).toBe(true);
+    });
+}
+
 test.describe('Without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 

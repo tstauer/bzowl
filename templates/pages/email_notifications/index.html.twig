@@ -35,7 +35,7 @@
 
         {% if form is defined %}
             {% set action = email and not email.isOn ? path('app_email_notifications_on') : path('app_email_notifications') %}
-            {{ form_start(form, {action: action, attr: {class: 'sectioned-form', novalidate: 'novalidate'}}) }}
+            {{ form_start(form, {action: action, attr: {class: 'sectioned-form'}}) }}
                 {{ form_errors(form) }}
                 <div class="form-section">
                     {% if email is null %}

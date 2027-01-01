@@ -56,7 +56,7 @@ final class TeamEditType extends AbstractType
         $builder
             // No logo link: pictures stay on this site (design/daylight/README.md "Team edit").
             ->add('avatar', FileType::class, [
-                'label' => 'Replace the picture',
+                'label' => ($team->avatarFilename ?? '') === '' ? 'common.label.add_picture' : 'Replace the picture',
                 'help' => 'JPEG, PNG or WEBP, up to 2 MB. Square pictures fit best. Pictures are kept on this site, never loaded from another one.',
                 'mapped' => false,
                 'required' => false,
@@ -68,7 +68,7 @@ final class TeamEditType extends AbstractType
                             'image/png',
                             'image/webp',
                         ],
-                        mimeTypesMessage: 'Please upload a valid image (JPEG, PNG, WEBP)',
+                        mimeTypesMessage: 'Choose a JPEG, PNG or WEBP picture.',
                     ),
                 ],
             ])
