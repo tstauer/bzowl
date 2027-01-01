@@ -12,6 +12,10 @@ const useTheme = (page: Page, theme: string): Promise<void> =>
 
 test.beforeEach(({ page }) => useTheme(page, 'daylight'));
 
+const INK = 'rgb(23, 26, 43)';
+const QUIET = 'rgb(78, 84, 112)';
+const LINK_UNDER_MOUSE = 'rgb(31, 44, 153)';
+
 const overflow = (page: Page): Promise<number> =>
     page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -198,3 +202,91 @@ test('with forced colours a rating change keeps its arrow', async ({ page }) => 
     const [arrow, canvas] = [await css(change, 'background-color', '::before'), await css(page.locator('body'), 'background-color')];
     expect(arrow).not.toBe(canvas);
 });
+
+test('a name in the server list is bold, what stands under it is not', async ({ page }) => {
+    await loginAs(page, 'admin1');
+    await page.goto('/teams');
+    // No server in the demo data: the row as templates/pages/server/list.html.twig writes it.
+    await page.locator('main').evaluate((main) => {
+        main.innerHTML = '<div class="table-wrapper"><table class="table table--striped server-list"><tbody><tr><th scope="row" class="col-name">League 1 <span class="row-meta">admin · league.example:5154</span></th><td class="col-wide">admin</td></tr></tbody></table></div>';
+    });
+    const name = page.locator('.server-list .col-name');
+    await expect(name).toHaveCSS('font-weight', '700');
+    await expect(name.locator('.row-meta')).toHaveCSS('font-weight', '400');
+});
+
+test('the line that no more teams fit is quiet', async ({ page }) => {
+    await loginAs(page, 'admin1');
+    await page.goto('/matches/create');
+    const hint = page.locator('.add-team');
+    await hint.evaluate((box) => box.insertAdjacentHTML('beforeend', '<span class="form-help">A match can have at most 6 teams.</span>'));
+    await expect(hint.locator('.form-help').last()).toHaveCSS('color', QUIET);
+});
+
+for (const width of [390, 820, 1280]) {
+    test(`Log in turns white under the mouse, and the link to the last season darker (${width})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/seasons');
+        const login = page.locator('.site-header__login:visible, .nav__user--login:visible').first();
+        await login.hover();
+        await expect(login).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(login).toHaveCSS('color', INK);
+        const season = page.locator('.season-pager__link').first();
+        await season.hover();
+        await expect(season).toHaveCSS('color', LINK_UNDER_MOUSE);
+    });
+}
+
+test('only the numbers under "Rating after" use the mono font', async ({ page }) => {
+    await loginAs(page, 'viewer1');
+    await page.goto('/teams/1/show?ledger_rows=20');
+    const mono = /^"Atkinson Hyperlegible Mono"/;
+    await expect(page.locator('.ledger tbody .ledger__after').first()).toHaveCSS('font-family', mono);
+    await expect(page.locator('.ledger thead .ledger__after')).not.toHaveCSS('font-family', mono);
+});
+
+test('wins, draws and losses stand apart on a tablet held sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/seasons');
+    await page.locator('.season-pager__link').first().click();
+    const cells = page.locator('.standings thead .col-num.col-wide');
+    await expect(cells).not.toHaveCount(0);
+    for (const width of await cells.evaluateAll((all) => all.map((cell) => cell.getBoundingClientRect().width))) {
+        expect(width).toBeGreaterThanOrEqual(100);
+    }
+});
+
+test('the footer keeps its distance below "Older versions"', async ({ page }) => {
+    await loginAs(page, 'admin1');
+    await page.goto('/pages/edit/Rules/');
+    const fold = page.locator('.text-edit__versions');
+    await expect(fold).toBeVisible();
+    const gap = await fold.evaluate((el) => document.querySelector('.site-footer')!.getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+    expect(Math.round(gap)).toBe(64);
+});
+
+// A notice most viewers never get must not show Turbo's own words when its request fails.
+for (const [name, path, frame] of [
+    ['the invitation', '/teams/12/show', 'turbo-frame[src*="/invitation-notice"]'],
+    ['the removed member', '/teams/12/show?removed=5', 'turbo-frame[src*="removed="]'],
+    ['the deleted match', '/matches?_hash=x&at=1&by=1&deleted=5&played=1&rated=1', 'turbo-frame[src*="deleted"]'],
+] as const) {
+    test(`a failed notice leaves no trace: ${name}`, async ({ page }) => {
+        await loginAs(page, 'admin1');
+        let asked = 0;
+        await page.route(/invitation-notice|member-removed|removed=\d+$|deleted-notice|\/matches\/deleted/, (route) => {
+            if (route.request().isNavigationRequest()) {
+                return route.continue();
+            }
+            asked += 1;
+
+            return route.fulfill({ status: 500, contentType: 'text/html', body: '<h1>Error</h1>' });
+        });
+        await page.goto(path);
+        await expect(page.locator(frame)).toBeAttached();
+        await expect.poll(() => asked).toBeGreaterThan(0);
+        await expect(page.locator(frame)).not.toHaveAttribute('busy');
+        await page.waitForTimeout(200);
+        await expect(page.locator(frame)).toBeEmpty();
+    });
+}

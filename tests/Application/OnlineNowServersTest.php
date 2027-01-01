@@ -10,7 +10,9 @@ use App\Repository\UserPresenceRepository;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use DateTimeZone;
 use DOMElement;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -123,6 +125,40 @@ final class OnlineNowServersTest extends WebTestCase
         $silent = $frame->filter('p.online-group--empty');
         self::assertSame('Owl CTF 2 league.bzflag.example:5155 no answer for 18 min', $this->squash($silent->text()));
         self::assertStringNotContainsString('ghost', $frame->text(), 'no names from a silent server');
+    }
+
+    /** Rounded as the age after a lost connection (design/daylight README "Online now: a game server that does not answer"). */
+    #[TestWith(['-5 hours -10 minutes', '5 h'])]
+    #[TestWith(['-25 hours', '1 day'])]
+    #[TestWith(['-3 days', '3 days'])]
+    public function testALongSilenceIsSaidInHoursOrDays(string $lastAnswer, string $age): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
+        $moment = new DateTimeImmutable($lastAnswer);
+        $this->server('Owl CTF', 5154, [], null, $moment);
+
+        $silent = $this->fragment($client)->filter('p.online-group--empty')->first();
+
+        self::assertSame('Owl CTF league.bzflag.example:5154 no answer for ' . $age, $this->squash($silent->text()));
+        self::assertSame($moment->setTimezone(new DateTimeZone('UTC'))->format('c'), $silent->filter('time')->attr('datetime'));
+    }
+
+    /** New, or its address was just changed: there is no time to count from. */
+    public function testAServerThatNeverAnsweredHasNoAge(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
+        $this->server('Owl CTF', 5154, []);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->createQuery('UPDATE ' . ServerEntity::class . ' s SET s.lastPlayerUpdate = NULL WHERE s.id = :id')->execute(['id' => $this->serverIds[0]]);
+        $entityManager->clear();
+
+        $frame = $this->fragment($client);
+
+        self::assertSame('Owl CTF league.bzflag.example:5154 no answer yet', $this->squash($frame->filter('p.online-group--empty')->first()->text()));
+        // No server answers, so nothing was updated; the lines above give the ages.
+        self::assertSame('Server Tracker', $this->squash($frame->filter('.online-players__note')->text()));
     }
 
     public function testAboveTwelvePeopleEveryGroupIsClosedBehindAButton(): void

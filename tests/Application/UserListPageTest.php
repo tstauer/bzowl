@@ -11,6 +11,7 @@ use App\Repository\UserRepository;
 use App\Service\UserService;
 use DateTimeImmutable;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The player list is paginated; the shared pagination contract comes from
@@ -137,6 +138,14 @@ final class UserListPageTest extends WebTestCase
         self::assertCount(0, $team->filter('a'));
         self::assertStringStartsWith('No team', trim($row->filter('.row-meta')->text()));
         self::assertStringNotContainsString('(teamless)', $crawler->filter('table')->text());
+    }
+
+    public function testAPlayerWhoWasNeverSeenReadsNeverInGrey(): void
+    {
+        $never = static::createClient()->request('GET', '/users')->filter('td.col-seen:not(:has(time))');
+
+        self::assertGreaterThan(0, $never->count(), 'Fixture: somebody never logged in.');
+        self::assertSame(['Never'], array_unique($never->each(static fn (Crawler $cell): string => $cell->filter('.no-value')->text(''))));
     }
 
     /**

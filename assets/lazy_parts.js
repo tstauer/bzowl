@@ -14,3 +14,14 @@ document.addEventListener('turbo:before-fetch-request', (event) => {
         event.detail.fetchOptions.cache = 'no-store';
     }
 });
+
+/*
+ * A notice few viewers ever get (data-notice-frame): when its request fails,
+ * the frame stays empty. Turbo would write "Content missing" into it, above a
+ * page that is otherwise whole.
+ */
+document.addEventListener('turbo:frame-missing', (event) => {
+    if (event.target instanceof Element && event.target.matches('[data-notice-frame]')) {
+        event.preventDefault();
+    }
+});

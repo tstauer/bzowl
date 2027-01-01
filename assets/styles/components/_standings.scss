@@ -48,7 +48,7 @@
 
 // Wins, draws and losses are one to three digits: at the width of their digits
 // they read as one number.
-@container (width >= 60rem) {
+@container (width >= 59rem) {
     .standings .col-num.col-wide {
         width: 6.5rem;
     }

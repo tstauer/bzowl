@@ -38,8 +38,23 @@ final class MenuSectionTest extends KernelTestCase
         yield 'a message' => ['app_message_show', null];
     }
 
+    public function testTheEntrysOwnPageIsTheCurrentPage(): void
+    {
+        self::assertSame(['page'], $this->page('app_team_list')->filter('.nav--item[aria-current]')->extract(['aria-current']));
+    }
+
     #[DataProvider('routes')]
     public function testThePageMarksItsSection(string $route, ?string $section): void
+    {
+        $page = $this->page($route);
+        $active = $page->filter('.nav--item.is-active .nav__label');
+
+        self::assertSame(null === $section ? [] : [$section], $active->each(static fn (Crawler $label): string => trim($label->text())));
+        // Said as well as coloured; "page" is for the page the entry leads to.
+        self::assertSame(null === $section ? [] : ['true'], $page->filter('.nav--item[aria-current]')->extract(['aria-current']));
+    }
+
+    private function page(string $route): Crawler
     {
         self::bootKernel();
         $request = Request::create('/');
@@ -47,9 +62,6 @@ final class MenuSectionTest extends KernelTestCase
         $request->setSession(new Session(new MockArraySessionStorage()));
         self::getContainer()->get(RequestStack::class)->push($request);
 
-        $html = self::getContainer()->get('twig')->render('base.html.twig');
-        $active = (new Crawler($html))->filter('.nav--item.is-active .nav__label');
-
-        self::assertSame(null === $section ? [] : [$section], $active->each(static fn (Crawler $label): string => trim($label->text())));
+        return new Crawler(self::getContainer()->get('twig')->render('base.html.twig'));
     }
 }

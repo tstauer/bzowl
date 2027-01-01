@@ -58,7 +58,8 @@ example after a disagreement or when an operator leaves the league.
 - Port defaults to the BZFlag standard port 5154.
 - Player counts and port numbers cannot be negative.
 - `lastPlayerUpdate` is the time of the server's last answer: a query that fails or gets
-  no answer leaves it as it was, so its age tells a silent server.
+  no answer leaves it as it was, so its age tells a silent server. It is empty for a new
+  server and after a changed address: "no answer yet" (`OnlineNowServersTest`).
 - A server is asked at most every 5 minutes, when a page needs it (`ServerListService`). One
   that gave no answer waits that long too (remembered in the app cache): while it is down,
   each question can hold the page for up to 5 seconds. A changed address is asked at once.

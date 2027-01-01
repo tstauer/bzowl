@@ -17,7 +17,7 @@
         <div class="table-wrapper team-matches" data-controller="scroll-region">
             <table class="table team-matches__table" data-sortable-list-target="list" data-order="{{ sort.value }}">
                 {# It names the order; the script changes it at a tap. #}
-                <caption class="team-matches__caption">{{ sort_headings.line(sort) }}</caption>
+                <caption class="team-matches__caption" tabindex="-1">{{ sort_headings.line(sort) }}</caption>
                 <thead>
                     <tr>
                         {% for column in ['no', 'played'] %}

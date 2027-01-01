@@ -117,7 +117,8 @@ function lock(target, submission) {
         }
         target.setAttribute('aria-disabled', 'true');
         target.dataset.submitting = '';
-        clearLines(linesOf(target));
+        // Also under the other buttons: an old warning is no answer to this press.
+        document.querySelectorAll('.send-lines').forEach(clearLines);
     }
     root.dataset.submitting = '';
     locked.set(target, { submission, timers: [

@@ -13,8 +13,8 @@
             <ul class="ban-history">
                 {% for ban in history %}
                     {% set running = runningBan and runningBan.id == ban.id %}
-                    {% set by %}{% if ban.createdBy %}<a href="{{ path('app_user_show', {id: ban.createdBy.id}) }}">{{ ban.createdBy.username }}</a>{% endif %}{% endset %}
-                    {% set liftedBy %}{% if ban.liftedBy %}<a href="{{ path('app_user_show', {id: ban.liftedBy.id}) }}">{{ ban.liftedBy.username }}</a>{% endif %}{% endset %}
+                    {% set by %}{% if ban.createdBy %}<a href="{{ path('app_user_show', {id: ban.createdBy.id}) }}">{{ ban.createdBy.username|callsign }}</a>{% endif %}{% endset %}
+                    {% set liftedBy %}{% if ban.liftedBy %}<a href="{{ path('app_user_show', {id: ban.liftedBy.id}) }}">{{ ban.liftedBy.username|callsign }}</a>{% endif %}{% endset %}
                     <li class="ban">
                         <p class="ban__head">
                             <strong>{{ (running ? 'ban.state.running' : (ban.wasLiftedEarly ? 'ban.state.lifted' : 'ban.state.ended'))|trans }}</strong>

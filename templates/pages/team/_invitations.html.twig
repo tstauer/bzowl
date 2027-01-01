@@ -26,7 +26,7 @@
                 <li class="team-invitations__item">
                     {{- include('components/avatar.html.twig', {user: invitation.invitedUser}, with_context = false) -}}
                     <span class="team-invitations__text">
-                        <a class="team-invitations__name" href="{{ path('app_user_show', {id: invitation.invitedUser.id}) }}">{{ invitation.invitedUser.username }}</a>
+                        <a class="team-invitations__name" href="{{ path('app_user_show', {id: invitation.invitedUser.id}) }}">{{ invitation.invitedUser.username|callsign }}</a>
                         {# Anyone may be invited; a deactivated team counts as none. #}
                         {% set playerTeam = invitation.invitedUser.team %}
                         {% if playerTeam and not playerTeam.isDeactivated %}

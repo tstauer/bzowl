@@ -52,6 +52,15 @@ final class TeamInvitationsFragmentTest extends WebTestCase
         self::assertSame($otherTeam->name, $item->filter('.team-invitations__team .nobr')->text());
     }
 
+    public function testALongCallsignBreaksAtItsSeams(): void
+    {
+        $invitation = $this->persistInvitation();
+        $invitation->invitedUser->username = 'xX_NightmarePaintballTank_Xx';
+        $this->entityManager->flush();
+
+        self::assertStringContainsString('Paintball<wbr></wbr>Tank', $this->itemFor($invitation)->filter('.team-invitations__name')->html());
+    }
+
     /**
      * "invited by candido.herzog 2 days ago; expires in 5 days": both times
      * relative (design/daylight README "Team page: Pending invitations"), so

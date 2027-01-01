@@ -742,9 +742,16 @@
 
     .season-pager__link {
         color: var(--link-color);
+
+        @include bp.hover-capable {
+            &:hover {
+                color: var(--link-hover-color);
+            }
+        }
     }
 
     .pagination__status,
+    .add-team .form-help,
     .home-results__help,
     .match-list-intro {
         color: #4e5470;
@@ -841,6 +848,7 @@
 
     .table tbody .col-name > a,
     .table tbody .col-player a,
+    .server-list tbody .col-name,
     .roster .player-cell__name {
         font-weight: var(--font-bold);
     }
@@ -900,7 +908,7 @@
     .table--ranking tbody .col-rank,
     .table--ranking tbody .col-num,
     .team-about__num,
-    .ledger__after,
+    .ledger tbody .ledger__after,
     .players-table tbody .col-activity,
     .facts__num {
         font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
@@ -1787,6 +1795,7 @@
             color: #2d3ec9;
         }
 
+        .site-header__login:hover,
         .nav .nav__user .nav__user--login:hover {
             background: #ffffff;
             color: #171a2b;

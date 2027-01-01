@@ -99,7 +99,7 @@
                     {#- The browser marks the viewer's own row (own_row_controller.js), so
                         the table stays the same for everybody. -#}
                     <table class="table table--striped players-table" data-sortable-list-target="list" data-order="{{ sort.value }}" data-controller="own-row" data-own-row-label-value="{{ 'team.label.you'|trans }}">
-                        <caption class="visually-hidden">{{ list_title }}</caption>
+                        <caption class="visually-hidden" tabindex="-1">{{ list_title }}</caption>
                         <thead>
                         <tr>
                             {% for column, heading in {
@@ -156,7 +156,7 @@
                                 <td class="col-wide col-num col-activity">{{ user.activity|format_number({decimal_always_shown: true, max_fraction_digit: 2, min_fraction_digit: 2}) }}</td>
                                 <td class="col-wide col-joined">{{ time_tag(user.createdAt, 'month') }}</td>
                                 {#- Counted from now in the browser, so a cached page stays right (time_tag 'ago'). -#}
-                                <td class="col-seen">{{ user.lastSeenAt ? time_tag(user.lastSeenAt, 'ago') : 'common.label.never'|trans }}</td>
+                                <td class="col-seen">{{ user.lastSeenAt ? time_tag(user.lastSeenAt, 'ago') : ('<span class="no-value">' ~ 'common.label.never'|trans ~ '</span>')|raw }}</td>
                             </tr>
                         {% endfor %}
                         </tbody>

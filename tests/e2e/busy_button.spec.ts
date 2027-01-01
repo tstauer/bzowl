@@ -230,6 +230,23 @@ test('When the request fails the button is free at once and the alert keeps what
   await expect(page.locator('#message_edit_subject')).toHaveValue('E2E busy button, never sent');
 });
 
+test('A new press takes away the warning under another button', async ({ page }) => {
+  const path = await openMessageDelete(page);
+  await page.route(`**${path}`, (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.continue()));
+  // A page with two forms, as the e-mail settings have.
+  const form = page.locator('main form').first();
+  await form.evaluate((el) => el.after(el.cloneNode(true)));
+  const buttons = page.locator('main form button[type="submit"]');
+  const warnings = page.locator('main form [role="alert"]');
+  await expect(buttons).toHaveCount(2);
+
+  await buttons.nth(0).click();
+  await expect(warnings.nth(0)).toContainText('No answer from the website.');
+  await buttons.nth(1).click();
+  await expect(warnings.nth(1)).toContainText('No answer from the website.');
+  await expect(warnings.nth(0)).toHaveText('');
+});
+
 // The sentence that warns against pressing again stood below the screen's edge,
 // on phones behind the tab bar.
 for (const [name, width, height] of [['a phone', 390, 844], ['a desktop', 1280, 800]] as const) {

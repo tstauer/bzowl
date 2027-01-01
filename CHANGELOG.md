@@ -358,6 +358,18 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- "Online now" gives the silence of a game server in minutes, hours, or days ("no answer for 5 h"),
+  and a server that never answered reads "no answer yet". It said "no answer for 29980212 min".
+- Screen readers hear which rows came after a page link of a match or player list, "No player
+  matches …" in the player and team fields, the names of the groups there, and which section of the
+  menu a page belongs to. The focus stays at the list after a page link.
+- A notice that cannot be loaded leaves no "Content missing" on the team page and the match list.
+- Long callsigns break at their seams on "Bans", in pending invitations, and in a player's bans.
+- A new press takes away the warning under another button of the page, and inviting a player says
+  that the note is kept when no answer came.
+- Season standings: wins, draws, and losses stand apart on tablets held sideways, too.
+- Daylight: server names are bold, "Log in" turns white under the mouse in narrow windows too, and
+  the links to other seasons get darker. "Never" is grey in the lists of players and servers.
 - Forms are checked by the website alone: every problem shows at once, at its field and in the words
   of the website. Creating a team, editing a team or a profile, messages, news, and servers showed
   the browser's own bubble, one field at a time. Messages name the fix ("Use 0 or more.", "Enter the

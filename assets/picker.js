@@ -105,6 +105,16 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
 
     options.render = {
         ...options.render,
+        // "Players", "Teams": named for a screen reader too, not only on screen.
+        optgroup(data) {
+            const group = document.createElement('div');
+            group.className = 'optgroup';
+            group.append(data.options);
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-label', group.querySelector('.optgroup-header')?.textContent.trim() ?? '');
+
+            return group;
+        },
         option(item, escape) {
             return `<div>${lead(item, escape)}<span class="picker__text">`
                 + `<span class="picker__name">${highlight(item.text, this.lastQuery, escape)}</span>`
@@ -259,6 +269,17 @@ document.addEventListener('autocomplete:connect', (event) => {
         const option = tomSelect.options[value];
         live.textContent = fill(template, { name: option ? option.text : value });
     };
+    // "No player matches …" stands in the list, where a screen reader does not
+    // hear it: said once the answer is in, and taken back with the next key.
+    tomSelect.on('load', () => {
+        const query = tomSelect.inputValue();
+        if (query.trim() !== '' && tomSelect.pickerAnswered === query && Object.keys(tomSelect.options).every((value) => tomSelect.items.includes(value))) {
+            live.textContent = fill(text.pickerNoResults, { query });
+        }
+    });
+    tomSelect.on('type', () => {
+        live.textContent = '';
+    });
     // The empty field shows the members again, not what is left of the last search.
     const showMembers = () => {
         tomSelect.lastValue = '';

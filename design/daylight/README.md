@@ -3991,3 +3991,18 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Left alone | 8 px more room under the note of a late entry. |
 | Decided by | Not asked: faults, or as here before. |
 | Checks | `tests/Application/FormsSayWhatIsMissingTest.php`, `tests/Application/PlayerTrailTest.php`, `tests/e2e/rare_states.spec.ts`, `tests/e2e/form_refused.spec.ts` ("A summary far down the page"), `tests/e2e/busy_button.spec.ts` ("the alert is on the screen", "progress bar stays hidden"), in Chromium; the last one in Firefox and WebKit too. |
+
+## Every page beside the app (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Found | Seven checks (played by an AI) put each of the 151 pages here beside the app once more, this time also with bans, servers, a running season, and written rules, which the demo data lacks; with two admins saving one page; at tablet widths; in Firefox and WebKit; and by what a screen reader gets. Two more repeated each measurement. 137 pages were the same, 8 differ as decided, 6 had a fault. |
+| A silent game server | The app said "no answer for 29980212 min". Now rounded as agreed on 2026-10-30 ("5 h", "3 days"); one that never answered reads "no answer yet". While no server answers, the line below leaves "Updated … ago" out: each server says its own age. |
+| A notice that fails | The app showed Turbo's "Content missing" on the team page and the match list. The place stays empty now: most viewers have no notice to miss. |
+| Screen readers | After a page link of a match or player list the focus was lost and nothing was said. It goes to the list's caption now, and a line says "Matches 11 to 20 of 110", as the rating list does. "No player matches …" is said, the groups in the fields have names, and the entry of the menu a page belongs to carries `aria-current="true"` (here "page"). |
+| Warnings under buttons | A new press takes away the warning under another button, and inviting a player says that the note is kept. |
+| As here now | Callsigns on "Bans" and in invitations break at their seams; server names are bold; the standings' columns are 6.5rem each from 1024 px on (they began at 1026 px); "Log in" and the links to other seasons answer the mouse at every width; only the numbers of "Rating after" use the mono font; "Never" and "A match can have at most 6 teams." in the quiet ink. |
+| Room above the footer | 64 px below "Older versions" too, in the app and here. |
+| Left alone | "e-mail" may break after its hyphen in running text, as here. 24 px more above "Ban player" until a length is chosen. The suggestions for a new captain have no heading: every row says "no team". |
+| Decided by | Not asked: faults, or agreed before. |
+| Checks | `tests/e2e/rare_states.spec.ts`, `tests/e2e/team_sort.spec.ts` ("its page is announced", "names the rows that came"), `tests/e2e/messages.spec.ts` ("have names for a screen reader"), `tests/e2e/busy_button.spec.ts` ("A new press"), in Chromium; `tests/Application/` (`OnlineNowServersTest`, `MenuSectionTest`, `BanListPageTest`, `TeamInvitationsFragmentTest`, `UserBanPageTest`, `UserListPageTest`, `ServerListPageTest`). What a screen reader says was read from the page, not heard. |

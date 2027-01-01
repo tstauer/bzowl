@@ -57,11 +57,18 @@
     {% endif %}
 {% else %}
     {% for server in servers %}
-        {% if server.silentMinutes is not null %}
+        {% if server.silent %}
             <p class="online-group online-group--empty">
                 <span class="online-group__name">{{ server.name }}</span>
                 <span class="online-group__host">{{ server.address }}</span>
-                <span>{{ 'player.label.no_answer_for'|trans({minutes: server.silentMinutes}) }}</span>
+                <span>
+                    {%- if server.lastAnswer -%}
+                        {#- |raw for the time tag; both values come from the clock. -#}
+                        {{ 'player.label.no_answer_for'|trans({age: '<time datetime="' ~ server.lastAnswer|date('c', 'UTC') ~ '">' ~ server.silentFor|e ~ '</time>'})|raw }}
+                    {%- else -%}
+                        {{ 'player.label.no_answer_yet'|trans }}
+                    {%- endif -%}
+                </span>
             </p>
         {#- The count is the server's own: it may name fewer players, or none. -#}
         {% elseif server.count == 0 %}
@@ -124,8 +131,10 @@
         </section>
     {% endif %}
     {#- The minutes: what live_frame_controller.js counts on from. -#}
-    <p class="online-players__note" data-updated-minutes="{{ onlineNow.updatedMinutesAgo }}">
-        <span data-live-frame-updated="{{ 'player.label.updated_minutes_ago'|trans({minutes: '{minutes}'}) }}">{{ 'player.label.updated_ago'|trans({minutes: onlineNow.updatedMinutesAgo}) }}</span> ·
+    <p class="online-players__note"{% if onlineNow.updatedMinutesAgo is not null %} data-updated-minutes="{{ onlineNow.updatedMinutesAgo }}"{% endif %}>
+        {% if onlineNow.updatedMinutesAgo is not null %}
+            <span data-live-frame-updated="{{ 'player.label.updated_minutes_ago'|trans({minutes: '{minutes}'}) }}">{{ 'player.label.updated_ago'|trans({minutes: onlineNow.updatedMinutesAgo}) }}</span> ·
+        {% endif %}
         <a href="{{ path('app_server_list') }}">{{ 'server.title.tracker'|trans }}</a>
     </p>
 {% endif %}

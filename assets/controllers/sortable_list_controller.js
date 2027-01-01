@@ -24,7 +24,9 @@ import { Controller } from '@hotwired/stimulus';
  *   A page link tapped meanwhile takes over: its list is the one that comes.
  * - Once the list is in, focus goes back to the tapped heading (the frame
  *   replaced it), and the status line outside the frame names the order.
- *   Emptied first, so the same words are announced again.
+ *   Emptied first, so the same words are announced again. After a page link
+ *   the focus goes to the list's caption, and the status line says the line
+ *   beside the links ("Matches 11 to 20 of 110").
  * - Without a connection or on a server error, the headings and the line go
  *   back to the order the rows are in, and the page stays. So does a page
  *   restored from Turbo's cache, which may have been saved right after a tap.
@@ -129,18 +131,16 @@ export default class extends Controller {
         }
         this.pending = null;
         this.shown = this.rendered;
-        // Paging: nothing to say.
-        if (!pending) {
-            return;
-        }
-
         const active = document.activeElement;
         if (!active || active === document.body || this.element.contains(active)) {
-            this.headingTargets.find((heading) => heading.dataset.column === pending.column)
-                ?.querySelector('a')
-                ?.focus({ preventScroll: true });
+            const place = pending
+                ? this.headingTargets.find((heading) => heading.dataset.column === pending.column)?.querySelector('a')
+                : this.element.querySelector('caption');
+            place?.focus({ preventScroll: true });
         }
-        this.announce(this.ordersValue[this.shown].status);
+        this.announce(pending
+            ? this.ordersValue[this.shown].status
+            : this.element.querySelector('.pagination__status')?.textContent ?? '');
     }
 
     failed(event) {

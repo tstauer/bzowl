@@ -36,6 +36,7 @@ final readonly class OnlineNowService
         private UserService $userService,
         private ServerListService $serverListService,
         private UserRepository $userRepository,
+        private DateTimeFormatter $dateTimeFormatter,
     ) {
     }
 
@@ -57,12 +58,22 @@ final readonly class OnlineNowService
 
         $onServer = [];
         $groups = [];
+        $updated = [];
         foreach ($servers as $server) {
-            $silentMinutes = intdiv($now->getTimestamp() - ($server->lastPlayerUpdate?->getTimestamp() ?? 0), 60);
-            if ($silentMinutes >= self::SILENT_AFTER_MINUTES) {
-                $groups[] = new OnlineServerViewData($server->name, $server->host . ':' . $server->port, 0, [], $silentMinutes);
+            $lastAnswer = $server->lastPlayerUpdate;
+            if ($lastAnswer === null || $this->minutesSince($lastAnswer, $now) >= self::SILENT_AFTER_MINUTES) {
+                $groups[] = new OnlineServerViewData(
+                    $server->name,
+                    $server->host . ':' . $server->port,
+                    0,
+                    [],
+                    true,
+                    $lastAnswer,
+                    $lastAnswer === null ? null : $this->dateTimeFormatter->howLong($lastAnswer, $now),
+                );
                 continue;
             }
+            $updated[] = $this->minutesSince($lastAnswer, $now);
             $players = [];
             foreach ($server->currentCallsigns as $callsign) {
                 $account = $accounts[mb_strtolower($callsign)] ?? null;
@@ -82,16 +93,19 @@ final readonly class OnlineNowService
             $groups[] = new OnlineServerViewData($server->name, $server->host . ':' . $server->port, $server->currentPlayers, $players);
         }
 
-        $latest = max(array_map(static fn (ServerEntity $server): int => $server->lastPlayerUpdate?->getTimestamp() ?? 0, $servers));
-
         $websiteOnly = array_values(array_filter($online, static fn (UserViewData $user): bool => !isset($onServer[$user->id])));
         $people = count($websiteOnly) + array_sum(array_map(static fn (OnlineServerViewData $group): int => $group->count, $groups));
 
         return new OnlineNowViewData(
             $groups,
             $websiteOnly,
-            max(0, intdiv($now->getTimestamp() - $latest, 60)),
+            $updated === [] ? null : max(0, min($updated)),
             $people > self::OPEN_UP_TO,
         );
+    }
+
+    private function minutesSince(DateTimeImmutable $moment, DateTimeImmutable $now): int
+    {
+        return intdiv($now->getTimestamp() - $moment->getTimestamp(), 60);
     }
 }

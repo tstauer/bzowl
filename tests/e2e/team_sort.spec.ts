@@ -223,7 +223,7 @@ test.describe('sorting the match list', () => {
         await expect(heading(page, 'played').getByRole('link')).toBeFocused();
     });
 
-    test('a page link tapped while a sorted list loads wins, and nothing is announced', async ({ page }) => {
+    test('a page link tapped while a sorted list loads wins, and its page is announced', async ({ page }) => {
         await openLeagueTeam(page);
         const before = await numbers(page);
         await holdAnswer(page, 'played-desc');
@@ -237,8 +237,22 @@ test.describe('sorting the match list', () => {
         await expect(heading(page, 'no')).toHaveAttribute('aria-sort', 'descending');
         await expect(spinner(page)).toHaveCount(0);
         expect(await numbers(page)).not.toEqual(before);
-        await page.waitForTimeout(300);
-        await expect(statusLine(page)).toHaveText('');
+        await expect(statusLine(page)).toHaveText(/^Matches 11 to 20 of \d+$/);
+    });
+
+    // The frame replaced the link: without this the focus was gone and nothing said that other rows are here.
+    test('Enter on a page link names the rows that came and keeps the focus at the list', async ({ page }) => {
+        await openLeagueTeam(page);
+        const next = frame(page).getByRole('link', { name: 'Next' });
+        await next.focus();
+        await page.keyboard.press('Enter');
+
+        await page.waitForURL(/[?&]page=2/);
+        await arrived(statusLine(page)).toHaveText(/^Matches 11 to 20 of \d+$/);
+        await expect(caption(page)).toBeFocused();
+        await expect(heading(page, 'no'), 'the new rows start on the screen').toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(heading(page, 'no').getByRole('link')).toBeFocused();
     });
 
     test('a tap on the other heading right after counts', async ({ page }) => {

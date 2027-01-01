@@ -109,6 +109,23 @@ final readonly class DateTimeFormatter
         return $ahead ? 'in ' . $span : $span . ' ago';
     }
 
+    /**
+     * A span without "ago", for "no answer for 5 h": never under a minute,
+     * then hours, then days (assets/lib/local_time.js, howLong()).
+     */
+    public function howLong(DateTimeInterface $since, DateTimeImmutable $now): string
+    {
+        $minutes = (int) round(($now->getTimestamp() - $since->getTimestamp()) / 60);
+        $days = (int) round($minutes / (60 * 24));
+
+        return match (true) {
+            $minutes < 60 => sprintf('%d min', max($minutes, 1)),
+            $minutes < 60 * 24 => sprintf('%d h', (int) round($minutes / 60)),
+            $days === 1 => '1 day',
+            default => sprintf('%d days', $days),
+        };
+    }
+
     private function daysSince(DateTimeInterface $value, DateTimeImmutable $now): int
     {
         $utc = new DateTimeZone('UTC');

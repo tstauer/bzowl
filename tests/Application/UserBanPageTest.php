@@ -260,6 +260,7 @@ final class UserBanPageTest extends WebTestCase
     public function testAnAdminSeesTheHistoryWithTheNames(): void
     {
         $admin = $this->persistAdmin();
+        $admin->username = 'xX_NightmarePaintballTank_Xx';
         $player = $this->persistPlayer();
         $old = new UserBanEntity($player, 'Banned on the old website.', null, null, null);
         $old->lift($admin, new DateTimeImmutable('2026-02-02 UTC'));
@@ -278,6 +279,7 @@ final class UserBanPageTest extends WebTestCase
         self::assertSame(sprintf('/users/%d/ban/lift', $player->id), $history->eq(0)->selectLink('Lift ban')->attr('href'));
         self::assertStringContainsString('Lifted early', $history->eq(1)->text());
         self::assertStringContainsString('From the old website; lifted by ' . $admin->username, $history->eq(1)->text());
+        self::assertSame(2, substr_count($history->eq(0)->html() . $history->eq(1)->html(), 'Paintball<wbr></wbr>Tank'), 'a long callsign breaks at its seams');
         // One ban at a time: no "Ban player" while one runs.
         self::assertCount(0, $crawler->selectLink('Ban player'));
         self::assertCount(1, $crawler->filter('.page-section--text > * > #player-bans-title'), 'text, so no wider than a text');

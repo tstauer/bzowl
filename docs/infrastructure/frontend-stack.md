@@ -254,6 +254,9 @@ frame of its own, so the page itself stays the same for everybody:
   login page) fires `turbo:frame-missing`; the controller cancels Turbo's full-page visit
   and shows the error template. A network failure (`turbo:fetch-request-error`) shows the
   offline template. "Try again" loads the frame again, eagerly.
+- A notice few viewers ever get (after a deletion, a removal, or with an invitation) stands in a
+  frame with `data-notice-frame`: when its request fails, `assets/lazy_parts.js` leaves it empty
+  instead of Turbo's "Content missing" (`tests/e2e/rare_states.spec.ts`).
 - `assets/lazy_parts.js` sends each load of such a frame with fetch's `cache: 'no-store'`:
   without a connection Firefox answers from its own store, and the old part would count as
   a new one. `assets/app.js` imports it first, so it listens before Turbo starts the first
@@ -281,6 +284,8 @@ makes a tap show at once (Daylight: "Match list: while it sorts"):
   list arrives.
 - Once the list is in, focus goes back to the tapped heading and a visually hidden
   `role="status"` line outside the frame names the order once.
+- After a page link the focus goes to the list's caption and the same line says "Matches 11 to 20
+  of 110", on the match lists and the player list (`tests/e2e/team_sort.spec.ts`).
 - Without a connection, on a server error (the page stays), and on a page restored from
   Turbo's cache, the headings and the line go back to the order the rows are in.
 

@@ -968,6 +968,7 @@ th[aria-sort] .sort { text-decoration: none; }
 .text-edit > .preview { grid-template-columns: minmax(0, 1fr); margin-block-start: 1.5rem; }
 .alert + .text-edit { margin-block-start: 1rem; }
 .text-edit__back a, .text-edit__versions a { display: inline-flex; align-items: center; min-height: 44px; }
+.text-edit__versions:last-child { margin-block-end: 0; }
 .text-edit__versions ul { list-style: none; padding: 0; }
 .text-edit__changes { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
 .text-edit__changes dt { font-weight: 700; }

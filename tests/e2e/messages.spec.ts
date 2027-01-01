@@ -170,6 +170,20 @@ test('Recipients are chosen and removed in the picker', async ({ page }) => {
   // A name nobody has says so instead of showing an empty list.
   await to.fill('zz-nobody-zz');
   await expect(page.locator('.ts-dropdown .no-results')).toHaveText(['No player or team matches “zz-nobody-zz”.']);
+  // Said too, once the answer is in, and gone with the next key.
+  const said = page.locator('.picker__live');
+  await expect(said).toHaveText('No player or team matches “zz-nobody-zz”.');
+  await to.press('Backspace');
+  await expect(said).not.toContainText('zz-nobody-zz');
+});
+
+test('The groups of the suggestions have names for a screen reader', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  await page.getByRole('combobox', { name: /^To/ }).pressSequentially('a');
+  for (const name of ['Players', 'Teams']) {
+    await expect(page.locator('.ts-dropdown').getByRole('group', { name, exact: true })).toBeVisible();
+  }
 });
 
 test('"Send message" on a profile starts the form with that player', async ({ page }) => {

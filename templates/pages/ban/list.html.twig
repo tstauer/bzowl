@@ -19,7 +19,7 @@
                 {% set running = ban.isRunning(now) %}
                 <article class="news-entry ban-entry">
                     <h2 class="news-entry__title">
-                        <a class="ban-entry__player" href="{{ path('app_user_show', {id: ban.user.id}) }}">{{ ban.user.username }}</a>
+                        <a class="ban-entry__player" href="{{ path('app_user_show', {id: ban.user.id}) }}">{{ ban.user.username|callsign }}</a>
                         <span class="ban-tag{{ running ? ' ban-tag--running' }}">{{ (running ? 'ban.state.running' : (ban.wasLiftedEarly ? 'ban.state.lifted' : 'ban.state.ended'))|trans }}</span>
                     </h2>
                     <p class="news-entry__meta">

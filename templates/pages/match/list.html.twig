@@ -36,7 +36,7 @@
 
     {# After a deletion, also when no match is left; the frame loads the notice (MatchController::deletedNotice). #}
     {% if app.user and deletedHint|default(null) %}
-        <turbo-frame id="{{ deletedFrameId }}" src="{{ path('app_match_deleted_notice', deletedHint) }}" target="_top" role="status"></turbo-frame>
+        <turbo-frame id="{{ deletedFrameId }}" data-notice-frame src="{{ path('app_match_deleted_notice', deletedHint) }}" target="_top" role="status"></turbo-frame>
     {% endif %}
 
     {% if canCreateMatch %}

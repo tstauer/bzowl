@@ -73,7 +73,7 @@ final class ServerListPageTest extends WebTestCase
         ]);
 
         $cell = $crawler->filter('tbody td.col-seen');
-        self::assertSame('Never', trim($cell->text()));
+        self::assertSame('Never', trim($cell->filter('.no-value')->text('')), 'quiet, as every empty value');
         self::assertCount(0, $cell->filter('time'));
     }
 

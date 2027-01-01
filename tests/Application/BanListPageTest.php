@@ -65,6 +65,17 @@ final class BanListPageTest extends WebTestCase
         self::assertStringContainsString('by the League Council', $crawler->filter('.ban-entry')->eq(0)->text());
     }
 
+    public function testALongCallsignBreaksAtItsSeams(): void
+    {
+        $ban = $this->ban('2026-09-20', ends: '2026-10-26');
+        $ban->user->username = 'xX_NightmarePaintballTank_Xx';
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/bans');
+
+        self::assertStringContainsString('Paintball<wbr></wbr>Tank', $crawler->filter('.ban-entry__player')->html());
+    }
+
     public function testTheOldAnnouncementsFollowTheBansOnTheNextPages(): void
     {
         for ($i = 1; $i <= BanController::PAGE_SIZE + 2; ++$i) {

@@ -136,6 +136,11 @@
     color: var(--color-on-background);
 }
 
+// Last on the page: the footer keeps the distance.
+.text-edit__versions:last-child {
+    margin-block-end: 0;
+}
+
 .text-edit__versions ul {
     margin: 0;
     padding: 0;
