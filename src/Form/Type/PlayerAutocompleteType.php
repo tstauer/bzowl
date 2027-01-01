@@ -57,7 +57,6 @@ final class PlayerAutocompleteType extends AbstractType
                 ['alias' => 'player', ...($options['team'] === null ? [] : ['team' => $options['team']->id])],
             ),
             // The empty field shows the team's members as soon as it has the focus.
-            'min_characters' => 0,
             'preload' => 'focus',
             // The meta line of a chip that is already chosen (rendered with the page).
             'choice_attr' => fn(UserEntity $player): array => [
@@ -66,6 +65,9 @@ final class PlayerAutocompleteType extends AbstractType
             'attr' => PickerAttributes::for($this->translator, 'player') + [
                 'data-picker-members' => $this->translator->trans('picker.player.other_players_hint'),
                 'data-picker-no-team' => $this->translator->trans('picker.player.players_hint'),
+                // Every letter counts. The option "min_characters" drops a 0, and the
+                // field then asks for three letters in its first search.
+                'data-symfony--ux-autocomplete--autocomplete-min-characters-value' => 0,
             ],
         ]);
         $resolver->setAllowedTypes('team', ['null', TeamEntity::class]);

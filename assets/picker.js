@@ -112,7 +112,7 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
             // hands over the last search: then there is nothing to say.
             const query = this.inputValue();
             if (query.trim() === '' || query !== data.input) {
-                return members && query === data.input && this.pickerAnswered === '' ? `<div class="loading">${escape(hint())}</div>` : '';
+                return '';
             }
             // Tom Select waits a moment after each key before it asks the
             // server; until the answer is in, it is not "no match" but "searching".
@@ -218,6 +218,16 @@ document.addEventListener('autocomplete:connect', (event) => {
         tomSelect.inputState();
     }, true);
 
+    // Until the answer is in, the list still holds what was found before, and
+    // Enter would choose its first entry instead of the name just typed.
+    tomSelect.control_input.addEventListener('keydown', (keyEvent) => {
+        const query = tomSelect.inputValue();
+        if (keyEvent.key === 'Enter' && query !== '' && query !== tomSelect.pickerAnswered) {
+            keyEvent.preventDefault();
+            keyEvent.stopPropagation();
+        }
+    }, true);
+
     // Screen readers hear what changed: "vhackett added." The list of chips
     // itself is not announced by Tom Select.
     // A picker built anew (another team was chosen) brings its own line.
@@ -243,6 +253,15 @@ document.addEventListener('autocomplete:connect', (event) => {
             }
         });
         followTeam(select);
+    } else {
+        // An emptied field forgets its list, but Tom Select remembers that it has
+        // searched: the same letters again would find nobody.
+        tomSelect.on('type', (query) => {
+            if (query === '') {
+                tomSelect.clearPagination();
+                tomSelect.pickerAnswered = undefined;
+            }
+        });
     }
     tomSelect.on('item_add', (value) => {
         say(text.pickerAdded, value);

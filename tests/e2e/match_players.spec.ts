@@ -87,3 +87,32 @@ test('A name nobody has says so', async ({ page }) => {
   await box(page, 0).fill('zz-nobody-zz');
   await expect(side(page, 0).locator('.ts-dropdown .no-results')).toHaveText(['No player matches “zz-nobody-zz”.']);
 });
+
+// The package drops a minimum of 0 letters and then asked for three in the first
+// search of a page: "pl" searched nothing, and Enter chose a member instead.
+for (const team of ['Draw Team A', 'No league team']) {
+  test(`The first search of a page finds players from one letter on (${team})`, async ({ page }) => {
+    await chooseTeam(page, 0, team);
+    await box(page, 0).click();
+    await box(page, 0).pressSequentially('p', { delay: 80 });
+
+    await expect.poll(async () => {
+      const names = await options(page, 0).allTextContents();
+      return names.length > 0 && names.every((name) => name.toLowerCase().includes('p'));
+    }).toBe(true);
+  });
+}
+
+test('Enter right after typing waits for the answer and does not choose a member', async ({ page }) => {
+  await chooseTeam(page, 0, 'Draw Team A');
+  await box(page, 0).click();
+  await expect(options(page, 0).first()).toBeVisible();
+  await expect(options(page, 0).filter({ hasText: /^player2$/ })).toHaveCount(0);
+  await box(page, 0).pressSequentially('player2');
+  await box(page, 0).press('Enter');
+  await page.waitForTimeout(1500); // the answer may still change something
+
+  for (const name of await chips(page, 0).allTextContents()) {
+    expect(name).toBe('player2');
+  }
+});

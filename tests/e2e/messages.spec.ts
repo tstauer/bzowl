@@ -281,3 +281,18 @@ test.describe('at 320 px', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(width);
   });
 });
+
+test('The same search after the field was emptied finds the same again', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  const to = page.getByRole('combobox', { name: /^To/ });
+  const names = page.locator('.ts-dropdown .option .picker__name');
+  await to.fill('p');
+  await expect(names.first()).toBeVisible();
+  const found = await names.allTextContents();
+
+  await to.fill('');
+  await expect(names).toHaveCount(0);
+  await to.fill('p');
+  await expect(names).toHaveText(found);
+});

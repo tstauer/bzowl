@@ -372,6 +372,9 @@ read-only under `web/` during the transition.
   the old one was too close to the red of an error.
 - Buttons show a line around them when reached by keyboard. In nine themes they had none. Links,
   buttons and fields have the same line within a theme, clear to see on every page.
+- The field for a match's players searches from the first letter; before, the first one or two
+  letters of a page were ignored. Enter right after typing no longer adds another player. In "To" of
+  a message, the same letters typed again after the field was emptied find the same again.
 - On phones the record against each opponent shows the rating change without scrolling in every
   theme. It was cut off in all themes but Daylight, and for teams with a longer record there too.
   The narrowest phones (320 px) and a record with three digits can still need to scroll.
