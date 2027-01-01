@@ -84,7 +84,7 @@ Supported addon values and their handlers (as wired in `DynamicPageController::h
   page says "Nothing on this page yet." and leaves the visitors' footer.
 - **Footer:** every page links the pages with a text, "Rules" and "FAQ" first. Admins also see
   the empty ones, marked "empty". The error page leaves the links out, so it needs no database.
-- **Markdown** becomes HTML with `Parsedown` and is cleaned like a news entry
+- **Markdown** becomes HTML with `App\Service\MarkdownParser` (`Parsedown`) and is cleaned like a news entry
   (`app.news_content`). Pictures are removed; the preview names them. Nothing left to read is
   saved as empty.
 - **Two admins at once:** the form carries the number of the version it was opened with. When a

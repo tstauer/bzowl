@@ -26,7 +26,8 @@ Navigation: the main nav in `templates/base.html.twig` includes a public "News" 
 ## Rendering
 
 `src/EntityListener/NewsEntityListener.php` converts `rawContent` (Markdown, via
-`Parsedown`) to sanitized HTML (`app.news_content` sanitizer in
+`App\Service\MarkdownParser`, a `Parsedown` whose aligned table columns outlast the sanitizer:
+`tests/Service/MarkdownTableAlignmentTest.php`) to sanitized HTML (`app.news_content` sanitizer in
 `config/packages/framework.yaml`) on `prePersist`/`preUpdate` — same pattern as
 `TeamEntityListener`.
 

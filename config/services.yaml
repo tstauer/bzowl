@@ -161,9 +161,8 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
-    # Explicitly register Parsedown so it can be injected
-    Parsedown:
-        class: Parsedown
+    # Whoever asks for Parsedown gets ours
+    Parsedown: '@App\Service\MarkdownParser'
 
     # Season standings points, see the season.points.* parameters above
     App\Service\SeasonParameters:

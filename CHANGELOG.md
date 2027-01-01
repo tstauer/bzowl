@@ -359,8 +359,9 @@ read-only under `web/` during the transition.
 
 ### Changed
 - Tables in written texts (pages, news, descriptions) have room between their columns, headings
-  that start with their column, and thin lines between the rows. The cells used to touch. An
-  alignment in the HTML of a table stays.
+  that start with their column, and thin lines between the rows. The cells used to touch. A
+  column can be aligned: "|---:|" puts numbers to the right, ":---:" centres. Texts saved before
+  get that with their next change.
 - The news form calls its fields "Text" and "Author" (before: "Raw content" and "Author override")
   and says whose name shows without an author.
 - Editing a team or a profile without a picture offers "Add a picture", and no longer to remove the

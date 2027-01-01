@@ -3967,7 +3967,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Point | Decision |
 |---|---|
 | Found | The same five checks (played by an AI) as above. |
-| Tables in written texts | The cells touched ("Corwin Ltd9") and headings stood centred over their column, here too. Now 16 px between the columns, the first in line with the text, headings at the start of their column unless the HTML of the table aligns them, a thin line under each row but the last. Tables without a row of headings get no lines: old texts use them to place things. Every theme. |
+| Tables in written texts | The cells touched ("Corwin Ltd9") and headings stood centred over their column, here too. Now 16 px between the columns, the first in line with the text, headings at the start of their column unless the text aligns them (`---:` in Markdown, `align` in HTML), a thin line under each row but the last. Tables without a row of headings get no lines: old texts use them to place things. Every theme. |
 | Preview of a page | In Daylight its white box stopped at 65 characters, with the grey frame empty beside it at windows of about 900 to 1020 px. It fills the frame as here; the lines in it keep their measure. |
 | Words | The news form says "Text" and "Author", not "Raw content" and "Author override". Without a picture, a team or player is offered "Add a picture" and no removal. Who bans a player without a team reads "They can still log in." |
 | As here now | "Never" in the roster and the sentence in a box ("Bans", "Admin comments") in the quiet ink, 12 px below that sentence, a line of 2 px above the sum of the record against each opponent, 6 rows for admin comments, and a darker line around a field under the mouse. |
