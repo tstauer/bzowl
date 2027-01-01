@@ -3927,3 +3927,15 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Price | On phones the columns stand closer. Where the record is long, a name of two words or the number of opponents can take two lines. |
 | Decided by | Not asked: the same way as the user chose on 2026-12-28 for the match list. |
 | Checks | `tests/e2e/long_names.spec.ts` ("the record against each opponent fits phones in the themes with …"), `design/_tools/test_teams.mjs` ("beside a long record the longest word of a name stays whole"), both in Chromium. By hand with the real Verdana, on the teams with the longest records: all twelve themes in Chromium, four in Firefox and WebKit. |
+
+## Match list: who entered a match stays in its column (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Found | On tablets the line "by stanton.mccullough" under Entered took up to 21 px more than its cell has for text. In the themes with Verdana the list of a player scrolled sideways for it, by up to 13 px at windows of 722 to 1024 px; in Daylight the name ran into the 16 px between the table and the edge of its card. |
+| Cause | A callsign with seams ("stanton." / "mccullough") asked the column only for its longest part, took the whole width of the column, and "by" before it came on top. |
+| Now | It asks for its whole width up to the limit of 9rem, and the column grows with it. So only a callsign longer than that breaks, the others keep their line, as the limit was meant from the start (2026-12-27). Here too. |
+| Price | "Match" gets up to 23 px narrower where such a name is in the list, so a match can take a line more. |
+| Not taken | The callsign as plain text in the line: ordinary ones such as "demetris.botsford" took two lines on tablets. A row of two boxes: a copied "by name" broke into two lines. |
+| Decided by | Not asked: the limit did not do what it was for. |
+| Checks | `tests/e2e/long_names.spec.ts` ("who entered a match: a callsign with seams stays in its column on tablets"), `design/_tools/test_teams.mjs` ("who entered a match stays in its column"), both in Chromium. By hand with the real Verdana, on four pages at 722 to 1280 px, in three themes: Chromium, Firefox, and WebKit. Safari on iOS 27.3 in the Simulator (iPad mini upright): Daylight before and after. |

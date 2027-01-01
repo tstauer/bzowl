@@ -986,5 +986,7 @@ p, h1, h2, h3, h4, h5, h6, .user-content { overflow-wrap: break-word; }
 a .nobr { text-decoration: inherit; }
 /* In tables a name never widens its table (see "Wide tables"). */
 .team-cell__name, .invitations-table :is(tbody th, .col-wide), .mt__against, .mt__meta { overflow-wrap: anywhere; }
-/* Who entered a match: only a callsign longer than this breaks. */
-.mt__by a { display: inline-block; max-width: 9rem; overflow-wrap: break-word; vertical-align: top; }
+/* Who entered a match: only a callsign longer than this breaks. The width asks
+   the column for that room: a name with seams asked only for its longest part,
+   and "by" before it pushed it out of the cell. */
+.mt__by a { display: inline-block; width: max-content; max-width: 9rem; overflow-wrap: break-word; vertical-align: top; }

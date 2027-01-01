@@ -167,6 +167,43 @@ test('who entered a match: a long callsign breaks in its column at 768 px, an or
     expect(await lines(by.nth(1))).toBe(1);
 });
 
+// A callsign that breaks at its seams took the whole width of the column, and
+// "by" before it came on top: the name reached out of the table.
+test('who entered a match: a callsign with seams stays in its column on tablets', async ({ page }) => {
+    await openTeam(page, 'Captain Team');
+    const by = page.locator('.team-matches__entered a');
+    await expect(by.first()).toBeAttached();
+    await by.evaluateAll((links) => {
+        for (const link of links) {
+            link.innerHTML = 'maximiliane.<wbr>oberbrunner.<wbr>kuhlman';
+        }
+    });
+
+    for (const theme of ['daylight', 'skyblue', 'blossom', '6x7']) {
+        await page.evaluate((chosen) => { document.documentElement.dataset.theme = chosen; }, theme);
+        for (const width of [744, 768, 820, 1024, 1280]) {
+            await page.setViewportSize({ width, height: 800 });
+            await expect(by.first()).toBeVisible();
+            expect.soft(await past(by.first(), 'td'), `the name in its cell, ${theme} at ${width} px`).toBeLessThanOrEqual(0);
+            expect.soft(await scroll(by.first()), `the table in its frame, ${theme} at ${width} px`).toBeLessThanOrEqual(1);
+        }
+    }
+
+    // One that fits the limit keeps its line.
+    await page.setViewportSize({ width: 768, height: 800 });
+    await by.evaluateAll((links) => {
+        for (const link of links) {
+            link.innerHTML = 'demetris.<wbr>botsford';
+        }
+    });
+    const parts = await by.first().evaluate((link) => [link.firstChild!, link.lastChild!].map((part) => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        return range.getBoundingClientRect().top;
+    }));
+    expect(parts[1], 'an ordinary callsign on one line').toBe(parts[0]);
+});
+
 // The record against each opponent: a name breaks in its cell, so the table
 // is no wider for it (design/daylight README, 2026-12-28).
 for (const width of [320, 768]) {

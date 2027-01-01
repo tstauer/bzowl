@@ -429,6 +429,26 @@ const dateFaults = (page) => page.evaluate(() => {
     return faults;
 });
 
+// A callsign that breaks at its seams took the whole width of the column, and
+// "by" before it came on top: the name reached out of its cell.
+test('player-many-matches on an upright tablet: who entered a match stays in its column', async () => {
+    const page = await rosterAt('player-many-matches', 768);
+    for (const [name, lines] of [['maximiliane.<wbr>oberbrunner.<wbr>kuhlman', 2], ['demetris.<wbr>botsford', 1]]) {
+        const seen = await page.locator('.mt__by a').evaluateAll((links, name) => {
+            for (const link of links) link.innerHTML = name;
+            return links.map((link) => {
+                const range = document.createRange();
+                range.selectNodeContents(link);
+                return { past: Math.round(range.getBoundingClientRect().right - link.closest('td').getBoundingClientRect().right), lines: new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size };
+            });
+        }, name);
+        assert.ok(seen.length > 0, 'the list names who entered a match');
+        assert.ok(seen.every((by) => by.past <= 0), `${name} reaches out of its cell by ${Math.max(...seen.map((by) => by.past))} px`);
+        assert.ok(seen.every((by) => by.lines === lines), `${name} on ${seen[0].lines} lines`);
+    }
+    await page.close();
+});
+
 for (const file of ['team-captain', 'player-many-matches']) {
     test(`${file} on an upright tablet: both dates of the matches stand on two lines`, async () => {
         const page = await rosterAt(file, 768);

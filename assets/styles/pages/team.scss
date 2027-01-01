@@ -318,9 +318,12 @@ th.team-matches__change {
 }
 
 // Who entered the match: a callsign in one word made the table wider. Only
-// one longer than this breaks; the others keep their line.
+// one longer than this breaks; the others keep their line. The width asks the
+// column for that room: a callsign that may break inside asked only for its
+// longest part, and "by" before it pushed it out of the table.
 .team-matches__entered a {
     display: inline-block;
+    width: max-content;
     max-width: 9rem;
     overflow-wrap: break-word;
     vertical-align: top;
