@@ -375,6 +375,8 @@ read-only under `web/` during the transition.
 - The field for a match's players searches from the first letter; before, the first one or two
   letters of a page were ignored. Enter right after typing no longer adds another player. In "To" of
   a message, the same letters typed again after the field was emptied find the same again.
+- A date stays on one line in the list of teams on tablets ("28 Dec 2026"), and so does the last
+  match in a team's record against each opponent.
 - On phones the record against each opponent shows the rating change without scrolling in every
   theme. It was cut off in all themes but Daylight, and for teams with a longer record there too.
   The narrowest phones (320 px) and a record with three digits can still need to scroll.

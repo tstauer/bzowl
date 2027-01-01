@@ -437,6 +437,38 @@ test.describe('A date with a clock, for a viewer on UTC time', () => {
   });
 });
 
+// "28 Dec 2026" has no second part, so it has no place to break: in the list of
+// teams it stood on two lines on tablets, and for UTC viewers on phones.
+for (const timezoneId of ['UTC', 'Europe/Berlin']) {
+  test.describe(`A date without a clock, viewer in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    test('stays on one line in the list of teams', async ({ page }) => {
+      await page.goto('/teams');
+      const dates = page.locator('main table time[data-when-style-value="short"]');
+      await expect(dates.first()).toHaveAttribute('data-when-zone', timezoneId);
+      await dates.evaluateAll((times) => times.forEach((time) => {
+        document.createTreeWalker(time, NodeFilter.SHOW_TEXT).nextNode()!.nodeValue = '28 Dec 2026';
+      }));
+
+      for (const theme of ['daylight', 'skyblue', 'blossom', '6x7']) {
+        await page.evaluate((chosen) => { document.documentElement.dataset.theme = chosen; }, theme);
+        for (const width of [320, 390, 640, 700, 768, 820]) {
+          await page.setViewportSize({ width, height: 800 });
+          const seen = await dates.evaluateAll((times) => times.filter((time) => time.checkVisibility()).map((time) => {
+            const range = document.createRange();
+            range.selectNodeContents(document.createTreeWalker(time, NodeFilter.SHOW_TEXT).nextNode()!);
+            return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+          }));
+          expect(seen.length).toBeGreaterThan(0);
+          expect.soft(seen.filter((lines) => lines > 1).length, `broken dates, ${theme} at ${width} px`).toBe(0);
+          expect.soft(await page.locator('main .table-wrapper').evaluate((box) => box.scrollWidth - box.clientWidth), `the table in its frame, ${theme} at ${width} px`).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+  });
+}
+
 test('the server writes the two parts in the order the script does, so nothing moves when it connects', async ({ page, request }) => {
   const html = await (await request.get('/matches')).text();
   const server = [...html.matchAll(/<time class="when"[^>]*data-when-style-value="(?:full|datetime)"[^>]*>(.*?)<\/time>/gs)]

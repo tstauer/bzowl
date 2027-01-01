@@ -657,6 +657,8 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
    Each takes its direction from its own first letter, so "20:00 UTC+2"
    reads as written also from right to left. */
 .when__part { white-space: nowrap; unicode-bidi: plaintext; }
+/* Without a clock it is one part. */
+time:not(:has(.when__part)) { white-space: nowrap; }
 /* Upright tablets: the five columns have no room for a date on one line, so
    both dates stand on two, the break drawn between their parts, whichever
    comes first. No width is measured. The app asks the room of the table
@@ -705,9 +707,11 @@ th[aria-sort] .sort { text-decoration: none; }
    it made the smallest phones scroll the table. */
 .team-opponents tbody th .nobr { white-space: normal; }
 /* Phones keep the record and the change; Matches and Last go. */
-@container (width < 36rem) { .team-opponents .team-opponents__wide { display: none; } }
+@container (width < 39rem) { .team-opponents .team-opponents__wide { display: none; } }
+/* The name of the opponent breaks sooner than the date and the score of the last match. */
+.team-opponents .team-opponents__wide { white-space: nowrap; }
 /* Room for the longest word of a name beside a long record. */
-@container (width < 36rem) { .team-opponents .team-opponents__num { padding-inline-start: 0.25rem; } }
+@container (width < 39rem) { .team-opponents .team-opponents__num { padding-inline-start: 0.25rem; } }
 
 /* ---- Head of the team page, as the website shows it (2026-10-25): the
  * team's picture beside the name; the actions beside it on wide screens and

@@ -3921,7 +3921,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Point | Decision |
 |---|---|
 | Found | The record against each opponent was to fit phones (the user, 2026-12-28), but the rating change was cut off. In the other eleven themes the cells had 16 px at the sides instead of 8. In every theme "11 opponents" under the names kept to one line and its column wide, so with two digits for W, D, and L the table was up to 19 px wider than its frame at 360 px in Daylight too. |
-| What | Up to 36rem of room, where the table leaves out two columns, its cells have 8 px at the sides, and W, D, L, and Change 4 px at their start. The number of opponents may take two lines, as the names above it. With up to two digits the table fits from 344 px on, and every word of a name stays whole. |
+| What | Where the table leaves out two columns, its cells have 8 px at the sides, and W, D, L, and Change 4 px at their start. The number of opponents may take two lines, as the names above it. With up to two digits the table fits from 344 px on, and every word of a name stays whole. |
 | Why 4 px | With 8 px the longest word of a name broke inside at 360 px in Daylight ("Oberbrunn / er"). |
 | Left | With two digits, at 320 px: up to 4 px to scroll in Daylight and 5 to 8 px in the themes with Verdana, and a word as long as "Oberbrunner" can break inside. Three digits still make phones scroll it. |
 | Price | On phones the columns stand closer. Where the record is long, a name of two words or the number of opponents can take two lines. |
@@ -3939,3 +3939,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Not taken | The callsign as plain text in the line: ordinary ones such as "demetris.botsford" took two lines on tablets. A row of two boxes: a copied "by name" broke into two lines. |
 | Decided by | Not asked: the limit did not do what it was for. |
 | Checks | `tests/e2e/long_names.spec.ts` ("who entered a match: a callsign with seams stays in its column on tablets"), `design/_tools/test_teams.mjs` ("who entered a match stays in its column"), both in Chromium. By hand with the real Verdana, on four pages at 722 to 1280 px, in three themes: Chromium, Firefox, and WebKit. Safari on iOS 27.3 in the Simulator (iPad mini upright): Daylight before and after. |
+
+## A date without a clock is one part (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Found | Since the turn of the year nearly every date of a list carries its year. In the list of teams "28 Dec / 2026" stood on two lines, in nearly every row: at 640 to 768 px for everyone, and on phones of 390 to 430 px for a viewer whose zone is UTC, whose dates are no buttons. |
+| What | A date without a clock does not break inside, in the app and here. |
+| Opponents | In "Record against each opponent" the last match ("28 Dec 2026 won 4:2") broke before the score at windows of 640 to 834 px. It keeps one line; a long name of an opponent breaks sooner. For that room the cells have 8 px at the sides up to 50rem in every theme (Daylight has them everywhere), and the columns Matches and Last show from 39rem on (before: 36rem), here too. |
+| Price | Windows of about 605 to 655 px no longer show Matches and Last. |
+| Decided by | Not asked: the rule "neither part breaks inside" (2026-12-28), applied to dates of one part. |
+| Checks | `tests/e2e/local_time.spec.ts` ("A date without a clock"), `tests/e2e/long_names.spec.ts` ("the last match stays on one line on tablets"), in Chromium. By hand with the real Verdana: every date on about 50 pages at five widths from 320 to 820 px, in Daylight and Skyblue; the opponents of three teams at 600 to 900 px in eight themes, with the longest values. |

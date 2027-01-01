@@ -29,6 +29,12 @@
     unicode-bidi: plaintext;
 }
 
+// Without a clock it is one part: a column never gets so narrow that
+// "28 Dec / 2026" takes two lines.
+.when:not(:has(.when__part)) {
+    white-space: nowrap;
+}
+
 // The date and the comma or full stop after it, on one line (when_controller.js).
 .when__glue {
     white-space: nowrap;

@@ -167,6 +167,36 @@ test('who entered a match: a long callsign breaks in its column at 768 px, an or
     expect(await lines(by.nth(1))).toBe(1);
 });
 
+test('the record against each opponent: the last match stays on one line on tablets', async ({ page }) => {
+    await openTeam(page, 'Captain Team');
+    const last = page.locator('.team-opponents tbody td.team-opponents__wide:last-child');
+    await expect(last.first()).toBeAttached();
+    await last.first().evaluate((cell) => {
+        document.createTreeWalker(cell.querySelector('time')!, NodeFilter.SHOW_TEXT).nextNode()!.nodeValue = '28 Dec 2026';
+        cell.lastChild!.nodeValue = ' drawn 10:10';
+    });
+    await page.locator('.team-opponents tbody th a').first().evaluate((link) => { link.textContent = 'Wilkinson, Swift and Fadel Halvorson-Gulgowski Ltd'; });
+
+    // Wider letters stand for Verdana, which no test browser has.
+    await page.evaluate(() => document.styleSheets[0].insertRule('[data-theme="skyblue"] .team-opponents { letter-spacing: 0.09em; }'));
+
+    for (const theme of ['daylight', 'skyblue', 'blossom', '6x7']) {
+        await page.evaluate((chosen) => { document.documentElement.dataset.theme = chosen; }, theme);
+        for (const width of [680, 700, 740, 768, 820, 1024]) {
+            await page.setViewportSize({ width, height: 800 });
+            await expect(last.first()).toBeVisible();
+            const lines = await last.first().evaluate((cell) => {
+                const range = document.createRange();
+                range.selectNodeContents(cell.lastChild!);
+                const word = range.getBoundingClientRect();
+                return Math.round(word.bottom - cell.querySelector('a')!.getBoundingClientRect().bottom) > 8 ? 2 : 1;
+            });
+            expect.soft(lines, `lines, ${theme} at ${width} px`).toBe(1);
+            expect.soft(await scroll(last.first()), `the table in its frame, ${theme} at ${width} px`).toBeLessThanOrEqual(1);
+        }
+    }
+});
+
 // A callsign that breaks at its seams took the whole width of the column, and
 // "by" before it came on top: the name reached out of the table.
 test('who entered a match: a callsign with seams stays in its column on tablets', async ({ page }) => {

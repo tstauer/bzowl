@@ -471,11 +471,13 @@ th.team-matches__change {
         font-weight: var(--font-bold);
     }
 
-    @container (width < 36rem) {
-        // As Daylight has everywhere: with the 16 px of the other themes the
-        // change of the rating was cut off on phones.
+    // As Daylight has everywhere: with the 16 px of the other themes the last
+    // columns were cut off.
+    @container (width < 50rem) {
         --table-cell-padding: var(--space-3) var(--space-2);
+    }
 
+    @container (width < 39rem) {
         .team-opponents__wide {
             display: none;
         }
@@ -485,6 +487,11 @@ th.team-matches__change {
             padding-inline-start: var(--space-1);
         }
     }
+}
+
+// The last match: the name of the opponent breaks sooner than the date and the score.
+.team-opponents__wide {
+    white-space: nowrap;
 }
 
 .team-opponents__num {
