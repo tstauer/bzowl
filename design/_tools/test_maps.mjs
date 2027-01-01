@@ -49,8 +49,9 @@ for (const [width, wraps] of [[320, true], [402, true], [1024, true], [1440, fal
             const range = document.createRange();
             range.selectNodeContents(row.querySelector('.match-table__map').firstChild);
             const map = range.getBoundingClientRect();
-            const date = row.querySelector('a').getBoundingClientRect();
-            return { x: map.x - date.x, gap: Math.round(map.x - date.right), y: map.y - date.y };
+            const number = row.querySelector('a').getBoundingClientRect();
+            const date = row.querySelector('time').getBoundingClientRect();
+            return { x: map.x - number.x, gap: Math.round(map.x - date.right), y: map.y - date.y };
         }));
         assert.equal(rows.length, 3);
         for (const { x, gap, y } of rows) {

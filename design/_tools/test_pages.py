@@ -1515,6 +1515,54 @@ class TeamDeactivateTest(unittest.TestCase):
 
 
 
+class AsTheAppDecidedTest(unittest.TestCase):
+    """What was decided in the app and had not come here (the user,
+    2027-01-01: an alignment goes both ways)."""
+
+    def test_latest_results_lead_with_the_number_of_the_match(self):
+        rows = load('home').find_all('tr', 'match-table__date-row')
+        self.assertEqual([links(r)[0][0] for r in rows], ['Match #21', 'Match #20', 'Match #19', 'Match #18'])
+        for row in rows:
+            self.assertEqual(len(links(row)), 1, 'the date is no link of its own')
+            self.assertIsNone(row.find('a').find('time'))
+            self.assertIsNotNone(row.find('time'))
+        # The list of all matches links the date.
+        self.assertIsNotNone(load('matches').find('tr', 'match-table__date-row').find('a').find('time'))
+
+    def test_the_place_of_your_team_has_the_words_of_the_team_page(self):
+        self.assertEqual(load('home').find(cls='your-team__rank').text(), 'rank 1 of 16')
+
+    def test_the_outcome_is_bold_under_the_rating_line_too(self):
+        for name in ('home', 'team'):
+            rows = load(name).find('table', 'ledger').find('tbody').find_all('th', 'ledger__match')
+            self.assertTrue(rows, name)
+            for row in rows:
+                outcome = row.find(cls='ledger__outcome')
+                self.assertIsNotNone(outcome, f'{name}: {row.text()}')
+                self.assertRegex(outcome.text(), r'^(Won|Lost|Drawn|\d+(st|nd|rd|th) of \d+)$')
+                self.assertTrue(row.text().startswith(outcome.text()))
+
+    def test_news_say_nothing_about_who_writes_them(self):
+        head = load('news').find(cls='page-head')
+        self.assertEqual(head.text(), 'News')
+
+    def test_the_server_tracker_has_one_spelling(self):
+        found = 0
+        for path in sorted((build.ROOT / 'daylight' / 'pages').glob('*.html')):
+            text = path.read_text()
+            self.assertFalse('Server tracker' in text, path.name)
+            found += text.count('Server Tracker')
+        self.assertTrue(found)
+
+    def test_the_month_a_player_joined_can_show_its_time(self):
+        cells = load('players').find_all('td', 'col-joined')
+        self.assertTrue(cells)
+        for cell in cells:
+            self.assertEqual(cell.find('time').text(), cell.text())
+        joined = next(i for i in load('player').find_all(cls='datalist__item') if i.find('dt').text() == 'Joined')
+        self.assertEqual(joined.find('time').text(), joined.find('dd').text())
+
+
 class HomeTeamDeactivatedTest(unittest.TestCase):
     """"Your team" for a player still on a deactivated team
     (home-team-deactivated), as the user chose on 2026-10-25 (draft a′, the
@@ -1709,10 +1757,11 @@ class TeamReactivateTest(unittest.TestCase):
         self.assertEqual(group.find(cls='optgroup-header').text(), 'Players without a team')
         self.assertEqual([o.find(cls='picker__name').text() for o in group.find_all(cls='option')], ['blinkfast'])
 
-    def test_hint_names_every_player_without_a_team(self):
+    def test_hint_counts_the_players_without_a_team(self):
         field = by_id(self.page(), 'captain')
         hint = by_id(self.page(), field.attrs['aria-describedby'])
-        self.assertEqual(hint.text(), 'Only players without a team: referee, blinkfast, admin right now.')
+        # How many, not who: a league has dozens (the user, 2026-12-10).
+        self.assertEqual(hint.text(), 'Only players without a team: 3 right now.')
         # A hint has no links: it is read as plain text, and a link leads out of the form (the user, 2026-11-06).
         self.assertEqual(links(hint), [])
 
@@ -2974,7 +3023,7 @@ class PlayersOnlineTest(unittest.TestCase):
         self.assertEqual((target.tag, target.classes), ('section', ['online']))
 
     def test_the_note_says_when_and_links_the_tracker(self):
-        self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server tracker')
+        self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server Tracker')
 
 
 class FormSpecimenTest(unittest.TestCase):
@@ -3609,7 +3658,7 @@ class PlayersLoadingTest(unittest.TestCase):
 
 class PlayersFailedTest(unittest.TestCase):
     """"Online now" when its list could not load (players-failed): a quiet
-    grey line with "Try again", the Server tracker link under it; the spinner
+    grey line with "Try again", the Server Tracker link under it; the spinner
     has stopped and nothing is announced. Seven of nine chose the quiet line;
     the user kept its first sentence and left retrying to the button
     (2026-10-29)."""
@@ -3639,7 +3688,7 @@ class PlayersFailedTest(unittest.TestCase):
 
     def test_the_server_tracker_stays_where_the_loaded_box_has_it(self):
         note = self.box().find('p', 'online__note')
-        self.assertEqual(note.text(), 'Server tracker')
+        self.assertEqual(note.text(), 'Server Tracker')
         self.assertEqual(note.find('a').attrs.get('href'), '#servers-all')
 
     def test_nothing_is_announced(self):
@@ -3658,7 +3707,7 @@ class PlayersFailedTest(unittest.TestCase):
 
 class PlayersOfflineTest(unittest.TestCase):
     """"Online now" on a page opened without a connection (players-offline):
-    the failed line with the reason, "Try again", no Server tracker link and
+    the failed line with the reason, "Try again", no Server Tracker link and
     no note at the top; nothing loads by itself, so the words promise
     nothing (the user chose C and the reason, 2026-10-30)."""
 
@@ -3812,7 +3861,7 @@ class PlayersServerSilentTest(unittest.TestCase):
         def subtitles(name):
             return [h.text() for h in by_id(load(name), 'servers').find_all('h3')]
         self.assertEqual(subtitles('players-server-silent'), subtitles('players'))
-        self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server tracker')
+        self.assertEqual(self.box().find('p', 'online__note').text(), 'Updated 1 min ago · Server Tracker')
         self.assertNotIn('live-dot--off', self.box().find('h2').find(cls='live-dot').classes)
 
     def test_nothing_is_announced(self):
@@ -4376,9 +4425,8 @@ class HomeFailedTest(unittest.TestCase):
 
 class PlayersNobodyOnlineTest(unittest.TestCase):
     """"Online now" when nobody is online (players-nobody-online, seen by a
-    visitor): one sentence on top, a grey dot, and the website as one line
-    like an empty server; nine people chose it over a 0 above an empty list
-    (the user, 2026-10-27)."""
+    visitor): one sentence and a grey dot; nine people chose it over a 0
+    above an empty list (the user, 2026-10-27)."""
 
     def page(self) -> Node:
         return load('players-nobody-online')
@@ -4394,13 +4442,11 @@ class PlayersNobodyOnlineTest(unittest.TestCase):
     def test_the_dot_is_grey(self):
         self.assertIn('live-dot--off', self.box().find(cls='live-dot').classes)
 
-    def test_every_place_is_one_line(self):
-        self.assertEqual([p.text() for p in self.box().find_all('p', 'online-group--empty')], [
-            'Owl CTF league.bzflag.example:5154 nobody playing',
-            'Owl CTF 2 league.bzflag.example:5155 nobody playing',
-            'Practice practice.example.org:5154 nobody playing',
-            'On this website nobody signed in'])
-        self.assertIsNone(by_id(self.page(), 'site-only'))
+    def test_a_visitor_sees_no_servers(self):
+        # The servers are for those who may open the server tracker (the user, 2026-12-11).
+        self.assertEqual(self.box().find_all('p', 'online-group--empty'), [])
+        self.assertIsNone(self.box().find(cls='online__note'))
+        self.assertEqual(self.box().text(), 'Online now Nobody is online right now. The player list below shows when each player was last seen.')
 
     def test_nobody_was_here_just_now(self):
         seen = [c.text() for c in self.page().find_all('td', 'col-seen')]
@@ -6599,6 +6645,11 @@ class MapAndRecordingTest(unittest.TestCase):
         message = 'Enter the name of the map, or choose “Not known”.'
         self.assertEqual(links(page.find(cls='alert--error')), [('Name of the map: ' + message, '#map-name')])
         self.assertEqual(page.find('p', 'field__error').text(), message)
+        # The error right below its field, then the hint; read in that order too.
+        field = by_id(page, 'map-name')
+        self.assertEqual(field.attrs['aria-describedby'], 'map-name-error map-name-hint')
+        below = [c for c in field.parent.children if isinstance(c, Node)]
+        self.assertEqual([c.attrs.get('id') for c in below[-3:]], ['map-name', 'map-name-error', 'map-name-hint'])
 
 
 class MapsPagesTest(unittest.TestCase):

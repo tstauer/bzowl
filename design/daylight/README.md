@@ -557,7 +557,7 @@ website has it today.
 
 | Point | Decision |
 |---|---|
-| What | Reached from the deactivated team's "Reactivate". Breadcrumb "Teams / Night Shift / Reactivate", the title "Reactivate Night Shift", and a lede: a team needs a captain, a player without a team becomes its first member. One section, "New captain": the player picker, required and empty at first, offering only players without a team (shown with "b" typed); its hint names them ("referee, blinkfast, admin"). "Reactivate" is the one main action, "Cancel" a link back to the team's page. |
+| What | Reached from the deactivated team's "Reactivate". Breadcrumb "Teams / Night Shift / Reactivate", the title "Reactivate Night Shift", and a lede: a team needs a captain, a player without a team becomes its first member. One section, "New captain": the player picker, required and empty at first, offering only players without a team (shown with "b" typed); its hint says how many there are ("3 right now"). "Reactivate" is the one main action, "Cancel" a link back to the team's page. |
 | Why the proposal | One team per page, the one the admin is looking at, so neither a wrong team nor a preselected player slips through. It follows the Daylight rules (breadcrumb, Cancel as a link, "captain" as on every other page) and reuses the picker of the message form. |
 | Kept from the website | Only players without a team are offered (`TeamReactivateType`), which the review of the proposal praised. |
 | For the app | Until 2026-12-10 the website had one page for every team, "Reactivate a team", reached from the team list: a list of deactivated teams, "New team owner" with the first player already chosen, "Reactivate team", and no Cancel. Since then the deactivated team's "Reactivate" leads to `/teams/{id}/reactivate`, as the reference: breadcrumb, "Reactivate {team}", the lede, "New captain" with the player picker (one choice, empty at first, only active players without a team; the list closes after the choice), "Reactivate", and a quiet Cancel to the team's page. The hint gives a count, "Only players without a team: 37 right now.", not the names, since the league has dozens (the experts split 2 to 2 on 2026-12-10 between a count and names up to five, the accessibility vote naming the count second; decided by the user the same day: the count). Since 2026-12-11 the old page and the admins' button to it on the team list are gone; deactivated teams have their own list. Checks: `TeamReactivateTeamPageTest`. |
@@ -983,7 +983,7 @@ drew themselves.
 
 | Point | Decision |
 |---|---|
-| What | Each player once. The game servers first: name, "3 playing", the address, the players there as cards, each saying "also on this website" or "not on this website". A server without players is one line ("Owl CTF 2 … nobody playing"). Then "Only on this website" with the rest. The team, or "no team", on every width. Below: "Updated 1 min ago · Server tracker". `#servers` (menu, footer) leads to the box. |
+| What | Each player once. The game servers first: name, "3 playing", the address, the players there as cards, each saying "also on this website" or "not on this website". A server without players is one line ("Owl CTF 2 … nobody playing"). Then "Only on this website" with the rest. The team, or "no team", on every width. Below: "Updated 1 min ago · Server Tracker". `#servers` (menu, footer) leads to the box. |
 | Not taken | The proposal's summary sentence ("9 online: 8 …, 3 of them on both"), its "Message" link per player, its second full list of the website, and its long footnote; Daylight's two columns with only a count per server. |
 | Round 1 | Names per server: Daylight's box with names versus the proposal's. Desktop 4 to 3, phone 5 to 2 for Daylight's; five proposed the same third form on their own. All seven need the server address to join; six found the summary sentence arithmetic; five found the "Message" links noise. |
 | Round 2 | The third form without the website note lost whether a server player can be written to (the user's catch); four had named it helpful. The note came back as words, not colour. |
@@ -1199,7 +1199,7 @@ page is `players-nobody-online`, seen by a visitor (a signed-in viewer would be 
 
 | Point | Decision |
 |---|---|
-| What | "Online now" with a grey dot; on top "Nobody is online right now. The player list below shows when each player was last seen.", the link jumping to the list; each server one line ("Owl CTF … nobody playing"), and the website the same: "On this website nobody signed in". |
+| What | "Online now" with a grey dot; on top "Nobody is online right now. The player list below shows when each player was last seen.", the link jumping to the list; for a member each server one line ("Owl CTF … nobody playing"), and the website the same: "On this website nobody signed in". The page here shows a visitor, who sees only the sentence (since 2027-01-01). |
 | Players | As built (A) 2.4, with the sentence and the website as one line (B) 4.2; all nine picked B. A's lone 0 above an empty list looked broken or not loaded, to the screen reader user too. |
 | Wording | The proposal's "Players who were here recently are under All players, last seen first" would be wrong here: the list is not sorted by Last seen. Eight found "All players shows …" promising that order too; the sentence now only points at the list. Seven asked for the grey dot. |
 | Only you | A signed-in player alone online is online: "Nobody else is online right now. …", their own card with "You" under "Only on this website", the dot stays green (two players asked for "Nobody else"; `players-only-you`). In the app the browser adds it, as it adds "You". |
@@ -1499,7 +1499,7 @@ now" when its list could not load (server error or timeout; `players-failed`).
 
 | Point | Decision |
 |---|---|
-| What | The heading with the grey dot, then one quiet grey line, "Could not load who is online.", with a "Try again" button, and "Server tracker" under it where the loaded box has it (without "Updated … ago"). No box, no colour, no icon. The spinner has stopped, so nothing shows progress after loading gave up (the user). |
+| What | The heading with the grey dot, then one quiet grey line, "Could not load who is online.", with a "Try again" button, and "Server Tracker" under it where the loaded box has it (without "Updated … ago"). No box, no colour, no icon. The spinner has stopped, so nothing shows progress after loading gave up (the user). |
 | Try again | The line turns back into the loading line (spinner and "Loading who is online…", with reduced motion the text alone), then the list or this line again. As the button goes, focus moves to the "Online now" heading. Where the button wraps (phones) it starts at the line's edge. |
 | No retry by itself | Only "Try again" loads again, so an automatic retry and a press never race (the user). |
 | Screen readers | Not announced, as the arrival is not (the screen reader user); the line is read when reached. |
@@ -1597,7 +1597,7 @@ browser reports no connection (`players-offline`).
 
 | Point | Decision |
 |---|---|
-| What | The line of a failed load with the reason: "Could not load who is online: no connection.", with "Try again". No "Server tracker", which leads nowhere without a connection. No box, no colour, no icon; the spinner has stopped; nothing is announced. |
+| What | The line of a failed load with the reason: "Could not load who is online: no connection.", with "Try again". No "Server Tracker", which leads nowhere without a connection. No box, no colour, no icon; the spinner has stopped; nothing is announced. |
 | Nothing by itself | Nothing loads when the connection comes back; only "Try again" loads, so a load by itself and a press never race (the user). So the words promise nothing: "will load when you are back online" would promise a load that never comes (the user: no false promises). |
 | Try again | As after a failed load: the loading line and focus on the heading, then the list, this line while the browser still reports no connection, or the line of a failed load. |
 | Against the proposal | The proposal shows an amber box, announced, with "No connection. Who is online will load when you are back online.", but loads nothing when the connection comes back. |
@@ -1615,7 +1615,7 @@ now" when the connection was lost after the list loaded (`players-stale`).
 
 | Point | Decision |
 |---|---|
-| What | The grey dot, then right under the heading one quiet grey line, "Not updated for 8 min: no connection.", with "Try again"; the list stays below it as it was. "Updated … · Server tracker" at the bottom goes: the line says the age, and the tracker leads nowhere offline. No box, no colour, no icon; not announced. |
+| What | The grey dot, then right under the heading one quiet grey line, "Not updated for 8 min: no connection.", with "Try again"; the list stays below it as it was. "Updated … · Server Tracker" at the bottom goes: the line says the age, and the tracker leads nowhere offline. No box, no colour, no icon; not announced. |
 | The age | In minutes, counting on in the browser (8 min, …, 2 h, 1 day), rounded as relative times are, never under a minute. The `<time>` holds the moment of the last update. Counting is the clock only; it loads nothing (the user). |
 | Nothing by itself | While the line shows, nothing loads, also not when the connection comes back; only "Try again" loads, and the line stays until then. Taken over from the user's rule for failed parts, as for a page opened offline. |
 | Against the proposal | The proposal keeps the live dot and puts an amber box with a triangle above the list, announced: "Not updated since Sun 27 Sep, 22:00 UTC+2: no connection. The list below may be out of date." |
@@ -1647,7 +1647,7 @@ One game server has not answered for 18 minutes; the others answered (`players-s
 
 | Point | Decision |
 |---|---|
-| What | One quiet line like a server with nobody on it: "Owl CTF 2 league.bzflag.example:5155 no answer for 18 min". No heading, no count, no names, no "?". The rest of the box, its live dot and "Updated 1 min ago · Server tracker" stay. |
+| What | One quiet line like a server with nobody on it: "Owl CTF 2 league.bzflag.example:5155 no answer for 18 min". No heading, no count, no names, no "?". The rest of the box, its live dot and "Updated 1 min ago · Server Tracker" stay. |
 | The age | Rounded as the age after a lost connection (18 min, 5 h, 3 days); the `<time>` holds the moment of the last answer. |
 | Against the proposal | The proposal keeps the server's heading with a "?" for its count and says "Last answer 18 min ago. Its last count, 2, is not added to the total." This box has no total. |
 | Players | The proposal's "?" with "No answer for 18 min. 2 were playing then." 3.3, the line 3.8, the last list kept with its age 2.3, leaving the server out 1.0; four picked the "?", four the line, the referee the last list with a "?" instead of "2 playing". Six found the "?" looks like a help icon (as on the inbox), too small to read, or is read as "question". All nine read the kept list as live (one would message tankgirl or join a dead server), and found a silently missing league server worse than any note. |
@@ -2883,7 +2883,8 @@ they have read: the message pages now correct it.
 | Point | Decision |
 |---|---|
 | What | As here: on the news page date and author stand right under an entry's title, whose lines stand close; "New" in the message list is 12 px with 6 px corners (before: a larger pill). |
-| Not taken | The fold "What do the rank images mean?" stays one line in the app (here 86 px high), so the list stays close to what follows. The player card's head keeps the padding of every card in the app. |
+| The fold | "What do the rank images mean?" is one line, 46 px high, so the list stays close to what follows (86 px here until 2027-01-01). |
+| Not taken | The player card's head keeps the padding of every card in the app. |
 | For the app | `themes/_daylight.scss`, Daylight only. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` |
 
@@ -3320,7 +3321,7 @@ Compared at 768 and 1024 px: the home page, lists, team, player, match, news, an
 |---|---|
 | What | The states without data in the development database were compared too, from the pages the PHP tests make: matches of three and four teams, a match without results, invitations and their notices, bans, e-mail notifications, a silent server. |
 | Changed | "30-minute" in the sentence about Activity stays on one line, here and in the app (every theme). |
-| Unchanged | The menu's narrower gap between 1024 and 1280 px in the app (16 px, here 24): with an account at its end it keeps every entry in one row. |
+| Unchanged | The menu's narrower gap between 1024 and 1280 px in the app (16 px, here too since 2027-01-01): with an account at its end it keeps every entry in one row. |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("30-minute" stays on one line) |
 
 ## Headings of number columns stand over their numbers (2026-12-24)
@@ -3452,7 +3453,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Point | Decision |
 |---|---|
 | What | Match times and other times of the website stand in the zone the footer names ("Sat 26 Sep, 21:30 UTC+2"), as the app's browser writes them. Before, they stood in UTC above "Times in Europe / Berlin (UTC+2)". |
-| Dotted line | A time has it where the app does: a tap there shows the time in UTC. Not in a link, and not for an age ("2 days ago"). Here it is only drawn; nothing opens. |
+| Dotted line | A time has it where the app does: a tap there shows the time in UTC. Not in a link. An age has it where a tap shows its time ("last seen 2 min ago"), not beside its own date. Here it is only drawn; nothing opens. |
 | Unchanged | What people write keeps its own zone ("Can both captains confirm 19:30 UTC?"), and so does the field "Date and time", which takes UTC. |
 | How | The demo data stay in UTC; `reader_times` in `design/_tools/build.py` moves every `<time>` while building. It stops when a time would fall on another day for the reader, since dates stand alone elsewhere. |
 | Phones | The column "Played" of the matches is 7rem wide instead of 6.25rem: the longer time still wraps only once, after the date. |
@@ -3806,7 +3807,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Why 58rem | With a date on one line and all of the longest values the columns need 831 px in Daylight and 905 px in Verdana, the widest font of the themes; 58rem is 928 px. Measured in all twelve themes with Verdana and Helvetica Neue from a Mac, on the pages of a player and of a team. The themes with the system font were drawn in Verdana too, which is wider than the system font of iOS. |
 | Price | Between windows of 882 and 994 px the played date stands on two lines where it had one. |
 | Then | In the other themes the list still scrolled between 43rem and 58rem: see "Match list: closer columns on tablets in the other themes". |
-| Replaces | 51rem, and "windows of 768 to 881 px" for the pages here (now 768 to 993 px). |
+| Replaces | 51rem, and "windows of 768 to 881 px" for the pages here (now 722 to 993 px). |
 | Checks | `tests/e2e/daylight_pages.spec.ts` ("above a tablet's width the match list holds the longest values"; no test browser has Verdana, so its letters stand wider in `skyblue`), `design/_tools/test_teams.mjs` ("on an upright tablet"). With the real Verdana above the band: all twelve themes in Chromium, three in Firefox and WebKit. Safari on iOS 27.3 in the Simulator in `skyblue`, with a year and "UTC+5:30": a page 890 px wide before and after, and an iPad Pro 13-inch upright (1032 px) with the date on one line. |
 
 ## Match list: closer columns on tablets in the other themes (2026-12-28)
@@ -3989,7 +3990,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Spinner in a heading | 0.8em and nearer to the arrow, here too: beside "No." it ran 3 px into the next heading. |
 | As here now | The room in empty boxes, above and below the summary in a white box, and between "Nobody is online right now." and the first server; the white box of a failed preview; "Last match: none yet" in grey; no line above a player's matches without one; darker links in the trail and the footer under the mouse, a white "Log in"; the mono font for "Rating after" and "Activity"; 8 px at the sides of the ledger's cells; the arrow of a rating change with forced colours; a long name in "Past seasons". |
 | Price | Enter in an empty field of a form that is not complete now sends it, and the page comes back with its summary; before, the browser stopped it. |
-| Left alone | 8 px more room under the note of a late entry. |
+| Late entry | 32 px under its note in the app; here too since 2027-01-01 (24 px before). |
 | Decided by | Not asked: faults, or as here before. |
 | Checks | `tests/Application/FormsSayWhatIsMissingTest.php`, `tests/Application/PlayerTrailTest.php`, `tests/e2e/rare_states.spec.ts`, `tests/e2e/form_refused.spec.ts` ("A summary far down the page"), `tests/e2e/busy_button.spec.ts` ("the alert is on the screen", "progress bar stays hidden"), in Chromium; the last one in Firefox and WebKit too. |
 
@@ -4033,3 +4034,17 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Here | No page shows a search without an answer. Nothing to change. |
 | Decided by | The user, 2027-01-01. |
 | Checks | `tests/e2e/busy_button.spec.ts` ("only asks to try again") in Chromium, Firefox and WebKit; `tests/Twig/SubmitButtonTemplateTest.php` (both searches, and no other form). |
+
+## Both ways: what the app decided, here too (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Why | An alignment goes both ways (the user): where a decision was made for the app, the pages here follow it. Each point below was decided before; nothing new is decided here. |
+| Home | "Latest results" start with "Match #21", the date beside it; the place of "Your team" reads "rank 1 of 16"; "Won", "Lost" and "1st of 3" are bold in the list under the rating line, on the team page too. |
+| Players | A visitor sees no servers; "Server Tracker" in capitals; "Joined" has the dotted line of a time. |
+| Forms | The name of a map: the error right below the field, then the hint. A new captain: the hint counts the players without a team. How long a ban lasts: the focus frame goes around the button and its text. |
+| Room | "Members" under Edit is 48rem wide, as the form above it. 32 px under the note of a late entry. The fold about the rank images is one line. The menu is 16 px from the logo between 1024 and 1279 px. A page's name on two lines in "Pages" stands close (1.3). |
+| Matches of a team or player | Five columns from a window of 722 px instead of 768 px, as the app has from 43rem of room; both dates on two lines from there to 993 px. |
+| News | No line under the title; the first news 16 px below it. |
+| In the rules | The texts of error pages, the example in an empty field, and where an age has a dotted line stand in [docs/design/daylight.md](../../docs/design/daylight.md). |
+| Checks | `design/_tools/test_pages.py` (`AsTheAppDecidedTest`, and the tests of each page), `design/_tools/test_as_the_app.mjs` |

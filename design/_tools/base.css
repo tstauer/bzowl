@@ -74,7 +74,7 @@ main:focus { outline: none; }
 /* Breadcrumb, title and what the title names stand close, as in the app. */
 .site-main > .breadcrumb + *,
 .site-main > .breadcrumb + .page-head:not(:has(.page-head__lede)) + :is(.form, .deactivate, .quoted, .text-edit, .alert:has(+ .text-edit)) { margin-block-start: 1rem; }
-.site-main > .page-head:not(:has(.page-head__lede)) + :is(.league-page, .empty, .table-wrap:has(> .league-pages)) { margin-block-start: 1rem; }
+.site-main > .page-head:not(:has(.page-head__lede)) + :is(.league-page, .news-list, .empty, .table-wrap:has(> .league-pages)) { margin-block-start: 1rem; }
 
 .site-header__inner {
     display: flex; align-items: center; gap: var(--space-3, 0.75rem); min-height: var(--header-h, 4rem);
@@ -244,8 +244,9 @@ main:focus { outline: none; }
 .team-cell, .player-cell { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .team-cell__text, .player-cell__text { display: grid; min-width: 0; }
 .legend { max-width: 40rem; }
-.legend__summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.legend__summary { cursor: pointer; min-height: 44px; padding-inline: 1rem; display: flex; align-items: center; }
 .legend__list { display: grid; gap: 0.6rem; padding-block: 0.75rem; }
+.legend > .legend__list { padding-inline: 1rem; }
 .legend__list li { display: flex; align-items: center; gap: 0.75rem; }
 
 /* ---- Chips / online --------------------------------------------------- */
@@ -287,6 +288,8 @@ span.player-chip { position: relative; }
    line at every width (the user, 2026-12-27). */
 .match__meta:has(.match__map, .match__server) time { flex-basis: 100%; order: 1; }
 .match__map, .match__server, .footnote--more { overflow-wrap: anywhere; }
+/* What follows a note stands 32 px below it, as the parts of a page do. */
+.match > .alert { margin-block-end: 0.5rem; }
 /* Close to the line above it: both say where the match comes from. */
 .match > .footnote--more { margin-block-start: calc(var(--space-1, 0.25rem) - var(--space-5, 1.5rem)); }
 .lineup__list { display: grid; }
@@ -320,6 +323,7 @@ legend { padding: 0; }
 .input:is([type="date"], [type="datetime-local"]) { appearance: none; }
 .input::-webkit-date-and-time-value { min-height: 1lh; text-align: start; }
 .select--small { width: auto; min-height: 44px; padding-block: 0.35rem; }
+.input::placeholder { color: var(--c-control); opacity: 1; }
 .input--num { font-variant-numeric: tabular-nums; }
 .has-error .input, .has-error .select { border-color: var(--c-danger); }
 .field__error { display: flex; gap: 0.4rem; align-items: flex-start; color: var(--c-danger); font-weight: 600; }
@@ -341,6 +345,11 @@ legend { padding: 0; }
 .form-option__text { color: var(--c-muted); font-size: var(--text-sm); }
 .form-state { margin: 0; overflow-wrap: anywhere; }
 .check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; cursor: pointer; }
+/* Round buttons without a card: a click hits the button and its text, no more,
+   and so wide is the focus frame (the user, 2026-12-23). */
+.check:has(> [type="radio"]) { width: fit-content; padding-inline-end: 0.5rem; border-radius: 8px; }
+.check:has(> [type="radio"]:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.check > [type="radio"]:focus-visible { outline: none; }
 .check input { width: 1.2rem; height: 1.2rem; accent-color: var(--c-accent-strong); flex: none; }
 .sides-form { display: grid; gap: 2rem; }
 @media (min-width: 64em) { .sides-form { grid-template-columns: 1fr 1fr; } }
@@ -662,7 +671,12 @@ tr.is-you > :first-child { box-shadow: inset 4px 0 0 var(--c-tangerine); }
 .mt__by { display: block; white-space: nowrap; }
 .mt__by a { white-space: normal; }
 .col-entered { min-width: 9.5rem; }
-@media (min-width: 48em) { .mt__meta { display: none; } }
+/* The five columns from 43rem of room, as the app asks the table's box; here
+   that is a window of 722 px (the user, 2026-12-28). */
+@media (min-width: 45.125em) {
+    .mt__meta { display: none; }
+    .matches-table .col-wide { display: table-cell; }
+}
 /* A date with a clock is two parts, the date and the clock with its zone.
    Neither breaks inside; a line breaks only between them (2026-12-28).
    Each takes its direction from its own first letter, so "20:00 UTC+2"
@@ -674,13 +688,13 @@ time:not(:has(.when__part)) { white-space: nowrap; }
    both dates stand on two, the break drawn between their parts, whichever
    comes first. No width is measured. The app asks the room of the table
    (43rem to 58rem); here the window stands for it. */
-@media (min-width: 48em) and (max-width: 62.12em) {
+@media (min-width: 45.125em) and (max-width: 62.12em) {
     .matches-table :is(td.col-played, td.col-entered) .when__part + .when__part::before { content: "\A"; white-space: pre; }
     /* Only the drawn break: the space after the date can wrap as well and leave an empty line. */
     .matches-table td.col-entered time { white-space: nowrap; }
 }
 /* On phones the played time wraps after the date, so the match keeps its room. */
-@media (max-width: 47.99em) { .matches-table .col-played { white-space: normal; width: 7rem; min-width: 7rem; } }
+@media (max-width: 45.12em) { .matches-table .col-played { white-space: normal; width: 7rem; min-width: 7rem; } }
 /* A sortable heading is a link; the sorted column says which way with an arrow and aria-sort. */
 .sort { display: inline-flex; align-items: center; gap: 0.2rem; min-height: 44px; white-space: nowrap; text-underline-offset: 0.2em; }
 th[aria-sort] .sort { text-decoration: none; }
@@ -956,6 +970,9 @@ th[aria-sort] .sort { text-decoration: none; }
 .home-intro__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; }
 .home-intro__head > :first-child { flex: 1 1 20rem; min-width: 0; }
 @media (max-width: 39.99em) { .home-intro__head { margin-block-end: 0.5rem; } }
+/* The name alone stands close; the small lines under it keep theirs. */
+.league-pages tbody th { line-height: 1.3; }
+.league-pages :is(.row-meta, .league-pages__state) { line-height: 1.6; }
 .league-pages__state { display: block; }
 /* A row's buttons: under the name on phones, in their own column from 48em. */
 .league-pages__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }

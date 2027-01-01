@@ -736,6 +736,11 @@ def your_team_more() -> str:
     return f'<p class="your-team__more"><a href="#team">{e(d.YOUR_TEAM["team"])}: team page</a></p>'
 
 
+def bold_outcome(sentence: str) -> str:
+    """The outcome that starts a match's sentence, "Won" or "1st of 3", in bold."""
+    return re.sub(r'^(Won|Lost|Drawn|\d+(?:st|nd|rd|th) of \d+)', r'<span class="ledger__outcome">\1</span>', sentence, count=1)
+
+
 def last_match_line(sentence: str, change: int | None, after: int | None) -> str:
     """The last match in the short "Your team": the outcome without the
     opponents, then the rating change."""
@@ -769,10 +774,10 @@ def your_team_block(*, deactivated: bool = False) -> str:
             numbers = (f'<td class="ledger__change"><span class="rating-cell rating-cell--{direction}">{delta(after - change, after)}</span></td>'
                        f'<td class="ledger__after num">{after}</td>')
         rows += (f'<tr><td class="ledger__date"><a href="match.html"><time>{played}</time></a></td>'
-                 f'<th scope="row" class="ledger__match">{e(sentence)}</th>{numbers}</tr>')
+                 f'<th scope="row" class="ledger__match">{bold_outcome(e(sentence))}</th>{numbers}</tr>')
     return f'''<div class="your-team">
       <p class="your-team__head"><a class="your-team__name" href="#team">{e(y["team"])}</a> {rating_with_rank(y["rating"])}
-        <span class="your-team__rank">{ORDINAL.get(y["rank"], f'{y["rank"]}th')} of {ranked}</span></p>
+        <span class="your-team__rank">rank {y["rank"]} of {ranked}</span></p>
       <div class="your-team__summary">
         <p class="your-team__line">{y["won"]} won · {y["drawn"]} drawn · {y["lost"]} lost</p>
         {last_match_line(*y["last"][0][2:])}
@@ -847,7 +852,7 @@ def page_home(s, *, filename: str = 'home.html', deactivated: bool = False, no_n
                      '<a class="btn btn--secondary" href="teams.html">Find a team</a></div>')
     else:
         your_team = your_team_block(deactivated=deactivated)
-    groups = ''.join(match_list_group(*m, mine=mine, played_on=d.MATCH_LIST_MAPS.get(m[0])) for m in d.MATCH_LIST[:4])
+    groups = ''.join(match_list_group(*m, mine=mine, played_on=d.MATCH_LIST_MAPS.get(m[0]), numbered=True) for m in d.MATCH_LIST[:4])
     intro = (f'<div class="home-intro__text user-content">{shift_headings(HOME_OWN_TEXT, 1)}</div>' if own_text else
              '<p class="home-intro__text">A league website for BZFlag teams: find a team, arrange your matches, and keep score.</p>')
     title = f'<h1 class="home-intro__title" id="home-intro-title">Welcome to {e(d.LEAGUE)}</h1>'
@@ -1519,9 +1524,9 @@ def ledger_result(m: dict) -> str:
     if outcome == 'place':
         ranked = sorted(m['sides'], key=lambda x: -x[1])
         place = [t for t, _ in ranked].index(m['sides'][0][0]) + 1
-        return f'{ORDINAL.get(place, f"{place}th")} of {len(m["sides"])} with {", ".join(others[:-1])} and {others[-1]}'
+        return bold_outcome(f'{ORDINAL.get(place, f"{place}th")} of {len(m["sides"])} with {", ".join(others[:-1])} and {others[-1]}')
     word = {'won': 'Won', 'drawn': 'Drawn', 'lost': 'Lost'}[outcome]
-    return f'{word} {m["sides"][0][1]}:{m["sides"][1][1]} {"with" if outcome == "drawn" else "against"} {others[0]}'
+    return bold_outcome(f'{word} {m["sides"][0][1]}:{m["sides"][1][1]} {"with" if outcome == "drawn" else "against"} {others[0]}')
 
 
 # The rows per page of the folded ledger the reader can choose; any other
@@ -2119,7 +2124,7 @@ def page_team_reactivate(s):
     query = 'b'
     captain = picker('captain', 'Captain', kind='player', query=query,
                      groups=[('Players without a team', picker_search(query, among=teamless))],
-                     hint=f'Only players without a team: {", ".join(e(n) for n in teamless)} right now.')
+                     hint=f'Only players without a team: {len(teamless)} right now.')
     body = f'''
 <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="teams.html">Teams</a></li><li><a href="team-deactivated.html">{e(team)}</a></li><li><span aria-current="page">Reactivate</span></li></ol></nav>
 {page_head(f"Reactivate {e(team)}", lede="A team needs a captain. Choose a player without a team; they become its first member, the others join or are invited as usual.")}
@@ -2240,7 +2245,7 @@ def page_player(s, *, filename: str = 'player.html', viewer: str = 'other', play
       <div class="datalist__item"><dt>Country</dt><dd>{e(country)}</dd></div>
       {zone}
       <div class="datalist__item"><dt>Last seen</dt><dd>{ago(seen)}</dd></div>
-      <div class="datalist__item"><dt>Joined</dt><dd>{e(joined)}</dd></div>
+      <div class="datalist__item"><dt>Joined</dt><dd><time>{e(joined)}</time></dd></div>
       {about}
     </dl>
   </div>
@@ -2664,16 +2669,16 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
                guests: dict | None = None) -> str:
     """Who is online, each player once: the game servers first, each with its
     address and its players, then "Only on this website" (seven players chose
-    it, the user, 2026-10-26). When nobody is online, a sentence says so, the
-    dot turns grey and the website is one line like an empty server (nine
-    people chose so, the user, 2026-10-27). Loading: before the list
+    it, the user, 2026-10-26). When nobody is online, a visitor reads one
+    sentence and the dot turns grey (nine people chose so, the user,
+    2026-10-27). Loading: before the list
     arrives, a spinner and "Loading who is online…", the dot grey; the
     spinner stops on an error and is gone with reduced motion (2026-10-29).
-    Failed: one quiet grey line with "Try again", the Server tracker link
+    Failed: one quiet grey line with "Try again", the Server Tracker link
     where the loaded box has it; not announced, and only the button loads
     again (seven of nine chose the quiet line, the user, 2026-10-29).
     Offline: the page opened without a connection; the failed line with the
-    reason and without the Server tracker, which leads nowhere then. Nothing
+    reason and without the Server Tracker, which leads nowhere then. Nothing
     loads by itself, so the words promise nothing (the user, 2026-10-30).
     Stale: the connection was lost after the list loaded; the grey dot and
     one quiet line on top say for how long it has not been updated, with
@@ -2696,7 +2701,7 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
         return '''<section class="online" id="servers" aria-labelledby="online-title">
   <h2 class="online__title section-title" id="online-title"><span class="live-dot live-dot--off" aria-hidden="true"></span>Online now</h2>
   <p class="failed-line">Could not load who is online. <button class="btn btn--secondary btn--small" type="button">Try again</button></p>
-  <p class="online__note"><a href="#servers-all">Server tracker</a></p>
+  <p class="online__note"><a href="#servers-all">Server Tracker</a></p>
 </section>'''
     if loading:
         return '''<section class="online" id="servers" aria-labelledby="online-title">
@@ -2731,8 +2736,8 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
   </section>
   '''
     if nobody:
-        website = ('<p class="online-group online-group--empty"><span class="online-group__name">On this website</span> '
-                   '<span>nobody signed in</span></p>\n  ')
+        # Seen by a visitor: the servers and the tracker are for members (the user, 2026-12-11).
+        groups = website = ''
     elif not site_only:
         website = ('<p class="online-group online-group--empty"><span class="online-group__name">Only on this website</span> '
                    '<span>nobody</span></p>\n  ')
@@ -2748,7 +2753,7 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
              'shows when each player was last seen.</p>\n  ' if who else '')
     lost = (f'<p class="failed-line"><span class="ago">Not updated for {how_long(d.ONLINE_LOST_ISO)}: no connection.</span> '
             '<button class="btn btn--secondary btn--small" type="button">Try again</button></p>\n  ' if stale else '')
-    note = '' if stale else '<p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>'
+    note = '' if stale or nobody else '<p class="online__note">Updated 1 min ago · <a href="#servers-all">Server Tracker</a></p>'
     body = f'{lost}{empty}{groups}{website}{note}'.rstrip()
     return f'''<section class="online" id="servers" aria-labelledby="online-title">
   <h2 class="online__title section-title" id="online-title"><span class="live-dot{" live-dot--off" if nobody or stale else ""}" aria-hidden="true"></span>Online now</h2>
@@ -2830,7 +2835,7 @@ def page_players(s, *, filename: str = 'players.html', nobody: bool = False, onl
   <td class="col-wide col-country">{nation(c)}</td>
   <td class="col-num col-wide col-rating">{rating_with_rank(d.PLAYER_RATINGS[n])}</td>
   <td class="col-wide col-num col-activity">{d.PLAYER_ACTIVITY[n]:.2f}</td>
-  <td class="col-wide col-joined">{j}</td>
+  <td class="col-wide col-joined"><time>{j}</time></td>
   <td class="col-seen">{ago(seen[n])}</td>
 </tr>''' for n, t, c, j, *_ in sorted(sorted(listed, key=lambda p: p[0].lower()), key=lambda p: seen[p[0]], reverse=True))
     heads = ''.join(sort_head(column, label, cls, 'seen-desc', first=first) for column, label, cls, first in (
@@ -3310,7 +3315,7 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
     server_options = ''.join(f'<option value="{e(v)}"{" selected" if v == chosen_server else ""}>{e(t)}</option>'
                              for v, t in [('', 'Not known')] + [(n, n) for _, n, _ in d.SERVERS_ONLINE])
     map_error = (f'<p class="field__error" id="map-name-error">{icon("circle-alert", "field__error-icon")}{no_map_name}</p>' if new_map else '')
-    map_described = 'map-name-hint map-name-error" aria-invalid="true' if new_map else 'map-name-hint'
+    map_described = 'map-name-error map-name-hint" aria-invalid="true' if new_map else 'map-name-hint'
 
     no_color = 'Choose a color: this side has no league team.'
     summary = ('' if edit or start else field_error_summary([('map-name', f'Name of the map: {no_map_name}')]) if new_map else
@@ -3366,7 +3371,7 @@ def page_match_create(s, *, refused: bool = False, edit: dict | None = None, lim
         <select class="select" id="map">{map_options}</select></div>
       <div class="field map-choice__name{' has-error' if new_map else ''}"><label class="field__label" for="map-name">Name of the map</label>
         <input class="input" id="map-name" type="text" required autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="{map_described}">
-        <p class="field__hint" id="map-name-hint">As the game server names it, such as “hix”.</p>{map_error}</div>
+        {map_error}<p class="field__hint" id="map-name-hint">As the game server names it, such as “hix”.</p></div>
     </div>
   </fieldset>
   <fieldset class="form-section">
@@ -3776,7 +3781,7 @@ def page_news(s):
   <header><h2 class="news-item__title"><a href="#n">{e(t)}</a></h2><p class="news-item__meta"><time datetime="{iso}">{date} 2026</time> · by {e(a)}</p></header>
   <div class="user-content">{shift_headings(body, 2)}</div>
 </article>''' for t, date, iso, a, body in d.NEWS_ARCHIVE)
-    body = f'''{page_head("News", lede="Announcements from the league council.")}<div class="news-list">{items}</div>'''
+    body = f'''{page_head("News")}<div class="news-list">{items}</div>'''
     return page(s, 'news.html', 'News', body, active='news')
 
 
@@ -3895,7 +3900,8 @@ def page_match_colour_fun(s):
     return page_match(s, m=d.MATCH_COLOUR_FUN, between=[], filename='match-colour-fun.html')
 
 
-def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None, played_on: str | None = None) -> str:
+def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | None = None, played_on: str | None = None,
+                     numbered: bool = False) -> str:
     """One match of the match list as a row group of one table: a date row
     that spans every column (date link, labels, a note), then one row per team
     by place (the same order and place numbers as the match page), so two
@@ -3904,7 +3910,9 @@ def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | Non
     The numbers stand at the right edge, each in its own column: score, rating
     after the match, and its change (rated two-team matches only). The
     viewer's team (`mine`, home page) gets the "Your team" label and edge;
-    the home page also names the map (`played_on`), where it is known."""
+    the home page also names the map (`played_on`), where it is known, and its
+    date row starts with the match's number (`numbered`): a match entered late
+    shows up there too, so the order is the numbers', not the dates'."""
     scores = [side[1] for side in sides]
     single = len(sides) < 2
     draw = not single and len(set(scores)) == 1
@@ -3940,8 +3948,10 @@ def match_list_group(mid: int, played: str, kind: str, sides, *, mine: str | Non
     place = f'<span class="match-table__map">Map: <bdi>{e(played_on)}</bdi></span> ' if played_on else ''
     target = {d.MATCH3['id']: 'match-3.html', d.MATCH6['id']: 'match-6.html', d.MATCH_COLOUR['id']: 'match-colour.html',
               d.MATCH_COLOUR_FUN['id']: 'match-colour-fun.html'}.get(mid, 'match.html')
+    time = f'<time>{played}</time>'
+    lead = f'<a href="{target}">Match #{mid}</a> {time}' if numbered else f'<a href="{target}">{time}</a>'
     return (f'<tbody><tr class="match-table__date-row"><th scope="rowgroup" colspan="5">'
-            f'<a href="{target}"><time>{played}</time></a> {place}{labels}</th></tr>{rows}</tbody>')
+            f'{lead} {place}{labels}</th></tr>{rows}</tbody>')
 
 
 def match_table(caption: str, matches) -> str:
