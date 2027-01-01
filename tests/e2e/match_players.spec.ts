@@ -116,3 +116,37 @@ test('Enter right after typing waits for the answer and does not choose a member
     expect(name).toBe('player2');
   }
 });
+
+for (const key of ['Tab', 'Escape']) {
+  test(`Without a league team the same search after ${key} finds the same again`, async ({ page }) => {
+    await chooseTeam(page, 0, 'No league team');
+    await box(page, 0).click();
+    const list = side(page, 0).locator('.ts-dropdown');
+    await expect(list).toHaveText('Type a callsign to find players.');
+    await box(page, 0).pressSequentially('p');
+    await expect(options(page, 0).first()).toBeVisible();
+    const found = await options(page, 0).allTextContents();
+
+    await box(page, 0).press(key);
+    await expect(box(page, 0)).toHaveValue('');
+    await box(page, 0).click();
+    await box(page, 0).pressSequentially('p');
+    await expect(options(page, 0)).toHaveText(found);
+  });
+}
+
+// Tom Select waits a moment after each key before it searches.
+for (const key of ['Tab', 'Escape']) {
+  test(`${key} right after a letter closes the list for good`, async ({ page }) => {
+    await chooseTeam(page, 0, 'Draw Team A');
+    await box(page, 0).click();
+    await expect(options(page, 0).first()).toBeVisible();
+    await box(page, 0).press('p');
+    await box(page, 0).press(key);
+    await page.waitForTimeout(800);
+    await expect(side(page, 0).locator('.ts-dropdown')).toBeHidden();
+    if (key === 'Tab') {
+      await expect(box(page, 0)).not.toBeFocused();
+    }
+  });
+}

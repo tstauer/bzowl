@@ -296,3 +296,135 @@ test('The same search after the field was emptied finds the same again', async (
   await to.fill('p');
   await expect(names).toHaveText(found);
 });
+
+for (const key of ['Tab', 'Escape']) {
+  test(`The same search after ${key} emptied the field finds the same again`, async ({ page }) => {
+    await loginAs(page, 'player1');
+    await page.goto('/messages/create');
+    const to = page.getByRole('combobox', { name: /^To/ });
+    const names = page.locator('.ts-dropdown .option .picker__name');
+    await to.pressSequentially('p');
+    await expect(names.first()).toBeVisible();
+    const found = await names.allTextContents();
+
+    await to.press(key);
+    await expect(to).toHaveValue('');
+    await to.click();
+    await to.pressSequentially('p');
+    await expect(names).toHaveText(found);
+  });
+}
+
+// Holds back the answer for "p" until the test lets it go.
+const holdAnswerForP = async (page: Page) => {
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => { letGo = resolve; });
+  await page.route((url) => url.searchParams.get('query') === 'p', async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  return async () => {
+    const answer = page.waitForResponse((response) => new URL(response.url()).searchParams.get('query') === 'p');
+    letGo();
+    await (await answer).finished();
+  };
+};
+
+test('A late answer for fewer letters neither replaces the list nor stops Enter', async ({ page }) => {
+  await loginAs(page, 'player1');
+  const letGo = await holdAnswerForP(page);
+  await page.goto('/messages/create');
+  const to = page.getByRole('combobox', { name: /^To/ });
+  const first = page.locator('.ts-dropdown .option .picker__name').first();
+  const asked = page.waitForRequest((request) => new URL(request.url()).searchParams.get('query') === 'p');
+  await to.pressSequentially('p');
+  await asked;
+  await to.pressSequentially('layer2');
+  await expect(first).toHaveText('player2');
+
+  await letGo();
+  await page.waitForTimeout(300);
+  await expect(first).toHaveText('player2');
+  await to.press('Enter');
+  await expect(page.locator('.ts-control .item .picker__name')).toHaveText(['player2']);
+});
+
+test('An answer that comes after the field was emptied shows no list, and Enter adds nobody', async ({ page }) => {
+  await loginAs(page, 'player1');
+  const letGo = await holdAnswerForP(page);
+  await page.goto('/messages/create');
+  const to = page.getByRole('combobox', { name: /^To/ });
+  const asked = page.waitForRequest((request) => new URL(request.url()).searchParams.get('query') === 'p');
+  await to.pressSequentially('p');
+  await asked;
+  await to.press('Backspace');
+  await expect(to).toHaveValue('');
+
+  await letGo();
+  await page.waitForTimeout(300);
+  await expect(page.locator('.ts-dropdown .option')).toHaveCount(0);
+  await to.press('Enter');
+  await expect(page.locator('.ts-control .item')).toHaveCount(0);
+
+  // What came too late is asked again.
+  await to.pressSequentially('p');
+  await expect(page.locator('.ts-dropdown .option').first()).toBeVisible();
+});
+
+// A field that loads its list in parts, as the one for a new captain does.
+// The second part waits until the test lets it go.
+const answerInParts = async (page: Page) => {
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => { letGo = resolve; });
+  await page.route((url) => url.pathname.startsWith('/autocomplete/') && url.searchParams.has('query'), async (route) => {
+    const url = new URL(route.request().url());
+    const [query, part] = [url.searchParams.get('query')!, url.searchParams.get('page') ?? '1'];
+    const names = Array.from({ length: 10 }, (_, n) => `${query}-${part}-${n}`);
+    url.searchParams.set('page', '2');
+    if (part === '2') {
+      await held;
+    }
+    await route.fulfill({ json: { results: names.map((name) => ({ value: name, text: name, kind: 'player', meta: '' })), next_page: part === '1' ? url.pathname + url.search : null } });
+  });
+
+  return letGo;
+};
+
+test('Enter still works when the next part of a list comes after another letter was typed and deleted', async ({ page }) => {
+  await loginAs(page, 'player1');
+  const letGo = await answerInParts(page);
+  await page.goto('/messages/create');
+  const to = page.getByRole('combobox', { name: /^To/ });
+  const names = page.locator('.ts-dropdown .option .picker__name');
+  await to.pressSequentially('p');
+  await expect(names).toHaveCount(10);
+  const asked = page.waitForRequest((request) => new URL(request.url()).searchParams.get('page') === '2');
+  await page.locator('.ts-dropdown-content').evaluate((list) => { list.scrollTop = list.scrollHeight; });
+  await asked;
+  // Deleted before Tom Select searches for "pl", 300 ms after the key.
+  await to.press('l');
+  letGo();
+  await page.waitForTimeout(100);
+  await to.press('Backspace');
+  await page.waitForTimeout(600);
+  await to.press('Enter');
+  await expect(page.locator('.ts-control .item .picker__name')).toHaveText([/^p-1-\d$/]);
+});
+
+test('The next part of a list on its way leaves no name of the search before', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await answerInParts(page);
+  await page.goto('/messages/create');
+  const to = page.getByRole('combobox', { name: /^To/ });
+  const names = page.locator('.ts-dropdown .option .picker__name');
+  await to.pressSequentially('p');
+  await expect(names).toHaveCount(10);
+  const asked = page.waitForRequest((request) => new URL(request.url()).searchParams.get('page') === '2');
+  await page.locator('.ts-dropdown-content').evaluate((list) => { list.scrollTop = list.scrollHeight; });
+  await asked;
+  await to.pressSequentially('l');
+  await expect(names.filter({ hasText: 'pl-1-0' })).toHaveCount(1);
+  await to.press('Enter');
+  await expect(page.locator('.ts-control .item .picker__name')).toHaveText(['pl-1-0']);
+});

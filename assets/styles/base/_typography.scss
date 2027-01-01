@@ -133,7 +133,14 @@ code {
 
         :is(th, td) {
             padding-block: var(--space-1);
-            text-align: start;
+        }
+
+        // A rule for every cell would beat the align and valign of an HTML table.
+        th:not([align]) {
+            text-align: inherit;
+        }
+
+        :is(thead, tbody, tfoot):not([valign]) {
             vertical-align: top;
         }
 

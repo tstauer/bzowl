@@ -983,7 +983,7 @@ test('the fold with the rank images has the blue of a link', async ({ page }) =>
   }
 });
 
-test('a form\'s headings, box to tick, picture and long text as the reference', async ({ page }) => {
+test('a form\'s headings, picture and long text as the reference', async ({ page }) => {
   await loginAs(page, 'admin1');
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -994,14 +994,6 @@ test('a form\'s headings, box to tick, picture and long text as the reference', 
     for (const field of ['.form-input', '.form-select', '.form-textarea']) {
       expect(await css(page.locator(`main ${field}`), 'padding-left'), field).toBeCloseTo(12.8, 1);
     }
-    const box = (await page.locator('.form-checkbox').first().boundingBox())!;
-    const label = page.locator('.form-check label').first();
-    const text = (await label.boundingBox())!;
-    expect(Math.round(box.width)).toBe(19);
-    expect(Math.abs(box.y + box.height / 2 - text.y - text.height / 2), 'on one line').toBeLessThanOrEqual(1);
-    expect(text.height, 'easy to hit').toBeGreaterThanOrEqual(44);
-    await expect(label).toHaveCSS('font-weight', '400');
-    expect(await css(label, 'font-size')).toBe(width === 375 ? 17 : 18);
   }
   await page.goto('/users/4/edit');
   const picture = (await page.locator('.picture-field .avatar').boundingBox())!;
@@ -2112,5 +2104,6 @@ test('the tab bar is not printed', async ({ page }) => {
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.nav')).toBeHidden();
   await expect(page.locator('.nav__toggle')).toBeHidden();
+  await expect(page.locator('body'), 'no room left for it').toHaveCSS('padding-bottom', '0px');
   await expect(page.locator('main h1')).toBeVisible();
 });

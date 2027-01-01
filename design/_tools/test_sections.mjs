@@ -570,5 +570,6 @@ test('the tab bar is not printed', async () => {
     assert.equal(await page.locator('.site-nav').isVisible(), true);
     await page.emulateMedia({ media: 'print' });
     assert.deepEqual([await page.locator('.site-nav').isVisible(), await page.locator('main h1').isVisible()], [false, true]);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).paddingBottom), '0px', 'no room left for it');
     await page.close();
 });

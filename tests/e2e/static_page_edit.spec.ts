@@ -166,6 +166,16 @@ test('the columns of a table in a text stand apart, each under its heading', asy
     }
 });
 
+test('a table keeps the alignment its writer chose', async ({ page, browserName }) => {
+    await loginAs(page, 'admin1');
+    await openEdit(page, pageOf(browserName));
+    await field(page).fill('<table><thead><tr><th>Team</th><th align="right">Points</th></tr></thead><tbody><tr><td>Corwin Ltd</td><td align="right">9</td></tr><tr valign="bottom"><td align="center">one</td><td>two</td></tr><tr align="right"><th>three</th><td>four</td></tr></tbody></table>');
+    const cells = preview(page).locator('th, td');
+    await expect(cells).toHaveText(['Team', 'Points', 'Corwin Ltd', '9', 'one', 'two', 'three', 'four']);
+    expect(await cells.evaluateAll((all) => all.map((cell) => ((style) => `${style.textAlign} ${style.verticalAlign}`)(getComputedStyle(cell)).replace('-webkit-', ''))))
+        .toEqual(['start top', 'right top', 'start top', 'right top', 'center bottom', 'start bottom', 'right top', 'right top']);
+});
+
 test('the white box of the preview fills its frame on tablets', async ({ page, browserName }) => {
     await page.context().addCookies([{ name: 'theme', value: 'daylight', url: 'http://nginx', sameSite: 'Lax' }]);
     await loginAs(page, 'admin1');

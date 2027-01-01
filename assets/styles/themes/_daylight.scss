@@ -1806,6 +1806,10 @@
     :root[data-theme="daylight"] :is(.nav, .nav__toggle) {
         display: none;
     }
+
+    :root[data-theme="daylight"] body {
+        padding-block-end: 0;
+    }
 }
 
 // The record pie (components/_record-pie.scss): won and lost are the rating gain and

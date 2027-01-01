@@ -48,7 +48,7 @@ class names, so its CSS carries over to the app unchanged.
 | Search | From the first letter (callsigns can be very short). Exact match first, then names that start with the text, then names that contain it; alphabetical within each step. Only who can receive it: never yourself, no inactive players, no deactivated teams, no teams without members. |
 | Groups | Where it helps, suggestions come in groups, each ranked on its own: in "To", "Players" before "Teams" (at most five players and three teams, so both fit a phone screen); in a match side, "Members of {team}" before "Other players". With an empty field, the members show up alone, followed by "Type a callsign to find other players." |
 | States | "Searching…", "No player matches “xq”.", and errors like every field (red border, message that names the fix, summary on top). |
-| Keyboard | ↑/↓ moves, Enter adds and keeps the list open with an empty field (while it is still searching, Enter does nothing: the list is that of the letters before; `tests/e2e/match_players.spec.ts`), Backspace in the empty field removes the last chip, Esc closes. |
+| Keyboard | ↑/↓ moves, Enter adds and keeps the list open with an empty field (while it is still searching, Enter does nothing: the list is that of the letters before; `tests/e2e/match_players.spec.ts`; an answer for letters no longer in the field is dropped; `tests/e2e/messages.spec.ts`), Backspace in the empty field removes the last chip, Esc closes. |
 | Messages | One field "To" for players and teams, required: at least one recipient. Team chips carry the `users` icon and "team". Hint: "Type a callsign or a team name. Every member of a chosen team gets their own copy." |
 | Matches | The same widget, players only. |
 

@@ -359,7 +359,8 @@ read-only under `web/` during the transition.
 
 ### Changed
 - Tables in written texts (pages, news, descriptions) have room between their columns, headings
-  that start with their column, and thin lines between the rows. The cells used to touch.
+  that start with their column, and thin lines between the rows. The cells used to touch. An
+  alignment in the HTML of a table stays.
 - The news form calls its fields "Text" and "Author" (before: "Raw content" and "Author override")
   and says whose name shows without an author.
 - Editing a team or a profile without a picture offers "Add a picture", and no longer to remove the
@@ -383,10 +384,13 @@ read-only under `web/` during the transition.
   buttons and fields have the same line within a theme, clear to see on every page.
 - The field for a match's players searches from the first letter; before, the first one or two
   letters of a page were ignored. Enter right after typing no longer adds another player. In "To" of
-  a message, the same letters typed again after the field was emptied find the same again.
+  a message, the same letters typed again after the field was emptied find the same again. A late
+  answer of the server no longer replaces what was found for the letters typed since, and Tab or
+  Escape right after a letter closes the list for good.
 - A date stays on one line in the list of teams on tablets ("28 Dec 2026"), and so does the last
   match in a team's record against each opponent.
-- On tablets the headline of a match has the whole line; Edit and Delete stand below it.
+- In windows up to about 830 px wide the headline of a match has the whole line; Edit and Delete
+  stand below it.
 - In Daylight, the bar at the bottom of phones and tablets no longer covers what is reached by
   keyboard, and the list of players has more room between Activity and the column beside it.
 - On phones the record against each opponent shows the rating change without scrolling in every

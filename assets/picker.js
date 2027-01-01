@@ -79,8 +79,27 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
     const load = options.load;
     options.load = function (query, callback) {
         load.call(this, query, (...results) => {
-            this.pickerAnswered = query;
-            callback(...results);
+            const typed = this.inputValue();
+            if (query === typed) {
+                // Not the next part of the same list: nothing of the search before stays.
+                if (this.pickerAnswered !== query) {
+                    this.clearOptions();
+                }
+                this.pickerAnswered = query;
+                callback(...results);
+                return;
+            }
+            // Too late: the field says something else by now. Tom Select must
+            // hear of an end, which empties its list, so what was already found
+            // for the field is asked again.
+            const again = this.pickerAnswered === typed;
+            this.pickerAnswered = undefined;
+            this.clearPagination();
+            this.loadedSearches = {};
+            callback([], []);
+            if (again) {
+                this.load(typed);
+            }
         });
     };
 
@@ -246,6 +265,23 @@ document.addEventListener('autocomplete:connect', (event) => {
         tomSelect.clearPagination();
         tomSelect.load('');
     };
+    // Tom Select empties the field when it closes the list (Tab, Escape), but
+    // remembers that it has searched: the same letters again would find nobody.
+    const forget = () => {
+        tomSelect.clearPagination();
+        tomSelect.pickerAnswered = undefined;
+    };
+    tomSelect.on('dropdown_close', () => {
+        if (tomSelect.inputValue() !== '') {
+            return;
+        }
+        // A key pressed just before would still search, and open the list again.
+        window.clearTimeout(tomSelect.refreshTimeout);
+        // An answer without members closes the list too: that one was for the empty field.
+        if (tomSelect.pickerAnswered !== '') {
+            forget();
+        }
+    });
     if (text.pickerMembers) {
         tomSelect.on('type', (query) => {
             if (query === '') {
@@ -254,12 +290,9 @@ document.addEventListener('autocomplete:connect', (event) => {
         });
         followTeam(select);
     } else {
-        // An emptied field forgets its list, but Tom Select remembers that it has
-        // searched: the same letters again would find nobody.
         tomSelect.on('type', (query) => {
             if (query === '') {
-                tomSelect.clearPagination();
-                tomSelect.pickerAnswered = undefined;
+                forget();
             }
         });
     }
