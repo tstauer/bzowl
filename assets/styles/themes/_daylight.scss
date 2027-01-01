@@ -849,6 +849,16 @@
         text-align: start;
     }
 
+    // "9.47" and "just now" beside it read as one value.
+    .players-table .col-activity {
+        padding-inline-end: 2.5rem;
+
+        // Seven columns and little room: more would break more callsigns.
+        @container (56rem <= width < 66rem) {
+            padding-inline-end: 1rem;
+        }
+    }
+
     .table--ranking .col-rating .rating__num {
         font-size: 1.15rem;
         font-weight: var(--font-bold);
@@ -1328,6 +1338,9 @@
     // only starts at lg; below, a bottom tab bar carries the primary entries
     // and the toggle ("Menu") opens everything else as a sheet.
 
+    // What the keyboard reaches is scrolled clear of the bar, its focus line too.
+    scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+
     body {
         padding-block-end: calc(4rem + env(safe-area-inset-bottom));
     }
@@ -1574,6 +1587,8 @@
     // ---- Desktop: the nav moves into the band ---------------------------
 
     @include bp.lg {
+        scroll-padding-block-end: 0;
+
         body {
             padding-block-end: 0;
         }

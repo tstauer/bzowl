@@ -3950,3 +3950,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Price | Windows of about 605 to 655 px no longer show Matches and Last. |
 | Decided by | Not asked: the rule "neither part breaks inside" (2026-12-28), applied to dates of one part. |
 | Checks | `tests/e2e/local_time.spec.ts` ("A date without a clock"), `tests/e2e/long_names.spec.ts` ("the last match stays on one line on tablets"), in Chromium. By hand with the real Verdana: every date on about 50 pages at five widths from 320 to 820 px, in Daylight and Skyblue; the opponents of three teams at 600 to 900 px in eight themes, with the longest values. |
+
+## Found beside the app on tablets (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| Found | Five checks (played by an AI) put the pages of the app beside these at phone, tablet, and desktop widths; two more repeated each measurement. |
+| A match's headline | For those who may edit, "Pagac, Kuhlman and Swift beat Steuber-Schuster 4–2" stood on 5 lines beside "Edit" and "Delete", in the app at 600 to 800 px, here at 768 to 831 px. The buttons stand below it now until about 832 px, here and in every theme: 2 lines in Daylight. |
+| Keyboard | Below 1024 px the tab bar covered what the keyboard had reached: 8 of 50 stops in the list of teams on a phone. The browser now scrolls it clear of the bar, here too. |
+| Players, Activity | 48 px between the number and the next column, as agreed on 2026-10-26 (the app had 16 px, so "9.47 just now" read as one value). 24 px at windows of about 960 to 1100 px, where seven columns leave the callsigns little room. Daylight only; the other themes have 32 px. |
+| Decided by | Not asked: faults, or agreed before. |
+| Checks | `tests/e2e/daylight_pages.spec.ts` ("is not squeezed beside its buttons", "the keyboard reaches nothing behind the tab bar", "the number of a player's activity"), `design/_tools/test_match.mjs` (the first two), in Chromium. |

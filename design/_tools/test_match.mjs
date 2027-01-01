@@ -231,3 +231,36 @@ test('on a phone the team names get all the width the place and the score leave,
         await safari.close();
     }
 });
+
+test('match-admin on an upright tablet: the headline is not squeezed beside its buttons', async () => {
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/match-admin.html`);
+    for (const width of [600, 768, 820, 1024]) {
+        await page.setViewportSize({ width, height: 800 });
+        const lines = await page.locator('main h1').evaluate((headline) => {
+            headline.innerHTML = 'Pagac, Kuhlman and Swift beat Steuber-Schuster <span class="nobr">4–2</span>';
+            return Math.round(headline.getBoundingClientRect().height / parseFloat(getComputedStyle(headline).lineHeight));
+        });
+        assert.equal(lines, 2, `${width} px`);
+    }
+    await page.close();
+});
+
+test('teams on a phone: the keyboard reaches nothing behind the tab bar', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
+    await page.goto(`http://127.0.0.1:${port}/daylight/pages/teams.html`);
+    const hidden = [];
+    let seen = 0;
+    for (let stop = 0; stop < 45; stop++) {
+        await page.keyboard.press('Tab');
+        const at = await page.evaluate(() => {
+            const focused = document.activeElement;
+            return focused.closest('main') && { text: focused.textContent.trim(), below: focused.getBoundingClientRect().bottom > document.querySelector('.site-nav').getBoundingClientRect().top };
+        });
+        if (at) seen++;
+        if (at?.below) hidden.push(at.text);
+    }
+    assert.ok(seen > 10, `${seen} stops`);
+    assert.deepEqual(hidden, []);
+    await page.close();
+});

@@ -287,6 +287,11 @@
 .match-head {
     margin-block-end: var(--space-5);
 
+    // A sentence needs more room beside the buttons than a name.
+    &.has-page-actions > :first-child {
+        flex-basis: 32rem;
+    }
+
     h1 {
         margin: 0;
         font-size: var(--text-3xl);

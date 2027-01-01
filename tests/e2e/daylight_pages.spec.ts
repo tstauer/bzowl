@@ -2009,3 +2009,65 @@ test('the news entry to delete has the padding of the box under it', async ({ pa
         expect(await css(page.locator('.confirm .news-entry'), 'padding-top'), `${width} px`).toBe(await css(page.locator('.confirm .card__body'), 'padding-top'));
     }
 });
+
+// Beside Edit and Delete a headline of 8 words stood on 5 lines at 600 to 800 px.
+test('the headline of a match is not squeezed beside its buttons', async ({ page }) => {
+  await loginAs(page, 'admin1');
+  await openFirst(page, '/matches', 'main table a[href^="/matches/"][href$="/show"]');
+  await expect(page.locator('.match-head .page-actions .btn')).toHaveCount(2);
+  const lines = (): Promise<number> => page.locator('.match-head__headline').evaluate((headline) => {
+    headline.innerHTML = 'Pagac, Kuhlman and Swift beat Steuber-Schuster <span class="nobr">4–2</span>';
+    return Math.round(headline.getBoundingClientRect().height / parseFloat(getComputedStyle(headline).lineHeight));
+  });
+  for (const width of [600, 680, 740, 768, 800, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect.soft(await lines(), `${width} px`).toBe(2);
+  }
+
+  // Beside it again where there is room.
+  const [headline, actions] = await Promise.all(['.match-head__headline', '.match-head .page-actions'].map((of) => page.locator(of).boundingBox()));
+  expect(actions!.x).toBeGreaterThan(headline!.x + 200);
+});
+
+// The browser scrolls to what the keyboard reaches, but does not know that the
+// tab bar covers the end of the window.
+for (const [width, height] of [[390, 700], [820, 700], [640, 450]]) {
+  test(`the keyboard reaches nothing behind the tab bar at ${width} x ${height} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/teams');
+    const bar = (await page.locator('.nav').boundingBox())!;
+    expect(bar.y, 'the bar is at the end of the window').toBeGreaterThan(height / 2);
+    const hidden: string[] = [];
+    let seen = 0;
+    for (let stop = 0; stop < 45; stop++) {
+      await page.keyboard.press('Tab');
+      const at = await page.evaluate((top) => {
+        const focused = document.activeElement!;
+        const box = focused.getBoundingClientRect();
+        return focused.closest('main') ? { text: focused.textContent!.trim(), below: box.bottom > top } : null;
+      }, bar.y);
+      if (at) {
+        seen++;
+        if (at.below) hidden.push(at.text);
+      }
+    }
+    expect(seen).toBeGreaterThan(15);
+    expect(hidden).toEqual([]);
+  });
+}
+
+// "3.67 Aug 2006" read as one value (six of six players, 2026-10-26).
+test('the number of a player\'s activity keeps its distance from the next column', async ({ page }) => {
+  await page.goto('/users');
+  // Less at 1000 px, where seven columns leave the callsigns little room.
+  for (const [width, room] of [[820, 48], [1000, 24], [1280, 48]]) {
+    await page.setViewportSize({ width, height: 900 });
+    const gap = await page.locator('.players-table tbody td.col-activity').first().evaluate((cell) => {
+      const ends = (of: Element): DOMRect => { const range = document.createRange(); range.selectNodeContents(of); return range.getBoundingClientRect(); };
+      let next = cell.nextElementSibling!;
+      while (!next.checkVisibility()) next = next.nextElementSibling!;
+      return Math.round(ends(next).left - ends(cell).right);
+    });
+    expect.soft(gap, `${width} px`).toBe(room);
+  }
+});

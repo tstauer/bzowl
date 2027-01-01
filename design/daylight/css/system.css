@@ -204,11 +204,14 @@ a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset:
 .site-nav__list.is-open .site-nav__icon { width: 1.25rem; height: 1.25rem; color: var(--c-blue); }
 .nav-open .site-header::after { content: ""; position: fixed; inset: 0; z-index: 29; background: rgb(23 26 43 / 0.4); }
 body { padding-block-end: calc((4rem + 1px) + env(safe-area-inset-bottom)); }
+/* What the keyboard reaches is scrolled clear of the bar, its focus line too. */
+html { scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom)); }
 
 /* From 1024 px the menu moves into the band, right after the logo; the
    account stays at the far end. */
 @media (min-width: 64em) {
     body { padding-block-end: 0; }
+    html { scroll-padding-block-end: 0; }
     .brand { margin-inline-end: 0; }
     .site-nav { position: static; background: none; border: 0; box-shadow: none; padding: 0; order: 1; flex: 1 1 auto; align-self: stretch; display: flex; }
     .site-nav .site-nav__toggle { display: none; }

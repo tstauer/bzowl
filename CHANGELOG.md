@@ -377,6 +377,9 @@ read-only under `web/` during the transition.
   a message, the same letters typed again after the field was emptied find the same again.
 - A date stays on one line in the list of teams on tablets ("28 Dec 2026"), and so does the last
   match in a team's record against each opponent.
+- On tablets the headline of a match has the whole line; Edit and Delete stand below it.
+- In Daylight, the bar at the bottom of phones and tablets no longer covers what is reached by
+  keyboard, and the list of players has more room between Activity and the column beside it.
 - On phones the record against each opponent shows the rating change without scrolling in every
   theme. It was cut off in all themes but Daylight, and for teams with a longer record there too.
   The narrowest phones (320 px) and a record with three digits can still need to scroll.
