@@ -248,6 +248,28 @@ test('team-captain at 320 px: the record against each opponent fits its frame, n
     await page.close();
 });
 
+// A long record leaves the names less room (2027-01-01).
+for (const width of [344, 360]) {
+    test(`team-captain at ${width} px: beside a long record the longest word of a name stays whole`, async () => {
+        const page = await rosterAt('team-captain', width);
+        const seen = await page.locator('table.team-opponents').evaluate((table) => {
+            for (const row of [table.tBodies[0].rows[0], table.tFoot.rows[0]]) {
+                ['44', '10', '36'].forEach((number, at) => { row.querySelectorAll('td')[at].textContent = number; });
+                row.querySelector('.delta').lastChild.data = '−238';
+            }
+            table.tFoot.querySelector('th').textContent = '11 opponents';
+            const link = table.tBodies[0].querySelector('th a');
+            link.textContent = 'Oberbrunner';
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            return { lines: range.getClientRects().length, over: table.parentElement.scrollWidth - table.parentElement.clientWidth };
+        });
+        assert.equal(seen.lines, 1);
+        assert.ok(seen.over <= 1, `the table is ${seen.over} px wider than its frame`);
+        await page.close();
+    });
+}
+
 // The ledger of a long-running team (team-many-rated-20, 2026-11-05): "Rows
 // per page" with its select on one line inside the panel, the select at the
 // form height of 48 px, and the page links inside the panel too.

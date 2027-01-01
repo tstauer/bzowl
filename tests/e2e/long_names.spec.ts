@@ -26,6 +26,21 @@ const scroll = (inTable: Locator): Promise<number> =>
         return frame.scrollWidth - frame.clientWidth;
     });
 
+// The words of names that stand on two lines; a part up to its hyphen counts as one.
+const cutWords = (names: Locator): Promise<string[]> =>
+    names.evaluateAll((links) => links.flatMap((link) => {
+        const text = link.firstChild as Text;
+        const tall = (from: number, to: number): number => {
+            const range = document.createRange();
+            range.setStart(text, from);
+            range.setEnd(text, to);
+            return range.getBoundingClientRect().height;
+        };
+        return [...text.data.matchAll(/[^\s-]+-?/g)]
+            .filter((part) => tall(part.index, part.index + part[0].length) > 1.5 * tall(part.index, part.index + 1))
+            .map((part) => part[0]);
+    }));
+
 const write = (target: Locator, from: string | null, to: string): Promise<void> =>
     target.evaluate((el, [old, name]) => {
         el.textContent = old === null ? name : el.textContent!.replace(old, name);
@@ -178,28 +193,18 @@ test('the record against each opponent fits a phone of 375 px: names break betwe
     await write(names.nth(1), null, 'Halvorson-Gulgowski');
 
     expect(await scroll(names.first()), 'the table fits its frame').toBeLessThanOrEqual(1);
-    // A word, or the part of a name up to its hyphen, is cut when it stands on two lines.
-    const cut = await names.evaluateAll((links) => links.flatMap((link) => {
-        const text = link.firstChild as Text;
-        const tall = (from: number, to: number): number => {
-            const range = document.createRange();
-            range.setStart(text, from);
-            range.setEnd(text, to);
-            return range.getBoundingClientRect().height;
-        };
-        return [...text.data.matchAll(/[^\s-]+-?/g)]
-            .filter((part) => tall(part.index, part.index + part[0].length) > 1.5 * tall(part.index, part.index + 1))
-            .map((part) => part[0]);
-    }));
-    expect(cut).toEqual([]);
+    expect(await cutWords(names)).toEqual([]);
 });
 
 // Seen in Daylight only, the table was 53 px too wide for a phone of 360 px in
 // the themes with Verdana. No test browser has that font, so there the letters
-// stand wider, for the same width (379 px at 375 px).
-for (const [font, themes, widths] of [
-    ['Verdana', ['skyblue', 'snow', 'white', 'dark', '42'], [344, 360, 375, 390, 430]],
-    ['another font', ['eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', '6x7', 'daylight'], [320, 360, 375, 390, 430]],
+// stand wider, for the same width (379 px at 375 px). Then seen with a small
+// record only: with two digits for W, D, and L it was still up to 19 px too
+// wide at 360 px, in Daylight too, as "11 opponents" under the names kept to
+// one line. Where that broke, the longest words of the names did too.
+for (const [font, themes] of [
+    ['Verdana', ['skyblue', 'snow', 'white', 'dark', '42']],
+    ['another font', ['eggshell', 'cream', 'simple-orange', 'fabulous', 'blossom', '6x7', 'daylight']],
 ] as const) {
     test(`the record against each opponent fits phones in the themes with ${font}`, async ({ page }) => {
         await openTeam(page, 'Captain Team');
@@ -208,11 +213,21 @@ for (const [font, themes, widths] of [
         if (font === 'Verdana') {
             await page.evaluate(() => document.styleSheets[0].insertRule('.team-opponents { letter-spacing: 0.09em; }'));
         }
+        await page.locator('.team-opponents').evaluate((table: HTMLTableElement) => {
+            for (const row of [table.tBodies[0].rows[0], table.tFoot!.rows[0]]) {
+                const [won, drawn, lost] = row.querySelectorAll('td');
+                [won.textContent, drawn.textContent, lost.textContent] = ['44', '10', '36'];
+                row.querySelector('.rating-change')!.textContent = '−238';
+            }
+            table.tBodies[0].querySelector('th a')!.textContent = 'Boehm, Oberbrunner and Durgan';
+            table.tFoot!.querySelector('th')!.textContent = '11 opponents';
+        });
         for (const theme of themes) {
             await page.evaluate((chosen) => { document.documentElement.dataset.theme = chosen; }, theme);
-            for (const width of widths) {
+            for (const width of [344, 360, 375, 390, 430]) {
                 await page.setViewportSize({ width, height: 800 });
                 expect.soft(await scroll(name), `${theme} at ${width} px`).toBeLessThanOrEqual(1);
+                expect.soft(await cutWords(name), `words in two parts, ${theme} at ${width} px`).toEqual([]);
             }
         }
     });

@@ -706,6 +706,8 @@ th[aria-sort] .sort { text-decoration: none; }
 .team-opponents tbody th .nobr { white-space: normal; }
 /* Phones keep the record and the change; Matches and Last go. */
 @container (width < 36rem) { .team-opponents .team-opponents__wide { display: none; } }
+/* Room for the longest word of a name beside a long record. */
+@container (width < 36rem) { .team-opponents .team-opponents__num { padding-inline-start: 0.25rem; } }
 
 /* ---- Head of the team page, as the website shows it (2026-10-25): the
  * team's picture beside the name; the actions beside it on wide screens and

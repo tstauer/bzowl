@@ -373,7 +373,8 @@ read-only under `web/` during the transition.
 - Buttons show a line around them when reached by keyboard. In nine themes they had none. Links,
   buttons and fields have the same line within a theme, clear to see on every page.
 - On phones the record against each opponent shows the rating change without scrolling in every
-  theme. It was cut off in all but Daylight.
+  theme. It was cut off in all themes but Daylight, and for teams with a longer record there too.
+  The narrowest phones (320 px) and a record with three digits can still need to scroll.
 - The theme select in the footer has the same arrow as every other select. On an iPhone it was
   nearly black in Dark. The calendar symbol of a date is light in Dark, too.
 - The example in the empty name of a team ("think of a good name") is easier to read in nine themes.

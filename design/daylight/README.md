@@ -3641,6 +3641,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Replaces | For this table, "Tables and every other place keep a team name on one line: the record against each opponent still scrolls at 320 px" of "Match page: long team names (2026-10-31)". The list of matches keeps a hyphenated name on one line. |
 | Price | On phones a name of several words takes two or three lines ("Stark and / Sons"), and a hyphenated name that does not fit breaks after its hyphen ("Halvorson- / Gulgowski"). |
 | Words | The footer ("8 opponents") keeps the column at about 117 px, room for some 13 letters. A longer word is cut on the smallest phones. Wide numbers (three digits for W, D, L and four for the change) still make the table scroll at 375 px. |
+| Then | The footer may take two lines too: see "Opponents: the record fits phones in every theme". |
 | Not taken | One line up to a limit of about 28 letters, a longer name breaking: ordinary names would keep the table scrolling on phones. Not built. |
 | Decided by | The user on 2026-12-28, from pictures of both ways at 375 px; three reviewers (frontend, design, maintainer) found the break better. |
 | Here | Names of several words broke already. A hyphenated name stood on one line and kept the table 52 px wider than its frame at 320 px (13 px at 375 px); now it breaks after its hyphen. The checks of a wide table use the list of matches, which still scrolls at 320 px. |
@@ -3914,13 +3915,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Unchanged | 42 and 6x7: their pages are dark, but their fields are light, so the dark symbols show. |
 | Checks | `tests/e2e/theme_contrast.spec.ts` ("a field shows its frame and its arrow", "the calendar symbol of a date shows"), in Chromium and Firefox; WebKit draws no calendar symbol. By hand: the colours of all elements on 44 kinds of pages in Dark, with and without the setting; no visible one changed on a whole page. Safari on iOS 27.3 in the Simulator (iPhone 17): Dark before and after. |
 
-## Opponents: closer columns on phones in the other themes (2027-01-01)
+## Opponents: the record fits phones in every theme (2027-01-01)
 
 | Point | Decision |
 |---|---|
-| Found | The record against each opponent was to fit phones (the user, 2026-12-28), seen in Daylight only. The other eleven themes have 16 px at the sides of a cell instead of 8. In the five with Verdana the table was 53 px too wide at 360 px and 23 px at 390 px, in the other six 8 to 24 px at 360 px. The rating change was cut off. |
-| Now | Up to 36rem of room, where the table leaves out two columns, its cells have 8 px at the sides in every theme. Daylight and wide screens stay as they were. |
+| Found | The record against each opponent was to fit phones (the user, 2026-12-28), but the rating change was cut off. In the other eleven themes the cells had 16 px at the sides instead of 8. In every theme "11 opponents" under the names kept to one line and its column wide, so with two digits for W, D, and L the table was up to 19 px wider than its frame at 360 px in Daylight too. |
+| What | Up to 36rem of room, where the table leaves out two columns, its cells have 8 px at the sides, and W, D, L, and Change 4 px at their start. The number of opponents may take two lines, as the names above it. With up to two digits the table fits from 344 px on, and every word of a name stays whole. |
+| Why 4 px | With 8 px the longest word of a name broke inside at 360 px in Daylight ("Oberbrunn / er"). |
+| Left | With two digits, at 320 px: up to 4 px to scroll in Daylight and 5 to 8 px in the themes with Verdana, and a word as long as "Oberbrunner" can break inside. Three digits still make phones scroll it. |
+| Price | On phones the columns stand closer. Where the record is long, a name of two words or the number of opponents can take two lines. |
 | Decided by | Not asked: the same way as the user chose on 2026-12-28 for the match list. |
-| Left | At 320 px, in the five themes with Verdana, 13 to 15 px to scroll. |
-| Price | On phones the columns stand closer, and the names start 8 px further out. |
-| Checks | `tests/e2e/long_names.spec.ts` ("the record against each opponent fits phones in the themes with …"), in Chromium. By hand with the real Verdana: all twelve themes in Chromium, five in Firefox and WebKit. Safari on iOS 27.3 in the Simulator (iPhone 17): Dark before and after. |
+| Checks | `tests/e2e/long_names.spec.ts` ("the record against each opponent fits phones in the themes with …"), `design/_tools/test_teams.mjs` ("beside a long record the longest word of a name stays whole"), both in Chromium. By hand with the real Verdana, on the teams with the longest records: all twelve themes in Chromium, four in Firefox and WebKit. |

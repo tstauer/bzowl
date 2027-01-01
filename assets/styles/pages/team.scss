@@ -450,11 +450,16 @@ th.team-matches__change {
         text-align: start;
     }
 
+    // A name breaks in its cell: on one line it made phones scroll the table,
+    // and a name in one word made it wider on tablets too. So does the number
+    // of opponents under the names, which kept their column as wide.
+    tbody th,
+    tfoot th {
+        white-space: normal;
+    }
+
     tbody th {
         font-weight: var(--font-normal);
-        // A name breaks in its cell: on one line it made phones scroll the
-        // table, and a name in one word made it wider on tablets too.
-        white-space: normal;
         overflow-wrap: anywhere;
     }
 
@@ -470,6 +475,11 @@ th.team-matches__change {
 
         .team-opponents__wide {
             display: none;
+        }
+
+        // Room for the longest word of a name beside a long record.
+        .team-opponents__num {
+            padding-inline-start: var(--space-1);
         }
     }
 }
