@@ -4057,7 +4057,7 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Room | 16 px above and below the text of a message in the list (before: 14.4), 8 px before the arrow of a folded search and between picture and name in the header (before: 6.4), 12 px between the parts of "Replying to" and 8 px above and below them (before: 9.6). |
 | Links | The line stands 2 px under the letters (before: 0.2em, 3 to 5 px), under a sortable heading too. The breadcrumb, the time, quiet buttons, and the way to another season keep 0.2em, the teams in a result 0.15em. |
 | Price | The line of a link nearly touches an underscore in a callsign, as in the app. At 320 px a list of ten matches is about 50 px longer. |
-| Not included | What one sees at once: the arrow of a select and the Login button (both decided the same day, see below), the room between a title and its buttons on phones, the typeface of score and number in the match list. |
+| Not included | What one sees at once: the arrow of a select, the Login button, and the room between a title and its buttons on phones (all three decided the same day, see below); the typeface of score and number in the match list. |
 | Decided by | The user, 2027-01-01, from a table of examples. |
 | Checks | `design/_tools/test_as_the_app.mjs` (from "the lines of" on) |
 
@@ -4082,6 +4082,16 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Considered | The app takes the button from here, a little stronger on a desktop. |
 | Decided by | The user, 2027-01-01, from a picture of both. |
 | Checks | `design/_tools/test_as_the_app.mjs` ("a guest's Login button") |
+
+## Buttons below a title: 16 px (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| What | On phones the buttons stand 16 px below the title, here and in the app, whatever the theme. The app had 12 px on the league's own pages, a match, a team and a news entry and 16 px on the lists; here it was 20, 16 and 8 px. |
+| Stays | 12 px in the card of a player and under the welcome on the home page ("Edit welcome text", 2026-12-25). |
+| Considered | As the app was, 12 or 16 px depending on the page. |
+| Decided by | The user, 2027-01-01, from a picture of both. |
+| Checks | `tests/e2e/title_buttons.spec.ts`; `design/_tools/test_as_the_app.mjs` ("the buttons under") |
 
 ## Both ways: what the app decided, here too (2027-01-01)
 

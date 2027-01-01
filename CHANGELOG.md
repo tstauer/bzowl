@@ -358,6 +358,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- On a phone the buttons of the league's own pages, a match, a team, and a news entry stand 16 px
+  below the title, as on the lists (before: 12 px).
 - The news on the home page stand 32 px below the welcome, as the other parts from each other. The
   small buttons in the list of servers and in two notices are at least 44 px high in every theme, as
   the other small buttons.

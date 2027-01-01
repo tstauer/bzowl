@@ -112,7 +112,7 @@ main:focus { outline: none; }
 /* ---- Page head / breadcrumb ------------------------------------------ */
 
 .page-head { display: grid; gap: var(--space-2, 0.5rem); }
-.page-head__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block-start: var(--space-3, 0.75rem); }
+.page-head__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block-start: 0.5rem; }
 .page-head__lede { max-width: 60ch; }
 /* As the app's components/_breadcrumb.scss and the data proposal: each item is
    a centred row, so a link with touch padding and the current page share one line. */

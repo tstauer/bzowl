@@ -348,3 +348,14 @@ for (const [width, text, side, edge, whole] of [[390, '17px', '17.6px', '2px', 1
         assert.ok(Math.abs(beside - whole) <= 0.2, `${beside}`);
     });
 }
+
+// On a phone the buttons stand 16 px below the title of a page, here and in
+// the app (the user, 2027-01-01). A player's stand in a card, the welcome has
+// its own room: 12 px.
+const named = '.site-main :is(.page-head__actions, .match__actions)';
+for (const [name, room] of [['rules-admin', 16], ['pages', 16], ['messages', 16], ['match-admin', 16], ['team-admin', 16], ['team', 16], ['team-deactivated', 16], ['player', 12], ['player-admin', 12]]) {
+    test(`the buttons under ${name} stand ${room} px below the title on a phone`, async () => {
+        assert.equal(await on(name, 390, (page) => page.locator(named).first().evaluate((row) =>
+            Math.round(row.getBoundingClientRect().top - row.previousElementSibling.getBoundingClientRect().bottom))), room);
+    });
+}

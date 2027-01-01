@@ -9,11 +9,16 @@
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--space-3) var(--space-6);
+    gap: var(--space-4) var(--space-6);
 
     > :first-child {
         flex: 1 1 20rem;
         min-width: 0;
+    }
+
+    // In a card, and in the welcome, the buttons stand closer.
+    &:is(.card__header, .home-intro > *) {
+        row-gap: var(--space-3);
     }
 }
 
