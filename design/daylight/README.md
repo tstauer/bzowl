@@ -4021,3 +4021,14 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Here | The pages here load whole, so the browser reads their titles itself. Nothing to change. |
 | Decided by | The user, 2027-01-01. |
 | Checks | `tests/e2e/page_title_said.spec.ts` in Chromium, Firefox and WebKit. It reads the line, not a screen reader. |
+
+## A search without an answer (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| What | The searches of the player list and the match list said "It may still have worked, so check before you try again", as every form does. A search stores nothing, so there is nothing to check. They say "No answer from the website. Try again." now. |
+| Not said | "Everything you entered is still here.": the line stands beside the fields, and trying again is a press. |
+| Unchanged | Every form that stores something keeps its warning. |
+| Here | No page shows a search without an answer. Nothing to change. |
+| Decided by | The user, 2027-01-01. |
+| Checks | `tests/e2e/busy_button.spec.ts` ("only asks to try again") in Chromium, Firefox and WebKit; `tests/Twig/SubmitButtonTemplateTest.php` (both searches, and no other form). |

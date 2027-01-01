@@ -746,6 +746,8 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   "No answer from the website. It may still have worked, so check before you try
   again." No reason: the page cannot tell no connection from a website out of reach
   (see "Lazy parts"). Forms with fields add "Everything you entered is still here."
+  A search stores nothing and can safely be sent again, so it says only "No answer from
+  the website. Try again." (`tests/Twig/SubmitButtonTemplateTest.php`).
 - Both lines are in the page from the start and empty, so screen readers hear what is
   written into them; empty, they take no room. The focus stays on the button. Cancel
   stays a link; it leaves the page and does not stop what was sent.

@@ -190,7 +190,7 @@ the form a second time, and Turbo dropped the first answer.
 
 - Every submit button is written with `templates/components/submit_button.html.twig`
   (`with_context = false`: `label`, `busy` from `common.busy.*`, `variant`, `class`,
-  `aria_label`, `fields`). It renders the label and the busy word in one cell, and the
+  `aria_label`, `fields`, `search`). It renders the label and the busy word in one cell, and the
   two empty lines after the button (`.send-lines`: a status and an alert) with their
   texts from `common.submit.*` in `data-*` attributes. `tests/Twig/SubmitButtonTemplateTest.php`
   fails on any other submit button, a `SubmitType` or `form(form)` in a template.

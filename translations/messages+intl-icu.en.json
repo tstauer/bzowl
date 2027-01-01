@@ -47,6 +47,7 @@
     "common.busy.sending": "Sending…",
     "common.submit.still_waiting": "Still waiting for the website’s answer…",
     "common.submit.no_answer": "No answer from the website. It may still have worked, so check before you try again.",
+    "common.submit.no_answer_search": "No answer from the website. Try again.",
     "common.state.loading": "Loading…",
     "common.submit.kept": "Everything you entered is still here.",
     "team.label.team": "Team",

@@ -91,6 +91,43 @@ final class SubmitButtonTemplateTest extends KernelTestCase
         self::assertSame('Everything you entered is still here.', $crawler->filter('.send-lines')->attr('data-kept'));
     }
 
+    public function testASearchOnlyAsksToTryAgain(): void
+    {
+        $crawler = $this->render(['label' => 'Search', 'busy' => 'Searching…', 'search' => true]);
+
+        self::assertSame('No answer from the website. Try again.', $crawler->filter('.send-lines')->attr('data-no-answer'));
+        self::assertNull($crawler->filter('.send-lines')->attr('data-kept'));
+    }
+
+    /**
+     * A search stores nothing, so it does not warn against sending it again;
+     * every other form does.
+     */
+    public function testEverySearchAndNoOtherFormIsMarkedAsOne(): void
+    {
+        $searches = [];
+        $marked = [];
+        $root = dirname(__DIR__, 2) . '/templates';
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root)) as $file) {
+            if (!$file->isFile() || !str_ends_with($file->getFilename(), '.twig')) {
+                continue;
+            }
+            $source = (string) file_get_contents($file->getPathname());
+            $name = substr($file->getPathname(), strlen($root) + 1);
+            if (preg_match('/<form[^>]*\brole="search"/', $source) === 1) {
+                $searches[] = $name;
+            }
+            if (preg_match('/\bsearch: true\b/', $source) === 1) {
+                $marked[] = $name;
+            }
+        }
+        sort($searches);
+        sort($marked);
+
+        self::assertSame(['pages/match/_search.html.twig', 'pages/user/_search.html.twig'], $searches);
+        self::assertSame($searches, $marked);
+    }
+
     public function testEverySubmitButtonInTheTemplatesIsThisOne(): void
     {
         $offenders = [];

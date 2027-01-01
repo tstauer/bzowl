@@ -18,6 +18,8 @@
       aria_label  a longer name for the button, when its text alone is too short
       fields      true when the form has fields: a failure line then says they
                   are kept
+      search      true when the form only searches: it stores nothing, so the
+                  failure line does not warn against sending it again
       form        the id of the form it sends, when it stands outside it
 #}
 <button type="submit" class="btn btn--{{ variant|default('primary') }}{{ class is defined and class ? ' ' ~ class }}"
@@ -29,7 +31,7 @@
 </button>
 <div class="send-lines"
      data-waiting="{{ 'common.submit.still_waiting'|trans }}"
-     data-no-answer="{{ 'common.submit.no_answer'|trans }}"
+     data-no-answer="{{ (search|default(false) ? 'common.submit.no_answer_search' : 'common.submit.no_answer')|trans }}"
      {%- if fields|default(false) %} data-kept="{{ 'common.submit.kept'|trans }}"{% endif %}>
     <p class="send-line" role="status"></p>
     <p class="send-line send-line--failed" role="alert"></p>

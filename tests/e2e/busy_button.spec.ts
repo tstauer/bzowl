@@ -230,6 +230,36 @@ test('When the request fails the button is free at once and the alert keeps what
   await expect(page.locator('#message_edit_subject')).toHaveValue('E2E busy button, never sent');
 });
 
+// A search stores nothing, so nothing warns against sending it again (the user,
+// 2027-01-01).
+for (const [list, field] of [['/users', '#player-q'], ['/matches', '#match-team']] as const) {
+  test(`A search on ${list} without an answer only asks to try again, and the next press finds`, async ({ page }) => {
+    await loginAs(page, 'player1');
+    await page.goto(list);
+    await page.locator('.search-fold__toggle').click();
+    await page.locator(field).fill('a');
+    const isSearch = (url: URL): boolean => url.pathname === list && url.search !== '';
+    let asked = 0;
+    await page.route(isSearch, async (route) => {
+      asked += 1;
+      await route.abort('internetdisconnected');
+    });
+    const form = page.getByRole('search');
+    const search = form.getByRole('button', { name: 'Search' });
+
+    await search.click();
+
+    await expect(form.getByRole('alert')).toHaveText('No answer from the website. Try again.');
+    expect(asked).toBe(1);
+    await expect(page.locator(field)).toHaveValue('a');
+
+    await page.unroute(isSearch);
+    await search.click();
+    await expect(page).toHaveURL(isSearch);
+    await expect(page.getByRole('search').getByRole('alert')).toHaveText('');
+  });
+}
+
 test('A new press takes away the warning under another button', async ({ page }) => {
   const path = await openMessageDelete(page);
   await page.route(`**${path}`, (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.continue()));
