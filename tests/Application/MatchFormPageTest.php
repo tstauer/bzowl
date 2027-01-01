@@ -602,6 +602,23 @@ final class MatchFormPageTest extends WebTestCase
         self::assertSame('referee1', $this->newestMatch()->getLastModifiedBy()?->username);
     }
 
+    /** Seconds nobody typed would rate it after a match entered later for the same minute. */
+    public function testANewMatchForTheCurrentMinuteHasNoSeconds(): void
+    {
+        $this->logInAs('referee1');
+        $form = $this->newMatchForm(...$this->twoTeams());
+        // Not at a full minute, where the fault would not show, nor right before the next one.
+        while (!\in_array((int) date('s'), range(1, 50), true)) {
+            sleep(1);
+        }
+        $form['match_edit[timestamp]'] = gmdate('Y-m-d\TH:i');
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertSame('00', $this->newestMatch()->timestamp->format('s'));
+    }
+
     public function testSavingAMatchWithoutAChangeNamesNoEditor(): void
     {
         $match = $this->persistMatch(...$this->twoTeams());

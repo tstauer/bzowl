@@ -92,7 +92,8 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
         load.call(noting, query, (...results) => {
             const typed = this.inputValue();
             if (query === typed) {
-                this.pickerFailed = !answered;
+                // A failed next part is no failed search: the names found stay.
+                this.pickerFailed = !answered && this.pickerAnswered !== query;
                 if (!answered) {
                     // The same letters again ask again.
                     delete this.loadedSearches[query];
