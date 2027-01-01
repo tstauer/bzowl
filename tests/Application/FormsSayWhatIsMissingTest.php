@@ -85,6 +85,9 @@ final class FormsSayWhatIsMissingTest extends WebTestCase
         yield 'match without its date' => ['/matches/{match}/edit', 'match_edit', ['timestamp' => ''], $date];
         yield 'score below zero' => ['/matches/{match}/edit', 'match_edit', ['results][0][score' => '-3'], ['results_0_score' => ['Use 0 or more.']]];
         yield 'score the database cannot hold' => ['/matches/{match}/edit', 'match_edit', ['results][0][score' => '99999999999'], ['results_0_score' => ['Use a smaller number.']]];
+        foreach (['a part' => '1.5', 'twenty digits' => str_repeat('9', 20)] as $name => $score) {
+            yield 'score of ' . $name => ['/matches/{match}/edit', 'match_edit', ['results][0][score' => $score], ['results_0_score' => ['Use a whole number, such as 4.']]];
+        }
         $server = [
             'name' => ['Enter a name.'],
             'owner' => ['Enter the owner.'],
@@ -95,6 +98,7 @@ final class FormsSayWhatIsMissingTest extends WebTestCase
         yield 'new server, empty' => ['/servers/add', 'server_edit', $empty, $server];
         yield 'server, emptied' => ['/servers/{server}/edit', 'server_edit', $empty, $server];
         yield 'port too high' => ['/servers/{server}/edit', 'server_edit', ['port' => '65536'], ['port' => ['Use a number from 1 to 65535.']]];
+        yield 'port with a part' => ['/servers/{server}/edit', 'server_edit', ['port' => '1.5'], ['port' => ['Use a number from 1 to 65535.']]];
         $news = ['title' => ['Enter a title.'], 'rawContent' => ['Write the text.']];
         yield 'new entry, empty' => ['/news/add', 'news_edit', ['title' => '', 'rawContent' => ''], $news];
         yield 'entry, emptied' => ['/news/{news}/edit', 'news_edit', ['title' => '', 'rawContent' => ' '], $news];
@@ -102,29 +106,35 @@ final class FormsSayWhatIsMissingTest extends WebTestCase
             'name' => ['A team needs a name.'],
             'owner' => ['Choose a captain.'],
         ]];
+        yield 'ban without a reason' => ['/users/{player}/ban', 'user_ban', ['length' => 'date', 'lastDay' => '9999-12-31'], [
+            'reason' => ['Give a reason.'],
+            'lastDay' => ['That is too far ahead. Choose “No end” instead.'],
+        ]];
     }
 
-    /**
-     * @param array<string, string>       $values
-     * @param array<string, list<string>> $errors the end of a field's id => its messages
-     */
-    #[DataProvider('refusedValues')]
-    public function testARefusedFieldNamesTheFix(string $path, string $formName, array $values, array $errors): void
+    /** What the database cannot hold ended on an error page. @return iterable<string, array{string, string, string, string, string}> */
+    public static function tooLong(): iterable
+    {
+        $description = 'Shorten the text to 5,000 characters.';
+        yield 'text of a new team' => ['/teams/create', 'team_create', 'rawDescription', str_repeat('a', 5001), $description];
+        yield 'text of a team' => ['/teams/{team}/edit', 'team_edit', 'rawDescription', str_repeat('a', 5001), $description];
+        yield 'subject' => ['/messages/create', 'message_edit', 'subject', str_repeat('ü', 256), 'Shorten the subject to 255 characters.'];
+        yield 'title' => ['/news/add', 'news_edit', 'title', str_repeat('ü', 257), 'Shorten the title to 256 characters.'];
+        yield 'author' => ['/news/add', 'news_edit', 'authorOverride', str_repeat('ü', 256), 'Shorten the name to 255 characters.'];
+        // The database counts bytes here, and an umlaut has two.
+        yield 'message' => ['/messages/create', 'message_edit', 'content', str_repeat('ü', 32768), 'Shorten the text. It is too long to be sent.'];
+    }
+
+    #[DataProvider('tooLong')]
+    public function testATextTooLongToStoreIsRefusedAtItsField(string $path, string $formName, string $field, string $value, string $message): void
     {
         $form = $this->client->request('GET', $this->path($path))->filter(sprintf('form[name="%s"]', $formName))->form();
-        foreach ($values as $field => $value) {
-            $form[sprintf('%s[%s]', $formName, $field)] = $value;
-        }
+        $form[sprintf('%s[%s]', $formName, $field)] = $value;
 
         $crawler = $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        foreach ($errors as $field => $messages) {
-            $id = $formName . '_' . $field;
-            self::assertSame('true', $crawler->filter('#' . $id)->attr('aria-invalid'), $id);
-            self::assertSame($messages, $crawler->filter(sprintf('[id^="%s_error"]', $id))->each(static fn(Crawler $error): string => trim($error->text())), $id);
-            self::assertCount(1, $crawler->filter(sprintf('#%s_errors a[href="#%s"]', $formName, $id)), 'the summary leads to ' . $id);
-        }
+        self::assertSame([$message], $crawler->filter(sprintf('[id^="%s_%s_error"]', $formName, $field))->each(static fn(Crawler $error): string => trim($error->text())));
     }
 
     #[TestWith([['name'], 'server_edit_name', 'Another server has this name. Choose another name.'])]

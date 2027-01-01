@@ -218,6 +218,11 @@ document.addEventListener('turbo:render', () => {
 // Turbo caches a copy of the page, which this Map does not know: a locked
 // copy would come back on Back and never be freed.
 document.addEventListener('turbo:before-cache', forgetAll);
+// The copy's summary is an old answer: on Back it must not take the focus or
+// move the page, nor scroll the fresh form that follows a shown copy.
+document.addEventListener('turbo:before-cache', () => {
+    document.querySelector('.alert--error[autofocus]')?.removeAttribute('autofocus');
+});
 // The same for the browser's back-forward cache, after a full page load.
 window.addEventListener('pageshow', (event) => {
     if (event.persisted) {

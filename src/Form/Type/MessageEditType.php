@@ -15,6 +15,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class MessageEditType extends AbstractType
@@ -50,13 +51,20 @@ final class MessageEditType extends AbstractType
                 'label' => 'message.label.subject',
                 'attr' => ['maxlength' => 255],
                 'empty_data' => '',
-                'constraints' => [new NotBlank(message: 'Enter a subject.')],
+                'constraints' => [
+                    new NotBlank(message: 'Enter a subject.'),
+                    new Length(max: 255, maxMessage: 'Shorten the subject to {{ limit }} characters.'),
+                ],
             ])
             ->add('content', TextareaType::class, [
                 'label' => 'message.label.text',
                 'attr' => ['maxlength' => 65535, 'rows' => 10],
                 'empty_data' => '',
-                'constraints' => [new NotBlank(message: 'Write your message.')],
+                'constraints' => [
+                    new NotBlank(message: 'Write your message.'),
+                    // The browser counts characters, the database bytes: an umlaut has two.
+                    new Length(max: 65535, countUnit: Length::COUNT_BYTES, maxMessage: 'Shorten the text. It is too long to be sent.'),
+                ],
             ]);
 
         // Chosen before the form opens (a reply, a "Send message" link).

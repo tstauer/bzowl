@@ -39,6 +39,7 @@ final class ServerEditType extends AbstractType
             ->add('host', TextType::class, $text(255, 'Enter the host.'))
             ->add('port', IntegerType::class, [
                 'attr' => ['min' => 1, 'max' => 65535],
+                'invalid_message' => $portMessage,
                 'constraints' => [new NotNull(message: $portMessage), new Range(notInRangeMessage: $portMessage, min: 1, max: 65535)],
                 // The entity takes no port that is missing or below zero: the form refuses it first.
                 'setter' => static function (ServerEntity $server, ?int $port): void {

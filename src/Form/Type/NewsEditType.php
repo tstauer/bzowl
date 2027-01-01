@@ -10,6 +10,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class NewsEditType extends AbstractType
@@ -38,7 +39,10 @@ final class NewsEditType extends AbstractType
                 // Blank: for the entity a text, so the message stands at the field.
                 'empty_data' => '',
                 'attr' => ['maxlength' => 256],
-                'constraints' => [new NotBlank(message: 'Enter a title.')],
+                'constraints' => [
+                    new NotBlank(message: 'Enter a title.'),
+                    new Length(max: 256, maxMessage: 'Shorten the title to {{ limit }} characters.'),
+                ],
             ])
             ->add('rawContent', TextareaType::class, [
                 'label' => 'news.label.text',
@@ -55,6 +59,7 @@ final class NewsEditType extends AbstractType
                 'help' => 'news.help.author',
                 'required' => false,
                 'attr' => ['maxlength' => 255],
+                'constraints' => [new Length(max: 255, maxMessage: 'Shorten the name to {{ limit }} characters.')],
             ]);
         }
     }

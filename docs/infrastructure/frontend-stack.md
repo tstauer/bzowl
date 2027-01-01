@@ -213,7 +213,8 @@ the form a second time, and Turbo dropped the first answer.
 - The alert line scrolls into view: it warns against pressing again, and stood below the
   screen's edge or behind the tab bar. So does the summary of a refused form, which Turbo
   focuses before it scrolls to the top (`tests/e2e/busy_button.spec.ts`,
-  `tests/e2e/form_refused.spec.ts`).
+  `tests/e2e/form_refused.spec.ts`). The copy Turbo keeps of that page loses the mark, so
+  Back and the next empty form stay where they are.
 - The failure line's warning symbol is amber in every theme: `#8a5a00` by default, a
   theme's own amber or a light one on a dark theme through `--send-line-icon-color`
   (cream, dark); `tests/e2e/theme_contrast.spec.ts` checks colour and 3:1 per theme.

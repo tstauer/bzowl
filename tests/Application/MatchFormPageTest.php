@@ -602,6 +602,19 @@ final class MatchFormPageTest extends WebTestCase
         self::assertSame('referee1', $this->newestMatch()->getLastModifiedBy()?->username);
     }
 
+    public function testSavingAMatchWithoutAChangeNamesNoEditor(): void
+    {
+        $match = $this->persistMatch(...$this->twoTeams());
+        $this->entityManager->flush();
+        $this->logInAs('referee1');
+
+        $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save changes')->form();
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertNull($this->newestMatch()->getLastModifiedBy());
+    }
+
     public function testARefereeChoosesAndTakesBackTheServer(): void
     {
         $server = new ServerEntity();

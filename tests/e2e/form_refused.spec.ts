@@ -102,6 +102,44 @@ for (const [width, height] of [[360, 740], [390, 844], [1280, 640]]) {
     });
 }
 
+// The browser keeps a copy of the page with its summary, which must not move the next one.
+test.describe('After a refused form was left', () => {
+    const refusedBan = async (page: Page) => {
+        await page.setViewportSize({ width: 390, height: 600 });
+        await loginAs(page, 'admin1');
+        await page.goto('/users');
+        await page.goto((await page.getByRole('link', { name: 'player2', exact: true }).first().getAttribute('href'))!);
+        await page.getByRole('link', { name: 'Ban player' }).click();
+        await page.getByRole('button', { name: 'Ban player' }).click();
+        await expect(page.locator('form[name="user_ban"] .alert--error')).toBeFocused();
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+    };
+
+    test('Back leaves the page where it was', async ({ page }) => {
+        await refusedBan(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(200);
+        await page.locator('.breadcrumb__link', { hasText: 'player2' }).click();
+        await expect(page).toHaveURL(/\/show$/);
+        await page.goBack();
+        await expect(page.locator('form[name="user_ban"] .alert--error')).toBeAttached();
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
+    test('a new form starts at its top', async ({ page }) => {
+        await refusedBan(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.locator('.breadcrumb__link', { hasText: 'player2' }).click();
+        await expect(page).toHaveURL(/\/show$/);
+        await page.getByRole('link', { name: 'Ban player' }).click();
+        await expect(page.locator('form[name="user_ban"]')).toBeVisible();
+        await expect(page.locator('.alert--error')).toHaveCount(0);
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+});
+
 test.describe('Without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 

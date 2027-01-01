@@ -72,6 +72,7 @@ final class MatchResultType extends AbstractType
                     $result->score = $score ?? $result->score;
                 },
                 'attr' => ['min' => 0],
+                'invalid_message' => 'Use a whole number, such as 4.',
                 'constraints' => [
                     new NotNull(message: 'Enter the score.'),
                     new PositiveOrZero(message: 'Use 0 or more.'),

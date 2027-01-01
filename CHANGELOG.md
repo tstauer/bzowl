@@ -362,8 +362,9 @@ read-only under `web/` during the transition.
   of the website. Creating a team, editing a team or a profile, messages, news, and servers showed
   the browser's own bubble, one field at a time. Messages name the fix ("Use 0 or more.", "Enter the
   host.").
-- An emptied date in the match form, and a score too large to store, are refused at their field. They
-  ended on an error page, and everything typed was lost.
+- An emptied date in the match form, a score too large to store, a ban until the last day of the
+  year 9999, and a message too long to store are refused at their field. They ended on an error
+  page, and what was typed was lost.
 - After a refused form the summary is on the screen also where it stands far down (banning a player,
   pages that ask first), and so is the line "No answer from the website."
 - The title trail over a player's edit, delete, and ban pages showed `<wbr>` inside names such as

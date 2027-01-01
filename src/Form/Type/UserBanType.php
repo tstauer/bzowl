@@ -82,6 +82,9 @@ final class UserBanType extends AbstractType
                     'It cannot be before today, %s.',
                     $this->today()->format('j M Y'),
                 )));
+            } elseif ($lastDay->format('Y') > 9998) {
+                // The ban ends a day later, which the database cannot hold.
+                $form->get('lastDay')->addError(new FormError('That is too far ahead. Choose “No end” instead.'));
             }
         });
     }

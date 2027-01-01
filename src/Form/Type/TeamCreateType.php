@@ -14,6 +14,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotNull;
 
 final class TeamCreateType extends AbstractType
@@ -66,6 +67,7 @@ final class TeamCreateType extends AbstractType
                 'attr' => ['maxlength' => 5000, 'rows' => 12],
                 'required' => false,
                 'empty_data' => '',
+                'constraints' => [new Length(max: 5000, maxMessage: 'Shorten the text to 5,000 characters.')],
                 // As the reference's team edit page; no pictures (app.team_description drops them).
                 'help' => 'Up to 5,000 characters. Markdown works: **bold**, *italic*, lists, # headings, > quotes, links.',
             ]);
