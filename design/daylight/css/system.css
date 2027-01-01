@@ -111,14 +111,17 @@
 /* The header of a number column is a word. */
 thead .col-num { font-family: inherit; letter-spacing: normal; }
 
-h1, h2, h3, .page-head__title, .section-title, .cms-hero__title, .match__headline, .widget__title, .message__subject { font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+h1, h2, h3, .page-head__title, .section-title, .cms-hero__title, .match__headline, .widget__title, .message__subject { font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; }
+h1, .page-head__title, .match__headline, .message__subject, .news-item__title { line-height: 1.15; }
+h4, h5, h6 { line-height: 1.25; }
 .page-head__title { font-size: clamp(2.1rem, 7vw, 3.25rem); }
 .page-head__kicker, .cms-hero__kicker { color: var(--c-blue); font-weight: 700; }
 .page-head__lede { color: var(--c-muted); font-size: 1.15rem; }
 .section-title, .widget__title { font-size: 1.4rem; }
 h3 { font-size: 1.15rem; }
 
-a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+:is(.breadcrumb, .season-pager) a { text-underline-offset: 0.2em; }
 @media (hover: hover) { a:hover { color: var(--c-blue-deep); } .breadcrumb a:hover { text-decoration-thickness: 2px; } }
 .muted, .row-meta { color: var(--c-muted); }
 
@@ -126,10 +129,10 @@ a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset:
 
 .site-header { background: var(--c-blue); color: #fff; --focus-color: #fff; }
 .site-header a { color: #fff; }
-.brand { text-decoration: none; gap: 0.6rem; }
+.brand { text-decoration: none; gap: 0.5rem; }
 /* The app's brown owl sits on a white disc so it reads on the band. */
 .brand__mark { width: 2.25rem; height: 2.25rem; padding: 3px; background: #fff; border-radius: 50%; }
-.brand__name { font-weight: 800; font-size: 1.3rem; letter-spacing: -0.01em; }
+.brand__name { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.01em; }
 .site-header .account__login { color: var(--c-ink); }
 .account__login { min-height: 44px; padding-inline: 0.9rem; }
 .account__count { position: absolute; top: 2px; right: -2px; min-width: 1.4rem; height: 1.4rem; border-radius: 0.7rem; background: var(--c-tangerine); color: var(--c-ink); font: 700 0.8rem/1 var(--font-mono); display: grid; place-items: center; padding: 0 0.3rem; box-shadow: 0 0 0 2px var(--c-blue); }
@@ -140,7 +143,7 @@ a { color: var(--c-blue); text-decoration-thickness: 1px; text-underline-offset:
 /* The avatar opens the account menu on every width (the user, 2026-11-06).
    Below 64em only the avatar shows; the callsign stays in the button's name. */
 .account { position: relative; }
-.account__user { min-height: 48px; min-width: 48px; padding-inline: 0.25rem; font: inherit; color: #fff; background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; }
+.account__user { gap: 0.5rem; min-height: 48px; min-width: 48px; padding-inline: 0.25rem; font: inherit; color: #fff; background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; }
 .account__chevron { width: 1.25rem; height: 1.25rem; flex: none; }
 .account__user[aria-expanded="true"] .account__chevron { transform: rotate(180deg); }
 /* Below 1280 px only the avatar; the callsign stays in the button's name. With
@@ -241,11 +244,11 @@ html { scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom)); }
 
 .btn { box-shadow: none; }
 .btn--quiet { text-decoration-thickness: 1px; }
-.tag { border-radius: 8px; padding: 0.1rem 0.55rem; font-size: 0.875rem; font-weight: 700; background: var(--c-sky); color: var(--c-blue-deep); }
+.tag { border-radius: 8px; padding: 0.3rem 0.55rem; font-size: 0.875rem; line-height: 1; font-weight: 700; background: var(--c-sky); color: var(--c-blue-deep); }
 .tag--fun { background: #fff1d6; color: #6b4600; }
 /* A running ban, in the amber of its notice; its state is the word. */
 .tag--running { background: #fff1d6; color: var(--c-ink); }
-.news-item__title .tag { vertical-align: 0.15em; }
+.news-item__title .tag { padding: 0.1rem 0.5rem; line-height: inherit; vertical-align: 0.15em; }
 .tag--small { font-size: 0.75rem; padding: 0 0.4rem; }
 .count { border-radius: 0.7rem; background: var(--c-tangerine); color: var(--c-ink); padding: 0 0.4rem; font-size: 0.85em; font-weight: 700; }
 /* Tangerine counts concern "you" (unread); other tallies stay neutral. */
@@ -311,6 +314,7 @@ html { scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom)); }
 .team-cell__name, .player-cell__name { font-weight: 700; line-height: 1.3; }
 @media (hover: hover) { .data-table tbody tr:hover > * { background: #f7f8fd; } }
 .row-meta { font-size: 0.875rem; }
+:is(.mt__when, .mt__meta) { font-size: var(--text-sm); }
 /* No room of the card around the fold: closed it is one line, so the team list
    stays close to what follows. Round like the card, for the focus frame. */
 .legend__summary { border-radius: var(--r-lg); font-weight: 700; color: var(--c-blue); }
@@ -332,6 +336,7 @@ html { scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom)); }
 .online-group--empty { color: var(--c-muted); }
 .online-group__name { font-weight: 700; color: var(--c-ink); }
 .online-group .count { font-size: 0.875rem; }
+.folder-tab .count:not(.count--neutral) { padding: 0.25rem 0.5rem; font-size: 0.875rem; line-height: 1; }
 .player-chip__where { font-size: 0.875rem; color: var(--c-muted); }
 /* A busy evening (the user after the nine, 2026-11-04): a closed group's whole
    first line is its button; the arrow turns down while the group is open, so
@@ -490,8 +495,8 @@ legend.field__label { margin-block-end: 0.5rem; }
 .compose .input--area { max-width: 100%; }
 .quoted { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
 .quoted__summary {
-    position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem;
-    min-height: 48px; padding: 0.6rem 3.25rem 0.6rem 1.25rem; cursor: pointer;
+    position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem;
+    min-height: 48px; padding: 0.5rem 3.25rem 0.5rem 1.25rem; cursor: pointer;
 }
 .quoted__summary { list-style: none; }
 .quoted__summary::-webkit-details-marker { display: none; }
@@ -593,12 +598,12 @@ legend.field__label { margin-block-end: 0.5rem; }
 .section-head__title { font-size: 1.4rem; }
 .section-head__more { font-weight: 700; font-size: var(--text-sm); }
 .news-entry, .your-team, .team-stats, .ds-record { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
-.news-entry__title { font-size: 1.25rem; }
+.news-entry__title { font-size: 1.25rem; line-height: 1.3; }
 .news-entry__meta { font-size: var(--text-sm); color: var(--c-muted); }
 .news-entry__text { max-width: 65ch; line-height: 1.6; }
 /* Headings in the text sit below the entry title (h4 and lower) and stay smaller. */
-.news-entry__text :is(h4, h5, h6) { line-height: 1.3; }
-.news-entry__text h4 { font-size: 1.125rem; }
+:is(.news-entry__text, .news-item) :is(h4, h5, h6) { line-height: 1.3; }
+:is(.news-entry__text, .news-item) h4 { font-size: 1.125rem; }
 .home-results__help { color: var(--c-muted); }
 .your-team__name { font-size: 1.25rem; font-weight: 800; color: var(--c-ink); }
 .your-team__rank { font-size: var(--text-sm); color: var(--c-muted); }
@@ -616,6 +621,8 @@ legend.field__label { margin-block-end: 0.5rem; }
 .stats__item dt { font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); }
 .stats__num { font-family: var(--font-mono); font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
 .ledger__caption { font-weight: 700; }
+.ledger__match { line-height: 1.3; }
+.thread .section-title { font-size: 1.25rem; }
 .ledger thead th { font-size: var(--text-sm); font-weight: 700; color: var(--c-muted); border-block-end: 2px solid var(--c-line); }
 .ledger tbody tr + tr { border-block-start: 1px solid var(--c-line); }
 .ledger__none { font-size: var(--text-sm); color: var(--c-muted); }
@@ -683,7 +690,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 
 /* ---- Multi-team ------------------------------------------------------ */
 .add-team { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
-.btn--small { min-height: 44px; padding: 0.35rem 0.8rem; font-size: 0.95rem; }
+.btn--small { min-height: 44px; padding: 0.35rem 0.8rem; font-size: var(--text-sm); }
 
 /* ---- Match list: one table, one row group per match. A date row spans
  * every column (date link, labels, a note); then one row per team by place,
@@ -757,8 +764,9 @@ legend.field__label { margin-block-end: 0.5rem; }
 .you-tag {
     display: inline-block; margin-inline-start: 0.4rem; padding: 0 0.4rem; vertical-align: 0.1em;
     background: var(--c-tangerine); color: var(--c-ink); border: 1px solid var(--c-tangerine-edge);
-    border-radius: 6px; font-size: 0.875rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
+    border-radius: 6px; font-size: 0.875rem; font-weight: 700; line-height: 1.3; white-space: nowrap;
 }
+:is(.card__title, .player-chip__text) .you-tag { line-height: 1.25; }
 .no-value { color: var(--c-muted); font-weight: 400; font-style: normal; }
 .nation .flag { width: 20px; height: 15px; object-fit: cover; }
 
@@ -813,7 +821,7 @@ legend.field__label { margin-block-end: 0.5rem; }
 .ledger__outcome { font-weight: 700; }
 .mt__against { color: var(--c-ink); }
 .mt__by { color: var(--c-muted); font-size: var(--text-sm); }
-.sort { color: var(--c-blue); font-weight: 700; text-decoration: underline; }
+.sort { color: var(--c-blue); font-weight: 700; text-decoration: underline 1px; }
 th[aria-sort] .sort { color: var(--c-ink); }
 /* A late entry: the row in Daylight's warning tint, and a tag that says by how much. */
 .matches-table tr.is-late > * { background: #fff1d6; }
@@ -841,7 +849,7 @@ th[aria-sort] .sort { color: var(--c-ink); }
 .picture-field .avatar { --avatar: 4rem; font-size: 1.4rem; }
 @media (max-width: 22.5em) { .picture-field .avatar { --avatar: 3rem; } }
 .preview { background: var(--c-page); border: 1px solid var(--c-line); border-radius: var(--r-md); }
-.preview__title { font-size: 1.05rem; font-weight: 800; }
+.preview__title { font-size: 1.125rem; font-weight: 800; }
 .preview__note { font-size: var(--text-sm); color: var(--c-muted); }
 .preview .preview__body { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); }
 .preview-blocked { border: 1.5px dashed var(--c-control); border-radius: var(--r-sm); font-size: var(--text-sm); }
@@ -865,7 +873,7 @@ th[aria-sort] .sort { color: var(--c-ink); }
 /* ---- Player page: the website's card (2026-10-25) ----------------------- */
 .card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
 .card__header { border-block-end: 1px solid var(--c-line); }
-.card__title { font-size: 1.4rem; }
+.card__title { font-size: 1.4rem; line-height: 1.25; }
 .section-lede { color: var(--c-muted); }
 .rating-after { color: var(--c-muted); }
 .rline-tip { background: var(--c-ink); color: var(--c-surface); box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }

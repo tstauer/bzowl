@@ -140,14 +140,14 @@ main:focus { outline: none; }
     min-height: 44px; padding: 0.55rem 1.1rem;
     border: var(--btn-border-w, 2px) solid transparent; border-radius: var(--btn-radius, 0);
     font-family: var(--btn-font, inherit); font-weight: var(--btn-weight, 600); font-size: var(--text-base);
-    line-height: 1.2; text-decoration: none; white-space: nowrap;
+    line-height: 1; text-decoration: none; white-space: nowrap;
     transition: background-color .15s, color .15s, border-color .15s;
 }
 /* A label with a team's name in it: up to 50 characters, so it takes as
    many lines as it needs. */
 /* The text sets a button's height, not its symbol. */
 .btn > .btn__icon { margin-block: -0.125em; }
-.btn--wrap { max-width: 100%; text-align: center; text-wrap: balance; white-space: normal; overflow-wrap: anywhere; }
+.btn--wrap { max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance; white-space: normal; overflow-wrap: anywhere; }
 .btn--primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border-color: var(--btn-primary-border, var(--btn-primary-bg)); }
 .btn--secondary { background: var(--btn-secondary-bg, transparent); color: var(--btn-secondary-fg); border-color: var(--btn-secondary-border); }
 .btn--quiet { background: transparent; color: var(--btn-quiet-fg, var(--c-text)); border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
@@ -394,7 +394,7 @@ legend { padding: 0; }
 .folder-tabs { display: flex; gap: 0.25rem; }
 .folder-tab { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1rem; text-decoration: none; }
 .message-list { display: grid; }
-.message-item__link { display: flex; gap: 0.75rem; padding: 0.9rem 0; text-decoration: none; color: inherit; }
+.message-item__link { display: flex; gap: 0.75rem; padding: 1rem 0; text-decoration: none; color: inherit; }
 .message-item__main { display: grid; gap: 0.1rem; min-width: 0; flex: 1; }
 .message-item__top { display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; }
 .message-item__time { margin-inline-start: auto; white-space: nowrap; }
@@ -696,7 +696,7 @@ time:not(:has(.when__part)) { white-space: nowrap; }
     .matches-table td.col-entered time { white-space: nowrap; }
 }
 /* A sortable heading is a link; the sorted column says which way with an arrow and aria-sort. */
-.sort { display: inline-flex; align-items: center; gap: 0.2rem; min-height: 44px; white-space: nowrap; text-underline-offset: 0.2em; }
+.sort { display: inline-flex; align-items: center; gap: 0.2rem; min-height: 44px; white-space: nowrap; }
 th[aria-sort] .sort { text-decoration: none; }
 .sort__icon { flex: none; width: 1rem; height: 1rem; }
 /* While the tapped order loads, beside the arrow (the user, 2026-10-29).
@@ -803,7 +803,7 @@ th[aria-sort] .sort { text-decoration: none; }
 
 /* ---- A list's search behind one line (2026-12-15) ------------------------ */
 .search-fold { margin-block: 1rem 1.5rem; }
-.search-fold__toggle { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; list-style: none; cursor: pointer;
+.search-fold__toggle { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; list-style: none; cursor: pointer;
   font-weight: 700; color: var(--c-blue); }
 .search-fold__toggle::-webkit-details-marker { display: none; }
 .search-fold__toggle:hover > span { text-decoration: underline; text-underline-offset: 0.2em; }

@@ -139,3 +139,138 @@ test('the example text in an empty field is the grey of controls', async () => {
         return getComputedStyle(field, '::placeholder').color;
     })), 'rgb(107, 113, 144)');
 });
+
+// Small sizes, measured in the app's Daylight theme (the user, 2027-01-01).
+const style = (page, selector, ...names) => page.locator(selector).evaluateAll((all, wanted) => {
+    const seen = all.filter((el) => el.getClientRects().length).map((el) => {
+        const own = getComputedStyle(el);
+        const size = parseFloat(own.fontSize);
+        return wanted.map((name) => name === 'line'
+            ? Math.round(100 * parseFloat(own.lineHeight) / size) / 100
+            : name === 'height' ? Math.round(10 * el.getBoundingClientRect().height) / 10 : own[name]).join(' ');
+    });
+    return [...new Set(seen)];
+}, names);
+
+for (const [name, selector, line] of [
+    ['teams', 'h1', '1.15'],
+    ['message', 'h1', '1.15'],
+    ['match', 'h1', '1.15'],
+    ['home', 'h1', '1.15'],
+    ['news', '.news-item__title', '1.15'],
+    ['home', '.news-entry__title', '1.3'],
+    ['home', '.section-head__title', '1.25'],
+    ['match', '.widget__title', '1.25'],
+    ['match', '.section-title', '1.25'],
+    ['match', '.lineup__title', '1.25'],
+    ['players', '.online__title', '1.25'],
+    ['player', '.card__title', '1.25'],
+    ['../index', 'p.page-head__title', '1.15'],
+    ['../index', '.cms-hero__title', '1.05'],
+    ['message', '.thread h2', '1.25'],
+    ['team-captain', '.ledger tbody th', '1.3'],
+    ['team-edit', 'h2.form-section__legend', '1.25'],
+    ['team-deactivate', '.widget__title', '1.25'],
+    ['rules', '.league-text h2', '1.25'],
+    ['team', '.description h3', '1.25'],
+    ['news', '.news-item :is(h4, h5, h6)', '1.3'],
+    ['home', '.news-entry__text :is(h4, h5, h6)', '1.3'],
+]) {
+    test(`the lines of ${selector} under ${name} stand ${line} apart`, async () => {
+        assert.deepEqual(await on(name, 1280, (page) => style(page, selector, 'line')), [line]);
+    });
+}
+
+test('a heading below the third in a text has lines 1.25 apart', async () => {
+    assert.deepEqual(await on('rules', 1280, async (page) => {
+        await page.locator('.league-text').first().evaluate((text) => text.insertAdjacentHTML('beforeend', '<h4>Fourth</h4><h5>Fifth</h5><h6>Sixth</h6>'));
+        return style(page, '.league-text :is(h4, h5, h6)', 'line');
+    }), ['1.25']);
+});
+
+test('a tag is 23.6 px high, 2 px more with a frame', async () => {
+    for (const [name, selector] of [['matches', '.tag'], ['match', '.tag--official'], ['team', '.tag--captain']]) {
+        assert.deepEqual(await on(name, 390, (page) => style(page, selector, 'height')), ['23.6'], name);
+    }
+    assert.deepEqual(await on('team-deactivated', 390, (page) => style(page, '.tag--quiet', 'height')), ['25.6']);
+});
+
+test('the state of a ban is lower than a tag: 19.3 px, 21.3 px with a frame', async () => {
+    assert.deepEqual(await on('bans', 1280, (page) => style(page, '.tag--running', 'height')), ['19.3']);
+    assert.deepEqual(await on('bans', 1280, (page) => style(page, '.tag--quiet', 'height')), ['21.3']);
+});
+
+test('"You" is as high as the line it stands in asks', async () => {
+    assert.deepEqual(await on('team-captain', 390, (page) => style(page, '.you-tag', 'height')), ['20.2']);
+    assert.deepEqual(await on('players', 1280, (page) => style(page, '.players-table .you-tag', 'height')), ['20.2']);
+    assert.deepEqual(await on('player-self', 1280, (page) => style(page, '.you-tag', 'height')), ['19.5']);
+    assert.deepEqual(await on('players', 390, (page) => style(page, '.player-chip__text .you-tag', 'height')), ['19.5']);
+});
+
+test('the number of unread messages beside "Inbox" has text of 14 px and is 22 px high', async () => {
+    for (const width of [390, 1280]) {
+        assert.deepEqual(await on('messages', width, (page) => style(page, '.folder-tab .count', 'fontSize', 'height')), ['14px 22']);
+    }
+});
+
+test('the words of a button have one line of their own size, 1.2 where they may wrap', async () => {
+    assert.deepEqual(await on('team-admin', 1280, (page) => style(page, '.page-head__actions .btn', 'line', 'height')), ['1 44']);
+    assert.deepEqual(await on('team-deactivate', 1280, (page) => style(page, '.btn--wrap', 'line', 'height')), ['1.2 44']);
+});
+
+test('a small button has text of 15 px and stays 44 px high', async () => {
+    assert.deepEqual(await on('team-edit', 390, (page) => style(page, '.btn--small', 'fontSize', 'line', 'height')), ['15px 1 44']);
+});
+
+test('the title over a preview and a heading in a news text are 18 px at every width', async () => {
+    assert.deepEqual(await on('team-edit', 390, (page) => style(page, '.preview__title', 'fontSize', 'line')), ['18px 1.25']);
+    assert.deepEqual(await on('news', 390, (page) => style(page, '.news-item h4', 'fontSize')), ['18px']);
+    assert.deepEqual(await on('rules-edit', 1280, (page) => style(page, '.preview__title', 'fontSize', 'line')), ['18px 1.25']);
+});
+
+test('the name in the header is 20 px, 8 px after the owl', async () => {
+    for (const width of [390, 1280]) {
+        assert.deepEqual(await on('teams', width, (page) => style(page, '.brand__name', 'fontSize')), ['20px']);
+        assert.deepEqual(await on('teams', width, (page) => style(page, '.brand', 'columnGap')), ['8px']);
+    }
+});
+
+test('a row of the message list has 16 px above and below its text', async () => {
+    assert.deepEqual(await on('messages', 390, (page) => style(page, '.message-item__link', 'paddingTop', 'paddingBottom')), ['16px 16px']);
+});
+
+test('the lines under a match on a phone are 15 px', async () => {
+    for (const name of ['team', 'player']) {
+        assert.deepEqual(await on(name, 390, (page) => style(page, '.mt__when, .mt__meta', 'fontSize')), ['15px'], name);
+    }
+});
+
+test('the arrow of a folded search stands 8 px after its words', async () => {
+    for (const name of ['matches', 'players']) {
+        assert.deepEqual(await on(name, 390, (page) => style(page, '.search-fold__toggle', 'columnGap')), ['8px'], name);
+    }
+});
+
+test('the line of a link stands 2 px under its letters', async () => {
+    for (const [name, selector] of [['teams', 'a.team-cell__name'], ['home', '.section-head__more']]) {
+        assert.deepEqual(await on(name, 1280, (page) => style(page, selector, 'textUnderlineOffset')), ['2px'], name);
+    }
+    assert.deepEqual(await on('players', 1280, (page) => style(page, 'th:not([aria-sort]) > .sort', 'textUnderlineOffset', 'textDecorationThickness')), ['2px 1px']);
+});
+
+test('the line stands 0.2em under the breadcrumb and the way to another season', async () => {
+    assert.deepEqual(await on('seasons', 1280, (page) => style(page, '.season-pager a', 'textUnderlineOffset')), ['3.6px']);
+    assert.deepEqual(await on('team', 1280, (page) => style(page, '.breadcrumb a', 'textUnderlineOffset')), ['3px']);
+});
+
+test('"Earlier in this conversation" is 20 px', async () => {
+    assert.deepEqual(await on('message', 1280, (page) => style(page, '.thread h2', 'fontSize')), ['20px']);
+});
+
+test('the name in the header stands 8 px after its picture', async () => {
+    assert.deepEqual(await on('messages', 1280, (page) => style(page, '.account__user', 'columnGap')), ['8px']);
+});
+
+test('the fold "Replying to" has 12 px between its parts and 8 px above and below', async () => {
+    assert.deepEqual(await on('message-reply', 390, (page) => style(page, '.quoted__summary', 'columnGap', 'paddingTop', 'paddingBottom')), ['12px 8px 8px']);
+});

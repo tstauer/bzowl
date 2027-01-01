@@ -4045,6 +4045,22 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Decided by | The user, 2027-01-01, from pictures. |
 | Checks | `design/_tools/test_as_the_app.mjs` ("the matches of"), `design/_tools/test_sections.mjs` ("has one line, under the match") |
 
+## Small sizes: as in the app (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| What | Small sizes that differed by a few pixels follow the app, which does not change. |
+| Headings | Lines 1.25 apart (before: 1.15). A page's title and the titles on the pages of news and bans keep 1.15, but a player's name, the title of a card, has 1.25. News titles on the home page and headings in a news text have 1.3. "Earlier in this conversation" is 20 px (before: 22.4). |
+| Tags | 23.6 px high, with a frame 25.6 (before: 2 px more). The state of a ban stays lower, 19.3 and 21.3 px. "You" is 20.2 px high, beside a player's name as a title and under "Online now" 19.5 (before: 23). The unread count beside "Inbox" is 22 px high. |
+| Buttons | Line height 1, and 1.2 where the words may wrap (before: 1.2 on all); still 44 px high. Small ones have text of 15 px (before: 15.2). |
+| Text | The lines under a match on a phone are 15 px (before: 14), the title "Preview" and a heading in a news text are 18 px at every width (before: 16.8, and 17 on a phone on the news page), "BZOWL" in the header is 20 px and 8 px after the owl (before: 20.8 and 9.6). A match on two lines in "Every match with its rating" has lines 1.3 apart (before: 1.6). |
+| Room | 16 px above and below the text of a message in the list (before: 14.4), 8 px before the arrow of a folded search and between picture and name in the header (before: 6.4), 12 px between the parts of "Replying to" and 8 px above and below them (before: 9.6). |
+| Links | The line stands 2 px under the letters (before: 0.2em, 3 to 5 px), under a sortable heading too. The breadcrumb, the time, quiet buttons, and the way to another season keep 0.2em, the teams in a result 0.15em. |
+| Price | The line of a link nearly touches an underscore in a callsign, as in the app. At 320 px a list of ten matches is about 50 px longer. |
+| Not included | What one sees at once: the arrow of a select and the width it needs, the Login button, the room between a title and its buttons on phones, the typeface of score and number in the match list. |
+| Decided by | The user, 2027-01-01, from a table of examples. |
+| Checks | `design/_tools/test_as_the_app.mjs` (from "the lines of" on) |
+
 ## Both ways: what the app decided, here too (2027-01-01)
 
 | Point | Decision |
