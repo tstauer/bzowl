@@ -151,6 +151,28 @@ final class EmailNotificationsPageTest extends EmailNotificationsTestCase
         self::assertSame('newbie@example.org', $this->sentEmail()->getTo()[0]->getAddress());
     }
 
+    /** "Check the address" needs the address: the page shows it nowhere else. */
+    public function testALinkThatCouldNotGoOutAgainNamesItsAddress(): void
+    {
+        $sent = 0;
+        $transport = $this->createStub(TransportInterface::class);
+        $transport->method('send')->willReturnCallback(static function () use (&$sent): null {
+            return ++$sent === 1 ? null : throw new TransportException('550 <newbie@example.org> unknown');
+        });
+        static::getContainer()->set('mailer.transports', $transport);
+        $player = $this->persistUser();
+        $this->logInAs($player);
+        $this->askForLink('newbie@example.org');
+        $this->endTheGap($player);
+        $this->client->followRedirect();
+
+        $this->client->submitForm('Send the link again');
+
+        self::assertResponseStatusCodeSame(502);
+        self::assertSelectorTextSame('.alert--warning .alert__title', 'Not on yet: no new link sent');
+        self::assertSelectorTextContains('.alert--warning', 'The link to newbie@example.org could not be sent. Check the address, or try again later.');
+    }
+
     /** The user, 2026-12-13: nobody may flood a mailbox with links. */
     public function testASecondLinkWithinFiveMinutesIsNotSent(): void
     {

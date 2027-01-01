@@ -360,9 +360,13 @@ read-only under `web/` during the transition.
 ### Changed
 - "Online now" gives the silence of a game server in minutes, hours, or days ("no answer for 5 h"),
   and a server that never answered reads "no answer yet". It said "no answer for 29980212 min".
-- Screen readers hear which rows came after a page link of a match or player list, "No player
-  matches …" in the player and team fields, the names of the groups there, and which section of the
-  menu a page belongs to. The focus stays at the list after a page link.
+- Screen readers hear which rows came after a page link in the matches of a team or a player, "No
+  player matches …" in the player and team fields, the names of the groups there, and which section
+  of the menu a page belongs to. After such a page link the new rows start on the screen.
+- The player and team fields say "Could not load the names. Type again to retry." when a search got
+  no answer. They said that nobody matches.
+- Saving a match without a change keeps the seconds a game server reported and names no editor.
+- "The link could not be sent" on the e-mail page names the address it means.
 - A notice that cannot be loaded leaves no "Content missing" on the team page and the match list.
 - Long callsigns break at their seams on "Bans", in pending invitations, and in a player's bans.
 - A new press takes away the warning under another button of the page, and inviting a player says

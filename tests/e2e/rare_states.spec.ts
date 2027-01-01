@@ -290,3 +290,20 @@ for (const [name, path, frame] of [
         await expect(page.locator(frame)).toBeEmpty();
     });
 }
+
+test('the line around the account button keeps 2 px off, as on the whole band', async ({ page }) => {
+    await loginAs(page, 'player1');
+    const account = page.locator('.account__user');
+    for (let i = 0; i < 20 && !(await account.evaluate((el) => el === document.activeElement)); i += 1) {
+        await page.keyboard.press('Tab');
+    }
+    await expect(account).toBeFocused();
+    await expect(account).toHaveCSS('outline-offset', '2px');
+    await expect(account).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
+});
+
+test('the title of an invitation is as bold as any notice title', async ({ page }) => {
+    await loginAs(page, 'invited1');
+    await page.goto('/teams/11/show');
+    await expect(page.locator('h2.alert__title')).toHaveCSS('font-weight', '700');
+});

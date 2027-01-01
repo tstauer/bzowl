@@ -133,10 +133,14 @@ export default class extends Controller {
         this.shown = this.rendered;
         const active = document.activeElement;
         if (!active || active === document.body || this.element.contains(active)) {
-            const place = pending
-                ? this.headingTargets.find((heading) => heading.dataset.column === pending.column)?.querySelector('a')
-                : this.element.querySelector('caption');
-            place?.focus({ preventScroll: true });
+            if (pending) {
+                this.headingTargets.find((heading) => heading.dataset.column === pending.column)
+                    ?.querySelector('a')
+                    ?.focus({ preventScroll: true });
+            } else {
+                // Scrolls there: the links stand at the end of the list.
+                this.element.querySelector('caption')?.focus();
+            }
         }
         this.announce(pending
             ? this.ordersValue[this.shown].status

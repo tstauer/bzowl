@@ -27,6 +27,7 @@ final class PickerAttributes
             'data-picker-added' => $translator->trans('picker.status.added', ['name' => '%name%']),
             'data-picker-removed' => $translator->trans('picker.status.removed', ['name' => '%name%']),
             'data-picker-searching' => $translator->trans('picker.status.searching'),
+            'data-picker-failed' => $translator->trans('picker.status.failed'),
             'data-picker-no-results' => $translator->trans('picker.' . $kind . '.no_results', ['query' => '%query%']),
             'data-picker-kind-label' => $translator->trans('picker.team.kind'),
         ];

@@ -112,6 +112,29 @@ final class FormsSayWhatIsMissingTest extends WebTestCase
         ]];
     }
 
+    /**
+     * @param array<string, string>       $values
+     * @param array<string, list<string>> $errors the end of a field's id => its messages
+     */
+    #[DataProvider('refusedValues')]
+    public function testARefusedFieldNamesTheFix(string $path, string $formName, array $values, array $errors): void
+    {
+        $form = $this->client->request('GET', $this->path($path))->filter(sprintf('form[name="%s"]', $formName))->form();
+        foreach ($values as $field => $value) {
+            $form[sprintf('%s[%s]', $formName, $field)] = $value;
+        }
+
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        foreach ($errors as $field => $messages) {
+            $id = $formName . '_' . $field;
+            self::assertSame('true', $crawler->filter('#' . $id)->attr('aria-invalid'), $id);
+            self::assertSame($messages, $crawler->filter(sprintf('[id^="%s_error"]', $id))->each(static fn(Crawler $error): string => trim($error->text())), $id);
+            self::assertCount(1, $crawler->filter(sprintf('#%s_errors a[href="#%s"]', $formName, $id)), 'the summary leads to ' . $id);
+        }
+    }
+
     /** What the database cannot hold ended on an error page. @return iterable<string, array{string, string, string, string, string}> */
     public static function tooLong(): iterable
     {

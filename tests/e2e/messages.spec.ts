@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 import { loginAs } from './helpers/auth';
 import { chips, pick } from './helpers/picker';
 
@@ -173,8 +173,52 @@ test('Recipients are chosen and removed in the picker', async ({ page }) => {
   // Said too, once the answer is in, and gone with the next key.
   const said = page.locator('.picker__live');
   await expect(said).toHaveText('No player or team matches “zz-nobody-zz”.');
+  // Typed back at once: the answer is known, so no request follows that would say it.
+  await to.press('Backspace');
+  await to.press('z');
+  await page.waitForTimeout(600);
+  await expect(said).toHaveText('No player or team matches “zz-nobody-zz”.');
   await to.press('Backspace');
   await expect(said).not.toContainText('zz-nobody-zz');
+});
+
+// The list said "No player or team matches" for names that exist.
+for (const [name, answer] of [
+  ['no connection', (route: Route) => route.abort('internetdisconnected')],
+  ['a server error', (route: Route) => route.fulfill({ status: 500, contentType: 'text/html', body: '<h1>Error</h1>' })],
+] as const) {
+  test(`A search that got no answer does not say that nobody matches: ${name}`, async ({ page }) => {
+    await loginAs(page, 'player1');
+    await page.goto('/messages/create');
+    await page.route('**/autocomplete/recipient?**', answer);
+    const to = page.getByRole('combobox', { name: /^To/ });
+    await to.pressSequentially('captain1');
+    const failed = 'Could not load the names. Type again to retry.';
+    await expect(page.locator('.ts-dropdown .no-results')).toHaveText(failed);
+    await expect(page.locator('.picker__live')).toHaveText(failed);
+
+    // The same letters again ask again.
+    await page.unroute('**/autocomplete/recipient?**');
+    await to.press('Backspace');
+    await to.press('1');
+    await expect(page.locator('.ts-dropdown').getByRole('option', { name: /captain1/ })).toBeVisible();
+    await expect(page.locator('.picker__live')).toHaveText('');
+  });
+}
+
+test('The initials in the player field look as everywhere else', async ({ page }) => {
+  await loginAs(page, 'player1');
+  await page.goto('/messages/create');
+  const to = page.getByRole('combobox', { name: /^To/ });
+  await to.pressSequentially('captain1');
+  const option = page.locator('.ts-dropdown').getByRole('option', { name: /captain1/ });
+  const initial = option.locator('.picker__avatar');
+  await expect(initial).toHaveCSS('font-size', '16px');
+  await expect(initial).toHaveCSS('color', 'rgb(31, 44, 153)');
+  await expect(option.locator('.picker__name')).toHaveCSS('font-weight', '500');
+  await expect(option.locator('.highlight').first()).toHaveCSS('font-weight', '800');
+  await option.click();
+  await expect(page.locator('.ts-control .picker__avatar')).toHaveCSS('font-size', '13.6px');
 });
 
 test('The groups of the suggestions have names for a screen reader', async ({ page }) => {

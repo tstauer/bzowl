@@ -285,7 +285,8 @@ makes a tap show at once (Daylight: "Match list: while it sorts"):
 - Once the list is in, focus goes back to the tapped heading and a visually hidden
   `role="status"` line outside the frame names the order once.
 - After a page link the focus goes to the list's caption and the same line says "Matches 11 to 20
-  of 110", on the match lists and the player list (`tests/e2e/team_sort.spec.ts`).
+  of 110", on the match lists of a team and of a player (`tests/e2e/team_sort.spec.ts`). The
+  focus brings the start of the list into view. Page links of the player list load the page.
 - Without a connection, on a server error (the page stays), and on a page restored from
   Turbo's cache, the headings and the line go back to the order the rows are in.
 

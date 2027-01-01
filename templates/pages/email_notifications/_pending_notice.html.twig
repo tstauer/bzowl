@@ -13,7 +13,7 @@
             {% if notice == 'limit' %}
                 <p>{{ 'email.message.limit'|trans({next: time_tag(next, 'datetime'), address: address})|raw }}</p>
             {% else %}
-                <p>{{ 'email.error.not_sent'|trans }}</p>
+                <p>{{ 'email.message.not_sent'|trans({address: address})|raw }}</p>
             {% endif %}
         {% else %}
             <p class="alert__title">{{ (email.address ? 'email.title.not_confirmed_change' : 'email.title.not_confirmed')|trans }}</p>

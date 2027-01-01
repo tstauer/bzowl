@@ -605,14 +605,19 @@ final class MatchFormPageTest extends WebTestCase
     public function testSavingAMatchWithoutAChangeNamesNoEditor(): void
     {
         $match = $this->persistMatch(...$this->twoTeams());
+        // As a game server reports it; the field shows minutes only.
+        $match->timestamp = new DateTimeImmutable('2027-01-01 12:00:09 UTC');
         $this->entityManager->flush();
         $this->logInAs('referee1');
 
         $form = $this->client->request('GET', sprintf('/matches/%d/edit', $match->id))->selectButton('Save changes')->form();
+        self::assertSame('2027-01-01T12:00', $form['match_edit[timestamp]']->getValue());
         $this->client->submit($form);
 
         self::assertResponseRedirects();
-        self::assertNull($this->newestMatch()->getLastModifiedBy());
+        $saved = $this->newestMatch();
+        self::assertNull($saved->getLastModifiedBy());
+        self::assertSame('12:00:09', $saved->timestamp->format('H:i:s'));
     }
 
     public function testARefereeChoosesAndTakesBackTheServer(): void

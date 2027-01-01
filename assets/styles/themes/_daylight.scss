@@ -740,6 +740,19 @@
         font-weight: var(--font-bold);
     }
 
+    // Also where the title is a heading.
+    .alert .alert__title {
+        font-weight: var(--font-bold);
+    }
+
+    .ts-dropdown .picker__name {
+        font-weight: 500;
+    }
+
+    .ts-dropdown .highlight {
+        font-weight: 800;
+    }
+
     .season-pager__link {
         color: var(--link-color);
 
@@ -1330,10 +1343,10 @@
     .account__user {
         color: #ffffff;
 
-        // The band's white ring, inside the button like the other band entries.
+        // The band's white ring, 2 px off: inside it touched the picture's own ring.
         &:focus-visible {
             outline: 3px solid #ffffff;
-            outline-offset: -4px;
+            outline-offset: 2px;
         }
 
         @include bp.hover-capable {

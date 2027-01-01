@@ -2715,7 +2715,7 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
     for i, (host, name, names) in enumerate(servers, 1):
         if silent and name == silent[0]:
             groups += (f'<p class="online-group online-group--empty"><span class="online-group__name">{e(name)}</span> '
-                       f'<span class="online-group__host">{e(host)}</span> <span>no answer for {how_long(silent[1])}</span></p>\n  ')
+                       f'<span class="online-group__host">{e(host)}</span> <span class="ago">no answer for {how_long(silent[1])}</span></p>\n  ')
             continue
         strangers = (guests or {}).get(name, [])
         if not names and not strangers:
@@ -2745,7 +2745,7 @@ def online_box(viewer: str | None, *, servers: list | None = None, on_site: set 
     who = 'Nobody' if nobody else 'Nobody else' if only_you else None
     empty = (f'<p class="online__empty">{who} is online right now. The <a href="#all-players">player list below</a> '
              'shows when each player was last seen.</p>\n  ' if who else '')
-    lost = (f'<p class="failed-line"><span>Not updated for {how_long(d.ONLINE_LOST_ISO)}: no connection.</span> '
+    lost = (f'<p class="failed-line"><span class="ago">Not updated for {how_long(d.ONLINE_LOST_ISO)}: no connection.</span> '
             '<button class="btn btn--secondary btn--small" type="button">Try again</button></p>\n  ' if stale else '')
     note = '' if stale else '<p class="online__note">Updated 1 min ago · <a href="#servers-all">Server tracker</a></p>'
     body = f'{lost}{empty}{groups}{website}{note}'.rstrip()
@@ -4725,11 +4725,12 @@ def page_text_edit(s, *, filename: str, title: str, crumb: tuple[str, str], text
         boxes += text_box('Old text', 'beside-title', 'Visitors see it until you save.',
                           f'<div {region} aria-labelledby="beside-title">{old}</div>', beside=True, back='Back to your text')
     if conflict:
+        saved = (parse_iso(d.NOW_ISO) - timedelta(minutes=3)).isoformat()
         notice = (f'<div class="alert alert--error" tabindex="-1" autofocus>{icon("circle-alert", "alert__icon")}<div class="alert__body" role="alert">'
                   '<p class="alert__title">Your text is not saved yet</p><p>blinkfast saved a newer text while you were writing. '
                   'Copy what you need from <a href="#beside-title">their text</a> into yours. Then replace theirs.</p></div></div>')
         line = 'An official match lasts **{}**. Both teams agree on the time and the server.'
-        boxes = text_box('Their text', 'beside-title', 'Saved by blinkfast 3 min ago. Visitors see it now.',
+        boxes = text_box('Their text', 'beside-title', f'Saved by blinkfast {ago(saved)}. Visitors see it now.',
                          f'<dl class="text-edit__changes"><dt>New lines</dt><dd>{line.format("15, 20, or 30 minutes")}</dd>'
                          f'<dt>Lines that are gone</dt><dd>{line.format("20 or 30 minutes")}</dd></dl>'
                          f'<textarea class="input input--area" rows="{rows}" readonly aria-label="Their whole text">{e(RULES.replace("20 or 30", "15, 20, or 30"))}</textarea>',

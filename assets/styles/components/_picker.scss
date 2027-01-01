@@ -91,6 +91,7 @@ select[data-picker] {
 
     .picker__avatar {
         --picker-avatar-size: 1.75rem;
+        font-size: 0.85rem;
         background-color: var(--input-bg, var(--color-surface, white));
     }
 
@@ -160,10 +161,10 @@ select[data-picker] {
     flex: none;
     inline-size: var(--picker-avatar-size, 2.25rem);
     block-size: var(--picker-avatar-size, 2.25rem);
-    font-size: 0.85em;
+    font-size: 1rem;
     font-weight: var(--font-bold);
     line-height: 1;
-    color: var(--picker-icon-color, var(--color-primary, var(--primary-color)));
+    color: var(--avatar-color, var(--picker-icon-color, var(--color-primary, var(--primary-color))));
     background-color: var(--picker-chip-bg, var(--color-surface-variant, #eef1f6));
     border-radius: var(--radius-full);
 }

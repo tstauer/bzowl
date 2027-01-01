@@ -149,10 +149,15 @@ final class OnlineNowServersTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['username' => 'admin1']));
-        $this->server('Owl CTF', 5154, []);
+        // As the form for a new server saves it: nothing has answered yet.
+        $server = new ServerEntity();
+        $server->name = 'Owl CTF';
+        $server->owner = 'league';
+        $server->host = 'league.bzflag.example';
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->createQuery('UPDATE ' . ServerEntity::class . ' s SET s.lastPlayerUpdate = NULL WHERE s.id = :id')->execute(['id' => $this->serverIds[0]]);
-        $entityManager->clear();
+        $entityManager->persist($server);
+        $entityManager->flush();
+        $this->serverIds[] = $server->id;
 
         $frame = $this->fragment($client);
 

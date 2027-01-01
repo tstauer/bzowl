@@ -251,6 +251,8 @@ test.describe('sorting the match list', () => {
         await arrived(statusLine(page)).toHaveText(/^Matches 11 to 20 of \d+$/);
         await expect(caption(page)).toBeFocused();
         await expect(heading(page, 'no'), 'the new rows start on the screen').toBeInViewport();
+        // Outside the caption the table's frame would cut the line off.
+        await expect(caption(page)).toHaveCSS('outline-offset', '-2px');
         await page.keyboard.press('Tab');
         await expect(heading(page, 'no').getByRole('link')).toBeFocused();
     });

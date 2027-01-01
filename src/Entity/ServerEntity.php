@@ -72,13 +72,9 @@ class ServerEntity
     #[ORM\Column(type: Types::JSON)]
     public array $currentCallsigns = [];
 
+    /** The server's last answer; null until it has given one. */
     #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE, nullable: true)]
     public ?DateTimeImmutable $lastPlayerUpdate = null;
-
-    public function __construct()
-    {
-        $this->lastPlayerUpdate = new DateTimeImmutable();
-    }
 
     public function toArray(): array
     {

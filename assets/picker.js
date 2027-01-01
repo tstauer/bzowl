@@ -78,9 +78,25 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
     // Remember which search the server has answered (see no_results).
     const load = options.load;
     options.load = function (query, callback) {
-        load.call(this, query, (...results) => {
+        // The package answers a failed search with an empty list, as if nobody
+        // matched. Only after a real answer it notes the address of the next part.
+        let answered = false;
+        const noting = Object.create(this, {
+            setNextUrl: {
+                value: (...next) => {
+                    answered = true;
+                    this.setNextUrl(...next);
+                },
+            },
+        });
+        load.call(noting, query, (...results) => {
             const typed = this.inputValue();
             if (query === typed) {
+                this.pickerFailed = !answered;
+                if (!answered) {
+                    // The same letters again ask again.
+                    delete this.loadedSearches[query];
+                }
                 // Not the next part of the same list: nothing of the search before stays.
                 if (this.pickerAnswered !== query) {
                     this.clearOptions();
@@ -149,10 +165,15 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
                 return `<div class="loading">${escape(text.pickerSearching)}</div>`;
             }
 
-            return `<div class="no-results">${escape(fill(text.pickerNoResults, { query: data.input }))}</div>`;
+            return `<div class="no-results">${escape(nobody(this, text))}</div>`;
         },
     };
 });
+
+// Why the list is empty although the server was asked.
+function nobody(tomSelect, text) {
+    return tomSelect.pickerFailed ? text.pickerFailed : fill(text.pickerNoResults, { query: tomSelect.inputValue() });
+}
 
 // The league team chosen in the same box of the form: its id, or nothing.
 function teamOf(select) {
@@ -271,14 +292,20 @@ document.addEventListener('autocomplete:connect', (event) => {
     };
     // "No player matches …" stands in the list, where a screen reader does not
     // hear it: said once the answer is in, and taken back with the next key.
-    tomSelect.on('load', () => {
+    const sayNobody = () => {
         const query = tomSelect.inputValue();
         if (query.trim() !== '' && tomSelect.pickerAnswered === query && Object.keys(tomSelect.options).every((value) => tomSelect.items.includes(value))) {
-            live.textContent = fill(text.pickerNoResults, { query });
+            live.textContent = nobody(tomSelect, text);
         }
-    });
+    };
+    tomSelect.on('load', sayNobody);
     tomSelect.on('type', () => {
         live.textContent = '';
+        if (tomSelect.pickerFailed) {
+            tomSelect.pickerAnswered = undefined;
+        }
+        // Typed back to a search already answered: no other answer will come.
+        sayNobody();
     });
     // The empty field shows the members again, not what is left of the last search.
     const showMembers = () => {

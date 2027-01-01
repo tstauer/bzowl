@@ -436,7 +436,8 @@ th.team-matches__change {
     }
 }
 
-.ledger__caption:focus {
+.ledger__caption:focus,
+.team-matches__table .team-matches__caption:focus {
     outline-offset: -2px;
 }
 

@@ -77,10 +77,11 @@ final class MatchEditType extends AbstractType
                 'view_timezone' => 'UTC',
                 'label' => 'match.label.date_time_utc',
                 'label_html' => true,
-                // The match takes no missing date: the form refuses it first. An
-                // equal one would count as a change and name a last editor.
+                // The match takes no missing date: the form refuses it first. The
+                // same minute is no change: it would drop the seconds a game
+                // server reported and name a last editor.
                 'setter' => static function (MatchEntity $match, ?DateTimeInterface $timestamp): void {
-                    if ($timestamp !== null && $timestamp != $match->timestamp) {
+                    if ($timestamp !== null && intdiv($timestamp->getTimestamp(), 60) !== intdiv($match->timestamp->getTimestamp(), 60)) {
                         $match->timestamp = DateTimeImmutable::createFromInterface($timestamp);
                     }
                 },

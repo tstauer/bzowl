@@ -94,7 +94,9 @@ final class UserListSearchPageTest extends WebTestCase
         self::assertSelectorTextSame('#all-players-title', 'Players without a team');
         self::assertSelectorTextContains('.player-search__found', $this->users()->countActiveTeamless() . ' players found.');
         self::assertSame('without', $crawler->filter('form.player-search option[selected]')->attr('value'));
-        self::assertSame(['no team'], array_unique($crawler->filter('#player-list tbody .no-value')->each(static fn(Crawler $cell): string => trim($cell->text()))));
+        $teams = $crawler->filter('#player-list tbody td.col-team .no-value');
+        self::assertCount($crawler->filter('#player-list tbody tr')->count(), $teams);
+        self::assertSame(['no team'], array_unique($teams->each(static fn(Crawler $cell): string => trim($cell->text()))));
         self::assertCount(0, $crawler->filter('#player-list tbody td a[href^="/teams/"]'));
 
         $this->client->request('GET', '/users?show=with&q=e');
