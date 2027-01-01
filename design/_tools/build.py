@@ -86,12 +86,13 @@ SEND_KEPT = 'Everything you entered is still here.'
 
 
 def submit_button(label: str, busy: str, variant: str = 'primary', *, cls: str = '', attrs: str = '',
-                  state: str | None = None) -> str:
+                  state: str | None = None, kind: str = 'submit') -> str:
     """A submit button with its busy word. state 'sending' and 'waiting' draw
-    it busy: still focusable (aria-disabled), never disabled."""
+    it busy: still focusable (aria-disabled), never disabled. kind 'button' for
+    one that sends no form but waits for an answer ("Check again")."""
     extra = f' {cls}' if cls else ''
     busy_attrs = ' data-busy aria-disabled="true"' if state in ('sending', 'waiting') else ''
-    return (f'<button class="btn btn--{variant}{extra}" type="submit"{attrs}{busy_attrs}><span class="btn__text">'
+    return (f'<button class="btn btn--{variant}{extra}" type="{kind}"{attrs}{busy_attrs}><span class="btn__text">'
             f'<span class="btn__label">{label}</span>'
             f'<span class="btn__busy" aria-hidden="true"><span class="spinner"></span>{busy}</span></span></button>')
 
@@ -2269,7 +2270,7 @@ def invite_on_its_way(state: str, name: str, team: str) -> str:
         return (f'<div class="alert alert--warning" role="status">{icon("triangle-alert", "alert__icon")}<div class="alert__body">'
                 '<p class="alert__title">The invitation has not gone out yet</p>'
                 '<p>It is taking longer than usual and may still go out. We keep checking; you can also check again yourself.</p>'
-                '<p><button class="btn btn--secondary btn--small" type="button">Check again</button></p></div></div>')
+                f'<p>{submit_button("Check again", "Checking…", "secondary", cls="btn--small", kind="button")}</p></div></div>')
     return (f'<div class="alert alert--error" role="alert">{icon("circle-alert", "alert__icon")}<div class="alert__body">'
             '<p class="alert__title">The invitation could not be sent</p>'
             f'<p>{e(name)}’s account is no longer active.</p></div></div>')

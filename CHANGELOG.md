@@ -358,6 +358,8 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- "Check again", beside an invitation that takes longer, says "Checking…" after a press. Nothing
+  showed that the press arrived.
 - A search that gets no answer says "No answer from the website. Try again." It warned that it might
   have worked, as the forms do that store something.
 - Screen readers hear the title of the page after a link, Back, or a form. They heard nothing.

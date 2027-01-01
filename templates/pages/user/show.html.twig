@@ -16,6 +16,8 @@
     {% if app.user and invitationHint %}
         <div data-controller="invitation-notice">
             <turbo-frame id="{{ invitationFrameId }}" src="{{ path('app_user_invitation_notice', {id: user.id}|merge(invitationHint)) }}" target="_top" role="status" data-invitation-notice-target="frame"></turbo-frame>
+            {# "Checking…", outside the frame: a word said inside it would read the whole notice again. #}
+            <p class="visually-hidden" role="status" data-invitation-notice-target="said"></p>
         </div>
     {% endif %}
 

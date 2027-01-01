@@ -17,7 +17,7 @@ const notice = (state: string, title = '', extra = '') => `<turbo-frame id="invi
 
 const SENDING = notice('sending', 'Sending the invitation…');
 const LATE = notice('late', 'The invitation has not gone out yet',
-  '<p><button class="btn btn--secondary btn--sm" type="button" data-action="invitation-notice#check">Check again</button></p>');
+  '<p><button class="btn btn--secondary btn--sm" type="button" data-action="invitation-notice#check"><span class="btn__text"><span class="btn__label">Check again</span> <span class="btn__busy" aria-hidden="true"><span class="spinner"></span>Checking…</span></span></button></p>');
 const SENT = notice('sent', 'player2 was invited');
 
 const status = (page: Page) => page.locator('turbo-frame#invitation-sending');
@@ -84,6 +84,83 @@ test('"Check again" checks at once; a final answer ends the checks', async ({ pa
 
   await page.clock.runFor(10 * 60 * 1000);
   expect(answers.count(), 'sent is final').toBe(2);
+});
+
+// The user, 2027-01-01: without a word nothing showed that the press arrived,
+// as the same state is not drawn again.
+test('"Check again" says "Checking…" at once and for a second, also when nothing changed', async ({ page }) => {
+  await page.clock.install();
+  const answers = await answerWith(page, [LATE]);
+  await openPlayer2WithAHint(page);
+  const again = status(page).getByRole('button', { name: 'Check again' });
+  const said = page.locator('[data-controller="invitation-notice"] > p[role="status"]');
+  await expect(again.locator('.btn__busy')).toBeHidden();
+  await expect(said).toHaveText('');
+  const width = (await again.boundingBox())!.width;
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+
+  await again.click();
+  await expect(again.locator('.btn__busy')).toBeVisible();
+  await expect(again.locator('.btn__label')).toHaveCSS('opacity', '0');
+  // Said outside the notice, or all of it would be read again.
+  await expect(said).toHaveText('Checking…');
+  await expect(again, 'the name stays').toBeFocused();
+  expect((await again.boundingBox())!.width).toBe(width);
+
+  await expect.poll(answers.count).toBe(2);
+  await page.clock.runFor(900);
+  await expect(again.locator('.btn__busy'), 'the answer was faster than the eye').toBeVisible();
+  await page.clock.runFor(200);
+  await expect(again.locator('.btn__busy')).toBeHidden();
+  await expect(said).toHaveText('');
+});
+
+test('"Checking…" stays while no answer comes, and goes when the check fails', async ({ page }) => {
+  await page.clock.install();
+  let calls = 0;
+  let fail!: () => void;
+  const failed = new Promise<void>((resolve) => { fail = resolve; });
+  await page.route(NOTICE, async (route) => {
+    calls += 1;
+    if (calls > 1) {
+      await failed;
+      return route.abort('internetdisconnected');
+    }
+    return route.fulfill({ status: 200, contentType: 'text/html', body: LATE });
+  });
+  await openPlayer2WithAHint(page);
+  const again = status(page).getByRole('button', { name: 'Check again' });
+
+  await again.click();
+  await expect.poll(() => calls).toBe(2);
+  await page.clock.runFor(10_000);
+  await expect(again.locator('.btn__busy')).toBeVisible();
+
+  fail();
+  await expect(again.locator('.btn__busy')).toBeHidden();
+  await expect(status(page).locator('.alert__title')).toHaveText('The invitation has not gone out yet');
+});
+
+test('A check by itself shows no "Checking…"', async ({ page }) => {
+  await page.clock.install();
+  let calls = 0;
+  let answer!: () => void;
+  const answered = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route(NOTICE, async (route) => {
+    calls += 1;
+    if (calls > 1) {
+      await answered;
+    }
+    return route.fulfill({ status: 200, contentType: 'text/html', body: LATE });
+  });
+  await openPlayer2WithAHint(page);
+  await expect(status(page).getByRole('button', { name: 'Check again' })).toBeVisible();
+
+  await page.clock.runFor(3000);
+  await expect.poll(() => calls).toBe(2);
+  await expect(status(page).locator('.btn__busy')).toBeHidden();
+  await expect(page.locator('[data-controller="invitation-notice"] > p[role="status"]')).toHaveText('');
+  answer();
 });
 
 test('A refusal interrupts and ends the checks', async ({ page }) => {

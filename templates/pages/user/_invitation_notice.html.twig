@@ -38,7 +38,7 @@
                     <div class="alert__body">
                         <p class="alert__title" tabindex="-1">{{ 'team.title.invitation_late'|trans }}</p>
                         <p>{{ 'team.message.invitation_late'|trans }}</p>
-                        <p><button class="btn btn--secondary btn--sm" type="button" data-action="invitation-notice#check">{{ 'team.action.check_again'|trans }}</button></p>
+                        <p><button class="btn btn--secondary btn--sm" type="button" data-action="invitation-notice#check"><span class="btn__text"><span class="btn__label">{{ 'team.action.check_again'|trans }}</span> <span class="btn__busy" aria-hidden="true"><span class="spinner"></span>{{ 'common.busy.checking'|trans }}</span></span></button></p>
                     </div>
                 </div>
             {% elseif state == 'sent' %}

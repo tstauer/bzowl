@@ -1117,7 +1117,10 @@ class PlayerInviteOnItsWayTest(unittest.TestCase):
         self.assertEqual(self.text_of(notice),
                          'It is taking longer than usual and may still go out. We keep checking; you can also check again yourself.')
         button = notice.find('button')
-        self.assertEqual((button.text(), button.attrs.get('type')), ('Check again', 'button'))
+        self.assertEqual((button.find(cls='btn__label').text(), button.attrs.get('type')), ('Check again', 'button'))
+        busy = button.find(cls='btn__busy')
+        self.assertEqual((busy.text(), busy.attrs.get('aria-hidden')), ('Checking…', 'true'), 'shown while it checks')
+        self.assertNotIn('data-busy', button.attrs)
 
     def test_a_refusal_says_why(self):
         notice = self.notice('player-invite-refused')

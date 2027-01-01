@@ -102,7 +102,10 @@ final class PlayerInvitationNoticeTest extends WebTestCase
         self::assertSame('The invitation has not gone out yet', $notice->filter('.alert__title')->text());
         self::assertSame('It is taking longer than usual and may still go out. We keep checking; you can also check again yourself.', $this->textOf($notice));
         $button = $notice->filter('button');
-        self::assertSame(['Check again', 'button', 'invitation-notice#check'], [$button->text(), $button->attr('type'), $button->attr('data-action')]);
+        self::assertSame(['Check again', 'button', 'invitation-notice#check'], [$button->filter('.btn__label')->text(), $button->attr('type'), $button->attr('data-action')]);
+        // Shown while it checks; the button keeps its name.
+        self::assertSame(['Checking…', 'true'], [$button->filter('.btn__busy')->text(), $button->filter('.btn__busy')->attr('aria-hidden')]);
+        self::assertNull($button->attr('data-busy'));
     }
 
     public function testOnceTheWorkerRanItSaysThePlayerWasInvited(): void

@@ -577,9 +577,13 @@ An unread message is marked as the app marks it (the user, 2026-11-12):
   with the day and time it expires (when a teammate had invited them a moment earlier: "Mirabelle
   invited blinkfast earlier", no message link). The page checks by itself; after 2 minutes an amber "The invitation
   has not gone out yet" with "Check again", still checking every 30 seconds up to 15 minutes.
+  A press says "Checking…" on the button at once, without the half second of a form's button:
+  when nothing changed, no other sign follows. It stays until the answer is there, and for a
+  second at least when nothing changed. A check the page makes by itself shows no word
+  (`tests/e2e/player_invitation_notice.spec.ts`).
   A refusal is red, "The invitation could not be sent", with the reason (the team was
   deactivated, the player's account is no longer active, the inviter left the team or may no
-  longer invite). Only a change is announced, politely; the refusal as an alert, at once.
+  longer invite). Only a change is announced, politely, and "Checking…" after a press; the refusal as an alert, at once.
   "Invite to team" is hidden while any of these notices shows.
 - Decisions and pages: `design/daylight/README.md`, "Invitations: anyone can be invited" and
   "Invitations: while the invitation is on its way".
