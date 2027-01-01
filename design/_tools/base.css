@@ -322,7 +322,7 @@ legend { padding: 0; }
    has no height. */
 .input:is([type="date"], [type="datetime-local"]) { appearance: none; }
 .input::-webkit-date-and-time-value { min-height: 1lh; text-align: start; }
-.select--small { width: auto; min-height: 44px; padding-block: 0.35rem; }
+.select--small { width: auto; min-height: 44px; padding-block: 0.5rem; padding-inline-start: 0.75rem; }
 .input::placeholder { color: var(--c-control); opacity: 1; }
 .input--num { font-variant-numeric: tabular-nums; }
 .has-error .input, .has-error .select { border-color: var(--c-danger); }

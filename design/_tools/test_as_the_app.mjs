@@ -274,3 +274,63 @@ test('the name in the header stands 8 px after its picture', async () => {
 test('the fold "Replying to" has 12 px between its parts and 8 px above and below', async () => {
     assert.deepEqual(await on('message-reply', 390, (page) => style(page, '.quoted__summary', 'columnGap', 'paddingTop', 'paddingBottom')), ['12px 8px 8px']);
 });
+
+// The arrow's box is one and a half times as large as the text; where a field has
+// little room it stands nearer to the edge (the user, 2027-01-01).
+const arrow = ['backgroundSize', 'backgroundPositionX', 'paddingInlineEnd'];
+for (const [name, selector] of [
+    ['match-create', '.form-section .select'],
+    ['team-edit', '#captain'],
+    ['player-edit-admin', '.form-section .select'],
+    ['map-count-as', '#counts-as'],
+    ['match-create', '.theme-picker .select'],
+]) {
+    test(`the arrow of ${selector} under ${name} has the app's box, 12 px from the edge`, async () => {
+        assert.deepEqual(await on(name, 390, (page) => style(page, selector, ...arrow)), ['25.5px calc(100% - 12px) 64px']);
+        assert.deepEqual(await on(name, 1280, (page) => style(page, selector, ...arrow)), ['27px calc(100% - 12px) 64px']);
+    });
+}
+
+for (const [name, selector] of [['matches', '.match-search .select'], ['players', '.player-search .select'], ['team-many-rated', '.ledger-size__select']]) {
+    test(`the arrow of ${selector} stands 8 px from the edge and takes less room`, async () => {
+        const open = async (page) => {
+            await page.locator('details').evaluateAll((all) => all.forEach((fold) => { fold.open = true; }));
+            return style(page, selector, ...arrow);
+        };
+        assert.deepEqual(await on(name, 390, open), ['25.5px calc(100% - 8px) 36px']);
+        assert.deepEqual(await on(name, 1280, open), ['27px calc(100% - 8px) 36px']);
+    });
+}
+
+// What is drawn, not its box: the same box held a larger arrow before.
+const drawn = async (page, selector) => {
+    const field = page.locator(selector);
+    await field.evaluate((el) => { el.style.color = 'transparent'; });
+    const image = (await field.screenshot()).toString('base64');
+    return page.evaluate(async (data) => {
+        const picture = new Image();
+        picture.src = `data:image/png;base64,${data}`;
+        await picture.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.height });
+        const brush = canvas.getContext('2d');
+        brush.drawImage(picture, 0, 0);
+        const columns = [];
+        for (let x = picture.width - 45; x < picture.width - 6; x++) {
+            const line = brush.getImageData(x, 6, 1, picture.height - 12).data;
+            if (line.some((value, i) => i % 4 === 0 && value < 215)) columns.push(x);
+        }
+        return columns.at(-1) - columns[0] + 1;
+    }, image);
+};
+
+test('the arrow of a select is drawn 12 to 13 px wide', async () => {
+    const width = await on('match-create', 1280, (page) => drawn(page, '#duration'));
+    assert.ok(width >= 12 && width <= 13, `${width}`);
+});
+
+test('"Duration" and the choice of a theme are as large as in the app', async () => {
+    assert.deepEqual(await on('match-create', 390, (page) => style(page, '#duration', 'width', 'height')), ['163.797px 48.4']);
+    assert.deepEqual(await on('match-create', 1280, (page) => style(page, '#duration', 'width', 'height')), ['169.797px 50']);
+    assert.deepEqual(await on('match-create', 390, (page) => style(page, '.theme-picker .select', 'paddingInlineStart', 'height')), ['12px 45.2']);
+    assert.deepEqual(await on('match-create', 1280, (page) => style(page, '.theme-picker .select', 'paddingInlineStart', 'height')), ['12px 46.8']);
+});

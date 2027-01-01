@@ -4057,9 +4057,21 @@ A script looked for the same words on 35 pages of both, at 375 and 1280 px, and 
 | Room | 16 px above and below the text of a message in the list (before: 14.4), 8 px before the arrow of a folded search and between picture and name in the header (before: 6.4), 12 px between the parts of "Replying to" and 8 px above and below them (before: 9.6). |
 | Links | The line stands 2 px under the letters (before: 0.2em, 3 to 5 px), under a sortable heading too. The breadcrumb, the time, quiet buttons, and the way to another season keep 0.2em, the teams in a result 0.15em. |
 | Price | The line of a link nearly touches an underscore in a callsign, as in the app. At 320 px a list of ten matches is about 50 px longer. |
-| Not included | What one sees at once: the arrow of a select and the width it needs, the Login button, the room between a title and its buttons on phones, the typeface of score and number in the match list. |
+| Not included | What one sees at once: the arrow of a select (decided the same day, see "The arrow of a select"), the Login button, the room between a title and its buttons on phones, the typeface of score and number in the match list. |
 | Decided by | The user, 2027-01-01, from a table of examples. |
 | Checks | `design/_tools/test_as_the_app.mjs` (from "the lines of" on) |
+
+## The arrow of a select: as in the app (2027-01-01)
+
+| Point | Decision |
+|---|---|
+| What | The arrow is the app's: drawn about 13 px wide beside text of 18 px (before: 11), in a box one and a half times as large as the text. The box stands 12 px from the edge and keeps 64 px free (before: 40), so a field as wide as its choices, such as "Duration", is 24 px wider. |
+| Little room | In the searches for matches and players and in "Rows" of a team's rating the box stands 8 px from the edge and keeps 36 px free. |
+| Theme | The choice of a theme is 46.8 px high, 45.2 px on a phone (before: 44), and its text starts 12 px from the edge (before: 12.8). |
+| Why | The arrow is easier to see and as strong as the text beside it. The app does not change. |
+| Considered | The app takes the smaller arrow from here: narrower fields. |
+| Decided by | The user, 2027-01-01, from a picture of both. |
+| Checks | `design/_tools/test_as_the_app.mjs` ("the arrow of", "the choice of a theme"); what is drawn is measured in the picture |
 
 ## Both ways: what the app decided, here too (2027-01-01)
 
