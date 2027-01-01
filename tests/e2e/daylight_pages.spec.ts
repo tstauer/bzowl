@@ -1142,7 +1142,7 @@ test('every button has the size of the reference', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['/users/9/show', '/teams/11/edit', '/teams/11/deactivate', '/matches/500/delete', '/teams']) {
       await page.goto(path);
-      const buttons = await page.locator('main .btn:not(.btn--sm, .btn--small, .btn--quiet):visible').evaluateAll((all) => all.map((button) => {
+      const buttons = await page.locator('main .btn:not(.btn--small, .btn--quiet):visible').evaluateAll((all) => all.map((button) => {
         const style = getComputedStyle(button);
         return { name: button.textContent!.trim(), height: button.getBoundingClientRect().height, start: parseFloat(style.paddingLeft) };
       }));
@@ -2106,4 +2106,19 @@ test('the tab bar is not printed', async ({ page }) => {
   await expect(page.locator('.nav__toggle')).toBeHidden();
   await expect(page.locator('body'), 'no room left for it').toHaveCSS('padding-bottom', '0px');
   await expect(page.locator('main h1')).toBeVisible();
+});
+
+// As the line around a field (docs/design/daylight.md, "Control").
+test('the arrow of a select has the grey of its line', async ({ page }) => {
+  await loginAs(page, 'referee1');
+  await page.goto('/matches/create');
+  const selects = await page.locator('select:not([multiple]):visible').evaluateAll((all) => all.map((select) => {
+    const style = getComputedStyle(select);
+    return { name: select.id, arrow: decodeURIComponent(style.backgroundImage.match(/stroke='([^']+)'/)?.[1] ?? ''), line: style.borderTopColor };
+  }));
+  expect(selects.length).toBeGreaterThan(1);
+  for (const select of selects) {
+    expect(select.arrow, select.name).toBe('#6b7190');
+    expect(select.line, select.name).toBe('rgb(107, 113, 144)');
+  }
 });

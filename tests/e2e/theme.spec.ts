@@ -28,7 +28,7 @@ test('Fabulous uses muted dividers and outlined secondary buttons with visible k
       <article class="card"><header class="card__header">News</header></article>
       <table class="table table--striped">
         <thead><tr><th>Matches</th></tr></thead>
-        <tbody><tr><td><a href="#fixture" class="btn btn--sm btn--secondary">View</a></td></tr></tbody>
+        <tbody><tr><td><a href="#fixture" class="btn btn--small btn--secondary">View</a></td></tr></tbody>
       </table>`;
     document.body.appendChild(fixture);
   });

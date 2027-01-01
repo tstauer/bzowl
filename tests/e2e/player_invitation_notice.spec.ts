@@ -17,7 +17,7 @@ const notice = (state: string, title = '', extra = '') => `<turbo-frame id="invi
 
 const SENDING = notice('sending', 'Sending the invitation…');
 const LATE = notice('late', 'The invitation has not gone out yet',
-  '<p><button class="btn btn--secondary btn--sm" type="button" data-action="invitation-notice#check"><span class="btn__text"><span class="btn__label">Check again</span> <span class="btn__busy" aria-hidden="true"><span class="spinner"></span>Checking…</span></span></button></p>');
+  '<p><button class="btn btn--secondary btn--small" type="button" data-action="invitation-notice#check"><span class="btn__text"><span class="btn__label">Check again</span> <span class="btn__busy" aria-hidden="true"><span class="spinner"></span>Checking…</span></span></button></p>');
 const SENT = notice('sent', 'player2 was invited');
 
 const status = (page: Page) => page.locator('turbo-frame#invitation-sending');

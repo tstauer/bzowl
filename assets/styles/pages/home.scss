@@ -9,6 +9,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+    // The parts of a page stand 32 px apart.
+    margin-block-end: var(--space-6);
     padding-block: var(--space-4) var(--space-5);
 }
 

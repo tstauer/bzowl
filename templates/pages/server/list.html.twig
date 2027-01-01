@@ -36,8 +36,8 @@
                     {% for server in stats %}
                         {% set updated %}{{ server.lastPlayerUpdate ? time_tag(server.lastPlayerUpdate, 'datetime') : ('<span class="no-value">' ~ 'common.label.never'|trans ~ '</span>')|raw }}{% endset %}
                         {% set actions %}
-                            {%- if canEdit %}<a href="{{ path('app_server_list_edit', {id: server.id}) }}" class="btn btn--sm btn--secondary">{{ 'common.action.edit'|trans }}</a>{% endif %}
-                            {%- if canDelete %}<a href="{{ path('app_server_list_delete', {id: server.id}) }}" class="btn btn--sm btn--danger">{{ 'common.action.delete'|trans }}</a>{% endif -%}
+                            {%- if canEdit %}<a href="{{ path('app_server_list_edit', {id: server.id}) }}" class="btn btn--small btn--secondary">{{ 'common.action.edit'|trans }}</a>{% endif %}
+                            {%- if canDelete %}<a href="{{ path('app_server_list_delete', {id: server.id}) }}" class="btn btn--small btn--danger">{{ 'common.action.delete'|trans }}</a>{% endif -%}
                         {% endset %}
                         {#- Both may break at their own seams only, where the list is tight. -#}
                         {% set owner %}{{ server.owner|callsign }}{% endset %}

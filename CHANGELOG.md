@@ -358,6 +358,9 @@ read-only under `web/` during the transition.
   uses; the profile also shows how many matches the player was recorded in.
 
 ### Changed
+- The news on the home page stand 32 px below the welcome, as the other parts from each other. The
+  small buttons in the list of servers and in two notices are at least 44 px high in every theme, as
+  the other small buttons.
 - "Check again", beside an invitation that takes longer, says "Checking…" after a press. Nothing
   showed that the press arrived.
 - A search that gets no answer says "No answer from the website. Try again." It warned that it might

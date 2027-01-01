@@ -94,6 +94,26 @@ test.describe('Home page in Daylight: the welcome', () => {
   });
 });
 
+// The parts of a page stand 32 px apart (the user, 2026-12-19); the welcome was
+// left out. One theme of each font.
+for (const theme of ['daylight', 'skyblue', 'blossom', '6x7']) {
+  test(`Home page in ${theme}: what follows the welcome stands 32 px below it, with and without news`, async ({ page, context }) => {
+    await context.addCookies([{ name: 'theme', value: theme, domain: 'nginx', path: '/' }]);
+    const room = () => page.locator('.home-intro').evaluate((welcome) =>
+      Math.round(welcome.nextElementSibling!.getBoundingClientRect().top - welcome.getBoundingClientRect().bottom));
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(page.locator('.home-intro + .news-strip')).toBeVisible();
+      expect(await room(), `news at ${width}`).toBe(32);
+      await page.locator('.news-strip').evaluate((news) => news.remove());
+      await expect(page.locator('.home-intro + .home-cols')).toBeVisible();
+      expect(await room(), `results at ${width}`).toBe(32);
+    }
+  });
+}
+
 test.describe('Home page: Your team', () => {
   test('loads on its own and marks the team in Latest results', async ({ page }) => {
     await loginAs(page, 'captain1');
